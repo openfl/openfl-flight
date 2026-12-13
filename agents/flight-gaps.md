@@ -417,9 +417,10 @@ The [27d25647 migration](flight-repin-27d2.md) records which patches that
 re-pin removes or reduces. The [text, audio and compression disposition](flight-repin-27d2-text-audio.md)
 records seven removed entries. Flight `50634bde5` supplies tracking layout,
 `90789b69f` supplies native tracked painting, `805b7b049` and `3bdb53067`
-supply host font metrics, and `4ec002356` supplies device suspension. The
-remaining trailing-space rule lives with text wrap. Filter, echo and send
-ownership lives with the remaining sample-stream patch.
+supply host font metrics, and `4ec002356` supplies mixer suspension. The
+remaining trailing-space rule lives with text wrap. Continuous silent output
+during suspension and filter, echo and send ownership live with the
+remaining sample-stream patch.
 The class B migration rows remain as historical records. Expanded SDL
 controller observation uses the existing event-pump entry.
 

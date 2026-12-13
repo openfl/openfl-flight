@@ -739,7 +739,8 @@ binding is not permission to recreate its implementation inside openfl-flight.
 - `805b7b049` and `3bdb53067` supply font metrics to layout and retire
   `font-vertical-metrics.patch`.
 - `4ec002356` supplies pausable device clocks and retires
-  `flight-device-suspend.patch`. The adapter calls the device capability.
+  `flight-device-suspend.patch` as a separate entry. The sample-stream
+  patch uses Flight's mixer suspension state while SDL continues emitting silence.
 - The bounded PCM queue still needs the native mixer capabilities for direct
   filters, auxiliary echo and filtered sends. Their three separate FFI
   exclusions moved to `flight-sample-streams.patch` alongside their Rust owners.

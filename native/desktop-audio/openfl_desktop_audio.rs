@@ -1,7 +1,6 @@
 use std::ffi::c_void;
 use std::sync::Arc;
 
-use flight_sdk::media::contract::{resume_audio_device, suspend_audio_device};
 use flight_sdk::{AudioDeviceHandle, AudioPlayOptions, AudioResource, HostAudioDeviceCapability, Ref};
 
 fn backend(host: *mut crate::FfiSdlServiceHostHandle) -> Option<HostAudioDeviceCapability> {
@@ -47,21 +46,11 @@ pub extern "C" fn openfl_desktop_audio_set_suspended(
     crate::ffi_sdl_service_operation(|| {
         let entry = crate::ffi_find_sdl_service_host(host.addr())?;
         let owner = entry.host.try_borrow().ok()?;
-        let host = owner.as_ref()?;
-        let device = AudioDeviceHandle(device);
-        if matches!(
-            flight_host_sdl::get_sdl_service_audio_device_status(host, device),
-            flight_host_sdl::SdlAudioDeviceStatus::Invalid
-        ) {
-            return None;
-        }
-        let backend = flight_host_sdl::get_sdl_service_audio_capabilities(host).device.as_ref()?;
-        if suspended {
-            Some(suspend_audio_device(backend, device))
-        } else {
-            resume_audio_device(backend, device);
-            Some(true)
-        }
+        Some(flight_host_sdl::set_sdl_service_audio_device_mixing_suspended(
+            owner.as_ref()?,
+            AudioDeviceHandle(device),
+            suspended,
+        ))
     })
     .unwrap_or(false)
 }

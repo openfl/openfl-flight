@@ -1,8 +1,8 @@
 diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
-index c9d615d..cda5161 100644
+index c9d615d..16bafca 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -540,6 +540,20 @@ const SDL_WINDOW_SURFACE: &[&str] = &[
+@@ -540,6 +540,21 @@ const SDL_WINDOW_SURFACE: &[&str] = &[
  ];
  
  const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
@@ -15,6 +15,7 @@ index c9d615d..cda5161 100644
 +    ("get_sdl_service_audio_sample_stream_pending", SDL_RUST_SERVICE_CAPABILITY),
 +    ("get_sdl_service_audio_sample_stream_position", SDL_RUST_SERVICE_CAPABILITY),
 +    ("queue_sdl_service_audio_samples", SDL_RUST_SERVICE_CAPABILITY),
++    ("set_sdl_service_audio_device_mixing_suspended", SDL_RUST_SERVICE_CAPABILITY),
 +    ("set_sdl_service_audio_sample_stream_auxiliary_gain", SDL_RUST_SERVICE_CAPABILITY),
 +    ("set_sdl_service_audio_sample_stream_auxiliary_send", SDL_RUST_SERVICE_CAPABILITY),
 +    ("set_sdl_service_audio_sample_stream_direct_filter", SDL_RUST_SERVICE_CAPABILITY),
@@ -24,7 +25,7 @@ index c9d615d..cda5161 100644
      ("create_sdl_service_host", SDL_RUST_SERVICE_CAPABILITY),
      (
 diff --git a/crates/flight-host-audio-mixer/src/software_audio_mixer.rs b/crates/flight-host-audio-mixer/src/software_audio_mixer.rs
-index 5942357..8d08bd4 100644
+index 5942357..5c3ba3c 100644
 --- a/crates/flight-host-audio-mixer/src/software_audio_mixer.rs
 +++ b/crates/flight-host-audio-mixer/src/software_audio_mixer.rs
 @@ -51,8 +51,176 @@ struct AudioDeviceState {
@@ -204,6 +205,24 @@ index 5942357..8d08bd4 100644
      buffers: BTreeMap<i32, AudioBufferState>,
      buses: BTreeMap<i32, (AudioMixerGraphHandle, AudioBusState)>,
      commands: Vec<SoftwareAudioCommand>,
+@@ -403,7 +571,7 @@ pub fn create_software_audio_mixer_capabilities(
+                 }
+             }),
+             resume_device: Arc::new(move |device| {
+-                set_audio_device_suspended(&resume_state, device, false);
++                set_audio_device_suspended(&resume_state, device, false, true);
+             }),
+             set_source_gain: Arc::new(move |source, gain| {
+                 if let Some(source) = gain_state.graph.lock().unwrap().sources.get_mut(&source.0) {
+@@ -429,7 +597,7 @@ pub fn create_software_audio_mixer_capabilities(
+                 }
+             }),
+             suspend_device: Some(Arc::new(move |device| {
+-                set_audio_device_suspended(&suspend_state, device, true);
++                set_audio_device_suspended(&suspend_state, device, true, true);
+             })),
+         }),
+         mixer: Some(HostAudioMixerCapability {
 @@ -579,6 +747,8 @@ fn destroy_audio_device(state: &SoftwareAudioMixer, device: AudioDeviceHandle) {
      }
      audio.buffers.retain(|_, buffer| buffer.device != device);
@@ -490,11 +509,57 @@ index 5942357..8d08bd4 100644
  fn queue_audio_stream_samples(
      state: &SoftwareAudioMixer,
      source: AudioSourceHandle,
+@@ -914,24 +1347,37 @@ fn set_audio_bus_pan(
+     }
+ }
+ 
++/// Pauses the mixer clock and queues while leaving the output running with silence.
++pub fn set_software_audio_device_mixing_suspended(
++    state: &SoftwareAudioMixer,
++    device: AudioDeviceHandle,
++    suspended: bool,
++) -> bool {
++    return set_audio_device_suspended(state, device, suspended, false);
++}
++
+ fn set_audio_device_suspended(
+     state: &SoftwareAudioMixer,
+     device: AudioDeviceHandle,
+     suspended: bool,
+-) {
++    adjust_output: bool,
++) -> bool {
+     let mut audio = state.graph.lock().unwrap();
+     if !state.alive.load(Ordering::Acquire) {
+-        return;
++        return false;
+     }
+     let Some(device_state) = audio.devices.get_mut(&device.0) else {
+-        return;
++        return false;
+     };
+     device_state.suspended = suspended;
+-    audio.commands.push(if suspended {
+-        SoftwareAudioCommand::Suspend(device)
+-    } else {
+-        SoftwareAudioCommand::Resume(device)
+-    });
++    if adjust_output {
++        audio.commands.push(if suspended {
++            SoftwareAudioCommand::Suspend(device)
++        } else {
++            SoftwareAudioCommand::Resume(device)
++        });
++    }
++    return true;
+ }
+ 
+ fn set_audio_route(
 diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
-index 71d1332..fbb1d68 100644
+index 71d1332..24d2b50 100644
 --- a/crates/flight-host-sdl/src/native_services.rs
 +++ b/crates/flight-host-sdl/src/native_services.rs
-@@ -1108,6 +1108,93 @@ pub fn get_sdl_service_audio_capabilities(host: &SdlServiceHost) -> &HostAudioCa
+@@ -1108,6 +1108,105 @@ pub fn get_sdl_service_audio_capabilities(host: &SdlServiceHost) -> &HostAudioCa
      return &host.audio_capabilities;
  }
  
@@ -583,6 +648,18 @@ index 71d1332..fbb1d68 100644
 +    gain_hf: f32,
 +) {
 +    flight_host_audio_mixer::contract::set_software_audio_sample_stream_direct_filter(&host.state.audio, id, gain, gain_lf, gain_hf)
++}
++
++#[cfg(feature = "audio")]
++/// Freezes the mixer clock while keeping the SDL stream active.
++pub fn set_sdl_service_audio_device_mixing_suspended(
++    host: &SdlServiceHost,
++    device: AudioDeviceHandle,
++    suspended: bool,
++) -> bool {
++    return flight_host_audio_mixer::contract::set_software_audio_device_mixing_suspended(
++        &host.state.audio, device, suspended,
++    );
 +}
 +
  #[cfg(feature = "audio")]
