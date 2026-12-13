@@ -34,6 +34,7 @@ const stage3D = new Map([
   ['--stage3d-video', { marker: 'stage3dVideo', label: 'Stage3D video frames', viewport: true, message: 'HTML5 Stage3D VideoTexture frames' }],
   ['--stage3d-buffers', { marker: 'stage3dBuffers', label: 'Stage3D back buffers', viewport: true, message: 'Lime-free WebGL2 Stage3D buffers and composition' }],
   ['--stage3d-pipeline', { marker: 'stage3dPipeline', label: 'Stage3D pipeline state', viewport: true, message: 'HTML5 Stage3D render targets and pipeline state' }],
+  ['--stage3d-program', { marker: 'stage3dProgram', label: 'Stage3D program reflection', viewport: true, message: 'WebGL Stage3D shader reflection and lifetime' }],
   ['--stage3d-zoom', stage3DZoom],
   ['--stage3d-zoom-hidpi', { ...stage3DZoom, dpr: 2 }],
   ['--stage3d-triangle', { marker: 'result', label: 'Stage3D triangle', swiftShader: true, message: 'WebGL AGAL Context3D triangle and texture sampling' }],
