@@ -8,14 +8,14 @@ import flight.WinitHostWgpuDevice;
 
 #if hl
 private typedef OpaqueHandle = hl.Bytes;
-private typedef Pass = hl.Bytes;
+typedef FlightDesktopRenderPass = hl.Bytes;
 #else
 private typedef OpaqueHandle = cpp.Star<cpp.Void>;
 
 @:include("flight_ffi.h")
 @:native("FlightWgpuRenderPassHandle")
 private extern class RenderPassHandle {}
-private typedef Pass = cpp.Star<RenderPassHandle>;
+typedef FlightDesktopRenderPass = cpp.Star<RenderPassHandle>;
 #end
 
 /** Owns the renderer and per-scene proxies for a live Winit host. */
@@ -56,7 +56,7 @@ class FlightDesktopFrame
 	}
 
 	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix, ?background:Int,
-		?displayRoot:openfl.display.DisplayObject):Bool
+		?displayRoot:openfl.display.DisplayObject, ?beforeScene:FlightDesktopRenderPass->Bool):Bool
 	{
 		if (state == null || target == null || root == null) return false;
 
@@ -73,7 +73,16 @@ class FlightDesktopFrame
 		FlightDesktopScene.freeClear(clear);
 		#end
 		if (pass == null) return false;
-		var drawn = DesktopFrameAbi.drawScene(pass, proxies, root, transform);
+		var drawn:Bool;
+		try
+		{
+			drawn = (beforeScene == null || beforeScene(pass)) && DesktopFrameAbi.drawScene(pass, proxies, root, transform);
+		}
+		catch (error:Dynamic)
+		{
+			DesktopFrameAbi.freePass(pass);
+			throw error;
+		}
 		var ended = DesktopFrameAbi.endPass(pass);
 		DesktopFrameAbi.freePass(pass);
 		return drawn && ended;
@@ -113,16 +122,16 @@ private extern class DesktopFrameAbi
 	static function prepareScene(state:WgpuRenderState, proxies:OpaqueHandle, root:FlightNode):Bool;
 
 	#if hl @:hlNative("flight", "flight_begin_wgpu_render_pass") #else @:native("flight_begin_wgpu_render_pass") #end
-	static function beginPass(state:WgpuRenderState, target:WinitHostRenderTarget, clear:OpaqueHandle):Pass;
+	static function beginPass(state:WgpuRenderState, target:WinitHostRenderTarget, clear:OpaqueHandle):FlightDesktopRenderPass;
 
 	#if hl @:hlNative("flight", "flight_render_wgpu_scene2d") #else @:native("flight_render_wgpu_scene2d") #end
-	static function drawScene(pass:Pass, proxies:OpaqueHandle, root:FlightNode, transform:flight.Matrix):Bool;
+	static function drawScene(pass:FlightDesktopRenderPass, proxies:OpaqueHandle, root:FlightNode, transform:flight.Matrix):Bool;
 
 	#if hl @:hlNative("flight", "flight_end_wgpu_render_pass") #else @:native("flight_end_wgpu_render_pass") #end
-	static function endPass(pass:Pass):Bool;
+	static function endPass(pass:FlightDesktopRenderPass):Bool;
 
 	#if hl @:hlNative("flight", "flight_free_wgpu_render_pass_handle") #else @:native("flight_free_wgpu_render_pass_handle") #end
-	static function freePass(pass:Pass):Void;
+	static function freePass(pass:FlightDesktopRenderPass):Void;
 
 	#if hl @:hlNative("flight", "flight_destroy_wgpu_render_state") #else @:native("flight_destroy_wgpu_render_state") #end
 	static function destroyState(state:WgpuRenderState, proxies:OpaqueHandle):Void;

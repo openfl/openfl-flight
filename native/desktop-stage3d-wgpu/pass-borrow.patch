@@ -1,0 +1,47 @@
+diff --git a/crates/flight-ffi/src/lib.rs b/crates/flight-ffi/src/lib.rs
+--- a/crates/flight-ffi/src/lib.rs
++++ b/crates/flight-ffi/src/lib.rs
+@@ -5,3 +5,5 @@
++#[cfg(all(feature = "host-sdl", feature = "host-winit"))]
++mod wgpu_pass_borrow;
+ mod async_callback;
+ #[macro_use]
+ mod enum_conversion;
+diff --git a/crates/flight-ffi/src/wgpu_pass_borrow.rs b/crates/flight-ffi/src/wgpu_pass_borrow.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/flight-ffi/src/wgpu_pass_borrow.rs
+@@ -0,0 +1,33 @@
++use super::{
++    FfiWgpuRenderPassHandle, FfiWgpuRenderPassKind, FfiWgpuRenderPassPhase,
++    FfiWgpuRenderPassRelation, ffi_classify_wgpu_render_pass, ffi_start_wgpu_render_pass_call,
++};
++use flight_sdk::{WgpuRenderState, render_wgpu::contract::WgpuRenderPass};
++
++/// Lends the current pass to a native renderer under the existing state claim.
++///
++/// The caller must keep the owning render state alive for the duration of the call.
++pub(crate) unsafe fn with_wgpu_render_pass<T>(
++    handle: *mut FfiWgpuRenderPassHandle,
++    draw: impl FnOnce(&mut WgpuRenderPass<'_>) -> T,
++) -> Option<T> {
++    let mut call = ffi_start_wgpu_render_pass_call(handle)?;
++    match unsafe { ffi_classify_wgpu_render_pass(&call.entry) } {
++        FfiWgpuRenderPassRelation::ExactTop => {}
++        FfiWgpuRenderPassRelation::ExactBelowTop => return None,
++        FfiWgpuRenderPassRelation::Stale => {
++            call.settle = FfiWgpuRenderPassPhase::Stale;
++            return None;
++        }
++    }
++    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
++        if call.entry.kind == FfiWgpuRenderPassKind::Scoped {
++            let pass = std::ptr::with_exposed_provenance_mut::<WgpuRenderPass<'_>>(call.entry.context);
++            draw(unsafe { &mut *pass })
++        } else {
++            let state = std::ptr::with_exposed_provenance_mut::<WgpuRenderState>(call.entry.state);
++            let mut pass = WgpuRenderPass { state: unsafe { &mut *state }, index: call.entry.index };
++            draw(&mut pass)
++        }
++    })).ok()
++}

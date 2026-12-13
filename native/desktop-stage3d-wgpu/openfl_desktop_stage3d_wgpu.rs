@@ -144,10 +144,6 @@ fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Resul
     }).collect::<Vec<_>>();
 
     let size = extent(dimension(commands, "width")?, dimension(commands, "height")?);
-    let row = size.width * 4;
-    if output.len() != row as usize * size.height as usize {
-        return Err("Output does not cover the target".into());
-    }
     let target = device.create_texture(&texture_desc(size, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC));
     let view = target.create_view(&Default::default());
     let mut encoder = device.create_command_encoder(&Default::default());
@@ -165,6 +161,17 @@ fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Resul
                 index_format: wgpu::IndexFormat::Uint16, indices: 0..index_count, base_vertex: 0, instances: 0..1, groups: &[group],
             });
         }
+    }
+    read_texture(device, queue, encoder, &target, output)
+}
+
+fn read_texture(
+    device: &wgpu::Device, queue: &wgpu::Queue, mut encoder: wgpu::CommandEncoder, target: &wgpu::Texture, output: &mut [u8],
+) -> Result<(), String> {
+    let size = target.size();
+    let row = size.width * 4;
+    if output.len() != row as usize * size.height as usize {
+        return Err("Output does not cover the target".into());
     }
     let pitch = row.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     let staging = device.create_buffer(&wgpu::BufferDescriptor {
@@ -210,4 +217,209 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw(
         return false;
     }
     true
+}
+
+struct StageLayer {
+    texture: wgpu::Texture,
+    view: wgpu::TextureView,
+    compositor: Option<LayerCompositor>,
+}
+
+struct LayerCompositor {
+    format: wgpu::TextureFormat,
+    pipeline: wgpu::RenderPipeline,
+    layout: wgpu::BindGroupLayout,
+    sampler: wgpu::Sampler,
+}
+
+const LAYER_SHADER: &str = r#"
+struct Placement {
+    origin: vec2f,
+    extent: vec2f,
+}
+
+struct Vertex {
+    @builtin(position) position: vec4f,
+    @location(0) uv: vec2f,
+}
+
+@group(0) @binding(0) var<uniform> placement: Placement;
+@group(0) @binding(1) var image: texture_2d<f32>;
+@group(0) @binding(2) var image_sampler: sampler;
+
+@vertex fn layer_vertex(@builtin(vertex_index) vertex: u32) -> Vertex {
+    let uv = array(vec2f(0, 0), vec2f(0, 1), vec2f(1, 0), vec2f(1, 0), vec2f(0, 1), vec2f(1, 1))[vertex];
+    return Vertex(vec4f(placement.origin + placement.extent * uv, 0, 1), uv);
+}
+
+@fragment fn layer_fragment(input: Vertex) -> @location(0) vec4f {
+    return textureSample(image, image_sampler, input.uv);
+}
+"#;
+
+impl LayerCompositor {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0, count: None, visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(16),
+                    },
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1, count: None, visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2, multisampled: false,
+                    },
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2, count: None, visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                },
+            ],
+        });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: None, bind_group_layouts: &[Some(&layout)], immediate_size: 0,
+        });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: None, source: wgpu::ShaderSource::Wgsl(LAYER_SHADER.into()),
+        });
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: None, layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &module, entry_point: Some("layer_vertex"), buffers: &[], compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &module, entry_point: Some("layer_fragment"), compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+            }),
+            primitive: Default::default(),
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth24PlusStencil8, depth_write_enabled: Some(false),
+                depth_compare: Some(wgpu::CompareFunction::Always), stencil: Default::default(), bias: Default::default(),
+            }),
+            multisample: Default::default(), multiview_mask: None, cache: None,
+        });
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default()
+        });
+        Self { format, pipeline, layout, sampler }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create(
+    state: *const c_void, width: i32, height: i32,
+) -> *mut c_void {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
+    let native = get_wgpu_render_state_native_device(state);
+    let limit = native.device.limits().max_texture_dimension_2d;
+    if width <= 0 || height <= 0 || width as u32 > limit || height as u32 > limit {
+        return std::ptr::null_mut();
+    }
+    let texture = native.device.create_texture(&texture_desc(extent(width as u32, height as u32),
+        wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC));
+    let view = texture.create_view(&Default::default());
+    Box::into_raw(Box::new(StageLayer { texture, view, compositor: None })).cast()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_destroy(layer: *mut c_void) {
+    if !layer.is_null() {
+        drop(unsafe { Box::from_raw(layer.cast::<StageLayer>()) });
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_clear(
+    state: *const c_void, layer: *const c_void, red: f64, green: f64, blue: f64, alpha: f64,
+) -> bool {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
+    let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
+    let native = get_wgpu_render_state_native_device(state);
+    let mut encoder = native.device.create_command_encoder(&Default::default());
+    {
+        let _clear = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &layer.view, depth_slice: None, resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color { r: red, g: green, b: blue, a: alpha }),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            ..Default::default()
+        });
+    }
+    native.queue.submit([encoder.finish()]);
+    true
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read(
+    state: *const c_void, layer: *const c_void, output: *mut u8, length: i32,
+) -> bool {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
+    let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
+    if output.is_null() || length <= 0 {
+        return false;
+    }
+    let native = get_wgpu_render_state_native_device(state);
+    let encoder = native.device.create_command_encoder(&Default::default());
+    let output = unsafe { std::slice::from_raw_parts_mut(output, length as usize) };
+    read_texture(&native.device, &native.queue, encoder, &layer.texture, output).is_ok()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_composite(
+    handle: *mut crate::FfiWgpuRenderPassHandle, layer: *mut c_void,
+    x: i32, y: i32, width: i32, height: i32,
+) -> bool {
+    use flight_sdk::render_wgpu::contract::{
+        begin_wgpu_custom_draw, get_wgpu_custom_draw_pass, get_wgpu_custom_draw_pipeline_target,
+        get_wgpu_render_pass_viewport,
+    };
+
+    let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_mut() }) else { return false };
+    if width <= 0 || height <= 0 {
+        return true;
+    }
+    unsafe { crate::wgpu_pass_borrow::with_wgpu_render_pass(handle, |pass| {
+        let viewport = get_wgpu_render_pass_viewport(pass.state);
+        if viewport.width <= 0.0 || viewport.height <= 0.0 {
+            return false;
+        }
+        let Some(mut draw) = begin_wgpu_custom_draw(pass.state) else { return false };
+        let (device, format, _) = get_wgpu_custom_draw_pipeline_target(&draw);
+        if layer.compositor.as_ref().is_none_or(|pipeline| pipeline.format != format) {
+            layer.compositor = Some(LayerCompositor::new(&device, format));
+        }
+        let compositor = layer.compositor.as_ref().unwrap();
+        let placement = [
+            2.0 * x as f32 / viewport.width - 1.0,
+            1.0 - 2.0 * y as f32 / viewport.height,
+            2.0 * width as f32 / viewport.width,
+            -2.0 * height as f32 / viewport.height,
+        ];
+        let bytes: Vec<_> = placement.into_iter().flat_map(f32::to_le_bytes).collect();
+        let uniforms = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None, contents: &bytes, usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None, layout: &compositor.layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: uniforms.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&layer.view) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&compositor.sampler) },
+            ],
+        });
+        let pass = get_wgpu_custom_draw_pass(&mut draw);
+        pass.set_pipeline(&compositor.pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.draw(0..6, 0..1);
+        true
+    }) }.unwrap_or(false)
 }

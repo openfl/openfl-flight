@@ -5,3 +5,30 @@ HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw)(const vbyte *state, const
     return openfl_desktop_stage3d_wgpu_draw(state, commands, length, output, output_length);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw, _BYTES _BYTES _I32 _BYTES _I32);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_layer_create)(const vbyte *state, int width, int height) {
+    return openfl_desktop_stage3d_wgpu_layer_create(state, width, height);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_layer_create, _BYTES _I32 _I32);
+
+HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_layer_destroy)(vbyte *layer) {
+    openfl_desktop_stage3d_wgpu_layer_destroy(layer);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_stage3d_wgpu_layer_destroy, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_layer_clear)(const vbyte *state, const vbyte *layer,
+    double red, double green, double blue, double alpha) {
+    return openfl_desktop_stage3d_wgpu_layer_clear(state, layer, red, green, blue, alpha);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_layer_clear, _BYTES _BYTES _F64 _F64 _F64 _F64);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_layer_read)(const vbyte *state, const vbyte *layer, vbyte *output, int length) {
+    return openfl_desktop_stage3d_wgpu_layer_read(state, layer, output, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_layer_read, _BYTES _BYTES _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_layer_composite)(vbyte *pass, vbyte *layer,
+    int x, int y, int width, int height) {
+    return openfl_desktop_stage3d_wgpu_layer_composite((FlightWgpuRenderPassHandle *)pass, layer, x, y, width, height);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_layer_composite, _BYTES _BYTES _I32 _I32 _I32 _I32);
