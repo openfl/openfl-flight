@@ -181,6 +181,10 @@ class FlightWgpuShaderSource
 					textures.push(name);
 					if (type == "samplerCube") cubeTextures.push(name);
 				}
+				else if (cubeTextures != null && cubeTextures.contains(name) != (type == "samplerCube"))
+				{
+					throw new openfl.errors.IllegalOperationError('Incompatible GLSL sampler $name');
+				}
 				final imageBinding = index * 2 + textureBase;
 				final textureType = type == "samplerCube" ? "textureCube" : "texture2D";
 				return 'layout(set = 0, binding = $imageBinding) uniform $textureType openflImage_$name;\n'

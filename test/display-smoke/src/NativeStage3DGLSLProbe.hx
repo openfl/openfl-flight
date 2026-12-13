@@ -85,6 +85,7 @@ class NativeStage3DGLSLProbe
 			throw "Unexpected legacy GLSL reflection.";
 		reject("invalid shader");
 		reject("varying vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }");
+		reject("varying vec4 color; uniform int offset; void main() { gl_FragColor = color + vec4(float(offset)); }");
 		if (program.getConstantIndex("offset") != offset) throw "A failed replacement overwrote the linked reflection.";
 		paint(position, color);
 
