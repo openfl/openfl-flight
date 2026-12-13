@@ -12,6 +12,7 @@ use crate::openfl_desktop_wgpu_filter::{UniformBlock, parse_glsl, uniform_layout
 use crate::wgpu_indexed_commands::{WgpuIndexedDraw, record_wgpu_indexed_draw};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+const DEPTH_STENCIL: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn extent(width: u32, height: u32) -> wgpu::Extent3d {
@@ -39,6 +40,10 @@ struct StagePipelineKey {
     images: Vec<wgpu::TextureViewDimension>,
     source: wgpu::BlendFactor,
     destination: wgpu::BlendFactor,
+    color_mask: wgpu::ColorWrites,
+    cull: Option<wgpu::Face>,
+    depth_stencil: Option<(bool, wgpu::CompareFunction, wgpu::StencilState)>,
+    samples: u32,
 }
 
 #[derive(Clone, Eq, PartialEq)]
@@ -59,6 +64,28 @@ struct StageDraw {
     range: std::ops::Range<u32>,
     vertices: Vec<(StageAttribute, wgpu::Buffer)>,
     textures: Vec<StageTextureBinding>,
+    state: StageDrawState,
+}
+
+struct StageDrawState {
+    color_mask: wgpu::ColorWrites,
+    cull: Option<wgpu::Face>,
+    cull_all: bool,
+    scissor: Option<[i32; 4]>,
+    depth_write: bool,
+    depth_compare: wgpu::CompareFunction,
+    stencil: wgpu::StencilState,
+    stencil_reference: u32,
+}
+
+impl Default for StageDrawState {
+    fn default() -> Self {
+        Self {
+            color_mask: wgpu::ColorWrites::ALL, cull: None, cull_all: false, scissor: None,
+            depth_write: true, depth_compare: wgpu::CompareFunction::Always,
+            stencil: Default::default(), stencil_reference: 0,
+        }
+    }
 }
 
 struct StageTextureBinding {
@@ -80,13 +107,14 @@ struct StageTexture {
     view: wgpu::TextureView,
     queue: wgpu::Queue,
     dimension: wgpu::TextureViewDimension,
+    depth_stencil: Option<wgpu::TextureView>,
 }
 
 impl StageTexture {
     fn new(texture: wgpu::Texture, queue: wgpu::Queue, cube: bool) -> Self {
         let dimension = if cube { wgpu::TextureViewDimension::Cube } else { wgpu::TextureViewDimension::D2 };
         let view = texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() });
-        Self { texture, view, queue, dimension }
+        Self { texture, view, queue, dimension, depth_stencil: None }
     }
 }
 
@@ -107,11 +135,11 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_create_storage(
     if width <= 0 || height <= 0 || width as u32 > limit || height as u32 > limit || (cube && width != height) {
         return std::ptr::null_mut();
     }
-    let mut desc = texture_desc(extent(width as u32, height as u32), wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+    let mut desc = texture_desc(extent(width as u32, height as u32),
+        wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::RENDER_ATTACHMENT);
     desc.size.depth_or_array_layers = if cube { 6 } else { 1 };
     if mipmaps {
         desc.mip_level_count = get_wgpu_mip_level_count(desc.size.width, desc.size.height);
-        desc.usage |= wgpu::TextureUsages::RENDER_ATTACHMENT;
     }
     let texture = native.device.create_texture(&desc);
     Box::into_raw(Box::new(StageTexture::new(texture, native.queue, cube))).cast()
@@ -520,7 +548,34 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw(
 struct StageLayer {
     texture: wgpu::Texture,
     view: wgpu::TextureView,
+    multisample: Option<wgpu::TextureView>,
+    depth_stencil: Option<wgpu::TextureView>,
+    samples: u32,
     compositor: Option<LayerCompositor>,
+}
+
+impl StageLayer {
+    fn color_attachment(&self, load: wgpu::LoadOp<wgpu::Color>) -> wgpu::RenderPassColorAttachment<'_> {
+        wgpu::RenderPassColorAttachment {
+            view: self.multisample.as_ref().unwrap_or(&self.view), depth_slice: None,
+            resolve_target: self.multisample.as_ref().map(|_| &self.view),
+            ops: wgpu::Operations { load, store: wgpu::StoreOp::Store },
+        }
+    }
+
+    fn depth_attachment(&self, depth: wgpu::LoadOp<f32>, stencil: wgpu::LoadOp<u32>) -> Option<wgpu::RenderPassDepthStencilAttachment<'_>> {
+        self.depth_stencil.as_ref().map(|view| wgpu::RenderPassDepthStencilAttachment {
+            view, depth_ops: Some(wgpu::Operations { load: depth, store: wgpu::StoreOp::Store }),
+            stencil_ops: Some(wgpu::Operations { load: stencil, store: wgpu::StoreOp::Store }),
+        })
+    }
+}
+
+fn stage_attachment(device: &wgpu::Device, size: wgpu::Extent3d, format: wgpu::TextureFormat, samples: u32) -> wgpu::TextureView {
+    let mut desc = texture_desc(size, wgpu::TextureUsages::RENDER_ATTACHMENT);
+    desc.format = format;
+    desc.sample_count = samples;
+    device.create_texture(&desc).create_view(&Default::default())
 }
 
 #[unsafe(no_mangle)]
@@ -532,7 +587,61 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_create(
         return std::ptr::null_mut();
     }
     let range = first as u32..first as u32 + count as u32;
-    Box::into_raw(Box::new(StageDraw { indices: index.buffer.clone(), range, vertices: Vec::new(), textures: Vec::new() })).cast()
+    Box::into_raw(Box::new(StageDraw {
+        indices: index.buffer.clone(), range, vertices: Vec::new(), textures: Vec::new(), state: StageDrawState::default(),
+    })).cast()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_raster(
+    draw: *mut c_void, color_mask: i32, cull: i32, scissor: bool, x: i32, y: i32, width: i32, height: i32,
+) -> bool {
+    let Some(draw) = (unsafe { draw.cast::<StageDraw>().as_mut() }) else { return false };
+    draw.state.cull = match cull {
+        0 => Some(wgpu::Face::Back),
+        1 => Some(wgpu::Face::Front),
+        2 | 3 => None,
+        _ => return false,
+    };
+    draw.state.cull_all = cull == 2;
+    draw.state.color_mask = wgpu::ColorWrites::from_bits_truncate(color_mask as u32);
+    draw.state.scissor = scissor.then_some([x, y, width, height]);
+    true
+}
+
+fn stage_compare(mode: i32) -> Option<wgpu::CompareFunction> {
+    use wgpu::CompareFunction::*;
+    Some(match mode {
+        0 => Always, 1 => Equal, 2 => Greater, 3 => GreaterEqual, 4 => Less, 5 => LessEqual, 6 => Never, 7 => NotEqual,
+        _ => return None,
+    })
+}
+
+fn stage_stencil_face(compare: wgpu::CompareFunction, actions: i32) -> wgpu::StencilFaceState {
+    use wgpu::StencilOperation::*;
+    let action = |bits: i32| match bits & 7 {
+        0 => DecrementClamp, 1 => DecrementWrap, 2 => IncrementClamp, 3 => IncrementWrap,
+        4 => Invert, 6 => Replace, 7 => Zero, _ => Keep,
+    };
+    wgpu::StencilFaceState { compare, fail_op: action(actions), depth_fail_op: action(actions >> 3), pass_op: action(actions >> 6) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_depth_stencil(
+    draw: *mut c_void, depth_write: bool, depth_compare: i32, stencil_compare: i32, reference: i32,
+    read_mask: i32, write_mask: i32, front_actions: i32, back_actions: i32,
+) -> bool {
+    let Some(draw) = (unsafe { draw.cast::<StageDraw>().as_mut() }) else { return false };
+    let Some(depth_compare) = stage_compare(depth_compare) else { return false };
+    let stencil_compare = stage_compare(stencil_compare).unwrap_or(wgpu::CompareFunction::Equal);
+    draw.state.depth_write = depth_write;
+    draw.state.depth_compare = depth_compare;
+    draw.state.stencil_reference = reference.clamp(0, 255) as u32;
+    draw.state.stencil = wgpu::StencilState {
+        front: stage_stencil_face(stencil_compare, front_actions), back: stage_stencil_face(stencil_compare, back_actions),
+        read_mask: read_mask as u32 & 0xff, write_mask: write_mask as u32 & 0xff,
+    };
+    true
 }
 
 #[unsafe(no_mangle)]
@@ -650,6 +759,10 @@ impl StagePipeline {
             color: component(key.source, key.destination),
             alpha: component(alpha_factor(key.source), alpha_factor(key.destination)),
         };
+        let depth_stencil = key.depth_stencil.as_ref().map(|(write, compare, stencil)| wgpu::DepthStencilState {
+            format: DEPTH_STENCIL, depth_write_enabled: Some(*write), depth_compare: Some(*compare),
+            stencil: stencil.clone(), bias: Default::default(),
+        });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: None, layout: Some(&pipeline_layout),
             vertex: wgpu::VertexState {
@@ -657,9 +770,10 @@ impl StagePipeline {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &program.fragment, entry_point: Some("main"), compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState { format: FORMAT, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL })],
+                targets: &[Some(wgpu::ColorTargetState { format: FORMAT, blend: Some(blend), write_mask: key.color_mask })],
             }),
-            primitive: Default::default(), depth_stencil: None, multisample: Default::default(), multiview_mask: None, cache: None,
+            primitive: wgpu::PrimitiveState { front_face: wgpu::FrontFace::Cw, cull_mode: key.cull, ..Default::default() },
+            depth_stencil, multisample: wgpu::MultisampleState { count: key.samples, ..Default::default() }, multiview_mask: None, cache: None,
         });
         Self { layout, pipeline }
     }
@@ -685,9 +799,25 @@ fn submit_stage_draw(
     vertex_values: &[u8], fragment_values: &[u8], source: wgpu::BlendFactor, destination: wgpu::BlendFactor,
 ) -> bool {
     let device = &native.device;
+    let state = &draw.state;
+    if state.cull_all { return true; }
+    let scissor = if let Some([x, y, width, height]) = state.scissor {
+        let clip = |start: i32, count: i32, limit: u32| {
+            let bound = |value: i64| value.clamp(0, limit as i64) as u32;
+            let start_clipped = bound(start as i64);
+            (start_clipped, bound(start as i64 + count as i64).saturating_sub(start_clipped))
+        };
+        let (x, width) = clip(x, width, target.texture.width());
+        let (y, height) = clip(y, height, target.texture.height());
+        if width == 0 || height == 0 { return true; }
+        Some([x, y, width, height])
+    } else { None };
     let key = StagePipelineKey {
         attributes: draw.vertices.iter().map(|(attribute, _)| attribute.clone()).collect(),
         images: draw.textures.iter().map(|texture| texture.dimension).collect(), source, destination,
+        color_mask: state.color_mask, cull: state.cull,
+        depth_stencil: target.depth_stencil.as_ref().map(|_| (state.depth_write, state.depth_compare, state.stencil.clone())),
+        samples: target.samples,
     };
     let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let existing = program.pipelines.iter().position(|(cached, _)| cached == &key);
@@ -716,12 +846,16 @@ fn submit_stage_draw(
     let mut encoder = device.create_command_encoder(&Default::default());
     {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &target.view, depth_slice: None, resolve_target: None,
-                ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
-            })],
+            color_attachments: &[Some(target.color_attachment(wgpu::LoadOp::Load))],
+            depth_stencil_attachment: target.depth_attachment(wgpu::LoadOp::Load, wgpu::LoadOp::Load),
             ..Default::default()
         });
+        if let Some([x, y, width, height]) = scissor {
+            pass.set_scissor_rect(x, y, width, height);
+        }
+        if target.depth_stencil.is_some() {
+            pass.set_stencil_reference(state.stencil_reference);
+        }
         record_wgpu_indexed_draw(&mut pass, WgpuIndexedDraw {
             pipeline: &pipeline.pipeline, vertex_buffers: &vertex_buffers, index_buffer: draw.indices.slice(..),
             index_format: wgpu::IndexFormat::Uint16, indices: draw.range.clone(), base_vertex: 0, instances: 0..1, groups: &[&group],
@@ -860,16 +994,49 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_color_limit(state: *const c
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create(
     state: *const c_void, width: i32, height: i32,
 ) -> *mut c_void {
+    unsafe { openfl_desktop_stage3d_wgpu_layer_create_configured(state, width, height, 0, false) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create_configured(
+    state: *const c_void, width: i32, height: i32, anti_alias: i32, depth_stencil: bool,
+) -> *mut c_void {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
     let native = get_wgpu_render_state_native_device(state);
     let limit = native.device.limits().max_texture_dimension_2d;
     if width <= 0 || height <= 0 || width as u32 > limit || height as u32 > limit {
         return std::ptr::null_mut();
     }
-    let texture = native.device.create_texture(&texture_desc(extent(width as u32, height as u32),
+    let size = extent(width as u32, height as u32);
+    // WebGPU guarantees four samples for both attachment formats.
+    let samples = if anti_alias > 1 { 4 } else { 1 };
+    let texture = native.device.create_texture(&texture_desc(size,
         wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC));
     let view = texture.create_view(&Default::default());
-    Box::into_raw(Box::new(StageLayer { texture, view, compositor: None })).cast()
+    let multisample = (samples > 1).then(|| stage_attachment(&native.device, size, FORMAT, samples));
+    let depth_stencil = depth_stencil.then(|| stage_attachment(&native.device, size, DEPTH_STENCIL, samples));
+    Box::into_raw(Box::new(StageLayer { texture, view, multisample, depth_stencil, samples, compositor: None })).cast()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create_texture(
+    state: *const c_void, texture: *mut c_void, side: i32, depth_stencil: bool,
+) -> *mut c_void {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
+    let Some(texture) = (unsafe { texture.cast::<StageTexture>().as_mut() }) else { return std::ptr::null_mut() };
+    let color = &texture.texture;
+    if side < 0 || side as u32 >= color.depth_or_array_layers() || !color.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT) {
+        return std::ptr::null_mut();
+    }
+    let view = color.create_view(&wgpu::TextureViewDescriptor {
+        dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer: side as u32, array_layer_count: Some(1),
+        mip_level_count: Some(1), usage: Some(wgpu::TextureUsages::RENDER_ATTACHMENT), ..Default::default()
+    });
+    let depth_stencil = depth_stencil.then(|| texture.depth_stencil.get_or_insert_with(|| {
+        let native = get_wgpu_render_state_native_device(state);
+        stage_attachment(&native.device, extent(color.width(), color.height()), DEPTH_STENCIL, 1)
+    }).clone());
+    Box::into_raw(Box::new(StageLayer { texture: color.clone(), view, multisample: None, depth_stencil, samples: 1, compositor: None })).cast()
 }
 
 #[unsafe(no_mangle)]
@@ -883,24 +1050,34 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_destroy(layer: *mut c
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_clear(
     state: *const c_void, layer: *const c_void, red: f64, green: f64, blue: f64, alpha: f64,
 ) -> bool {
+    unsafe { openfl_desktop_stage3d_wgpu_layer_clear_masked(state, layer, red, green, blue, alpha, 1.0, 0, 1) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_clear_masked(
+    state: *const c_void, layer: *const c_void, red: f64, green: f64, blue: f64, alpha: f64,
+    depth: f64, stencil: i32, mask: i32,
+) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
     let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
     let native = get_wgpu_render_state_native_device(state);
     let mut encoder = native.device.create_command_encoder(&Default::default());
+    let color = clear_value(mask, 1, wgpu::Color { r: red, g: green, b: blue, a: alpha });
+    let depth = clear_value(mask, 2, depth.clamp(0.0, 1.0) as f32);
+    let stencil = clear_value(mask, 4, stencil as u32 & 0xff);
     {
         let _clear = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &layer.view, depth_slice: None, resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color { r: red, g: green, b: blue, a: alpha }),
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
+            color_attachments: &[Some(layer.color_attachment(color))],
+            depth_stencil_attachment: layer.depth_attachment(depth, stencil),
             ..Default::default()
         });
     }
     native.queue.submit([encoder.finish()]);
     true
+}
+
+fn clear_value<T>(mask: i32, attachment: i32, value: T) -> wgpu::LoadOp<T> {
+    if mask & attachment != 0 { wgpu::LoadOp::Clear(value) } else { wgpu::LoadOp::Load }
 }
 
 #[unsafe(no_mangle)]

@@ -79,6 +79,19 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_draw_create)(const vbyte *ind
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_draw_create, _BYTES _I32 _I32);
 
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw_raster)(vbyte *draw, int color_mask, int cull, bool scissor,
+    int x, int y, int width, int height) {
+    return openfl_desktop_stage3d_wgpu_draw_raster(draw, color_mask, cull, scissor, x, y, width, height);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw_raster, _BYTES _I32 _I32 _BOOL _I32 _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw_depth_stencil)(vbyte *draw, bool depth_write, int depth_compare,
+    int stencil_compare, int reference, int read_mask, int write_mask, int front_actions, int back_actions) {
+    return openfl_desktop_stage3d_wgpu_draw_depth_stencil(draw, depth_write, depth_compare, stencil_compare,
+        reference, read_mask, write_mask, front_actions, back_actions);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw_depth_stencil, _BYTES _BOOL _I32 _I32 _I32 _I32 _I32 _I32 _I32);
+
 HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw_vertex)(vbyte *draw, const vbyte *buffer, int location,
     int offset, int stride, int format) {
     return openfl_desktop_stage3d_wgpu_draw_vertex(draw, buffer, location, offset, stride, format);
@@ -118,6 +131,17 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_layer_create)(const vbyte *st
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_layer_create, _BYTES _I32 _I32);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_layer_create_configured)(const vbyte *state, int width, int height,
+    int anti_alias, bool depth_stencil) {
+    return openfl_desktop_stage3d_wgpu_layer_create_configured(state, width, height, anti_alias, depth_stencil);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_layer_create_configured, _BYTES _I32 _I32 _I32 _BOOL);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_layer_create_texture)(const vbyte *state, vbyte *texture, int side, bool depth_stencil) {
+    return openfl_desktop_stage3d_wgpu_layer_create_texture(state, texture, side, depth_stencil);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_layer_create_texture, _BYTES _BYTES _I32 _BOOL);
+
 HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_layer_destroy)(vbyte *layer) {
     openfl_desktop_stage3d_wgpu_layer_destroy(layer);
 }
@@ -128,6 +152,12 @@ HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_layer_clear)(const vbyte *state
     return openfl_desktop_stage3d_wgpu_layer_clear(state, layer, red, green, blue, alpha);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_layer_clear, _BYTES _BYTES _F64 _F64 _F64 _F64);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_layer_clear_masked)(const vbyte *state, const vbyte *layer,
+    double red, double green, double blue, double alpha, double depth, int stencil, int mask) {
+    return openfl_desktop_stage3d_wgpu_layer_clear_masked(state, layer, red, green, blue, alpha, depth, stencil, mask);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_layer_clear_masked, _BYTES _BYTES _F64 _F64 _F64 _F64 _F64 _I32 _I32);
 
 HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_layer_read)(const vbyte *state, const vbyte *layer, vbyte *output, int length) {
     return openfl_desktop_stage3d_wgpu_layer_read(state, layer, output, length);
