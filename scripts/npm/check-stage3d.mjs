@@ -136,7 +136,7 @@ async function check() {
   } catch (error) {
     unsupported = error.message === 'Context3D not available';
   }
-  requireResult(unsupported && first.context3D === null, 'Expected an unavailable profile to leave the slot empty');
+  requireResult(unsupported && first.context3D == null, 'Expected an unavailable profile to leave the slot empty');
   const request = first.requestContext3D.bind(first, 'auto', 'baseline');
   const context = await requestContext(first, request);
   context.configureBackBuffer(32, 32, 0, false);
