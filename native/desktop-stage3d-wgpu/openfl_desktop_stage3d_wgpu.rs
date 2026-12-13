@@ -136,7 +136,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_create_storage(
         return std::ptr::null_mut();
     }
     let mut desc = texture_desc(extent(width as u32, height as u32),
-        wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::RENDER_ATTACHMENT);
+        wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::RENDER_ATTACHMENT);
     desc.size.depth_or_array_layers = if cube { 6 } else { 1 };
     if mipmaps {
         desc.mip_level_count = get_wgpu_mip_level_count(desc.size.width, desc.size.height);
@@ -548,6 +548,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw(
 struct StageLayer {
     texture: wgpu::Texture,
     view: wgpu::TextureView,
+    side: u32,
     multisample: Option<wgpu::TextureView>,
     depth_stencil: Option<wgpu::TextureView>,
     samples: u32,
@@ -1015,7 +1016,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create_configured(
     let view = texture.create_view(&Default::default());
     let multisample = (samples > 1).then(|| stage_attachment(&native.device, size, FORMAT, samples));
     let depth_stencil = depth_stencil.then(|| stage_attachment(&native.device, size, DEPTH_STENCIL, samples));
-    Box::into_raw(Box::new(StageLayer { texture, view, multisample, depth_stencil, samples, compositor: None })).cast()
+    Box::into_raw(Box::new(StageLayer { texture, view, side: 0, multisample, depth_stencil, samples, compositor: None })).cast()
 }
 
 #[unsafe(no_mangle)]
@@ -1036,7 +1037,9 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create_texture(
         let native = get_wgpu_render_state_native_device(state);
         stage_attachment(&native.device, extent(color.width(), color.height()), DEPTH_STENCIL, 1)
     }).clone());
-    Box::into_raw(Box::new(StageLayer { texture: color.clone(), view, multisample: None, depth_stencil, samples: 1, compositor: None })).cast()
+    Box::into_raw(Box::new(StageLayer {
+        texture: color.clone(), view, side: side as u32, multisample: None, depth_stencil, samples: 1, compositor: None,
+    })).cast()
 }
 
 #[unsafe(no_mangle)]
@@ -1086,7 +1089,10 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read(
 ) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
     let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
-    read_layer(state, layer.texture.as_image_copy(), layer.texture.size(), output, length)
+    let source = wgpu::TexelCopyTextureInfo {
+        origin: wgpu::Origin3d { z: layer.side, ..wgpu::Origin3d::ZERO }, ..layer.texture.as_image_copy()
+    };
+    read_layer(state, source, extent(layer.texture.width(), layer.texture.height()), output, length)
 }
 
 #[unsafe(no_mangle)]
@@ -1104,7 +1110,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read_region(
         return false;
     }
     let source = wgpu::TexelCopyTextureInfo {
-        origin: wgpu::Origin3d { x, y, z: 0 }, ..layer.texture.as_image_copy()
+        origin: wgpu::Origin3d { x, y, z: layer.side }, ..layer.texture.as_image_copy()
     };
     read_layer(state, source, extent(width, height), output, length)
 }
