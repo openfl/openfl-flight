@@ -314,6 +314,9 @@ class EventPublicSurfaceScenario
 		var listener = function(_:UncaughtErrorEvent):Void {};
 		var otherListener = function(_:Event):Void {};
 		var initial = events.__enabled;
+		var emptyRemoveThrows = false;
+		try events.removeEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, listener) catch (_:Dynamic) emptyRemoveThrows = true;
+		var afterEmptyRemove = events.__enabled;
 		events.addEventListener(Event.CHANGE, otherListener);
 		var afterOtherAdd = events.__enabled;
 		events.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, listener);
@@ -333,6 +336,8 @@ class EventPublicSurfaceScenario
 
 		return {
 			initial: initial,
+			afterEmptyRemove: afterEmptyRemove,
+			emptyRemoveThrows: emptyRemoveThrows,
 			afterOtherAdd: afterOtherAdd,
 			afterUncaughtAdd: afterUncaughtAdd,
 			afterOtherRemove: afterOtherRemove,

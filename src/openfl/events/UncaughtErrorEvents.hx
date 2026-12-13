@@ -61,7 +61,7 @@ class UncaughtErrorEvents extends EventDispatcher
 		super.addEventListener(type, listener, useCapture, priority, useWeakReference);
 
 		#if (openfl_enable_handle_error || !openfl_disable_handle_error)
-		if (__eventMap.exists(UncaughtErrorEvent.UNCAUGHT_ERROR))
+		if (super.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR))
 		{
 			__enabled = true;
 		}
@@ -70,9 +70,10 @@ class UncaughtErrorEvents extends EventDispatcher
 
 	public override function removeEventListener<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false):Void
 	{
+		final hadListeners = __eventMap != null;
 		super.removeEventListener(type, listener, useCapture);
 
-		if (!__eventMap.exists(UncaughtErrorEvent.UNCAUGHT_ERROR))
+		if (hadListeners && !super.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR))
 		{
 			__enabled = false;
 		}
