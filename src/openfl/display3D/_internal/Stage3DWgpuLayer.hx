@@ -38,20 +38,37 @@ class Stage3DWgpuLayer
 			throw new openfl.errors.Error("Unable to clear the Stage3D color target.");
 	}
 
-	public function readPixels():Bytes
+	public function readPixels(#if openfl_flight_desktop_stage3d_wgpu_target x:Int = 0, y:Int = 0, ?readWidth:Int, ?readHeight:Int #end):Bytes
 	{
 		if (layer == null) return null;
+		#if openfl_flight_desktop_stage3d_wgpu_target
+		readWidth = readWidth ?? width - x;
+		readHeight = readHeight ?? height - y;
+		if (x < 0 || y < 0 || readWidth <= 0 || readHeight <= 0 || readWidth > width - x || readHeight > height - y)
+			throw new openfl.errors.Error("Invalid Stage3D readback region.");
+		final pixels = Bytes.alloc(readWidth * readHeight * 4);
+		#else
 		final pixels = Bytes.alloc(width * height * 4);
+		#end
 		final data = pixels.getData();
 		#if hl
 		final output = data.bytes;
 		#else
 		final output = cpp.Pointer.arrayElem(data, 0).raw;
 		#end
-		if (!Stage3DWgpuLayerAbi.read(frame.state, layer, output, pixels.length))
+		final read = #if openfl_flight_desktop_stage3d_wgpu_target
+		Stage3DWgpuLayerAbi.readRegion(frame.state, layer, x, y, readWidth, readHeight, output, pixels.length);
+		#else
+		Stage3DWgpuLayerAbi.read(frame.state, layer, output, pixels.length);
+		#end
+		if (!read)
 			throw new openfl.errors.Error("Unable to read the Stage3D color target.");
 		return pixels;
 	}
+
+	#if openfl_flight_desktop_stage3d_wgpu_target
+	public static function maxSize(frame:FlightDesktopFrame):Int return Stage3DWgpuLayerAbi.maxSize(frame.state);
+	#end
 
 	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int, width:Int, height:Int):Bool
 	{
@@ -82,6 +99,15 @@ private extern class Stage3DWgpuLayerAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_read") #else @:native("openfl_desktop_stage3d_wgpu_layer_read") #end
 	static function read(state:WgpuRenderState, layer:LayerHandle, output:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Bool;
+
+	#if openfl_flight_desktop_stage3d_wgpu_target
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_color_limit") #else @:native("openfl_desktop_stage3d_wgpu_color_limit") #end
+	static function maxSize(state:WgpuRenderState):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_read_region") #else @:native("openfl_desktop_stage3d_wgpu_layer_read_region") #end
+	static function readRegion(state:WgpuRenderState, layer:LayerHandle, x:Int, y:Int, width:Int, height:Int,
+		output:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Bool;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_composite") #else @:native("openfl_desktop_stage3d_wgpu_layer_composite") #end
 	static function composite(pass:FlightDesktopRenderPassHandle, layer:LayerHandle, x:Int, y:Int, width:Int, height:Int):Bool;

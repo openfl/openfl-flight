@@ -46,6 +46,10 @@ class Stage3DWgpuBuffers
 
 	public function readBack():Bytes return back?.readPixels();
 
+	#if openfl_flight_desktop_stage3d_wgpu_target
+	public function readRegion(x:Int, y:Int, width:Int, height:Int):Bytes return back?.readPixels(x, y, width, height);
+	#end
+
 	public function close():Void
 	{
 		back?.close();

@@ -32,6 +32,11 @@ class NativeStage3DWgpuCompositionProbe
 		{
 			buffers.clear(48 / 255, 112 / 255, 176 / 255, 1);
 			check(buffers.readBack(), 17, 0, 0, "3070b0ff", "offscreen layer");
+			#if openfl_flight_desktop_stage3d_wgpu_target
+			final crop = buffers.readRegion(14, 16, 3, 3);
+			if (crop.length != 36) throw "Stage3D regional readback included padding.";
+			check(crop, 3, 2, 2, "3070b0ff", "cropped last pixel");
+			#end
 			if (buffers.front != null) throw "The drawing target was visible before present.";
 			buffers.present();
 			buffers.clear(32 / 255, 128 / 255, 56 / 255, 1);

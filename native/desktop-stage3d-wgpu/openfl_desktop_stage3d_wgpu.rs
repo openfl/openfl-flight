@@ -162,13 +162,13 @@ fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Resul
             });
         }
     }
-    read_texture(device, queue, encoder, &target, output)
+    read_texture(device, queue, encoder, target.as_image_copy(), size, output)
 }
 
 fn read_texture(
-    device: &wgpu::Device, queue: &wgpu::Queue, mut encoder: wgpu::CommandEncoder, target: &wgpu::Texture, output: &mut [u8],
+    device: &wgpu::Device, queue: &wgpu::Queue, mut encoder: wgpu::CommandEncoder,
+    source: wgpu::TexelCopyTextureInfo<'_>, size: wgpu::Extent3d, output: &mut [u8],
 ) -> Result<(), String> {
-    let size = target.size();
     let row = size.width * 4;
     if output.len() != row as usize * size.height as usize {
         return Err("Output does not cover the target".into());
@@ -178,7 +178,7 @@ fn read_texture(
         label: None, size: u64::from(pitch) * u64::from(size.height),
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false,
     });
-    encoder.copy_texture_to_buffer(target.as_image_copy(), wgpu::TexelCopyBufferInfo {
+    encoder.copy_texture_to_buffer(source, wgpu::TexelCopyBufferInfo {
         buffer: &staging, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(pitch), rows_per_image: None },
     }, size);
     let submission = queue.submit([encoder.finish()]);
@@ -312,6 +312,12 @@ impl LayerCompositor {
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_color_limit(state: *const c_void) -> i32 {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return 0 };
+    get_wgpu_render_state_native_device(state).device.limits().max_texture_dimension_2d as i32
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create(
     state: *const c_void, width: i32, height: i32,
 ) -> *mut c_void {
@@ -364,13 +370,39 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read(
 ) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
     let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
+    read_layer(state, layer.texture.as_image_copy(), layer.texture.size(), output, length)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_read_region(
+    state: *const c_void, layer: *const c_void, x: i32, y: i32, width: i32, height: i32,
+    output: *mut u8, length: i32,
+) -> bool {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
+    let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
+    if x < 0 || y < 0 || width <= 0 || height <= 0 {
+        return false;
+    }
+    let (x, y, width, height) = (x as u32, y as u32, width as u32, height as u32);
+    if x + width > layer.texture.width() || y + height > layer.texture.height() {
+        return false;
+    }
+    let source = wgpu::TexelCopyTextureInfo {
+        origin: wgpu::Origin3d { x, y, z: 0 }, ..layer.texture.as_image_copy()
+    };
+    read_layer(state, source, extent(width, height), output, length)
+}
+
+fn read_layer(
+    state: &WgpuRenderState, source: wgpu::TexelCopyTextureInfo<'_>, size: wgpu::Extent3d, output: *mut u8, length: i32,
+) -> bool {
     if output.is_null() || length <= 0 {
         return false;
     }
     let native = get_wgpu_render_state_native_device(state);
     let encoder = native.device.create_command_encoder(&Default::default());
     let output = unsafe { std::slice::from_raw_parts_mut(output, length as usize) };
-    read_texture(&native.device, &native.queue, encoder, &layer.texture, output).is_ok()
+    read_texture(&native.device, &native.queue, encoder, source, size, output).is_ok()
 }
 
 #[unsafe(no_mangle)]

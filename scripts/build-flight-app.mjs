@@ -91,8 +91,11 @@ try {
     const stage3dWgpuHeader = path.join(flight, 'native/include/openfl_desktop_stage3d_wgpu.h');
     if (existsSync(stage3dWgpuHeader)) {
       args.push('-D', 'openfl_flight_desktop_stage3d_wgpu');
-      if (readFileSync(stage3dWgpuHeader, 'utf8').includes('openfl_desktop_stage3d_wgpu_layer_composite('))
+      const stage3dWgpuApi = readFileSync(stage3dWgpuHeader, 'utf8');
+      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_layer_composite('))
         args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_composition');
+      if (stage3dWgpuApi.includes('openfl_desktop_stage3d_wgpu_layer_read_region('))
+        args.push('-D', 'openfl_flight_desktop_stage3d_wgpu_target');
     }
     const gamepadHeader = path.join(flight, 'native/include/openfl_desktop_gamepad.h');
     if (existsSync(gamepadHeader)) {
