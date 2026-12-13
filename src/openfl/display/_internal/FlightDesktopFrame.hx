@@ -5,6 +5,7 @@ import flight.FlightNode;
 import flight.WgpuRenderState;
 import flight.WinitHostRenderTarget;
 import flight.WinitHostWgpuDevice;
+import openfl.display.Stage;
 
 #if hl
 private typedef OpaqueHandle = hl.Bytes;
@@ -42,6 +43,7 @@ class FlightDesktopFrame
 {
 	private var state:WgpuRenderState;
 	private var proxies:OpaqueHandle;
+	private var previousSceneHadContent = false;
 	#if openfl_flight_desktop_filters
 	private final filters = new FlightDesktopFilters();
 	#end
@@ -77,10 +79,17 @@ class FlightDesktopFrame
 	{
 		if (state == null || target == null || root == null) return false;
 
-		#if openfl_flight_desktop_filters
-		if (!filters.prepareWgpu(state, proxies, displayRoot)) return false;
-		#end
-		DesktopFrameAbi.prepareScene(state, proxies, root);
+		final stage = Std.downcast(displayRoot, Stage);
+		final sceneHasContent = stage == null || stage.numChildren != 0;
+		// Keep one traversal after the last child is removed so the scene can retire its proxies.
+		final drawScene = sceneHasContent || previousSceneHadContent;
+		if (drawScene)
+		{
+			#if openfl_flight_desktop_filters
+			if (!filters.prepareWgpu(state, proxies, displayRoot)) return false;
+			#end
+			DesktopFrameAbi.prepareScene(state, proxies, root);
+		}
 
 		// The outermost pass opens and submits its frame. The C ABI keeps
 		// the state borrowed between begin and end and owns the pass token.
@@ -101,7 +110,7 @@ class FlightDesktopFrame
 				underlayDrawn = beforeScene(borrowed);
 				borrowed.handle = null;
 			}
-			drawn = underlayDrawn && DesktopFrameAbi.drawScene(pass, proxies, root, transform);
+			drawn = underlayDrawn && (!drawScene || DesktopFrameAbi.drawScene(pass, proxies, root, transform));
 		}
 		catch (error:Dynamic)
 		{
@@ -111,6 +120,7 @@ class FlightDesktopFrame
 		}
 		var ended = DesktopFrameAbi.endPass(pass);
 		DesktopFrameAbi.freePass(pass);
+		if (drawn && ended) previousSceneHadContent = sceneHasContent;
 		return drawn && ended;
 	}
 

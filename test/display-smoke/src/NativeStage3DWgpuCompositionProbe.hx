@@ -62,6 +62,10 @@ class NativeStage3DWgpuCompositionProbe
 			check(pixels, WIDTH, 23, 22, "132435ff", "right edge of the layer");
 			buffers.present();
 			check(render(), WIDTH, 0, 8, "208038ff", "second presented layer");
+			stage.removeChild(overlay);
+			for (_ in 0...2) check(render(), WIDTH, 10, 14, "208038ff", "Stage3D under an empty display list");
+			stage.addChild(overlay);
+			check(render(), WIDTH, 10, 14, "d07838ff", "2D overlay restored after an empty display list");
 			buffers.present();
 			check(buffers.front.readPixels(), 17, 0, 0, "00000000", "present without color clear");
 		}
