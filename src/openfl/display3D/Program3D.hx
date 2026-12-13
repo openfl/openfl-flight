@@ -11,6 +11,10 @@ import openfl.display3D._internal.AGALConverter;
 import openfl.display3D._internal.AGALProgramBindings;
 import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 #end
+#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+import openfl.display3D._internal.Stage3DWgpuProgram;
+import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
+#end
 
 /** Represents a vertex/fragment shader pair owned by a Context3D. **/
 #if !openfl_debug
@@ -22,6 +26,9 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 {
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __format:Context3DProgramFormat;
+	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+	private var __wgpuProgram:Stage3DWgpuLinkedProgram;
+	#end
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __glProgram:GLProgram;
 	private var __bindings:AGALProgramBindings;
@@ -41,6 +48,10 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 
 	public function dispose():Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+		__wgpuProgram?.close();
+		__wgpuProgram = null;
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
@@ -81,6 +92,17 @@ import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 
 	public function upload(vertexProgram:ByteArray, fragmentProgram:ByteArray):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+		if (__format == AGAL && __context.__wgpu != null)
+		{
+			final source = Stage3DWgpuProgram.fromAGAL(vertexProgram, fragmentProgram);
+			final next = new Stage3DWgpuLinkedProgram(__context.__wgpu.frame, source);
+			__wgpuProgram?.close();
+			__wgpuProgram = next;
+			__context.__ownResource(this, dispose);
+			return;
+		}
+		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format != AGAL || __context.gl == null) return;
 		var limitedProfile = __context.__limitedGLProfile;

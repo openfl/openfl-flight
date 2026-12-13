@@ -6,6 +6,17 @@ HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw)(const vbyte *state, const
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw, _BYTES _BYTES _I32 _BYTES _I32);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_program_create)(const vbyte *state, const vbyte *vertex, int vertex_length,
+    const vbyte *fragment, int fragment_length) {
+    return openfl_desktop_stage3d_wgpu_program_create(state, vertex, vertex_length, fragment, fragment_length);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_program_create, _BYTES _BYTES _I32 _BYTES _I32);
+
+HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_program_destroy)(vbyte *program) {
+    openfl_desktop_stage3d_wgpu_program_destroy(program);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_stage3d_wgpu_program_destroy, _BYTES);
+
 HL_PRIM int HL_NAME(openfl_desktop_stage3d_wgpu_color_limit)(const vbyte *state) {
     return openfl_desktop_stage3d_wgpu_color_limit(state);
 }

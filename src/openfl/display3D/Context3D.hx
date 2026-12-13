@@ -444,14 +444,10 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 	@:noCompletion private function __dispose(contextLost:Bool):Void
 	{
 		var disposalError:Dynamic = null;
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
-		__wgpu?.close();
-		__wgpu = null;
-		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		final resources = __ownedResources;
 		__ownedResources = null;
-		if (!contextLost && gl != null)
+		if ((!contextLost && gl != null) #if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview) || __wgpu != null #end)
 		{
 			if (__stageBuffers != null)
 			{
@@ -482,6 +478,10 @@ import openfl.display3D._internal.Stage3DWgpuContext;
 		__program = null;
 		__textures.resize(0);
 		__vertices.resize(0);
+		#end
+		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		__wgpu?.close();
+		__wgpu = null;
 		#end
 		gl = null;
 		driverInfo += " (Disposed)";

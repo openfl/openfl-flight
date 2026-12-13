@@ -4,11 +4,13 @@ import haxe.io.Bytes;
 import openfl.display.Application;
 import openfl.display.BitmapData;
 import openfl.display.Sprite;
+import openfl.display3D.Program3D;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.MouseEvent;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
+import openfl.utils.AGALMiniAssembler;
 
 class NativeStage3DWgpuContextProbe
 {
@@ -46,6 +48,9 @@ class NativeStage3DWgpuContextProbe
 		var requestsReturned = false;
 		var phase = 0;
 		var firstCreated = 0;
+		#if openfl_flight_desktop_stage3d_wgpu_program
+		var shader:Program3D = null;
+		#end
 		first.addEventListener(ErrorEvent.ERROR, (error:ErrorEvent) -> throw error.text);
 		second.addEventListener(ErrorEvent.ERROR, (error:ErrorEvent) -> throw error.text);
 		first.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
@@ -54,6 +59,16 @@ class NativeStage3DWgpuContextProbe
 				throw "Stage3D must create an asynchronous, device-owned Winit context.";
 			firstCreated++;
 			if (firstCreated > 1) return;
+			#if openfl_flight_desktop_stage3d_wgpu_program
+			final assembler = new AGALMiniAssembler();
+			final vertices = assembler.assemble("vertex", "mov op, va0");
+			shader = context.createProgram();
+			shader.upload(vertices, assembler.assemble("fragment", "mov oc, fc0"));
+			final firstProgram = @:privateAccess shader.__wgpuProgram;
+			shader.upload(vertices, assembler.assemble("fragment", "mov oc, fc1"));
+			if (firstProgram == @:privateAccess shader.__wgpuProgram || @:privateAccess firstProgram.handle != null)
+				throw "Stage3D did not replace its uploaded Winit shader modules.";
+			#end
 			context.configureBackBuffer(20, 20, 0, false);
 			context.clear(1, 0, 0);
 			final bitmap = new BitmapData(6, 6, false, 0x123456);
@@ -105,6 +120,9 @@ class NativeStage3DWgpuContextProbe
 					previous.dispose();
 					if (first.context3D != null || !StringTools.endsWith(previous.driverInfo, " (Disposed)"))
 						throw "Stage3D did not release its Winit context.";
+					#if openfl_flight_desktop_stage3d_wgpu_program
+					if (@:privateAccess shader.__wgpuProgram != null) throw "A Winit Stage3D program survived its context.";
+					#end
 				default:
 					if (firstCreated != 2) throw "Stage3D failed to recreate its Winit context.";
 					check(pixels, 5, 9, "203040");

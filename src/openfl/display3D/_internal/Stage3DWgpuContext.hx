@@ -10,7 +10,7 @@ import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 class Stage3DWgpuContext
 {
 	public final maxSize:Int;
-	private final frame:FlightDesktopFrame;
+	@:allow(openfl.display3D.Program3D) private final frame:FlightDesktopFrame;
 	private var drawing:Stage3DWgpuBuffers;
 	private var retained:Stage3DWgpuBuffers;
 	private var drawingScale:Float = 1;

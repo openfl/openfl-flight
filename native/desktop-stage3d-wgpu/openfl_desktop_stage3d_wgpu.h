@@ -12,6 +12,9 @@ extern "C" {
 
 bool openfl_desktop_stage3d_wgpu_draw(const void *state, const uint8_t *commands, int32_t length,
     uint8_t *output, int32_t output_length);
+void *openfl_desktop_stage3d_wgpu_program_create(const void *state, const uint8_t *vertex, int32_t vertex_length,
+    const uint8_t *fragment, int32_t fragment_length);
+void openfl_desktop_stage3d_wgpu_program_destroy(void *program);
 int32_t openfl_desktop_stage3d_wgpu_color_limit(const void *state);
 void *openfl_desktop_stage3d_wgpu_layer_create(const void *state, int32_t width, int32_t height);
 void openfl_desktop_stage3d_wgpu_layer_destroy(void *layer);

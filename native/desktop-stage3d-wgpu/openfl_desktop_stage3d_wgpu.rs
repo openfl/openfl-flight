@@ -4,7 +4,7 @@ use flight_sdk::{WgpuRenderState, get_wgpu_render_state_native_device};
 use serde_json::Value;
 use wgpu::{naga, util::DeviceExt};
 
-use crate::openfl_desktop_wgpu_filter::{parse_glsl, uniform_layout, uniform_number};
+use crate::openfl_desktop_wgpu_filter::{UniformBlock, parse_glsl, uniform_layout, uniform_number};
 use crate::wgpu_indexed_commands::{WgpuIndexedDraw, record_wgpu_indexed_draw};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
@@ -21,21 +21,36 @@ fn texture_desc(size: wgpu::Extent3d, usage: wgpu::TextureUsages) -> wgpu::Textu
     }
 }
 
+struct StageProgram {
+    vertex: wgpu::ShaderModule,
+    fragment: wgpu::ShaderModule,
+    vertex_uniforms: UniformBlock,
+    fragment_uniforms: UniformBlock,
+}
+
+impl StageProgram {
+    fn compile(device: &wgpu::Device, vertex: &str, fragment: &str) -> Result<Self, String> {
+        let vertex = parse_glsl(vertex, naga::ShaderStage::Vertex)?;
+        let fragment = parse_glsl(fragment, naga::ShaderStage::Fragment)?;
+        let vertex_uniforms = uniform_layout(&vertex, 0)?;
+        let fragment_uniforms = uniform_layout(&fragment, 1)?;
+        let vertex = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(vertex)),
+        });
+        let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(fragment)),
+        });
+        Ok(Self { vertex, fragment, vertex_uniforms, fragment_uniforms })
+    }
+}
+
 fn render(state: &WgpuRenderState, commands: &Value, output: &mut [u8]) -> Result<(), String> {
     let native = get_wgpu_render_state_native_device(state);
     let device = &native.device;
     let queue = &native.queue;
-    let shader = |name: &str, stage| parse_glsl(commands[name].as_str().ok_or("Missing shader source")?, stage);
-    let vertex = shader("vertex", naga::ShaderStage::Vertex)?;
-    let fragment = shader("fragment", naga::ShaderStage::Fragment)?;
-    let vertex_uniforms = uniform_layout(&vertex, 0)?;
-    let fragment_uniforms = uniform_layout(&fragment, 1)?;
-    let vertex = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(vertex)),
-    });
-    let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(fragment)),
-    });
+    let shader = |name: &str| commands[name].as_str().ok_or("Missing shader source");
+    let StageProgram { vertex, fragment, vertex_uniforms, fragment_uniforms } =
+        StageProgram::compile(device, shader("vertex")?, shader("fragment")?)?;
 
     let arrays = |name: &str| commands[name].as_array().ok_or_else(|| format!("Missing {name} array"));
     let attributes = arrays("attributes")?.iter().enumerate().map(|(index, location)| {
@@ -192,6 +207,43 @@ fn read_texture(
         destination.copy_from_slice(&source[..row as usize]);
     }
     Ok(())
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_create(
+    state: *const c_void, vertex: *const u8, vertex_length: i32, fragment: *const u8, fragment_length: i32,
+) -> *mut c_void {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
+    if vertex.is_null() || vertex_length <= 0 || fragment.is_null() || fragment_length <= 0 {
+        return std::ptr::null_mut();
+    }
+    let (Ok(vertex), Ok(fragment)) = (unsafe {
+        (
+            std::str::from_utf8(std::slice::from_raw_parts(vertex, vertex_length as usize)),
+            std::str::from_utf8(std::slice::from_raw_parts(fragment, fragment_length as usize)),
+        )
+    }) else { return std::ptr::null_mut() };
+    let native = get_wgpu_render_state_native_device(state);
+    let validation = native.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let program = StageProgram::compile(&native.device, vertex, fragment);
+    if let Some(error) = futures::executor::block_on(validation.pop()) {
+        eprintln!("WGPU Stage3D program failed validation: {error}");
+        return std::ptr::null_mut();
+    }
+    match program {
+        Ok(program) => Box::into_raw(Box::new(program)).cast(),
+        Err(error) => {
+            eprintln!("WGPU Stage3D program failed to compile: {error}");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_program_destroy(program: *mut c_void) {
+    if !program.is_null() {
+        drop(unsafe { Box::from_raw(program.cast::<StageProgram>()) });
+    }
 }
 
 #[unsafe(no_mangle)]

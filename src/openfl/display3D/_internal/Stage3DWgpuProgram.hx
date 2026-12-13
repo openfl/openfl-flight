@@ -7,6 +7,9 @@ import openfl.utils.ByteArray;
 #if openfl_flight_desktop_stage3d_wgpu
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
+#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+import openfl.display._internal.FlightDesktopFrame;
+#end
 
 typedef Stage3DWgpuIndexedBatch =
 {
@@ -70,12 +73,64 @@ class Stage3DWgpuProgram
 	}
 }
 
+#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+#if hl
+private typedef StageProgramHandle = hl.Bytes;
+#else
+private typedef StageProgramHandle = cpp.Star<cpp.Void>;
+#end
+
+/** Owns the two compiled modules for an uploaded Stage3D program. **/
+@:noCompletion
+@:access(openfl.display._internal.FlightDesktopFrame)
+class Stage3DWgpuLinkedProgram
+{
+	private var handle:StageProgramHandle;
+
+	public function new(frame:FlightDesktopFrame, source:FlightWgpuDisplaySource)
+	{
+		final vertex = Bytes.ofString(source.vertex);
+		final fragment = Bytes.ofString(source.fragment);
+		final vertexData = vertex.getData();
+		final fragmentData = fragment.getData();
+		#if hl
+		handle = Stage3DWgpuAbi.createProgram(frame.state, vertexData.bytes, vertex.length, fragmentData.bytes, fragment.length);
+		#else
+		handle = Stage3DWgpuAbi.createProgram(frame.state, cpp.Pointer.arrayElem(vertexData, 0).constRaw, vertex.length,
+			cpp.Pointer.arrayElem(fragmentData, 0).constRaw, fragment.length);
+		#end
+		if (handle == null) throw new openfl.errors.IllegalOperationError("Unable to compile the WGPU Stage3D program.");
+	}
+
+	public function close():Void
+	{
+		if (handle == null) return;
+		Stage3DWgpuAbi.destroyProgram(handle);
+		handle = null;
+	}
+}
+#end
+
 #if openfl_flight_desktop_stage3d_wgpu
 #if cpp
 @:include("openfl_desktop_stage3d_wgpu.h")
 #end
 private extern class Stage3DWgpuAbi
 {
+	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+	#if hl
+	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_program_create")
+	static function createProgram(state:WgpuRenderState, vertex:hl.Bytes, vertexLength:Int, fragment:hl.Bytes, fragmentLength:Int):StageProgramHandle;
+	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_program_destroy")
+	#else
+	@:native("openfl_desktop_stage3d_wgpu_program_create")
+	static function createProgram(state:WgpuRenderState, vertex:cpp.RawConstPointer<cpp.UInt8>, vertexLength:Int,
+		fragment:cpp.RawConstPointer<cpp.UInt8>, fragmentLength:Int):StageProgramHandle;
+	@:native("openfl_desktop_stage3d_wgpu_program_destroy")
+	#end
+	static function destroyProgram(program:StageProgramHandle):Void;
+	#end
+
 	#if hl
 	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw")
 	static function drawIndexed(state:WgpuRenderState, commands:hl.Bytes, length:Int, output:hl.Bytes, outputLength:Int):Bool;
