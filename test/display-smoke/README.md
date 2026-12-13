@@ -464,6 +464,13 @@ context. The probe destroys Winit's device during a window update with draws
 and an ATF upload pending. It checks the loss notification, resource disposal,
 and continued application frames. Replacement remains pending at the host.
 
+## CPU bitmap filter edges
+
+Build `CpuFilterEdgeProbe` for HashLink or hxcpp. It checks seven complete
+ARGB images against guarded native OpenFL 9.5.2 and Lime 8.3.2 captures. Each
+case uses a partially transparent destination and a left-clipped offset. The
+separate `FilterPixelCapture` fixture covers the four CPU displacement modes.
+
 ## Paired native Stage3D timing
 
 Build `NativeStage3DPerformanceProbe` for HashLink and hxcpp with the Stage3D

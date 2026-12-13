@@ -608,6 +608,10 @@ Legend:
 - [x] OpenFL 9.5.2 validates the supplied `BitmapData.applyFilter` source and
   samples the destination bitmap. The `filters/properties` fixture checks
   this with a distinct bitmap and a color matrix.
+- [x] Guarded OpenFL 9.5.2 pixels cover a clipped and offset CPU blur, inner
+  bevel, inner and outer glow, glow knockout, and an offset drop shadow with
+  and without source visibility. The reference gives the same pixels for the
+  three glow variants and for both shadow variants in this fixture.
 - [x] PNG and JPEG are the portable encoders in OpenFL 9.5.2 and Flight. The
   Flash `JPEGXREncoderOptions` type is mentioned in the reference API docs.
 - [ ] **Owner builder.** Extend the checked CPU filter composition cases to
