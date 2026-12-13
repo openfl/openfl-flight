@@ -103,14 +103,17 @@ class NativeStage3DWgpuContextProbe
 						@:privateAccess window.__onDesktopPointer(input);
 					}
 					if (hits != 1) throw "Stage3D obscured the 2D input target.";
+					stage.removeChild(overlay);
 					first.context3D.configureBackBuffer(8, 8, 0, false);
 					first.context3D.clear(0, 0, 1);
 				case 1:
 					check(pixels, 20, 8, "ff0000");
+					check(pixels, 12, 13, "ff0000");
 					first.context3D.present();
 					second.visible = false;
 				case 2:
 					check(pixels, 5, 9, "0000ff");
+					check(pixels, 12, 13, "203040");
 					check(pixels, 13, 9, "203040");
 					check(pixels, 18, 13, "203040");
 					first.context3D.present();
