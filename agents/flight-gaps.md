@@ -129,6 +129,24 @@ dereferencing the other null arguments. The `filters/properties` fixture
 checks each argument and its exact error on Flight. [AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter())
 [AIR runtime error 2007](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html).
 
+## Listener removal and native lifecycle errors
+
+`UncaughtErrorEvents.removeEventListener` follows `EventDispatcher` removal
+semantics when the listener map is empty or the last registration is removed.
+Guarded OpenFL 9.5.2 in Chromium throws in both cases when it checks its
+listener map after the inherited call. Flight leaves a freshly constructed
+dispatcher enabled and clears its handler flag after removing the last
+uncaught error listener.
+[AIR EventDispatcher.removeEventListener](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#removeEventListener())
+
+The desktop StageText fallback explicitly throws `Error` on access to the
+field and format it releases in `dispose()`. Guarded OpenFL 9.5.2 eval throws
+on the same text and format reads. `NativeWindow` checks null options before
+creating or registering a host window. The desktop catalog exercises both
+operations in release builds where hxcpp does not supply null pointer checks.
+[AIR StageText.dispose](https://airsdk.dev/reference/actionscript/3.0/flash/text/StageText.html#dispose())
+[AIR NativeWindow constructor](https://airsdk.dev/reference/actionscript/3.0/flash/display/NativeWindow.html#NativeWindow())
+
 ## Flash remoting and streaming transports
 
 Flight's pinned IPC contracts have no desktop provider and the web host's

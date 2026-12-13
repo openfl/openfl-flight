@@ -534,6 +534,7 @@ It still compares the rest of that scenario.
 | `utils/byte-array` zero-initialization | target-difference | The same ten-byte allocation reads as all zero in guarded Chromium, HashLink, and C++, matching Flight. |
 | `events/event-basics` non-cancelable default prevention | verified | Guarded OpenFL and Flight HashLink return the same prevention state. The fixture compares the value before and after the call, and the raw fields capture the target's default. |
 | `events/clone-inventory` and `events/public-surface` HashLink execution | verified | Guarded OpenFL 9.5.2 and Flight reproduce the same null-class and reflective-constructor exceptions. Both catalogs use typed constructors and guard class lookups for anonymous field values. The HashLink exit-event string has the same uppercase `NaN` in both runs. |
+| `events/public-surface`, `text/stage-text`, and `desktop/native-window` release execution | verified | The last uncaught error listener can be removed, disposed StageText text access throws, and missing NativeWindow options throw before creating a host window. See [the reference observations](flight-gaps.md#listener-removal-and-native-lifecycle-errors). |
 | `ui/keyboard` num-lock primitive | target-difference | Guarded OpenFL 9.5.2 and Flight both expose a `Bool` on HashLink and C++. The interp fixture records a null value and a false runtime type check. |
 | `desktop/native-window` activation and requested bounds | verified | Stock and Flight remain inactive immediately after requesting focus on HashLink and C++. Stock also exposes integer requested bounds and size limits before the event loop runs. Flight now exposes those values while continuing to dispatch geometry events from observed host changes. |
 | `display/bitmap-data` drawShape and `display/rendering-composition` bitmap draws | target-difference | Guarded OpenFL 9.5.2 and Lime 8.3.2 HashLink Cairo, C++ Cairo, and Chromium HTML5 capture six colored pixels in the direct draw and twelve in the cached draw. The native references also capture six colored pixels in `drawShape`. |
@@ -553,15 +554,15 @@ It still compares the rest of that scenario.
 
 The full pinned desktop rerun at `454ffcd` recorded 107 passed, 12 failed,
 and 7 blocked on HashLink and 109 passed, 10 failed, and 7 blocked on hxcpp.
-Both runtimes passed 31 display and Stage3D scenarios. The Screen scenario
-remains blocked on the desktop Screen adapter. The filter and Transform
-probes were added after that run.
-The latest packaged run passes Screen and Transform and records 116 passed,
-6 failed, and 4 blocked on both runtimes. The focused `filters/properties`
-rerun passes on Chromium, HashLink, and hxcpp. It checks the native convolution
-and color matrix descriptors, ShaderFilter invalidation, and Flash's null
-argument errors. The separate live filter captures cover SDL GLX, SDL EGL,
-and Winit with both native runtimes.
+Both runtimes passed 31 display and Stage3D scenarios. That package lacked
+the Screen adapter, and the filter and Transform probes were added later.
+The Shell-enabled Flight `156f4dca` SDK passes all 126 scenarios, including
+Screen and Transform, on HashLink and release hxcpp with SDL GLX, SDL EGL,
+and Winit. The legacy interpreter passes all 125 of its scenarios. The
+focused `filters/properties` rerun passes on Chromium, HashLink, and hxcpp.
+It checks the native convolution and color matrix descriptors, ShaderFilter
+invalidation, and Flash's null argument errors. The separate live filter
+captures cover SDL GLX, SDL EGL, and Winit with both native runtimes.
 
 Legacy Flight 0.4 HashLink is non-gating. An empty program with `-lib flight`
 compiles, as does importing only `flight.types.Vector2Like`. Importing
