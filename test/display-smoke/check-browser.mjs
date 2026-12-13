@@ -19,12 +19,27 @@ const swfSample = as3Startup && !starlingSample && !flixelSample ? process.argv[
 const chromiumStartupTimeout = 30000;
 const renderReadinessTimeout = 30000;
 const canvasOnly = process.argv[3] === '--canvas';
-const stage3DHiDPI = process.argv[3] === '--stage3d-hidpi';
-const stage3D = process.argv[3] === '--stage3d' || stage3DHiDPI;
-const deviceScaleFactor = stage3DHiDPI ? 2 : 1;
-const stage3DVideo = process.argv[3] === '--stage3d-video';
-const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
-const stage3DDom = process.argv[3] === '--stage3d-dom';
+const stage3DComposition = {
+  marker: 'stage3dComposition', label: 'Stage3D composition', viewport: true,
+  message: 'HTML5 Stage3D presentation, scissor and display list order'
+};
+const stage3DZoom = {
+  marker: 'stage3dZoom', label: 'Stage3D zoom frames', swiftShader: true,
+  message: 'Stage3D zoom, backing dimensions, and layer placement'
+};
+const stage3D = new Map([
+  ['--stage3d', stage3DComposition],
+  ['--stage3d-hidpi', { ...stage3DComposition, dpr: 2 }],
+  ['--stage3d-dom', { marker: 'stage3dDom', label: 'DOM Stage3D restored frame', swiftShader: true, message: 'DOM Stage3D resize and restored frame' }],
+  ['--stage3d-video', { marker: 'stage3dVideo', label: 'Stage3D video frames', viewport: true, message: 'HTML5 Stage3D VideoTexture frames' }],
+  ['--stage3d-buffers', { marker: 'stage3dBuffers', label: 'Stage3D back buffers', viewport: true, message: 'Lime-free WebGL2 Stage3D buffers and composition' }],
+  ['--stage3d-zoom', stage3DZoom],
+  ['--stage3d-zoom-hidpi', { ...stage3DZoom, dpr: 2 }],
+  ['--stage3d-triangle', { marker: 'result', label: 'Stage3D triangle', swiftShader: true, message: 'WebGL AGAL Context3D triangle and texture sampling' }],
+  ['--stage3d-npm', { marker: 'stage3d', label: 'npm Stage3D composition', swiftShader: true, message: 'minified npm Stage3D creation, textured quad, 2D composition, and profile request' }],
+]).get(process.argv[3]);
+const deviceScaleFactor = stage3D?.dpr ?? 1;
+const startupUrl = stage3D ? 'about:blank' : url;
 const flightApp = process.argv[3] === '--flight-app';
 const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
@@ -65,10 +80,11 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
   ...(flixelArtwork ? ['--disable-background-networking', '--hide-scrollbars'] : []),
-  ...(stage3DDom ? ['--disable-background-networking', '--disable-component-update'] : []),
-  ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader || stage3DDom ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(stage3D ? ['--disable-background-networking', '--disable-component-update'] : []),
+  ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader || stage3D?.swiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(stage3D && url.startsWith('file:') ? ['--allow-file-access-from-files'] : []),
   ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
-  ...(canvasOnly ? ['--disable-webgl'] : []), url
+  ...(canvasOnly ? ['--disable-webgl'] : []), startupUrl
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
   browser.once('exit', resolve);
@@ -88,7 +104,7 @@ try {
   const chromiumStartupMs = Math.round(performance.now() - launchStarted);
   const page = await until(async () => {
     const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-    return targets.find(target => target.type === 'page' && target.url === url);
+    return targets.find(target => target.type === 'page' && target.url === startupUrl);
   }, 'Smoke page');
 
   socket = new WebSocket(page.webSocketDebuggerUrl);
@@ -101,7 +117,7 @@ try {
   const pending = new Map();
   socket.addEventListener('message', message => {
     const reply = JSON.parse(message.data);
-    if ((flixelArtwork || stage3DDom) && reply.method === 'Runtime.exceptionThrown') {
+    if ((flixelArtwork || stage3D) && reply.method === 'Runtime.exceptionThrown') {
       const { exception, text } = reply.params.exceptionDetails;
       demoException ??= new Error(exception?.description ?? text);
       console.error('Demo exception', demoException.message);
@@ -112,8 +128,16 @@ try {
     if (reply.error) callback.reject(new Error(reply.error.message));
     else callback.resolve(reply.result);
   });
+  socket.addEventListener('close', () => {
+    for (const { reject } of pending.values()) reject(new Error('Chromium DevTools connection closed.'));
+    pending.clear();
+  });
   function send(method, params = {}) {
     return new Promise((resolve, reject) => {
+      if (socket.readyState !== WebSocket.OPEN) {
+        reject(new Error('Chromium DevTools connection is unavailable.'));
+        return;
+      }
       const id = ++nextId;
       pending.set(id, { resolve, reject });
       socket.send(JSON.stringify({ id, method, params }));
@@ -125,7 +149,7 @@ try {
     return result.result.value;
   }
 
-  if (!as3Startup && !haxeflixel && !stage3DDom) {
+  if (!as3Startup && !haxeflixel && (!stage3D || stage3D.viewport)) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: publicStageTouch || publicStageContact ? 240 : 160,
       height: publicStageTouch || publicStageContact || shapePaint ? 140 : 100,
@@ -302,23 +326,27 @@ try {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Cached RenderEvent', renderReadinessTimeout);
     console.log('PASS browser cache rebuild, reuse, repaint and translation with OpenFL reference pixels');
   } else if (stage3D) {
-    assert.equal(await evaluate('devicePixelRatio'), deviceScaleFactor, 'Stage3D device scale');
-    await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
-    console.log(`PASS HTML5 Stage3D presentation, scissor and display list order at DPR ${deviceScaleFactor}`);
-  } else if (stage3DDom) {
-    await send('Runtime.enable');
-    await until(async () => {
-      if (demoException) throw demoException;
-      return await evaluate('document.body?.dataset.stage3dDom') === 'pass';
-    }, 'DOM Stage3D restored frame', renderReadinessTimeout);
-    console.log('PASS DOM Stage3D resize and restored frame');
-  } else if (stage3DVideo) {
-    await until(() => evaluate("document.body?.dataset.stage3dVideo === 'pass'"), 'Stage3D video frames');
-    console.log('PASS HTML5 Stage3D VideoTexture frames');
-  } else if (stage3DBuffers) {
-    const result = await until(() => evaluate('document.body?.dataset.stage3dBuffers'), 'Stage3D back buffers');
-    assert.equal(result, 'pass');
-    console.log('PASS Lime-free WebGL2 Stage3D buffers and composition');
+    // Subscribe before navigation so startup exceptions are visible even if the first frame fails.
+    const hardDeadline = setTimeout(() => browser.kill('SIGKILL'), renderReadinessTimeout + 1000);
+    try {
+      await send('Runtime.enable');
+      assert.equal(await evaluate('devicePixelRatio'), deviceScaleFactor, 'Stage3D device scale');
+      const navigation = await send('Page.navigate', { url });
+      assert(!navigation.errorText, navigation.errorText);
+      await until(async () => {
+        if (demoException) throw demoException;
+        const { marker, error } = await evaluate(`({ marker: document.body?.dataset[${JSON.stringify(stage3D.marker)}],
+          error: document.body?.dataset.error })`);
+        if (demoException) throw demoException;
+        if (error) throw new Error(error);
+        assert.notEqual(marker, 'fail', stage3D.label);
+        return marker === 'pass';
+      }, stage3D.label, renderReadinessTimeout);
+    } finally {
+      clearTimeout(hardDeadline);
+    }
+    const showDpr = stage3D.marker === 'stage3dComposition' || stage3D.marker === 'stage3dZoom';
+    console.log(`PASS ${stage3D.message}${showDpr ? ` at DPR ${deviceScaleFactor}` : ''}`);
   } else if (embeddedFont) {
     await until(() => evaluate("document.body?.dataset.embeddedFont === 'pass'"), 'Public embedded font selection');
     console.log('PASS Lime-free embedded font loading and per-field selection');

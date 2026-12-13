@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const packagePath = process.argv[2];
 assert(packagePath, 'Supply the built OpenFL npm package directory.');
@@ -154,17 +154,11 @@ check().catch(error => { document.body.dataset.error = String(error); });
 </script>
 </body>
 `);
-  const chrome = spawnSync(process.env.CHROMIUM ?? 'chromium', [
-    '--headless', '--no-first-run', '--disable-background-networking',
-    '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
-    `--user-data-dir=${path.join(directory, 'profile')}`,
-    '--virtual-time-budget=4000', '--dump-dom', pathToFileURL(page).href,
-  ], { encoding: 'utf8', timeout: 30000 });
-  assert.equal(chrome.status, 0, String(chrome.error ?? chrome.stderr));
-  const body = chrome.stdout.match(/<body[^>]*>/)?.[0] ?? '';
-  assert.match(body, /data-stage3d="pass"/, body);
-  assert.doesNotMatch(body, /data-error=/);
-  console.log('PASS minified npm Stage3D creation, textured quad, 2D composition, and profile request');
+  const runner = fileURLToPath(new URL('../../test/display-smoke/check-browser.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [runner, pathToFileURL(page).href, '--stage3d-npm'], {
+    stdio: 'inherit', timeout: 75000,
+  });
+  assert.equal(result.status, 0, String(result.error ?? 'The npm Stage3D browser smoke failed.'));
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

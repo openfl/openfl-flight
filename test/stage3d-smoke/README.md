@@ -12,8 +12,8 @@ from ATF data.
 It finishes with a GLSL shader that checks active binding lookup and repeated
 source uploads.
 
-Use Haxe 4.3.7. The direct browser probe uses Flight-hx d08b491 in an
-isolated haxelib registry and obtains WebGL directly from the canvas.
+Use Haxe 4.3.7 and the pinned Flight web package. The triangle probe obtains
+WebGL directly from the canvas.
 The Flight 0.6 ESM probe checks the multisampled render targets independently
 of Stage and the display list.
 
@@ -22,14 +22,9 @@ of Stage and the display list.
 Start in the repository root and run the WebGL probe.
 
 ```sh
-mkdir -p build/test/stage3d-triangle
-haxe -cp src -cp test/harness/probes -lib flight \
-  -D openfl -D html5 -main Stage3DTriangleProbe -dce full \
-  -js build/test/stage3d-triangle/probe.js
-printf '%s\n' '<!doctype html><body><script src="probe.js"></script></body>' \
-  > build/test/stage3d-triangle/index.html
-chromium --headless --use-gl=angle --use-angle=swiftshader \
-  --enable-unsafe-swiftshader --dump-dom "file://$PWD/build/test/stage3d-triangle/index.html"
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+  test/harness/probes Stage3DTriangleProbe build/test/stage3d-triangle
+node test/flight-app/check-web.mjs build/test/stage3d-triangle --stage3d-triangle
 ```
 
 The browser reports `data-result="pass"` on the body.
@@ -41,14 +36,28 @@ Use the pinned Flight ESM package with the application build runner.
 ```sh
 node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
   test/harness/probes Stage3DBufferProbe build/test/stage3d-esm-buffers
-chromium --headless --allow-file-access-from-files --use-gl=angle \
-  --use-angle=swiftshader --enable-unsafe-swiftshader --dump-dom \
-  "file://$PWD/build/test/stage3d-esm-buffers/index.html"
+node test/flight-app/check-web.mjs build/test/stage3d-esm-buffers --stage3d-buffers
 ```
 
 The browser reports `data-stage3d-buffers="pass"` after checking multisample
 readback, the front buffer's lifetime between swaps, layer orientation, and
 composition between the Stage background and the Flight 2D display list.
+
+## DOM restoration and browser zoom
+
+Chromium DevTools polls for the restored frame and zoom markers against a
+wall-clock deadline. The zoom probe checks layer placement and back-buffer
+dimensions at device pixel ratios 1 and 2.
+
+```sh
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+  test/harness/probes Stage3DDomProbe build/test/stage3d-dom '' test/flight-app/lime-native-gl.hxml
+node test/flight-app/check-web.mjs build/test/stage3d-dom --stage3d-dom
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+  test/harness/probes Stage3DZoomProbe build/test/stage3d-zoom
+node test/flight-app/check-web.mjs build/test/stage3d-zoom --stage3d-zoom
+node test/flight-app/check-web.mjs build/test/stage3d-zoom --stage3d-zoom-hidpi
+```
 
 ## Flight desktop SDL GL host
 
