@@ -37,7 +37,7 @@ class NativeStage3DWgpuCompositionProbe
 			final root = @:privateAccess stage.__flightNode;
 			function render():Bytes
 			{
-				if (!frame.render(host.renderTarget, root, null, 0x132435, stage, pass -> buffers.front.composite(pass, -3, 7, 26, 16)))
+				if (!frame.render(host.renderTarget, root, null, 0xFF132435, stage, pass -> buffers.front.composite(pass, -3, 7, 26, 16)))
 					throw "The combined WGPU pass failed.";
 				final pixels = Bytes.alloc(WIDTH * HEIGHT * 4);
 				if (!capture.read(0, 0, WIDTH, HEIGHT, pixels)) throw "The combined WGPU frame was not readable.";
