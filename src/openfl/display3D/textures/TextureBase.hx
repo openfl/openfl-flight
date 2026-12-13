@@ -46,7 +46,7 @@ class TextureBase extends EventDispatcher
 	private function __initWgpuTexture(cube:Bool = false, mipmaps:Bool = true):Bool
 	{
 		if (__context.__wgpu == null) return false;
-		__wgpuTexture = new Stage3DWgpuTexture(__context.__wgpu.frame, __width, __height, cube, mipmaps);
+		__wgpuTexture = new Stage3DWgpuTexture(__context.__wgpu.frame, __width, __height, cube, mipmaps, __context.__wgpu.flushCommands);
 		__context.__ownResource(this, dispose);
 		return true;
 	}

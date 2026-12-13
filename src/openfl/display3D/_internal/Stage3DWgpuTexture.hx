@@ -30,6 +30,7 @@ class Stage3DWgpuTexture
 {
 	@:allow(openfl.display3D._internal.Stage3DWgpuDraw)
 	private var handle:TextureHandle;
+	private final beforeWrite:Void->Void;
 	#if openfl_flight_desktop_stage3d_wgpu_state
 	private var renderLayers:Array<Stage3DWgpuLayer> = [];
 	#end
@@ -45,8 +46,9 @@ class Stage3DWgpuTexture
 	private var compressed = false;
 	#end
 
-	public function new(frame:FlightDesktopFrame, width:Int, height:Int, cube:Bool = false, mipmaps:Bool = true)
+	public function new(frame:FlightDesktopFrame, width:Int, height:Int, cube:Bool = false, mipmaps:Bool = true, ?beforeWrite:Void->Void)
 	{
+		this.beforeWrite = beforeWrite;
 		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 		this.frame = frame;
 		this.width = width;
@@ -85,6 +87,7 @@ class Stage3DWgpuTexture
 		final completeBase = cube ? baseFaces == 0x3F : baseFaces != 0;
 		if (completeBase && !explicitMips && !generatedMips && (width > 1 || height > 1))
 		{
+			beforeWrite?.();
 			if (!Stage3DWgpuTextureAbi.generateMipmaps(frame.state, handle)) throw new Error("Unable to generate Winit Stage3D mipmaps.");
 			generatedMips = true;
 		}
@@ -121,6 +124,7 @@ class Stage3DWgpuTexture
 				payload.add(block);
 			}
 		final bytes = payload.getBytes();
+		beforeWrite?.();
 		if (!Stage3DWgpuTextureAbi.uploadBc(frame.state, handle, pointer(bytes, 0), bytes.length, levels, alpha))
 			throw new IllegalOperationError("Unable to upload the Winit Stage3D compressed texture.");
 		#if openfl_flight_desktop_stage3d_wgpu_state
@@ -153,6 +157,7 @@ class Stage3DWgpuTexture
 		final source = view.byteLength == 0 ? null : pointer(storage, view.byteOffset);
 		var target = handle;
 		if (compressed) target = createStorage();
+		beforeWrite?.();
 		if (!Stage3DWgpuTextureAbi.uploadLevel(target, source, view.byteLength, side, level, bgra))
 		{
 			if (compressed) Stage3DWgpuTextureAbi.destroy(target);

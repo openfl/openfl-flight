@@ -19,9 +19,11 @@ private typedef BufferHandle = cpp.Star<cpp.Void>;
 class Stage3DWgpuBuffer
 {
 	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var handle:BufferHandle;
+	private final beforeUpload:Void->Void;
 
-	public function new(frame:FlightDesktopFrame, capacity:Float, index:Bool)
+	public function new(frame:FlightDesktopFrame, capacity:Float, index:Bool, beforeUpload:Void->Void)
 	{
+		this.beforeUpload = beforeUpload;
 		if (capacity <= 0 || capacity > 0x7FFFFFFF) throw new Error("Bad Input Size");
 		handle = Stage3DWgpuBufferAbi.create(frame.state, Std.int(capacity), index);
 		if (handle == null) throw new Error("Unable to allocate a Winit Stage3D buffer.");
@@ -35,6 +37,7 @@ class Stage3DWgpuBuffer
 		final length = view.byteLength;
 		final offset = view.byteOffset;
 		final bytes = storage.getData();
+		beforeUpload();
 		#if hl
 		final source = length == 0 ? null : bytes.bytes.offset(offset);
 		#else

@@ -343,7 +343,8 @@ class Stage3DPipelineStateProbe
 		if (wgpu != null)
 		{
 			final pixel = texture == null ? wgpu.readRegion(x, y, 1, 1)
-				: (@:privateAccess texture.__wgpuTexture).renderLayer(side, @:privateAccess context.__renderTextureDepthStencil).readPixels(x, y, 1, 1);
+				: (@:privateAccess texture.__wgpuTexture).renderLayer(side, @:privateAccess context.__renderTextureDepthStencil).readPixels(x, y, 1, 1
+					#if openfl_flight_desktop_stage3d_wgpu_batch , @:privateAccess wgpu.batch #end);
 			return [for (index in 0...4) pixel.get(index)];
 		}
 		#end

@@ -22,6 +22,9 @@ class Stage3DWgpuContext
 	private var retained:Stage3DWgpuBuffers;
 	private var drawingScale:Float = 1;
 	private var retainedScale:Float = 1;
+	#if openfl_flight_desktop_stage3d_wgpu_batch
+	private final batch:Stage3DWgpuBatch;
+	#end
 	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	private var empty2D:Stage3DWgpuTexture;
 	private var emptyCube:Stage3DWgpuTexture;
@@ -31,6 +34,9 @@ class Stage3DWgpuContext
 	{
 		this.frame = frame;
 		maxSize = Stage3DWgpuLayer.maxSize(frame);
+		#if openfl_flight_desktop_stage3d_wgpu_batch
+		batch = new Stage3DWgpuBatch(frame);
+		#end
 	}
 
 	public function configure(width:Int, height:Int, scale:Float, samples:Int = 0, depthStencil:Bool = false):Void
@@ -53,23 +59,35 @@ class Stage3DWgpuContext
 
 	public function setScale(scale:Float):Void drawingScale = scale;
 
+	public function flushCommands():Void
+	{
+		#if openfl_flight_desktop_stage3d_wgpu_batch
+		batch.flush();
+		#end
+	}
+
+	#if openfl_flight_desktop_stage3d_wgpu_batch
+	public function commandStats():{hits:Int, misses:Int, submissions:Int} return batch.stats();
+	#end
+
 	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, stencil:UInt, mask:UInt,
 			?target:Stage3DWgpuLayer):Void
 	{
-		if (target == null) drawing?.clear(red, green, blue, alpha, depth, stencil, mask);
-		else target.clear(red, green, blue, alpha, depth, stencil, mask);
+		if (target == null) drawing?.clear(red, green, blue, alpha, depth, stencil, mask #if openfl_flight_desktop_stage3d_wgpu_batch , batch #end);
+		else target.clear(red, green, blue, alpha, depth, stencil, mask #if openfl_flight_desktop_stage3d_wgpu_batch , batch #end);
 	}
 
 	public function present():Void
 	{
-		drawing?.present();
+		drawing?.present(#if openfl_flight_desktop_stage3d_wgpu_batch batch #end);
+		flushCommands();
 		retained?.close();
 		retained = null;
 	}
 
 	public function readRegion(x:Int, y:Int, width:Int, height:Int):Bytes
 	{
-		return drawing?.readRegion(x, y, width, height);
+		return drawing?.readRegion(x, y, width, height #if openfl_flight_desktop_stage3d_wgpu_batch , batch #end);
 	}
 
 	#if openfl_flight_desktop_stage3d_wgpu_draw
@@ -79,7 +97,8 @@ class Stage3DWgpuContext
 		?target:Stage3DWgpuLayer):Void
 	{
 		final layer = target ?? drawing?.back;
-		if (layer != null) draw.submit(frame, layer, program, vertex, fragment, blend?.source ?? ONE, blend?.destination ?? ZERO);
+		if (layer != null) draw.submit(frame, layer, program, vertex, fragment, blend?.source ?? ONE, blend?.destination ?? ZERO
+			#if openfl_flight_desktop_stage3d_wgpu_batch , batch #end);
 	}
 	#end
 
@@ -117,6 +136,9 @@ class Stage3DWgpuContext
 
 	public function close():Void
 	{
+		#if openfl_flight_desktop_stage3d_wgpu_batch
+		batch.close();
+		#end
 		drawing?.close();
 		retained?.close();
 		drawing = retained = null;

@@ -39,7 +39,7 @@ import openfl.display3D._internal.Stage3DWgpuBuffer;
 		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
 		if (__context.__wgpu != null)
 		{
-			__wgpuBuffer = new Stage3DWgpuBuffer(__context.__wgpu.frame, numIndices * 2.0, true);
+			__wgpuBuffer = new Stage3DWgpuBuffer(__context.__wgpu.frame, numIndices * 2.0, true, __context.__wgpu.flushCommands);
 			__context.__ownResource(this, dispose);
 			return;
 		}

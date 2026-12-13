@@ -104,7 +104,8 @@ class Stage3DWgpuDraw
 	#end
 
 	public function submit(frame:FlightDesktopFrame, target:Stage3DWgpuLayer, program:Stage3DWgpuLinkedProgram,
-		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, source:Context3DBlendFactor, destination:Context3DBlendFactor):Void
+		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, source:Context3DBlendFactor, destination:Context3DBlendFactor
+		#if openfl_flight_desktop_stage3d_wgpu_batch , batch:Stage3DWgpuBatch #end):Void
 	{
 		final vertexRegisters = registerBytes(vertex);
 		final fragmentRegisters = registerBytes(fragment);
@@ -117,8 +118,14 @@ class Stage3DWgpuDraw
 		final vertexPointer = cpp.Pointer.arrayElem(vertexData, 0).constRaw;
 		final fragmentPointer = cpp.Pointer.arrayElem(fragmentData, 0).constRaw;
 		#end
-		if (!Stage3DWgpuDrawAbi.submit(frame.state, target.layer, program.handle, handle, vertexPointer, vertexRegisters.length,
-			fragmentPointer, fragmentRegisters.length, cast source, cast destination))
+		final submitted = #if openfl_flight_desktop_stage3d_wgpu_batch
+			Stage3DWgpuDrawAbi.batchDraw(frame.state, batch.handle, target.layer, program.handle, handle, vertexPointer, vertexRegisters.length,
+				fragmentPointer, fragmentRegisters.length, cast source, cast destination);
+		#else
+			Stage3DWgpuDrawAbi.submit(frame.state, target.layer, program.handle, handle, vertexPointer, vertexRegisters.length,
+				fragmentPointer, fragmentRegisters.length, cast source, cast destination);
+		#end
+		if (!submitted)
 			throw new IllegalOperationError("Unable to submit the Winit Stage3D draw.");
 	}
 
@@ -168,6 +175,12 @@ private extern class Stage3DWgpuDrawAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_submit") #else @:native("openfl_desktop_stage3d_wgpu_draw_submit") #end
 	static function submit(state:WgpuRenderState, target:DrawHandle, program:DrawHandle, draw:DrawHandle,
 		vertex:RegisterBytes, vertexLength:Int, fragment:RegisterBytes, fragmentLength:Int, source:Int, destination:Int):Bool;
+
+	#if openfl_flight_desktop_stage3d_wgpu_batch
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_batch_draw") #else @:native("openfl_desktop_stage3d_wgpu_batch_draw") #end
+	static function batchDraw(state:WgpuRenderState, batch:DrawHandle, target:DrawHandle, program:DrawHandle, draw:DrawHandle,
+		vertex:RegisterBytes, vertexLength:Int, fragment:RegisterBytes, fragmentLength:Int, source:Int, destination:Int):Bool;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_destroy") #else @:native("openfl_desktop_stage3d_wgpu_draw_destroy") #end
 	static function destroy(draw:DrawHandle):Void;

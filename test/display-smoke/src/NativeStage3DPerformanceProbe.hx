@@ -7,6 +7,8 @@ import openfl.events.Event;
 import openfl.geom.Matrix3D;
 import openfl.utils.AGALMiniAssembler;
 
+private typedef TimingStats = {hits:Int, misses:Int, submissions:Int};
+
 @:access(NativeStarlingStage3DStartupProbe)
 class NativeStage3DPerformanceProbe
 {
@@ -38,6 +40,10 @@ class NativeStage3DPerformanceProbe
 		final drawMs = new Array<Float>();
 		final frameMs = new Array<Float>();
 		final readMs = new Array<Float>();
+		var coldStats:TimingStats = null;
+		var warmStart:TimingStats = null;
+		var warmEnd:TimingStats = null;
+		var finalStats:TimingStats = null;
 		NativeStarlingStage3DStartupProbe.requestContext(layer, ready -> {
 			context = ready;
 			final start = Timer.stamp();
@@ -52,6 +58,7 @@ class NativeStage3DPerformanceProbe
 		});
 		window.stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (paint == null || inFrame) return;
+			if (frame == WARMUP) warmStart = stats(context);
 			inFrame = true;
 			frameStart = Timer.stamp();
 			context.clear(16 / 255, 32 / 255, 48 / 255, 1, 1, 127);
@@ -70,7 +77,10 @@ class NativeStage3DPerformanceProbe
 			if (!inFrame) return;
 			inFrame = false;
 			if (frame >= WARMUP && frame < PHASE) frameMs.push(elapsed(frameStart));
+			if (frame == 0) coldStats = stats(context);
+			if (frame == PHASE - 1) warmEnd = stats(context);
 			if (++frame != PHASE * 2) return;
+			finalStats = stats(context);
 			final pixels = new haxe.io.BytesBuffer();
 			for (y in 0...height)
 				for (x in 0...width)
@@ -83,7 +93,8 @@ class NativeStage3DPerformanceProbe
 				}
 			if (bitmap.getPixel(15, 12) != (starling ? 0x283078 : 0xC86432)) throw "The timing frame did not draw the expected artwork.";
 			Sys.println(haxe.Json.stringify({backend: backend, scene: scene, setupMs: setupMs, firstMs: firstMs,
-				drawMs: drawMs, frameMs: frameMs, readMs: readMs, rgba: haxe.crypto.Sha256.make(pixels.getBytes()).toHex()}));
+				drawMs: drawMs, frameMs: frameMs, readMs: readMs, rgba: haxe.crypto.Sha256.make(pixels.getBytes()).toHex(),
+				coldStats: coldStats, warmStats: difference(warmStart, warmEnd), readStats: difference(warmEnd, finalStats)}));
 			finished = true;
 			window.close();
 		});
@@ -141,4 +152,16 @@ class NativeStage3DPerformanceProbe
 	}
 
 	private static inline function elapsed(start:Float):Float return (Timer.stamp() - start) * 1000;
+
+	private static function stats(context:Context3D):TimingStats
+	{
+		return #if (openfl_flight_desktop_stage3d_wgpu_batch && openfl_flight_stage3d_wgpu_preview)
+			(@:privateAccess context.__wgpu)?.commandStats();
+		#else null; #end
+	}
+
+	private static function difference(start:TimingStats, end:TimingStats):TimingStats
+	{
+		return end == null ? null : {hits: end.hits - start.hits, misses: end.misses - start.misses, submissions: end.submissions - start.submissions};
+	}
 }
