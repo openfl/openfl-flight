@@ -21,14 +21,20 @@ class CompressionBuffers
 	{
 		#if (js && flight_esm)
 		final data = input(bytes);
-		return consume(raw ? flightDecompressDeflate(data, 0, "Raw") : ZlibMemberDecoder.decompressZlibMember(data, 0)?.bytes);
+		return consume(raw ? ZlibMemberDecoder.decompressRawDeflateChecked(data, 0) : ZlibMemberDecoder.decompressZlibMember(data, 0)?.bytes);
 		#elseif js
 		return consume(flightDecompressDeflate(input(bytes), 0, raw ? "Raw" : "Rfc1950"));
 		#else
 		#if openfl_flight_desktop_compression
 		if (!raw) return decompressZlibMember(bytes);
+		#if openfl_flight_desktop_checked_raw_deflate
+		if (bytes.length == 0) return null;
+		return consumeZlibMember(ZlibMemberAbi.decodeRaw(cast input(bytes), bytes.length));
 		#end
+		#end
+		#if !openfl_flight_desktop_checked_raw_deflate
 		return consume(flightDecompressDeflate(input(bytes), bytes.length, 0, raw ? CompressionFraming.Raw : CompressionFraming.Rfc1950));
+		#end
 		#end
 	}
 
@@ -127,6 +133,7 @@ class CompressionBuffers
 @:jsRequire("@flighthq/compression")
 private extern class ZlibMemberDecoder
 {
+	static function decompressRawDeflateChecked(input:js.lib.Uint8Array, uncompressedLength:Float):Null<js.lib.Uint8Array>;
 	static function decompressZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):Null<{bytes:js.lib.Uint8Array, bytesConsumed:Float}>;
 	static function inspectZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):{bytes:js.lib.Uint8Array, status:String};
 }
@@ -136,6 +143,10 @@ private extern class ZlibMemberDecoder
 #end
 private extern class ZlibMemberAbi
 {
+	#if openfl_flight_desktop_checked_raw_deflate
+	#if hl @:hlNative("flight", "openfl_compression_decode_raw_deflate") #else @:native("openfl_compression_decode_raw_deflate") #end
+	static function decodeRaw(bytes:ZlibBytes, length:Int):ZlibMember;
+	#end
 	#if hl @:hlNative("flight", "openfl_compression_decode_zlib_member") #else @:native("openfl_compression_decode_zlib_member") #end
 	static function decode(bytes:ZlibBytes, length:Int):ZlibMember;
 	#if openfl_flight_desktop_lime_zlib

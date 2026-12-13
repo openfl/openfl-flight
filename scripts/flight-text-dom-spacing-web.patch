@@ -1,12 +1,13 @@
 diff --git a/packages/scene2d-dom/src/domRichText.ts b/packages/scene2d-dom/src/domRichText.ts
-index e358fd6..d80b96d 100644
+index 19fdf5d..81b2a5d 100644
 --- a/packages/scene2d-dom/src/domRichText.ts
 +++ b/packages/scene2d-dom/src/domRichText.ts
-@@ -157,6 +157,7 @@ function drawDomRichTextField(state: DomRenderState, renderProxy: RenderProxy2D)
-
-     let style = `position:absolute;left:${x}px;top:${y}px;font:${fontStr};line-height:1;`;
-     style += `color:${computeRgbaCssString(fmt.color ?? source.data.textColor)};white-space:nowrap;`;
-+    style += `letter-spacing:${fmt.letterSpacing ?? 0}px;font-kerning:${fmt.kerning === false ? 'none' : 'normal'};`;
+@@ -158,7 +158,7 @@ function drawDomRichTextField(state: DomRenderState, renderProxy: RenderProxy2D)
+     }
+ 
+     let style = `position:absolute;left:${x}px;top:${y}px;font:${fontStr};letter-spacing:${computeTextFormatLetterSpacingString(fmt)};line-height:1;`;
+-    style += `color:${computeRgbaCssString(fmt.color ?? source.data.textColor)};white-space:nowrap;`;
++    style += `color:${computeRgbaCssString(fmt.color ?? source.data.textColor)};white-space:nowrap;font-kerning:${fmt.kerning === false ? 'none' : 'normal'};`;
      if (fmt.underline || fmt.strikethrough) {
        const decorations = [];
        if (fmt.underline) decorations.push('underline');

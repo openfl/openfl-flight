@@ -1,149 +1,8 @@
---- a/packages/textlayout/src/textLayout.ts
-+++ b/packages/textlayout/src/textLayout.ts
-@@ -109,6 +109,8 @@
- ): void {
-   out.length = 0;
-   const letterSpacing = format.letterSpacing ?? 0;
-+  // The shaper may apply tracking. Layout adds it to each character below.
-+  const glyphFormat = letterSpacing === 0 ? format : { ...format, letterSpacing: 0 };
-   const tabStops = format.tabStops;
-   const kerningEnabled = format.kerning !== false;
-   let currentX = startX;
-@@ -122,7 +124,7 @@
-     let advance: number;
-
-     if (char === '\t') {
--      advance = getTabAdvance(currentX, tabStops, measure, format);
-+      advance = getTabAdvance(currentX, tabStops, measure, glyphFormat);
-       out.push(advance);
-       currentX += advance;
-       i += charLen;
-@@ -135,11 +137,11 @@
-       const nextCp = text.codePointAt(nextStart) ?? 0;
-       const nextLen = nextCp > 0xffff ? 2 : 1;
-       const nextChar = text.slice(nextStart, nextStart + nextLen);
--      const nextW = measure(nextChar, format);
--      const pairW = measure(char + nextChar, format);
-+      const nextW = measure(nextChar, glyphFormat);
-+      const pairW = measure(char + nextChar, glyphFormat);
-       advance = pairW - nextW;
-     } else {
--      advance = measure(char, format);
-+      advance = measure(char, glyphFormat);
-     }
-     out.push(advance + letterSpacing);
-     currentX += advance + letterSpacing;
-@@ -267,7 +269,23 @@
-
-   // Finalise the current line: set max ascent/height on all groups in it,
-   // then advance the pen to the next line.
-+  function removeLineEndSpacing(): void {
-+    for (let i = groups.length - 1; i >= 0; i--) {
-+      const group = groups[i];
-+      if (group.lineIndex < lineIndex) return;
-+      if (group.endIndex <= group.startIndex || group.positions.length === 0) continue;
-+      // Tracking is retained between spans and removed once at the actual line end.
-+      if (text.charCodeAt(group.endIndex - 1) !== 9) {
-+        const spacing = group.format.letterSpacing ?? 0;
-+        group.positions[group.positions.length - 1] -= spacing;
-+        group.width -= spacing;
-+      }
-+      return;
-+    }
-+  }
-+
-   function commitLine(): void {
-+    removeLineEndSpacing();
-     for (let i = groups.length - 1; i >= 0; i--) {
-       const g = groups[i];
-       if (g.lineIndex < lineIndex) break;
-@@ -414,15 +432,16 @@
-   }
-
-   // Measure a span without placing it (saves/restores rangeIndex state).
--  function measureSpan(start: number, end: number): { positions: number[]; width: number } {
--    if (start >= end) return { positions: [], width: 0 };
-+  function measureSpan(start: number, end: number): { prefixWidths: number[]; width: number } {
-+    if (start >= end) return { prefixWidths: [], width: 0 };
-
-     const savedRangeIndex = rangeIndex;
-     const savedFormat = { ...currentFormat };
-     const savedFormatRange = formatRange;
-
-     let idx = start;
--    const allPositions: number[] = [];
-+    const prefixWidths: number[] = [];
-+    let advance = 0;
-
-     while (idx < end) {
-       const rangeEnd = Math.min(end, formatRange.end);
-@@ -434,10 +453,14 @@
-           idx,
-           rangeEnd,
-           measure,
--          offsetX + baseX() + sumAdvances(allPositions),
-+          offsetX + baseX() + advance,
-         );
--        for (const p of _charAdvances) allPositions.push(p);
--        idx = rangeEnd;
-+        for (const position of _charAdvances) {
-+          const spacing = text.charCodeAt(idx) === 9 ? 0 : (currentFormat.letterSpacing ?? 0);
-+          advance += position;
-+          prefixWidths.push(advance - spacing);
-+          idx += codePointLength(text, idx);
-+        }
-       }
-       if (idx >= end) break;
-       if (!advanceFormatRange()) break;
-@@ -448,7 +471,7 @@
-     formatRange = savedFormatRange;
-     currentFormat = savedFormat;
-
--    return { positions: allPositions, width: sumAdvances(allPositions) };
-+    return { prefixWidths, width: prefixWidths[prefixWidths.length - 1] ?? 0 };
-   }
-
-   // Place the word [textIndex, wordEnd) across as many lines as it needs, breaking at code-point
-@@ -460,17 +483,15 @@
-
-     while (remaining < wordEnd) {
-       if (truncated) return;
--      const { positions: advances, width: totalW } = measureSpan(remaining, wordEnd);
-+      const { prefixWidths, width: totalW } = measureSpan(remaining, wordEnd);
-       if (offsetX + totalW <= wrapWidth()) break;
-
-       let count = 0;
-       let charCount = 0;
--      let w = 0;
-       let i = remaining;
--      while (i < wordEnd && count < advances.length) {
-+      while (i < wordEnd && count < prefixWidths.length) {
-         const cpLen = Math.min(codePointLength(text, i), wordEnd - i);
--        if (offsetX + w + advances[count] > wrapWidth()) break;
--        w += advances[count];
-+        if (offsetX + prefixWidths[count] > wrapWidth()) break;
-         count++;
-         charCount += cpLen;
-         i += cpLen;
-@@ -510,6 +531,7 @@
-       target !== null &&
-       target.positions.length > 0 &&
-       target.lineIndex === lineIndex &&
-+      target.format.retainWrappedTrailingSpace !== true &&
-       target.endIndex > target.startIndex &&
-       text.charCodeAt(target.endIndex - 1) === 0x20
-     ) {
-@@ -571,6 +593,7 @@
-   }
-
-   // Commit the final line.
-+  removeLineEndSpacing();
-   for (let i = groups.length - 1; i >= 0; i--) {
-     const g = groups[i];
-     if (g.lineIndex < lineIndex) break;
+diff --git a/packages/textformat/src/textFormat.ts b/packages/textformat/src/textFormat.ts
+index 22379d7..ea3326e 100644
 --- a/packages/textformat/src/textFormat.ts
 +++ b/packages/textformat/src/textFormat.ts
-@@ -27,6 +27,8 @@
+@@ -27,6 +27,8 @@ export interface TextFormat {
    leftMargin?: number;
    letterSpacing?: number;
    listMarker?: TextFormatListMarker;
@@ -152,7 +11,7 @@
    rightMargin?: number;
    size?: number;
    strikethrough?: boolean;
-@@ -134,6 +136,9 @@
+@@ -134,6 +136,9 @@ export function mergeTextFormat(base: Readonly<TextFormat>, override: Readonly<T
    if (override.listMarker !== undefined) {
      result.listMarker = override.listMarker;
    }
@@ -162,3 +21,33 @@
    if (override.rightMargin !== undefined) {
      result.rightMargin = override.rightMargin;
    }
+diff --git a/packages/textlayout/src/textLayout.ts b/packages/textlayout/src/textLayout.ts
+index 89c10c5..00e7686 100644
+--- a/packages/textlayout/src/textLayout.ts
++++ b/packages/textlayout/src/textLayout.ts
+@@ -308,14 +308,14 @@ function buildGroups(
+ 
+   // Letter spacing follows every glyph, but none belongs after the last glyph of a line: drop it
+   // from the line's final advance so line widths, alignment and justification measure the ink.
+-  // A line ending in a space or tab keeps its advance, since that glyph is spacing already.
++  // A tab already advances to its stop and carries no tracking of its own.
+   function removeLineEndTracking(): void {
+     for (let i = groups.length - 1; i >= 0; i--) {
+       const group = groups[i];
+       if (group.lineIndex < lineIndex) return;
+-      if (group.positions.length === 0) continue;
++      if (group.endIndex <= group.startIndex || group.positions.length === 0) continue;
+       const last = text.charCodeAt(group.endIndex - 1);
+-      if (last === 0x20 || last === 0x09) return;
++      if (last === 0x09) return;
+       const tracking = group.format.letterSpacing ?? 0;
+       group.positions[group.positions.length - 1] -= tracking;
+       group.width -= tracking;
+@@ -561,6 +561,7 @@ function buildGroups(
+       target !== null &&
+       target.positions.length > 0 &&
+       target.lineIndex === lineIndex &&
++      target.format.retainWrappedTrailingSpace !== true &&
+       target.endIndex > target.startIndex &&
+       text.charCodeAt(target.endIndex - 1) === 0x20
+     ) {

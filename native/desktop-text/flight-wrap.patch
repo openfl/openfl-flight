@@ -1,85 +1,181 @@
+diff --git a/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs b/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
+index 10de431..25bca04 100644
 --- a/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
 +++ b/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
-@@ -40,2 +40,3 @@
+@@ -38,6 +38,7 @@ fn square_format(size: f32, letter_spacing: Option<f32>) -> TextFormat {
+         left_margin: None,
+         letter_spacing,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: Some(size),
+         strikethrough: None,
+diff --git a/crates/flight-host-text/tests/text_host_test.rs b/crates/flight-host-text/tests/text_host_test.rs
+index ab81c9e..3655855 100644
 --- a/crates/flight-host-text/tests/text_host_test.rs
 +++ b/crates/flight-host-text/tests/text_host_test.rs
-@@ -38,2 +38,3 @@
+@@ -36,6 +36,7 @@ fn format(family: &str, size: f32) -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: Some(size),
+         strikethrough: None,
+diff --git a/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs b/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
+index f37589a..4240468 100644
 --- a/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
 +++ b/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
-@@ -18,2 +18,3 @@
+@@ -16,6 +16,7 @@ fn bold_text_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,
+diff --git a/crates/flight-text-markup/tests/support.rs b/crates/flight-text-markup/tests/support.rs
+index f4fc75f..bf4fe32 100644
 --- a/crates/flight-text-markup/tests/support.rs
 +++ b/crates/flight-text-markup/tests/support.rs
-@@ -41,2 +41,3 @@
+@@ -39,6 +39,7 @@ pub fn empty_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,
+diff --git a/crates/flight-text/tests/common.rs b/crates/flight-text/tests/common.rs
+index 058e2d9..1c79aec 100644
 --- a/crates/flight-text/tests/common.rs
 +++ b/crates/flight-text/tests/common.rs
-@@ -23,2 +23,3 @@
+@@ -21,6 +21,7 @@ pub fn empty_text_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,
+diff --git a/crates/flight-text/tests/support.rs b/crates/flight-text/tests/support.rs
+index 728ce4e..14f46c2 100644
 --- a/crates/flight-text/tests/support.rs
 +++ b/crates/flight-text/tests/support.rs
-@@ -25,2 +25,3 @@
+@@ -23,6 +23,7 @@ pub fn empty_text_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,
+diff --git a/crates/flight-textformat/src/text_format.rs b/crates/flight-textformat/src/text_format.rs
+index 360c9e8..3c14696 100644
 --- a/crates/flight-textformat/src/text_format.rs
 +++ b/crates/flight-textformat/src/text_format.rs
-@@ -44,2 +44,4 @@
+@@ -42,6 +42,8 @@ pub struct TextFormat {
+     pub left_margin: Option<f32>,
+     pub letter_spacing: Option<f32>,
      pub list_marker: Option<TextFormatListMarker>,
 +    /// Whether to keep the trailing space after automatic line wrapping.
 +    pub retain_wrapped_trailing_space: Option<bool>,
      pub right_margin: Option<f32>,
-@@ -138,2 +140,5 @@
+     pub size: Option<f32>,
+     pub strikethrough: Option<bool>,
+@@ -136,6 +138,9 @@ pub fn merge_text_format(base: &TextFormat, r#override: &TextFormat) -> TextForm
+     if r#override.list_marker.is_some() {
+         result.list_marker = r#override.list_marker;
      }
 +    if r#override.retain_wrapped_trailing_space.is_some() {
 +        result.retain_wrapped_trailing_space = r#override.retain_wrapped_trailing_space;
 +    }
      if r#override.right_margin.is_some() {
+         result.right_margin = r#override.right_margin;
+     }
+diff --git a/crates/flight-textformat/src/text_format_range_raw.rs b/crates/flight-textformat/src/text_format_range_raw.rs
+index 7133a61..3779574 100644
 --- a/crates/flight-textformat/src/text_format_range_raw.rs
 +++ b/crates/flight-textformat/src/text_format_range_raw.rs
-@@ -26,2 +26,3 @@
+@@ -24,6 +24,7 @@ mod sugar_tests {
+             left_margin: None,
+             letter_spacing: None,
              list_marker: None,
 +            retain_wrapped_trailing_space: None,
              right_margin: None,
+             size: None,
+             strikethrough: None,
+diff --git a/crates/flight-textformat/tests/common.rs b/crates/flight-textformat/tests/common.rs
+index 0da6ffc..2da9d34 100644
 --- a/crates/flight-textformat/tests/common.rs
 +++ b/crates/flight-textformat/tests/common.rs
-@@ -17,2 +17,3 @@
+@@ -15,6 +15,7 @@ pub(super) fn empty_text_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,
+diff --git a/crates/flight-textinput/tests/common.rs b/crates/flight-textinput/tests/common.rs
+index d4f493f..2641739 100644
 --- a/crates/flight-textinput/tests/common.rs
 +++ b/crates/flight-textinput/tests/common.rs
-@@ -127,2 +127,3 @@
+@@ -125,6 +125,7 @@ pub fn empty_text_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,
+diff --git a/crates/flight-textlayout/src/sugar_tests.rs b/crates/flight-textlayout/src/sugar_tests.rs
+index 283513c..26a836f 100644
 --- a/crates/flight-textlayout/src/sugar_tests.rs
 +++ b/crates/flight-textlayout/src/sugar_tests.rs
-@@ -27,2 +27,3 @@
+@@ -25,6 +25,7 @@ fn format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: Some(16.0),
+         strikethrough: None,
+diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
+index c123d2d..4e8511e 100644
 --- a/crates/flight-textlayout/src/text_layout.rs
 +++ b/crates/flight-textlayout/src/text_layout.rs
-@@ -890,2 +890,3 @@
+@@ -928,11 +928,11 @@ impl<'a> LayoutBuilder<'a> {
+             if group.line_index < self.line_index {
+                 return;
+             }
+-            if group.positions.is_empty() {
++            if group.end_index <= group.start_index || group.positions.is_empty() {
+                 continue;
+             }
+             let last = self.text[group.end_index - 1];
+-            if last == 0x0020 || last == 0x0009 {
++            if last == 0x0009 {
+                 return;
+             }
+             let tracking = group.format.read().unwrap().letter_spacing.unwrap_or(0.0);
+@@ -952,6 +952,7 @@ impl<'a> LayoutBuilder<'a> {
+                 && group.line_index == self.line_index
+                 && group.end_index > group.start_index
                  && self.text[group.end_index - 1] == 0x0020
 +                && group.format.read().unwrap().retain_wrapped_trailing_space != Some(true)
              {
+                 let trailing_width = group.positions.pop().unwrap();
+                 group.width -= trailing_width;
+diff --git a/crates/flight-textlayout/tests/common.rs b/crates/flight-textlayout/tests/common.rs
+index c7eaae6..259d2c0 100644
 --- a/crates/flight-textlayout/tests/common.rs
 +++ b/crates/flight-textlayout/tests/common.rs
-@@ -23,2 +23,3 @@
+@@ -21,6 +21,7 @@ pub fn empty_text_format() -> TextFormat {
+         left_margin: None,
+         letter_spacing: None,
          list_marker: None,
 +        retain_wrapped_trailing_space: None,
          right_margin: None,
+         size: None,
+         strikethrough: None,

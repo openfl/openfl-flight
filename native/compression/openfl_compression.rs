@@ -1,7 +1,17 @@
 use std::ffi::c_void;
 use std::ptr;
 
-use flight_sdk::compression::contract::{ZlibMemberStatus, decompress_zlib_member, inspect_zlib_member};
+use flight_sdk::compression::contract::{ZlibMemberStatus, decompress_raw_deflate_checked, decompress_zlib_member, inspect_zlib_member};
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_compression_decode_raw_deflate(input: *const u8, length: i32) -> *mut c_void {
+    if input.is_null() || length <= 0 { return ptr::null_mut(); }
+    let input = unsafe { std::slice::from_raw_parts(input, length as usize) };
+    match decompress_raw_deflate_checked(input, 0) {
+        Some(bytes) => Box::into_raw(Box::new(bytes)).cast(),
+        None => ptr::null_mut(),
+    }
+}
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_compression_decode_zlib_member(input: *const u8, length: i32) -> *mut c_void {

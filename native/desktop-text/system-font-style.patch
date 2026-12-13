@@ -1,118 +1,14 @@
 diff --git a/crates/flight-host-text/src/opentype_backend.rs b/crates/flight-host-text/src/opentype_backend.rs
-index 194a4c3..044d688 100644
+index 7f34f6c..af636c3 100644
 --- a/crates/flight-host-text/src/opentype_backend.rs
 +++ b/crates/flight-host-text/src/opentype_backend.rs
-@@ -838,25 +838,39 @@ fn is_unicode_cmap(platform: u16, encoding: u16, format: u16) -> bool {
- }
-
- #[cfg(feature = "system-discovery")]
--pub(crate) fn matches_family(
-+pub(crate) enum SystemFontMatch {
-+    Preferred,
-+    AlternateStyle,
-+}
-+
-+#[cfg(feature = "system-discovery")]
-+pub(crate) fn match_system_font(
-     bytes: &[u8],
-     face_index: u32,
-     family: &str,
-     limits: BackendLimits,
--) -> bool {
--    let Ok(bytes) = normalize_font_bytes(bytes, limits) else {
--        return false;
--    };
--    let Ok(parsed) = Face::parse(&bytes, face_index) else {
--        return false;
--    };
--    return parsed.names().into_iter().any(|name| {
--        (name.name_id == ttf_parser::name_id::FAMILY
+@@ -891,7 +891,8 @@ pub(crate) fn matches_family(
+     };
+     return parsed.names().into_iter().any(|name| {
+         (name.name_id == ttf_parser::name_id::FAMILY
 -            || name.name_id == ttf_parser::name_id::TYPOGRAPHIC_FAMILY)
-+) -> Option<SystemFontMatch> {
-+    use ttf_parser::name_id::{FAMILY, FULL_NAME, TYPOGRAPHIC_FAMILY};
-+
-+    let bytes = normalize_font_bytes(bytes, limits).ok()?;
-+    let face = Face::parse(&bytes, face_index).ok()?;
-+    let regular = face.is_regular()
-+        && !face.is_italic()
-+        && face.weight() == ttf_parser::Weight::Normal;
-+    let mut matching_family = false;
-+    for name in face.names() {
-+        if matches!(name.name_id, FAMILY | FULL_NAME | TYPOGRAPHIC_FAMILY)
++            || name.name_id == ttf_parser::name_id::TYPOGRAPHIC_FAMILY
++            || name.name_id == ttf_parser::name_id::FULL_NAME)
              && name
                  .to_string()
                  .is_some_and(|value| value.eq_ignore_ascii_case(family))
--    });
-+        {
-+            if name.name_id == FULL_NAME || regular {
-+                return Some(SystemFontMatch::Preferred);
-+            }
-+            matching_family = true;
-+        }
-+    }
-+    return matching_family.then_some(SystemFontMatch::AlternateStyle);
- }
-
- pub(crate) fn measure_metrics(
-diff --git a/crates/flight-host-text/src/system_discovery.rs b/crates/flight-host-text/src/system_discovery.rs
-index 99bec9e..41a02aa 100644
---- a/crates/flight-host-text/src/system_discovery.rs
-+++ b/crates/flight-host-text/src/system_discovery.rs
-@@ -1,7 +1,7 @@
- use std::fs;
- use std::path::{Path, PathBuf};
-
--use crate::opentype_backend::{self, BackendLimits};
-+use crate::opentype_backend::{self, BackendLimits, SystemFontMatch};
-
- pub(crate) enum DiscoveryFailure {
-     LimitExceeded,
-@@ -37,12 +37,13 @@ pub(crate) fn find_font_bytes(
-         directories.iter().map(PathBuf::from).collect(),
-     );
-     let mut visited = 0_usize;
-+    let mut alternate = None;
-     while let Some(path) = pending.pop() {
-         visited = visited
-             .checked_add(1)
-             .ok_or(DiscoveryFailure::LimitExceeded)?;
-         if visited > max_files {
--            return Err(DiscoveryFailure::LimitExceeded);
-+            return alternate.ok_or(DiscoveryFailure::LimitExceeded);
-         }
-         let Ok(metadata) = fs::symlink_metadata(&path) else {
-             continue;
-@@ -65,7 +66,7 @@ pub(crate) fn find_font_bytes(
-                 children.push(entry.path());
-             }
-             if children.len() > remaining {
--                return Err(DiscoveryFailure::LimitExceeded);
-+                return alternate.ok_or(DiscoveryFailure::LimitExceeded);
-             }
-             push_sorted_children(&mut pending, children);
-             continue;
-@@ -74,16 +75,20 @@ pub(crate) fn find_font_bytes(
-             continue;
-         }
-         if metadata.len() > max_bytes as u64 {
--            return Err(DiscoveryFailure::LimitExceeded);
-+            return alternate.ok_or(DiscoveryFailure::LimitExceeded);
-         }
-         let Ok(bytes) = fs::read(&path) else {
-             continue;
-         };
--        if opentype_backend::matches_family(&bytes, 0, family, backend_limits) {
--            return Ok(bytes.into_boxed_slice());
-+        match opentype_backend::match_system_font(&bytes, 0, family, backend_limits) {
-+            Some(SystemFontMatch::Preferred) => return Ok(bytes.into_boxed_slice()),
-+            Some(SystemFontMatch::AlternateStyle) if alternate.is_none() => {
-+                alternate = Some(bytes.into_boxed_slice());
-+            }
-+            _ => {}
-         }
-     }
--    return Err(DiscoveryFailure::NotFound);
-+    return alternate.ok_or(DiscoveryFailure::NotFound);
- }
-
- fn is_font_path(path: &Path) -> bool {

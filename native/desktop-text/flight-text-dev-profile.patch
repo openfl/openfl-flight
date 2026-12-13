@@ -1,11 +1,11 @@
 diff --git a/Cargo.toml b/Cargo.toml
+index c43228e..467acae 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -383,3 +383,19 @@
+@@ -356,6 +356,22 @@ flight-tokens = { path = "crates/flight-tokens", version = "0.8.0" }
+ flight-updater = { path = "crates/flight-updater", version = "0.8.0" }
+ flight-webcam = { path = "crates/flight-webcam", version = "0.8.0" }
  
- [profile.dev.package.nanomp3-core]
- opt-level = 3
-+
 +# Native text measures and rasterizes synchronously during display updates.
 +[profile.dev.package.flight-host-text]
 +opt-level = 3
@@ -21,3 +21,7 @@ diff --git a/Cargo.toml b/Cargo.toml
 +
 +[profile.dev.package.tiny-skia]
 +opt-level = 3
++
+ # flight-ffi compiles about nine megabytes of generated wrappers, which nobody steps through. Without
+ # their debug info each dev build writes about 340 MB less (static archive 2.16 to 1.91 GB, shared
+ # library 727 to 639 MB). Test builds inherit the dev profile, so the C consumer tests link the same

@@ -44,7 +44,9 @@ try {
     const runtimeMacro = nativeRuntime ? path.join(nativeRuntime, 'haxe') : compilerDirectory;
     if (!nativeRuntime) prepareFlightRuntimeMacro(flight, runtimeMacro);
     args.push('-cp', runtimeMacro);
-    if (provenance.source.patches.some(patch => patch.path === 'patches/flight/openfl-text-font-vertical-metrics.patch'))
+    const flightHeader = path.join(flight, 'native/include/flight_ffi.h');
+    const flightApi = existsSync(flightHeader) ? readFileSync(flightHeader, 'utf8') : '';
+    if (existsSync(path.join(flight, 'native/include/openfl_desktop_text.h')) && flightApi.includes('flight_get_font_metrics('))
       args.push('-D', 'openfl_flight_desktop_font_vertical_metrics');
     const audioHeader = path.join(flight, 'native/include/openfl_desktop_audio.h');
     if (existsSync(audioHeader)) {
@@ -78,12 +80,13 @@ try {
     const compressionHeader = path.join(flight, 'native/include/openfl_compression.h');
     if (existsSync(compressionHeader)) {
       args.push('-D', 'openfl_flight_desktop_compression');
-      if (readFileSync(compressionHeader, 'utf8').includes('openfl_compression_decode_lime_zlib('))
+      const compressionApi = readFileSync(compressionHeader, 'utf8');
+      if (compressionApi.includes('openfl_compression_decode_lime_zlib('))
         args.push('-D', 'openfl_flight_desktop_lime_zlib');
+      if (compressionApi.includes('openfl_compression_decode_raw_deflate('))
+        args.push('-D', 'openfl_flight_desktop_checked_raw_deflate');
     }
-    const flightHeader = path.join(flight, 'native/include/flight_ffi.h');
-    if (process.platform !== 'win32' && existsSync(flightHeader) &&
-        readFileSync(flightHeader, 'utf8').includes('flight_try_spawn_native_shell_process('))
+    if (process.platform !== 'win32' && flightApi.includes('flight_try_spawn_native_shell_process('))
       args.push('-D', 'openfl_flight_desktop_process');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');

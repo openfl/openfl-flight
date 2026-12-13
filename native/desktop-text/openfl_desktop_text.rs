@@ -83,19 +83,7 @@ pub extern "C" fn openfl_desktop_text_create(host: *mut crate::FfiTextHostHandle
                 });
             }
         }
-        let metrics = shaper.as_ref().and_then(|shaper| shaper.get_font_metrics.clone());
         let context = flight_sdk::text::contract::create_text_layout_context(shaper);
-        if let Some(metrics) = metrics {
-            context.write().unwrap().vertical_metrics = Some(Arc::new(move |format| {
-                let metrics = metrics(format)?;
-                if metrics.units_per_em <= 0.0 {
-                    return None;
-                }
-                // Flight's fallback ascent is the requested font size in pixels.
-                let scale = flight_sdk::get_text_format_ascent(format) / metrics.units_per_em;
-                Some((metrics.ascent * scale, metrics.descent * scale))
-            }));
-        }
         Box::into_raw(Box::new(crate::ffi_node_from_concrete_2d(flight_sdk::create_rich_text(Some(context)))))
     })
     .unwrap_or(std::ptr::null_mut())

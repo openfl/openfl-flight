@@ -1,9 +1,9 @@
 diff --git a/packages/compression/src/deflate.ts b/packages/compression/src/deflate.ts
-index a7bb95e..b944254 100644
+index 7eb3750..79e3e61 100644
 --- a/packages/compression/src/deflate.ts
 +++ b/packages/compression/src/deflate.ts
-@@ -15,29 +15,90 @@ import { CompressionFraming } from './types.ts';
- // without one pass 0 and retain the package-wide safety cap.
+@@ -21,29 +21,96 @@ import { CompressionFraming } from './types.ts';
+  */
  export const decompressDeflate: Decompressor = (compressed, uncompressedLength, framing) => {
    const input = compressed as Uint8Array;
 -  let start = 0;
@@ -27,20 +27,26 @@ index a7bb95e..b944254 100644
 -  } catch {
 -    return null;
 +  if (framing === CompressionFraming.Raw) {
-+    const member = rawInflate(input, 0, uncompressedLength);
++    const member = rawInflate(input, 0, uncompressedLength, false);
 +    return member.status === MemberStatus.Complete ? member.bytes : null;
    }
 +  if (framing !== CompressionFraming.Rfc1950) return null;
-+  const member = decompressZlibMember(input, uncompressedLength);
-+  return member?.bytesConsumed === input.length ? member.bytes : null;
++  const member = scanZlibMember(input, uncompressedLength, false);
++  return member.status === MemberStatus.Complete && member.bytesConsumed === input.length ? member.bytes : null;
  };
-
+ 
++/** Decodes raw DEFLATE with strict dynamic Huffman table checks. */
++export function decompressRawDeflateChecked(input: Uint8Array, uncompressedLength: number): Uint8Array | null {
++  const member = rawInflate(input, 0, uncompressedLength, true);
++  return member.status === MemberStatus.Complete ? member.bytes : null;
++}
++
 +/** Decodes one RFC 1950 member and reports its length, including the header and checksum. */
 +export function decompressZlibMember(input: Uint8Array, uncompressedLength: number): {
 +  bytes: Uint8Array;
 +  bytesConsumed: number;
 +} | null {
-+  const { bytes, bytesConsumed, status } = scanZlibMember(input, uncompressedLength);
++  const { bytes, bytesConsumed, status } = scanZlibMember(input, uncompressedLength, true);
 +  return status === MemberStatus.Complete ? { bytes, bytesConsumed } : null;
 +}
 +
@@ -81,14 +87,14 @@ index a7bb95e..b944254 100644
 +
 +/** Reports the produced prefix and validation status of the first RFC 1950 member. */
 +export function inspectZlibMember(input: Uint8Array, uncompressedLength: number) {
-+  const { bytes, bytesConsumed, status } = scanZlibMember(input, uncompressedLength);
++  const { bytes, bytesConsumed, status } = scanZlibMember(input, uncompressedLength, true);
 +  return { bytes, bytesConsumed, status: memberStatusNames[status] };
 +}
 +
-+function scanZlibMember(input: Uint8Array, uncompressedLength: number): ZlibMember {
++function scanZlibMember(input: Uint8Array, uncompressedLength: number, checkDynamicTrees: boolean): ZlibMember {
 +  const header = inspectZlibHeader(input);
 +  if (header !== MemberStatus.Complete) return { bytes: new Uint8Array(0), bytesConsumed: 0, status: header };
-+  const member = rawInflate(input, ZLIB_HEADER_BYTES, uncompressedLength);
++  const member = rawInflate(input, ZLIB_HEADER_BYTES, uncompressedLength, checkDynamicTrees);
 +  if (member.status !== MemberStatus.Complete) return member;
 +  const trailer = member.bytesConsumed;
 +  if (trailer + ZLIB_TRAILER_BYTES > input.length) member.status = MemberStatus.Incomplete;
@@ -113,17 +119,24 @@ index a7bb95e..b944254 100644
  // The deflate slot Flight itself can fill, ready to drop into a Host's `decompress` group. A caller
  // that wants the portable decoder passes this; a host with a native or wasm codec supplies its own
  // slot instead and never bundles this module. Named for the Host slot it fills rather than for the
-@@ -55,7 +116,7 @@ interface HuffmanTree {
+@@ -61,7 +128,7 @@ interface HuffmanTree {
  }
-
+ 
  // An LSB-first bit reader over the DEFLATE stream, plus the growable output buffer. Throwing on overrun
 -// keeps the decode a straight line; inflateAwdDeflate turns the throw into a null return.
 +// keeps the decode a straight line while preserving the produced bytes in the state.
  class InflateState {
    bitBuffer = 0;
    bitCount = 0;
-@@ -72,7 +133,7 @@ class InflateState {
-
+@@ -72,13 +139,14 @@ class InflateState {
+     readonly input: Uint8Array,
+     public position: number,
+     readonly outputLimit: number,
++    readonly checkDynamicTrees: boolean,
+   ) {
+     this.output = new Uint8Array(Math.min(INITIAL_INFLATE_BYTES, outputLimit));
+   }
+ 
    readBit(): number {
      if (this.bitCount === 0) {
 -      if (this.position >= this.input.length) throw new Error('deflate: read past end of stream');
@@ -131,23 +144,24 @@ index a7bb95e..b944254 100644
        this.bitBuffer = this.input[this.position++];
        this.bitCount = 8;
      }
-@@ -89,7 +150,7 @@ class InflateState {
+@@ -95,7 +163,7 @@ class InflateState {
    }
-
+ 
    writeByte(byte: number): void {
 -    if (this.outputLength >= this.outputLimit) throw new Error('deflate: output exceeds the inflate limit');
 +    if (this.outputLength >= this.outputLimit) throw MemberStatus.OutputLimit;
      if (this.outputLength >= this.output.length) {
        // Every other bound in this package is a field checked against the buffer. This one cannot be:
        // the quantity that sizes the allocation is the COMPRESSION RATIO, which is not in the file, is
-@@ -110,20 +171,26 @@ function rawInflate(
+@@ -116,20 +184,27 @@ function rawInflate(
    input: Uint8Array,
    start: number,
    uncompressedLength: number,
 -): { output: Uint8Array; deflateEnd: number } {
++  checkDynamicTrees: boolean,
 +): ZlibMember {
    const declaredLimit = uncompressedLength > 0 ? uncompressedLength : MAX_INFLATE_BYTES;
-   const state = new InflateState(input, start, Math.min(declaredLimit, MAX_INFLATE_BYTES));
+-  const state = new InflateState(input, start, Math.min(declaredLimit, MAX_INFLATE_BYTES));
 -  let final = 0;
 -  do {
 -    final = state.readBit();
@@ -159,6 +173,7 @@ index a7bb95e..b944254 100644
 -  } while (final === 0);
 -  const output = state.outputLength === state.output.length ? state.output : state.output.slice(0, state.outputLength);
 -  return { output, deflateEnd: state.position };
++  const state = new InflateState(input, start, Math.min(declaredLimit, MAX_INFLATE_BYTES), checkDynamicTrees);
 +  let status: MemberStatus = MemberStatus.Complete;
 +  try {
 +    let final = 0;
@@ -177,9 +192,9 @@ index a7bb95e..b944254 100644
 +  const bytes = state.outputLength === state.output.length ? state.output : state.output.slice(0, state.outputLength);
 +  return { bytes, bytesConsumed: state.position, status };
  }
-
+ 
  // A stored (uncompressed) block: align to the next byte, read the 16-bit LEN and its one's-complement
-@@ -131,33 +198,34 @@ function rawInflate(
+@@ -137,33 +212,34 @@ function rawInflate(
  function inflateStoredBlock(state: InflateState): void {
    state.bitBuffer = 0;
    state.bitCount = 0;
@@ -196,7 +211,7 @@ index a7bb95e..b944254 100644
 +  for (let i = 0; i < copyLength; i++) state.writeByte(state.input[state.position++]);
 +  if (copyLength < len) throw MemberStatus.Incomplete;
  }
-
+ 
  // Decodes one Huffman-coded block against the given literal/length and distance trees, emitting literals
  // and resolving <length, distance> back-references against the bytes already written.
  function inflateHuffmanBlock(state: InflateState, literalTree: HuffmanTree, distanceTree: HuffmanTree): void {
@@ -223,18 +238,18 @@ index a7bb95e..b944254 100644
      for (let i = 0; i < length; i++) state.writeByte(state.output[source++]);
    }
  }
-@@ -168,55 +236,57 @@ function inflateDynamicBlock(state: InflateState): void {
+@@ -174,55 +250,57 @@ function inflateDynamicBlock(state: InflateState): void {
    const literalCount = state.readBits(5, 257);
    const distanceCount = state.readBits(5, 1);
    const codeLengthCount = state.readBits(4, 4);
 -  if (literalCount > 286) throw new Error('deflate: too many literal/length symbols');
-+  if (literalCount > 286 || distanceCount > 30) throw MemberStatus.SymbolCount;
-
++  if (literalCount > 286 || (state.checkDynamicTrees && distanceCount > 30)) throw MemberStatus.SymbolCount;
+ 
    const codeLengthLengths = new Array<number>(19).fill(0);
    for (let i = 0; i < codeLengthCount; i++) codeLengthLengths[CODE_LENGTH_ORDER[i]] = state.readBits(3, 0);
 -  const codeLengthTree = buildHuffmanTree(codeLengthLengths, 19);
-+  const codeLengthTree = buildHuffmanTree(codeLengthLengths, MemberStatus.CodeLengths);
-
++  const codeLengthTree = buildHuffmanTree(codeLengthLengths, state.checkDynamicTrees ? MemberStatus.CodeLengths : MemberStatus.Complete);
+ 
    // Decode the literal+distance code lengths as one run, honoring the repeat codes 16 (copy previous
    // 3-6×), 17 (zero 3-10×), and 18 (zero 11-138×).
    const lengths = new Array<number>(literalCount + distanceCount).fill(0);
@@ -269,15 +284,15 @@ index a7bb95e..b944254 100644
 +    lengths.fill(copyPrevious ? lengths[i - 1] : 0, i, end);
 +    i = end;
    }
-
+ 
 -  const literalTree = buildHuffmanTree(lengths.slice(0, literalCount), literalCount);
 -  const distanceTree = buildHuffmanTree(lengths.slice(literalCount), distanceCount);
 +  if (lengths[256] === 0) throw MemberStatus.MissingEnd;
-+  const literalTree = buildHuffmanTree(lengths.slice(0, literalCount), MemberStatus.LiteralLengths);
-+  const distanceTree = buildHuffmanTree(lengths.slice(literalCount), MemberStatus.DistanceLengths);
++  const literalTree = buildHuffmanTree(lengths.slice(0, literalCount), state.checkDynamicTrees ? MemberStatus.LiteralLengths : MemberStatus.Complete);
++  const distanceTree = buildHuffmanTree(lengths.slice(literalCount), state.checkDynamicTrees ? MemberStatus.DistanceLengths : MemberStatus.Complete);
    inflateHuffmanBlock(state, literalTree, distanceTree);
  }
-
+ 
  // Builds a canonical Huffman decode tree from per-symbol code lengths (0 = unused). Symbols are bucketed
  // by length so decodeSymbol can walk the code space one bit at a time.
 -function buildHuffmanTree(lengths: readonly number[], count: number): HuffmanTree {
@@ -286,7 +301,7 @@ index a7bb95e..b944254 100644
 -  for (let i = 0; i < count; i++) counts[lengths[i]]++;
 +  for (const length of lengths) counts[length]++;
    counts[0] = 0;
-
+ 
    const offsets = new Array<number>(16).fill(0);
 -  for (let len = 1; len < 16; len++) offsets[len] = offsets[len - 1] + counts[len - 1];
 +  let remaining = 1;
@@ -298,7 +313,7 @@ index a7bb95e..b944254 100644
 +  const symbolCount = offsets[15] + counts[15];
 +  const allowedIncomplete = status === MemberStatus.CodeLengths ? 0 : counts[1];
 +  if (status !== MemberStatus.Complete && remaining > 0 && symbolCount > allowedIncomplete) throw status;
-
+ 
 -  const symbols = new Array<number>(count).fill(0);
 -  for (let i = 0; i < count; i++) {
 +  const symbols = new Array<number>(symbolCount);
@@ -306,8 +321,8 @@ index a7bb95e..b944254 100644
      if (lengths[i] !== 0) symbols[offsets[lengths[i]]++] = i;
    }
    return { counts, symbols };
-@@ -224,7 +294,7 @@ function buildHuffmanTree(lengths: readonly number[], count: number): HuffmanTre
-
+@@ -230,7 +308,7 @@ function buildHuffmanTree(lengths: readonly number[], count: number): HuffmanTre
+ 
  // Reads bits until they identify one canonical Huffman symbol (the tinf decode: extend the code one bit
  // at a time, subtracting each length's code count until the code falls within a bucket).
 -function decodeSymbol(state: InflateState, tree: HuffmanTree): number {
@@ -315,22 +330,22 @@ index a7bb95e..b944254 100644
    let code = 0;
    let first = 0;
    let index = 0;
-@@ -237,7 +307,7 @@ function decodeSymbol(state: InflateState, tree: HuffmanTree): number {
+@@ -243,7 +321,7 @@ function decodeSymbol(state: InflateState, tree: HuffmanTree): number {
      first <<= 1;
      code <<= 1;
    }
 -  throw new Error('deflate: invalid Huffman code');
 +  throw status;
  }
-
+ 
  function readZlibAdler32(input: Uint8Array, offset: number): number {
-@@ -246,15 +316,11 @@ function readZlibAdler32(input: Uint8Array, offset: number): number {
-
+@@ -252,15 +330,11 @@ function readZlibAdler32(input: Uint8Array, offset: number): number {
+ 
  // The RFC 1951 fixed Huffman trees: literals/lengths 0-287 (lengths 8/9/7/8 by range) and 5-bit distances.
  const FIXED_LITERAL_TREE = buildFixedLiteralTree();
 -const FIXED_DISTANCE_TREE = buildHuffmanTree(new Array<number>(30).fill(5), 30);
 +const FIXED_DISTANCE_TREE = buildHuffmanTree(new Array<number>(30).fill(5));
-
+ 
  function buildFixedLiteralTree(): HuffmanTree {
 -  const lengths = new Array<number>(288);
 -  for (let i = 0; i < 144; i++) lengths[i] = 8;
@@ -341,5 +356,5 @@ index a7bb95e..b944254 100644
 +  const lengths = new Array<number>(288).fill(8).fill(9, 144, 256).fill(7, 256, 280);
 +  return buildHuffmanTree(lengths);
  }
-
+ 
  // The ceiling on a single inflate. Generous for any real AWD body — a 256 MB scene is far past what

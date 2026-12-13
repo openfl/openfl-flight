@@ -104,11 +104,6 @@ impl TextCanvas {
         Some(run)
     }
 
-    fn outlines(&self, family: &str) -> Option<Arc<GlyphOutlineSource>> {
-        let host = std::ptr::with_exposed_provenance_mut(self.host);
-        crate::ffi_with_text_host(host, |entry| flight_host_text::contract::get_text_host_font_outlines(&entry.host, family)).flatten()
-    }
-
     fn pixels(&self, premultiplied: bool) -> Vec<u8> {
         let mut pixels = self.state.lock().unwrap().pixmap.data().to_vec();
         if !premultiplied {
@@ -339,10 +334,11 @@ impl Canvas2DContext for TextCanvas {
     fn fill_text(&self, text: &str, x: f64, y: f64) {
         let mut state = self.state.lock().unwrap();
         let CanvasState { pixmap, style, .. } = &mut *state;
-        let Some(family) = style.font.font.as_deref() else { return };
+        if style.font.font.is_none() { return }
         let Some(run) = self.shape(text, &style.font) else { return };
-        let Some(outlines) = self.outlines(family) else { return };
         let run = run.read().unwrap();
+        let face = run.font.as_ref().and_then(|font| font.read().unwrap().face.clone());
+        let Some(outlines) = face.as_ref().and_then(flight_host_text::contract::get_text_host_font_outlines) else { return };
         let metrics = (outlines.get_glyph_outline_metrics)();
         if metrics.units_per_em <= 0.0 { return }
         let scale = style.font.size.unwrap_or(12.0) / metrics.units_per_em;

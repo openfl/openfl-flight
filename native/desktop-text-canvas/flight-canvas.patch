@@ -1,78 +1,106 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 04aa49c..071cb78 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1020,4 +1020,5 @@
+@@ -1019,6 +1019,7 @@ dependencies = [
+  "rustls",
   "serde_json",
   "syn 2.0.119",
 + "tiny-skia",
   "wgpu",
  ]
+ 
+diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
+index d24d39d..48c2fb6 100644
 --- a/crates/flight-ffi/Cargo.toml
 +++ b/crates/flight-ffi/Cargo.toml
-@@ -107,7 +107,8 @@
+@@ -106,9 +106,10 @@ host-sdl-services = ["dep:flight-host-sdl", "flight-host-sdl/native-services"]
+ # Links and scans flight-host-text: an opaque native text host and the shaper and font-loading
  # capabilities it lends to the SDK's text consumers, in the header's FLIGHT_HOST_TEXT section.
  host-text = ["dep:flight-host-text"]
 -host-winit = ["dep:flight-host-winit"]
 +host-winit = ["dep:flight-host-winit", "dep:tiny-skia"]
-
+ 
  [dependencies]
 +tiny-skia = { version = "0.11.4", default-features = false, features = ["std"], optional = true }
- flight-host-audio-codecs = { path = "../flight-host-audio-codecs", version = "0.7.0", optional = true }
- flight-host-canvas = { path = "../flight-host-canvas", version = "0.7.0", optional = true }
---- a/crates/flight-host-text/src/opentype_backend.rs
-+++ b/crates/flight-host-text/src/opentype_backend.rs
-@@ -256,5 +256,5 @@
- }
-
--fn create_outline_source(face: &Arc<FontFace>) -> Option<Arc<flight_font::GlyphOutlineSource>> {
-+pub(crate) fn create_outline_source(face: &Arc<FontFace>) -> Option<Arc<flight_font::GlyphOutlineSource>> {
-     let backend = backend_face(face)?;
-     let outline_backend = backend.clone();
---- a/crates/flight-host-text/src/text_host.rs
-+++ b/crates/flight-host-text/src/text_host.rs
-@@ -541,4 +541,13 @@
- }
-
-+/// Returns the shaped face's glyph outlines for a native canvas.
-+pub fn get_text_host_font_outlines(
-+    host: &TextHost,
-+    family: &str,
-+) -> Option<Arc<flight_font::GlyphOutlineSource>> {
-+    let face = find_face(&host.state, Some(family)).ok()?;
-+    opentype_backend::create_outline_source(&face)
-+}
-+
- /// Borrowed glyph-raster group. Retained callbacks fail closed after disposal or drop.
- pub fn get_text_host_glyph_capabilities(host: &TextHost) -> &HostGlyphCapabilities {
+ flight-host-audio-codecs = { path = "../flight-host-audio-codecs", version = "0.8.0", optional = true }
+ flight-host-canvas = { path = "../flight-host-canvas", version = "0.8.0", optional = true }
+ flight-host-canvas-gl = { path = "../flight-host-canvas-gl", version = "0.8.0", optional = true }
+diff --git a/crates/flight-ffi/text_host_section.rs b/crates/flight-ffi/text_host_section.rs
+index 24130ee..756a856 100644
 --- a/crates/flight-ffi/text_host_section.rs
 +++ b/crates/flight-ffi/text_host_section.rs
-@@ -129,4 +129,5 @@
+@@ -131,6 +131,7 @@ fn export_policies() -> impl Iterator<Item = (&'static str, &'static str)> {
+             "get_text_host_glyph_capabilities",
              "no C consumer takes the glyph rasterizer",
          ),
 +        ("get_text_host_font_outlines", "used by the Rust native canvas provider"),
          ("measure_font_with_text_host", DIRECT_TEXT),
          (
+             "rasterize_glyph_with_text_host",
+diff --git a/crates/flight-host-text/src/opentype_backend.rs b/crates/flight-host-text/src/opentype_backend.rs
+index 6fe1bb2..b35c241 100644
+--- a/crates/flight-host-text/src/opentype_backend.rs
++++ b/crates/flight-host-text/src/opentype_backend.rs
+@@ -347,7 +347,7 @@ fn create_features(text: &str, features: &[TextFeature]) -> Result<Vec<Feature>,
+     return Ok(result);
+ }
+ 
+-fn create_outline_source(face: &Arc<FontFace>) -> Option<Arc<flight_font::GlyphOutlineSource>> {
++pub(crate) fn create_outline_source(face: &Arc<FontFace>) -> Option<Arc<flight_font::GlyphOutlineSource>> {
+     let backend = backend_face(face)?;
+     let outline_backend = backend.clone();
+     let advance_backend = backend.clone();
+diff --git a/crates/flight-host-text/src/text_host.rs b/crates/flight-host-text/src/text_host.rs
+index 65e8827..6205e83 100644
+--- a/crates/flight-host-text/src/text_host.rs
++++ b/crates/flight-host-text/src/text_host.rs
+@@ -649,6 +649,13 @@ pub fn get_text_host_font_variation_axes(face: &FontFace) -> Vec<FontVariationAx
+     return catch_operation(|| opentype_backend::get_font_variation_axes(face)).unwrap_or_default();
+ }
+ 
++/// Returns glyph outlines for the face a native consumer is drawing.
++pub fn get_text_host_font_outlines(
++    face: &Arc<FontFace>,
++) -> Option<Arc<flight_font::GlyphOutlineSource>> {
++    return opentype_backend::create_outline_source(face);
++}
++
+ /// Borrowed glyph-raster group. Retained callbacks fail closed after disposal or drop.
+ pub fn get_text_host_glyph_capabilities(host: &TextHost) -> &HostGlyphCapabilities {
+     return &host.glyphs;
+diff --git a/crates/flight-host/src/platform_handles.rs b/crates/flight-host/src/platform_handles.rs
+index e64a254..cab194a 100644
 --- a/crates/flight-host/src/platform_handles.rs
 +++ b/crates/flight-host/src/platform_handles.rs
-@@ -18,5 +18,5 @@
+@@ -17,7 +17,7 @@ use crate::provider_ref::ProviderRef;
+ /// property assignment (`set_fill_style(s)` → `fillStyle = s`). The web target is the browser
  /// object itself; native 2D providers (tiny-skia / Cairo hosts, D19) implement it, and tests use a
  /// recording fake. Every member takes `&self`: a context is a shared host object.
 -pub trait Canvas2DContext: Send + Sync {
 +pub trait Canvas2DContext: Send + Sync + Any {
      fn arc(
          &self,
+         x: f64,
+diff --git a/crates/flight-scene2d-gl/src/gl_rich_text.rs b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+index 4a94600..dd64548 100644
 --- a/crates/flight-scene2d-gl/src/gl_rich_text.rs
 +++ b/crates/flight-scene2d-gl/src/gl_rich_text.rs
-@@ -261,5 +261,5 @@
-
+@@ -261,7 +261,7 @@ pub fn draw_gl_rich_text_with_overlay(
+ }
+ 
  // flight-lint: allow(f64) 2D geometry, logical sizes and the device pixel ratio are f64 CPU values (Task Q); they narrow once into f32 GL uniforms, instance floats and the f32 canvas-host and text-layout lanes
 -fn draw_rich_text_to_canvas(
 +pub fn draw_rich_text_to_canvas(
      context: &dyn Canvas2DContext,
      source: &RichText,
-@@ -386,5 +386,5 @@
+     result: &TextLayoutResult,
+@@ -387,7 +387,7 @@ fn ensure_gl_rich_text_surface(
+     return Some(surface);
  }
-
+ 
 -fn layout_rich_text(
 +pub fn layout_rich_text(
      source: &RichText,
      rich_text_runtime: &RichTextRuntime,
+     text: &str,

@@ -1,5 +1,10 @@
 #include "openfl_compression.h"
 
+HL_PRIM vbyte *HL_NAME(openfl_compression_decode_raw_deflate)(const vbyte *input, int length) {
+    return (vbyte *)openfl_compression_decode_raw_deflate(input, length);
+}
+DEFINE_PRIM(_BYTES, openfl_compression_decode_raw_deflate, _BYTES _I32);
+
 HL_PRIM vbyte *HL_NAME(openfl_compression_decode_zlib_member)(const vbyte *input, int length) {
     return (vbyte *)openfl_compression_decode_zlib_member(input, length);
 }

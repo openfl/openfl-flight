@@ -1,11 +1,11 @@
 diff --git a/crates/flight-host-text/src/opentype_backend.rs b/crates/flight-host-text/src/opentype_backend.rs
-index 194a4c3e..02626af0 100644
+index af636c3..4bca5d6 100644
 --- a/crates/flight-host-text/src/opentype_backend.rs
 +++ b/crates/flight-host-text/src/opentype_backend.rs
-@@ -167,6 +167,60 @@ struct BackendFace {
-     bytes: Arc<[u8]>,
+@@ -168,6 +168,64 @@ struct BackendFace {
      face_index: u32,
      reverse_cmap: Box<[i32]>,
+     style: FaceStyle,
 +    short_runs: RwLock<HashMap<ShortRunKey, CachedRun>>,
 +}
 +
@@ -15,6 +15,8 @@ index 194a4c3e..02626af0 100644
 +    len: u8,
 +    size: u32,
 +    letter_spacing: u32,
++    bold: bool,
++    italic: bool,
 +}
 +
 +impl ShortRunKey {
@@ -31,6 +33,8 @@ index 194a4c3e..02626af0 100644
 +            len: text.len() as u8,
 +            size: format.size.unwrap_or(12.0).to_bits(),
 +            letter_spacing: format.letter_spacing.unwrap_or(0.0).to_bits(),
++            bold: format.bold.unwrap_or(false),
++            italic: format.italic.unwrap_or(false),
 +        })
 +    }
 +}
@@ -61,17 +65,17 @@ index 194a4c3e..02626af0 100644
 +        run
 +    }
  }
-
- #[derive(Clone, Copy)]
-@@ -223,6 +277,7 @@ pub(crate) fn create_face(
-         bytes: Arc::from(bytes),
+ 
+ /// A face's own design weight (100 to 900) and slant, read once from its OS/2 table when it loads.
+@@ -257,6 +315,7 @@ pub(crate) fn create_face(
          face_index,
          reverse_cmap,
+         style,
 +        short_runs: RwLock::default(),
      });
      return Ok(Arc::new(FontFace {
          handle: FontFaceHandle {
-@@ -1187,6 +1242,13 @@ pub(crate) fn shape(
+@@ -1227,6 +1286,13 @@ pub(crate) fn shape(
      options: &TextShaperOptions,
  ) -> Result<Ref<ShapedRun>, BackendFailure> {
      let backend = backend_face(face).ok_or(BackendFailure::MalformedFont)?;
@@ -85,7 +89,7 @@ index 194a4c3e..02626af0 100644
      let mut shaping_face = ShapingFace::from_slice(&backend.bytes, backend.face_index)
          .ok_or(BackendFailure::MalformedFont)?;
      let variations = resolve_variations(format, options);
-@@ -1246,21 +1308,15 @@ pub(crate) fn shape(
+@@ -1294,21 +1360,15 @@ pub(crate) fn shape(
      } else {
          glyphs.iter().map(|glyph| glyph.x_advance).sum()
      };
@@ -113,5 +117,5 @@ index 194a4c3e..02626af0 100644
 +    // Callers own their run and may round or adjust its positions.
 +    return Ok(shaped.into_shaped_run(face));
  }
-
+ 
  fn short_cmap_subtable(cmap: &[u8], offset: usize) -> Result<&[u8], BackendFailure> {

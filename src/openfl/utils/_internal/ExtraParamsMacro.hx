@@ -76,7 +76,9 @@ class ExtraParamsMacro
 		Compiler.define("openfl", "9.5.2");
 		Compiler.define("openfl_flight_native_host");
 		FlixelBitmapTextMacro.configure();
-		if (patchNames.contains("patches/flight/openfl-text-font-vertical-metrics.patch"))
+		final flightHeader = Path.join([root, "native/include/flight_ffi.h"]);
+		final flightApi = sys.FileSystem.exists(flightHeader) ? sys.io.File.getContent(flightHeader) : "";
+		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_text.h"])) && flightApi.indexOf("flight_get_font_metrics(") != -1)
 			Compiler.define("openfl_flight_desktop_font_vertical_metrics");
 		final audioHeader = Path.join([root, "native/include/openfl_desktop_audio.h"]);
 		if (sys.FileSystem.exists(audioHeader))
@@ -127,12 +129,13 @@ class ExtraParamsMacro
 		if (sys.FileSystem.exists(compressionHeader))
 		{
 			Compiler.define("openfl_flight_desktop_compression");
-			if (sys.io.File.getContent(compressionHeader).indexOf("openfl_compression_decode_lime_zlib(") != -1)
+			final compressionApi = sys.io.File.getContent(compressionHeader);
+			if (compressionApi.indexOf("openfl_compression_decode_lime_zlib(") != -1)
 				Compiler.define("openfl_flight_desktop_lime_zlib");
+			if (compressionApi.indexOf("openfl_compression_decode_raw_deflate(") != -1)
+				Compiler.define("openfl_flight_desktop_checked_raw_deflate");
 		}
-		final flightHeader = Path.join([root, "native/include/flight_ffi.h"]);
-		if (Sys.systemName() != "Windows" && sys.FileSystem.exists(flightHeader)
-			&& sys.io.File.getContent(flightHeader).indexOf("flight_try_spawn_native_shell_process(") != -1)
+		if (Sys.systemName() != "Windows" && flightApi.indexOf("flight_try_spawn_native_shell_process(") != -1)
 			Compiler.define("openfl_flight_desktop_process");
 		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{
