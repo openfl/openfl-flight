@@ -333,6 +333,9 @@ class EventPublicSurfaceScenario
 		{
 			lastRemoveThrows = true;
 		}
+		#if harness_compare
+		if (events.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR)) throw "The last uncaught error listener was retained";
+		#end
 		var afterUncaughtRemove = events.__enabled;
 
 		return {

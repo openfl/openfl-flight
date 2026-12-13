@@ -76,13 +76,13 @@ class NetConnection extends EventDispatcher
 	public var uri(default, null):String;
 
 	/** Protocol of the active connection. **/
-	public var protocol(get, never):String;
+	@:noCompletion @:dox(hide) public var protocol(get, never):String;
 
 	/** Whether the active connection runs directly over TLS. **/
-	public var usingTLS(get, never):Bool;
+	@:noCompletion @:dox(hide) public var usingTLS(get, never):Bool;
 
 	/** Preferred proxy negotiation mode for a media server connection. **/
-	public var proxyType:String = "none";
+	@:noCompletion @:dox(hide) public var proxyType:String = "none";
 
 	private var open = false;
 	private var requestID = 0;

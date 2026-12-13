@@ -131,13 +131,22 @@ checks each argument and its exact error on Flight. [AIR BitmapData.applyFilter]
 
 ## Listener removal and native lifecycle errors
 
-`UncaughtErrorEvents.removeEventListener` follows `EventDispatcher` removal
-semantics when the listener map is empty or the last registration is removed.
-Guarded OpenFL 9.5.2 in Chromium throws in both cases when it checks its
-listener map after the inherited call. Flight leaves a freshly constructed
-dispatcher enabled and clears its handler flag after removing the last
-uncaught error listener.
+`events/public-surface` expects `uncaughtErrorEvents.lastRemoveThrows` to
+be false. AIR lists `UncaughtErrorEvents.removeEventListener` as inherited
+from `EventDispatcher`. That method removes a registered listener and
+does nothing when no matching registration exists. The harness checks
+that the last listener is gone and an absent listener can be removed.
+Guarded OpenFL 9.5.2 throws while checking the discarded listener map.
+The fixture retains the guarded `afterUncaughtRemove` value for OpenFL's
+private dispatch flag.
+[AIR UncaughtErrorEvents](https://airsdk.dev/reference/actionscript/3.0/flash/events/UncaughtErrorEvents.html)
 [AIR EventDispatcher.removeEventListener](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#removeEventListener())
+
+`text/stage-text` expects `boundaries.focusesWhenNotEditable` to be false.
+AIR documents `assignFocus()` as a no-op when the field is non-editable.
+The guarded 9.5.2 fallback assigns focus in that case. The harness also
+checks that an attached, editable field can still take focus.
+[AIR StageText.assignFocus](https://airsdk.dev/reference/actionscript/3.0/flash/text/StageText.html#assignFocus())
 
 The desktop StageText fallback explicitly throws `Error` on access to the
 field and format it releases in `dispose()`. Guarded OpenFL 9.5.2 eval throws
@@ -2450,11 +2459,8 @@ adapter does not add a new method for it.
 
 - **StageText on desktop**: StageText uses the same focus, input, selection,
   and layout route as its backing OpenFL TextField. The desktop host routes
-  its ordered keyboard and text stream to that focused field. OpenFL 9.5.2
-  assigns focus even when the fallback is non-editable. Flight follows the
-  AIR rule that `assignFocus()` leaves focus unchanged in that case. Mobile
+  its ordered keyboard and text stream to that focused field. Mobile native
   controls and their soft-keyboard hints require platform input providers.
-  [AIR StageText.assignFocus](https://airsdk.dev/reference/actionscript/3.0/flash/text/StageText.html#assignFocus())
 
 - **Embedded-versus-device text font selection**: Flight resolves registered
   font families for text formats but exposes no per-RichText policy equivalent

@@ -70,10 +70,9 @@ class UncaughtErrorEvents extends EventDispatcher
 
 	public override function removeEventListener<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false):Void
 	{
-		final hadListeners = __eventMap != null;
 		super.removeEventListener(type, listener, useCapture);
 
-		if (hadListeners && !super.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR))
+		if (__eventMap != null && !super.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR))
 		{
 			__enabled = false;
 		}

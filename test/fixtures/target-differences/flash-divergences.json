@@ -13,7 +13,6 @@
   },
   "eval": {
     "events/public-surface": {
-      "fixture.uncaughtErrorEvents.afterUncaughtRemove": {"interp": true, "expected": false},
       "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
     },
     "text/stage-text": {
@@ -22,7 +21,6 @@
   },
   "hl": {
     "events/public-surface": {
-      "fixture.uncaughtErrorEvents.afterUncaughtRemove": {"interp": true, "expected": false},
       "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
     },
     "net/surface": {
@@ -40,7 +38,6 @@
   },
   "cpp": {
     "events/public-surface": {
-      "fixture.uncaughtErrorEvents.afterUncaughtRemove": {"interp": true, "expected": false},
       "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
     },
     "net/surface": {
