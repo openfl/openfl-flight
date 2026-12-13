@@ -216,6 +216,14 @@ class NativeStarlingStage3DStartupProbe
 
 	private static function drawEffect(context:Context3D, projection:Matrix3D, index:IndexBuffer3D, texture:Texture, mesh:Bool):Void
 	{
+		final effect = prepareEffect(context, projection, index, texture, mesh);
+		effect.draw();
+		effect.close();
+	}
+
+	private static function prepareEffect(context:Context3D, projection:Matrix3D, index:IndexBuffer3D, texture:Texture, mesh:Bool)
+			:{draw:Void->Void, close:Void->Void}
+	{
 		final left = mesh ? 7 : 30;
 		final right = mesh ? 36 : 57;
 		final vertices = new ByteArray();
@@ -236,24 +244,29 @@ class NativeStarlingStage3DStartupProbe
 		program.upload(assembler.assemble("vertex", mesh ? MESH_VERTEX : FILTER_VERTEX, 1),
 			assembler.assemble("fragment", mesh ? MESH_FRAGMENT : FILTER_FRAGMENT, 1));
 
-		context.setProgram(program);
-		context.setVertexBufferAt(0, buffer, 0, FLOAT_2);
-		context.setProgramConstantsFromMatrix(VERTEX, 0, projection, true);
-		context.setSamplerStateAt(0, CLAMP, LINEAR, MIPNONE);
-		context.setTextureAt(0, texture);
-		context.setVertexBufferAt(1, buffer, 2, FLOAT_2);
-		if (mesh)
+		final tint = Vector.ofArray([0.5, 0.5, 0.5, 0.5]);
+		return {draw: () -> {
+			context.setProgram(program);
+			context.setVertexBufferAt(0, buffer, 0, FLOAT_2);
+			context.setProgramConstantsFromMatrix(VERTEX, 0, projection, true);
+			context.setSamplerStateAt(0, CLAMP, LINEAR, MIPNONE);
+			context.setTextureAt(0, texture);
+			context.setVertexBufferAt(1, buffer, 2, FLOAT_2);
+			if (mesh)
+			{
+				context.setProgramConstantsFromVector(VERTEX, 4, tint);
+				context.setVertexBufferAt(2, buffer, 4, BYTES_4);
+			}
+			context.drawTriangles(index, 0, 2);
+			if (mesh) context.setVertexBufferAt(2, null);
+			context.setTextureAt(0, null);
+			context.setVertexBufferAt(1, null);
+			context.setVertexBufferAt(0, null);
+		}, close: () ->
 		{
-			context.setProgramConstantsFromVector(VERTEX, 4, Vector.ofArray([0.5, 0.5, 0.5, 0.5]));
-			context.setVertexBufferAt(2, buffer, 4, BYTES_4);
-		}
-		context.drawTriangles(index, 0, 2);
-		if (mesh) context.setVertexBufferAt(2, null);
-		context.setTextureAt(0, null);
-		context.setVertexBufferAt(1, null);
-		context.setVertexBufferAt(0, null);
-		buffer.dispose();
-		program.dispose();
+			buffer.dispose();
+			program.dispose();
+		}};
 	}
 
 	private static function assertPixel(pixels:Bytes, x:Int, y:Int, expected:String):Void
