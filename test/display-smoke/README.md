@@ -285,6 +285,23 @@ gate verifies that fallback in the guarded artwork and uses the Flash
 pixels for Flight. The report includes the raw paired difference and
 both sides' per-cell results.
 
+### Paired GamepadTest timing
+
+Run the guarded Cairo and Flight Winit builds serially on the same CPU set
+with the same fixture and runtime. The controlled Linux series used CPUs
+`0–7` via `taskset -c 0-7`, an X11 Xvfb screen of `1280x960x24`, and
+Mesa llvmpipe software Vulkan via
+`VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`. Use FIFO presentation
+with `MESA_VK_WSI_PRESENT_MODE` unset and set `LP_NUM_THREADS=2`. Record
+the CPU set and driver with the timing results.
+
+Use the plain paired runs for frame-time comparisons. Report the first
+connected interval alongside the warm connected p95, which starts at the
+second connected interval. Four alternating pairs gave warm Winit/Cairo
+ratios of 1.14× on HashLink and 1.13× on hxcpp. The first-attachment medians
+on Flight were 102 ms and 79 ms. That synchronous controller UI rebuild
+remains a lower-priority follow-up.
+
 ## Stage telemetry smoke
 
 Build `NativeStageTelemetryProbe` with `scripts/build-flight-app.mjs` and
