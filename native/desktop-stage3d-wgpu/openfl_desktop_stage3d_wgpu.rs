@@ -57,19 +57,23 @@ struct StageAttribute {
 struct StagePipeline {
     layout: wgpu::BindGroupLayout,
     pipeline: wgpu::RenderPipeline,
-    bindings: Option<StageBindings>,
+    draw: Option<StageCachedDraw>,
 }
 
-struct StageBindings {
+struct StageCachedDraw {
     vertex: Vec<u8>,
     fragment: Vec<u8>,
     textures: Vec<StageTextureBinding>,
-    group: wgpu::BindGroup,
+    vertices: Vec<wgpu::Buffer>,
+    indices: wgpu::Buffer,
+    range: std::ops::Range<u32>,
+    bundle: wgpu::RenderBundle,
 }
 
 struct StageBatch {
+    device: wgpu::Device,
     queue: wgpu::Queue,
-    pending: Vec<wgpu::CommandBuffer>,
+    pending: Vec<StageCommand>,
     staging: Option<wgpu::Buffer>,
     hits: u32,
     misses: u32,
@@ -78,18 +82,32 @@ struct StageBatch {
 }
 
 impl StageBatch {
-    fn record(&mut self, command: wgpu::CommandBuffer) {
+    fn record(&mut self, command: StageCommand) {
         self.pending.push(command);
         if self.pending.len() == 64 { self.flush(); }
     }
 
-    fn submit(&mut self) -> wgpu::SubmissionIndex {
+    fn submit(&mut self, commands: wgpu::CommandBuffer) -> wgpu::SubmissionIndex {
         self.submissions += 1;
-        self.queue.submit(self.pending.drain(..))
+        self.queue.submit([commands])
     }
 
     fn flush(&mut self) {
-        if !self.pending.is_empty() { self.submit(); }
+        if !self.pending.is_empty() {
+            let commands = self.encode();
+            self.submit(commands);
+        }
+    }
+
+    fn encode(&mut self) -> wgpu::CommandBuffer {
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        self.encode_into(&mut encoder);
+        encoder.finish()
+    }
+
+    fn encode_into(&mut self, encoder: &mut wgpu::CommandEncoder) {
+        encode_stage_commands(encoder, &self.pending);
+        self.pending.clear();
     }
 
     fn staging(&mut self, device: &wgpu::Device, size: u64) -> wgpu::Buffer {
@@ -141,7 +159,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_create(state: *const 
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
     let native = get_wgpu_render_state_native_device(state);
     Box::into_raw(Box::new(StageBatch {
-        queue: native.queue, pending: Vec::new(), staging: None, hits: 0, misses: 0, submissions: 0, frame_batches: 0,
+        device: native.device, queue: native.queue, pending: Vec::new(), staging: None, hits: 0, misses: 0, submissions: 0, frame_batches: 0,
     })).cast()
 }
 
@@ -177,8 +195,12 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_prepend(
     let Some(batch) = (unsafe { batch.cast::<StageBatch>().as_mut() }) else { return false };
     if batch.pending.is_empty() { return true; }
     unsafe { crate::wgpu_pass_borrow::with_wgpu_render_pass(handle, |pass| {
-        if !flight_sdk::render_wgpu::contract::queue_wgpu_frame_prefix(pass.state, &mut batch.pending) { return false; }
-        batch.frame_batches += 1;
+        let mut commands = vec![batch.encode()];
+        if flight_sdk::render_wgpu::contract::queue_wgpu_frame_prefix(pass.state, &mut commands) {
+            batch.frame_batches += 1;
+        } else {
+            batch.submit(commands.pop().unwrap());
+        }
         true
     }) }.unwrap_or(false)
 }
@@ -560,7 +582,10 @@ fn read_texture(
     let pitch = row.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
     let length = u64::from(pitch) * u64::from(size.height);
     let staging = match batch.as_deref_mut() {
-        Some(batch) => batch.staging(device, length),
+        Some(batch) => {
+            batch.encode_into(&mut encoder);
+            batch.staging(device, length)
+        }
         None => create_read_buffer(device, length),
     };
     encoder.copy_texture_to_buffer(source, wgpu::TexelCopyBufferInfo {
@@ -568,8 +593,7 @@ fn read_texture(
     }, size);
     let command = encoder.finish();
     let submission = if let Some(batch) = batch.as_deref_mut() {
-        batch.pending.push(command);
-        batch.submit()
+        batch.submit(command)
     } else { queue.submit([command]) };
     let result = (|| {
         let (sender, receiver) = mpsc::channel();
@@ -656,15 +680,20 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw(
 
 struct StageLayer {
     texture: wgpu::Texture,
-    view: wgpu::TextureView,
+    attachments: StageAttachments,
     side: u32,
-    multisample: Option<wgpu::TextureView>,
-    depth_stencil: Option<wgpu::TextureView>,
     samples: u32,
     compositor: Option<LayerCompositor>,
 }
 
-impl StageLayer {
+#[derive(Clone, PartialEq)]
+struct StageAttachments {
+    view: wgpu::TextureView,
+    multisample: Option<wgpu::TextureView>,
+    depth_stencil: Option<wgpu::TextureView>,
+}
+
+impl StageAttachments {
     fn color_attachment(&self, load: wgpu::LoadOp<wgpu::Color>) -> wgpu::RenderPassColorAttachment<'_> {
         wgpu::RenderPassColorAttachment {
             view: self.multisample.as_ref().unwrap_or(&self.view), depth_slice: None,
@@ -678,6 +707,64 @@ impl StageLayer {
             view, depth_ops: Some(wgpu::Operations { load: depth, store: wgpu::StoreOp::Store }),
             stencil_ops: Some(wgpu::Operations { load: stencil, store: wgpu::StoreOp::Store }),
         })
+    }
+}
+
+#[derive(Clone, Copy)]
+struct StageLoads {
+    color: wgpu::LoadOp<wgpu::Color>,
+    depth: wgpu::LoadOp<f32>,
+    stencil: wgpu::LoadOp<u32>,
+}
+
+impl Default for StageLoads {
+    fn default() -> Self {
+        Self { color: wgpu::LoadOp::Load, depth: wgpu::LoadOp::Load, stencil: wgpu::LoadOp::Load }
+    }
+}
+
+struct StagePreparedDraw {
+    attachments: StageAttachments,
+    bundle: wgpu::RenderBundle,
+    scissor: [u32; 4],
+    stencil_reference: u32,
+}
+
+impl StagePreparedDraw {
+    fn encode(&self, pass: &mut wgpu::RenderPass<'_>) {
+        let [x, y, width, height] = self.scissor;
+        pass.set_scissor_rect(x, y, width, height);
+        if self.attachments.depth_stencil.is_some() {
+            pass.set_stencil_reference(self.stencil_reference);
+        }
+        pass.execute_bundles([&self.bundle]);
+    }
+}
+
+enum StageCommand {
+    Clear(StageAttachments, StageLoads),
+    Draw(StagePreparedDraw),
+}
+
+fn encode_stage_commands(encoder: &mut wgpu::CommandEncoder, commands: &[StageCommand]) {
+    let mut pending = commands.iter().peekable();
+    while let Some(command) = pending.next() {
+        let (target, loads, first_draw) = match command {
+            StageCommand::Clear(target, loads) => (target, *loads, None),
+            StageCommand::Draw(draw) => (&draw.attachments, StageLoads::default(), Some(draw)),
+        };
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(target.color_attachment(loads.color))],
+            depth_stencil_attachment: target.depth_attachment(loads.depth, loads.stencil),
+            ..Default::default()
+        });
+        if let Some(draw) = first_draw { draw.encode(&mut pass); }
+        // A target switch or another clear starts a new pass. Each draw retains its own bindings and dynamic state.
+        while let Some(StageCommand::Draw(draw)) = pending.next_if(|entry| {
+            matches!(entry, StageCommand::Draw(draw) if &draw.attachments == target)
+        }) {
+            draw.encode(&mut pass);
+        }
     }
 }
 
@@ -885,7 +972,7 @@ impl StagePipeline {
             primitive: wgpu::PrimitiveState { front_face: wgpu::FrontFace::Cw, cull_mode: key.cull, ..Default::default() },
             depth_stencil, multisample: wgpu::MultisampleState { count: key.samples, ..Default::default() }, multiview_mask: None, cache: None,
         });
-        Self { layout, pipeline, bindings: None }
+        Self { layout, pipeline, draw: None }
     }
 }
 
@@ -920,63 +1007,71 @@ fn submit_stage_draw(
         let (x, width) = clip(x, width, target.texture.width());
         let (y, height) = clip(y, height, target.texture.height());
         if width == 0 || height == 0 { return true; }
-        Some([x, y, width, height])
-    } else { None };
+        [x, y, width, height]
+    } else { [0, 0, target.texture.width(), target.texture.height()] };
+    if draw.textures.iter().any(|texture| texture.view.texture() == &target.texture) {
+        return false;
+    }
     let key = StagePipelineKey {
         attributes: draw.vertices.iter().map(|(attribute, _)| attribute.clone()).collect(),
         images: draw.textures.iter().map(|texture| texture.dimension).collect(), source, destination,
         color_mask: state.color_mask, cull: state.cull,
-        depth_stencil: target.depth_stencil.as_ref().map(|_| (state.depth_write, state.depth_compare, state.stencil.clone())),
+        depth_stencil: target.attachments.depth_stencil.as_ref().map(|_| (state.depth_write, state.depth_compare, state.stencil.clone())),
         samples: target.samples,
     };
-    let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let existing = program.pipelines.iter().position(|(cached, _)| cached == &key);
-    let mut fresh = existing.is_none().then(|| StagePipeline::new(device, program, &key));
-    let pipeline = match existing {
-        Some(index) => &mut program.pipelines[index].1,
-        None => fresh.as_mut().unwrap(),
-    };
-    let reuse = pipeline.bindings.as_ref().is_some_and(|bindings| {
-        bindings.vertex == vertex_values && bindings.fragment == fragment_values && bindings.textures == draw.textures
+    let cached = existing.and_then(|index| program.pipelines[index].1.draw.as_ref()).filter(|cached| {
+        cached.vertex == vertex_values && cached.fragment == fragment_values && cached.textures == draw.textures &&
+            cached.indices == draw.indices && cached.range == draw.range &&
+            cached.vertices.iter().eq(draw.vertices.iter().map(|(_, buffer)| buffer))
     });
-    let bindings = (!reuse).then(|| StageBindings {
-        vertex: vertex_values.to_vec(), fragment: fragment_values.to_vec(), textures: draw.textures.clone(),
-        group: stage_bind_group(device, &pipeline.layout, draw, &program.vertex_uniforms, &program.fragment_uniforms, vertex_values, fragment_values),
-    });
-    let group = &bindings.as_ref().or(pipeline.bindings.as_ref()).unwrap().group;
-    let vertex_buffers: Vec<_> = draw.vertices.iter().map(|(_, buffer)| buffer.slice(..)).collect();
-    let mut encoder = device.create_command_encoder(&Default::default());
-    {
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            color_attachments: &[Some(target.color_attachment(wgpu::LoadOp::Load))],
-            depth_stencil_attachment: target.depth_attachment(wgpu::LoadOp::Load, wgpu::LoadOp::Load),
+    let bundle = if let Some(cached) = cached {
+        cached.bundle.clone()
+    } else {
+        let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let mut fresh = existing.is_none().then(|| StagePipeline::new(device, program, &key));
+        let pipeline = match existing {
+            Some(index) => &mut program.pipelines[index].1,
+            None => fresh.as_mut().unwrap(),
+        };
+        let group = stage_bind_group(device, &pipeline.layout, draw, &program.vertex_uniforms, &program.fragment_uniforms, vertex_values, fragment_values);
+        let mut encoder = device.create_render_bundle_encoder(&wgpu::RenderBundleEncoderDescriptor {
+            color_formats: &[Some(FORMAT)], sample_count: key.samples,
+            depth_stencil: key.depth_stencil.as_ref().map(|_| wgpu::RenderBundleDepthStencil {
+                format: DEPTH_STENCIL, depth_read_only: false, stencil_read_only: false,
+            }),
             ..Default::default()
         });
-        if let Some([x, y, width, height]) = scissor {
-            pass.set_scissor_rect(x, y, width, height);
+        encoder.set_pipeline(&pipeline.pipeline);
+        encoder.set_bind_group(0, &group, &[]);
+        for (index, (_, buffer)) in draw.vertices.iter().enumerate() {
+            encoder.set_vertex_buffer(index as u32, buffer.slice(..));
         }
-        if target.depth_stencil.is_some() {
-            pass.set_stencil_reference(state.stencil_reference);
+        encoder.set_index_buffer(draw.indices.slice(..), wgpu::IndexFormat::Uint16);
+        encoder.draw_indexed(draw.range.clone(), 0, 0..1);
+        let bundle = encoder.finish(&Default::default());
+        if let Some(error) = futures::executor::block_on(validation.pop()) {
+            eprintln!("WGPU Stage3D draw failed validation: {error}");
+            return false;
         }
-        record_wgpu_indexed_draw(&mut pass, WgpuIndexedDraw {
-            pipeline: &pipeline.pipeline, vertex_buffers: &vertex_buffers, index_buffer: draw.indices.slice(..),
-            index_format: wgpu::IndexFormat::Uint16, indices: draw.range.clone(), base_vertex: 0, instances: 0..1, groups: &[group],
+        pipeline.draw = Some(StageCachedDraw {
+            vertex: vertex_values.to_vec(), fragment: fragment_values.to_vec(), textures: draw.textures.clone(),
+            vertices: draw.vertices.iter().map(|(_, buffer)| buffer.clone()).collect(),
+            indices: draw.indices.clone(), range: draw.range.clone(), bundle: bundle.clone(),
         });
-    }
-    let commands = encoder.finish();
-    if let Some(error) = futures::executor::block_on(validation.pop()) {
-        eprintln!("WGPU Stage3D draw failed validation: {error}");
-        return false;
-    }
+        if let Some(pipeline) = fresh { program.pipelines.push((key, pipeline)); }
+        bundle
+    };
+    let command = StageCommand::Draw(StagePreparedDraw {
+        attachments: target.attachments.clone(), bundle, scissor, stencil_reference: state.stencil_reference,
+    });
     if let Some(batch) = batch {
         if existing.is_some() { batch.hits += 1; } else { batch.misses += 1; }
-        batch.record(commands);
+        batch.record(command);
     } else {
-        native.queue.submit([commands]);
-    }
-    if let Some(bindings) = bindings { pipeline.bindings = Some(bindings); }
-    if let Some(pipeline) = fresh {
-        program.pipelines.push((key, pipeline));
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encode_stage_commands(&mut encoder, &[command]);
+        native.queue.submit([encoder.finish()]);
     }
     true
 }
@@ -1159,7 +1254,8 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create_configured(
     let view = texture.create_view(&Default::default());
     let multisample = (samples > 1).then(|| stage_attachment(&native.device, size, FORMAT, samples));
     let depth_stencil = depth_stencil.then(|| stage_attachment(&native.device, size, DEPTH_STENCIL, samples));
-    Box::into_raw(Box::new(StageLayer { texture, view, side: 0, multisample, depth_stencil, samples, compositor: None })).cast()
+    let attachments = StageAttachments { view, multisample, depth_stencil };
+    Box::into_raw(Box::new(StageLayer { texture, attachments, side: 0, samples, compositor: None })).cast()
 }
 
 #[unsafe(no_mangle)]
@@ -1180,8 +1276,9 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_create_texture(
         let native = get_wgpu_render_state_native_device(state);
         stage_attachment(&native.device, extent(color.width(), color.height()), DEPTH_STENCIL, 1)
     }).clone());
+    let attachments = StageAttachments { view, multisample: None, depth_stencil };
     Box::into_raw(Box::new(StageLayer {
-        texture: color.clone(), view, side: side as u32, multisample: None, depth_stencil, samples: 1, compositor: None,
+        texture: color.clone(), attachments, side: side as u32, samples: 1, compositor: None,
     })).cast()
 }
 
@@ -1214,23 +1311,19 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_clear(
 ) -> bool {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
     let Some(layer) = (unsafe { layer.cast::<StageLayer>().as_ref() }) else { return false };
-    let native = get_wgpu_render_state_native_device(state);
-    let mut encoder = native.device.create_command_encoder(&Default::default());
-    let color = clear_value(mask, 1, wgpu::Color { r: red, g: green, b: blue, a: alpha });
-    let depth = clear_value(mask, 2, depth.clamp(0.0, 1.0) as f32);
-    let stencil = clear_value(mask, 4, stencil as u32 & 0xff);
-    {
-        let _clear = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            color_attachments: &[Some(layer.color_attachment(color))],
-            depth_stencil_attachment: layer.depth_attachment(depth, stencil),
-            ..Default::default()
-        });
-    }
-    let command = encoder.finish();
+    let loads = StageLoads {
+        color: clear_value(mask, 1, wgpu::Color { r: red, g: green, b: blue, a: alpha }),
+        depth: clear_value(mask, 2, depth.clamp(0.0, 1.0) as f32),
+        stencil: clear_value(mask, 4, stencil as u32 & 0xff),
+    };
+    let command = StageCommand::Clear(layer.attachments.clone(), loads);
     if let Some(batch) = unsafe { batch.cast::<StageBatch>().as_mut() } {
         batch.record(command);
     } else {
-        native.queue.submit([command]);
+        let native = get_wgpu_render_state_native_device(state);
+        let mut encoder = native.device.create_command_encoder(&Default::default());
+        encode_stage_commands(&mut encoder, &[command]);
+        native.queue.submit([encoder.finish()]);
     }
     true
 }
@@ -1332,7 +1425,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_composite(
             label: None, layout: &compositor.layout,
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: uniforms.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&layer.view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&layer.attachments.view) },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&compositor.sampler) },
             ],
         });
