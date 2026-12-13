@@ -366,8 +366,11 @@ to 58. The two WGPU blend entries cover pass handling and Subtract coverage.
 The adapter uses Flight's canonical `Subtract` spelling and implements
 layer masks and Flash Invert through fullscreen effects.
 
-Bulk bitmap region rows and the short-run shaping cache bring the total to 60.
-The expanded SDL controller observation stays in the existing event-pump entry.
+Bulk bitmap region rows and the short-run shaping cache brought the total to 60.
+After the seven class B migrations and the WGPU upload reuse patch, the active
+total is 54 (11 web and 43 native). The class B migration rows remain as
+historical records. Expanded SDL controller observation uses the existing
+event-pump entry.
 
 Class A covers upstream host capabilities and Flight defects. Class B covers
 adapter behavior expressible through the pinned public Flight API. Class C
@@ -394,7 +397,7 @@ it would take to remove the whole patch.
 | `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
 | `scripts/flight-zlib-stream-web.patch` | C | Exposes a checked RFC 1950 member and a bounded prefix inspection with validation status. ByteArray uses the checked member and Lime Bytes translates inspection results into its browser contract. Patch length 40 → 46 → 281 lines. |
 | `native/desktop-bitmap/packed-region-rows.patch` | A | Reads, writes, and fills clipped bitmap regions by contiguous rows. Upstream the fast path in Flight's existing bitmap operations so callers retain the same clipping, pixels, and invalidation. |
-| `native/desktop-bitmap/wgpu-bitmap-upload.patch` | A | Reuses a WGPU bitmap upload when the dimensions, alpha encoding and bytes match a recent mutable upload. The bounded snapshots keep the texture replacement path for actual pixel changes. |
+| `native/desktop-bitmap/wgpu-bitmap-upload.patch` | A | Neutral Flight renderer optimization. Reuses a WGPU bitmap upload when the dimensions, alpha encoding and bytes match a recent mutable upload. Actual pixel changes take the existing replacement path. GamepadTest reduced full camera uploads from 50 to four per runtime with pixel-identical controller artwork. |
 | `native/desktop-gamepad/flight-service-event-pump.patch` | A | Shares the window event pump and exposes ordered raw and mapped observations from Flight's SDL controller service. Upstream the observations alongside controller ownership so host consumers can receive hats, mapping changes, and other SDL controls in event order. |
 | `native/desktop-audio-samples/flight-sample-streams.patch` | A | Adds queued float PCM, per-device suspension, and direct and send processing to the shared SDL output mixer, with native-only ownership of mixer handles. |
 | `native/desktop-audio/flight-mp3-dev-profile.patch` | A | Optimizes the Symphonia MP3 decoder in debug builds to reduce startup decode time. |
