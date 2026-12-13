@@ -39,6 +39,9 @@ class WebVideoAttachmentProbe
 		stream.close();
 		video.attachNetStream(stream);
 		if (element.plays != 3 || element.pauses != 1) throw "Attaching a closed stream restarted it.";
+		stream.play("next.webm");
+		video.attachNetStream(stream);
+		if (element.src != "next.webm" || element.plays != 5) throw "An open stream could not be reattached after replay.";
 		trace("PASS browser Video attachment, intrinsic dimensions, and metadata");
 	}
 }

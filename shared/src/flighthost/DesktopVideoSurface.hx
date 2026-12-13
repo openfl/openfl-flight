@@ -43,6 +43,12 @@ class DesktopVideoSurface
 class DesktopVideoPlayback
 {
 	private var handle:VideoHandle;
+	#if openfl_flight_desktop_video_info
+	private final metadata = Bytes.alloc(16);
+	public var width(default, null):Int;
+	public var height(default, null):Int;
+	public var duration(default, null):Float;
+	#end
 
 	public function new(wgpu:Bool, address:String, paused:Bool, position:Float)
 	{
@@ -69,7 +75,33 @@ class DesktopVideoPlayback
 	public inline function pause(value:Bool):Void VideoAbi.pausePlayback(handle, value);
 	public inline function seek(position:Float):Void VideoAbi.seekPlayback(handle, position);
 	public inline function time():Float return VideoAbi.playbackTime(handle);
+
+	#if openfl_flight_desktop_video_info
+	public function poll():DesktopVideoLoadState
+	{
+		final data = metadata.getData();
+		final pointer:VideoBytes = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
+		final state:DesktopVideoLoadState = VideoAbi.playbackInfo(handle, pointer);
+		if (state == Ready)
+		{
+			width = metadata.getInt32(0);
+			height = metadata.getInt32(4);
+			duration = metadata.getDouble(8);
+		}
+		return state;
+	}
+	#end
 }
+
+#if openfl_flight_desktop_video_info
+@:noCompletion
+enum abstract DesktopVideoLoadState(Int) from Int
+{
+	var Failed = -1;
+	var Loading = 0;
+	var Ready = 1;
+}
+#end
 
 #if cpp
 @:include("openfl_desktop_video.h")
@@ -98,5 +130,9 @@ private extern class VideoAbi
 	static function seekPlayback(source:VideoHandle, time:Float):Void;
 	#if hl @:hlNative("flight", "openfl_desktop_video_playback_time") #else @:native("openfl_desktop_video_playback_time") #end
 	static function playbackTime(source:VideoHandle):Float;
+	#if openfl_flight_desktop_video_info
+	#if hl @:hlNative("flight", "openfl_desktop_video_playback_info") #else @:native("openfl_desktop_video_playback_info") #end
+	static function playbackInfo(source:VideoHandle, metadata:VideoBytes):Int;
+	#end
 }
 #end

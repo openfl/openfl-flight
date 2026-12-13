@@ -82,8 +82,12 @@ try {
       args.push('-D', 'openfl_flight_desktop_process');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_video.h')))
+    const videoHeader = path.join(flight, 'native/include/openfl_desktop_video.h');
+    if (existsSync(videoHeader)) {
       args.push('-D', 'openfl_flight_desktop_video');
+      if (readFileSync(videoHeader, 'utf8').includes('openfl_desktop_video_playback_info('))
+        args.push('-D', 'openfl_flight_desktop_video_info');
+    }
     const stage3dWgpuHeader = path.join(flight, 'native/include/openfl_desktop_stage3d_wgpu.h');
     if (existsSync(stage3dWgpuHeader)) {
       args.push('-D', 'openfl_flight_desktop_stage3d_wgpu');

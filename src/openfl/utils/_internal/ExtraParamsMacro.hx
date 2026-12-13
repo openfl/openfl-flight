@@ -109,8 +109,13 @@ class ExtraParamsMacro
 			if (displayApi.indexOf("openfl_desktop_display_get_screen_timeout(") != -1)
 				Compiler.define("openfl_flight_desktop_screen_timeout");
 		}
-		if (sys.FileSystem.exists(Path.join([root, "native/include/openfl_desktop_video.h"])))
+		final videoHeader = Path.join([root, "native/include/openfl_desktop_video.h"]);
+		if (sys.FileSystem.exists(videoHeader))
+		{
 			Compiler.define("openfl_flight_desktop_video");
+			if (sys.io.File.getContent(videoHeader).indexOf("openfl_desktop_video_playback_info(") != -1)
+				Compiler.define("openfl_flight_desktop_video_info");
+		}
 		final compressionHeader = Path.join([root, "native/include/openfl_compression.h"]);
 		if (sys.FileSystem.exists(compressionHeader))
 		{

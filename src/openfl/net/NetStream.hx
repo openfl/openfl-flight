@@ -18,6 +18,14 @@ import openfl.net._internal.RtmpScreenVideo;
 #if openfl_flight_desktop_video
 import flighthost.DesktopVideoSurface.DesktopVideoPlayback;
 #end
+#if openfl_flight_desktop_video_info
+import flighthost.DesktopVideoSurface.DesktopVideoLoadState;
+import flighthost.DesktopWindow.FlightDesktopBackend;
+import flighthost.NativeWorkerLoop;
+import openfl.display.Application;
+import sys.thread.EventLoop;
+import sys.thread.EventLoop.EventHandler;
+#end
 import openfl.events.EventDispatcher;
 import openfl.events.NetStatusEvent;
 import openfl.media.SoundMixer;
@@ -1160,6 +1168,16 @@ class NetStream extends EventDispatcher
 	private var __desktopVideoPosition = 0.0;
 	private final __desktopVideoSources:Array<DesktopVideoPlayback> = [null, null];
 	#end
+	#if openfl_flight_desktop_video_info
+	private var __desktopVideoPrimary:DesktopVideoPlayback;
+	private var __desktopVideoLoop:EventLoop;
+	private var __desktopVideoPoll:EventHandler;
+	private var __desktopVideoWidth = 0;
+	private var __desktopVideoHeight = 0;
+	private var __desktopVideoDuration = 0.0;
+	private var __desktopVideoSeeking = false;
+	private var __desktopVideoEnded = false;
+	#end
 
 	#if openfljs
 	@:noCompletion private static function __init__()
@@ -1466,6 +1484,15 @@ class NetStream extends EventDispatcher
 		time = 0;
 		#elseif openfl_flight_desktop_video
 		__desktopVideoUrl = null;
+		#if openfl_flight_desktop_video_info
+		__cancelDesktopVideoPoll();
+		__desktopVideoPrimary = null;
+		__desktopVideoWidth = 0;
+		__desktopVideoHeight = 0;
+		__desktopVideoDuration = 0;
+		__desktopVideoSeeking = false;
+		__desktopVideoEnded = false;
+		#end
 		for (index in 0...__desktopVideoSources.length)
 		{
 			__desktopVideoSources[index]?.close();
@@ -1654,6 +1681,7 @@ class NetStream extends EventDispatcher
 		#if (js && html5)
 		if (__video == null) return;
 
+		__closed = false;
 		__video.volume = SoundMixer.__soundTransform.volume * __soundTransform.volume;
 		if ((url is String))
 		{
@@ -1678,6 +1706,11 @@ class NetStream extends EventDispatcher
 		final start = p1 == null ? 0.0 : Std.parseFloat(Std.string(p1));
 		__desktopVideoPosition = Math.isFinite(start) ? Math.max(0, start) : 0;
 		time = __desktopVideoPosition;
+		#if openfl_flight_desktop_video_info
+		final host = @:privateAccess Application.current?.window?.__desktopHost;
+		__desktopVideoPrimary = __desktopPlayback(host?.backend == FlightDesktopBackend.WINIT);
+		__scheduleDesktopVideoPoll();
+		#end
 		#end
 	}
 
@@ -1689,7 +1722,8 @@ class NetStream extends EventDispatcher
 		var source = __desktopVideoSources[index];
 		if (source == null)
 		{
-			source = new DesktopVideoPlayback(wgpu, __desktopVideoUrl, __desktopVideoPaused, __desktopVideoPosition);
+			final position = #if openfl_flight_desktop_video_info __desktopVideoWidth > 0 ? time : __desktopVideoPosition #else __desktopVideoPosition #end;
+			source = new DesktopVideoPlayback(wgpu, __desktopVideoUrl, __desktopVideoPaused, position);
 			__desktopVideoSources[index] = source;
 		}
 		return source;
@@ -1699,9 +1733,77 @@ class NetStream extends EventDispatcher
 	{
 		__desktopVideoPaused = value;
 		for (source in __desktopVideoSources) source?.pause(value);
+		#if openfl_flight_desktop_video_info
+		if (!value && __desktopVideoPrimary != null)
+		{
+			__desktopVideoEnded = false;
+			__scheduleDesktopVideoPoll();
+		}
+		#end
 	}
 
+	#if !openfl_flight_desktop_video_info
 	private inline function __desktopUpdateTime(position:Float):Void time = position;
+	#end
+	#end
+
+	#if openfl_flight_desktop_video_info
+	private function __scheduleDesktopVideoPoll():Void
+	{
+		if (__desktopVideoPoll != null) return;
+		final source = __desktopVideoPrimary;
+		__desktopVideoLoop = NativeWorkerLoop.current();
+		__desktopVideoPoll = __desktopVideoLoop.repeat(() -> __pollDesktopVideo(source), 16);
+	}
+
+	private function __cancelDesktopVideoPoll():Void
+	{
+		if (__desktopVideoPoll == null) return;
+		__desktopVideoLoop.cancel(__desktopVideoPoll);
+		__desktopVideoPoll = null;
+		__desktopVideoLoop = null;
+	}
+
+	private function __pollDesktopVideo(source:DesktopVideoPlayback):Void
+	{
+		if (source != __desktopVideoPrimary) return;
+		switch (source.poll())
+		{
+			case Loading:
+				return;
+			case Failed:
+				close();
+				__dispatchStatus("NetStream.Play.Failed", "error");
+				return;
+			case Ready:
+			}
+
+		time = source.time();
+		if (__desktopVideoWidth == 0)
+		{
+			__desktopVideoWidth = source.width;
+			__desktopVideoHeight = source.height;
+			__desktopVideoDuration = source.duration;
+			__notifyClient("onMetaData", [{width: source.width, height: source.height, duration: source.duration}]);
+			if (source != __desktopVideoPrimary) return;
+			__dispatchStatus("NetStream.Play.Start", "status");
+			if (source != __desktopVideoPrimary) return;
+		}
+		if (__desktopVideoSeeking)
+		{
+			__desktopVideoSeeking = false;
+			__dispatchStatus("NetStream.Seek.Complete", "status");
+			if (source != __desktopVideoPrimary || __desktopVideoSeeking) return;
+		}
+		if (!__desktopVideoPaused && !__desktopVideoEnded && source.duration > 0 && time >= source.duration)
+		{
+			__desktopVideoEnded = true;
+			__cancelDesktopVideoPoll();
+			__dispatchStatus("NetStream.Play.Stop", "status");
+			if (source != __desktopVideoPrimary || !__desktopVideoEnded) return;
+			__notifyClient("onPlayStatus", [{code: "NetStream.Play.Complete", level: "status", duration: source.duration, position: time}]);
+		}
+	}
 	#end
 
 	#if false
@@ -1889,7 +1991,7 @@ class NetStream extends EventDispatcher
 		if (transport == null || !transport.connected)
 			throw new IllegalOperationError("Connect to an RTMP server before opening a named stream");
 		close();
-		__rtmpStream = transport.openStream(operation, arguments, __rtmpStatus, __rtmpData, __rtmpMedia, __stopRtmpMedia);
+		__rtmpStream = transport.openStream(operation, arguments, __rtmpStatus, __notifyClient, __rtmpMedia, __stopRtmpMedia);
 	}
 
 	private function __rtmpStatus(info:Dynamic):Void
@@ -1897,7 +1999,7 @@ class NetStream extends EventDispatcher
 		dispatchEvent(new NetStatusEvent(NetStatusEvent.NET_STATUS, false, true, info));
 	}
 
-	private function __rtmpData(handler:String, arguments:Array<Dynamic>):Void
+	private function __notifyClient(handler:String, arguments:Array<Dynamic>):Void
 	{
 		if (client == null) return;
 		final callback = Reflect.field(client, handler);
@@ -2159,9 +2261,23 @@ class NetStream extends EventDispatcher
 		__dispatchStatus("NetStream.SeekStart.Notify");
 		__video.currentTime = time;
 		#elseif openfl_flight_desktop_video
-		if (!Math.isFinite(time)) return;
-		__desktopVideoPosition = Math.max(0, time);
+		if (!Math.isFinite(time) || __desktopVideoUrl == null) return;
+		final position = Math.max(0, time);
+		#if openfl_flight_desktop_video_info
+		if (__desktopVideoDuration > 0 && position > __desktopVideoDuration)
+		{
+			__dispatchStatus("NetStream.Seek.InvalidTime", "error", __desktopVideoDuration);
+			return;
+		}
+		#end
+		__desktopVideoPosition = position;
 		for (source in __desktopVideoSources) source?.seek(__desktopVideoPosition);
+		#if openfl_flight_desktop_video_info
+		__desktopVideoEnded = false;
+		__desktopVideoSeeking = true;
+		__scheduleDesktopVideoPoll();
+		__dispatchStatus("NetStream.SeekStart.Notify", "status");
+		#end
 		#end
 	}
 
@@ -2291,10 +2407,13 @@ class NetStream extends EventDispatcher
 		#end
 	}
 
-	@:noCompletion private function __dispatchStatus(code:String):Void
+	@:noCompletion private function __dispatchStatus(code:String, ?level:String, ?details:Float):Void
 	{
-		var event = new NetStatusEvent(NetStatusEvent.NET_STATUS, false, false, {code: code});
-		__connection.dispatchEvent(event);
+		final info:Dynamic = {code: code};
+		if (level != null) info.level = level;
+		if (details != null) info.details = details;
+		var event = new NetStatusEvent(NetStatusEvent.NET_STATUS, false, false, info);
+		__connection?.dispatchEvent(event);
 		dispatchEvent(event);
 	}
 
