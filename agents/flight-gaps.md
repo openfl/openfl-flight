@@ -488,6 +488,7 @@ it would take to remove the whole patch.
 | `native/desktop-window/sdl-context-loss.patch` | A | Detects GL robustness resets on SDL and recreates an unshared GL context while retaining the window. |
 | `native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch` | A | Generates mip levels independently for every array layer, including each face of a cube. |
 | `native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch` | A | Uses the physical block extent for compressed mip copies while retaining logical texture dimensions. |
+| `native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch` | C | Queues finished command buffers before an active native WGPU frame's encoder in the same submission. OpenFL uses it to place Stage3D writes before composition. |
 
 ### Re-pin history and verification routes
 
