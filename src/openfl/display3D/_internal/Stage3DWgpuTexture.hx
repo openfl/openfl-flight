@@ -141,7 +141,8 @@ class Stage3DWgpuTexture
 	{
 		final storage:Bytes = view.buffer;
 		final source = view.byteLength == 0 ? null : pointer(storage, view.byteOffset);
-		final target = compressed ? createStorage() : handle;
+		var target = handle;
+		if (compressed) target = createStorage();
 		if (!Stage3DWgpuTextureAbi.uploadLevel(target, source, view.byteLength, side, level, bgra))
 		{
 			if (compressed) Stage3DWgpuTextureAbi.destroy(target);
