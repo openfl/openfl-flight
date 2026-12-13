@@ -48,8 +48,23 @@ class Stage3DWgpuDraw
 	public function setTexture(texture:Stage3DWgpuTexture, state:SamplerState):Void
 	{
 		final wrap = state.wrap;
-		if (!Stage3DWgpuDrawAbi.texture(handle, texture.handle, wrap == REPEAT || wrap == REPEAT_U_CLAMP_V,
-			wrap == REPEAT || wrap == CLAMP_U_REPEAT_V, state.filter != NEAREST))
+		final repeatU = wrap == REPEAT || wrap == REPEAT_U_CLAMP_V;
+		final repeatV = wrap == REPEAT || wrap == CLAMP_U_REPEAT_V;
+		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+		final anisotropy = switch (state.filter)
+		{
+			case ANISOTROPIC2X: 2;
+			case ANISOTROPIC4X: 4;
+			case ANISOTROPIC8X: 8;
+			case ANISOTROPIC16X: 16;
+			default: 1;
+		};
+		final mipFilter = texture.prepareSampler(state.mipfilter);
+		final applied = Stage3DWgpuDrawAbi.textureSampler(handle, texture.handle, repeatU, repeatV, state.filter != NEAREST, mipFilter, anisotropy);
+		#else
+		final applied = Stage3DWgpuDrawAbi.texture(handle, texture.handle, repeatU, repeatV, state.filter != NEAREST);
+		#end
+		if (!applied)
 			throw new IllegalOperationError("Invalid Winit Stage3D texture binding.");
 	}
 
@@ -100,6 +115,11 @@ private extern class Stage3DWgpuDrawAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_texture") #else @:native("openfl_desktop_stage3d_wgpu_draw_texture") #end
 	static function texture(draw:DrawHandle, texture:DrawHandle, repeatU:Bool, repeatV:Bool, linear:Bool):Bool;
+
+	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_texture_sampler") #else @:native("openfl_desktop_stage3d_wgpu_draw_texture_sampler") #end
+	static function textureSampler(draw:DrawHandle, texture:DrawHandle, repeatU:Bool, repeatV:Bool, linear:Bool, mipFilter:Int, anisotropy:Int):Bool;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_submit") #else @:native("openfl_desktop_stage3d_wgpu_draw_submit") #end
 	static function submit(state:WgpuRenderState, target:DrawHandle, program:DrawHandle, draw:DrawHandle,

@@ -47,7 +47,7 @@ class Stage3DWgpuProgram
 			final index = Std.parseInt(register.matched(1));
 			attributes.push(index);
 			return index;
-		});
+		}, #if openfl_flight_desktop_stage3d_wgpu_texture_levels true #else false #end);
 		return {vertex: translated.vertex, fragment: translated.fragment, textures: translated.textures, attributes: attributes, samplerStates: samplerStates};
 	}
 

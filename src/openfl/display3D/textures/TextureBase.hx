@@ -43,18 +43,18 @@ class TextureBase extends EventDispatcher
 	#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpuTexture:Stage3DWgpuTexture;
 
-	private function __initWgpuTexture():Bool
+	private function __initWgpuTexture(cube:Bool = false, mipmaps:Bool = true):Bool
 	{
 		if (__context.__wgpu == null) return false;
-		__wgpuTexture = new Stage3DWgpuTexture(__context.__wgpu.frame, __width, __height);
+		__wgpuTexture = new Stage3DWgpuTexture(__context.__wgpu.frame, __width, __height, cube, mipmaps);
 		__context.__ownResource(this, dispose);
 		return true;
 	}
 
-	private function __uploadWgpuBitmap(source:BitmapData):Void
+	private function __uploadWgpuBitmap(source:BitmapData, width:Int, height:Int, side:Int = 0, level:Int = 0):Void
 	{
 		if (@:privateAccess source.__flightBitmap != null)
-			__wgpuTexture.upload(Stage3DGL.bitmapPixels(source, __width, __height, false));
+			__wgpuTexture.uploadBitmap(Stage3DGL.bitmapPixels(source, width, height, false), side, level);
 	}
 	#end
 	#if !openfl_flight_native_host
@@ -218,6 +218,18 @@ class TextureBase extends EventDispatcher
 
 	private function __uploadATF(data:ByteArray, byteArrayOffset:UInt, async:Bool):Void
 	{
+		#if (openfl_flight_desktop_stage3d_wgpu_texture_levels && openfl_flight_stage3d_wgpu_preview)
+		if (__wgpuTexture != null)
+		{
+			if (!async) __wgpuTexture.uploadATF(data, byteArrayOffset);
+			else Timer.delay(function():Void {
+				if (__wgpuTexture == null) return;
+				__wgpuTexture.uploadATF(data, byteArrayOffset);
+				dispatchEvent(new Event(Event.TEXTURE_READY));
+			}, 1);
+			return;
+		}
+		#end
 		if (__glTexture == null) return;
 		if (!async) __loadATF(data, byteArrayOffset);
 		else Timer.delay(function():Void {

@@ -37,10 +37,37 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_texture_create)(const vbyte *
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_texture_create, _BYTES _I32 _I32);
 
+HL_PRIM vbyte *HL_NAME(openfl_desktop_stage3d_wgpu_texture_create_storage)(const vbyte *state, int width, int height, bool cube, bool mipmaps) {
+    return openfl_desktop_stage3d_wgpu_texture_create_storage(state, width, height, cube, mipmaps);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_stage3d_wgpu_texture_create_storage, _BYTES _I32 _I32 _BOOL _BOOL);
+
 HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_texture_upload)(const vbyte *texture, const vbyte *rgba, int length) {
     return openfl_desktop_stage3d_wgpu_texture_upload(texture, rgba, length);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_texture_upload, _BYTES _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_texture_upload_level)(const vbyte *texture, const vbyte *bytes, int length,
+    int side, int level, bool bgra) {
+    return openfl_desktop_stage3d_wgpu_texture_upload_level(texture, bytes, length, side, level, bgra);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_texture_upload_level, _BYTES _BYTES _I32 _I32 _I32 _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_texture_mipmaps)(vbyte *state, const vbyte *texture) {
+    return openfl_desktop_stage3d_wgpu_texture_mipmaps(state, texture);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_texture_mipmaps, _BYTES _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_texture_bc_supported)(const vbyte *state, bool alpha) {
+    return openfl_desktop_stage3d_wgpu_texture_bc_supported(state, alpha);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_texture_bc_supported, _BYTES _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_texture_upload_bc)(const vbyte *state, vbyte *texture, const vbyte *bytes, int length,
+    int mip_count, bool alpha) {
+    return openfl_desktop_stage3d_wgpu_texture_upload_bc(state, texture, bytes, length, mip_count, alpha);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_texture_upload_bc, _BYTES _BYTES _BYTES _I32 _I32 _BOOL);
 
 HL_PRIM void HL_NAME(openfl_desktop_stage3d_wgpu_texture_destroy)(vbyte *texture) {
     openfl_desktop_stage3d_wgpu_texture_destroy(texture);
@@ -62,6 +89,12 @@ HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw_texture)(vbyte *draw, cons
     return openfl_desktop_stage3d_wgpu_draw_texture(draw, texture, repeat_u, repeat_v, linear);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw_texture, _BYTES _BYTES _BOOL _BOOL _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw_texture_sampler)(vbyte *draw, const vbyte *texture, bool repeat_u, bool repeat_v,
+    bool linear, int mip_filter, int anisotropy) {
+    return openfl_desktop_stage3d_wgpu_draw_texture_sampler(draw, texture, repeat_u, repeat_v, linear, mip_filter, anisotropy);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_stage3d_wgpu_draw_texture_sampler, _BYTES _BYTES _BOOL _BOOL _BOOL _I32 _I32);
 
 HL_PRIM bool HL_NAME(openfl_desktop_stage3d_wgpu_draw_submit)(const vbyte *state, const vbyte *target, vbyte *program, const vbyte *draw,
     const vbyte *vertex, int vertex_length, const vbyte *fragment, int fragment_length, int source, int destination) {

@@ -1,6 +1,10 @@
 use std::{borrow::Cow, ffi::c_void, sync::mpsc, time::Duration};
 
-use flight_sdk::{WgpuRenderState, get_wgpu_render_state_native_device};
+use flight_sdk::{
+    TextureContainer, TextureContainerFormat, TextureContainerLevel, TextureContainerSupercompression, WgpuRenderState,
+    generate_wgpu_mipmaps, get_wgpu_compressed_texture_format, get_wgpu_mip_level_count, get_wgpu_render_state_native_device,
+    upload_wgpu_compressed_texture_container,
+};
 use serde_json::Value;
 use wgpu::{naga, util::DeviceExt};
 
@@ -32,7 +36,7 @@ struct StageProgram {
 #[derive(Clone, Eq, PartialEq)]
 struct StagePipelineKey {
     attributes: Vec<StageAttribute>,
-    images: usize,
+    images: Vec<wgpu::TextureViewDimension>,
     source: wgpu::BlendFactor,
     destination: wgpu::BlendFactor,
 }
@@ -54,7 +58,13 @@ struct StageDraw {
     indices: wgpu::Buffer,
     range: std::ops::Range<u32>,
     vertices: Vec<(StageAttribute, wgpu::Buffer)>,
-    textures: Vec<(wgpu::TextureView, wgpu::SamplerDescriptor<'static>)>,
+    textures: Vec<StageTextureBinding>,
+}
+
+struct StageTextureBinding {
+    view: wgpu::TextureView,
+    dimension: wgpu::TextureViewDimension,
+    sampler: wgpu::SamplerDescriptor<'static>,
 }
 
 struct StageBuffer {
@@ -69,38 +79,142 @@ struct StageTexture {
     texture: wgpu::Texture,
     view: wgpu::TextureView,
     queue: wgpu::Queue,
+    dimension: wgpu::TextureViewDimension,
+}
+
+impl StageTexture {
+    fn new(texture: wgpu::Texture, queue: wgpu::Queue, cube: bool) -> Self {
+        let dimension = if cube { wgpu::TextureViewDimension::Cube } else { wgpu::TextureViewDimension::D2 };
+        let view = texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(dimension), ..Default::default() });
+        Self { texture, view, queue, dimension }
+    }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_create(
     state: *const c_void, width: i32, height: i32,
 ) -> *mut c_void {
+    unsafe { openfl_desktop_stage3d_wgpu_texture_create_storage(state, width, height, false, false) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_create_storage(
+    state: *const c_void, width: i32, height: i32, cube: bool, mipmaps: bool,
+) -> *mut c_void {
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
     let native = get_wgpu_render_state_native_device(state);
     let limit = native.device.limits().max_texture_dimension_2d;
-    if width <= 0 || height <= 0 || width as u32 > limit || height as u32 > limit {
+    if width <= 0 || height <= 0 || width as u32 > limit || height as u32 > limit || (cube && width != height) {
         return std::ptr::null_mut();
     }
-    let texture = native.device.create_texture(&texture_desc(extent(width as u32, height as u32),
-        wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST));
-    let view = texture.create_view(&Default::default());
-    Box::into_raw(Box::new(StageTexture { texture, view, queue: native.queue })).cast()
+    let mut desc = texture_desc(extent(width as u32, height as u32), wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST);
+    desc.size.depth_or_array_layers = if cube { 6 } else { 1 };
+    if mipmaps {
+        desc.mip_level_count = get_wgpu_mip_level_count(desc.size.width, desc.size.height);
+        desc.usage |= wgpu::TextureUsages::RENDER_ATTACHMENT;
+    }
+    let texture = native.device.create_texture(&desc);
+    Box::into_raw(Box::new(StageTexture::new(texture, native.queue, cube))).cast()
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_upload(
     texture: *const c_void, rgba: *const u8, length: i32,
 ) -> bool {
+    unsafe { openfl_desktop_stage3d_wgpu_texture_upload_level(texture, rgba, length, 0, 0, false) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_upload_level(
+    texture: *const c_void, data: *const u8, length: i32, side: i32, level: i32, bgra: bool,
+) -> bool {
     let Some(texture) = (unsafe { texture.cast::<StageTexture>().as_ref() }) else { return false };
-    let size = texture.texture.size();
-    let stride = size.width * 4;
-    if rgba.is_null() || length <= 0 || length as usize != stride as usize * size.height as usize {
+    let target = &texture.texture;
+    if data.is_null() || length <= 0 || side < 0 || level < 0 || side as u32 >= target.depth_or_array_layers() ||
+        level as u32 >= target.mip_level_count() || target.format() != FORMAT
+    {
         return false;
     }
-    let pixels = unsafe { std::slice::from_raw_parts(rgba, length as usize) };
-    texture.queue.write_texture(texture.texture.as_image_copy(), pixels, wgpu::TexelCopyBufferLayout {
+    let level = level as u32;
+    let size = extent((target.width() >> level).max(1), (target.height() >> level).max(1));
+    let stride = size.width * 4;
+    let required = stride as usize * size.height as usize;
+    if (length as usize) < required {
+        return false;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(data, required) };
+    let converted = bgra.then(|| bytes.chunks_exact(4).flat_map(|pixel| [pixel[2], pixel[1], pixel[0], pixel[3]]).collect::<Vec<_>>());
+    let source = converted.as_deref().unwrap_or(bytes);
+    let region = wgpu::TexelCopyTextureInfo {
+        texture: target, mip_level: level, origin: wgpu::Origin3d { x: 0, y: 0, z: side as u32 }, aspect: wgpu::TextureAspect::All,
+    };
+    texture.queue.write_texture(region, source, wgpu::TexelCopyBufferLayout {
         offset: 0, bytes_per_row: Some(stride), rows_per_image: None,
     }, size);
+    true
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_mipmaps(state: *mut c_void, texture: *const c_void) -> bool {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_mut() }) else { return false };
+    let Some(texture) = (unsafe { texture.cast::<StageTexture>().as_ref() }) else { return false };
+    let target = &texture.texture;
+    if target.format() != FORMAT || target.mip_level_count() <= 1 {
+        return false;
+    }
+    generate_wgpu_mipmaps(state, target, target.width(), target.height(), FORMAT);
+    true
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_bc_supported(state: *const c_void, alpha: bool) -> bool {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
+    let native = get_wgpu_render_state_native_device(state);
+    let format = if alpha { TextureContainerFormat::Bc3 } else { TextureContainerFormat::Bc1 };
+    get_wgpu_compressed_texture_format(&native.device, format).is_some()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_texture_upload_bc(
+    state: *const c_void, texture: *mut c_void, data: *const u8, length: i32, mip_count: i32, alpha: bool,
+) -> bool {
+    let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return false };
+    let Some(target) = (unsafe { texture.cast::<StageTexture>().as_mut() }) else { return false };
+    let width = target.texture.width() as usize;
+    let height = target.texture.height() as usize;
+    let faces = target.texture.depth_or_array_layers() as usize;
+    if data.is_null() || length <= 0 || mip_count <= 0 || mip_count as u32 > get_wgpu_mip_level_count(width as u32, height as u32) {
+        return false;
+    }
+    let mip_levels = mip_count as usize;
+    let format = if alpha { TextureContainerFormat::Bc3 } else { TextureContainerFormat::Bc1 };
+    let bytes_per_block = if alpha { 16 } else { 8 };
+    let mut byte_offset = 0;
+    let mut levels = Vec::with_capacity(faces * mip_levels);
+    for level in (0..faces).flat_map(|_| 0..mip_levels) {
+        let width = (width >> level).max(1);
+        let height = (height >> level).max(1);
+        let byte_length = width.div_ceil(4) * height.div_ceil(4) * bytes_per_block;
+        levels.push(TextureContainerLevel { byte_offset, byte_length, width, height });
+        byte_offset += byte_length;
+    }
+    if byte_offset != length as usize {
+        return false;
+    }
+    let container = TextureContainer {
+        format, width, height, depth: 1, mip_levels, layers: 1, faces,
+        supercompression: TextureContainerSupercompression::None, levels,
+    };
+    let bytes = unsafe { std::slice::from_raw_parts(data, length as usize) };
+    let native = get_wgpu_render_state_native_device(state);
+    let validation = native.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let result = upload_wgpu_compressed_texture_container(state, &container, bytes, None, None);
+    if let Some(error) = futures::executor::block_on(validation.pop()) {
+        eprintln!("WGPU compressed Stage3D upload failed validation: {error}");
+        return false;
+    }
+    let Some(texture) = result else { return false };
+    *target = StageTexture::new(texture, native.queue, faces == 6);
     true
 }
 
@@ -450,15 +564,25 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_vertex(
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_texture(
     draw: *mut c_void, texture: *const c_void, repeat_u: bool, repeat_v: bool, linear: bool,
 ) -> bool {
+    unsafe { openfl_desktop_stage3d_wgpu_draw_texture_sampler(draw, texture, repeat_u, repeat_v, linear, 0, 1) }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_draw_texture_sampler(
+    draw: *mut c_void, texture: *const c_void, repeat_u: bool, repeat_v: bool, linear: bool, mip_filter: i32, anisotropy: i32,
+) -> bool {
     let Some(draw) = (unsafe { draw.cast::<StageDraw>().as_mut() }) else { return false };
     let Some(texture) = (unsafe { texture.cast::<StageTexture>().as_ref() }) else { return false };
     let mode = |repeat| if repeat { wgpu::AddressMode::Repeat } else { wgpu::AddressMode::ClampToEdge };
-    let filter = if linear { wgpu::FilterMode::Linear } else { wgpu::FilterMode::Nearest };
+    let anisotropy_clamp = anisotropy.clamp(1, 16) as u16;
+    let filter = if linear || anisotropy_clamp > 1 { wgpu::FilterMode::Linear } else { wgpu::FilterMode::Nearest };
+    let mipmap_filter = if mip_filter == 2 || anisotropy_clamp > 1 { wgpu::MipmapFilterMode::Linear } else { wgpu::MipmapFilterMode::Nearest };
+    let last_level = if mip_filter == 0 { 0 } else { texture.texture.mip_level_count() - 1 };
     let sampler = wgpu::SamplerDescriptor {
-        address_mode_u: mode(repeat_u), address_mode_v: mode(repeat_v),
-        mag_filter: filter, min_filter: filter, lod_max_clamp: 0.0, ..Default::default()
+        address_mode_u: mode(repeat_u), address_mode_v: mode(repeat_v), mag_filter: filter, min_filter: filter,
+        mipmap_filter, lod_max_clamp: last_level as f32, anisotropy_clamp, ..Default::default()
     };
-    draw.textures.push((texture.view.clone(), sampler));
+    draw.textures.push(StageTextureBinding { view: texture.view.clone(), dimension: texture.dimension, sampler });
     true
 }
 
@@ -497,11 +621,11 @@ impl StagePipeline {
                 });
             }
         }
-        for index in 0..key.images as u32 {
+        for (index, &view_dimension) in (0u32..).zip(&key.images) {
             entries.push(wgpu::BindGroupLayoutEntry {
                 binding: 2 + index * 2, visibility: wgpu::ShaderStages::FRAGMENT, count: None,
                 ty: wgpu::BindingType::Texture {
-                    sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false,
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension, multisampled: false,
                 },
             });
             entries.push(wgpu::BindGroupLayoutEntry {
@@ -562,7 +686,8 @@ fn submit_stage_draw(
 ) -> bool {
     let device = &native.device;
     let key = StagePipelineKey {
-        attributes: draw.vertices.iter().map(|(attribute, _)| attribute.clone()).collect(), images: draw.textures.len(), source, destination,
+        attributes: draw.vertices.iter().map(|(attribute, _)| attribute.clone()).collect(),
+        images: draw.textures.iter().map(|texture| texture.dimension).collect(), source, destination,
     };
     let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let existing = program.pipelines.iter().position(|(cached, _)| cached == &key);
@@ -575,15 +700,15 @@ fn submit_stage_draw(
     };
     let vertex_uniforms = uniform(&program.vertex_uniforms, vertex_values);
     let fragment_uniforms = uniform(&program.fragment_uniforms, fragment_values);
-    let samplers: Vec<_> = draw.textures.iter().map(|(_, sampler)| device.create_sampler(sampler)).collect();
+    let samplers: Vec<_> = draw.textures.iter().map(|texture| device.create_sampler(&texture.sampler)).collect();
     let mut entries = Vec::new();
     for (binding, uniform) in [(0, vertex_uniforms.as_ref()), (1, fragment_uniforms.as_ref())] {
         if let Some(buffer) = uniform {
             entries.push(wgpu::BindGroupEntry { binding, resource: buffer.as_entire_binding() });
         }
     }
-    for (index, ((view, _), sampler)) in draw.textures.iter().zip(&samplers).enumerate() {
-        entries.push(wgpu::BindGroupEntry { binding: 2 + index as u32 * 2, resource: wgpu::BindingResource::TextureView(view) });
+    for (index, (texture, sampler)) in draw.textures.iter().zip(&samplers).enumerate() {
+        entries.push(wgpu::BindGroupEntry { binding: 2 + index as u32 * 2, resource: wgpu::BindingResource::TextureView(&texture.view) });
         entries.push(wgpu::BindGroupEntry { binding: 3 + index as u32 * 2, resource: wgpu::BindingResource::Sampler(sampler) });
     }
     let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &pipeline.layout, entries: &entries });

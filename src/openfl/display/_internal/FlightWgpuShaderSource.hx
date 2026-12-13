@@ -42,7 +42,7 @@ class FlightWgpuShaderSource
 		return {fragment: fragment, textures: textures};
 	}
 
-	public static function display(vertex:String, fragment:String, ?attributeLocation:String->Int):FlightWgpuDisplaySource
+	public static function display(vertex:String, fragment:String, ?attributeLocation:String->Int, cubeTextures:Bool = false):FlightWgpuDisplaySource
 	{
 		final textures = new Array<String>();
 		final locations = new Map<String, Int>();
@@ -57,14 +57,15 @@ class FlightWgpuShaderSource
 		vertex = ~/\}\s*$/.replace(vertex, "  gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;\n}");
 		return {
 			vertex: translate(vertex, 0, 2, textures,
-				(direction, name) -> direction == "out" ? varyingLocation(name) : (attributeLocation != null ? attributeLocation(name) : attribute++)),
-			fragment: translate(fragment, 1, 2, textures, (direction, name) -> direction == "in" ? varyingLocation(name) : color++),
+				(direction, name) -> direction == "out" ? varyingLocation(name) : (attributeLocation != null ? attributeLocation(name) : attribute++),
+				cubeTextures),
+			fragment: translate(fragment, 1, 2, textures, (direction, name) -> direction == "in" ? varyingLocation(name) : color++, cubeTextures),
 			textures: textures
 		};
 	}
 
 	private static function translate(source:String, uniformBinding:Int, textureBase:Int, textures:Array<String>,
-			locationFor:(String, String)->Int):String
+			locationFor:(String, String)->Int, cubeTextures:Bool = false):String
 	{
 		final comments = ~/\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g;
 		final version = ~/^\s*#version[^\r\n]*/;
@@ -82,7 +83,7 @@ class FlightWgpuShaderSource
 			final type = match.matched(1);
 			final name = match.matched(2);
 			final array = match.matched(3);
-			if (type == "sampler2D" && array == null)
+			if ((type == "sampler2D" || (cubeTextures && type == "samplerCube")) && array == null)
 			{
 				var index = textures.indexOf(name);
 				if (index < 0)
@@ -91,9 +92,10 @@ class FlightWgpuShaderSource
 					textures.push(name);
 				}
 				final imageBinding = index * 2 + textureBase;
-				return 'layout(set = 0, binding = $imageBinding) uniform texture2D openflImage_$name;\n'
+				final textureType = type == "samplerCube" ? "textureCube" : "texture2D";
+				return 'layout(set = 0, binding = $imageBinding) uniform $textureType openflImage_$name;\n'
 					+ 'layout(set = 0, binding = ${imageBinding + 1}) uniform sampler openflSampler_$name;\n'
-					+ '#define $name sampler2D(openflImage_$name, openflSampler_$name)\n';
+					+ '#define $name $type(openflImage_$name, openflSampler_$name)\n';
 			}
 			if (type == "bool" && array == null)
 			{
