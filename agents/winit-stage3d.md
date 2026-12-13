@@ -52,4 +52,7 @@ The slice 2 backend is available to native Winit builds that define
 This keeps the preview opt-in while texture formats, render state and device
 replacement are in development.
 
+Run `sh test/display-smoke/check-native-starling-stage3d.sh <desktop SDK> <output directory>`
+to build both runtimes, save each frame and compare all six profiles.
+
 The rough estimate is 13–21 developer days with the existing test setup. Host device replacement is a separate dependency. The main uncertainties are AGAL shader coverage, compressed formats and exact multisampling behavior.
