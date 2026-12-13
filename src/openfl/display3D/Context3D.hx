@@ -585,6 +585,10 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		final draw = new Stage3DWgpuDraw(indexBuffer.__wgpuBuffer, firstIndex, count);
 		try
 		{
+			#if openfl_flight_desktop_stage3d_wgpu_state
+			final target = __wgpuRenderTexture();
+			draw.setState(this);
+			#end
 			for (index in program.attributes)
 			{
 				final binding = __vertices[index];
@@ -608,11 +612,9 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 				#end
 			}
 			#if openfl_flight_desktop_stage3d_wgpu_state
-			draw.setState(this);
-			final texture = __wgpuRenderTexture();
 			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors,
-				texture?.renderLayer(__renderTextureSide, __renderTextureDepthStencil));
-			texture?.markRendered();
+				target?.renderLayer(__renderTextureSide, __renderTextureDepthStencil));
+			target?.markRendered();
 			#else
 			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors);
 			#end
