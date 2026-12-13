@@ -13,6 +13,7 @@ private typedef LayerHandle = cpp.Star<cpp.Void>;
 
 /** Owns a color target and lends its texture to the desktop composition pass. **/
 @:noCompletion
+@:unreflective
 class Stage3DWgpuLayer
 {
 	public final width:Int;
