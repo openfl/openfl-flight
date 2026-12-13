@@ -26,6 +26,7 @@ class NativeStage3DWgpuIndexedProbe
 		final app = new Application();
 		final window = app.createWindow({width: WIDTH, height: HEIGHT, title: "Stage3D indexed draws",
 			storageRoot: Sys.args()[0], flightBackend: backend});
+		#if !(openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
 		if (backend == "winit")
 		{
 			#if openfl_flight_desktop_stage3d_wgpu
@@ -47,12 +48,13 @@ class NativeStage3DWgpuIndexedProbe
 			#end
 			return;
 		}
+		#end
 		final layer = window.stage.stage3Ds[0];
 		layer.addEventListener(ErrorEvent.ERROR, (event:ErrorEvent) -> throw event.text);
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
-			for (textured in [false, true]) report(textured, renderGl(layer.context3D, textured));
+			for (textured in [false, true]) report(textured, renderContext(layer.context3D, textured));
 			layer.context3D.dispose(false);
-			Sys.println("PASS SDL indexed AGAL draw control");
+			Sys.println('PASS $backend public indexed AGAL draws');
 			window.close();
 		});
 		layer.requestContext3D();
@@ -74,7 +76,7 @@ class NativeStage3DWgpuIndexedProbe
 		return index == 0 ? [1., 0., 0., 1.] : [0., 1., 0., 1.];
 	}
 
-	private static function renderGl(context:Context3D, textured:Bool):Bytes
+	private static function renderContext(context:Context3D, textured:Bool):Bytes
 	{
 		context.configureBackBuffer(WIDTH, HEIGHT, 0, false);
 		final shaders = program(textured);
