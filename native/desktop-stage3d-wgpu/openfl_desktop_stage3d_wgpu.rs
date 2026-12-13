@@ -1176,6 +1176,7 @@ struct LayerCompositor {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
+    placement_group: Option<([f32; 4], wgpu::BindGroup)>,
 }
 
 const LAYER_SHADER: &str = r#"
@@ -1253,7 +1254,7 @@ impl LayerCompositor {
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default()
         });
-        Self { format, pipeline, layout, sampler }
+        Self { format, pipeline, layout, sampler, placement_group: None }
     }
 }
 
@@ -1444,28 +1445,32 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_layer_composite(
         if layer.compositor.as_ref().is_none_or(|pipeline| pipeline.format != format) {
             layer.compositor = Some(LayerCompositor::new(&device, format));
         }
-        let compositor = layer.compositor.as_ref().unwrap();
+        let compositor = layer.compositor.as_mut().unwrap();
         let placement = [
             2.0 * x as f32 / viewport.width - 1.0,
             1.0 - 2.0 * y as f32 / viewport.height,
             2.0 * width as f32 / viewport.width,
             -2.0 * height as f32 / viewport.height,
         ];
-        let bytes: Vec<_> = placement.into_iter().flat_map(f32::to_le_bytes).collect();
-        let uniforms = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: None, contents: &bytes, usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: None, layout: &compositor.layout,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: uniforms.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&layer.attachments.view) },
-                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&compositor.sampler) },
-            ],
-        });
+        if compositor.placement_group.as_ref().is_none_or(|(cached, _)| cached != &placement) {
+            let bytes: Vec<_> = placement.into_iter().flat_map(f32::to_le_bytes).collect();
+            let uniforms = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None, contents: &bytes, usage: wgpu::BufferUsages::UNIFORM,
+            });
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: None, layout: &compositor.layout,
+                entries: &[
+                    wgpu::BindGroupEntry { binding: 0, resource: uniforms.as_entire_binding() },
+                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&layer.attachments.view) },
+                    wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&compositor.sampler) },
+                ],
+            });
+            compositor.placement_group = Some((placement, group));
+        }
+        let (_, group) = compositor.placement_group.as_ref().unwrap();
         let pass = get_wgpu_custom_draw_pass(&mut draw);
         pass.set_pipeline(&compositor.pipeline);
-        pass.set_bind_group(0, &group, &[]);
+        pass.set_bind_group(0, group, &[]);
         pass.draw(0..6, 0..1);
         true
     }) }.unwrap_or(false)
