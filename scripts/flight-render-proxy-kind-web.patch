@@ -1,7 +1,10 @@
 diff --git a/packages/render/src/renderProxyAdapter.ts b/packages/render/src/renderProxyAdapter.ts
+index f88daf86..c6292992 100644
 --- a/packages/render/src/renderProxyAdapter.ts
 +++ b/packages/render/src/renderProxyAdapter.ts
-@@ -9,11 +9,7 @@ export function applyRenderProxyAdapter(state: RenderState, source: NodeAny, data: RenderProxy2D): void {
+@@ -7,15 +7,11 @@ import type { RenderProxy2D, RenderProxyAdapter, RenderState } from './types.ts'
+ 
+ export function applyRenderProxyAdapter(state: RenderState, source: NodeAny, data: RenderProxy2D): void {
    const renderAdapter = getRenderStateRuntime(state).renderProxyAdapterMap.get(source) ?? null;
 -  let traverseChildren = true;
 -  if (renderAdapter !== null) {
@@ -18,3 +21,5 @@ diff --git a/packages/render/src/renderProxyAdapter.ts b/packages/render/src/ren
 +  if (traverseChildren != null || data.kind !== previousKind) updateRenderProxyRenderer(state, data);
 +  data.traverseChildren = traverseChildren ?? true;
  }
+ 
+ export function getRenderProxyAdapter(state: RenderState, source: NodeAny): RenderProxyAdapter | null {

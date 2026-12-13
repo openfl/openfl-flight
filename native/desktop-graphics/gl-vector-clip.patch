@@ -1,19 +1,5 @@
-diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index dd2fe7b..0d4626b 100644
---- a/crates/flight-host-sdl/src/sdl_host.rs
-+++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -1491,7 +1491,8 @@ fn configure_gl_attributes(
-         .unwrap_or(true);
-     let stencil = attributes
-         .and_then(|attributes| attributes.stencil)
--        .unwrap_or(false);
-+        // The OpenFL scene uses stencil for vector masks.
-+        .unwrap_or(true);
-     let accelerated = attributes
-         .and_then(|attributes| attributes.fail_if_major_performance_caveat)
-         .unwrap_or(false);
 diff --git a/crates/flight-scene2d-gl/src/gl_clip_contours.rs b/crates/flight-scene2d-gl/src/gl_clip_contours.rs
-index fddc224..29a0429 100644
+index fddc224e..29a04297 100644
 --- a/crates/flight-scene2d-gl/src/gl_clip_contours.rs
 +++ b/crates/flight-scene2d-gl/src/gl_clip_contours.rs
 @@ -48,6 +48,7 @@ fn draw_clip_contours(state: &GlRenderState, program: &GlClipProgram, contours:
@@ -24,10 +10,11 @@ index fddc224..29a0429 100644
          gl.bind_vertex_array(Some(program.vertex_array));
          gl.bind_buffer(glow::ARRAY_BUFFER, Some(program.buffer));
          gl.enable_vertex_attrib_array(program.position_location);
-@@ -66,5 +67,6 @@ fn draw_clip_contours(state: &GlRenderState, program: &GlClipProgram, contours:
+@@ -66,6 +67,7 @@ fn draw_clip_contours(state: &GlRenderState, program: &GlClipProgram, contours:
              gl.draw_arrays(glow::TRIANGLE_FAN, 0, (contour.len() >> 1) as i32);
          }
          gl.bind_vertex_array(previous_vao);
 +        gl.bind_buffer(glow::ARRAY_BUFFER, previous_buffer);
      }
  }
+ 

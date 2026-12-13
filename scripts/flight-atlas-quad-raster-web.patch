@@ -1,5 +1,5 @@
 diff --git a/packages/scene2d-gl/src/glRasterShapeRenderer.ts b/packages/scene2d-gl/src/glRasterShapeRenderer.ts
-index 04ba621..4220745 100644
+index 04ba6216..42207457 100644
 --- a/packages/scene2d-gl/src/glRasterShapeRenderer.ts
 +++ b/packages/scene2d-gl/src/glRasterShapeRenderer.ts
 @@ -46,8 +46,13 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
@@ -16,7 +16,7 @@ index 04ba621..4220745 100644
 +  const w = Math.ceil(bounds.width + (bounds.x - x));
 +  const h = Math.ceil(bounds.height + (bounds.y - y));
    if (w <= 0 || h <= 0) return;
-
+ 
    // The raster is the shape's own pixels, so it is sized in device pixels and the replay is pre-scaled
 @@ -55,7 +60,6 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
    // below stays in local units and samples the whole texture, so a denser raster is only sharper: none
@@ -39,25 +39,25 @@ index 04ba621..4220745 100644
      // Re-reads the surface dimensions and bumps the resource version so the batch's version-aware cache
 @@ -105,8 +109,8 @@ export function drawGlRasterShape(state: GlRenderState, renderProxy: RenderProxy
    ensureGlQuadBatchShader(state);
-
+ 
    const t = renderProxy.transform2D;
 -  const tx = t.tx + t.a * bounds.x + t.c * bounds.y;
 -  const ty = t.ty + t.b * bounds.x + t.d * bounds.y;
 +  const tx = t.tx + t.a * x + t.c * y;
 +  const ty = t.ty + t.b * x + t.d * y;
-
+ 
    if (shapeData.image === null) return;
    const texture = bindGlImageResourceTexture(state, shapeData.image, null, null, true);
 diff --git a/packages/shape/src/types/Shape.ts b/packages/shape/src/types/Shape.ts
-index 96aa44b..dc5ae0a 100644
+index 96aa44bb..dc5ae0a2 100644
 --- a/packages/shape/src/types/Shape.ts
 +++ b/packages/shape/src/types/Shape.ts
 @@ -4,6 +4,8 @@ import type { ShapeCommandToken } from './ShapeCommand.ts';
-
+ 
  export interface ShapeData extends Node2DData {
    commands: ShapeCommandToken[];
 +  /** Align the raster origin to device pixels before compositing the shape. */
 +  pixelAlignedRaster?: boolean;
  }
-
+ 
  export interface ShapeRuntime extends Node2DRuntime {

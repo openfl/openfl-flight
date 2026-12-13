@@ -1,10 +1,11 @@
 diff --git a/packages/scene2d-gl/src/glNode2D.ts b/packages/scene2d-gl/src/glNode2D.ts
+index feb78df1..b5513980 100644
 --- a/packages/scene2d-gl/src/glNode2D.ts
 +++ b/packages/scene2d-gl/src/glNode2D.ts
-@@ -28,44 +28,44 @@
+@@ -28,44 +28,44 @@ export function renderGlScene2D(pass: GlRenderPass, source: Node2D, renderTransf
    let stackLength = 1;
    tempStack[0] = source;
-
+ 
 -  while (stackLength > 0) {
 -    const current = tempStack[--stackLength] as Node2D;
 -    if (!current.enabled) continue;
@@ -12,36 +13,36 @@ diff --git a/packages/scene2d-gl/src/glNode2D.ts b/packages/scene2d-gl/src/glNod
 +    while (stackLength > 0) {
 +      const current = tempStack[--stackLength] as Node2D;
 +      if (!current.enabled) continue;
-
+ 
 -    const data = getRenderProxy2D(state, current);
 -    if (data === undefined) continue;
 +      const data = getRenderProxy2D(state, current);
 +      if (data === undefined) continue;
-
+ 
 -    const savedTransform = data.transform2D;
 -    if (hasRenderTransform) {
 -      multiplyMatrix(scratch!, renderTransform, savedTransform);
 -      data.transform2D = scratch!;
 -    }
+-
+-    clipHooks?.popClip(state, data, current);
 +      const savedTransform = data.transform2D;
 +      if (hasRenderTransform) {
 +        multiplyMatrix(scratch!, renderTransform, savedTransform);
 +        data.transform2D = scratch!;
 +      }
-
--    clipHooks?.popClip(state, data, current);
-+      try {
-+        clipHooks?.popClip(state, data, current);
-+        if (!isRenderProxyVisible(data)) continue;
-
+ 
 -    if (!isRenderProxyVisible(data)) {
 -      if (hasRenderTransform) data.transform2D = savedTransform;
 -      continue;
 -    }
-+        clipHooks?.pushClip(state, data, current);
-
++      try {
++        clipHooks?.popClip(state, data, current);
++        if (!isRenderProxyVisible(data)) continue;
+ 
 -    clipHooks?.pushClip(state, data, current);
--
++        clipHooks?.pushClip(state, data, current);
+ 
 -    data.renderer?.submit(state, data);
 -    if (data.traverseChildren) {
 -      const children = getNode2DRuntime(current).children;
@@ -73,5 +74,5 @@ diff --git a/packages/scene2d-gl/src/glNode2D.ts b/packages/scene2d-gl/src/glNod
 -  flushGlQuadBatchWriter(state);
 -  clipHooks?.finalize(state);
  }
-
+ 
  export const glScene2DRenderer: Scene2DRenderer = {

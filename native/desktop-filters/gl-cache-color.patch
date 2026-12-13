@@ -1,6 +1,8 @@
+diff --git a/crates/flight-scene2d-gl/src/gl_cache.rs b/crates/flight-scene2d-gl/src/gl_cache.rs
+index 72490cfa..3ba988c2 100644
 --- a/crates/flight-scene2d-gl/src/gl_cache.rs
 +++ b/crates/flight-scene2d-gl/src/gl_cache.rs
-@@ -9,7 +9,7 @@
+@@ -9,7 +9,7 @@ use flight_entity::{Ref, get_entity_id, throw_error};
  use flight_geometry::{create_matrix, create_rectangle};
  use flight_node::{NodeRef, compute_node_root_local_bounds_rectangle};
  use flight_render::{
@@ -9,7 +11,7 @@
      RenderTargetDepth, RenderTargetDescriptor, RenderTargetPadding, RenderTargetSize,
      compute_render_cache_transform, compute_render_target_size,
      compute_scene_2d_render_target_transform, get_render_proxy_cache, noop_renderer_data,
-@@ -18,18 +18,23 @@
+@@ -18,18 +18,23 @@ use flight_render::{
  use flight_render_gl::{
      GlRenderState, GlRenderStateOptions, GlTextureRenderTarget, begin_gl_render_pass,
      create_gl_render_state, create_gl_texture_render_target, destroy_gl_texture_render_target,
@@ -19,7 +21,7 @@
 +    resolve_gl_quad_material_renderer,
  };
  use glow::HasContext;
-
+ 
 +use crate::gl_color_adjustment_material_feature::get_gl_render_proxy_color_adjustment;
  use crate::gl_node2d::render_gl_scene2d;
 -use crate::gl_quad_batch_writer::flush_gl_quad_batch_writer;
@@ -30,14 +32,14 @@
 +};
  use crate::scene2d_gl_runtime::ensure_scene2d_gl_runtime;
  use crate::types::GlRenderCacheTargetEntry;
-
+ 
  pub static GL_RENDER_CACHE_RENDERER: NodeRenderer<GlRenderState> = NodeRenderer {
 -    format: None,
 +    format: Some(BatchFormat::Quad),
      create_data: noop_renderer_data::<GlRenderState>,
      destroy_data: None,
      is_dirty: None,
-@@ -64,22 +69,45 @@
+@@ -64,22 +69,45 @@ fn draw_gl_render_cache(state: &mut GlRenderState, render_proxy: &RenderProxy2D<
      let Some(target) = get_gl_render_cache_target(state, &cache.read().unwrap()) else {
          return;
      };
@@ -93,5 +95,5 @@
      );
 +    state.gl_runtime.borrow_mut().quad_batch_writer_count += 1;
  }
-
+ 
  pub fn enable_gl_render_cache(state: &mut GlRenderState) {

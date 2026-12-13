@@ -1,6 +1,8 @@
+diff --git a/crates/flight-render-wgpu/src/wgpu_compressed_texture.rs b/crates/flight-render-wgpu/src/wgpu_compressed_texture.rs
+index 3352df7d..a7aa5098 100644
 --- a/crates/flight-render-wgpu/src/wgpu_compressed_texture.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_compressed_texture.rs
-@@ -382,11 +382,12 @@
+@@ -382,11 +382,12 @@ pub fn upload_wgpu_compressed_texture_container(
                      ),
                      rows_per_image: Some(block_rows),
                  },

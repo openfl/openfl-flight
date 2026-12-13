@@ -103,7 +103,7 @@ index 7ab4151c..c14dfe16 100644
 @@ -125,6 +125,25 @@ fn read_bitmap(bitmap: &Ref<Bitmap>) -> RwLockReadGuard<'_, Bitmap> {
      return bitmap.read().unwrap_or_else(PoisonError::into_inner);
  }
-
+ 
 +/// Byte ranges in the bitmap and the tightly packed region for each clipped row.
 +pub(crate) fn clipped_rgba_rows(bitmap: &Bitmap, region: &BitmapRegion) -> impl Iterator<Item = (std::ops::Range<usize>, std::ops::Range<usize>)> + use<> {
 +    let left = region.x.clamp(0, bitmap.width as i32);

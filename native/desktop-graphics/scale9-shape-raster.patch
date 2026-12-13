@@ -1,7 +1,8 @@
 diff --git a/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs b/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs
+index ecd122a0..548ae0f5 100644
 --- a/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs
 +++ b/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs
-@@ -52,7 +52,7 @@
+@@ -52,7 +52,7 @@ pub fn draw_gl_mesh_shape(
      let Some(renderer_data) = &render_proxy.renderer_data else {
          return false;
      };
@@ -9,11 +10,12 @@ diff --git a/crates/flight-scene2d-gl/src/gl_mesh_shape_renderer.rs b/crates/fli
 +    if commands.is_empty() || flight_shape::contract::shape_uses_pixel_aligned_raster(&*source) {
          return false;
      }
-
+ 
 diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
+index 33267c6f..004ce61f 100644
 --- a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
 +++ b/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs
-@@ -9,7 +9,7 @@
+@@ -9,7 +9,7 @@ use flight_render::{
      destroy_canvas_host_surface, emit_render_registry_miss,
  };
  use flight_render_gl::{GlRenderState, bind_gl_image_resource_texture};
@@ -21,8 +23,8 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 +use flight_shape::contract::{SHAPE_KIND, ShapeRasterCache, ShapeRasterLayout, ShapeRasterLayoutResolver};
  use flight_surface::SurfaceRef;
  use flight_texture::TextureColorSpace;
-
-@@ -23,7 +23,7 @@
+ 
+@@ -23,7 +23,7 @@ use crate::gl_quad_batch_writer::{
  };
  use crate::gl_shape_commands::get_gl_shape_commands;
  use crate::gl_shape_data::{
@@ -31,7 +33,7 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
      destroy_gl_shape_data, get_gl_shape_data,
  };
  use crate::gl_shape_rasterizer::get_gl_shape_rasterizer;
-@@ -48,13 +48,22 @@
+@@ -48,13 +48,22 @@ pub fn draw_gl_raster_shape(
      state: &mut GlRenderState,
      render_proxy: &RenderProxy2D<GlRenderState>,
  ) {
@@ -55,20 +57,20 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 +            return false;
          }
      }
-
-@@ -64,100 +73,91 @@
+ 
+@@ -64,100 +73,91 @@ pub fn draw_gl_raster_shape(
              RenderRegistryTable::ShapeRasterizer,
              SHAPE_KIND.to_string(),
          );
 -        return;
 +        return false;
      };
-
+ 
      let Some(material_renderer) = resolve_gl_proxy_material_renderer(state, render_proxy) else {
 -        return;
 +        return false;
      };
-
+ 
      let bounds = get_node_local_bounds_rectangle(&render_proxy.source);
      let source = render_proxy.source.read().unwrap();
      let commands = get_gl_shape_commands(&*source).unwrap_or(&[]);
@@ -88,7 +90,7 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 +    if resolve_layout.is_none() && (w <= 0.0 || h <= 0.0) {
 +        return false;
      }
-
+ 
      // The raster is the shape's own pixels, so it is sized in device pixels and the replay is
      // pre-scaled to match. The quad below stays in local units and samples the whole texture, so a
      // denser raster is only sharper. The pixel ratio joins the invalidation check because a state
@@ -103,7 +105,8 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
      let mut guard = renderer_data.write().unwrap();
      let Some(shape_data) = get_gl_shape_data(&mut *guard) else {
 -        return;
--    };
++        return false;
+     };
 -    let Some(mut surface) = acquire_gl_shape_raster_surface(
 -        &mut state.gl_runtime.borrow_mut().canvas_host_surfaces,
 -        &canvas_host,
@@ -111,7 +114,18 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 -        shape_data,
 -    ) else {
 -        return;
--    };
++    let previous = shape_data.raster_cache;
++    let layout = match resolve_layout {
++        Some(resolve) => resolve(&bounds, previous.map(|cache| cache.backing_size)),
++        None => Some(ShapeRasterLayout {
++            bounds: flight_geometry::create_rectangle(x, y, w, h),
++            scale: [pixel_ratio; 2],
++            cache: ShapeRasterCache {
++                backing_size: [(w * pixel_ratio).ceil(), (h * pixel_ratio).ceil()],
++                redraw_key: [w, h, pixel_ratio],
++            },
++        }),
+     };
 -    if version != shape_data.last_content_id
 -        || w != f64::from(shape_data.last_w)
 -        || h != f64::from(shape_data.last_h)
@@ -147,20 +161,6 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 -                shape_data.surface = None;
 -                shape_data.image = None;
 -                return;
-+        return false;
-+    };
-+    let previous = shape_data.raster_cache;
-+    let layout = match resolve_layout {
-+        Some(resolve) => resolve(&bounds, previous.map(|cache| cache.backing_size)),
-+        None => Some(ShapeRasterLayout {
-+            bounds: flight_geometry::create_rectangle(x, y, w, h),
-+            scale: [pixel_ratio; 2],
-+            cache: ShapeRasterCache {
-+                backing_size: [(w * pixel_ratio).ceil(), (h * pixel_ratio).ceil()],
-+                redraw_key: [w, h, pixel_ratio],
-+            },
-+        }),
-+    };
 +    let resized = layout.as_ref().map(|layout| layout.cache.backing_size)
 +        != previous.map(|cache| cache.backing_size);
 +    if resized || layout.is_none() {
@@ -189,11 +189,10 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
 -                .as_ref()
 -                .map(|create| create(&erased));
 -            surface = new_surface;
--        }
 +            let erased: SurfaceRef = surface.clone();
 +            shape_data.image = image_host.create_image_from_surface.as_ref().map(|create| create(&erased));
 +            shape_data.surface = Some(surface);
-+        }
+         }
 +        let surface = shape_data.surface.as_ref().unwrap();
          let context = surface.read().unwrap().context.clone();
          let canvas = context.handle.clone();
@@ -214,7 +213,7 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
          rasterizer(&context, commands, state);
          canvas.set_transform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
          // Re-reads the surface dimensions and bumps the resource version so the batch's
-@@ -165,6 +165,7 @@
+@@ -165,6 +165,7 @@ pub fn draw_gl_raster_shape(
          if let Some(image) = &shape_data.image {
              invalidate_gl_surface_image(state, image);
          }
@@ -222,22 +221,22 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
          shape_data.last_content_id = version;
          shape_data.last_pixel_ratio = pixel_ratio;
          shape_data.last_w = w;
-@@ -177,11 +178,11 @@
+@@ -177,11 +178,11 @@ pub fn draw_gl_raster_shape(
      ensure_gl_quad_batch_shader(state);
-
+ 
      let t = &render_proxy.transform_2d;
 -    let tx = t.tx + t.a * bounds.x + t.c * bounds.y;
 -    let ty = t.ty + t.b * bounds.x + t.d * bounds.y;
 +    let tx = t.tx + t.a * x + t.c * y;
 +    let ty = t.ty + t.b * x + t.d * y;
-
+ 
      let Some(image) = image else {
 -        return;
 +        return false;
      };
      let Ok(texture) = bind_gl_image_resource_texture(
          state,
-@@ -191,7 +192,7 @@
+@@ -191,7 +192,7 @@ pub fn draw_gl_raster_shape(
          true,
          TextureColorSpace::Linear,
      ) else {
@@ -246,16 +245,17 @@ diff --git a/crates/flight-scene2d-gl/src/gl_raster_shape_renderer.rs b/crates/f
      };
      let straight_alpha = current_gl_straight_alpha(state);
      let start_instance = prepare_gl_quad_batch_write(
-@@ -229,4 +230,5 @@
+@@ -229,4 +230,5 @@ pub fn draw_gl_raster_shape(
          start_instance,
      );
      state.gl_runtime.borrow_mut().quad_batch_writer_count += 1;
 +    true
  }
 diff --git a/crates/flight-scene2d-gl/src/gl_shape_data.rs b/crates/flight-scene2d-gl/src/gl_shape_data.rs
+index 91b2f101..64bfed67 100644
 --- a/crates/flight-scene2d-gl/src/gl_shape_data.rs
 +++ b/crates/flight-scene2d-gl/src/gl_shape_data.rs
-@@ -33,6 +33,7 @@
+@@ -33,6 +33,7 @@ pub fn initialize_gl_shape_data(
      _source: &NodeRef,
  ) {
      out.image = None;
@@ -264,9 +264,10 @@ diff --git a/crates/flight-scene2d-gl/src/gl_shape_data.rs b/crates/flight-scene
      out.last_h = 0.0;
      out.last_pixel_ratio = 0.0;
 diff --git a/crates/flight-scene2d-gl/src/types.rs b/crates/flight-scene2d-gl/src/types.rs
+index 0ae068ea..02392311 100644
 --- a/crates/flight-scene2d-gl/src/types.rs
 +++ b/crates/flight-scene2d-gl/src/types.rs
-@@ -22,6 +22,7 @@
+@@ -22,6 +22,7 @@ use flight_surface::CanvasSurface;
  pub struct GlShapeRendererData {
      pub(crate) renderer_data: RendererDataFields,
      pub image: Option<Ref<ImageResource>>,
@@ -275,9 +276,10 @@ diff --git a/crates/flight-scene2d-gl/src/types.rs b/crates/flight-scene2d-gl/sr
      pub last_h: f64,
      pub last_pixel_ratio: f64,
 diff --git a/crates/flight-scene2d-wgpu/src/types.rs b/crates/flight-scene2d-wgpu/src/types.rs
+index 7a73a3fe..71c2688d 100644
 --- a/crates/flight-scene2d-wgpu/src/types.rs
 +++ b/crates/flight-scene2d-wgpu/src/types.rs
-@@ -67,6 +67,7 @@
+@@ -67,6 +67,7 @@ pub type WgpuShapeRasterizer = Arc<
  pub struct WgpuShapeRendererData {
      pub(crate) renderer_data: RendererDataFields,
      pub image: Option<Ref<ImageResource>>,
@@ -286,9 +288,10 @@ diff --git a/crates/flight-scene2d-wgpu/src/types.rs b/crates/flight-scene2d-wgp
      pub last_h: f64,
      pub last_pixel_ratio: f64,
 diff --git a/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs b/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
+index dff661a1..6a7a1aed 100644
 --- a/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
 +++ b/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs
-@@ -57,7 +57,9 @@
+@@ -57,7 +57,9 @@ pub fn draw_wgpu_mesh_shape(
          let Some(commands) = get_wgpu_shape_commands(&*source) else {
              return false;
          };
@@ -300,18 +303,19 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_mesh_shape_renderer.rs b/crates
          }
          // Compact open outlines are the default. Explicitly enabling stroke-path tessellation adds
 diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
+index 026de67c..4014e956 100644
 --- a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
 +++ b/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs
-@@ -15,7 +15,7 @@
+@@ -15,7 +15,7 @@ use flight_render_wgpu::{
      WgpuRenderState, bind_wgpu_image_resource_texture, get_wgpu_render_state_runtime,
      get_wgpu_render_state_runtime_mut,
  };
 -use flight_shape::contract::SHAPE_KIND;
 +use flight_shape::contract::{SHAPE_KIND, ShapeRasterCache, ShapeRasterLayout, ShapeRasterLayoutResolver};
-
+ 
  use crate::scene2d_wgpu_runtime::{ensure_scene2d_wgpu_runtime, invalidate_wgpu_surface_image};
  use crate::wgpu_mesh_shape_renderer::get_wgpu_shape_commands;
-@@ -26,7 +26,7 @@
+@@ -26,7 +26,7 @@ use crate::wgpu_quad_batch_writer::{
      resolve_wgpu_render_proxy_material_renderer, write_wgpu_quad_batch_instance,
  };
  use crate::wgpu_shape_data::{
@@ -320,7 +324,7 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
      destroy_wgpu_premultiplied_image_texture, destroy_wgpu_shape_data, get_wgpu_shape_data,
  };
  use crate::wgpu_shape_rasterizer::get_wgpu_shape_rasterizer;
-@@ -49,22 +49,32 @@
+@@ -49,22 +49,32 @@ pub fn draw_wgpu_raster_shape(
      state: &mut WgpuRenderState,
      render_proxy: &RenderProxy2D<WgpuRenderState>,
  ) {
@@ -335,12 +339,10 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 +) -> bool {
      if get_wgpu_render_state_runtime(state).render_pass.is_none() {
 -        return;
--    }
--
--    let (commands, version) = {
 +        return false;
-+    }
-+
+     }
+ 
+-    let (commands, version) = {
 +    let (commands, version, pixel_aligned_raster) = {
          let source = render_proxy.source.read().unwrap();
          let Some(commands) = get_wgpu_shape_commands(&*source) else {
@@ -357,22 +359,22 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 -        return;
 +        return false;
      }
-
+ 
      let Some(rasterizer) = get_wgpu_shape_rasterizer(state) else {
-@@ -73,89 +83,91 @@
+@@ -73,89 +83,91 @@ pub fn draw_wgpu_raster_shape(
              RenderRegistryTable::ShapeRasterizer,
              SHAPE_KIND.to_string(),
          );
 -        return;
 +        return false;
      };
-
+ 
      let Some(material_renderer) = resolve_wgpu_render_proxy_material_renderer(state, render_proxy)
      else {
 -        return;
 +        return false;
      };
-
+ 
      let renderer_data = render_proxy.renderer_data.clone().unwrap();
      let mut guard = renderer_data.write().unwrap();
      let Some(shape_data) = get_wgpu_shape_data(&mut *guard) else {
@@ -384,9 +386,7 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 -    let h = bounds.height.ceil();
 -    if w <= 0.0 || h <= 0.0 {
 -        return;
--    }
--
-     let pixel_ratio = state.render_state().pixel_ratio;
++    let pixel_ratio = state.render_state().pixel_ratio;
 +    let (x, y) = if pixel_aligned_raster {
 +        ((bounds.x * pixel_ratio).floor() / pixel_ratio, (bounds.y * pixel_ratio).floor() / pixel_ratio)
 +    } else {
@@ -396,13 +396,15 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 +    let h = (bounds.height + (bounds.y - y)).ceil();
 +    if resolve_layout.is_none() && (w <= 0.0 || h <= 0.0) {
 +        return false;
-+    }
-+
+     }
+ 
+-    let pixel_ratio = state.render_state().pixel_ratio;
      let (Some(canvas_host), Some(image_host)) =
          (state.canvas_host.clone(), state.image_host.clone())
      else {
 -        return;
--    };
++        return false;
+     };
 -    let Some(mut surface) = acquire_wgpu_shape_raster_surface(
 -        &mut ensure_scene2d_wgpu_runtime(state).canvas_host_surfaces,
 -        &canvas_host,
@@ -410,7 +412,18 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 -        shape_data,
 -    ) else {
 -        return;
--    };
++    let previous = shape_data.raster_cache;
++    let layout = match resolve_layout {
++        Some(resolve) => resolve(&bounds, previous.map(|cache| cache.backing_size)),
++        None => Some(ShapeRasterLayout {
++            bounds: flight_geometry::create_rectangle(x, y, w, h),
++            scale: [pixel_ratio; 2],
++            cache: ShapeRasterCache {
++                backing_size: [(w * pixel_ratio).ceil(), (h * pixel_ratio).ceil()],
++                redraw_key: [w, h, pixel_ratio],
++            },
++        }),
+     };
 -    if version != shape_data.last_content_id
 -        || w != f64::from(shape_data.last_w)
 -        || h != f64::from(shape_data.last_h)
@@ -439,20 +452,6 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 -                shape_data.surface = None;
 -                shape_data.image = None;
 -                return;
-+        return false;
-+    };
-+    let previous = shape_data.raster_cache;
-+    let layout = match resolve_layout {
-+        Some(resolve) => resolve(&bounds, previous.map(|cache| cache.backing_size)),
-+        None => Some(ShapeRasterLayout {
-+            bounds: flight_geometry::create_rectangle(x, y, w, h),
-+            scale: [pixel_ratio; 2],
-+            cache: ShapeRasterCache {
-+                backing_size: [(w * pixel_ratio).ceil(), (h * pixel_ratio).ceil()],
-+                redraw_key: [w, h, pixel_ratio],
-+            },
-+        }),
-+    };
 +    let resized = layout.as_ref().map(|layout| layout.cache.backing_size)
 +        != previous.map(|cache| cache.backing_size);
 +    if resized || layout.is_none() {
@@ -477,10 +476,9 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
 -            shape_data.surface = Some(new_surface.clone());
 -            shape_data.image = create_wgpu_surface_image(&image_host, &new_surface);
 -            surface = new_surface;
--        }
 +            shape_data.image = create_wgpu_surface_image(&image_host, &surface);
 +            shape_data.surface = Some(surface);
-+        }
+         }
 +        let surface = shape_data.surface.as_ref().unwrap();
          let context_handle = surface.read().unwrap().context.clone();
          let context = context_handle.handle.clone();
@@ -507,22 +505,22 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
          shape_data.last_content_id = version;
          shape_data.last_pixel_ratio = pixel_ratio;
          shape_data.last_w = w;
-@@ -165,11 +177,11 @@
+@@ -165,11 +177,11 @@ pub fn draw_wgpu_raster_shape(
      ensure_wgpu_quad_batch_resources(state);
-
+ 
      let t = &render_proxy.transform_2d;
 -    let tx = t.tx + t.a * bounds.x + t.c * bounds.y;
 -    let ty = t.ty + t.b * bounds.x + t.d * bounds.y;
 +    let tx = t.tx + t.a * x + t.c * y;
 +    let ty = t.ty + t.b * x + t.d * y;
-
+ 
      let Some(image) = shape_data.image.clone() else {
 -        return;
 +        return false;
      };
      drop(guard);
      let Some(texture_entry) = bind_wgpu_image_resource_texture(
-@@ -179,7 +191,7 @@
+@@ -179,7 +191,7 @@ pub fn draw_wgpu_raster_shape(
          Some(true),
          None,
      ) else {
@@ -531,16 +529,17 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_raster_shape_renderer.rs b/crat
      };
      let start_instance = prepare_wgpu_quad_batch_write(
          state,
-@@ -216,4 +228,5 @@
+@@ -216,4 +228,5 @@ pub fn draw_wgpu_raster_shape(
          start_instance,
      );
      get_wgpu_render_state_runtime_mut(state).quad_batch_writer_count += 1;
 +    true
  }
 diff --git a/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs b/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs
+index a539f840..d78f2132 100644
 --- a/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs
 +++ b/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs
-@@ -26,6 +26,7 @@
+@@ -26,6 +26,7 @@ pub fn create_wgpu_shape_data(
      let mut out: WgpuShapeRendererData = allocate_entity();
      out.image = None;
      out.surface = None;
@@ -549,38 +548,42 @@ diff --git a/crates/flight-scene2d-wgpu/src/wgpu_shape_data.rs b/crates/flight-s
      out.last_pixel_ratio = 0.0;
      out.last_w = 0.0;
 diff --git a/crates/flight-shape/src/shape.rs b/crates/flight-shape/src/shape.rs
+index e36f9ad2..05baa1f8 100644
 --- a/crates/flight-shape/src/shape.rs
 +++ b/crates/flight-shape/src/shape.rs
-@@ -66,7 +66,13 @@
+@@ -66,9 +66,15 @@ pub fn initialize_shape(out: &mut Shape) {
  // flight-lint: allow(conform-params) D23 B: TS data param removed; Rust out-parameter IS the data
  pub fn initialize_shape_data(out: &mut ShapeData) {
      out.commands = Vec::new();
 +    out.pixel_aligned_raster = false;
      out.bounds_state = new_shape_bounds_state();
-+}
-+
+ }
+ 
 +/// Reports whether the shape selects pixel-aligned raster coverage.
 +pub fn shape_uses_pixel_aligned_raster(source: &dyn Node) -> bool {
 +    source.as_any().downcast_ref::<Shape>().is_some_and(|shape| shape.data.pixel_aligned_raster)
- }
-
++}
++
  /// Clears the retained command stream (TS `clearShapeCommands`).
+ pub fn clear_shape_commands<T: ShapeNode + 'static>(shape: &Ref<T>) {
+     {
 diff --git a/crates/flight-shape/src/types.rs b/crates/flight-shape/src/types.rs
+index b3203e62..9fb1b585 100644
 --- a/crates/flight-shape/src/types.rs
 +++ b/crates/flight-shape/src/types.rs
-@@ -75,7 +75,7 @@
-
+@@ -75,7 +75,7 @@ use std::sync::Arc;
+ 
  use flight_entity::{EntityRuntimeSlot, Ref};
-
+ 
 -use flight_geometry::Matrix;
 +use flight_geometry::{Matrix, Rectangle};
-
+ 
  use flight_node::Node;
-
-@@ -177,11 +177,31 @@
+ 
+@@ -177,11 +177,31 @@ pub enum ShapeCommandToken {
      Texture(Ref<Texture>),
  }
-
+ 
 +/// The local quad and device-pixel surface for a retained raster.
 +pub struct ShapeRasterLayout {
 +    pub bounds: Rectangle,
@@ -608,8 +611,8 @@ diff --git a/crates/flight-shape/src/types.rs b/crates/flight-shape/src/types.rs
 +    pub pixel_aligned_raster: bool,
      pub bounds_state: ShapeBoundsStateRef,
  }
-
-@@ -717,6 +737,7 @@
+ 
+@@ -717,6 +737,7 @@ impl Default for ShapeData {
      fn default() -> Self {
          return ShapeData {
              runtime: EntityRuntimeSlot::default(),

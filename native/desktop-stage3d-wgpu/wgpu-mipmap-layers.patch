@@ -1,7 +1,9 @@
+diff --git a/crates/flight-render-wgpu/src/wgpu_mipmap.rs b/crates/flight-render-wgpu/src/wgpu_mipmap.rs
+index acca3432..e303fcd5 100644
 --- a/crates/flight-render-wgpu/src/wgpu_mipmap.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_mipmap.rs
-@@ -84,7 +84,7 @@
-
+@@ -84,7 +84,7 @@ fn ensure_wgpu_mipmap_pipeline(
+ 
  /// Renders levels 1.. of an uploaded texture by downsampling each level into the next (TS
  /// `generateWgpuMipmaps`). The texture must carry the full chain and RENDER_ATTACHMENT usage; a
 -/// single-level base is a no-op.
@@ -9,7 +11,7 @@
  pub fn generate_wgpu_mipmaps(
      state: &mut WgpuRenderState,
      texture: &wgpu::Texture,
-@@ -102,15 +102,23 @@
+@@ -102,15 +102,23 @@ pub fn generate_wgpu_mipmaps(
      let mut encoder = native
          .device
          .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());

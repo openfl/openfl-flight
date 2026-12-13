@@ -1,23 +1,29 @@
-diff --git a/crates/flight-render-wgpu/src/wgpu_shader.rs b/crates/flight-render-wgpu/src/wgpu_shader.rs
---- a/crates/flight-render-wgpu/src/wgpu_shader.rs
-+++ b/crates/flight-render-wgpu/src/wgpu_shader.rs
-@@ -328,2 +328,3 @@
-         BLEND_MODE_NORMAL => normal,
-+        "openflBackdrop" => wgpu::BlendState::REPLACE,
-         BLEND_MODE_SCREEN => create_wgpu_blend_state(
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index 0e5e0682..071dc0fe 100644
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -592,6 +592,7 @@ fn create_native_gpu(window: Arc<Window>) -> Result<NativeGpu, WinitHostFailure>
+     // configuration, so it has to keep the display sync the SDK's own attachment asks for.
+     configuration.present_mode = wgpu::PresentMode::Fifo;
+     let capabilities = surface.get_capabilities(&adapter);
++    configuration.usage |= capabilities.usages & wgpu::TextureUsages::COPY_SRC;
+     if let Some(alpha_mode) = get_opaque_window_composite_alpha_mode(&capabilities.alpha_modes) {
+         configuration.alpha_mode = alpha_mode;
+     }
 diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-render-wgpu/src/wgpu_render_pass.rs
+index 71de6928..6e0d8bdd 100644
 --- a/crates/flight-render-wgpu/src/wgpu_render_pass.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_render_pass.rs
-@@ -149,7 +149,7 @@
+@@ -149,7 +149,7 @@ pub fn begin_wgpu_render_pass<'a>(
      runtime.current_scissor_rect = None;
      runtime.scissor_stack = Vec::new();
-
+ 
 -    let encoder = record_wgpu_render_pass_encoder(state, target, &color_view, clear);
 +    let encoder = record_wgpu_render_pass_encoder(state, target, &color_view, clear, false);
      let index = state.runtime.pass_stack.len() - 1;
      state.runtime.pass_stack[index].has_encoder = true;
      state.runtime.render_pass = Some(encoder);
-@@ -235,6 +235,7 @@
+@@ -235,6 +235,7 @@ fn record_wgpu_render_pass_encoder(
      target: &WgpuRenderTarget,
      color_view: &wgpu::TextureView,
      clear: Option<&RenderTargetClear>,
@@ -25,7 +31,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-r
  ) -> wgpu::RenderPass<'static> {
      let has_color = clear.is_some_and(|clear| clear.color.is_some() || clear.colors.is_some());
      let depth_stencil_view = get_wgpu_render_target_depth_stencil_view(target);
-@@ -291,8 +292,9 @@
+@@ -291,8 +292,9 @@ fn record_wgpu_render_pass_encoder(
                      store: wgpu::StoreOp::Discard,
                  }),
                  stencil_ops: Some(wgpu::Operations {
@@ -37,7 +43,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-r
                  }),
              }),
              timestamp_writes: None,
-@@ -362,10 +364,11 @@
+@@ -362,10 +364,11 @@ fn resume_wgpu_render_pass_at(state: &mut WgpuRenderState, index: usize) {
      let target = state.runtime.pass_stack[index].target.clone();
      let color_view = bind_wgpu_render_pass_target(state, &target);
      state.runtime.pass_stack[index].color_view = color_view.clone();
@@ -51,11 +57,12 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_render_pass.rs b/crates/flight-r
 -    state.runtime.pass_stack[index].physical_scissor = [0, 0, width, height];
      state.runtime.render_pass = Some(encoder);
  }
-
+ 
 diff --git a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs b/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
+index 916441ef..42a0e25e 100644
 --- a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs
-@@ -289,6 +289,6 @@
+@@ -289,7 +289,7 @@ fn skipped_wgpu_screen_frame_view(target: &mut WgpuScreenRenderTarget) -> wgpu::
                  sample_count: 1,
                  dimension: wgpu::TextureDimension::D2,
                  format: target.format,
@@ -63,20 +70,4 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_screen_render_target.rs b/crates
 +                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
                  view_formats: &[],
              },
-diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
---- a/crates/flight-host-winit/src/winit_host.rs
-+++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -385,4 +385,5 @@
-     configuration.present_mode = wgpu::PresentMode::Fifo;
-     let capabilities = surface.get_capabilities(&adapter);
-+    configuration.usage |= capabilities.usages & wgpu::TextureUsages::COPY_SRC;
-     if configuration.format.is_srgb()
-         && let Some(format) = capabilities
-@@ -1448,5 +1449,6 @@
-         };
-         let mut configuration = self.gpu.configuration.lock().unwrap();
--        configuration.usage = canvas.usage;
-+        configuration.usage = (canvas.usage & !wgpu::TextureUsages::COPY_SRC)
-+            | (configuration.usage & wgpu::TextureUsages::COPY_SRC);
-         configuration.format = canvas.format;
-         configuration.width = canvas.width.max(1);
+         ));

@@ -1,7 +1,8 @@
 diff --git a/crates/flight-render-wgpu/src/types.rs b/crates/flight-render-wgpu/src/types.rs
+index 3eb0b83e..305ad127 100644
 --- a/crates/flight-render-wgpu/src/types.rs
 +++ b/crates/flight-render-wgpu/src/types.rs
-@@ -1056,6 +1056,7 @@
+@@ -1057,6 +1057,7 @@ pub struct WgpuRenderStateRuntime {
      pub mesh_instance_buffer_pool: Vec<WgpuMeshInstanceBufferSlot>,
      pub mesh_instance_buffer_cursor: u32,
      pub command_encoder: Option<wgpu::CommandEncoder>,
@@ -9,21 +10,11 @@ diff --git a/crates/flight-render-wgpu/src/types.rs b/crates/flight-render-wgpu/
      // Counts the command encoders opened (TS: the encoder object's identity). Backends that key
      // per-frame state by the frame's encoder compare this serial while `command_encoder` is open.
      pub command_encoder_serial: u64,
-diff --git a/crates/flight-render-wgpu/src/wgpu_render_state.rs b/crates/flight-render-wgpu/src/wgpu_render_state.rs
---- a/crates/flight-render-wgpu/src/wgpu_render_state.rs
-+++ b/crates/flight-render-wgpu/src/wgpu_render_state.rs
-@@ -252,6 +252,7 @@
-         mesh_instance_buffer_pool: Vec::new(),
-         mesh_instance_buffer_cursor: 0,
-         command_encoder: None,
-+        frame_prefix: Vec::new(),
-         command_encoder_serial: 0,
-         render_pass: None,
-         frame_screen_target: None,
 diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-wgpu/src/wgpu_frame.rs
+index 85df020b..1879704e 100644
 --- a/crates/flight-render-wgpu/src/wgpu_frame.rs
 +++ b/crates/flight-render-wgpu/src/wgpu_frame.rs
-@@ -17,6 +17,7 @@
+@@ -16,6 +16,7 @@ use crate::wgpu_screen_render_target::end_wgpu_screen_render_target_frame;
  struct BorrowerFrameState {
      borrowed_surface_extent: Option<WgpuRenderPassViewport>,
      command_encoder: Option<wgpu::CommandEncoder>,
@@ -31,7 +22,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
      current_color_format: Option<wgpu::TextureFormat>,
      current_render_target: Option<WgpuRenderTarget>,
      frame_screen_target: Option<flight_entity::Ref<WgpuScreenRenderTarget>>,
-@@ -52,6 +53,7 @@
+@@ -51,6 +52,7 @@ fn capture_borrower_frame_state(runtime: &mut WgpuRenderStateRuntime) -> Borrowe
      return BorrowerFrameState {
          borrowed_surface_extent: runtime.borrowed_surface_extent,
          command_encoder: runtime.command_encoder.take(),
@@ -39,7 +30,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
          current_color_format: runtime.current_color_format,
          current_render_target: runtime.current_render_target.clone(),
          frame_screen_target: runtime.frame_screen_target.clone(),
-@@ -89,6 +91,7 @@
+@@ -88,6 +90,7 @@ fn end_wgpu_frame_passes(state: &mut WgpuRenderState) {
  fn restore_borrower_frame_state(runtime: &mut WgpuRenderStateRuntime, saved: BorrowerFrameState) {
      runtime.borrowed_surface_extent = saved.borrowed_surface_extent;
      runtime.command_encoder = saved.command_encoder;
@@ -47,36 +38,41 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
      runtime.current_color_format = saved.current_color_format;
      runtime.current_render_target = saved.current_render_target;
      runtime.frame_screen_target = saved.frame_screen_target;
-@@ -117,6 +120,16 @@
-         .retired_textures
-         .get_or_insert_with(Vec::new)
+@@ -118,6 +121,19 @@ pub fn retire_wgpu_texture(state: &mut WgpuRenderState, texture: wgpu::Texture)
          .push(texture);
-+}
-+
+ }
+ 
 +/// Adds commands on the same device before the active frame's encoder in its queue submission.
 +/// Returns false with ownership preserved if no frame is open.
-+pub fn queue_wgpu_frame_prefix(state: &mut WgpuRenderState, commands: &mut Vec<wgpu::CommandBuffer>) -> bool {
++pub fn queue_wgpu_frame_prefix(
++    state: &mut WgpuRenderState,
++    commands: &mut Vec<wgpu::CommandBuffer>,
++) -> bool {
 +    if state.runtime.command_encoder.is_none() {
 +        return false;
 +    }
 +    state.runtime.frame_prefix.append(commands);
-+    true
- }
-
++    return true;
++}
++
  /// Finishes the frame (TS `submitWgpuFrame`): closes any pass left open, uploads the used part of
-@@ -154,8 +167,9 @@
-                     .encode_presentation_copy(&target.device, frame, &mut encoder);
+ /// the uniform ring, resolves a supersampled screen target and encodes its capture copy, submits,
+ /// then frees the resources retired mid-frame and releases the frame's presentation view.
+@@ -149,8 +165,11 @@ pub fn submit_wgpu_frame(state: &mut WgpuRenderState) {
+                 encode_capture(&mut target, &mut encoder);
              }
          }
 -        record_wgpu_command(&native, || WgpuCommandRecord::Submit(1));
 -        native.queue.submit([encoder.finish()]);
 +        let count = state.runtime.frame_prefix.len() + 1;
 +        record_wgpu_command(&native, || WgpuCommandRecord::Submit(count));
-+        native.queue.submit(state.runtime.frame_prefix.drain(..).chain([encoder.finish()]));
-
++        native
++            .queue
++            .submit(state.runtime.frame_prefix.drain(..).chain([encoder.finish()]));
+ 
          // Now that the frame is submitted, free the resources retired mid-frame; they were kept alive
          // because the submitted command buffer referenced them.
-@@ -233,6 +247,7 @@
+@@ -228,6 +247,7 @@ pub fn with_wgpu_frame_borrow<T>(
          let owner = &mut owner_state.runtime;
          let borrower = &mut borrower_state.runtime;
          borrower.command_encoder = owner.command_encoder.take();
@@ -84,7 +80,7 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
          // The borrowed encoder is a new frame for the borrower's per-frame state.
          borrower.command_encoder_serial += 1;
          borrower.render_pass = owner.render_pass.take();
-@@ -263,6 +278,7 @@
+@@ -258,6 +278,7 @@ pub fn with_wgpu_frame_borrow<T>(
          let owner = &mut owner_state.runtime;
          let borrower = &mut borrower_state.runtime;
          owner.command_encoder = borrower.command_encoder.take();
@@ -92,3 +88,15 @@ diff --git a/crates/flight-render-wgpu/src/wgpu_frame.rs b/crates/flight-render-
          owner.render_pass = borrower.render_pass.take();
          owner.frame_screen_target = borrower.frame_screen_target.clone();
          owner.pass_stack = std::mem::take(&mut borrower.pass_stack);
+diff --git a/crates/flight-render-wgpu/src/wgpu_render_state.rs b/crates/flight-render-wgpu/src/wgpu_render_state.rs
+index b7c1a40e..6a92638d 100644
+--- a/crates/flight-render-wgpu/src/wgpu_render_state.rs
++++ b/crates/flight-render-wgpu/src/wgpu_render_state.rs
+@@ -251,6 +251,7 @@ fn create_wgpu_render_state_runtime_internal(
+         mesh_instance_buffer_pool: Vec::new(),
+         mesh_instance_buffer_cursor: 0,
+         command_encoder: None,
++        frame_prefix: Vec::new(),
+         command_encoder_serial: 0,
+         render_pass: None,
+         frame_screen_target: None,

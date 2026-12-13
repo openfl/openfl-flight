@@ -1,17 +1,19 @@
 diff --git a/packages/scene2d-gl/src/glClip.ts b/packages/scene2d-gl/src/glClip.ts
+index cd75088f..337d5e47 100644
 --- a/packages/scene2d-gl/src/glClip.ts
 +++ b/packages/scene2d-gl/src/glClip.ts
-@@ -1,3 +1,5 @@
+@@ -1,4 +1,5 @@
+-import { createMatrix } from '@flighthq/geometry/contract';
 +import { createMatrix, inverseMatrix, multiplyMatrix } from '@flighthq/geometry/contract';
 +import { getRenderProxyCache } from '@flighthq/render/contract';
  import { getGlRenderStateRuntime } from '@flighthq/render-gl/contract';
  import type { GlRenderState } from '@flighthq/render-gl/contract';
  import type { Scene2DClipHooks, RenderProxy2D } from '@flighthq/render/contract';
-@@ -35,11 +37,21 @@
+@@ -45,15 +46,25 @@ const webglClipHooks: Scene2DClipHooks = {
      const runtime = getGlRenderStateRuntime(state);
      const clip = source.clip;
      if (clip === null) return;
-+    // Cache adapters append bitmap placement to the proxy. Clips stay in node-local space.
++    // Cache placement moves the bitmap. Resolve the clip in the original node space.
 +    let transform = data.transform2D;
 +    const cache = getRenderProxyCache(state, source);
 +    if (cache !== null) {
@@ -24,6 +26,10 @@ diff --git a/packages/scene2d-gl/src/glClip.ts b/packages/scene2d-gl/src/glClip.
      if (clip.contours === null) {
 -      pushGlClipRectangle(state, clip.rect, data.transform2D);
 +      pushGlClipRectangle(state, clip.rect, transform);
+       runtime.clipForms.push('rect');
+     } else if (explainGlVectorClip(state) !== null) {
+       // Keep the same depth and unwind as the authored clip while suppressing its subtree.
+       pushGlClipRectangle(state, emptyClip, emptyClipTransform);
        runtime.clipForms.push('rect');
      } else {
 -      pushGlClipContours(state, clip.contours, clip.winding, data.transform2D);
