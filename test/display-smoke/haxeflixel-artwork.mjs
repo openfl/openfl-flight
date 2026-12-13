@@ -31,6 +31,10 @@ function changedPixels(reference, candidate, tolerance) {
   return changed / (reference.length / 3);
 }
 
+function matchesColor(color, expected, tolerance) {
+  return [16, 8, 0].every(shift => Math.abs((color >> shift & 255) - (expected >> shift & 255)) <= tolerance);
+}
+
 function containsArtwork(pixels, profile) {
   const colors = new Map();
   let largest = 0;
@@ -47,7 +51,7 @@ function containsArtwork(pixels, profile) {
     if (tolerance === 0) return (colors.get(expected) ?? 0) / size >= fraction;
     let count = 0;
     for (const [color, samples] of colors) {
-      if ([16, 8, 0].every(shift => Math.abs((color >> shift & 255) - (expected >> shift & 255)) <= tolerance)) count += samples;
+      if (matchesColor(color, expected, tolerance)) count += samples;
     }
     return count / size >= fraction;
   });
@@ -139,7 +143,18 @@ export function artworkChange(reference, candidate, profile) {
 }
 
 export function compareArtwork(referenceFile, candidateFile, profile) {
-  const changed = artworkChange(readFileSync(referenceFile), readFileSync(candidateFile), profile);
+  const frames = [referenceFile, candidateFile].map(file => cropPixels(readFileSync(file), profile));
+  if (profile.comparisonColor) {
+    const [hex, tolerance = 0] = profile.comparisonColor;
+    const expected = Number.parseInt(hex, 16);
+    for (const pixels of frames) {
+      for (let i = 0; i < pixels.length; i += 3) {
+        const value = matchesColor(pixels.readUIntBE(i, 3), expected, tolerance) ? 255 : 0;
+        pixels.fill(value, i, i + 3);
+      }
+    }
+  }
+  const changed = changedPixels(...frames, profile.channelTolerance ?? 12);
   const limit = profile.maxDifference ?? 0.02;
   return {
     result: changed <= limit ? 'PASS' : 'artwork mismatch',

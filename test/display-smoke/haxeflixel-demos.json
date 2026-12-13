@@ -353,5 +353,80 @@
     "requiredColors": [["FFFFFF", 0.025, 10], ["0000FF", 0.015, 15]],
     "maxDifference": 0.055,
     "captureTiming": true
+  },
+  {
+    "demo": "UserInterface/Cursor",
+    "size": [640, 480],
+    "coverage": "Authored cursor menu with pointer selection and button events",
+    "libraries": ["flixel-ui"],
+    "actions": [{"click": [0.65, 0.244], "holdMs": 220}],
+    "crop": [0.02, 0.04, 0.96, 0.87],
+    "inputCrop": [0.15, 0.65, 0.7, 0.26],
+    "minInputChange": 0.004,
+    "comparisonCrop": [0.047, 0.08, 0.4, 0.52],
+    "beforeRequiredColors": [["C0C0C0", 0.04, 10], ["FFFFFF", 0.004, 8]],
+    "requiredColors": [["C0C0C0", 0.04, 10], ["FFFFFF", 0.004, 8]],
+    "captureTiming": true
+  },
+  {
+    "demo": "Features/Replay",
+    "size": [400, 300],
+    "coverage": "Tilemap playfield and real input switching the recorder to replay",
+    "actions": [{"key": "Right", "holdMs": 500, "afterMs": 2100}, {"key": "r", "holdMs": 180, "captureAfterRelease": true}],
+    "crop": [0.03, 0.885, 0.94, 0.115],
+    "inputCrop": [0.03, 0.885, 0.94, 0.115],
+    "minInputChange": 0.02,
+    "minColors": 2,
+    "requiredColors": [["CCCCCC", 0.3, 10]],
+    "captureTiming": true,
+    "stableSamples": 2,
+    "comparisonCrop": [0.03, 0.02, 0.94, 0.44]
+  },
+  {
+    "demo": "Features/ScaleModes",
+    "size": [640, 480],
+    "coverage": "Click the playfield to change the stage scale mode and verify the authored policy label",
+    "actions": [{"click": [0.26, 0.24], "holdMs": 150}],
+    "crop": [0.28, 0.047, 0.44, 0.076],
+    "motionCrop": [0.25, 0.23, 0.5, 0.53],
+    "minInputChange": 0.02,
+    "comparisonCrop": [0.267, 0.048, 0.466, 0.075],
+    "comparisonColor": ["FFFFFF", 10],
+    "maxMotion": 0.06,
+    "stableSamples": 2,
+    "requiredColors": [["FFFFFF", 0.002, 10]],
+    "captureTiming": true,
+    "inputCrop": [0.26, 0.048, 0.48, 0.078]
+  },
+  {
+    "demo": "Features/Save",
+    "size": [800, 600],
+    "coverage": "Save and reload the authored box layout with the demo controls",
+    "actions": [{"click": [0.105, 0.956]}, {"click": [0.305, 0.956]}],
+    "crop": [0.01, 0.077, 0.98, 0.85],
+    "comparisonCrop": [0.01, 0.13, 0.98, 0.35],
+    "inputCrop": [0.12, 0, 0.76, 0.085],
+    "minInputChange": 0.03
+  },
+  {
+    "demo": "Editors/TexturePackerAtlas",
+    "size": [640, 480],
+    "coverage": "Authored trimmed atlas frame and independently moving rotated and indexed frames",
+    "crop": [0.297, 0.03, 0.117, 0.16],
+    "motionCrop": [0, 0.38, 0.26, 0.33],
+    "stableSamples": 2,
+    "captureTiming": true
+  },
+  {
+    "demo": "Graphics/FlxAsepriteUtil",
+    "size": [640, 480],
+    "coverage": "Aseprite frame tags and real Next-button selection",
+    "actions": [{"click": [0.937, 0.973], "holdMs": 150}],
+    "crop": [0.002, 0.22, 0.61, 0.65],
+    "comparisonCrop": [0.002, 0.32, 0.08, 0.39],
+    "inputCrop": [0.47, 0.96, 0.17, 0.034],
+    "minInputChange": 0.016,
+    "requiredColors": [["2ECC71", 0.002, 8], ["FFE0B1", 0.005, 8]],
+    "captureTiming": true
   }
 ]

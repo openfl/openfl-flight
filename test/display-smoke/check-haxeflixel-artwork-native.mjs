@@ -11,7 +11,7 @@ const env = { ...process.env };
 if (env.HAXEFLIXEL_APP_PRELOAD) env.LD_PRELOAD = [env.HAXEFLIXEL_APP_PRELOAD, env.LD_PRELOAD].filter(Boolean).join(' ');
 const child = spawn(command, args, { stdio: 'inherit', env });
 let failure;
-let heldInputFrame;
+let inputFrame;
 const exited = once(child, 'close').catch(error => failure = error);
 
 function tool(program, args) {
@@ -90,7 +90,7 @@ try {
       }
       const args = action.key ? ['keydown', action.key] : ['mousedown', '1'];
       const finish = action.key ? ['keyup', action.key] : ['mouseup', '1'];
-      const expectChange = action.pressedCrop || action.holdUntilChange;
+      const expectChange = action.pressedCrop || action.holdUntilChange || action.captureAfterRelease;
       const initial = expectChange ? readFrame() : null;
       if (expectChange && !initial) throw new Error('Could not capture the native demo before input');
       if (tool('xdotool', args).status !== 0) throw new Error('Could not send native demo input');
@@ -100,17 +100,21 @@ try {
         } else if (action.holdUntilChange) {
           const responding = await waitForInputChange(initial, profile.inputCrop, profile.minInputChange,
             'The demo artwork did not respond to the held key');
-          if (profile.captureHeldInput) heldInputFrame = responding;
+          if (profile.captureHeldInput) inputFrame = responding;
         } else {
           await delay(action.holdMs ?? 80);
         }
       } finally {
         if (tool('xdotool', finish).status !== 0) throw new Error('Could not release native demo input');
       }
+      if (action.captureAfterRelease) {
+        inputFrame = await waitForInputChange(initial, profile.inputCrop, profile.minInputChange,
+          'The demo artwork did not respond after input was released');
+      }
       await delay(action.afterMs ?? 100);
     }
   }
-  if (heldInputFrame) writeFileSync(frameFile, heldInputFrame);
+  if (inputFrame) writeFileSync(frameFile, inputFrame);
   else await captureArtwork(readFrame, frameFile, hasInput ? afterInput(profile) : profile.gamepad ? beforeInput(profile) : profile);
   console.log('PASS native HaxeFlixel artwork');
 } finally {

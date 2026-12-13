@@ -636,7 +636,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     return Buffer.from(screenshot.data, 'base64');
   };
   const hasInput = profile.gamepad || profile.actions?.length;
-  let heldInputFrame;
+  let inputFrame;
   if (hasInput) {
     await captureArtwork(readFrame, filename.replace(/\.png$/, '-before.png'), beforeInput(profile));
   }
@@ -666,21 +666,27 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       } else if (action.key) {
         const [key, code, windowsVirtualKeyCode] = controls[action.key] ??
           [action.key, `Key${action.key.toUpperCase()}`, action.key.toUpperCase().charCodeAt(0)];
-        const initial = action.holdUntilChange ? await readFrame() : null;
+        const initial = action.holdUntilChange || action.captureAfterRelease ? await readFrame() : null;
+        async function waitForInputChange(message) {
+          const inputProfile = { ...profile, crop: profile.inputCrop ?? profile.crop };
+          return until(async () => {
+            const frame = await readFrame();
+            return artworkChange(initial, frame, inputProfile) >= profile.minInputChange && frame;
+          }, message, 5000);
+        }
         await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode });
         try {
-          if (initial) {
-            const inputProfile = { ...profile, crop: profile.inputCrop ?? profile.crop };
-            const responding = await until(async () => {
-              const frame = await readFrame();
-              return artworkChange(initial, frame, inputProfile) >= profile.minInputChange && frame;
-            }, 'HaxeFlixel artwork to respond to the held key', 5000);
-            if (profile.captureHeldInput) heldInputFrame = responding;
+          if (action.holdUntilChange) {
+            const responding = await waitForInputChange('HaxeFlixel artwork to respond to the held key');
+            if (profile.captureHeldInput) inputFrame = responding;
           } else {
             await delay(action.holdMs ?? 80);
           }
         } finally {
           await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+        }
+        if (action.captureAfterRelease) {
+          inputFrame = await waitForInputChange('HaxeFlixel artwork to respond after the key was released');
         }
       } else if (action.move) {
         await send('Input.dispatchMouseEvent', {
@@ -696,7 +702,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
       await delay(action.afterMs ?? 100);
     }
   }
-  if (heldInputFrame) await writeFile(filename, heldInputFrame);
+  if (inputFrame) await writeFile(filename, inputFrame);
   else await captureArtwork(readFrame, filename, hasInput ? afterInput(profile) : profile);
 }
 
