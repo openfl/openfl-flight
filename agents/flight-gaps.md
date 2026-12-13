@@ -355,7 +355,7 @@ it would take to remove the whole patch.
 | `scripts/flight-render-proxy-kind-web.patch` | A | Restores the renderer kind when a cache adapter detaches, including on content rebuilds. |
 | `scripts/flight-cache-clip-web.patch` | A | Uses the source node transform for rectangle and contour clips when the cache proxy includes bitmap placement. |
 | `scripts/flight-render-pass-cleanup-web.patch` | A | Restores proxy transforms, releases temporary matrices, and unwinds the internal clip stack when a renderer throws. An outer caller cannot unwind those resources. |
-| `scripts/flight-text-sampling-web.patch` | C | Forces smooth texture sampling for TextField rasters and applies text group positioning. Upstream positioning and expose a sampler override for the rich-text raster image. |
+| `scripts/flight-text-sampling-web.patch` | C | Applies the text group's positions and exposes an optional raster sampling override. OpenFL TextField selects smooth sampling at each Stage quality. Patch length 28 → 36 lines. |
 | `scripts/flight-atlas-quad-raster-web.patch` | C | Snaps the intermediate nine-slice atlas raster origin to device pixels. Expose an opt-in pixel-aligned origin on the shape rasterizer and retain fractional geometry within the raster. |
 | `scripts/flight-scale9-path-web.patch` | B | Remaps linear and radial gradient paints and bitmap stroke matrices on nine-slice copies. Use `registerScale9ShapeCommand` with Flight's existing geometry remapper. |
 | `scripts/flight-gradient-spread-web.patch` | B | Preserves Flash phase and fill translation for mapped repeat and reflect gradients. Generate the mapped paint from expanded stops and a matrix in the registered nine-slice paint remapper. Flight already tiles ordinary spread gradients. |

@@ -10,7 +10,7 @@ export const webSourcePatches = [
   ['packages/render/src/renderProxyAdapter.ts', 'scripts/flight-render-proxy-kind-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
   ['packages/scene2d-gl/src/glNode2D.ts', 'scripts/flight-render-pass-cleanup-web.patch'],
-  ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
+  [['packages/scene2d-gl/src/glRichText.ts', 'packages/text/src/types.ts'], 'scripts/flight-text-sampling-web.patch'],
   ['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'scripts/flight-atlas-quad-raster-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];

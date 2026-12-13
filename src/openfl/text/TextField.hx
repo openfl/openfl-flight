@@ -263,6 +263,9 @@ class TextField extends InteractiveObject
 		addEventListener(Event.REMOVED_FROM_STAGE, _ -> __desktopStopSelectingText());
 		#else
 		__flightText = createRichText();
+		#if openfl_flight_web
+		Reflect.setField(flight.esm.text.Contract.getRichTextRuntime(__flightText), "rasterSmoothingOverride", true);
+		#end
 		addNodeChild(cast __flightNode, cast __flightText);
 		var signals = enableTextFieldSignals(__flightText);
 		FlightSignals.connectSignal(signals.onTextFieldChange, cast __flight_onTextFieldChange);
