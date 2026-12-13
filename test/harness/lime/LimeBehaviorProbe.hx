@@ -12,6 +12,9 @@ import lime.math.Vector2;
 import lime.math.Vector4;
 import lime.media.AudioBuffer;
 import lime.media.AudioSource;
+#if (js && html5)
+import lime.media.howlerjs.Howl;
+#end
 import lime.net.HTTPRequest;
 import lime.net.URIParser;
 import lime.system.Clipboard;
@@ -43,7 +46,9 @@ class LimeBehaviorProbe
 			image: observeImage(),
 			math: observeMath(),
 			uri: observeURI(),
-			audio: observeAudio()
+			audio: observeAudio(),
+			tools: LimePackageBehavior.tools(),
+			oauth: LimePackageBehavior.oauth()
 		};
 
 		#if (hl || cpp || html5)
@@ -51,6 +56,21 @@ class LimeBehaviorProbe
 		final window = app.createWindow({title: "Lime fixture", width: 96, height: 64, resizable: true, hidden: true});
 		observations.window = observeWindow(window);
 		observations.system = observeSystem();
+		final gl = window.context.webgl;
+		if (gl == null) throw "The behavior fixture needs an OpenGL or WebGL window.";
+		observations.gl = LimePackageBehavior.gl(gl);
+		observations.glExtensions = LimePackageBehavior.glExtensions(gl);
+
+		#if (hl || cpp)
+		observations.openal = LimePackageBehavior.openal();
+		observations.harfbuzz = LimePackageBehavior.harfbuzz();
+		observations.cairo = LimePackageBehavior.cairo();
+		observations.vorbis = LimePackageBehavior.vorbis();
+		observations.curl = LimePackageBehavior.curl();
+		observations.font = LimePackageBehavior.font();
+		#elseif (js && html5)
+		observations.howler = LimePackageBehavior.howler();
+		#end
 
 		#if (js && html5)
 		final origin = js.Browser.window.location.origin;
@@ -218,6 +238,9 @@ class LimeBehaviorProbe
 	static function observeAudio():Dynamic
 	{
 		final buffer = new AudioBuffer();
+		#if (js && html5)
+		buffer.src = new Howl({src: ["fixture.wav"], preload: false});
+		#end
 		buffer.bitsPerSample = 16;
 		buffer.channels = 1;
 		buffer.sampleRate = 8000;

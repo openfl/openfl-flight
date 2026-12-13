@@ -115,6 +115,15 @@
     "updatedAlpha": 1,
     "vectorOutput": true
   },
+  "oauth": {
+    "accessExpiry": 900,
+    "consumer": true,
+    "optionalSecret": null,
+    "versions": [
+      "1.0",
+      "2.0"
+    ]
+  },
   "system": {
     "clipboard": "fixture β",
     "clipboardEvents": [
@@ -123,6 +132,15 @@
     ],
     "endianness": "LITTLE_ENDIAN",
     "timerForward": true
+  },
+  "tools": {
+    "fields": {
+      "embed": true,
+      "forceLoad": true,
+      "name": "fixture",
+      "path": "deps/fixture"
+    },
+    "independent": true
   },
   "uri": {
     "origin": [

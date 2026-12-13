@@ -67,6 +67,64 @@
       26505
     ]
   },
+  "cairo": {
+    "layout": [
+      4,
+      4,
+      16
+    ],
+    "pixels": [
+      0,
+      16711935,
+      16711935,
+      0
+    ]
+  },
+  "curl": {
+    "date": 946684800,
+    "escaped": "A%20B%2F~",
+    "independent": true,
+    "roundTrip": "A B/~"
+  },
+  "font": {
+    "advance": 705,
+    "glyphs": [
+      36,
+      171
+    ],
+    "height": 714
+  },
+  "gl": {
+    "bound": true,
+    "deleted": true,
+    "live": true,
+    "scissor": [
+      true,
+      true
+    ]
+  },
+  "glExtensions": {
+    "available": true,
+    "tokens": [
+      34046,
+      34047
+    ],
+    "unknown": true
+  },
+  "harfbuzz": {
+    "direction": "4",
+    "glyphs": [
+      [
+        233,
+        1
+      ],
+      [
+        66,
+        3
+      ]
+    ],
+    "script": "1281455214"
+  },
   "http": {
     "missing": {
       "body": "6d697373696e67",
@@ -137,6 +195,25 @@
     "updatedAlpha": 1,
     "vectorOutput": true
   },
+  "oauth": {
+    "accessExpiry": 900,
+    "consumer": true,
+    "optionalSecret": null,
+    "versions": [
+      "1.0",
+      "2.0"
+    ]
+  },
+  "openal": {
+    "deleted": true,
+    "live": true,
+    "metadata": [
+      8000,
+      16,
+      1,
+      8
+    ]
+  },
   "system": {
     "clipboard": "fixture β",
     "clipboardEvents": [
@@ -145,6 +222,15 @@
     ],
     "endianness": "LITTLE_ENDIAN",
     "timerForward": true
+  },
+  "tools": {
+    "fields": {
+      "embed": true,
+      "forceLoad": true,
+      "name": "fixture",
+      "path": "deps/fixture"
+    },
+    "independent": true
   },
   "uri": {
     "origin": [
@@ -180,6 +266,17 @@
       "readme.txt"
     ],
     "relativeQueryMissing": true
+  },
+  "vorbis": {
+    "count": 24,
+    "pcm": "1cff0000f6f8000030f300001dee000006ea000027e70000",
+    "rates": [
+      22050,
+      44100
+    ],
+    "seek": 0,
+    "streams": 2,
+    "total": "1536"
   },
   "window": {
     "events": [

@@ -1,0 +1,8 @@
+test/harness/lime/candidate.hxml
+-D lime_cffi
+-D lime_cairo
+-D lime_curl
+-D lime_freetype
+-D lime_harfbuzz
+-D lime_openal
+-D lime_vorbis

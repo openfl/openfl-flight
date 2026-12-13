@@ -67,6 +67,28 @@
       26505
     ]
   },
+  "gl": {
+    "bound": true,
+    "deleted": true,
+    "live": true,
+    "scissor": [
+      true,
+      true
+    ]
+  },
+  "glExtensions": {
+    "available": true,
+    "tokens": [
+      34046,
+      34047
+    ],
+    "unknown": true
+  },
+  "howler": {
+    "state": "unloaded",
+    "volume": 0.4,
+    "wav": true
+  },
   "http": {
     "missing": {
       "body": "6d697373696e67",
@@ -137,6 +159,14 @@
     "updatedAlpha": 1,
     "vectorOutput": true
   },
+  "oauth": {
+    "accessExpiry": 900,
+    "consumer": true,
+    "versions": [
+      "1.0",
+      "2.0"
+    ]
+  },
   "system": {
     "clipboard": "fixture β",
     "clipboardEvents": [
@@ -145,6 +175,15 @@
     ],
     "endianness": "LITTLE_ENDIAN",
     "timerForward": true
+  },
+  "tools": {
+    "fields": {
+      "embed": true,
+      "forceLoad": true,
+      "name": "fixture",
+      "path": "deps/fixture"
+    },
+    "independent": true
   },
   "uri": {
     "origin": [

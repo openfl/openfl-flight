@@ -5,6 +5,7 @@ import argparse
 from contextlib import contextmanager
 from difflib import unified_diff
 from functools import partial
+from hashlib import sha256
 from html import escape, unescape
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -18,8 +19,9 @@ from threading import Thread
 
 
 class ProbeHost(SimpleHTTPRequestHandler):
-    def __init__(self, *args, bundle=None, **kwargs):
+    def __init__(self, *args, bundle=None, howler=None, **kwargs):
         self.bundle = bundle
+        self.howler = howler
         super().__init__(*args, directory=bundle.parent if bundle else None, **kwargs)
 
     def do_GET(self):
@@ -29,8 +31,11 @@ class ProbeHost(SimpleHTTPRequestHandler):
             self.response(404, b"missing")
         elif self.bundle and self.path == "/probe":
             bundle = escape(self.bundle.name, quote=True)
-            page = f'<meta charset="utf-8"><body><script type="module" src="{bundle}"></script></body>'
+            howler = '<script src="/howler.min.js"></script>' if self.howler else ""
+            page = f'<meta charset="utf-8"><body>{howler}<script type="module" src="{bundle}"></script></body>'
             self.response(200, page.encode("utf-8"), "text/html; charset=utf-8")
+        elif self.howler and self.path == "/howler.min.js":
+            self.response(200, self.howler, "text/javascript; charset=utf-8")
         elif self.bundle and self.path == "/" + self.bundle.name:
             super().do_GET()
         else:
@@ -49,8 +54,8 @@ class ProbeHost(SimpleHTTPRequestHandler):
 
 
 @contextmanager
-def loopback(bundle=None):
-    with ThreadingHTTPServer(("127.0.0.1", 0), partial(ProbeHost, bundle=bundle)) as server:
+def loopback(bundle=None, howler=None):
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(ProbeHost, bundle=bundle, howler=howler)) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -60,13 +65,14 @@ def loopback(bundle=None):
             thread.join()
 
 
-def run_probe(target, command):
+def run_probe(target, command, howler=None):
     if target == "chromium":
         executable, bundle = command
         bundle = Path(bundle).resolve()
-        with TemporaryDirectory(prefix="lime-chromium-") as profile, loopback(bundle) as url:
+        with TemporaryDirectory(prefix="lime-chromium-") as profile, loopback(bundle, howler) as url:
             chrome = [
                 executable, "--headless", "--no-first-run", "--disable-background-networking",
+                "--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader",
                 "--virtual-time-budget=6000", "--dump-dom", f"--user-data-dir={profile}",
                 url + "/probe",
             ]
@@ -113,10 +119,17 @@ def main():
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    reference = args.mode == "capture"
+    howler = None
+    if args.target == "chromium" and reference:
+        if len(command) != 3:
+            parser.error("Chromium capture needs the executable, browser bundle, and pinned Lime dependencies/howler.min.js.")
+        howler = Path(command.pop()).read_bytes()
+        if sha256(howler).hexdigest() != "84c169ae80723bc1dcaa08900196a2398701494d93ec658b24794e6828903741":
+            raise SystemExit("Lime 8.3.2 Howler script digest mismatch.")
     if not command or (args.target == "chromium" and len(command) != 2):
         parser.error("Supply a probe command, or the Chromium executable and browser bundle.")
-    result = run_probe(args.target, command)
-    reference = args.mode == "capture"
+    result = run_probe(args.target, command, howler)
     if result.get("reference") is not reference:
         raise SystemExit(f"{args.mode} received the wrong probe build. Only a guarded Lime build may capture.")
     if result.get("target") != args.target:
