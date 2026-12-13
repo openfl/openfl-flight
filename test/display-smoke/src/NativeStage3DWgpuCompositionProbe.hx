@@ -27,7 +27,7 @@ class NativeStage3DWgpuCompositionProbe
 		final stage = window.stage;
 		stage.addChild(overlay);
 		final frame = new FlightDesktopFrame(host);
-		final buffers = new Stage3DWgpuBuffers(frame, 17, 19);
+		final buffers = new Stage3DWgpuBuffers(frame, 17, 19, #if openfl_flight_desktop_stage3d_wgpu_state 4, true #else 0, false #end);
 		try
 		{
 			buffers.clear(48 / 255, 112 / 255, 176 / 255, 1);
