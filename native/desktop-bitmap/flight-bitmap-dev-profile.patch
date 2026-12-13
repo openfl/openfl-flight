@@ -1,0 +1,14 @@
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -363,5 +363,9 @@
+ [profile.dev.package.flight-ffi]
+ debug = false
+-
++
++# Bitmap affine sampling and compositing run on every frame of software-rendered effects.
++[profile.dev.package.flight-bitmap]
++opt-level = 3
++
+ # The flight-ffi generator runs in every flight-ffi build. Unoptimized it spends a minute walking the
+ # SDK sources, so it and its parser are optimized in dev builds too.

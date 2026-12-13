@@ -19,6 +19,7 @@ export const nativeManifestPatches = [
   ['native/desktop-gamepad/flight-service-event-pump.patch', 'patches/flight/openfl-sdl-service-event-pump.patch'],
   ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
   ['native/desktop-audio/flight-mp3-dev-profile.patch', 'patches/flight/openfl-mp3-dev-profile.patch'],
+  ['native/desktop-bitmap/flight-bitmap-dev-profile.patch', 'patches/flight/openfl-bitmap-dev-profile.patch'],
   ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
   ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
   ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
