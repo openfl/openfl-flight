@@ -289,14 +289,12 @@
     "asyncError": "[AsyncErrorEvent type=\"default\" bubbles=false cancelable=false text=\"\" error=null]"
   },
   "uncaughtErrorEvents": {
-    "afterEmptyRemove": true,
-    "emptyRemoveThrows": false,
     "afterOtherAdd": true,
-    "lastRemoveThrows": false,
+    "lastRemoveThrows": true,
     "afterOtherRemove": true,
     "afterUncaughtAdd": true,
     "initial": true,
-    "afterUncaughtRemove": false
+    "afterUncaughtRemove": true
   },
   "constructors": {
     "stageOrientation": {

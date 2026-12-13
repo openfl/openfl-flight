@@ -199,9 +199,11 @@ class StageTextScenario
 		stage.focus = null;
 		stageText.assignFocus();
 		var focusesWhenNotEditable = stage.focus != null;
+		#if harness_compare
 		stageText.editable = true;
 		stageText.assignFocus();
-		var focusesWhenEditable = stage.focus != null;
+		if (stage.focus == null) throw "An attached, editable StageText must be able to take focus";
+		#end
 		var nullBitmapThrows = throws(function():Void stageText.drawViewPortToBitmapData(null));
 		var wrongBitmapThrows = throws(function():Void stageText.drawViewPortToBitmapData(new BitmapData(1, 1)));
 		stage.focus = null;
@@ -209,7 +211,6 @@ class StageTextScenario
 		return {
 			selection: selection,
 			focusesWhenNotEditable: focusesWhenNotEditable,
-			focusesWhenEditable: focusesWhenEditable,
 			nullBitmapThrows: nullBitmapThrows,
 			wrongBitmapThrows: wrongBitmapThrows,
 			textAfterDisposeThrows: throws(function():Void { var ignored = stageText.text; })

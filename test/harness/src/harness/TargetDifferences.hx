@@ -2,13 +2,13 @@ package harness;
 
 /** Exact target differences and documented Flash compatibility expectations. */
 class TargetDifferences {
-	#if (harness_browser_esm || hl || cpp)
+	#if (harness_browser_esm || eval || hl || cpp)
 	private static var observations:Dynamic;
 	private static var flashDivergences:Dynamic;
 
 	private static function forTarget(filename:String):Dynamic {
 		final data = haxe.Json.parse(Host.readText('test/fixtures/target-differences/$filename.json'));
-		final target = #if harness_browser_esm "browser" #elseif hl "hl" #else "cpp" #end;
+		final target = #if harness_browser_esm "browser" #elseif eval "eval" #elseif hl "hl" #else "cpp" #end;
 		return Reflect.field(data, target);
 	}
 
@@ -36,7 +36,7 @@ class TargetDifferences {
 	#end
 
 	public static function permits(scenario:String, path:String, expected:Dynamic, actual:Dynamic):Bool {
-		#if (harness_browser_esm || hl || cpp)
+		#if (harness_browser_esm || eval || hl || cpp)
 		if (scenario == null) return false;
 		if (flashDivergences == null) flashDivergences = forTarget("flash-divergences");
 		final flash = Reflect.field(Reflect.field(flashDivergences, scenario), path);

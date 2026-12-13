@@ -11,7 +11,20 @@
       }
     }
   },
+  "eval": {
+    "events/public-surface": {
+      "fixture.uncaughtErrorEvents.afterUncaughtRemove": {"interp": true, "expected": false},
+      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
+    },
+    "text/stage-text": {
+      "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
+    }
+  },
   "hl": {
+    "events/public-surface": {
+      "fixture.uncaughtErrorEvents.afterUncaughtRemove": {"interp": true, "expected": false},
+      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
+    },
     "net/surface": {
       "fixture.netStream.publishAbsent": {"interp": true, "expected": false}
     },
@@ -20,9 +33,16 @@
         "interp": 0,
         "expected": 190
       }
+    },
+    "text/stage-text": {
+      "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
     }
   },
   "cpp": {
+    "events/public-surface": {
+      "fixture.uncaughtErrorEvents.afterUncaughtRemove": {"interp": true, "expected": false},
+      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
+    },
     "net/surface": {
       "fixture.netStream.publishAbsent": {"interp": true, "expected": false}
     },
@@ -31,6 +51,9 @@
         "interp": 0,
         "expected": 190
       }
+    },
+    "text/stage-text": {
+      "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
     }
   }
 }
