@@ -579,12 +579,19 @@ import openfl.display3D._internal.Stage3DWgpuDraw;
 					throw new IllegalOperationError('Invalid Winit Stage3D vertex buffer at $index.');
 				draw.setVertex(buffer.__wgpuBuffer, index, binding.offset, buffer.__vertexSize, binding.format);
 			}
-			for (index in program.textures)
+			for (binding in program.textures)
 			{
+				final index = binding.slot;
 				final texture = __textures[index];
+				#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+				final resource = texture?.__context == this && !binding.companion ? texture.__wgpuTexture : null;
+				final sampled = resource != null && resource.cube == binding.cube ? resource : __wgpu.emptyTexture(binding.cube);
+				draw.setTexture(sampled, __samplerStates[index] ?? __defaultSamplerState);
+				#else
 				if (texture?.__context != this || texture.__wgpuTexture == null)
 					throw new IllegalOperationError('Invalid Winit Stage3D texture at $index.');
 				draw.setTexture(texture.__wgpuTexture, __samplerStates[index] ?? __defaultSamplerState);
+				#end
 			}
 			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors);
 		}

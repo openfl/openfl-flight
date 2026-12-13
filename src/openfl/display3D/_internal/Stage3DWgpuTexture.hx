@@ -33,7 +33,7 @@ class Stage3DWgpuTexture
 	private final frame:FlightDesktopFrame;
 	private final width:Int;
 	private final height:Int;
-	private final cube:Bool;
+	public final cube:Bool;
 	private final mipmaps:Bool;
 	private var baseFaces = 0;
 	private var explicitMips = false;

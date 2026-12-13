@@ -4,6 +4,9 @@ package openfl.display3D._internal;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
+#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+import openfl.display3D._internal.Stage3DGL.UInt8Array;
+#end
 
 /** Owns the drawing and presentation buffers for one Winit Stage3D context. **/
 @:noCompletion
@@ -19,6 +22,10 @@ class Stage3DWgpuContext
 	private var retained:Stage3DWgpuBuffers;
 	private var drawingScale:Float = 1;
 	private var retainedScale:Float = 1;
+	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+	private var empty2D:Stage3DWgpuTexture;
+	private var emptyCube:Stage3DWgpuTexture;
+	#end
 
 	public function new(frame:FlightDesktopFrame)
 	{
@@ -73,6 +80,30 @@ class Stage3DWgpuContext
 	}
 	#end
 
+	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+	@:allow(openfl.display3D.Context3D)
+	private function emptyTexture(cube:Bool):Stage3DWgpuTexture
+	{
+		final cached = cube ? emptyCube : empty2D;
+		if (cached != null) return cached;
+		final texture = new Stage3DWgpuTexture(frame, 1, 1, cube, false);
+		final pixel = new UInt8Array(4);
+		pixel[3] = 255;
+		try
+		{
+			for (side in 0...(cube ? 6 : 1)) texture.uploadBitmap(pixel, side);
+		}
+		catch (error:Dynamic)
+		{
+			texture.close();
+			throw error;
+		}
+		if (cube) emptyCube = texture;
+		else empty2D = texture;
+		return texture;
+	}
+	#end
+
 	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int):Bool
 	{
 		final current = drawing?.front;
@@ -86,6 +117,11 @@ class Stage3DWgpuContext
 		drawing?.close();
 		retained?.close();
 		drawing = retained = null;
+		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
+		empty2D?.close();
+		emptyCube?.close();
+		empty2D = emptyCube = null;
+		#end
 	}
 }
 #end

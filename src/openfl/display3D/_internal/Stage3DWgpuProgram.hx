@@ -48,7 +48,10 @@ class Stage3DWgpuProgram
 			attributes.push(index);
 			return index;
 		}, #if openfl_flight_desktop_stage3d_wgpu_texture_levels true #else false #end);
-		return {vertex: translated.vertex, fragment: translated.fragment, textures: translated.textures, attributes: attributes, samplerStates: samplerStates};
+		return {
+			vertex: translated.vertex, fragment: translated.fragment, textures: translated.textures, cubeTextures: translated.cubeTextures,
+			attributes: attributes, samplerStates: samplerStates
+		};
 	}
 
 	#if openfl_flight_desktop_stage3d_wgpu
@@ -100,17 +103,17 @@ class Stage3DWgpuLinkedProgram
 {
 	@:allow(openfl.display3D._internal.Stage3DWgpuDraw) private var handle:StageProgramHandle;
 	public final attributes:Array<Int>;
-	public final textures:Array<Int>;
+	public final textures:Array<{slot:Int, cube:Bool, companion:Bool}>;
 	public final samplerStates:Array<SamplerState>;
 
 	public function new(frame:FlightDesktopFrame, source:Stage3DWgpuSource)
 	{
 		attributes = source.attributes;
 		samplerStates = source.samplerStates;
-		final sampler = ~/^sampler([0-9]+)$/;
+		final sampler = ~/^sampler([0-9]+)(_alpha)?$/;
 		textures = [for (name in source.textures) {
 			if (!sampler.match(name)) throw new openfl.errors.IllegalOperationError('Unsupported Winit Stage3D sampler $name');
-			Std.parseInt(sampler.matched(1));
+			{slot: Std.parseInt(sampler.matched(1)), cube: source.cubeTextures.contains(name), companion: StringTools.endsWith(name, "_alpha")};
 		}];
 		final vertex = Bytes.ofString(source.vertex);
 		final fragment = Bytes.ofString(source.fragment);
