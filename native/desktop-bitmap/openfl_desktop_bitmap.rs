@@ -356,6 +356,18 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_copy_region(
 }
 
 #[inline]
+fn round_byte(value: f32) -> u8 {
+    // Add the half in f64 so a value just below a half-integer cannot round up early.
+    (f64::from(value) + 0.5) as u8
+}
+
+#[inline]
+fn premultiply_sampled(color: u8, alpha: u8) -> u8 {
+    let scale = (u32::from(alpha) * 65536).div_ceil(255);
+    ((u32::from(color) * scale) >> 16) as u8
+}
+
+#[inline]
 fn blend_sampled_pixel(
     dest: [u8; 4], source: [u8; 4], opaque: bool, straight: &[[u8; 256]; 256],
 ) -> [u8; 4] {
@@ -373,24 +385,32 @@ fn blend_sampled_pixel(
         };
         return [blend(red, dest_red), blend(green, dest_green), blend(blue, dest_blue), 255];
     }
-    if dest_alpha == 0 && source_alpha == 0 {
-        return [0, 0, 0, if opaque { 255 } else { 0 }];
+    if dest_alpha == 0 {
+        let alpha = if opaque { 255 } else { source_alpha };
+        return [premultiply_sampled(red, alpha), premultiply_sampled(green, alpha),
+            premultiply_sampled(blue, alpha), alpha];
+    }
+    let dest_colors = &straight[usize::from(dest_alpha)];
+    if source_alpha == 0 {
+        // The original straight destination is written back through the fixed-point conversion.
+        let alpha = if opaque { 255 } else { dest_alpha };
+        return [premultiply_sampled(dest_colors[usize::from(dest_red)], alpha),
+            premultiply_sampled(dest_colors[usize::from(dest_green)], alpha),
+            premultiply_sampled(dest_colors[usize::from(dest_blue)], alpha), alpha];
     }
     let sa = f32::from(source_alpha) / 255.0;
     let da = f32::from(dest_alpha) / 255.0;
     let dest_weight = (1.0 - sa) * da;
     let output_alpha = sa + dest_weight;
-    let alpha = if opaque { 255 } else { (output_alpha * 255.0).round() as u8 };
-    let scale = (u32::from(alpha) * 65536).div_ceil(255);
-    let dest_colors = &straight[usize::from(dest_alpha)];
+    let alpha = if opaque { 255 } else { round_byte(output_alpha * 255.0) };
     let blend = |source: u8, dest: u8| {
         let source = f32::from(source);
         let dest = f32::from(dest_colors[usize::from(dest)]);
         // Keep Flight's normal straight-alpha blend and BitmapData's byte
         // quantization, including both terms even when the source color is equal.
         let source = (1.0 - da) * source + da * source;
-        let value = ((sa * source + dest_weight * dest) / output_alpha).round() as u8;
-        ((u32::from(value) * scale) >> 16) as u8
+        let value = round_byte((sa * source + dest_weight * dest) / output_alpha);
+        premultiply_sampled(value, alpha)
     };
     [blend(red, dest_red), blend(green, dest_green), blend(blue, dest_blue), alpha]
 }
@@ -412,14 +432,11 @@ fn sample_alpha_scaled_bitmap<const COMPOSITE: bool>(
         usize::try_from(pixel).ok().filter(|pixel| *pixel < limit)
     };
     let x_samples: Vec<_> = (0..columns).map(|column| sample(column, x, source_columns)).collect();
-    let alphas: [u8; 256] = std::array::from_fn(|alpha| (alpha as f32 * scale).round().clamp(0.0, 255.0) as u8);
-    let premultiply = |color: u8, alpha: u8| {
-        ((u32::from(color) * (u32::from(alpha) * 65536).div_ceil(255)) >> 16) as u8
-    };
+    let alphas: [u8; 256] = std::array::from_fn(|alpha| round_byte(alpha as f32 * scale));
     let straight = straight_channels();
     let opaque = alphas[255];
     let opaque_colors: [u8; 256] = std::array::from_fn(|color| {
-        straight[usize::from(opaque)][usize::from(premultiply(color as u8, opaque))]
+        straight[usize::from(opaque)][usize::from(premultiply_sampled(color as u8, opaque))]
     });
     let source = source.as_chunks::<4>().0;
     let sample_pixel = |[red, green, blue, alpha]: [u8; 4]| {
@@ -432,8 +449,8 @@ fn sample_alpha_scaled_bitmap<const COMPOSITE: bool>(
             // Preserve both straight-to-premultiplied round trips from BitmapData.draw.
             let values = &straight[usize::from(alpha)];
             let first = values[usize::from(component)];
-            let quantized = values[usize::from(premultiply(first, alpha))];
-            straight[usize::from(scaled)][usize::from(premultiply(quantized, scaled))]
+            let quantized = values[usize::from(premultiply_sampled(first, alpha))];
+            straight[usize::from(scaled)][usize::from(premultiply_sampled(quantized, scaled))]
         };
         [channel(red), channel(green), channel(blue), scaled]
     };
