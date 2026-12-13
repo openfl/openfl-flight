@@ -24,7 +24,7 @@ class NativeDesktopPointerSmoke
 		{
 			NativeBitmapSceneContent.addBitmap(root, 0, 0, 200, 120, 0x111111);
 			NativeBitmapSceneContent.addBitmap(root, 76, 20, 30, 24, 0x29A86F);
-			if (!host.pump() || !host.renderScene(root)) throw "Flight did not submit the first frame.";
+			if (!host.pump(true) || !host.renderScene(root)) throw "Flight did not submit the first frame.";
 			checkResize(host, scene);
 
 			var unsubscribe:Void->Void = null;
@@ -54,10 +54,10 @@ class NativeDesktopPointerSmoke
 					default:
 				}
 			});
-			if (!host.pump() || !host.renderScene(root)) throw "Flight did not present the resized scene.";
+			if (!host.pump(true) || !host.renderScene(root)) throw "Flight did not present the resized scene.";
 			Sys.println("OPENFL_FLIGHT_NATIVE_FRAME_READY");
 			final deadline = Sys.time() + 10;
-			host.run(_ -> actions.indexOf(WHEEL) < 0 && Sys.time() < deadline, () -> 100);
+			while (actions.indexOf(WHEEL) < 0 && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.01);
 			if (actions.join(",") != [MOVE, DOWN, UP, WHEEL].join(",")) throw 'Unexpected $backend pointer sequence $actions';
 			if (independent.join(",") != [MOVE, DOWN, UP].join(",")) throw 'Unexpected second $backend pointer sequence $independent';
 		}
@@ -79,7 +79,7 @@ class NativeDesktopPointerSmoke
 		if (bounds.width != 160 || bounds.height != 100) throw 'Unexpected initial window size $bounds';
 		host.resize(200, 120);
 		final deadline = Sys.time() + 4;
-		while (host.pump() && Sys.time() < deadline)
+		while (host.pump(true) && Sys.time() < deadline)
 		{
 			bounds = host.getBounds();
 			if (bounds.width == 200 && bounds.height == 120)

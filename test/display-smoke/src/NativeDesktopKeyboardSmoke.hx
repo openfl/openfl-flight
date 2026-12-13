@@ -39,14 +39,14 @@ class NativeDesktopKeyboardSmoke
 		final deadline = Sys.time() + 6;
 		try
 		{
-			if (!host.pump()) throw "Native keyboard host failed to start.";
+			if (!host.pump(true)) throw "Native keyboard host failed to start.";
 			Sys.println("OPENFL_NATIVE_KEYBOARD_READY");
-			while ((events.length < 3 || focus.length == 0) && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
+			while ((events.length < 3 || focus.length == 0) && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.01);
 			releaseFocus();
 			Sys.println("OPENFL_NATIVE_KEYBOARD_FOCUSED");
-			while (otherFocus.length < 2 && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
+			while (otherFocus.length < 2 && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.01);
 			Sys.println("OPENFL_NATIVE_KEYBOARD_BLURRED");
-			while (otherFocus.length < 3 && Sys.time() < deadline && host.pump()) Sys.sleep(0.01);
+			while (otherFocus.length < 3 && Sys.time() < deadline && host.pump(true)) Sys.sleep(0.01);
 		}
 		catch (error:Dynamic)
 		{
