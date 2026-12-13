@@ -1327,7 +1327,8 @@ class TextField extends InteractiveObject
 		if (face != null)
 		{
 			result.font = face.family;
-			if (face.namedStyle)
+			// Desktop embedded text uses the registered face as supplied, including a regular fallback.
+			if (face.namedStyle #if openfl_flight_desktop_text || __embedFonts #end)
 			{
 				result.bold = false;
 				result.italic = false;

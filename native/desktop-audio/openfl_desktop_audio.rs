@@ -1,4 +1,5 @@
 use std::ffi::c_void;
+use std::sync::Arc;
 
 use flight_sdk::media::contract::{resume_audio_device, suspend_audio_device};
 use flight_sdk::{AudioDeviceHandle, AudioPlayOptions, AudioResource, HostAudioDeviceCapability, Ref};
@@ -76,7 +77,9 @@ pub unsafe extern "C" fn openfl_desktop_audio_play(
     loops: i32,
 ) -> *mut c_void {
     crate::ffi_sdl_service_operation(|| {
-        let backend = backend(host)?;
+        let mut backend = backend(host)?;
+        // The SDL adapter starts the device when it opens. Playback preserves its suspend state.
+        backend.resume_device = Arc::new(|_| {});
         let resource = unsafe { source.cast::<Ref<AudioResource>>().as_ref() }?;
         let options = AudioPlayOptions {
             current_time: Some(position),
