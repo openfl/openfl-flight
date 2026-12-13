@@ -77,12 +77,30 @@ import openfl.text.engine.FontWeight;
 @:access(openfl.display.DisplayObject)
 class StageText extends EventDispatcher
 {
-	@:noCompletion private var __textField:TextField;
+	@:noCompletion private var __textField(get, default):TextField;
 	@:noCompletion private var __initOptions:StageTextInitOptions;
 	@:noCompletion private var __complete:Bool = false;
 	@:noCompletion private var __viewPort:Rectangle = new Rectangle();
 	@:noCompletion private var __textAlign:TextFormatAlign = START;
-	@:noCompletion private var __textFormat:TextFormat;
+	@:noCompletion private var __textFormat(get, default):TextFormat;
+
+	@:noCompletion private function get___textField():TextField
+	{
+		if (__textField == null)
+		{
+			throw new Error("StageText has been disposed.");
+		}
+		return __textField;
+	}
+
+	@:noCompletion private function get___textFormat():TextFormat
+	{
+		if (__textFormat == null)
+		{
+			throw new Error("StageText has been disposed.");
+		}
+		return __textFormat;
+	}
 
 	/**
 		Controls how a device applies auto capitalization to user input. Valid
