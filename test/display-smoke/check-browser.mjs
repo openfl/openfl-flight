@@ -24,6 +24,7 @@ const stage3D = process.argv[3] === '--stage3d' || stage3DHiDPI;
 const deviceScaleFactor = stage3DHiDPI ? 2 : 1;
 const stage3DVideo = process.argv[3] === '--stage3d-video';
 const stage3DBuffers = process.argv[3] === '--stage3d-buffers';
+const stage3DDom = process.argv[3] === '--stage3d-dom';
 const flightApp = process.argv[3] === '--flight-app';
 const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
@@ -64,7 +65,8 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
   `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
   ...(flixelArtwork ? ['--disable-background-networking', '--hide-scrollbars'] : []),
-  ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
+  ...(stage3DDom ? ['--disable-background-networking', '--disable-component-update'] : []),
+  ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader || stage3DDom ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), url
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -99,7 +101,7 @@ try {
   const pending = new Map();
   socket.addEventListener('message', message => {
     const reply = JSON.parse(message.data);
-    if (flixelArtwork && reply.method === 'Runtime.exceptionThrown') {
+    if ((flixelArtwork || stage3DDom) && reply.method === 'Runtime.exceptionThrown') {
       const { exception, text } = reply.params.exceptionDetails;
       demoException ??= new Error(exception?.description ?? text);
       console.error('Demo exception', demoException.message);
@@ -123,7 +125,7 @@ try {
     return result.result.value;
   }
 
-  if (!as3Startup && !haxeflixel) {
+  if (!as3Startup && !haxeflixel && !stage3DDom) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: publicStageTouch || publicStageContact ? 240 : 160,
       height: publicStageTouch || publicStageContact || shapePaint ? 140 : 100,
@@ -303,6 +305,13 @@ try {
     assert.equal(await evaluate('devicePixelRatio'), deviceScaleFactor, 'Stage3D device scale');
     await until(() => evaluate("document.body?.dataset.stage3dComposition === 'pass'"), 'Stage3D composition');
     console.log(`PASS HTML5 Stage3D presentation, scissor and display list order at DPR ${deviceScaleFactor}`);
+  } else if (stage3DDom) {
+    await send('Runtime.enable');
+    await until(async () => {
+      if (demoException) throw demoException;
+      return await evaluate('document.body?.dataset.stage3dDom') === 'pass';
+    }, 'DOM Stage3D restored frame', renderReadinessTimeout);
+    console.log('PASS DOM Stage3D resize and restored frame');
   } else if (stage3DVideo) {
     await until(() => evaluate("document.body?.dataset.stage3dVideo === 'pass'"), 'Stage3D video frames');
     console.log('PASS HTML5 Stage3D VideoTexture frames');
