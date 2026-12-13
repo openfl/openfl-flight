@@ -796,28 +796,38 @@ class BitmapData implements IBitmapDrawable
 		var raster = new Rectangle(0, 0, width, height);
 		#if (flight >= "0.6.0" && (hl || cpp))
 		if (!ownsSourceBitmap && colorTransform == null && __drawTranslatedBitmap(sourceBitmapData, bitmapMatrix, blendMode, clipped)) return;
+		final translated = bitmapMatrix == null || (bitmapMatrix.a == 1 && bitmapMatrix.b == 0 && bitmapMatrix.c == 0 && bitmapMatrix.d == 1);
+		#else
+		final translated = false;
+		#end
+		#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+		// Keep general nearest-neighbor draws on the original raster. Rebasing a
+		// floating-point inverse can move an exact sample at a texel boundary.
+		final smoothAffine = smoothing && colorTransform == null && bitmapMatrix != null
+			&& Math.abs(bitmapMatrix.a * bitmapMatrix.d - bitmapMatrix.b * bitmapMatrix.c) >= 1e-6;
 		if (!ownsSourceBitmap && (blendMode == null || blendMode == OpenFLBlendMode.NORMAL)
-			&& (colorTransform == null || colorTransform.alphaOffset == 0)
-			&& (bitmapMatrix == null || (bitmapMatrix.a == 1 && bitmapMatrix.b == 0 && bitmapMatrix.c == 0 && bitmapMatrix.d == 1
-				&& Math.isFinite(bitmapMatrix.tx) && Math.isFinite(bitmapMatrix.ty))))
+			&& ((translated && (colorTransform == null || colorTransform.alphaOffset == 0)) || smoothAffine))
 		{
-			// Source-over with zero alpha outside a translated bitmap leaves those pixels intact.
-			// Include the one-pixel sampling margin used by the bilinear taps.
-			final x = bitmapMatrix?.tx ?? 0.0;
-			final y = bitmapMatrix?.ty ?? 0.0;
-			final left = Math.max(clipped.left, Math.ffloor(x) - 1);
-			final top = Math.max(clipped.top, Math.ffloor(y) - 1);
-			final right = Math.min(clipped.right, Math.fceil(x + sourceBitmapData.width) + 1);
-			final bottom = Math.min(clipped.bottom, Math.fceil(y + sourceBitmapData.height) + 1);
-			if (left >= right || top >= bottom) return;
-			clipped = new Rectangle(left, top, right - left, bottom - top);
-			raster = clipped;
+			// Keep untouched destination bytes out of the alpha round trip.
+			// Expand in source space so rotation and scale include the bilinear taps.
+			var bounds = new Rectangle(-1, -1, sourceBitmapData.width + 2, sourceBitmapData.height + 2);
+			if (bitmapMatrix != null) bounds = DisplayObject.__transformRectangle(bounds, bitmapMatrix);
+			if (Math.isFinite(bounds.x) && Math.isFinite(bounds.y) && Math.isFinite(bounds.right) && Math.isFinite(bounds.bottom))
+			{
+				final left = Math.max(clipped.left, Math.ffloor(bounds.left));
+				final top = Math.max(clipped.top, Math.ffloor(bounds.top));
+				final right = Math.min(clipped.right, Math.fceil(bounds.right));
+				final bottom = Math.min(clipped.bottom, Math.fceil(bounds.bottom));
+				if (left >= right || top >= bottom) return;
+				clipped = new Rectangle(left, top, right - left, bottom - top);
+				raster = clipped;
+			}
 		}
 		#end
 		var inverse = bitmapMatrix == null ? new Matrix() : bitmapMatrix.clone();
 		inverse.invert();
-		inverse.tx += raster.x;
-		inverse.ty += raster.y;
+		inverse.tx += inverse.a * raster.x + inverse.c * raster.y;
+		inverse.ty += inverse.b * raster.x + inverse.d * raster.y;
 		// BitmapData.draw maps pixel rectangles. Flight's nearest sampler uses pixel indices.
 		if (!smoothing)
 		{

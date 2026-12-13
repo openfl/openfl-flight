@@ -70,6 +70,7 @@ class NativeBitmapOperationsSmoke
 		checkBitmapDrawBlend();
 		checkTranslatedBitmapDraw();
 		checkScaledBitmapDraw();
+		checkSmoothedBitmapDraw();
 		checkBitmapCopyRegions();
 		#if openfl_flight_desktop_bitmap_version
 		checkRepeatedFullFill();
@@ -157,6 +158,21 @@ class NativeBitmapOperationsSmoke
 			for (x in 0...target.width)
 				if (target.getPixel32(x, y) != colors[colors.length - 1 - Std.int(x / 4)])
 					throw "A reflected BitmapData draw must sample the mirrored source columns.";
+		target.dispose();
+		source.dispose();
+	}
+
+	private static function checkSmoothedBitmapDraw():Void
+	{
+		final source = new BitmapData(4, 4, true, 0xFF2864A0);
+		final target = new BitmapData(12, 9, true, 0x7F706545);
+		final background = target.getPixel32(11, 8);
+		final matrix = new Matrix();
+		matrix.rotate(Math.PI / 6);
+		matrix.translate(5, 1);
+		target.draw(source, matrix, null, null, new Rectangle(4, 2, 8, 7), true);
+		if (target.getPixel32(5, 3) != 0xFF2864A0 || target.getPixel32(11, 8) != background)
+			throw "A smoothed rotated BitmapData draw must sample the source and preserve distant translucent pixels.";
 		target.dispose();
 		source.dispose();
 	}
