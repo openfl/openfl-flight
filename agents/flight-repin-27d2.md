@@ -125,5 +125,9 @@ The command observer recorded five render passes and one submission in
 the staged path versus one render pass and one submission for the direct
 path. The registered Subtract control produced RGBA `[64, 48, 32, 192]`
 from destination `[96, 64, 32, 192]` and source `[32, 16, 0, 96]`.
+With a fully opaque ERASE source, the staged path preserved
+`[96, 64, 32, 192]` and the registered one-draw path produced `[0, 0, 0, 0]`.
+The replacement quad discarded the zero-alpha staged result. This observed
+difference keeps the one-draw realization out of the re-pin.
 These are software offscreen observations. The full product gates cover
 the scene traversal, window, masks and presentation behavior.

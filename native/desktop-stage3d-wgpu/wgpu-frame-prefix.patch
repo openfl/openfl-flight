@@ -58,9 +58,7 @@ index 85df020b..1879704e 100644
  /// Finishes the frame (TS `submitWgpuFrame`): closes any pass left open, uploads the used part of
  /// the uniform ring, resolves a supersampled screen target and encodes its capture copy, submits,
  /// then frees the resources retired mid-frame and releases the frame's presentation view.
-@@ -149,8 +165,11 @@ pub fn submit_wgpu_frame(state: &mut WgpuRenderState) {
-                 encode_capture(&mut target, &mut encoder);
-             }
+@@ -151,5 +167,8 @@ pub fn submit_wgpu_frame(state: &mut WgpuRenderState) {
          }
 -        record_wgpu_command(&native, || WgpuCommandRecord::Submit(1));
 -        native.queue.submit([encoder.finish()]);
@@ -71,7 +69,6 @@ index 85df020b..1879704e 100644
 +            .submit(state.runtime.frame_prefix.drain(..).chain([encoder.finish()]));
  
          // Now that the frame is submitted, free the resources retired mid-frame; they were kept alive
-         // because the submitted command buffer referenced them.
 @@ -228,6 +247,7 @@ pub fn with_wgpu_frame_borrow<T>(
          let owner = &mut owner_state.runtime;
          let borrower = &mut borrower_state.runtime;
