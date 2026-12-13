@@ -151,7 +151,8 @@ for (const target of targets) {
               }));
             }
             if (testcase.minInputChange != null) {
-              const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop };
+              const inputProfile = { ...testcase, crop: testcase.inputCrop ?? testcase.crop,
+                comparisonColor: testcase.inputComparisonColor ?? testcase.comparisonColor };
               const inputSides = nativeGamepad ? [candidate] : [reference, candidate];
               const changes = inputSides.map(side => compareArtwork(side.before, side.frame, inputProfile).changedPixels);
               if (nativeGamepad) comparison.inputCoverage = 'Flight virtual controller and shared disconnected baseline';
