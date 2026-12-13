@@ -839,14 +839,21 @@ class BitmapData implements IBitmapDrawable
 		}
 		final rasterWidth = Std.int(raster.width);
 		final rasterHeight = Std.int(raster.height);
-		var transformed = BitmapStorage.create(rasterWidth, rasterHeight, 0);
 		#if (flight >= "0.6.0" && openfl_flight_native_host && (hl || cpp))
-		final sampled = !ownsSourceBitmap && translated && !smoothing && colorTransform != null
+		final alphaOnlySample = !ownsSourceBitmap && translated && !smoothing && colorTransform != null
 			&& colorTransform.redMultiplier == 1 && colorTransform.greenMultiplier == 1 && colorTransform.blueMultiplier == 1
 			&& colorTransform.redOffset == 0 && colorTransform.greenOffset == 0 && colorTransform.blueOffset == 0 && colorTransform.alphaOffset == 0
-			&& Math.isFinite(inverse.tx) && Math.isFinite(inverse.ty) && Math.isFinite(colorTransform.alphaMultiplier)
-			&& FlightBitmap.trySampleAlphaScaledBitmap(FlightBitmap.createBitmapRegion(transformed),
-				FlightBitmap.createBitmapRegion(sourceBitmapData.__bitmap), inverse.tx, inverse.ty, colorTransform.alphaMultiplier);
+			&& Math.isFinite(inverse.tx) && Math.isFinite(inverse.ty) && Math.isFinite(colorTransform.alphaMultiplier);
+		final packedSource = alphaOnlySample ? FlightBitmap.createBitmapRegion(sourceBitmapData.__bitmap) : null;
+		if (alphaOnlySample && raster == clipped && (blendMode == null || blendMode == OpenFLBlendMode.NORMAL)
+			&& FlightBitmap.tryDrawAlphaScaledBitmap(FlightBitmap.createBitmapRegion(__bitmap, clipped.x, clipped.y, clipped.width, clipped.height),
+				packedSource, inverse.tx, inverse.ty, colorTransform.alphaMultiplier, !transparent))
+			return;
+		#end
+		var transformed = BitmapStorage.create(rasterWidth, rasterHeight, 0);
+		#if (flight >= "0.6.0" && openfl_flight_native_host && (hl || cpp))
+		final sampled = alphaOnlySample && FlightBitmap.trySampleAlphaScaledBitmap(FlightBitmap.createBitmapRegion(transformed), packedSource,
+			inverse.tx, inverse.ty, colorTransform.alphaMultiplier);
 		#else
 		final sampled = false;
 		#end

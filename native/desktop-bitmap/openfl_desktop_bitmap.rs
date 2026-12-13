@@ -355,7 +355,49 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_copy_region(
     copy_packed_region(&dest, &source, BitmapTransfer::Raw).is_some()
 }
 
-fn sample_alpha_scaled_bitmap(dest: &BitmapRegion, source: &BitmapRegion, x: f64, y: f64, scale: f32) -> Option<()> {
+#[inline]
+fn blend_sampled_pixel(
+    dest: [u8; 4], source: [u8; 4], opaque: bool, straight: &[[u8; 256]; 256],
+) -> [u8; 4] {
+    let [red, green, blue, source_alpha] = source;
+    let [dest_red, dest_green, dest_blue, dest_alpha] = dest;
+    if source_alpha == 255 {
+        return source;
+    }
+    if dest_alpha == 255 {
+        if source_alpha == 0 { return dest; }
+        // With an opaque destination, the RGB rounding has no half-integer ties.
+        let weight = u32::from(source_alpha);
+        let blend = |source: u8, dest: u8| {
+            ((u32::from(source) * weight + u32::from(dest) * (255 - weight) + 127) / 255) as u8
+        };
+        return [blend(red, dest_red), blend(green, dest_green), blend(blue, dest_blue), 255];
+    }
+    if dest_alpha == 0 && source_alpha == 0 {
+        return [0, 0, 0, if opaque { 255 } else { 0 }];
+    }
+    let sa = f32::from(source_alpha) / 255.0;
+    let da = f32::from(dest_alpha) / 255.0;
+    let dest_weight = (1.0 - sa) * da;
+    let output_alpha = sa + dest_weight;
+    let alpha = if opaque { 255 } else { (output_alpha * 255.0).round() as u8 };
+    let scale = (u32::from(alpha) * 65536).div_ceil(255);
+    let dest_colors = &straight[usize::from(dest_alpha)];
+    let blend = |source: u8, dest: u8| {
+        let source = f32::from(source);
+        let dest = f32::from(dest_colors[usize::from(dest)]);
+        // Keep Flight's normal straight-alpha blend and BitmapData's byte
+        // quantization, including both terms even when the source color is equal.
+        let source = (1.0 - da) * source + da * source;
+        let value = ((sa * source + dest_weight * dest) / output_alpha).round() as u8;
+        ((u32::from(value) * scale) >> 16) as u8
+    };
+    [blend(red, dest_red), blend(green, dest_green), blend(blue, dest_blue), alpha]
+}
+
+fn sample_alpha_scaled_bitmap<const COMPOSITE: bool>(
+    dest: &BitmapRegion, source: &BitmapRegion, x: f64, y: f64, scale: f32, opaque_dest: bool,
+) -> Option<()> {
     let columns = usize::try_from(dest.width).ok()?;
     let rows = usize::try_from(dest.height).ok()?;
     let source_columns = usize::try_from(source.width).ok()?;
@@ -379,38 +421,32 @@ fn sample_alpha_scaled_bitmap(dest: &BitmapRegion, source: &BitmapRegion, x: f64
     let opaque_colors: [u8; 256] = std::array::from_fn(|color| {
         straight[usize::from(opaque)][usize::from(premultiply(color as u8, opaque))]
     });
+    let source = source.as_chunks::<4>().0;
+    let sample_pixel = |[red, green, blue, alpha]: [u8; 4]| {
+        let scaled = alphas[usize::from(alpha)];
+        if scaled == 0 { return [0; 4]; }
+        let channel = |component: u8| {
+            if alpha == 255 {
+                return opaque_colors[usize::from(component)];
+            }
+            // Preserve both straight-to-premultiplied round trips from BitmapData.draw.
+            let values = &straight[usize::from(alpha)];
+            let first = values[usize::from(component)];
+            let quantized = values[usize::from(premultiply(first, alpha))];
+            straight[usize::from(scaled)][usize::from(premultiply(quantized, scaled))]
+        };
+        [channel(red), channel(green), channel(blue), scaled]
+    };
     for row in 0..rows {
         let offset = start + row * stride;
         let output = &mut bitmap.data[offset..offset + length];
-        let Some(source_row) = sample(row, y, source_rows) else {
-            output.fill(0);
-            continue;
-        };
-        let input_offset = source_row * source_columns * 4;
+        let input_offset = sample(row, y, source_rows).map(|row| row * source_columns);
         for (pixel, column) in output.as_chunks_mut::<4>().0.iter_mut().zip(&x_samples) {
-            let Some(column) = *column else {
-                *pixel = [0; 4];
-                continue;
+            let sampled = match (input_offset, column) {
+                (Some(offset), Some(column)) => sample_pixel(source[offset + column]),
+                _ => [0; 4],
             };
-            let offset = input_offset + column * 4;
-            let alpha = source[offset + 3];
-            let scaled = alphas[usize::from(alpha)];
-            if scaled == 0 {
-                *pixel = [0; 4];
-                continue;
-            }
-            for (out, &component) in pixel[..3].iter_mut().zip(&source[offset..offset + 3]) {
-                *out = if alpha == 255 {
-                    opaque_colors[usize::from(component)]
-                } else {
-                    // Preserve both straight-to-premultiplied round trips from BitmapData.draw.
-                    let values = &straight[usize::from(alpha)];
-                    let first = values[usize::from(component)];
-                    let quantized = values[usize::from(premultiply(first, alpha))];
-                    straight[usize::from(scaled)][usize::from(premultiply(quantized, scaled))]
-                };
-            }
-            pixel[3] = scaled;
+            *pixel = if COMPOSITE { blend_sampled_pixel(*pixel, sampled, opaque_dest, straight) } else { sampled };
         }
     }
     invalidate_bitmap(&mut bitmap);
@@ -474,7 +510,11 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
             if copy_packed_region(&dest, &source, transfer).is_none() { return -1; }
         }
         Some("sampleAlpha") => {
-            if sample_alpha_scaled_bitmap(&dest, &source, real(0), real(1), real(2) as f32).is_none() { return -1; }
+            if sample_alpha_scaled_bitmap::<false>(&dest, &source, real(0), real(1), real(2) as f32, false).is_none() { return -1; }
+        }
+        Some("drawAlpha") => {
+            if sample_alpha_scaled_bitmap::<true>(&dest, &source, real(0), real(1), real(2) as f32,
+                args[3].as_bool().unwrap_or(false)).is_none() { return -1; }
         }
         Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
         Some("transform") => {

@@ -77,6 +77,10 @@ class NativeBitmapOperations
 	public static function trySampleAlphaScaledBitmap(dest:BitmapRegion, source:BitmapRegion, x:Float, y:Float, alpha:Float):Bool
 		return run("sampleAlpha", source, dest, [x, y, alpha], null, null, true) >= 0;
 
+	public static function tryDrawAlphaScaledBitmap(dest:BitmapRegion, source:BitmapRegion, x:Float, y:Float, alpha:Float,
+			opaqueDestination:Bool):Bool
+		return run("drawAlpha", source, dest, [x, y, alpha, opaqueDestination], null, null, true) >= 0;
+
 	public static function copyBitmapChannel(dest:BitmapRegion, destChannel:Int, source:BitmapRegion, sourceChannel:Int):Void
 		run("channel", source, dest, [destChannel, sourceChannel]);
 
