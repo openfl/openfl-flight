@@ -51,6 +51,8 @@ haxe -lib flight -lib openfl-flight -cp src -main Main -D desktop -cpp build/cpp
 
 The desktop compiler macro selects the OpenFL bindings from the registered
 package, and Flight stages the native runtime files alongside the build.
+The [desktop build and timing notes](test/display-smoke/README.md#sdl-and-winit-pointer-probe)
+describe the SDK profile and how to verify the native library your app loads.
 Rebuild the desktop package when the Flight pin or its OpenFL patches change.
 The [patch register](agents/flight-gaps.md#flight-source-patches) lists the
 carried changes. The [integration gate](test/flight-app/gate.sh) applies all

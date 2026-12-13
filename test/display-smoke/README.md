@@ -75,10 +75,23 @@ node scripts/build-flight-app.mjs hl build/flight-desktop test/display-smoke/src
 node scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/cpp
 ```
 
-The desktop SDK producer defaults to `CARGO_INCREMENTAL=0` and, on Unix,
-`CARGO_PROFILE_DEV_DEBUG=0` to keep the temporary Cargo tree smaller. The
-dev profile remains unoptimized. Explicit Cargo environment overrides take
-precedence.
+The desktop SDK build generates the bindings and stages the package with
+Cargo's `dev` profile. The pinned desktop patches set `flight-ffi` to
+optimization level 2 and `flight-bitmap`, `serde_json`, `nanomp3`, and
+`nanomp3-core` to level 3. The profile enables debug assertions. The build
+defaults to `CARGO_INCREMENTAL=0` and, on Unix, `CARGO_PROFILE_DEV_DEBUG=0`
+to keep the temporary Cargo tree smaller. Explicit Cargo environment
+overrides take precedence.
+
+Measure the shared library from the extracted SDK. On Linux, verify that
+the app loads the staged `libflight_ffi.so` beside its executable and that
+its SHA-256 matches `native/artifacts/Linux64.json` in the package. The
+FlxEffectSprite audit reproduced that packaged library byte for byte by
+applying the staging command, `strip -S`, to the producer library. The
+producer and package therefore used the same compiled profile. The timing
+spread occurred across separate run series. Interleave producer and
+package runs with the same executable, CPU affinity, and fixture when
+comparing their timing.
 
 Native builds share the immutable SDK runtime files with hardlinks on the
 same filesystem and copy them when hardlinks would cross filesystems.
