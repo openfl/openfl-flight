@@ -1793,7 +1793,7 @@ class NetStream extends EventDispatcher
 			__notifyClient("onMetaData", [{width: source.width, height: source.height, duration: source.duration}]);
 			if (source != __desktopVideoPrimary) return;
 			__dispatchStatus("NetStream.Play.Start", "status");
-			if (source != __desktopVideoPrimary) return;
+			return;
 		}
 		if (__desktopVideoSeeking)
 		{
