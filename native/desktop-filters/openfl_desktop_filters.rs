@@ -71,6 +71,7 @@ struct Request {
     cache_operation: Option<String>,
     render_signature: Option<Vec<u8>>,
     cache_signature: Option<Vec<u8>>,
+    first_composite: Option<(&'static str, Vec<u8>)>,
 }
 
 struct BlendGroup {
@@ -85,6 +86,7 @@ struct BlendGroup {
 enum GroupDraw<T> {
     Discard,
     Cached(String),
+    FirstComposite(&'static str),
     Raster { target: T, operation: Option<String> },
 }
 
@@ -99,6 +101,7 @@ struct Entry {
     bounds: Rectangle,
     rendered: Rc<RefCell<Option<GlBakeSignature>>>,
     retained: Option<RetainedCacheSignature>,
+    composite_signature: Option<GlBakeSignature>,
 }
 
 #[derive(Default)]
@@ -730,10 +733,20 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
     if data.is_null() || length <= 0 { return }
     let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return };
-    let passes = value["passes"].as_array().into_iter().flatten()
+    let passes: Vec<_> = value["passes"].as_array().into_iter().flatten()
         .filter_map(|value| parse_pass(value, &bitmaps).map(|pass| FilterStep {
             pass, preserve_input: value["preserveInput"].as_bool(),
         })).collect();
+    let first_composite = match passes.last().map(|step| &step.pass) {
+        Some(FilterPass::Shader(shader)) => match shader.blend.as_str() {
+            "add" => Some("Add"),
+            "screen" => Some("Screen"),
+            "darken" => Some("Darken"),
+            "lighten" => Some("Lighten"),
+            _ => None,
+        },
+        _ => None,
+    }.map(|mode| (mode, data.to_vec()));
     let padding = std::array::from_fn(|i| number(&value["padding"][i]));
     let matrix = value["matrix"].as_array().filter(|values| values.len() == 6).map(|values| {
         let [a, b, c, d, x, y] = std::array::from_fn(|i| number(&values[i]));
@@ -761,7 +774,7 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
     });
     let cache_operation = value["cacheOperation"].as_str().map(str::to_owned);
     filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group,
-        cache_operation, render_signature, cache_signature });
+        cache_operation, render_signature, cache_signature, first_composite });
 }
 
 fn node_id(node: &NodeRef) -> u64 {
@@ -860,6 +873,7 @@ fn register_cache(entries: &mut HashMap<u64, Entry>, request: &Request, shape: &
         bounds: shape.bounds.clone(),
         rendered: Rc::new(RefCell::new(None)),
         retained: None,
+        composite_signature: None,
     });
     entry.bounds = shape.bounds.clone();
     entry.cache.write().unwrap().transform = shape.placement.clone();
@@ -1023,7 +1037,7 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
             composite.blend_mode = operation.clone().or_else(|| mode.clone());
             Some(draw_gl_group_composite(state, &pass, &mut composite, target))
         }
-        None => None,
+        Some(GroupDraw::FirstComposite(_)) | None => None,
     });
     if let Some(result) = group {
         if let Err(error) = result { eprintln!("Flight desktop blend group: {error}"); }
@@ -1036,7 +1050,24 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
             return;
         }
     }
-    if backdrop_blend(mode.as_deref()) || layer_composite(mode.as_deref()) {
+    let first = take_first_composite(&GL_GROUP_TARGETS, id);
+    let first = first.filter(|_| normal_blend(mode.as_deref()));
+    if let Some(first) = first {
+        flush_gl_quad_batch_writer(state);
+        let previous = state.context_state.runtime_state.borrow().current_blend_signature;
+        if previous.is_none_or(|blend| blend.src == glow::ONE && blend.dst == glow::ONE_MINUS_SRC_ALPHA && blend.equation == glow::FUNC_ADD) {
+            let mut composite = create_render_proxy_2d(state, &proxy.source);
+            composite.alpha = proxy.alpha;
+            composite.color_scale_bias = proxy.color_scale_bias.clone();
+            composite.color_matrix = proxy.color_matrix;
+            composite.transform_2d = proxy.transform_2d.clone();
+            composite.blend_mode = Some(first.to_owned());
+            (GL_RENDER_CACHE_RENDERER.submit)(state, &composite);
+            apply_gl_blend_mode(state, proxy.blend_mode.as_ref());
+        } else {
+            (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
+        }
+    } else if backdrop_blend(mode.as_deref()) || layer_composite(mode.as_deref()) {
         let Some(pass) = get_gl_current_render_pass(state) else { return };
         let Some(cache) = get_render_proxy_cache(state, &proxy.source) else { return };
         let Some(target) = get_gl_render_cache_target(state, &cache.read().unwrap()) else { return };
@@ -1052,6 +1083,10 @@ fn submit_render_event_cache(state: &mut GlRenderState, proxy: &RenderProxy2D<Gl
         (GL_RENDER_CACHE_RENDERER.submit)(state, proxy);
     }
     dispatch_cached_render_event(state, proxy);
+}
+
+fn normal_blend(mode: Option<&str>) -> bool {
+    matches!(mode, None | Some("Normal"))
 }
 
 fn backdrop_blend(mode: Option<&str>) -> bool {
@@ -1285,6 +1320,7 @@ fn prepare_gl(
                     if !dirty_ancestors.insert(node_id(&node)) { break; }
                     parent = get_node_parent(&node);
                 }
+                register_first_composite(&GL_GROUP_TARGETS, id, filters.entries.get_mut(&id).unwrap(), &mut request, &size);
                 filters.gl_deferred.insert(id, GlDeferredBake {
                     request, geometry: size, target, cache, rendered, signature,
                 });
@@ -1293,7 +1329,9 @@ fn prepare_gl(
             rendered.replace(None);
             set_render_proxy_adapter(state, &request.node, None);
             bake_gl_request(state, proxies, &request, &size, &target.borrow(), &mut filters.gl_scratch, pool)?;
-            filters.entries.get_mut(&id).unwrap().retained = retained;
+            let entry = filters.entries.get_mut(&id).unwrap();
+            entry.retained = retained;
+            register_first_composite(&GL_GROUP_TARGETS, id, entry, &mut request, &size);
             use_render_cache(state, &request.node, cache);
         }
     }
@@ -1324,6 +1362,33 @@ fn register_cached_operation<T: 'static>(
         let group = if operation == "discard" { GroupDraw::Discard } else { GroupDraw::Cached(operation.clone()) };
         groups.with_borrow_mut(|targets| targets.insert(id, group));
     }
+}
+
+fn register_first_composite<T: 'static>(
+    groups: &'static std::thread::LocalKey<RefCell<HashMap<u64, GroupDraw<T>>>>, id: u64,
+    entry: &mut Entry, request: &mut Request, size: &CacheGeometry,
+) {
+    let Some((mode, options)) = request.first_composite.take() else {
+        entry.composite_signature = None;
+        return;
+    };
+    let signature = GlBakeSignature { options, width: size.width, height: size.height };
+    // Match the first presentation of a logical cache even when the backend refreshes its texture each frame.
+    if entry.composite_signature.as_ref() != Some(&signature) && request.cache_operation.is_none() {
+        groups.with_borrow_mut(|targets| targets.insert(id, GroupDraw::FirstComposite(mode)));
+    }
+    entry.composite_signature = Some(signature);
+}
+
+fn take_first_composite<T: 'static>(
+    groups: &'static std::thread::LocalKey<RefCell<HashMap<u64, GroupDraw<T>>>>, id: u64,
+) -> Option<&'static str> {
+    groups.with_borrow_mut(|targets| {
+        let Some(GroupDraw::FirstComposite(mode)) = targets.get(&id) else { return None };
+        let mode = *mode;
+        targets.remove(&id);
+        Some(mode)
+    })
 }
 
 fn wgpu_scratch(
@@ -1463,7 +1528,9 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
             }
             submit_wgpu_frame(state);
         }
-        filters.entries.get_mut(&id).unwrap().retained = retained;
+        let entry = filters.entries.get_mut(&id).unwrap();
+        entry.retained = retained;
+        register_first_composite(&WGPU_GROUP_TARGETS, id, entry, &mut request, &size);
         use_render_cache(state, &request.node, cache);
     }
     destroy_wgpu_render_target_pool(pool);
@@ -1478,8 +1545,9 @@ static WGPU_GROUP_CACHE_RENDERER: NodeRenderer<WgpuRenderState> = NodeRenderer {
 };
 
 fn submit_wgpu_group_cache(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) {
+    let id = node_id(&proxy.source);
     let mut mode = proxy.blend_mode.clone();
-    match WGPU_GROUP_TARGETS.with_borrow(|targets| targets.get(&node_id(&proxy.source)).cloned()) {
+    match WGPU_GROUP_TARGETS.with_borrow(|targets| targets.get(&id).cloned()) {
         Some(GroupDraw::Discard) => return,
         Some(GroupDraw::Cached(operation)) => mode = Some(operation),
         Some(GroupDraw::Raster { target, operation }) => {
@@ -1487,7 +1555,7 @@ fn submit_wgpu_group_cache(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
             draw_wgpu_group_composite(state, &proxy.transform_2d, 1.0, &target, operation.as_ref().or(mode.as_ref()));
             return;
         }
-        None => {}
+        Some(GroupDraw::FirstComposite(_)) | None => {}
     }
     if backdrop_blend(mode.as_deref()) || layer_composite(mode.as_deref()) {
         let Some(cache) = get_render_proxy_cache(state, &proxy.source) else { return };
@@ -1497,7 +1565,10 @@ fn submit_wgpu_group_cache(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
     } else {
         flush_wgpu_quad_batch_writer(state);
         let previous = get_wgpu_render_state_runtime(state).current_blend_mode.clone();
-        apply_wgpu_blend_mode(state, proxy.blend_mode.as_ref());
+        let first = take_first_composite(&WGPU_GROUP_TARGETS, id)
+            .filter(|_| normal_blend(mode.as_deref()) && normal_blend(previous.as_deref()))
+            .map(str::to_owned);
+        apply_wgpu_blend_mode(state, first.as_ref().or(proxy.blend_mode.as_ref()));
         (WGPU_RENDER_CACHE_RENDERER.submit)(state, proxy);
         apply_wgpu_blend_mode(state, previous.as_ref());
     }

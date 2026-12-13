@@ -171,11 +171,13 @@ class FlightDesktopFilters
 			recordCacheInputs(source, inputs);
 			if (inputs.hasFilters && !inputs.hasLiveFilterInputs) cacheRevision = inputs.revisions;
 		}
+		final lastPass = passes == null ? null : passes[passes.length - 1];
 		addRequest(source.__flightNode, {
 			passes: passes,
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
 			cacheRevision: cacheRevision,
+			shaderRevision: lastPass?.kind == "shader" ? source.__desktopCacheRevision : null,
 			cacheOperation: !group && source.cacheAsBitmap ? operation : null,
 			group: group ? {
 				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,
