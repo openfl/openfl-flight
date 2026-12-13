@@ -37,9 +37,14 @@ Invalidate the whole device generation of resources on loss. The existing Winit 
 | Slice | Exit evidence | Estimate |
 | --- | --- | --- |
 | Shader and command proof | AGAL indexed solid and textured triangles match SDL. Two draws in one submission keep distinct constants. | 2–3 days |
-| Context and composition | Create, clear, swap, readback, scale and alignment. Render and accept input on the 2D layer. Starling startup frame on HashLink and hxcpp. | 3–4 days |
+| Context and composition | Create, clear, swap, cropped readback, scale and alignment. Render and accept input on the 2D layer. A native Haxe probe replays the pinned Starling 2.8 startup Context3D calls and exact MeshEffect and FilterEffect AGAL, with byte-identical frames on SDL GLX, SDL EGL and Winit on HashLink and hxcpp. | 3–4 days |
 | Resources and upload | Exact offset and subview uploads, independent samplers, mipmaps, rectangles, six-face BC1, async ATF and resource disposal. | 3–5 days |
 | State and render targets | RTT switches, depth/stencil, culling, color masks, blending and MSAA. Existing Winit probes plus SDL and Chromium controls. | 3–5 days |
-| Recovery and acceptance | Invalidate and recreate resources when the host provides a replacement. Starling and relevant AS3 samples. Measure pipeline reuse, submission count and readback cost. | 2–4 days |
+| Recovery and acceptance | Invalidate and recreate resources when the host provides a replacement. Run the pinned AS3 Starling 2.8 and relevant AS3 samples in the browser through Royale. Measure pipeline reuse, submission count and readback cost. | 2–4 days |
+
+Running an actual Starling application on native remains open. A native fixture
+would require a pinned Haxe Starling port or another supported native build of
+the framework. The native Haxe Stage3D replay takes its calls and shaders from
+the [pinned AS3 source](../test/harness/starling-2.8-source.json).
 
 The rough estimate is 13–21 developer days with the existing test setup. Host device replacement is a separate dependency. The main uncertainties are AGAL shader coverage, compressed formats and exact multisampling behavior.
