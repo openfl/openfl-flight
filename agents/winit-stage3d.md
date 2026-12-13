@@ -65,4 +65,24 @@ between the back buffer, a rectangle texture, and six cube faces.
 Run `sh test/display-smoke/check-native-starling-stage3d.sh <desktop SDK> <output directory>`
 to build both runtimes, save each frame and compare all six profiles.
 
+## Criteria for the Winit default
+
+Keep `openfl_flight_stage3d_wgpu_preview` in place while the compatibility
+and recovery gates below are open. When the gates pass, select WGPU for
+Winit windows with the required SDK symbols and a usable device. Continue
+to negotiate the SDL and browser backends through their existing routes.
+
+| Area | Current evidence and remaining gate |
+| --- | --- |
+| Device loss | The Winit host can retire a lost device and the window can report loss. SDL can also create another GL context on the same window. Flight must supply a replacement WGPU device and surface before testing notification order, resource recreation, and the first restored frame on Winit. |
+| Public commands and programs | The six-profile native probes cover AGAL, offsets and subviews, clearing, indexed draws, render targets, blend, depth and stencil, sampler state, scissor, readback, and 2D composition. `Program3D.uploadSources`, GLSL reflection, and authored GLSL drawing still need WGPU coverage. The desktop HashLink policy probe reports active attribute and uniform locations on SDL and `-1` on Winit. |
+| Profiles and limits | Six public named profiles, the reserved enhanced request, and matching profiles all returned `standard` on Winit and SDL in the policy probe. There was no per-request rejection or negotiation. Keep the shared profile behavior until profiles have distinct, verified capabilities. Check the advertised buffer and texture limits on the device used by the default backend. |
+| Texture formats and media | BGRA uploads and BC1 ATF sampling have matched pixels. BC3 is implemented and still needs a matched alpha fixture. Packed 565 and 4444 two-byte uploads threw on both desktop paths. Half-float uploads returned on both paths and need a test that verifies the actual stored values. Unsupported compressed formats and devices need deterministic fallback coverage. Both desktop paths report `supportsVideoTexture` false and reject `createVideoTexture`. |
+| Multisampling and frame output | Exact four-sample coverage, render-to-texture switching, cropped readback, and the pinned Starling startup replay match. The Winit path chooses four samples for requests above one. Validate the advertised sample counts and placement at high DPI before broadening the claim. |
+| Performance and acceptance | Compare warm median and p95 for the pinned replay and the 500-quad batch against SDL. Record pipeline cache hits, Stage3D and outer submissions, and synchronous readback cost separately. Run both runtimes and a hardware-backed WGPU route. The native Starling application still needs a source pin and a guarded startup and interaction run. |
+
+Use the SDL GLX/EGL and Chromium controls when changing the default, and
+keep an explicit opt-out available until the first release has equivalent
+application coverage. The preview flag stays in place for this proposal.
+
 The rough estimate is 13–21 developer days with the existing test setup. Host device replacement is a separate dependency. The main uncertainties are AGAL shader coverage, compressed formats and exact multisampling behavior.
