@@ -48,6 +48,7 @@ private typedef BitmapCacheEntry =
 	var bounds:Rectangle;
 	var pending:BitmapCacheBake;
 	var firstBlend:String;
+	var filterTargetSwapped:Bool;
 }
 
 private typedef BitmapCacheBake =
@@ -284,7 +285,10 @@ class FlightWebBitmapCaches
 		if (entry == null || entry.group != group)
 		{
 			if (entry != null) release(source, entry);
-			entry = {cache: Render.createRenderCache(), group: group, matrix: null, content: [], bounds: new Rectangle(), pending: null, firstBlend: null};
+			entry = {
+				cache: Render.createRenderCache(), group: group, matrix: null, content: [], bounds: new Rectangle(), pending: null,
+				firstBlend: null, filterTargetSwapped: false
+			};
 			entries.set(source, entry);
 			byHandle.set(entry.cache, source);
 			Render.useRenderCache(owner, source.__flightNode, entry.cache);
@@ -377,6 +381,8 @@ class FlightWebBitmapCaches
 		if (entry.matrix == null || !entry.matrix.equals(matrix) || !compareContents(entry.content, content)
 			|| (retainChildFilters && source.__renderDirty))
 		{
+			final previous = entry.filterTargetSwapped && retainChildFilters && background == null && !hasEvents && entry.matrix.equals(matrix)
+				? SceneContract.getGlRenderCacheTarget(owner, entry.cache) : null;
 			entry.matrix = matrix;
 			entry.content = content;
 			final inverse = matrix.clone();
@@ -385,7 +391,13 @@ class FlightWebBitmapCaches
 			inverse.tx += inverse.a * x + inverse.c * y;
 			inverse.ty += inverse.b * x + inverse.d * y;
 			Geometry.copyMatrix(entry.cache.transform, cast inverse);
-			entry.pending = {x: x, y: y, width: width, height: height, background: background, effects: passes};
+			// After an odd filter pass count, the reference still presents the other bitmap when an explicit cache loses its filters.
+			if (previous != null && previous.width >= width && previous.height >= height)
+			{
+				entry.filterTargetSwapped = false;
+				entry.pending = null;
+			}
+			else entry.pending = {x: x, y: y, width: width, height: height, background: background, effects: passes};
 		}
 		if (!hasEvents && entry.pending != null) bake(source, entry);
 		return true;
@@ -753,18 +765,27 @@ void main() {
 				matrix = entry.matrix;
 				target = SceneContract.ensureGlRenderCacheTarget(owner, entry.cache, pending.width, pending.height);
 			}
-			bakeContent(source, layer, target, matrix, pending, alpha);
+			final contentBlend = bakeContent(source, layer, target, matrix, pending, alpha);
 			if (!entry.group)
 			{
 				entry.pending = null;
 				final effects = pending.effects;
+				var filterPassCount = 0;
+				var owner:BitmapFilter = null;
+				for (effect in effects)
+				{
+					if (effect.owner == owner) continue;
+					owner = effect.owner;
+					filterPassCount += owner.__numShaderPasses;
+				}
+				entry.filterTargetSwapped = filterPassCount % 2 != 0;
 				final last = effects.length == 0 ? null : Std.downcast(effects[effects.length - 1].filter, ShaderFilter);
-				// The reference presents a freshly filtered normal cache with the last pass's equation.
+				// The reference normally presents a freshly baked cache with the last draw's equation.
 				entry.firstBlend = switch (last?.blendMode)
 				{
 					case ADD: "Add";
 					case SCREEN: "Screen";
-					default: null;
+					default: contentBlend;
 				};
 			}
 		}
@@ -779,7 +800,7 @@ void main() {
 	}
 
 	private function bakeContent(source:DisplayObject, layer:BitmapCachePass, target:GlTextureRenderTarget, matrix:Matrix,
-		pending:BitmapCacheBake, effectiveAlpha:Float):Void
+		pending:BitmapCacheBake, effectiveAlpha:Float):String
 	{
 		final cacheState = layer.state;
 		final x = pending.x;
@@ -852,7 +873,15 @@ void main() {
 		node.blendMode = blend;
 		Node.setNodeColorAdjustments(node, adjustments);
 		Node.invalidateNodeAppearance(node);
+		final context = GlContract.getGlRenderStateRuntime(cacheState).context;
+		final equation = context.currentBlendSignature;
+		final gl = context.gl;
 		RenderGl.endGlRenderPass(pass);
+		if (!hasEffects && equation != null && equation.src == gl.ONE && equation.equation == gl.FUNC_ADD)
+		{
+			if (equation.dst == gl.ONE) return "Add";
+			if (equation.dst == gl.ONE_MINUS_SRC_COLOR) return "Screen";
+		}
 		if (hasEffects)
 		{
 			GlContract.withGlRenderState(cacheState, () -> {
@@ -904,6 +933,7 @@ void main() {
 				return true;
 			});
 		}
+		return null;
 	}
 
 	private function ensureScratch(state:GlRenderState, target:GlTextureRenderTarget, width:Int, height:Int, stencil:Bool = false):GlTextureRenderTarget

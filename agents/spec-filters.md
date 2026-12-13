@@ -23,10 +23,12 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   changes without dirtying the parent. Assigning the child's filter array invalidates the
   parent. `FilterPixelCapture` changes an attached glow color and then removes its filter.
   Displacement maps and ShaderFilter bitmap inputs retain their live refresh behavior.
-- [ ] A guarded cache with an additive masked child briefly carries that child's blend
-  into the Stage composite. The guarded mask fixture also loses most of the child's
-  pixels when its filter is removed and its explicit cache is enabled. Flight retains
-  the visible masked source throughout that transition.
+- [x] Chromium matches all 72 guarded `FilterPixelCapture` crops within one RGB
+  level when both captures sample the first presentation and the same subsequent
+  frames. The first composite of the plain cache uses the additive masked draw's
+  equation. Removing an odd-pass filter while retaining an explicit cache keeps
+  the previously presented texture at the new origin, where the mask clips it.
+- [ ] Verify the same masked cache transition on native SDL and Winit.
 
 ### Common `BitmapData.applyFilter` pipeline
 
@@ -199,11 +201,11 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] In a separate guarded comparison, all 15 blend modes agree once the cache is
   reused. WebGL uses the normal path for darken and lighten. Native hardware applies
   its minimum and maximum equations in the cleared filter target.
-- [ ] Guarded OpenFL 9.5.2 can apply the child renderer's last hardware blend equation
-  to the freshly rendered cache on the same frame. The guarded capture shows this for
-  add and screen on Chromium and additionally darken and lighten on SDL. An unrelated
-  redraw reuses the cache and restores the normal composite. Flight restores the
-  Stage blend state after each pass, so the freshly baked frame uses the steady result.
+- [x] The first presentation of a normal ShaderFilter cache uses the final Add or
+  Screen equation on Chromium. A redraw presents the cache with its authored
+  blend. The guarded probe matches all 48 sampled RGB records on frames 1, 4 and 8.
+- [ ] Verify native first presentation with Add, Screen, Darken and Lighten on
+  SDL and Winit.
 
 ## Supporting constants
 
