@@ -40,7 +40,7 @@ class NativeStage3DGLSLProbe
 		final fragment = "varying vec4 color;
 			uniform vec4 tint;
 			uniform sampler2D image;
-			void main() { gl_FragColor = color + tint; }";
+			void main() { gl_FragColor = color * texture2D(image, vec2(0.5)) + tint; }";
 		final program = context.createProgram(GLSL);
 		final pixels = new BitmapData(32, 32, true, 0);
 		context.configureBackBuffer(32, 32, 0, false);
@@ -52,6 +52,11 @@ class NativeStage3DGLSLProbe
 		]), 0, 3);
 		final indices = context.createIndexBuffer(3);
 		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		final texture = context.createTexture(1, 1, BGRA, false);
+		final white = new BitmapData(1, 1, false, 0xFFFFFF);
+		texture.uploadFromBitmapData(white);
+		white.dispose();
+		context.setTextureAt(0, texture);
 		function paint(position:Int, color:Int):Void
 		{
 			context.clear(0, 1, 0);
@@ -98,6 +103,7 @@ class NativeStage3DGLSLProbe
 		program.dispose();
 		if (program.getAttributeIndex("position") != -1) throw "Disposed GLSL retained reflection.";
 		pixels.dispose();
+		texture.dispose();
 		indices.dispose();
 		vertices.dispose();
 	}

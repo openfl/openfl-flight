@@ -1126,7 +1126,30 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 
 	private function __flushTextures():Void
 	{
-		if (__program == null || __program.__samplerUniforms.length == 0) return;
+		if (__program == null) return;
+		if (__program.__format == GLSL)
+		{
+			if (__textures.length == 0) return;
+			var unit:Int = gl.getParameter(gl.ACTIVE_TEXTURE);
+			for (slot in 0...__textures.length)
+			{
+				final texture = __textures[slot];
+				gl.activeTexture(gl.TEXTURE0 + slot);
+				if (texture == null || texture.__context != this)
+				{
+					gl.bindTexture(gl.TEXTURE_2D, null);
+					gl.bindTexture(gl.TEXTURE_CUBE_MAP, null);
+				}
+				else
+				{
+					gl.bindTexture(texture.__glTarget, texture.__getTexture());
+					texture.__applySampler(__samplerStates[slot] ?? __defaultSamplerState);
+				}
+			}
+			gl.activeTexture(unit);
+			return;
+		}
+		if (__program.__samplerUniforms.length == 0) return;
 		var activeUnit:Int = gl.getParameter(gl.ACTIVE_TEXTURE);
 		for (sampler in __program.__samplerUniforms)
 		{
