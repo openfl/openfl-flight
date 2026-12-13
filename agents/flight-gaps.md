@@ -3798,9 +3798,9 @@ target backend uses framebuffer blits for multisample resolve and composition
 into Flight's active SDL GL pass. The same smoke checks readback,
 preservation of the presented buffer during the next draw, and the ordering
 under Flight's 2D display list. The Linux app gate runs that smoke with the
-default SDL context and with EGL forced through SDL. The public Stage3D path
-still needs to attach these commands and buffers. Flight's Winit display host
-supplies a WGPU target.
+default SDL context and with EGL forced through SDL. The opt-in public Winit
+Stage3D preview attaches its commands and buffers to the WGPU target supplied
+by Flight's display host.
 
 `TextureBase`, `Texture`, `RectangleTexture`, and `CubeTexture` adapt the
 reference GL texture storage, raw mip uploads and sampler parameters. Browser
@@ -3814,9 +3814,14 @@ BC1 sprite rendered red through that resolver in the original and rebuilt
 SDKs. The lower-level WGPU container uploader accepted the same texture
 and a six-face ATF cube. Sampling its 2D view and all six cube directions
 gave the same RGBA values as OpenFL's public SDL Stage3D upload. The
-registered compressed-image resolver covers only single-face,
-single-layer sources. Public Stage3D on Winit still needs its WGPU command
-and composition interface.
+registered compressed-image resolver covers only single-face, single-layer
+sources. The public Winit preview calls Flight's direct container uploader
+from its device-owned texture storage. OpenFL's ATF reader selects the DXT
+payloads and its public `TextureBase` dispatches `TEXTURE_READY`. The Flight
+patches extend compressed copies to physical block extents and mip generation
+to each array layer. The native resource probe compares six faces and three
+levels against SDL GLX and SDL EGL on HashLink and hxcpp.
+[Native Stage3D resource probe](../test/display-smoke/src/NativeStage3DWgpuResourcesProbe.hx)
 
 The AGAL converter supplies each program's sampler defaults and GL bindings
 resolve from its active `samplerN` uniforms. The adapter applies the reference's

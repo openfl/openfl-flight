@@ -506,8 +506,12 @@ Disabling upload leaves the background visible. The direct WGPU container
 uploader samples all six cube faces, with the same RGBA values as the
 public SDL Stage3D uploads. Flight's
 `wgpu_compressed_texture.rs::upload_wgpu_compressed_image` limits the
-compressed-image resolver to single-face, single-layer sources. Public
-Winit Stage3D BC1 upload still needs device-owned compressed views.
+compressed-image resolver to single-face, single-layer sources. The public
+Winit Stage3D preview uses the direct uploader for device-owned cube views.
+The native resource probe compares three BC1 mip levels on all six faces,
+`TEXTURE_READY`, rollback after malformed input, and disposal on Winit, SDL
+GLX, and SDL EGL with both HashLink and hxcpp.
+[Native Stage3D resource probe](../test/display-smoke/src/NativeStage3DWgpuResourcesProbe.hx)
 
 The forced-loss probe destroys Winit's real WGPU device and verifies that the
 window reports loss, retires the frame renderer, and keeps delivering updates.

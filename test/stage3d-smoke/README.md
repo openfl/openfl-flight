@@ -77,6 +77,32 @@ LD_LIBRARY_PATH="$PWD/build/test/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_P
 xvfb-run -a build/test/stage3d-sdl/cpp/Stage3DSdlHostProbe "$sdl_storage"
 ```
 
+## Flight desktop Stage3D resource uploads
+
+The resource probe exercises indexed upload offsets, typed subviews, rectangle
+textures, sampler state, generated mipmaps, asynchronous BC1 cube uploads, and
+disposal. Build it with the desktop Flight SDK and the Winit Stage3D preview
+enabled. Set `FLIGHT_HL_RUNTIME` when HashLink is outside `PATH`.
+
+```sh
+out="$PWD/build/test/stage3d-resources"
+mkdir -p "$out"
+printf '%s\n' '-D openfl_flight_stage3d_wgpu_preview' > "$out/preview.hxml"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
+  test/display-smoke/src NativeStage3DWgpuResourcesProbe "$out/hl" '' "$out/preview.hxml"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
+  test/display-smoke/src NativeStage3DWgpuResourcesProbe "$out/cpp" '' "$out/preview.hxml"
+mkdir -p "$out/hl/winit" "$out/cpp/winit"
+OPENFL_FLIGHT_TEST_BACKEND=winit LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl" "$out/hl/winit"
+OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a "$out/cpp/NativeStage3DWgpuResourcesProbe" "$out/cpp/winit"
+cmp "$out/hl/winit/resources.rgba" "$out/cpp/winit/resources.rgba"
+```
+
+Each run writes its sampled pixel bytes to `resources.rgba`. For SDL GLX, set
+`OPENFL_FLIGHT_TEST_BACKEND=sdl` and provide a separate output directory. For
+SDL EGL, also set `SDL_VIDEO_FORCE_EGL=1`.
+
 ## Optional Lime desktop GL
 
 Start in the repository root with hxcpp installed.
