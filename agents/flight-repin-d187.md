@@ -103,3 +103,25 @@ Strict apply after the review slice leaves only builder's eight text and zlib pa
 | `winit-relative-mouse` | Kept | Already reduced at 27d2. Since then upstream added only cursor warp. | `LimeMouseLockProbe` |
 
 New registry crates at d1878d01: bitstream-io 4.10.0, flac-codec 1.3.3, md5 0.8.1, no_std_io2 0.9.4, opus-pure 0.2.6, pp-rs 0.2.1 and unicode-xid 0.2.6.
+
+## Review native verification (2026-12-14, HashLink 1.14, Xvfb, Mesa llvmpipe/lavapipe)
+
+SDK built from 69f7412f with 41 patches. Native runs need `WAYLAND_DISPLAY` and `WAYLAND_SOCKET` unset, as `gate.sh` does.
+
+| Probe | SDL GL | Winit | Covers |
+|---|---|---|---|
+| `NativeWindowCloseRequestProbe` | PASS (44253e36) | not run | `sdl-close-requests` drop |
+| `NativeSecondaryWindowsProbe` | PASS (44253e36) | PASS (44253e36) | multiple-native-windows, winit-reuse-event-loop |
+| `NativeStage3DLossSmoke` (context loss define) | PASS (44253e36) | PASS (44253e36) | sdl-context-loss |
+| `NativeStage3DWgpuLossProbe` | n/a | PASS (44253e36) | WGPU device loss |
+| `NativeStage3DGLSLProbe` | PASS (44253e36) | PASS (69f7412f) | wgpu-glsl, naga IR |
+| `NativeStage3DWgpuResourcesProbe` | n/a | PASS (69f7412f), hash unchanged | WGPU uploads |
+| `PublicDesktopStageProbe` (ShaderFilter) | PASS (69f7412f) | PASS (69f7412f) | wgpu-glsl; it failed with the WGSL round trip |
+| `NativeSoundPlaybackProbe` with PCM capture | PASS (44253e36) | PASS (44253e36) | flight-sample-streams |
+| `SharedLimeGamepadDesktopProbe` (subframe) | PASS (44253e36) | PASS (44253e36) | flight-service-event-pump |
+| `LimeMouseLockProbe` | PASS (44253e36) | PASS (44253e36) | winit-relative-mouse, window-controls warp |
+
+Still to run:
+- hxcpp builds of the same probes.
+- Builder's native text, compression and graphics probes, which were blocked on the GL extern fix until 44253e36.
+- The full `gate.sh`, which needs Royale, the AS3 samples and the npm reference.
