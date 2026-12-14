@@ -13,6 +13,10 @@ class AssetCache
 	public var enabled:Bool = true;
 	public var image:Map<String, Image> = new Map();
 	public var font:Map<String, Dynamic> = new Map();
+	#if (lime >= "8.4.0-rc.1")
+	public var bytes:Map<String, Bytes> = new Map();
+	public var text:Map<String, String> = new Map();
+	#end
 	public var version:Int;
 
 	public function new()
@@ -31,7 +35,12 @@ class AssetCache
 			case IMAGE: image.exists(id);
 			case FONT: font.exists(id);
 			case SOUND, MUSIC: audio.exists(id);
-			case null: image.exists(id) || font.exists(id) || audio.exists(id);
+			#if (lime >= "8.4.0-rc.1")
+			case BINARY: bytes.exists(id);
+			case TEXT: text.exists(id);
+			#end
+			case null: image.exists(id) || font.exists(id) || audio.exists(id)
+				#if (lime >= "8.4.0-rc.1") || bytes.exists(id) || text.exists(id) #end;
 			default: false;
 		};
 	}
@@ -48,6 +57,14 @@ class AssetCache
 			case SOUND, MUSIC:
 				if (!(asset is AudioBuffer)) throw "Cannot cache non-AudioBuffer asset: " + asset + " as AudioBuffer";
 				audio.set(id, asset);
+			#if (lime >= "8.4.0-rc.1")
+			case BINARY:
+				if (!(asset is haxe.io.Bytes)) throw "Cannot cache non-Bytes asset: " + asset + " as Bytes";
+				bytes.set(id, asset);
+			case TEXT:
+				if (!(asset is String)) throw "Cannot cache non-String asset: " + asset + " as String";
+				text.set(id, asset);
+			#end
 			default:
 				throw type + " assets are not cachable";
 		}
@@ -60,12 +77,20 @@ class AssetCache
 			audio = new Map();
 			font = new Map();
 			image = new Map();
+			#if (lime >= "8.4.0-rc.1")
+			bytes = new Map();
+			text = new Map();
+			#end
 		}
 		else
 		{
 			clearPrefix(audio, prefix);
 			clearPrefix(font, prefix);
 			clearPrefix(image, prefix);
+			#if (lime >= "8.4.0-rc.1")
+			clearPrefix(bytes, prefix);
+			clearPrefix(text, prefix);
+			#end
 		}
 	}
 

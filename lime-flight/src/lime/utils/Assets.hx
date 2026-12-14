@@ -75,9 +75,19 @@ class Assets
 		{
 			switch (type)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				case BINARY:
+					var bytes = cache.bytes.get(id);
+					if (bytes != null) return bytes;
+
+				case TEXT:
+					var text = cache.text.get(id);
+					if (text != null) return text;
+				#else
 				case BINARY, TEXT: // Not cached
 
 					useCache = false;
+				#end
 
 				case FONT:
 					var font = cache.font.get(id);
@@ -120,6 +130,14 @@ class Assets
 				if (symbol.isLocal(type))
 				{
 					var asset = symbol.library.getAsset(symbol.symbolName, type);
+
+					#if (lime >= "8.4.0-rc.1")
+					if (asset == null)
+					{
+						Log.error(type + " asset \"" + id + "\" exists, but failed to load");
+						return null;
+					}
+					#end
 
 					if (useCache && cache.enabled)
 					{
@@ -164,9 +182,9 @@ class Assets
 	 * @param	id		The ID or asset path for the file
 	 * @return		A new Bytes object
 	 */
-	public static function getBytes(id:String):Bytes
+	public static function getBytes(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Bytes
 	{
-		return cast getAsset(id, BINARY, false);
+		return cast getAsset(id, BINARY, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
 	}
 
 	/**
@@ -255,9 +273,9 @@ class Assets
 	 * @param	id		The ID or asset path for the file
 	 * @return		A new String object
 	 */
-	public static function getText(id:String):String
+	public static function getText(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):String
 	{
-		return getAsset(id, TEXT, false);
+		return getAsset(id, TEXT, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
 	}
 
 	public static function hasLibrary(name:String):Bool
@@ -303,12 +321,15 @@ class Assets
 	{
 		var items = [];
 
-		for (library in libraries)
+		for (name => library in libraries)
 		{
 			var libraryItems = library.list(type);
 
 			if (libraryItems != null)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				if (name != "default") libraryItems = [for (id in libraryItems) name + ":" + id];
+				#end
 				items = items.concat(libraryItems);
 			}
 		}
@@ -323,9 +344,19 @@ class Assets
 		{
 			switch (type)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				case BINARY:
+					var bytes = cache.bytes.get(id);
+					if (bytes != null) return Future.withValue(bytes);
+
+				case TEXT:
+					var text = cache.text.get(id);
+					if (text != null) return Future.withValue(text);
+				#else
 				case BINARY, TEXT: // Not cached
 
 					useCache = false;
+				#end
 
 				case FONT:
 					var font = cache.font.get(id);
@@ -369,7 +400,16 @@ class Assets
 
 				if (useCache && cache.enabled)
 				{
+					#if (lime >= "8.4.0-rc.1")
+					var destination = cache;
+					future.onComplete(function(asset)
+					{
+						if (asset != null && destination == cache && cache.enabled && getLibrary(symbol.libraryName) == symbol.library)
+							cache.set(id, type, asset);
+					});
+					#else
 					future.onComplete(function(asset) cache.set(id, type, asset));
+					#end
 				}
 
 				return future;
@@ -393,9 +433,9 @@ class Assets
 		return cast loadAsset(id, SOUND, useCache);
 	}
 
-	public static function loadBytes(id:String):Future<Bytes>
+	public static function loadBytes(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Future<Bytes>
 	{
-		return cast loadAsset(id, BINARY, false);
+		return cast loadAsset(id, BINARY, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
 	}
 
 	public static function loadFont(id:String, useCache:Bool = true):Future<Font>
@@ -445,9 +485,13 @@ class Assets
 					library.onChange.add(onChange.dispatch);
 					promise.completeWith(library.load());
 				}
-			}).onError(function(_)
+			}).onError(function(error)
 			{
-					promise.error("There is no asset library with an ID of \"" + id + "\"");
+				#if (lime >= "8.4.0-rc.1")
+				promise.error('Unable to load asset library "$id" from bundle "${bundlePaths.get(id)}": ${Std.string(error)}. Verify that the bundle exists and is readable.');
+				#else
+				promise.error("There is no asset library with an ID of \"" + id + "\"");
+				#end
 			});
 		}
 		else
@@ -491,9 +535,13 @@ class Assets
 					library.onChange.add(onChange.dispatch);
 					promise.completeWith(library.load());
 				}
-			}).onError(function(_)
+			}).onError(function(error)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				promise.error('Unable to load asset library "$id" from manifest "$path" (root "$rootPath"): ${Std.string(error)}. Verify that the manifest and its packaged assets exist relative to this path.');
+				#else
 					promise.error("There is no asset library with an ID of \"" + id + "\"");
+				#end
 			});
 		}
 		#end
@@ -501,9 +549,9 @@ class Assets
 		return promise.future;
 	}
 
-	public static function loadText(id:String):Future<String>
+	public static function loadText(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Future<String>
 	{
-		return cast loadAsset(id, TEXT, false);
+		return cast loadAsset(id, TEXT, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
 	}
 
 	public static function registerLibrary(name:String, library:AssetLibrary):Void
@@ -551,6 +599,19 @@ class Assets
 		if (library != null)
 		{
 			cache.clear(name + ":");
+			#if (lime >= "8.4.0-rc.1")
+			if (name == "default")
+			{
+				for (id in library.list(null))
+				{
+					cache.audio.remove(id);
+					cache.bytes.remove(id);
+					cache.font.remove(id);
+					cache.image.remove(id);
+					cache.text.remove(id);
+				}
+			}
+			#end
 			library.onChange.remove(library_onChange);
 			if (unload)
 			{
