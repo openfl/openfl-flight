@@ -66,9 +66,9 @@ the harness source and `-D harness_lime_unit_reference`. Use `--classes` with
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Eval, 30 portable classes | 530 | 25 | 0 | 530 | 501 |
-| HashLink, full stock suite | 2,516 | 5 | 48 | 787 | 727 |
+| HashLink, full stock suite | 2,479 | 5 | 85 | 868 | 808 |
 | hxcpp, five paired classes | 124 | 0 | 0 | 123 | 123 |
-| Chromium, full stock suite | 1,089 | 2 | 1 | 724 | 656 |
+| Chromium, full stock suite | 1,086 | 2 | 4 | 724 | 656 |
 
 Candidate counts include only IDs that passed on the corresponding stock
 target. Each class cell gives **candidate passed / candidate reported /
@@ -87,9 +87,9 @@ different cases when a Flight feature define is absent.
 | Lime upstream test class | Eval | HashLink | hxcpp | Chromium |
 | --- | ---: | ---: | ---: | ---: |
 | `app.ApplicationBackgroundTest` | — | 0/0/1 | — | — |
-| `app.ApplicationTest` | — | 0/0/5 | — | — |
+| `app.ApplicationTest` | — | 0/0/1 (0 fail, 4 skip) | — | — |
 | `app.EventTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
-| `app.FrameLoopTest` | — | 0/0/39 (0 fail, 1 skip) | — | — |
+| `app.FrameLoopTest` | — | 0/0/37 (0 fail, 3 skip) | — | — |
 | `app.FrameOptionsTest` | — | 0/0/4 | — | 0/0/3 |
 | `app.FrameSwapCollectorTest` | — | 0/0/1 | — | — |
 | `app.FutureTest` | 25/25/25 | 32/32/33 | 32/32/33 | 25/25/25 |
@@ -145,7 +145,7 @@ different cases when a Flight feature define is absent.
 | `media.AudioInputTest` | — | 0/0/6 | — | 0/0/6 |
 | `media.AudioManagerTest` | — | 0/0/2 | — | — |
 | `media.AudioOutputDeviceTest` | — | 0/0/4 | — | 0/0/2 |
-| `media.AudioSourceTest` | — | 0/0/22 | — | 0/0/2 |
+| `media.AudioSourceTest` | — | 0/0/22 | — | 0/0/0 (0 fail, 2 skip) |
 | `media.AudioStreamDownloadTest` | — | 0/0/9 | — | — |
 | `media.AudioStreamQueueTest` | — | 0/0/13 | — | — |
 | `media.AudioStreamVorbisFileTest` | — | 0/0/5 | — | — |
@@ -181,7 +181,7 @@ different cases when a Flight feature define is absent.
 | `net.WebSocketTest` | — | 0/0/19 (1 fail, 0 skip) | — | — |
 | `system.BackgroundWorkerTest` | — | 0/0/6 | — | — |
 | `system.CacheDirectoryTest` | — | 0/0/4 | — | 0/0/1 |
-| `system.ClipboardFormatTest` | — | 0/0/11 | — | 0/0/7 |
+| `system.ClipboardFormatTest` | — | 0/0/11 | — | 0/0/6 (0 fail, 1 skip) |
 | `system.DisplayTest` | — | 0/0/4 | — | — |
 | `system.FileSystemInfoTest` | — | 0/0/8 | — | 0/0/2 |
 | `system.FinalizerTest` | — | 0/0/7 | — | — |
@@ -193,11 +193,11 @@ different cases when a Flight feature define is absent.
 | `system.NativeStringTest` | — | 0/0/5 | — | — |
 | `system.PrivateMemoryTest` | — | 0/0/2 | — | 0/0/1 |
 | `system.ProcessTest` | — | 1/1/1 | — | — |
-| `system.ResourceLeakTest` | — | 0/0/21 | — | 1/1/1 |
-| `system.SecureStorageTest` | — | 0/0/16 | — | 0/0/2 |
+| `system.ResourceLeakTest` | — | 0/0/16 (0 fail, 5 skip) | — | 1/1/1 |
+| `system.SecureStorageTest` | — | 0/0/2 (0 fail, 14 skip) | — | 0/0/2 |
 | `system.SensorTest` | — | 0/0/3 | — | 0/0/2 |
 | `system.StorageVolumeTest` | — | 0/0/5 (1 fail, 0 skip) | — | 0/0/3 |
-| `system.SystemOpenTest` | — | 0/0/2 | — | — |
+| `system.SystemOpenTest` | — | 0/0/0 (0 fail, 2 skip) | — | — |
 | `system.ThreadPoolTest` | — | 0/0/17 | — | — |
 | `system.TimerTest` | — | 0/0/6 | — | 0/0/1 |
 | `system.TrashTest` | — | 0/0/8 | — | 0/0/2 |
@@ -211,7 +211,7 @@ different cases when a Flight feature define is absent.
 | `text.HarfBuzzBufferTest` | — | 0/0/35 | — | — |
 | `text.HarfBuzzFontTest` | — | 0/0/37 | — | — |
 | `text.HarfBuzzSetTest` | — | 0/0/22 | — | — |
-| `text.SystemFontTest` | — | 0/0/6 | — | 0/0/1 |
+| `text.SystemFontTest` | — | 0/0/5 (0 fail, 1 skip) | — | 0/0/1 |
 | `text.UTF8StringTest` | — | 27/30/30 | — | 27/30/30 |
 | `tools.IconHelperTest` | — | 0/0/5 | — | — |
 | `tools.ImageHelperTest` | — | 0/0/5 | — | — |
@@ -230,22 +230,22 @@ different cases when a Flight feature define is absent.
 | `ui.MouseLockTest` | — | — | — | 0/0/7 |
 | `ui.PlatformFallbackTest` | — | 0/0/2 | — | 0/0/2 |
 | `ui.ScreenKeyboardTest` | — | 0/0/8 | — | 0/0/7 |
-| `ui.TrayIconTest` | — | 0/0/1 | — | — |
+| `ui.TrayIconTest` | — | 0/0/0 (0 fail, 1 skip) | — | — |
 | `ui.WebViewTest` | — | 0/0/1 (0 fail, 20 skip) | — | 0/0/2 |
-| `ui.WindowCompositorTest` | — | 0/0/4 | — | — |
-| `ui.WindowDisplayTest` | — | 0/0/12 | — | 0/0/1 |
+| `ui.WindowCompositorTest` | — | 0/0/0 (0 fail, 4 skip) | — | — |
+| `ui.WindowDisplayTest` | — | 0/0/9 (0 fail, 3 skip) | — | 0/0/1 |
 | `ui.WindowEventTest` | — | 0/0/26 | — | — |
-| `ui.WindowFullscreenStateTest` | — | 0/0/5 | — | — |
+| `ui.WindowFullscreenStateTest` | — | 0/0/4 (0 fail, 1 skip) | — | — |
 | `ui.WindowOrderTest` | — | 0/0/3 (1 fail, 0 skip) | — | 0/0/2 |
 | `ui.WindowStateTest` | — | 0/0/6 (0 fail, 1 skip) | — | — |
 | `ui.WindowTest` | — | 0/0/16 | — | 0/0/1 |
 | `utils.ArrayBufferTest` | 2/2/2 | 2/2/2 | — | 2/2/2 |
 | `utils.AssetBundleTest` | 6/6/6 (8 fail, 0 skip) | 0/0/19 | — | — |
-| `utils.AssetCacheTest` | 0/0/0 (1 fail, 0 skip) | 0/0/31 | — | 0/0/24 |
+| `utils.AssetCacheTest` | 0/0/0 (1 fail, 0 skip) | 31/31/31 | — | 0/0/24 |
 | `utils.AssetLibraryTest` | — | 21/21/23 | — | 2/2/2 |
 | `utils.AssetManifestTest` | 9/9/9 (15 fail, 0 skip) | 24/24/24 | — | — |
-| `utils.AssetsLoadCacheTest` | — | 0/0/18 | — | 0/0/18 |
-| `utils.AssetsTest` | — | 0/0/43 | — | — |
+| `utils.AssetsLoadCacheTest` | — | 18/18/18 | — | 0/0/18 |
+| `utils.AssetsTest` | — | 32/32/43 | — | — |
 | `utils.Base64Test` | 9/9/9 | 9/9/9 | 9/9/9 | 9/9/9 |
 | `utils.BytesTest` | 9/9/9 | 9/9/22 | — | 9/9/9 |
 | `utils.CompressionOutputTest` | — | 0/0/12 | — | — |
@@ -282,6 +282,8 @@ passed on both stock and Flight HashLink. The Linux hxcpp native-desktop
 drag-and-drop smoke passed on stock and the Flight build reached missing
 `lime.ui.DragData`. The upstream frame-loop smoke uses the Windows message
 pump. The Linux frame-options tests supply separate timing evidence.
+The focused HashLink key code and modifier checks passed all 30 stock cases
+and 72 assertions after the native scan-code bounds fix.
 
 <details>
 <summary>Stock environment failures, skips and explicit exclusions</summary>
@@ -299,7 +301,10 @@ The next recovery omitted both and was stopped after five minutes without
 another result in
 `graphics.ImageFlatPrimTest.testUnmultiplyAlphaGivesWhatTheObjectPrimGives`.
 These three IDs are explicit exclusions in the next stock hxcpp run.
-The focused hxcpp suite completed independently.
+A fourth attempt paused in the same class's threshold test. The last recovery
+excluded the class and reported memory exhaustion in
+`net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`. The focused hxcpp
+suite completed independently.
 
 ##### Eval
 
@@ -334,13 +339,43 @@ The focused hxcpp suite completed independently.
 - skip · `media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser`, `media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns`, `media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind`, `media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder`, `media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory`, `media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes`, `media.VideoBytesTest.testAVideoSourcePlaysBytes`, `media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset`, `media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed`, `media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile`. Cannot decode H.264 and AAC here, so videos from bytes were not tested
 - skip · `media.VideoTextureOpenGLTest.testTextureFramesShowWhatColorFramesDo`, `media.VideoTextureOpenGLTest.testReadingUnderAnotherWindowKeepsTheDecodersTextures`, `media.VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying`. Cannot decode H.264 here, so texture frames were not tested
 - skip · `media.VideoDecoderTest.testAHardwareDecoderFailingAfterASeekCarriesOnFromTheSeek`. Cannot decode VP9 here, so a hardware decoder failing after a seek was not tested
-- skip · `media.VideoConversionTest.testColorFramesOfASizeNotAMultipleOf16AreTheNV12FramesConverted`. Cannot decode assets/video-odd.mp4 here, so its conversion was not tested, Cannot decode assets/video-odd.mp4 here, so its conversion was not tested, Cannot decode assets/video-odd.mp4 here, so its conversion was not tested
-- skip · `media.VideoConversionTest.testColorFramesOfOddSizeAreTheNV12FramesConverted`. Cannot decode assets/video-odd.webm here, so its conversion was not tested, Cannot decode assets/video-odd.webm here, so its conversion was not tested, Cannot decode assets/video-odd.webm here, so its conversion was not tested
-- skip · `media.VideoConversionTest.testColorFramesAreTheNV12FramesConverted`. Cannot decode assets/video.mp4 here, so its conversion was not tested, Cannot decode assets/video.mp4 here, so its conversion was not tested, Cannot decode assets/video.mp4 here, so its conversion was not tested
+- skip · `media.VideoConversionTest.testColorFramesOfASizeNotAMultipleOf16AreTheNV12FramesConverted`. Cannot decode assets/video-odd.mp4 here, so its conversion was not tested
+- skip · `media.VideoConversionTest.testColorFramesOfOddSizeAreTheNV12FramesConverted`. Cannot decode assets/video-odd.webm here, so its conversion was not tested
+- skip · `media.VideoConversionTest.testColorFramesAreTheNV12FramesConverted`. Cannot decode assets/video.mp4 here, so its conversion was not tested
+- skip · `system.ResourceLeakTest.testCamerasStartedAndDisposedKeepNothing`. LIME_TEST_CAMERA is not 1, or there is no camera here, so what a capture keeps was not measured
+- skip · `system.SecureStorageTest.testAValueOf64KBOrMoreIsKept`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so a large value was not tested
+- skip · `system.SecureStorageTest.testAnEmptyValueIsKeptAsEmptyNotMissing`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so an empty value was not tested
+- skip · `system.SecureStorageTest.testAnotherApplicationsIdSeesNoneOfTheValues`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so another application's id was not tested
+- skip · `system.SecureStorageTest.testBinaryValuesKeepEveryByteAndTheirZeros`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so binary values was not tested
+- skip · `system.SecureStorageTest.testCallsBeforeThePackageNameIsSetFailRatherThanReadAsNoValue`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so calls before the package name is set was not tested
+- skip · `system.SecureStorageTest.testClearingRemovesEveryValue`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so clearing the values was not tested
+- skip · `system.SecureStorageTest.testKeysBeyondASCIIAreKeptApart`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so keys beyond ASCII was not tested
+- skip · `system.SecureStorageTest.testKeysAFileNameCouldNotHoldAreKept`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so keys no file name could hold was not tested
+- skip · `system.SecureStorageTest.testAMissingKeyGivesNull`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so reading a missing key was not tested
+- skip · `system.SecureStorageTest.testAValueIsReadBackAsItWasSet`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so reading a value back was not tested
+- skip · `system.SecureStorageTest.testAnEmptyOrNullKeyOrANullValueIsRefused`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so refusing keys and values was not tested
+- skip · `system.SecureStorageTest.testARemovedKeyIsMissingAndRemovingAMissingKeySucceeds`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so removing a value was not tested
+- skip · `system.SecureStorageTest.testSettingAKeyAgainReplacesItsValue`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so replacing a value was not tested
+- skip · `system.SecureStorageTest.testValuesDontLeakBetweenKeys`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so values kept apart was not tested
+- skip · `text.SystemFontTest.testTextAFontLacksFallsBackOnAFontThatHasIt`. No installed font has Japanese characters, so falling back on one was not tested
+- skip · `ui.WindowFullscreenStateTest.testAFullscreenWindowIsStillFullscreenWhileMinimizedAndOnceRestored`. No minimize event came within 10 seconds, so the fullscreen state after it was not tested
 - skip · `ui.WindowStateTest.testAWindowGetsOnlyTheOpenGLAttributesItAsksFor`. No multisampled OpenGL window can be made here, so samples carried over to the next window were not tested
 - skip · `ui.WebViewTest.testThePageAndTheApplicationTalkBothWays`, `ui.WebViewTest.testScriptsRunInThePage`, `ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement`, `ui.WebViewTest.testClosingDispatchesOnCloseOnce`, `ui.WebViewTest.testCaptureReportsBack`, `ui.WebViewTest.testCancelingANavigationStopsIt`, `ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop`, `ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen`, `ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt`, `ui.WebViewTest.testAViewFillsItsWindowByDefault`, `ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected`, `ui.WebViewTest.testAViewCanCloseFromItsOwnListener`, `ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses`, `ui.WebViewTest.testAScriptGivesItsValue`, `ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout`, `ui.WebViewTest.testAPageCannotForgeAnEvent`, `ui.WebViewTest.testAPageCanBeSavedAsAPDF`, `ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails`, `ui.WebViewTest.testALoadedPageHasItsTitle`, `ui.WebViewTest.testAClosedViewFailsAScript`. No web engine here, so views were not tested
 - skip · `app.FrameLoopTest.testAWebViewsMessageIsHeardWhenItIsPostedWithAnIdleFrameRate`. No web engine here, so what a web view reports was not tested
+- skip · `ui.WindowDisplayTest.testAFullscreenWindowIsFullscreenOnTheDisplayItAsksFor`. Only one display is connected here, so a fullscreen window on a display other than the primary one was not tested
+- skip · `ui.WindowDisplayTest.testAWindowOpensCenteredOnTheDisplayItAsksFor`. Only one display is connected here, so a window asking for a display other than the primary one was not tested
+- skip · `ui.WindowDisplayTest.testAWindowOnADisplayThatIsNotConnectedOpensOnThePrimaryOne`. Only one display is connected here, so falling back from a display that isn't connected to a primary one that isn't the default was not tested
+- skip · `app.FrameLoopTest.testAnIdleListenerIsCalledWhileSwapsPaceTheFrames`. Swaps do not wait for the display here (1008 frames a second uncapped with vertical sync on, at 60 Hz), so idle listeners while swaps pace the frames were not tested
+- skip · `app.FrameLoopTest.testVerticalSyncHoldsFramesToTheDisplay`. Swaps do not wait for the display here (464 frames a second uncapped with vertical sync on, at 60 Hz), so frames held to the display were not tested
+- skip · `ui.TrayIconTest.testTheEventsCarryThePositionAndButton`. Tray icons are not supported here, so their events were not tested
+- skip · `system.ResourceLeakTest.testTrayIconsMadeAndClosedKeepNothing`. Tray icons are not supported here, so what they keep was not measured
+- skip · `system.ResourceLeakTest.testVideoDecodersOpenedAndClosedKeepNothing`. Videos can't be decoded here, so what decoders keep was not measured
+- skip · `system.ResourceLeakTest.testVideosOpenedAndDisposedKeepNothing`. Videos can't be decoded here, so what they keep was not measured
 - skip · `net.CURLEasyTest.testTheTransferInfoFunctionIsNotCalledWithProgressOff`, `net.CURLEasyTest.testTheTransferInfoFunctionAbortsWhenItReturnsNonZero`, `net.CURLEasyTest.testAShortWriteAbortsTheTransfer`. Waiting on #2202
+- skip · `system.ResourceLeakTest.testWebViewsOpenedAndClosedKeepNothing`. Web views are not supported here, so what they keep was not measured
+- skip · `app.ApplicationTest.testAMinimisedApplicationWaitsForItsFramesInTheHardUncapMode`, `app.ApplicationTest.testAMinimisedApplicationUpdatesAtItsBackgroundFrameRate`, `app.ApplicationTest.testABackgroundFrameRateOfItsOwnIsKept`, `app.ApplicationTest.testABackgroundFrameRateOf0KeepsTheFullRate`. Windows could not be minimised here, so the background frame rate was not tested
+- skip · `system.SystemOpenTest.testOpenURLHandsOnlyWebURLsToXdgOpen`, `system.SystemOpenTest.testOpenURLDoesNotWaitForWhatItOpensWith`. xdg-open isn't installed here, so openURL() was not tested
+- skip · `ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame`, `ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt`, `ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne`, `ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor`. xprop is not installed here, so what windows ask of the compositor was not tested
 
 ##### hxcpp
 
@@ -351,6 +386,9 @@ The five-class stock run had no failures or skips.
 - fail · `app.HTML5FrameRateTest.testAFrameRateOfHalfTheDisplaysUpdatesOnEveryOtherAnimationFrame`. src/app/HTML5FrameRateTest.hx:119: at 30 fps on a 60 Hz display there were 44 updates in 43 animation frames
 - fail · `app.HTML5FrameRateTest.testAThreadPoolsJobIsHeardOfWhenItEndsWithAnIdleFrameRate`. src/app/HTML5FrameRateTest.hx:317: a web worker's job that ended at once was heard of 1253 ms later, with an idle frame rate of 0.5
 - skip · `app.HTML5FrameRateTest.testFramesStillComeAfterMadeUpFramesRunInsideARealOne`. Failed dependencies
+- skip · `media.AudioSourceTest.testSourcesPlayedTogetherStartOnOneWebAudioTime`. No running AudioContext here, which a browser starts only from a user gesture, so playTogether was not tested
+- skip · `media.AudioSourceTest.testASourceThatLoopsCompletesOnceAfterItsLoops`. No running AudioContext here, which a browser starts only from a user gesture, so playing was not tested
+- skip · `system.ClipboardFormatTest.testTextSetWithSetDataIsTheClipboardsText`. The browser did not let the page write the clipboard, so setData's text was not tested
 
 </details>
 

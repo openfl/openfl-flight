@@ -93,9 +93,9 @@ under shared build load. Repeat isolated before changing the timing assertions.
 
 ## Report unavailable test capabilities as skips
 
-In the guarded Linux HashLink run, 45 cases returned a passing utest result
+In the guarded Linux HashLink run, 82 cases returned a passing utest result
 after reporting that their feature could not run. The diagnostics covered
-WebView, video decoding, and multisampling. For example,
+WebView, video decoding, the keyring, font fallback, and display features. For example,
 `ui.WebViewTest.testScriptsRunInThePage` returned after reporting that the
 host had no web engine. Emit a skipped result with the capability diagnostic
 so test counts retain the reason and downstream comparisons can match case
