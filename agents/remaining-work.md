@@ -75,9 +75,18 @@ and runtime, with documented Flash divergences reported separately.
 
 | Edition | Project | Stock HashLink | Flight SDL HashLink | Flight Winit HashLink | Stock Chromium | Flight Chromium | Flight npm ESM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9.5.2 | `bitmapdata` | 55/60 | 52/55 first runtime, 53/55 after Base64 fix | 53/55 | 59/60 | Build blocked first, 56/59 after `fromImage` fix | Pending |
+| 9.5.2 | `displayobject` | 113/116 | 79/113 first, 113/113 final | 113/113 | 113/116 | Build blocked first, 77/113 first runtime, 113/113 final | Pending |
 | 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | 17/17 | 17/17 |
 | 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | 25/25 | 24/25 first, 25/25 after stage setup |
+| 9.5.2 | `filters` | Pending | Pending | Pending | 34/34 | 34/34 | Pending |
 | 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix | Build blocked by npm extern gap |
+| 9.5.2 | `graphics` | Pending | Pending | Pending | 60/65 | 60/60 | Pending |
+| 9.5.2 | `renderer-dom` | Pending | Pending | Pending | Build blocked first, 1/1 on clean retry | 1/1 | Pending |
+| 9.5.2 | `shader` | Pending | Pending | Pending | 23/25 | 23/23 | Pending |
+| 9.5.2 | `stage` | Pending | Pending | Pending | 23/23 | 23/23 | Pending |
+| 9.5.2 | `stage3d` | Pending | Pending | Pending | 14/69 | 14/14 | Pending |
+| 9.5.2 | `tilemap` | Pending | Pending | Pending | 31/31 | 31/31 | Pending |
 | 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | 145/147 | 145/145 | Pending |
 | 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | 216/216 | 0/216, build blocked | Pending |
 
@@ -90,6 +99,19 @@ new `openfl.xml` classes. [9.6 API plan](openfl-9.6.md#xml-and-e4x)
 The npm ESM runner uses the public `Application.createWindow` startup before
 running tests that use `Lib.current`. The `geom` project needs a constant that
 is absent from the published Haxe extern. [OpenFL test proposal](openfl-upstream.md#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+
+The two remaining native `bitmapdata` failures exercise the Lime `image`
+field and its `premultiplied` setter. Chromium also differs by one alpha
+level when drawing an opaque source with a 0.5 multiplier. The
+`displayobject` fixes connect application updates and window mouse signals
+to stage input, invalidate rotated bounds, resolve attached loader metadata,
+and update scale-9 graphics before offstage capture. All 113 stock-passing
+cases now pass on SDL and Winit HashLink and Chromium.
+
+The 9.5.2 stock hxcpp pilot passed `errors` 17/17 and `geom` 145/147.
+The first `geom` launcher exhausted the system temporary filesystem.
+The retry ran with workspace scratch storage. The two Flight hxcpp routes
+are in progress.
 
 ## Lime 8.3.2 public API
 
