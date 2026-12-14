@@ -58,3 +58,25 @@ Same as the 27d2 re-pin: see `agents/flight-repin-27d2.md`.
 1. Slice by area: text, window and host, and the rest.
 2. Each builder rebases or drops its patches until the strict apply is 0 CONFLICT.
 3. Integration runs the same gate set.
+
+## Review slice (2026-12-14)
+
+Strict apply after the review slice leaves only builder's eight text and zlib patches in conflict. The SDL host, Winit host and media mixer crates pass `cargo check` with every applying patch. SDK build and probes are pending builder's native text patches.
+
+| Patch | Result | Upstream | Gate |
+|---|---|---|---|
+| `gl-vector-clip` | Dropped | a9fd063b6, the same array-buffer restore. Our SDL stencil request stays in the window overlay. Upstream `flight_set_sdl_host_options_stencil` (b60381408) is not in the flight-hx Haxe externs. | Vector-clip display probes on SDL GL |
+| `render-proxy-kind-web` | Dropped | b79d70137 restores `sourceKind` when the adapter returns null | Chromium `NestedBitmapCacheWebSmoke` |
+| `render-pass-cleanup-web` | Dropped | d3e9920fe wraps the traversal in `finally`. Upstream also flushes the partial quad batch on a throw. | Chromium cached render callback retry |
+| `wgpu-glsl` | Dropped | 7e2167648 adds the flight-ffi `glsl-to-wgsl` feature. The build enables it, and `naga_wgsl()` writes our overlay naga IR as WGSL, so wgpu needs neither `glsl` nor `naga-ir`. | ShaderFilter, WGPU display shader and Stage3D WGPU probes |
+| `shape-command-numbers` | Dropped | 142d7c9ca6 exports `ShapeCommandNumbers`. Our patch stopped compiling as a duplicate export. | Shape and graphics probes |
+| `sdl-close-requests` | Dropped | 2bdce6319 asks close listeners once per pump batch | `NativeWindowCloseRequestProbe` (veto, render, second close) |
+| `window-controls` | Reduced | 7ee50ed5a adds a Winit cursor-position capability, which our warp now uses. `platform_window()` stays, because the display and window overlays need it. | `LimeMouseLockProbe` and window warp probes |
+| `flight-service-event-pump` | Rebased | 03062f1a3 documents the lost press and release. Our observer fixes it, and the comment now says so. | `SharedLimeGamepadDesktopProbe` |
+| `flight-sample-streams` | Rebased | Crate renamed to `flight-media-mixer` (1bd4c46df). Our device-level streams mix after upstream's new bus mix. | Desktop audio sample probes |
+| `winit-reuse-event-loop` | Rebased | Upstream's native owners (4108248e1, a3a791eeb) still create one EventLoop per `create_winit_host`, so the reuse stays | Winit window recreate probes |
+| `multiple-native-windows` | Rebased | The same; upstream's `close_requested_in_pump` is kept in our shared SDL event distribution | `NativeWindow` multi-window probes |
+| `sdl-context-loss` | Rebased | GL context options pass through the composed SDL GL compatibility owner (2c526d6c9) | SDL context-loss probe |
+| `winit-relative-mouse` | Kept | Already reduced at 27d2. Since then upstream added only cursor warp. | `LimeMouseLockProbe` |
+
+New registry crates at d1878d01: bitstream-io 4.10.0, flac-codec 1.3.3, md5 0.8.1, no_std_io2 0.9.4, opus-pure 0.2.6, pp-rs 0.2.1 and unicode-xid 0.2.6.
