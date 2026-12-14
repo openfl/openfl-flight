@@ -275,15 +275,43 @@ def run_project(options, project, roots, env, output):
     return result
 
 
-def compared(stock, candidate):
+def flash_divergences(edition, route):
+    entries = json.loads((HERE / "flash-divergences.json").read_text())
+    relevant = {}
+    for entry in entries:
+        if not all(entry[field] for field in ("reference", "reason", "proposal", "details")):
+            raise ValueError(f"Incomplete Flash divergence for {entry['case']}")
+        if entry["edition"] == edition and route in entry["routes"]:
+            key = (entry["project"], entry["case"])
+            if key in relevant:
+                raise ValueError(f"Duplicate Flash divergence for {key}")
+            relevant[key] = entry
+    return relevant
+
+
+def compared(stock, candidate, project, divergences):
     baseline = {case["id"] for case in stock["cases"] if case["status"] == "pass"}
-    observed = {case["id"]: case["status"] for case in candidate["cases"]}
+    observed = {case["id"]: case for case in candidate["cases"]}
     stock_ids = {case["id"] for case in stock["cases"]}
     if candidate.get("reportError"):
         observed.clear()
-    return {"passed": sum(observed.get(case) == "pass" for case in baseline), "total": len(baseline),
-            "failures": {case: observed.get(case, "missing") for case in sorted(baseline) if observed.get(case) != "pass"},
-            "targetOnly": sorted(observed.keys() - stock_ids)}
+    expected = {}
+    failures = {}
+    passed = 0
+    for case in sorted(baseline):
+        actual = observed.get(case, {})
+        status = actual.get("status", "missing")
+        if status == "pass":
+            passed += 1
+        else:
+            entry = divergences.get((project, case))
+            if status == "fail" and entry and sorted(actual["details"]) == sorted(entry["details"]):
+                expected[case] = {"status": "expected-divergent", "reason": entry["reason"],
+                                  "reference": entry["reference"], "proposal": entry["proposal"]}
+            else:
+                failures[case] = status
+    return {"passed": passed, "total": len(baseline) - len(expected), "failures": failures,
+            "expectedDivergent": expected, "targetOnly": sorted(observed.keys() - stock_ids)}
 
 
 def main():
@@ -296,6 +324,7 @@ def main():
         if options.route.startswith("stock-") or paired["edition"] != options.edition or paired["route"] != expected_route:
             raise ValueError("Comparison requires the stock run for the same edition and runtime")
     summary = {"edition": options.edition, "route": options.route, "projects": {}}
+    divergences = flash_divergences(options.edition, options.route) if paired else {}
     failed = False
     with TemporaryDirectory(prefix="openfl-suite-") as scratch:
         root, roots, env = prepare(options, Path(scratch))
@@ -308,7 +337,7 @@ def main():
                 if options.route == "flight-npm-esm" and result["buildExit"]:
                     result["comparisonUnavailable"] = "Project did not build against the npm ESM package"
                 elif stock.get("reported") and not stock.get("reportError"):
-                    result["comparison"] = compared(stock, result)
+                    result["comparison"] = compared(stock, result, name, divergences)
                     failed |= bool(result["comparison"]["failures"])
                 else:
                     result["comparisonUnavailable"] = "Stock produced no usable utest report"
@@ -321,6 +350,8 @@ def main():
             passed = sum(case["status"] == "pass" for case in result["cases"])
             comparison = result.get("comparison")
             score = f"paired {comparison['passed']}/{comparison['total']}" if comparison else f"observed {passed}/{len(result['cases'])}"
+            if comparison and comparison["expectedDivergent"]:
+                score += f" with {len(comparison['expectedDivergent'])} expected-divergent"
             if result.get("comparisonUnavailable"):
                 score = result["comparisonUnavailable"]
             print(f"{options.edition} {options.route} {name} {score} (build {result['buildExit']}, run {result.get('runtimeExit', '-')})", flush=True)

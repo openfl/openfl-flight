@@ -55,10 +55,18 @@ passes and two skips on stock HashLink. Flight SDL HashLink passed all 145
 paired cases. Stock Chromium also reported 145 passes and two skips.
 
 The reporter observes utest's runner and records each `package.Class.method`
-with its result and details. Every stock-passing case from the same edition
-and runtime enters the paired denominator. Candidate failures and absent
+with its result and details. The same edition and runtime supply the paired
+stock-passing cases. Candidate failures and absent
 cases are reported by identity. Target-only cases, stock skips and
 no-assertion cases remain visible in `results.json`. A build or runtime
 failure keeps its raw exit status and log. The runner writes a row for every
 requested project and exits nonzero on a paired defect or an unreported
 build/runtime failure.
+
+For a measured Flash difference, add an entry to `flash-divergences.json`
+with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`
+and `proposal`. Use the observed failure details, a Flash reference, and a
+link to the upstream test proposal. The runner labels the exact matching
+failure `expected-divergent` and keeps it visible in the report outside the
+paired denominator. A passing case or a different failure remains in the
+denominator.
