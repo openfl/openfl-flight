@@ -1,5 +1,5 @@
 diff --git a/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs b/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
-index 10de431..25bca04 100644
+index 10de4311..25bca04a 100644
 --- a/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
 +++ b/crates/flight-host-canvas/tests/native_canvas_text_shaper_test.rs
 @@ -38,6 +38,7 @@ fn square_format(size: f32, letter_spacing: Option<f32>) -> TextFormat {
@@ -11,7 +11,7 @@ index 10de431..25bca04 100644
          size: Some(size),
          strikethrough: None,
 diff --git a/crates/flight-host-text/tests/text_host_test.rs b/crates/flight-host-text/tests/text_host_test.rs
-index ab81c9e..3655855 100644
+index ddf922c3..c72574af 100644
 --- a/crates/flight-host-text/tests/text_host_test.rs
 +++ b/crates/flight-host-text/tests/text_host_test.rs
 @@ -36,6 +36,7 @@ fn format(family: &str, size: f32) -> TextFormat {
@@ -23,7 +23,7 @@ index ab81c9e..3655855 100644
          size: Some(size),
          strikethrough: None,
 diff --git a/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs b/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
-index f37589a..4240468 100644
+index f37589a2..42404688 100644
 --- a/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
 +++ b/crates/flight-text-markup/tests/normalize_markup_tag_result_test.rs
 @@ -16,6 +16,7 @@ fn bold_text_format() -> TextFormat {
@@ -35,7 +35,7 @@ index f37589a..4240468 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-text-markup/tests/support.rs b/crates/flight-text-markup/tests/support.rs
-index f4fc75f..bf4fe32 100644
+index f4fc75f7..bf4fe324 100644
 --- a/crates/flight-text-markup/tests/support.rs
 +++ b/crates/flight-text-markup/tests/support.rs
 @@ -39,6 +39,7 @@ pub fn empty_format() -> TextFormat {
@@ -47,7 +47,7 @@ index f4fc75f..bf4fe32 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-text/tests/common.rs b/crates/flight-text/tests/common.rs
-index 058e2d9..1c79aec 100644
+index 058e2d92..1c79aec6 100644
 --- a/crates/flight-text/tests/common.rs
 +++ b/crates/flight-text/tests/common.rs
 @@ -21,6 +21,7 @@ pub fn empty_text_format() -> TextFormat {
@@ -59,7 +59,7 @@ index 058e2d9..1c79aec 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-text/tests/support.rs b/crates/flight-text/tests/support.rs
-index 728ce4e..14f46c2 100644
+index 728ce4e2..14f46c2a 100644
 --- a/crates/flight-text/tests/support.rs
 +++ b/crates/flight-text/tests/support.rs
 @@ -23,6 +23,7 @@ pub fn empty_text_format() -> TextFormat {
@@ -71,7 +71,7 @@ index 728ce4e..14f46c2 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-textformat/src/text_format.rs b/crates/flight-textformat/src/text_format.rs
-index 360c9e8..3c14696 100644
+index 360c9e8d..3c146963 100644
 --- a/crates/flight-textformat/src/text_format.rs
 +++ b/crates/flight-textformat/src/text_format.rs
 @@ -42,6 +42,8 @@ pub struct TextFormat {
@@ -94,7 +94,7 @@ index 360c9e8..3c14696 100644
          result.right_margin = r#override.right_margin;
      }
 diff --git a/crates/flight-textformat/src/text_format_range_raw.rs b/crates/flight-textformat/src/text_format_range_raw.rs
-index 7133a61..3779574 100644
+index 7133a613..3779574f 100644
 --- a/crates/flight-textformat/src/text_format_range_raw.rs
 +++ b/crates/flight-textformat/src/text_format_range_raw.rs
 @@ -24,6 +24,7 @@ mod sugar_tests {
@@ -106,7 +106,7 @@ index 7133a61..3779574 100644
              size: None,
              strikethrough: None,
 diff --git a/crates/flight-textformat/tests/common.rs b/crates/flight-textformat/tests/common.rs
-index 0da6ffc..2da9d34 100644
+index 0da6ffc4..2da9d34b 100644
 --- a/crates/flight-textformat/tests/common.rs
 +++ b/crates/flight-textformat/tests/common.rs
 @@ -15,6 +15,7 @@ pub(super) fn empty_text_format() -> TextFormat {
@@ -118,7 +118,7 @@ index 0da6ffc..2da9d34 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-textinput/tests/common.rs b/crates/flight-textinput/tests/common.rs
-index d4f493f..2641739 100644
+index d4f493fc..26417390 100644
 --- a/crates/flight-textinput/tests/common.rs
 +++ b/crates/flight-textinput/tests/common.rs
 @@ -125,6 +125,7 @@ pub fn empty_text_format() -> TextFormat {
@@ -130,7 +130,7 @@ index d4f493f..2641739 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-textlayout/src/sugar_tests.rs b/crates/flight-textlayout/src/sugar_tests.rs
-index 283513c..26a836f 100644
+index 283513c1..26a836f4 100644
 --- a/crates/flight-textlayout/src/sugar_tests.rs
 +++ b/crates/flight-textlayout/src/sugar_tests.rs
 @@ -25,6 +25,7 @@ fn format() -> TextFormat {
@@ -142,7 +142,7 @@ index 283513c..26a836f 100644
          size: Some(16.0),
          strikethrough: None,
 diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
-index c123d2d..4e8511e 100644
+index 1c68db81..138a0a5a 100644
 --- a/crates/flight-textlayout/src/text_layout.rs
 +++ b/crates/flight-textlayout/src/text_layout.rs
 @@ -928,11 +928,11 @@ impl<'a> LayoutBuilder<'a> {
@@ -159,8 +159,8 @@ index c123d2d..4e8511e 100644
                  return;
              }
              let tracking = group.format.read().unwrap().letter_spacing.unwrap_or(0.0);
-@@ -952,6 +952,7 @@ impl<'a> LayoutBuilder<'a> {
-                 && group.line_index == self.line_index
+@@ -959,6 +959,7 @@ impl<'a> LayoutBuilder<'a> {
+             while !group.positions.is_empty()
                  && group.end_index > group.start_index
                  && self.text[group.end_index - 1] == 0x0020
 +                && group.format.read().unwrap().retain_wrapped_trailing_space != Some(true)
@@ -168,7 +168,7 @@ index c123d2d..4e8511e 100644
                  let trailing_width = group.positions.pop().unwrap();
                  group.width -= trailing_width;
 diff --git a/crates/flight-textlayout/tests/common.rs b/crates/flight-textlayout/tests/common.rs
-index c7eaae6..259d2c0 100644
+index c7eaae6e..259d2c04 100644
 --- a/crates/flight-textlayout/tests/common.rs
 +++ b/crates/flight-textlayout/tests/common.rs
 @@ -21,6 +21,7 @@ pub fn empty_text_format() -> TextFormat {

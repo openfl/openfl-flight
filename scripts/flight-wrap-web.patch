@@ -1,5 +1,5 @@
 diff --git a/packages/textformat/src/textFormat.ts b/packages/textformat/src/textFormat.ts
-index 22379d7..ea3326e 100644
+index 22379d72..ea3326e8 100644
 --- a/packages/textformat/src/textFormat.ts
 +++ b/packages/textformat/src/textFormat.ts
 @@ -27,6 +27,8 @@ export interface TextFormat {
@@ -22,7 +22,7 @@ index 22379d7..ea3326e 100644
      result.rightMargin = override.rightMargin;
    }
 diff --git a/packages/textlayout/src/textLayout.ts b/packages/textlayout/src/textLayout.ts
-index 89c10c5..00e7686 100644
+index 32cab4ba..5076a5f7 100644
 --- a/packages/textlayout/src/textLayout.ts
 +++ b/packages/textlayout/src/textLayout.ts
 @@ -308,14 +308,14 @@ function buildGroups(
@@ -43,11 +43,11 @@ index 89c10c5..00e7686 100644
        const tracking = group.format.letterSpacing ?? 0;
        group.positions[group.positions.length - 1] -= tracking;
        group.width -= tracking;
-@@ -561,6 +561,7 @@ function buildGroups(
-       target !== null &&
-       target.positions.length > 0 &&
-       target.lineIndex === lineIndex &&
-+      target.format.retainWrappedTrailingSpace !== true &&
-       target.endIndex > target.startIndex &&
-       text.charCodeAt(target.endIndex - 1) === 0x20
-     ) {
+@@ -565,6 +565,7 @@ function buildGroups(
+       if (group.positions.length === 0) continue;
+       while (
+         group.positions.length > 0 &&
++        group.format.retainWrappedTrailingSpace !== true &&
+         group.endIndex > group.startIndex &&
+         text.charCodeAt(group.endIndex - 1) === 0x20
+       ) {
