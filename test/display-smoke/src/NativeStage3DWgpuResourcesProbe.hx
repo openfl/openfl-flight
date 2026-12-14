@@ -49,6 +49,7 @@ class NativeStage3DWgpuResourcesProbe
 			probe.checkUploadOrdering();
 			probe.checkMipmaps();
 			probe.checkTextureViewsAndSamplers();
+			probe.checkCompressedTextureFormats();
 			probe.checkCompressedCube(() -> {
 				final result = probe.pixels.getBytes();
 				sys.io.File.saveBytes(haxe.io.Path.join([Sys.args()[0], "resources.rgba"]), result);
@@ -238,6 +239,26 @@ class NativeStage3DWgpuResourcesProbe
 		dual.dispose();
 	}
 
+	private function checkCompressedTextureFormats():Void
+	{
+		vertices.uploadFromVector(Vector.ofArray(geometry(1)), 0, 3);
+		indices.uploadFromVector(Vector.ofArray([0, 1, 2]), 0, 3);
+		context.setProgramConstantsFromVector(VERTEX, 0, Vector.ofArray([0.5, 0.5, 0., 1.]));
+		context.setProgramConstantsFromVector(FRAGMENT, 0, Vector.ofArray([1., 0., 0., 0.]));
+		// Copy alpha into green before forcing an opaque output for exact readback.
+		final program = makeProgram(CONSTANT_UV,
+			"tex ft0, v0, fs0 <2d,nearest,mipnone,dxt5>\nmov ft0.y, ft0.w\nmov ft0.w, fc0.x\nmov oc, ft0");
+		context.setProgram(program);
+		final texture = context.createTexture(4, 4, COMPRESSED_ALPHA, false);
+		texture.uploadCompressedTextureFromByteArray(alphaAtf(), 1);
+		context.setTextureAt(0, texture);
+		assertSample("BC3 color and alpha", "ff8000ff", 0);
+		texture.uploadCompressedTextureFromByteArray(etc2Atf(), 1);
+		assertSample("unsupported ETC2 uses an opaque black fallback", "000000ff", 0);
+		texture.dispose();
+		program.dispose();
+	}
+
 	private function checkCompressedCube(done:Void->Void):Void
 	{
 		final cube = context.createCubeTexture(4, COMPRESSED, false);
@@ -286,6 +307,11 @@ class NativeStage3DWgpuResourcesProbe
 
 	private function sample(label:String, expected:String, firstIndex:Int = 0):Void
 	{
+		pixels.add(Bytes.ofHex(assertSample(label, expected, firstIndex)));
+	}
+
+	private function assertSample(label:String, expected:String, firstIndex:Int):String
+	{
 		context.setVertexBufferAt(0, vertices, 0, FLOAT_4);
 		context.clear(0, 0, 0, 1);
 		context.drawTriangles(indices, firstIndex, 1);
@@ -295,7 +321,7 @@ class NativeStage3DWgpuResourcesProbe
 		actual.dispose();
 		final rgba = StringTools.hex((argb << 8) | (argb >>> 24), 8).toLowerCase();
 		if (rgba != expected) throw '$label sampled $rgba, expected $expected.';
-		pixels.add(Bytes.ofHex(rgba));
+		return rgba;
 	}
 
 	private static function geometry(uv:Float):Array<Float>
@@ -321,6 +347,29 @@ class NativeStage3DWgpuResourcesProbe
 		for (color in [0xF800, 0x07E0, 0x001F, 0x07FF, 0xF81F, 0xFFE0])
 			for (mip in 0...3)
 				for (value in [0, 0, 8, color & 255, color >> 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) bytes.writeByte(value);
+		return bytes;
+	}
+
+	private static function alphaAtf():ByteArray
+	{
+		final bytes = new ByteArray();
+		bytes.writeByte(0);
+		bytes.writeUTFBytes("ATF");
+		for (value in [0, 0, 29, 0x05, 2, 2, 1, 0, 0, 16]) bytes.writeByte(value);
+		for (value in [128, 0, 0, 0, 0, 0, 0, 0, 0, 0xF8, 0, 0, 0, 0, 0, 0]) bytes.writeByte(value);
+		for (_ in 0...9) bytes.writeByte(0);
+		return bytes;
+	}
+
+	private static function etc2Atf():ByteArray
+	{
+		final bytes = new ByteArray();
+		bytes.writeByte(0);
+		bytes.writeUTFBytes("ATF");
+		for (value in [0, 0, 0, 255, 3, 0, 0, 0, 36, 0x05, 2, 2, 1]) bytes.writeByte(value);
+		for (_ in 0...12) bytes.writeByte(0);
+		for (value in [0, 0, 0, 16]) bytes.writeByte(value);
+		for (_ in 0...16) bytes.writeByte(0);
 		return bytes;
 	}
 }
