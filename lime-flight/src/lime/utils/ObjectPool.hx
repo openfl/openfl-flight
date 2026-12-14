@@ -98,7 +98,9 @@ class ObjectPool<T>
 
 	public function release(object:T):Void
 	{
-		#if debug
+		#if (lime >= "8.4.0-rc.1")
+		if (object == null || __pool.get(object) != true) return;
+		#elseif debug
 		if (object == null || !__pool.exists(object))
 		{
 			Log.error("Object is not a member of the pool");
@@ -151,7 +153,7 @@ class ObjectPool<T>
 
 	@:noCompletion private inline function __addInactive(object:T):Void
 	{
-		#if debug
+		#if (debug || lime >= "8.4.0-rc.1")
 		__pool.set(object, false);
 		#end
 
@@ -200,7 +202,7 @@ class ObjectPool<T>
 			}
 		}
 
-		#if debug
+		#if (debug || lime >= "8.4.0-rc.1")
 		__pool.set(object, true);
 		#end
 

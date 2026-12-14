@@ -49,6 +49,12 @@ class AudioBuffer
 		decoded = null;
 		load = null;
 		source = null;
+		#if (lime >= "8.4.0-rc.1" && lime_cffi)
+		data = null;
+		#if openfl_flight_desktop_audio
+		exposedPCM = null;
+		#end
+		#end
 		#if (js && html5)
 		__srcAudio = null;
 		#end

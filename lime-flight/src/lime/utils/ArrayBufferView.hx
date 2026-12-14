@@ -48,6 +48,28 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
+	#if (lime >= "8.4.0-rc.1")
+	function initTypedArray(view:ArrayBufferView)
+	{
+		byteOffset = 0;
+		length = view.length;
+		byteLength = toByteLength(length);
+		buffer = new ArrayBuffer(byteLength);
+
+		if (view.type == type)
+		{
+			// Only the view's own bytes
+			buffer.blit(0, view.buffer, view.byteOffset, view.byteLength);
+		}
+		else
+		{
+			// Each value is converted, as in ECMAScript
+			copyElements(view, 0);
+		}
+
+		return this;
+	}
+	#else
 	function initTypedArray(view:ArrayBufferView)
 	{
 		var srcData = view.buffer;
@@ -73,7 +95,8 @@ class ArrayBufferView
 		length = srcLength;
 
 		return this;
-	} // (typedArray)
+	}
+	#end // (typedArray)
 
 	@:allow(lime.utils)
 	#if !no_typedarray_inline
@@ -132,6 +155,37 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
+	#if (lime >= "8.4.0-rc.1")
+	public function set<T>(view:ArrayBufferView = null, array:Array<T> = null, offset:Int = 0):Void
+	{
+		if (view != null && array == null)
+		{
+			if (offset < 0 || offset + view.length > this.length)
+			{
+				throw TAError.RangeError;
+			}
+
+			if (view.type == type)
+			{
+				// Bytes are only copied as they are between the same types
+				buffer.blit(byteOffset + toByteLength(offset), view.buffer, view.byteOffset, view.byteLength);
+			}
+			else
+			{
+				// A source that shares this buffer is read as it was before the copy
+				copyElements(view.buffer == buffer ? copyOf(view) : view, offset);
+			}
+		}
+		else if (array != null && view == null)
+		{
+			copyFromArray(cast array, offset);
+		}
+		else
+		{
+			throw "Invalid .set call. either view, or array must be not-null.";
+		}
+	}
+	#else
 	public function set<T>(view:ArrayBufferView = null, array:Array<T> = null, offset:Int = 0):Void
 	{
 		if (view != null && array == null)
@@ -160,11 +214,24 @@ class ArrayBufferView
 			throw "Invalid .set call. either view, or array must be not-null.";
 		}
 	}
+	#end
 
 	// Internal TypedArray api
 	#if !no_typedarray_inline
 	inline
 	#end
+	#if (lime >= "8.4.0-rc.1")
+	static function copyOf(view:ArrayBufferView):ArrayBufferView
+	{
+		var copy = new ArrayBufferView(null, view.type);
+		copy.byteOffset = 0;
+		copy.byteLength = view.byteLength;
+		copy.length = view.length;
+		copy.buffer = new ArrayBuffer(view.byteLength);
+		copy.buffer.blit(0, view.buffer, view.byteOffset, view.byteLength);
+		return copy;
+	}
+	#else
 	function cloneBuffer(src:ArrayBuffer, srcByteOffset:Int = 0)
 	{
 		var srcLength = src.length;
@@ -173,12 +240,63 @@ class ArrayBufferView
 		buffer = new ArrayBuffer(cloneLength);
 		buffer.blit(0, src, srcByteOffset, cloneLength);
 	}
+	#end
 
 	@:generic
 	@:allow(lime.utils)
 	#if !no_typedarray_inline
 	inline
 	#end
+	#if (lime >= "8.4.0-rc.1")
+	function subarray<T_subarray>(begin:Int, end:Null<Int> = null):T_subarray
+	{
+		// As in ECMAScript, negative indices count back from the end, and both
+		// are clamped to this view so the subarray never reaches outside it
+		if (end == null) end = length;
+		if (begin < 0) begin = (begin + length < 0) ? 0 : begin + length;
+		else if (begin > length) begin = length;
+		if (end < 0) end = (end + length < 0) ? 0 : end + length;
+		else if (end > length) end = length;
+		var len = end - begin;
+		if (len < 0) len = 0;
+		var byte_offset = toByteLength(begin) + byteOffset;
+
+		var view:ArrayBufferView = switch (type)
+		{
+			case Int8:
+				new Int8Array(buffer, byte_offset, len);
+
+			case Int16:
+				new Int16Array(buffer, byte_offset, len);
+
+			case Int32:
+				new Int32Array(buffer, byte_offset, len);
+
+			case Uint8:
+				new UInt8Array(buffer, byte_offset, len);
+
+			case Uint8Clamped:
+				new UInt8ClampedArray(buffer, byte_offset, len);
+
+			case Uint16:
+				new UInt16Array(buffer, byte_offset, len);
+
+			case Uint32:
+				new UInt32Array(buffer, byte_offset, len);
+
+			case Float32:
+				new Float32Array(buffer, byte_offset, len);
+
+			case Float64:
+				new Float64Array(buffer, byte_offset, len);
+
+			case None:
+				throw "subarray on a blank ArrayBufferView";
+		}
+
+		return cast view;
+	}
+	#else
 	function subarray<T_subarray>(begin:Int, end:Null<Int> = null):T_subarray
 	{
 		if (end == null) end = length;
@@ -222,6 +340,7 @@ class ArrayBufferView
 
 		return cast view;
 	}
+	#end
 
 	#if !no_typedarray_inline
 	inline
@@ -294,6 +413,115 @@ class ArrayBufferView
 	// Non-spec
 	#if !no_typedarray_inline
 	#end
+	#if (lime >= "8.4.0-rc.1")
+	function copyFromArray(array:Array< #if hl Dynamic #else Float #end>, offset:Int = 0)
+	{
+		var len = array.length;
+
+		if (offset < 0 || offset + len > this.length)
+		{
+			throw TAError.RangeError;
+		}
+
+		// From the view's own offset, as element access is
+		var pos = byteOffset + toByteLength(offset);
+
+		for (i in 0...len)
+		{
+			#if (neko || hl)
+			var element:Dynamic = array[i];
+			var value:Float = (element == null) ? 0 : element;
+			#else
+			var value:Float = array[i];
+			#end
+
+			setElement(type, buffer, pos, value);
+			pos += bytesPerElement;
+		}
+	}
+
+	// Converts each element of view to this type, writing from element offset
+	function copyElements(view:ArrayBufferView, offset:Int):Void
+	{
+		var fromPos = view.byteOffset;
+		var toPos = byteOffset + toByteLength(offset);
+
+		for (i in 0...view.length)
+		{
+			setElement(type, buffer, toPos, getElement(view.type, view.buffer, fromPos));
+			fromPos += view.bytesPerElement;
+			toPos += bytesPerElement;
+		}
+	}
+
+	// An element as the Number ECMAScript reads, with a UInt32 one unsigned
+	@:noCompletion @:allow(lime.utils) static function getElement(type:TypedArrayType, buffer:ArrayBuffer, pos:Int):Float
+	{
+		return switch (type)
+		{
+			case Int8: ArrayBufferIO.getInt8(buffer, pos);
+			case Int16: ArrayBufferIO.getInt16(buffer, pos);
+			case Int32: ArrayBufferIO.getInt32(buffer, pos);
+			case Uint8, Uint8Clamped: ArrayBufferIO.getUint8(buffer, pos);
+			case Uint16: ArrayBufferIO.getUint16(buffer, pos);
+			case Uint32:
+				var bits:Int = ArrayBufferIO.getInt32(buffer, pos);
+				bits < 0 ? bits + 4294967296.0 : bits;
+			case Float32: ArrayBufferIO.getFloat32(buffer, pos);
+			case Float64: ArrayBufferIO.getFloat64(buffer, pos);
+			case None: throw "getElement on a base type ArrayBuffer";
+		}
+	}
+
+	// Writes value as ECMAScript's ToInt8, ToUint8Clamp and so on convert it
+	@:noCompletion @:allow(lime.utils) static function setElement(type:TypedArrayType, buffer:ArrayBuffer, pos:Int, value:Float):Void
+	{
+		switch (type)
+		{
+			case Int8: ArrayBufferIO.setInt8(buffer, pos, toInt32(value));
+			case Int16: ArrayBufferIO.setInt16(buffer, pos, toInt32(value));
+			case Int32: ArrayBufferIO.setInt32(buffer, pos, toInt32(value));
+			case Uint8: ArrayBufferIO.setUint8(buffer, pos, toInt32(value));
+			case Uint8Clamped: ArrayBufferIO.setUint8(buffer, pos, toUint8Clamp(value));
+			case Uint16: ArrayBufferIO.setUint16(buffer, pos, toInt32(value));
+			case Uint32: ArrayBufferIO.setInt32(buffer, pos, toInt32(value));
+			case Float32: ArrayBufferIO.setFloat32(buffer, pos, value);
+			case Float64: ArrayBufferIO.setFloat64(buffer, pos, value);
+			case None: throw "setElement on a base type ArrayBuffer";
+		}
+	}
+
+	// ECMAScript's ToInt32: truncate, then wrap modulo 2^32, with NaN and the
+	// infinities 0. Std.int leaves values outside the Int32 range unspecified,
+	// and Neko and HashLink give -2147483648 for them.
+	@:noCompletion @:allow(lime.utils) static function toInt32(value:Float):Int
+	{
+		// NaN fails both comparisons
+		if (value >= -2147483648.0 && value <= 2147483647.0) return Std.int(value);
+		if (Math.isNaN(value) || !Math.isFinite(value)) return 0;
+
+		var truncated = value < 0 ? Math.fceil(value) : Math.ffloor(value);
+		var wrapped = truncated - 4294967296.0 * Math.ffloor(truncated / 4294967296.0);
+		if (wrapped >= 2147483648.0) wrapped -= 4294967296.0;
+		return Std.int(wrapped);
+	}
+
+	// ECMAScript's ToUint8Clamp: clamp to 0...255, rounding half to even
+	@:noCompletion @:allow(lime.utils) static function toUint8Clamp(value:Float):Int
+	{
+		// NaN fails the comparison too
+		if (!(value > 0)) return 0;
+		if (value >= 255) return 255;
+
+		var floor = Math.ffloor(value);
+		var whole = Std.int(floor);
+		var fraction = value - floor;
+
+		if (fraction < 0.5) return whole;
+		if (fraction > 0.5) return whole + 1;
+		return (whole & 1) == 0 ? whole : whole + 1;
+	}
+	#else
 	function copyFromArray(array:Array<#if hl Dynamic #else Float #end>, offset:Int = 0)
 	{
 		// Ideally, native semantics could be used, like cpp.NativeArray.blit
@@ -469,7 +697,7 @@ class ArrayBufferView
 				throw "transferElement on a base type ArrayBuffer";
 		}
 	}
-
+	#end
 } // ArrayBufferView
 
 #end // !js
@@ -545,7 +773,7 @@ abstract TypedArrayType(Int) from Int to Int
 	#if (haxe_ver >= 4.0) extern #else @:extern #end
 	inline
 	#end
-	public static function setUint8Clamped(buffer:ArrayBuffer, byteOffset:Int, value:UInt)
+	public static function setUint8Clamped(buffer:ArrayBuffer, byteOffset:Int, value:#if (lime >= "8.4.0-rc.1") Float #else UInt #end)
 	{
 		setUint8(buffer, byteOffset, _clamp(value));
 	}
@@ -981,9 +1209,15 @@ abstract TypedArrayType(Int) from Int to Int
 	// clamp a Int to a 0-255 Uint8 (for Uint8Clamped array)
 	static function _clamp(_in:Float):Int
 	{
+		#if (lime >= "8.4.0-rc.1")
+		if (!(_in > 0)) return 0;
+		if (_in >= 255) return 255;
+		return Std.int(_in);
+		#else
 		var _out = Std.int(_in);
 		_out = _out > 255 ? 255 : _out;
 		return _out < 0 ? 0 : _out;
+		#end
 	} // _clamp
 }
 #else // #error "ArrayBufferIO is not used on js target, use DataView instead"

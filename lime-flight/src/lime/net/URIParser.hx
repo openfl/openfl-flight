@@ -10,7 +10,11 @@ package lime.net;
 #end
 class URIParser
 {
+	#if (lime >= "8.4.0-rc.1")
+	public static var URI_REGEX = ~/^(?:([^:\/?#]+):)?(?:\/\/((?:(([^:\/?#]*)(?::([^\/?#]*))?)@)?(\[[^\]\/?#]*\]|[^:\/?#]*)(?::(\d*))?)(?=[\/?#]|$))?((((?:[^?#\/]*\/)*)([^?#]*))(?:\?([^#]*))?(?:#(.*))?)/;
+	#else
 	public static var URI_REGEX = ~/^(?:([^:\/?#]+):)?(?:\/\/((?:(([^:@]*)(?::([^:@]*))?)?@)?([^:\/?#]*)(?::(\d*))?))?((((?:[^?#\/]*\/)*)([^?#]*))(?:\?([^#]*))?(?:#(.*))?)/;
+	#end
 	public static var QUERY_REGEX = ~/(?:^|&)([^&=]*)=?([^&]*)/;
 
 	/**
@@ -137,6 +141,9 @@ class URIParser
 	**/
 	public function new(uri:String)
 	{
+		#if (lime >= "8.4.0-rc.1")
+		queryArray = [];
+		#end
 		if (URI_REGEX.match(uri))
 		{
 			source = uri;
@@ -154,7 +161,7 @@ class URIParser
 			query = URI_REGEX.matched(12);
 			anchor = URI_REGEX.matched(13);
 
-			if (query != null && query.length > 0)
+			if (query != null #if !(lime >= "8.4.0-rc.1") && query.length > 0 #end)
 			{
 				queryArray = parseQuery(query);
 			}
@@ -171,6 +178,9 @@ class URIParser
 
 		for (str in query.split("&"))
 		{
+			#if (lime >= "8.4.0-rc.1")
+			if (str == "") continue;
+			#end
 			if (QUERY_REGEX.match(str))
 			{
 				result.push({k: QUERY_REGEX.matched(1), v: QUERY_REGEX.matched(2)});
