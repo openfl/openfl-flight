@@ -1,9 +1,0 @@
-diff --git a/crates/flight-shape/src/lib.rs b/crates/flight-shape/src/lib.rs
-index 8ad20dca..b3e94dc4 100644
---- a/crates/flight-shape/src/lib.rs
-+++ b/crates/flight-shape/src/lib.rs
-@@ -158,3 +158,4 @@ pub use contract::ShapeTessellationBlockedBy;
- pub use contract::ShapeTessellationExplanation;
- pub use contract::ShapeTessellationStatus;
- pub use contract::TriangleCulling;
-+pub use types::ShapeCommandNumbers;

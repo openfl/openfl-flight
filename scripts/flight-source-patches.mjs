@@ -35,7 +35,6 @@ export const nativeOverlayPatches = [
   'native/desktop-text/short-text-runs.patch',
   'native/compression/flight-zlib-stream.patch',
   'shared/native/process/flight-shell-process.patch',
-  'native/desktop-graphics/shape-command-numbers.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',
