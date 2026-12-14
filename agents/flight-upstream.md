@@ -622,7 +622,7 @@ HashLink and hxcpp.
 | `render-pass-cleanup-web` | `d3e9920fe` (d1878d01) | Upstream restores transforms and releases matrices, the batch and clips in `finally`; it also flushes the partial batch on a throw. |
 | `wgpu-glsl` | `7e2167648` (d1878d01) | The build enables flight-ffi `glsl-to-wgsl`, which brings naga's GLSL front end and WGSL writer. The ShaderFilter, display and Stage3D overlays write their naga IR as WGSL instead of needing wgpu `glsl` and `naga-ir`. |
 | `shape-command-numbers` | `142d7c9ca6` (d1878d01) | Upstream exports `ShapeCommandNumbers` from the shape contract. |
-| `sdl-close-requests` | `2bdce6319` (d1878d01) | Upstream asks close listeners once per pump batch when a vetoed last-window close also queues Quit, so the SDL quit hint is no longer needed. Verified by `NativeWindowCloseRequestProbe`. |
+| `sdl-close-requests` | `2bdce6319` (d1878d01) | Upstream asks close listeners once per pump batch when a vetoed last-window close also queues Quit, so the SDL quit hint is no longer needed. Pending gate: `NativeWindowCloseRequestProbe`. |
 | `window-controls` (reduced) | `7ee50ed5a` (d1878d01) | The Winit cursor warp now uses the host input cursor-position capability. The patch keeps only the `platform_window` accessors. |
 
 The [re-pin audit](flight-repin-27d2.md) covers the remaining host patches and
