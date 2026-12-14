@@ -305,10 +305,12 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		onKeyUp = FlightSignals.createSignal();
 		#end
 		onLeave = FlightSignals.createSignal();
+		#if !openfl_flight_web
 		onMouseDown = FlightSignals.createSignal();
 		onMouseMove = FlightSignals.createSignal();
-		onMouseMoveRelative = FlightSignals.createSignal();
 		onMouseUp = FlightSignals.createSignal();
+		#end
+		onMouseMoveRelative = FlightSignals.createSignal();
 		onMouseWheel = FlightSignals.createSignal();
 		onRender = FlightSignals.createSignal();
 		onTextEdit = FlightSignals.createSignal();
@@ -393,6 +395,20 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		#else
 		// TODO (Flight): attach the Flash display root when that backend exists.
 		stage = null;
+		#end
+		#if (openfl_flight_web || openfl_flight_native_host)
+		final mouseMove = new flighthost.Event<Float->Float->Void>();
+		final mouseDown = new flighthost.Event<Float->Float->Int->Void>();
+		final mouseUp = new flighthost.Event<Float->Float->Int->Void>();
+		mouseMove.add((x, y) -> {
+			if (!__publishingWindowMouse) stage?.__queueMouseMove(x * scale, y * scale);
+		});
+		mouseDown.add((x, y, button) -> __onExplicitMouseButton(x, y, button, true));
+		mouseUp.add((x, y, button) -> __onExplicitMouseButton(x, y, button, false));
+		onMouseMove = mouseMove;
+		onMouseDown = mouseDown;
+		onMouseUp = mouseUp;
+		application.onUpdate.add(__onApplicationUpdate);
 		#end
 	}
 
@@ -593,6 +609,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final closeError = __deactivateClosingStage(current);
 		if (__ownsWebCanvas) canvas.remove();
 		if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
+		application.onUpdate.remove(__onApplicationUpdate);
 		if (application.window == this) application.window = null;
 		stage = null;
 		__renderContext = null;
@@ -634,12 +651,17 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 			__pointerClicks.clear();
 			currentStage.__cancelPointer();
 		}
-		else if (action == 0) currentStage.__queueMouseMove(x, y, direct);
+		else if (action == 0)
+		{
+			currentStage.__queueMouseMove(x, y, direct);
+			__publishWindowMouse(x / scale, y / scale);
+		}
 		else
 		{
 			final button = direct ? 0 : Std.int(event.button);
 			final pressed = action == 1;
 			currentStage.__onMouseButton(x, y, button, pressed, __pointerClickCount(button, hostX, hostY, timeStamp, pressed), direct);
+			if (stage == currentStage) __publishWindowMouse(x / scale, y / scale, button, pressed);
 		}
 	}
 
@@ -718,11 +740,48 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	{
 		final currentStage = stage;
 		if (currentStage == null) return null;
-		currentStage.__deltaTime = delta;
-		currentStage.__dispatchPendingMouseEvent();
+		if (application.window == this) application.onUpdate.dispatch(delta); else __onApplicationUpdate(delta);
 		if (stage != currentStage) return null;
 		currentStage.__advanceFrame();
 		return stage == currentStage ? currentStage : null;
+	}
+
+	private function __onApplicationUpdate(delta:Int):Void
+	{
+		final currentStage = stage;
+		if (currentStage == null) return;
+		currentStage.__deltaTime = delta;
+		currentStage.__dispatchPendingMouseEvent();
+	}
+
+	private var __publishingWindowMouse:Bool = false;
+
+	private function __publishWindowMouse(x:Float, y:Float, ?button:Int, pressed:Bool = false):Void
+	{
+		final publishing = __publishingWindowMouse;
+		__publishingWindowMouse = true;
+		try
+		{
+			if (button == null) onMouseMove.dispatch(x, y);
+			else if (pressed) onMouseDown.dispatch(x, y, button);
+			else onMouseUp.dispatch(x, y, button);
+		}
+		catch (error:Dynamic)
+		{
+			__publishingWindowMouse = publishing;
+			throw error;
+		}
+		__publishingWindowMouse = publishing;
+	}
+
+	private function __onExplicitMouseButton(x:Float, y:Float, button:Int, pressed:Bool):Void
+	{
+		final currentStage = stage;
+		if (currentStage == null || __publishingWindowMouse) return;
+		currentStage.__dispatchPendingMouseEvent();
+		if (stage != currentStage) return;
+		final count = __pointerClicks.get(button)?.count ?? 0;
+		currentStage.__onMouseButton(x * scale, y * scale, button, pressed, count);
 	}
 	#end
 
@@ -893,12 +952,15 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		}
 		switch (event.action)
 		{
-			case MOVE: current.__queueMouseMove(event.x * scale, event.y * scale, event.fromTouch);
+			case MOVE:
+				current.__queueMouseMove(event.x * scale, event.y * scale, event.fromTouch);
+				__publishWindowMouse(event.x, event.y);
 			case DOWN, UP:
 				final pressed = event.action == DOWN;
 				if (pressed) __desktopPressedSinceFrame.set(event.button, true);
 				final count = __pointerClickCount(event.button, event.x, event.y, event.timeStamp, pressed);
 				current.__onMouseButton(event.x * scale, event.y * scale, event.button, pressed, count, event.fromTouch);
+				if (stage == current) __publishWindowMouse(event.x, event.y, event.button, pressed);
 			case WHEEL:
 				// SDL already reports positive values for wheel-up, as Lime does.
 				final delta = __desktopHost.backend == FlightDesktopBackend.SDL ? event.deltaY : -event.deltaY;
@@ -1078,6 +1140,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		}
 		__desktopHost = null;
 		__desktopStage3DRender = null;
+		application.onUpdate.remove(__onApplicationUpdate);
 		application.__forgetDesktopWindow(this);
 		stage = null;
 		__renderContext = null;

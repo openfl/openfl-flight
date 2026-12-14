@@ -73,6 +73,10 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 
 	public var meta:Map<String, String> = new Map();
 	public var window:Window;
+	#if (openfl_flight_web || openfl_flight_native_host)
+	/** Mirrors the update event inherited from Lime when using the Flight host. **/
+	@:noCompletion public var onUpdate = new flighthost.Event<Int->Void>();
+	#end
 
 	@SuppressWarnings("checkstyle:Dynamic")
 	public function createWindow(attributes:Dynamic):Window
