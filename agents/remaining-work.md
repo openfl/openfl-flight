@@ -70,16 +70,16 @@ Use the pinned archive and the command in the
 
 The [suite runner](../test/harness/openfl-suite/README.md) uses the unchanged
 9.5.2 and 9.6.0-dev `ca023f9` projects. Stock totals include all reported
-cases. Each Flight total contains only passing stock cases for the same
-edition and runtime.
+cases. Each Flight total contains passing stock cases for the same edition
+and runtime, with documented Flash divergences reported separately.
 
 | Edition | Project | Stock HashLink | Flight SDL HashLink | Flight Winit HashLink | Stock Chromium | Flight Chromium | Flight npm ESM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | Pending | 17/17 |
-| 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | Pending | 24/25 first, 25/25 after stage setup |
+| 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | 17/17 | 17/17 |
+| 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | 25/25 | 24/25 first, 25/25 after stage setup |
 | 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix | Build blocked by npm extern gap |
-| 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | Pending | Pending | Pending |
-| 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | Pending | Pending | Pending |
+| 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | 145/147 | 145/145 | Pending |
+| 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | 216/216 | 0/216, build blocked | Pending |
 
 The first 9.5.2 Flight HashLink launch could not locate `hl`. The rerun
 selected the runtime explicitly. The first 9.6-dev stock HashLink run
@@ -562,6 +562,13 @@ Native mobile motion still requires a host that supplies it.
 
 
 ## Follow-up after the Flight re-pin
+
+The composed Linux64 SDK at Flight `27d25647` and Flight-hx `04588d99`
+passed all 47 strict source-patch checks and rebuilt the shared FFI
+generator with 27,835 bindings. The packaged binaries passed 110 native
+render probes across HashLink and hxcpp on SDL GLX, SDL EGL and Winit.
+All 30 raw captures from indexed draws, pipelines, resources and startup
+matched the prior guarded files byte for byte.
 
 Flight-hx 29aeb098 adds native surfaces that can replace parts of OpenFL's
 local desktop bindings. The generated desktop SDK confirms the SDL GL frame
