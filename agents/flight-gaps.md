@@ -260,6 +260,10 @@ same ingress makes its payload available to each facade. The desktop wheel
 signal reports `UNKNOWN` units as Lime 8.3.2 does. Browser dragging outside
 the canvas still needs parity verification.
 
+Stock OpenFL's browser bitmap filters use Lime 8.3.2's stack blur on CPU
+image data. Lime Flight carries the pinned Haxe implementation so the
+filters can use that path through the browser frontend.
+
 The Lime scheduler carries the 8.3.2 `ThreadPool` and `WorkOutput` code.
 Its update listener uses the shared application's frame signal. `Log` and
 `LogLevel` retain the pinned logging behavior. The HTML5 thread adapter

@@ -54,7 +54,8 @@ adapted from the same release.
 The Lime glyph value type and glyph method declarations follow that release.
 The OAuth token and client declarations, the CFFI extension build macro,
 the HarfBuzz declarations, `DataView`, and the cURL value types also come from
-Lime 8.3.2.
+Lime 8.3.2. The browser stack blur follows Lime's `StackBlur.hx`, which
+its notice attributes to Mario Klingemann and the EaselJS project under MIT.
 
 The vendored unit, tools, and smoke tests come from Lime 8.4.0-rc.1.
 The 8.4 compatibility captures use the source and native libraries in the

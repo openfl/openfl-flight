@@ -23,6 +23,23 @@ import lime.utils.UInt8Array;
 @:access(lime.math.RGBA)
 class ImageDataUtil
 {
+	#if (js && html5)
+	public static function gaussianBlur(image:Image, sourceImage:Image, sourceRect:Rectangle, destPoint:Vector2, blurX:Float = 4, blurY:Float = 4,
+			quality:Int = 1, strength:Float = 1, color:Null<Int> = null):Image
+	{
+		if (sourceRect.width < 1 || sourceRect.height < 1) return image;
+		final premultiplied = image.premultiplied;
+		if (premultiplied) image.premultiplied = false;
+
+		StackBlur.blur(image, sourceImage, sourceRect, destPoint, blurX, blurY, quality);
+		image.dirty = true;
+		image.version++;
+
+		if (premultiplied) image.premultiplied = true;
+		return image;
+	}
+	#end
+
 	public static function colorTransform(image:Image, rect:Rectangle, colorMatrix:ColorMatrix):Void
 	{
 		var data = image.buffer.data;
