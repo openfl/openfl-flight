@@ -4,9 +4,9 @@ The two [vendored test trees](vendor) are byte copies of their upstream
 `tests/` directories. [Source pins](../vendored-sources.json) record the
 OpenFL source archives, utest, and the stock Lime 8.4 release and dependencies.
 The runner checks the archives and the installed Lime 8.3.2 source digest.
-Each build checks the actual OpenFL, Lime, and utest class paths. Projects run
-in disposable directories with a wrapper that includes the original
-`project.xml`. The wrapper supplies a deterministic output directory and
+Each build checks the actual OpenFL, Lime, and utest class paths. The runner
+copies the selected projects to disposable directories. A wrapper includes
+the original `project.xml` and supplies a deterministic output directory and
 Lime's default `MyApplication` name when upstream omits the file name.
 
 Use the project's pinned Haxe, hxcpp, hxp and format setup. Pass local
@@ -15,6 +15,8 @@ offline dependency ZIPs with the same option and its verified release ZIP
 with `--lime84`. The Flight native route uses an extracted desktop SDK.
 Flight Chromium uses the matching Flight package and a clean `--flight-hx`
 checkout. Set `--chromium` to the configured Chromium executable or wrapper.
+Set `TMPDIR` to a directory on a filesystem with space for the compiler and
+browser outputs when the system temporary directory is small.
 
 ```sh
 suite=test/harness/openfl-suite/run.py

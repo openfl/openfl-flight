@@ -7,12 +7,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const [executable, url, seconds] = process.argv.slice(2);
 const profile = await mkdtemp(join(tmpdir(), 'openfl-suite-chromium-'));
+// Chromium puts its singleton socket under TMPDIR and uses a 108-byte Unix socket path.
+const env = Buffer.byteLength(tmpdir()) > 60 ? { ...process.env, TMPDIR: '/tmp' } : process.env;
 const chromium = spawn(executable, [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-component-update',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
   '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, url,
-], { stdio: ['ignore', 'ignore', 'inherit'] });
+], { env, stdio: ['ignore', 'ignore', 'inherit'] });
 let launchError;
 const exited = once(chromium, 'exit').catch(error => { launchError = error; });
 const deadline = Date.now() + Number(seconds) * 1000;
@@ -30,20 +32,34 @@ try {
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await once(socket, 'open');
   let sequence = 0;
-  const result = await until(() => new Promise((resolve, reject) => {
-    const id = ++sequence;
-    const listener = ({ data }) => {
-      const response = JSON.parse(data);
-      if (response.id !== id) return;
-      socket.removeEventListener('message', listener);
-      if (response.error) reject(new Error(response.error.message));
-      else resolve(response.result.result.value);
-    };
-    socket.addEventListener('message', listener);
-    socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: {
+  socket.addEventListener('message', ({ data }) => {
+    const event = JSON.parse(data);
+    if (event.method === 'Runtime.exceptionThrown') {
+      const details = event.params.exceptionDetails;
+      console.error(details.exception?.description ?? details.text);
+    }
+  });
+  function request(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = ++sequence;
+      const listener = ({ data }) => {
+        const response = JSON.parse(data);
+        if (response.id !== id) return;
+        socket.removeEventListener('message', listener);
+        if (response.error) reject(new Error(response.error.message));
+        else resolve(response.result);
+      };
+      socket.addEventListener('message', listener);
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  await request('Runtime.enable');
+  const result = await until(async () => {
+    const response = await request('Runtime.evaluate', {
       expression: 'document.body?.dataset.openflSuite', returnByValue: true,
-    } }));
-  }), 'utest case report');
+    });
+    return response.result.value;
+  }, 'utest case report');
   console.log(`OPENFL_SUITE_RESULT ${result}`);
 } finally {
   socket?.close();

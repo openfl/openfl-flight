@@ -116,7 +116,17 @@ def prepare(options, work):
             source = REPO / name
             if source.exists():
                 (root / name).symlink_to(source, target_is_directory=source.is_dir())
-    shutil.copytree(HERE / "vendor" / EDITIONS[options.edition] / "tests", root / "tests")
+    tests = HERE / "vendor" / EDITIONS[options.edition] / "tests"
+    work_tests = root / "tests"
+    work_tests.mkdir()
+    for entry in tests.iterdir():
+        if entry.is_file():
+            shutil.copy2(entry, work_tests / entry.name)
+    for name in options.projects:
+        project = tests / name
+        if Path(name).name != name or name in (".", "..") or not (project / "project.xml").is_file():
+            raise ValueError(f"Unknown project for {options.edition}: {name}")
+        shutil.copytree(project, work_tests / name)
     archive_check(options.utest_archive, PINS["OpenFL suite utest"]["sha256"])
     utest = extract_zip(options.utest_archive, work / "utest")
     registry = work / "haxelib"
@@ -329,8 +339,6 @@ def main():
     with TemporaryDirectory(prefix="openfl-suite-") as scratch:
         root, roots, env = prepare(options, Path(scratch))
         for name in options.projects:
-            if Path(name).name != name or name in (".", "..") or not (root / "tests" / name / "project.xml").is_file():
-                raise ValueError(f"Unknown project for {options.edition}: {name}")
             result = run_project(options, root / "tests" / name, roots, env, output)
             if paired:
                 stock = paired["projects"][name]
