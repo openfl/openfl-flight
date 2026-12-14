@@ -765,13 +765,13 @@ class AssetLibrary
 
 			if (Reflect.hasField(asset, "path"))
 			{
-				paths.set(id, __cacheBreak(__resolvePath(basePath + Reflect.field(asset, "path"))));
+				paths.set(id, __cacheBreak(__resolvePath(__underBasePath(basePath, Reflect.field(asset, "path")))));
 			}
 
 			if (Reflect.hasField(asset, "pathGroup"))
 			{
 				pathGroup = Reflect.field(asset, "pathGroup");
-				pathGroups.set(id, pathGroup.map(path -> __cacheBreak(__resolvePath(basePath + path))));
+				pathGroups.set(id, pathGroup.map(path -> __cacheBreak(__resolvePath(__underBasePath(basePath, path)))));
 			}
 
 			sizes.set(id, size);
@@ -810,6 +810,14 @@ class AssetLibrary
 		}
 	}
 
+	@:noCompletion private static inline function __underBasePath(basePath:String, path:String):String
+	{
+		#if (lime >= "8.4.0-rc.1")
+		if (@:privateAccess flighthost.AssetManifestCodec.absolutePath(path)) return path;
+		#end
+		return basePath + path;
+	}
+
 	@:noCompletion private function __resolvePath(path:String):String
 	{
 		path = StringTools.replace(path, "\\", "/");
@@ -842,6 +850,22 @@ class AssetLibrary
 			{
 				if (split[i] == "..")
 				{
+					#if (lime >= "8.4.0-rc.1")
+					var last = newPath.length > 0 ? newPath[newPath.length - 1] : null;
+
+					if (last == null || last == "..")
+					{
+						newPath.push("..");
+					}
+					else if (last == ".")
+					{
+						newPath[newPath.length - 1] = "..";
+					}
+					else if (last != "" && (newPath.length != 1 || !StringTools.endsWith(last, ":")))
+					{
+						newPath.pop();
+					}
+					#else
 					if (i == 0 || newPath[i - 1] == "..")
 					{
 						newPath.push("..");
@@ -850,6 +874,7 @@ class AssetLibrary
 					{
 						newPath.pop();
 					}
+					#end
 				}
 				else if (split[i] == ".")
 				{
