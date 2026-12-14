@@ -66,7 +66,13 @@ Rebased on d1878d01 by builder on 2026-12-14. The project checker (`node scripts
 |---|---|
 | `scripts/flight-text-group-spacing-web.patch`, `-canvas-spacing-web`, `-wgpu-spacing-web` | Still needed. Upstream cfa541908 sets `fontKerning` but still calls `fillText` for the whole run, so positioned fallback and tab placement need the group painter. Its kerning line now duplicates upstream. |
 | `native/desktop-graphics/shape-command-numbers.patch` | Dropped by review (142d7c9ca6). |
-| text-dev-profile, short-text-runs, bitmap-dev-profile, packed-region-rows, wgpu-bitmap-upload, scale9-shape-raster, atlas-quad-raster, cache-clip | In progress. |
+| `native/desktop-text/flight-text-dev-profile.patch`, `native/desktop-bitmap/flight-bitmap-dev-profile.patch` | Still needed. Upstream's `Cargo.toml` changes add crates (media-openal, media-mixer rename, audio-effects) but no `profile.dev.package` settings. At 27d2, shaping ran 2,305 ms with the dev profile against 41 ms with ours. |
+| `native/desktop-text/short-text-runs.patch` | Still needed. The hinting rewrite (7457f78ec, 42b98d92f) adds no shaping cache. `opentype_backend.rs` still shapes every run. |
+| `native/desktop-bitmap/wgpu-bitmap-upload.patch` | Still needed. Upstream's edits to these files (f518856e7, 989286fec) add WGSL post-process state, not unchanged-bitmap reuse. |
+| `native/desktop-graphics/scale9-shape-raster.patch` | Still needed. The only upstream touch (34d9f7eb2) adds a text-label `last_raster` field. |
+| `native/desktop-bitmap/packed-region-rows.patch`, `native/desktop-filters/cache-clip.patch`, `scripts/flight-cache-clip-web.patch`, `scripts/flight-atlas-quad-raster-web.patch` | Still needed. None of 27d25647..d1878d01 touches their files. |
+
+Watch item for native probes: 34d9f7eb2 and 42b98d92f give text labels their own raster controls, with defaults greyscale and light hinting. If the native canvas host honors them, desktop glyph pixels can shift without any patch changing. Render captures will show it.
 
 ## New upstream capability relevant here
 
