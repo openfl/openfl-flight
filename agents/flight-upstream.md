@@ -606,6 +606,12 @@ checks raw cube mip generation on Winit. Its bytes match SDL GLX and EGL on
 HashLink and hxcpp.
 [Native Stage3D resource probe](../test/display-smoke/src/NativeStage3DWgpuResourcesProbe.hx)
 
+### Added at d1878d01
+
+| Patch | Problem | Upstream ask |
+| --- | --- | --- |
+| [Bindgen GL host section](../native/desktop-scene/bindgen-gl-host-section.patch) · `flight-bindgen` | 26827d3bc and 2c526d6c9 moved the GL render surface into a `FLIGHT_GL` header section, and `guarded_declarations` keeps only `FLIGHT_HOST_*` sections. The typed Haxe API therefore loses `HostSdl` GL functions and the `GlRenderState`, `GlRenderPass` and `SdlHostGl*RenderProxies` types, and every native SDL GL consumer of flight-hx fails to compile. The patch attributes `FLIGHT_GL` declarations to the `FLIGHT_HOST_SDL` facade, which the header preamble implies. | Emit `FLIGHT_GL` (and `FLIGHT_NATIVE_LOOP`) as typed facades of their own, for example `flight.Gl` over `GlContext`, then drop this patch and update imports. |
+
 ## Desktop patches replaced in Flight 27d25647
 
 | Removed patch | Flight commits | Integration |

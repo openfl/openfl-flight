@@ -1,0 +1,42 @@
+diff --git a/crates/flight-bindgen/src/ffi_surface.rs b/crates/flight-bindgen/src/ffi_surface.rs
+index a09b677e0..b7b1bccad 100644
+--- a/crates/flight-bindgen/src/ffi_surface.rs
++++ b/crates/flight-bindgen/src/ffi_surface.rs
+@@ -779,15 +779,11 @@ fn guarded_declarations(
+             guards.pop();
+             continue;
+         }
+-        let Some(guard) = guards
+-            .iter()
+-            .rev()
+-            .find(|guard| guard.starts_with("FLIGHT_HOST_"))
+-        else {
++        let Some(guard) = guards.iter().rev().find_map(|guard| host_section_guard(guard)) else {
+             continue;
+         };
+         if let Some((name, signature)) = parse(line) {
+-            out.entry(guard.clone())
++            out.entry(guard.to_string())
+                 .or_default()
+                 .insert(name, signature);
+         }
+@@ -795,6 +791,19 @@ fn guarded_declarations(
+     return out;
+ }
+ 
++// The host facade a guarded declaration belongs to. FLIGHT_GL is the renderer-neutral GL surface
++// that FLIGHT_HOST_SDL implies in the header preamble, so its declarations stay on the SDL facade
++// (and keep reaching the GL types it returns) until a standalone GL facade exists.
++fn host_section_guard(guard: &str) -> Option<&str> {
++    if guard.starts_with("FLIGHT_HOST_") {
++        return Some(guard);
++    }
++    if guard == "FLIGHT_GL" {
++        return Some("FLIGHT_HOST_SDL");
++    }
++    return None;
++}
++
+ pub fn parse_guarded_ffi_header(text: &str) -> BTreeMap<String, BTreeMap<String, FfiSignature>> {
+     return guarded_declarations(text, parse_ffi_declaration);
+ }

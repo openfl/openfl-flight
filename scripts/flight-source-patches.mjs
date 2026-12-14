@@ -25,6 +25,7 @@ export const nativeManifestPatches = [
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
   ['native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch', 'patches/flight/wgpu-mipmap-layers.patch'],
   ['native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch', 'patches/flight/wgpu-compressed-copy-extent.patch'],
+  ['native/desktop-scene/bindgen-gl-host-section.patch', 'patches/flight/bindgen-gl-host-section.patch'],
 ];
 
 export const nativeOverlayPatches = [
