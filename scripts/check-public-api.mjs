@@ -14,7 +14,10 @@ const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').t
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
 const limeRoute = ['--lime-reference', '--lime-api'].includes(process.argv[2]) ? process.argv[2] : null;
 const openfl96Reference = process.argv[2] === '--openfl-96-reference';
-const [sourceDirectory, reportPath, mode, npmArtifact] = process.argv.slice(limeRoute || openfl96Reference ? 3 : 2);
+const args = process.argv.slice(limeRoute || openfl96Reference ? 3 : 2);
+const versionOption = limeRoute ? args.indexOf('--lime-version') : -1;
+const limeVersion = versionOption < 0 ? '8.3.2' : args.splice(versionOption, 2)[1];
+const [sourceDirectory, reportPath, mode, npmArtifact] = args;
 const differences = [];
 const advisory = [];
 if (openfl96Reference) {
@@ -23,9 +26,9 @@ if (openfl96Reference) {
   }
   writeOpenfl96Snapshot();
 } else if (limeRoute) {
-  if (!sourceDirectory || !reportPath || npmArtifact ||
+  if (!sourceDirectory || !reportPath || args.length > 3 || !['8.3.2', '8.4.0-rc.1'].includes(limeVersion) ||
       (mode && (mode !== '--write-snapshot' || limeRoute !== '--lime-reference'))) {
-    throw new Error('Usage: node scripts/check-public-api.mjs --lime-reference <Lime 8.3.2 root> <report file> [--write-snapshot], or --lime-api <candidate root> <report file>');
+    throw new Error('Usage: node scripts/check-public-api.mjs --lime-reference <pinned Lime root> <report file> [--write-snapshot], or --lime-api <candidate root> <report file>. Both accept --lime-version <version>.');
   }
   checkLime();
 } else {
@@ -58,8 +61,9 @@ function checkLime() {
   const root = realpathSync(sourceDirectory);
   const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
   const source = realpathSync(path.join(root, metadata.classPath || 'src', 'lime'));
-  const pinned = readFileSync(path.join(repo, 'test/harness/lime-8.3.2-source.sha256'), 'utf8').trim();
-  const fixture = path.join(repo, 'test/fixtures/lime-8.3.2-public-api.json');
+  const pinned = readFileSync(path.join(repo, `test/harness/lime-${limeVersion}-source.sha256`), 'utf8').trim();
+  const snapshotVersion = limeVersion === '8.4.0-rc.1' ? '8.4.0' : limeVersion;
+  const fixture = path.join(repo, `test/fixtures/lime-${snapshotVersion}-public-api.json`);
   let summary = [];
   const profiles = {
     javascript: ['-js', '/dev/null', '-D', 'html5', '-D', 'lime_webgl'],
@@ -71,25 +75,25 @@ function checkLime() {
     eval: ['--interp'],
   };
   if (limeRoute === '--lime-reference') {
-    if (metadata.name !== 'lime' || metadata.version !== '8.3.2' ||
+    if (metadata.name !== 'lime' || metadata.version !== limeVersion ||
         source.startsWith(repo + path.sep) && source.includes(path.sep + 'lime-flight' + path.sep) ||
         sourceDigest(source) !== pinned) {
-      throw new Error('Lime reference must be the pinned Lime 8.3.2 source tree. lime-flight cannot be captured as the reference.');
+      throw new Error(`Lime reference must be the pinned Lime ${limeVersion} release source.`);
     }
   }
   const actual = Object.fromEntries(Object.entries(profiles).map(([profile, flags]) => {
     const flightHost = limeRoute === '--lime-api' && (profile === 'hashlink' || profile === 'hxcpp')
       ? ['-D', 'openfl_flight_native_host'] : [];
-    const compilerFlags = ['-D', 'lime=8.3.2', ...flags, ...flightHost];
+    const compilerFlags = ['-D', `lime=${limeVersion}`, ...flags, ...flightHost];
     const surface = collect(source, compilerFlags);
     if (limeRoute === '--lime-api') addSharedLimeAliasMembers(surface, root, compilerFlags);
     return [profile, surface];
   }));
   if (mode === '--write-snapshot') {
-    writeFileSync(fixture, JSON.stringify({ version: '8.3.2', sourceSha256: pinned, profiles: actual }, null, 2) + '\n');
+    writeFileSync(fixture, JSON.stringify({ version: limeVersion, sourceSha256: pinned, profiles: actual }, null, 2) + '\n');
   } else {
     const reference = JSON.parse(readFileSync(fixture, 'utf8'));
-    if (reference.version !== '8.3.2' || reference.sourceSha256 !== pinned) throw new Error('Lime API snapshot source pin mismatch.');
+    if (reference.version !== limeVersion || reference.sourceSha256 !== pinned) throw new Error('Lime API snapshot source pin mismatch.');
     for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
     summary = [
       ...limeCoverage('hxcpp', reference.profiles.hxcpp, actual.hxcpp),
@@ -98,7 +102,7 @@ function checkLime() {
     ];
     if (limeRoute === '--lime-api') summary.push('', 'Coverage resolves shared alias types and members to their target declarations.');
   }
-  writeReport('PASS Lime 8.3.2 public Haxe declarations', summary);
+  writeReport(`PASS Lime ${limeVersion} public Haxe declarations`, summary);
 }
 
 function addSharedLimeAliasMembers(surface, root, flags) {
@@ -137,23 +141,41 @@ function addSharedLimeAliasMembers(surface, root, flags) {
 
 function limeCoverage(profile, reference, candidate) {
   const owners = { builder: [0, 0], builder2: [0, 0], builder3: [0, 0], integration: [0, 0] };
+  const packages = new Map();
   const devices = /^(Gamepad|GamepadAxis|GamepadButton|Haptic|Joystick|JoystickHatPosition|Touch)$/u;
+  const asyncTypes = /^(Event|Future|Promise|Timer|Thread|Worker)/u;
   for (const [name, signatures] of Object.entries(reference.declarations)) {
     const [, namespace, type] = name.split('.');
-    const owner = namespace === 'tools' ? 'integration'
+    const owner = limeVersion === '8.3.2'
+      ? namespace === 'tools' ? 'integration'
+        : namespace === 'graphics' || namespace === 'math' ? 'builder'
+        : namespace === 'media' || namespace === 'ui' && devices.test(type) ? 'builder2' : 'builder3'
       : namespace === 'graphics' || namespace === 'math' ? 'builder'
-      : namespace === 'media' || namespace === 'ui' && devices.test(type) ? 'builder2' : 'builder3';
+        : namespace === 'ui' || namespace === 'app' && !asyncTypes.test(type) ? 'builder2' : 'builder3';
     const count = owners[owner];
     const actual = comparable([...(candidate.declarations[name] ?? []), ...(candidate.aliasDeclarations?.[name] ?? [])]);
     const expected = comparable(signatures);
-    count[0] += expected.filter(signature => actual.includes(signature)).length;
+    const present = expected.filter(signature => actual.includes(signature)).length;
+    count[0] += present;
     count[1] += expected.length;
+    const packageName = name.slice(0, name.search(/\.[A-Z]/u));
+    const packageCount = packages.get(packageName) ?? [0, 0];
+    packageCount[0] += present;
+    packageCount[1] += expected.length;
+    packages.set(packageName, packageCount);
   }
   return [
     `Lime public API coverage (${profile})`,
-    '| Owner | lime-flight present | Lime 8.3.2 expected |',
-    '| --- | ---: | ---: |',
-    ...Object.entries(owners).map(([owner, [present, expected]]) => `| ${owner} | ${present} | ${expected} |`),
+    ...coverageTable('Owner', Object.entries(owners)),
+    ...(limeVersion === '8.3.2' ? [] : ['', ...coverageTable('Package', [...packages].sort())]),
+  ];
+}
+
+function coverageTable(heading, entries) {
+  return [
+    `| ${heading} | lime-flight present | Lime ${limeVersion} expected | Missing or changed |`,
+    '| --- | ---: | ---: | ---: |',
+    ...entries.map(([name, [present, expected]]) => `| ${name} | ${present} | ${expected} | ${expected - present} |`),
   ];
 }
 

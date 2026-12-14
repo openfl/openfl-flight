@@ -34,10 +34,16 @@ import lime.utils.UInt8Array;
 
 class LimeBehaviorProbe
 {
+	static inline final limeVersion = #if harness_lime_840 "8.4.0-rc.1" #else "8.3.2" #end;
+
 	static function main():Void
 	{
 		#if harness_lime_capture
+		#if harness_lime_840
+		harness.CaptureProvenance.requireLimeReference("8.4.0-rc.1");
+		#else
 		harness.CaptureProvenance.requireLimeReference();
+		#end
 		#end
 		final observations:Dynamic = {
 			async: observeAsync(),
@@ -332,6 +338,7 @@ class LimeBehaviorProbe
 	{
 		final data = Json.stringify({
 			reference: #if harness_lime_capture true #else false #end,
+			version: limeVersion,
 			target: #if hl "hl" #elseif cpp "cpp" #elseif js "chromium" #else "eval" #end,
 			observations: observations
 		});

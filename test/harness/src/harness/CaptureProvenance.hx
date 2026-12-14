@@ -13,16 +13,16 @@ using Lambda;
 #end
 
 class CaptureProvenance {
-	public static macro function requireReference():ExprOf<String> {
+	public static macro function requireReference(limeVersion:String = "8.3.2"):ExprOf<String> {
 		final position = Context.currentPos();
 		final repo = repositoryRoot();
-		requireLime(repo, position);
+		requireLime(repo, limeVersion, position);
 		final resolved = requireLibrary(repo, "openfl", "9.5.2", "openfl/Lib.hx", position);
 		return macro $v{resolved};
 	}
 
-	public static macro function requireLimeReference():ExprOf<String> {
-		final resolved = requireLime(repositoryRoot(), Context.currentPos());
+	public static macro function requireLimeReference(version:String = "8.3.2"):ExprOf<String> {
+		final resolved = requireLime(repositoryRoot(), version, Context.currentPos());
 		return macro $v{resolved};
 	}
 
@@ -32,13 +32,16 @@ class CaptureProvenance {
 		return canonical(Path.join([harness, "../../../.."]));
 	}
 
-	private static function requireLime(repo:String, position:Position):String {
+	private static function requireLime(repo:String, version:String, position:Position):String {
+		if (version != "8.3.2" && version != "8.4.0-rc.1") {
+			Context.fatalError('Lime fixture capture version is not pinned: ${version}', position);
+		}
 		final hasLimeFlight = Context.defined("lime_flight") || Context.getClassPath().exists(directory ->
 			FileSystem.exists(Path.join([directory, "lime", "_internal", "macros", "FlightDefines.hx"])));
 		if (hasLimeFlight) {
-			Context.fatalError("Reference fixture capture requires the original Lime 8.3.2 release.", position);
+			Context.fatalError('Reference fixture capture requires the original Lime ${version} release.', position);
 		}
-		return requireLibrary(repo, "lime", "8.3.2", "lime/system/System.hx", position);
+		return requireLibrary(repo, "lime", version, "lime/system/System.hx", position);
 	}
 
 	private static function requireLibrary(repo:String, library:String, version:String, entry:String, position:Position):String {

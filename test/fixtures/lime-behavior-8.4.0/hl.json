@@ -1,0 +1,295 @@
+{
+  "assets": {
+    "afterUnload": false,
+    "values": {
+      "id": "greeting",
+      "list": [
+        "greeting"
+      ],
+      "loaded": "hello",
+      "missing": false,
+      "registered": true,
+      "root": "outer/payload",
+      "text": "hello",
+      "version": 2,
+      "wrongType": false
+    }
+  },
+  "async": {
+    "completed": [
+      42,
+      42
+    ],
+    "errors": [
+      "rejected"
+    ],
+    "failed": true,
+    "pending": [
+      false,
+      false
+    ],
+    "progress": [
+      [
+        3,
+        8
+      ]
+    ],
+    "value": 42
+  },
+  "audio": {
+    "disposed": null,
+    "format": [
+      16,
+      1,
+      8000
+    ],
+    "pcm": "00007f007fff80ff",
+    "source": {
+      "complete": [
+        "complete"
+      ],
+      "gain": 1,
+      "length": 120,
+      "loops": 2,
+      "offset": 4,
+      "sameBuffer": true
+    }
+  },
+  "bytes": {
+    "buffer": "2345896700000000",
+    "bytes": "010203aa05060708",
+    "offset": true,
+    "sub": "010203aa05060708",
+    "view": [
+      2,
+      4,
+      9029,
+      26505
+    ]
+  },
+  "cairo": {
+    "layout": [
+      4,
+      4,
+      16
+    ],
+    "pixels": [
+      0,
+      16711935,
+      16711935,
+      0
+    ]
+  },
+  "curl": {
+    "date": 946684800,
+    "escaped": "A%20B%2F~",
+    "independent": true,
+    "roundTrip": "A B/~"
+  },
+  "font": {
+    "advance": 705,
+    "glyphs": [
+      36,
+      171
+    ],
+    "height": 714
+  },
+  "gl": {
+    "bound": true,
+    "deleted": true,
+    "live": true,
+    "scissor": [
+      true,
+      true
+    ]
+  },
+  "glExtensions": {
+    "available": true,
+    "tokens": [
+      34046,
+      34047
+    ],
+    "unknown": true
+  },
+  "harfbuzz": {
+    "direction": "4",
+    "glyphs": [
+      [
+        233,
+        1
+      ],
+      [
+        66,
+        3
+      ]
+    ],
+    "script": "1281455214"
+  },
+  "http": {
+    "missing": {
+      "body": "6d697373696e67",
+      "error": "Status 404",
+      "status": 404
+    },
+    "text": {
+      "data": "lime ✓",
+      "header": "local",
+      "status": 202,
+      "value": "lime ✓"
+    }
+  },
+  "image": {
+    "colors": [
+      388578303,
+      -1430532899,
+      -1922620608
+    ],
+    "copy": [
+      -1922620608,
+      -1922620608
+    ],
+    "size": [
+      4,
+      3
+    ]
+  },
+  "math": {
+    "alpha": [
+      0,
+      128,
+      255
+    ],
+    "bounds": [
+      10,
+      5,
+      4,
+      5
+    ],
+    "clonedAlphaOffset": 127.5,
+    "coefficients": [
+      2,
+      4,
+      17,
+      33
+    ],
+    "contains": [
+      true,
+      false
+    ],
+    "cross": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "rectangleOutput": true,
+    "reuseAlphaTable": true,
+    "touchingEdge": [
+      0,
+      0
+    ],
+    "transformed": [
+      -10,
+      45
+    ],
+    "updatedAlpha": 1,
+    "vectorOutput": true
+  },
+  "oauth": {
+    "accessExpiry": 900,
+    "consumer": true,
+    "optionalSecret": null,
+    "versions": [
+      "1.0",
+      "2.0"
+    ]
+  },
+  "openal": {
+    "deleted": true,
+    "live": true,
+    "metadata": [
+      8000,
+      16,
+      1,
+      8
+    ]
+  },
+  "system": {
+    "clipboard": "fixture β",
+    "clipboardEvents": [
+      "fixture α",
+      "fixture β"
+    ],
+    "endianness": "LITTLE_ENDIAN",
+    "timerForward": true
+  },
+  "tools": {
+    "fields": {
+      "embed": true,
+      "forceLoad": true,
+      "name": "fixture",
+      "path": "deps/fixture"
+    },
+    "independent": true
+  },
+  "uri": {
+    "origin": [
+      "https",
+      "name",
+      null,
+      "example.test",
+      "8443"
+    ],
+    "path": [
+      "/path/",
+      "file.txt",
+      "part/1"
+    ],
+    "query": [
+      [
+        "flag",
+        ""
+      ],
+      [
+        "a",
+        "one"
+      ],
+      [
+        "a",
+        "%20"
+      ]
+    ],
+    "relative": [
+      null,
+      null,
+      "../assets/",
+      "readme.txt"
+    ],
+    "relativeQueryMissing": false
+  },
+  "vorbis": {
+    "count": 24,
+    "pcm": "1cff0000f6f8000030f300001dee000006ea000027e70000",
+    "rates": [
+      22050,
+      44100
+    ],
+    "seek": 0,
+    "streams": 2,
+    "total": "1536"
+  },
+  "window": {
+    "events": [
+      [
+        80,
+        40
+      ]
+    ],
+    "resizable": true,
+    "size": [
+      96,
+      64
+    ],
+    "title": "Updated fixture"
+  }
+}

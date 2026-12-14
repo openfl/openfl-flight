@@ -114,6 +114,7 @@ def formatted(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lime-version", choices=["8.3.2", "8.4.0-rc.1"], default="8.3.2")
     parser.add_argument("mode", choices=["capture", "compare"])
     parser.add_argument("target", choices=["eval", "hl", "cpp", "chromium"])
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -126,7 +127,7 @@ def main():
             parser.error("Chromium capture needs the executable, browser bundle, and pinned Lime dependencies/howler.min.js.")
         howler = Path(command.pop()).read_bytes()
         if sha256(howler).hexdigest() != "84c169ae80723bc1dcaa08900196a2398701494d93ec658b24794e6828903741":
-            raise SystemExit("Lime 8.3.2 Howler script digest mismatch.")
+            raise SystemExit(f"Lime {args.lime_version} Howler script digest mismatch.")
     if not command or (args.target == "chromium" and len(command) != 2):
         parser.error("Supply a probe command, or the Chromium executable and browser bundle.")
     result = run_probe(args.target, command, howler)
@@ -134,8 +135,11 @@ def main():
         raise SystemExit(f"{args.mode} received the wrong probe build. Only a guarded Lime build may capture.")
     if result.get("target") != args.target:
         raise SystemExit(f"Expected {args.target} observations, got {result.get('target')}.")
+    if result.get("version", "8.3.2") != args.lime_version:
+        raise SystemExit(f"Expected Lime {args.lime_version} observations, got {result.get('version')}.")
     snapshot = formatted(result["observations"])
-    fixture = Path(__file__).resolve().parents[2] / "fixtures" / "lime-behavior" / f"{args.target}.json"
+    directory = "lime-behavior" if args.lime_version == "8.3.2" else "lime-behavior-8.4.0"
+    fixture = Path(__file__).resolve().parents[2] / "fixtures" / directory / f"{args.target}.json"
     if reference:
         fixture.parent.mkdir(parents=True, exist_ok=True)
         fixture.write_text(snapshot, encoding="utf-8")
