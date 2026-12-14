@@ -167,6 +167,7 @@
     "commit": "ca023f9ed94f6d69f93ebb4fb5d18502e255b554",
     "archive": "openfl-9.6.0-dev-ca023f9.tar.gz",
     "sha256": "d12d6f0e1d62f42103e8ddd9fd570cd00787b973cef34d7abb99337b9b204fca",
+    "sourceSha256": "66adb9819ba96c6ea818e8c0b1b73d76d95717cfa724597c5a53c1efc50e91b6",
     "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.6.0-dev-ca023f9/tests"
   },
   "OpenFL suite utest": {

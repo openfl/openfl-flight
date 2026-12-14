@@ -66,6 +66,25 @@ The earlier gate record did not capture those two revisions.
 Use the pinned archive and the command in the
 [Royale acceptance guide](../scripts/npm/README.md) to reproduce the score.
 
+## Upstream OpenFL test projects
+
+The [suite runner](../test/harness/openfl-suite/README.md) uses the unchanged
+9.5.2 and 9.6.0-dev `ca023f9` projects. Stock totals include all reported
+cases. Each Flight total contains only passing stock cases for the same
+edition and runtime.
+
+| Edition | Project | Stock HashLink | Flight SDL HashLink | Stock Chromium | Flight Chromium |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 9.5.2 | `geom` | 145/147 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix |
+| 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | Pending |
+| 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | Pending |
+
+The first 9.5.2 Flight HashLink launch could not locate `hl`. The rerun
+selected the runtime explicitly. The first 9.6-dev stock HashLink run
+resolved the Lime 8.3.2 `libhl.so` and failed on `hl_setup`. The rerun
+selected the Lime 8.4 library. The 9.6-dev XML candidate cannot resolve the
+new `openfl.xml` classes. [9.6 API plan](openfl-9.6.md#xml-and-e4x)
+
 ## Lime 8.3.2 public API
 
 The hxcpp signature snapshot has 6,042 declarations. The `--lime-api` report

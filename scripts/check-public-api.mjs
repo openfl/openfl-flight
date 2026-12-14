@@ -13,10 +13,16 @@ const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
 const limeRoute = ['--lime-reference', '--lime-api'].includes(process.argv[2]) ? process.argv[2] : null;
-const [sourceDirectory, reportPath, mode, npmArtifact] = process.argv.slice(limeRoute ? 3 : 2);
+const openfl96Reference = process.argv[2] === '--openfl-96-reference';
+const [sourceDirectory, reportPath, mode, npmArtifact] = process.argv.slice(limeRoute || openfl96Reference ? 3 : 2);
 const differences = [];
 const advisory = [];
-if (limeRoute) {
+if (openfl96Reference) {
+  if (!sourceDirectory || !reportPath || mode !== '--write-snapshot' || npmArtifact) {
+    throw new Error('Usage: node scripts/check-public-api.mjs --openfl-96-reference <pinned OpenFL source> <report file> --write-snapshot');
+  }
+  writeOpenfl96Snapshot();
+} else if (limeRoute) {
   if (!sourceDirectory || !reportPath || npmArtifact ||
       (mode && (mode !== '--write-snapshot' || limeRoute !== '--lime-reference'))) {
     throw new Error('Usage: node scripts/check-public-api.mjs --lime-reference <Lime 8.3.2 root> <report file> [--write-snapshot], or --lime-api <candidate root> <report file>');
@@ -151,12 +157,11 @@ function limeCoverage(profile, reference, candidate) {
   ];
 }
 
-function checkHaxe(npmRoot) {
-  const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
+function openflProfiles() {
   const js = ['-js', '/dev/null', '-D', 'html5'];
   const web = [...js, '-D', 'flight_esm', '-D', 'openfl_flight_web'];
   const desktop = ['-D', 'desktop', '-D', 'openfl_flight_native_host', '-D', 'openfl_flight_desktop_text'];
-  const profiles = {
+  return {
     javascript: { reference: js, adapter: web },
     hashlink: { reference: ['-hl', '/dev/null', '-D', 'desktop'], adapter: ['-hl', '/dev/null', ...desktop] },
     hxcpp: { reference: ['-cpp', '/dev/null', '-D', 'desktop'], adapter: ['-cpp', '/dev/null', ...desktop] },
@@ -165,6 +170,31 @@ function checkHaxe(npmRoot) {
     mobile: { reference: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'], adapter: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'] },
     eval: { reference: ['--interp'], adapter: ['--interp'] },
   };
+}
+
+function writeOpenfl96Snapshot() {
+  const sources = JSON.parse(readFileSync(path.join(repo, 'test/harness/vendored-sources.json'), 'utf8'));
+  const pin = sources['openfl-9.6.0-dev-ca023f9'];
+  const root = realpathSync(sourceDirectory);
+  const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
+  const source = path.join(root, metadata.classPath || 'src', 'openfl');
+  const sourceSha256 = sourceDigest(source);
+  if (metadata.name !== 'openfl' || sourceSha256 !== pin.sourceSha256) {
+    throw new Error(`OpenFL 9.6.0-dev source does not match ${pin.commit}`);
+  }
+  const profiles = collectProfiles(openflProfiles(), source, 'reference');
+  const reference = { version: '9.6.0-dev', commit: pin.commit, sourceSha256, profiles };
+  const destination = path.join(repo, 'test/fixtures/openfl-9.6.0-dev-public-api.json');
+  writeFileSync(destination, JSON.stringify(reference, null, 2) + '\n');
+  writeReport('PASS pinned OpenFL 9.6.0-dev public Haxe declarations',
+    Object.entries(profiles).map(([name, profile]) => `${name}: ${Object.keys(profile.declarations).length} declarations`));
+}
+
+function checkHaxe(npmRoot) {
+  const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
+  const profiles = openflProfiles();
+  const js = profiles.javascript.reference;
+  const web = profiles.javascript.adapter;
 
   let reference;
   if (sourceDirectory) {
