@@ -39,7 +39,7 @@ try {
   if (!profile.includes(extraFeatures) || !profile.includes(extraDefines))
     throw new Error('The pinned Flight-hx desktop host profile changed');
   writeFileSync(profilePath, profile
-    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit'")
+    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit', 'glsl-to-wgsl'")
     .replace(extraDefines, "'FLIGHT_HOST_SHELL', 'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
 
   const patchName = 'patches/flight/openfl-desktop.patch';

@@ -89,7 +89,7 @@ impl ShaderPipeline {
             label: None, source: wgpu::ShaderSource::Wgsl(EFFECT_VERTEX_WGSL.into()),
         });
         let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("OpenFL ShaderFilter"), source: wgpu::ShaderSource::Naga(Cow::Owned(module)),
+            label: Some("OpenFL ShaderFilter"), source: naga_wgsl(&module)?,
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("OpenFL ShaderFilter"),
@@ -185,6 +185,16 @@ pub(super) fn parse_glsl(source: &str, stage: naga::ShaderStage) -> Result<naga:
     naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::empty())
         .validate(&module).map_err(|error| error.emit_to_string(source))?;
     Ok(module)
+}
+
+/// Writes validated naga IR as WGSL for wgpu. Flight's `glsl-to-wgsl` feature supplies naga's
+/// GLSL front end and WGSL writer, so wgpu needs neither its `glsl` nor its `naga-ir` feature.
+pub(super) fn naga_wgsl(module: &naga::Module) -> Result<wgpu::ShaderSource<'static>, String> {
+    let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
+        .validate(module).map_err(|error| error.to_string())?;
+    let wgsl = naga::back::wgsl::write_string(module, &info, naga::back::wgsl::WriterFlags::empty())
+        .map_err(|error| error.to_string())?;
+    Ok(wgpu::ShaderSource::Wgsl(Cow::Owned(wgsl)))
 }
 
 pub(super) fn uniform_layout(module: &naga::Module, binding: u32) -> Result<UniformBlock, String> {

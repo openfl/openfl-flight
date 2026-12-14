@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::Future;
@@ -13,7 +12,7 @@ use flight_sdk::scene2d_wgpu::contract::flush_wgpu_quad_batch_writer;
 use serde_json::Value;
 use wgpu::{naga, util::DeviceExt};
 
-use crate::openfl_desktop_wgpu_filter::{UniformBlock, parse_glsl, uniform_layout};
+use crate::openfl_desktop_wgpu_filter::{UniformBlock, naga_wgsl, parse_glsl, uniform_layout};
 
 #[derive(Eq, Hash, PartialEq)]
 pub(super) struct DisplaySource {
@@ -133,10 +132,10 @@ impl DisplayPipeline {
             label: None, bind_group_layouts: &[Some(&layout)], immediate_size: 0,
         });
         let vertex = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("OpenFL display vertex"), source: wgpu::ShaderSource::Naga(Cow::Owned(vertex)),
+            label: Some("OpenFL display vertex"), source: naga_wgsl(&vertex)?,
         });
         let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("OpenFL display fragment"), source: wgpu::ShaderSource::Naga(Cow::Owned(fragment)),
+            label: Some("OpenFL display fragment"), source: naga_wgsl(&fragment)?,
         });
         let stencil = wgpu::StencilFaceState { compare: wgpu::CompareFunction::Equal, ..Default::default() };
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {

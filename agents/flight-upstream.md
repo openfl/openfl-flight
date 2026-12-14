@@ -79,7 +79,6 @@ ideas below specify upstream assertions and inputs.
 | [GL cached color and alpha](../native/desktop-filters/gl-cache-color.patch) · `flight-scene2d-gl` | Cached GL pixels bypass the normal batch color and alpha application. Composite cached content through the regular batch, retaining draw order. | Render colored cached and uncached children under a parent alpha and color offset. Compare pixels across an intervening sibling draw. | A batch boundary can change blending order or flush frequency. |
 | [Native cache clip transforms](../native/desktop-filters/cache-clip.patch) · `flight-scene2d-gl`, `flight-scene2d-wgpu` | Cache targets interpret clips in the wrong origin and GL contours can lack stencil storage. Compute clip coordinates in source-node space and supply stencil for the GL contour path. | Render nested translated cache targets with rectangle and contour clips on GL and WGPU. Compare clipped coverage against a direct draw and verify stencil after the cache pass. | Stencil allocation and clip restoration affect nested render passes, multisampling, and resource limits. |
 | [WGPU Subtract coverage](../native/desktop-tiles/wgpu-subtract-coverage.patch) · `flight-render-wgpu` | Subtract can remove destination coverage along with color. Subtract premultiplied RGB while retaining backdrop alpha. | Read back opaque, partial-alpha and zero-alpha source and destination combinations with Subtract. Check all four channels and an unchanged Normal control. | It changes an existing blend mode across clients. The alpha assertion should pin the intended Flight contract. |
-| [WGPU GLSL FFI feature](../native/desktop-filters/wgpu-glsl.patch) · `flight-ffi` | The producer build omits WGPU's GLSL frontend, so GLSL-backed shaders fail even though its backend supports them. Include that frontend in the matching Cargo feature graph. | Build the FFI with the desktop WGPU features and run a GLSL shader through module validation and a known pixel draw. Keep the no-WGPU build in CI. | Larger builds and additional parser surface. Check Cargo feature unification, lockfile changes, and WGSL control builds. |
 
 ### SDL controller service and audio
 
@@ -623,6 +622,7 @@ HashLink and hxcpp.
 | `gl-vector-clip` | `a9fd063b6` (d1878d01) | Same array-buffer restore upstream. The SDL stencil request stays in our window overlay. |
 | `render-proxy-kind-web` | `b79d70137` (d1878d01) | Upstream restores `sourceKind` when the adapter returns null or detaches. |
 | `render-pass-cleanup-web` | `d3e9920fe` (d1878d01) | Upstream restores transforms and releases matrices, the batch and clips in `finally`; it also flushes the partial batch on a throw. |
+| `wgpu-glsl` | `7e2167648` (d1878d01) | The build enables flight-ffi `glsl-to-wgsl`, which brings naga's GLSL front end and WGSL writer. The ShaderFilter, display and Stage3D overlays write their naga IR as WGSL instead of needing wgpu `glsl` and `naga-ir`. |
 
 The [re-pin audit](flight-repin-27d2.md) covers the remaining host patches and
 the probes for each replacement.
