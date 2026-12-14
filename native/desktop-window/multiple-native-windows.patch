@@ -1,5 +1,5 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 76f0c8e36..e278282ae 100644
+index e3af07fdd..c80d2a7af 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
 @@ -5,6 +5,7 @@
@@ -72,9 +72,9 @@ index 76f0c8e36..e278282ae 100644
 -
 -fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailure> {
      let sdl = sdl3::init().map_err(|error| failure(SdlHostFailureKind::Sdl, error))?;
-     // Disable SDL's automatic last-window Quit so a close request reaches the veto once.
-     // An explicit Quit is still routed through the upstream close-request handler.
-@@ -1131,9 +1125,6 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
+     let video = sdl
+         .video()
+@@ -1127,9 +1121,6 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
      let joystick = sdl
          .joystick()
          .map_err(|error| failure(SdlHostFailureKind::Gamepad, error))?;
@@ -84,7 +84,7 @@ index 76f0c8e36..e278282ae 100644
      let mut gl_request_srgb = true;
      let mut gl_reset_requested = false;
      if options.render_backend == SdlHostRenderBackend::Gl {
-@@ -1374,13 +1365,20 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
+@@ -1370,13 +1361,20 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
          provider,
          handle: source_handle,
      }));
@@ -107,7 +107,7 @@ index 76f0c8e36..e278282ae 100644
          gamepads: BTreeMap::new(),
          joysticks: BTreeMap::new(),
          gamepad_ids: create_sdl_gamepad_id_map(),
-@@ -2522,18 +2520,23 @@ pub fn pump_sdl_host(host: &mut SdlHost) -> Result<SdlPumpStatus, SdlHostFailure
+@@ -2518,18 +2516,23 @@ pub fn pump_sdl_host(host: &mut SdlHost) -> Result<SdlPumpStatus, SdlHostFailure
          ));
      }
      host.drain_commands();
@@ -143,7 +143,7 @@ index 76f0c8e36..e278282ae 100644
      host.close_requested_in_pump = false;
      for event in events {
          host.dispatch_event(event)?;
-@@ -3012,22 +3015,28 @@ impl SdlNativeState {
+@@ -3008,22 +3011,28 @@ impl SdlNativeState {
          self.gamepads.clear();
          self.joysticks.clear();
          self.cursor.take();
@@ -177,7 +177,7 @@ index 76f0c8e36..e278282ae 100644
      }
  }
  
-@@ -3037,6 +3046,15 @@ impl Drop for SdlNativeState {
+@@ -3033,6 +3042,15 @@ impl Drop for SdlNativeState {
      }
  }
  

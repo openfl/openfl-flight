@@ -1,32 +1,32 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 04aa49c..be8f06b 100644
+index 5de4135fb..a1a5d7c97 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1481,6 +1481,7 @@ dependencies = [
+@@ -1515,6 +1515,7 @@ dependencies = [
   "futures",
   "wgpu",
   "winit",
 + "x11-dl",
   "x11rb",
  ]
-
+ 
 diff --git a/crates/flight-host-winit/Cargo.toml b/crates/flight-host-winit/Cargo.toml
-index dd262fb..6b1a34b 100644
+index dd262fb05..6b1a34b80 100644
 --- a/crates/flight-host-winit/Cargo.toml
 +++ b/crates/flight-host-winit/Cargo.toml
 @@ -27,6 +27,7 @@ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"]
  winit = "0.30"
-
+ 
  [target.'cfg(target_os = "linux")'.dependencies]
 +x11-dl = "2.21"
  x11rb = { version = "0.13.2", features = ["screensaver"] }
-
+ 
  [dev-dependencies]
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index e7ffb0a..600670c 100644
+index 3ca72475b..b5962dcc9 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -214,6 +214,9 @@ struct ProviderState {
+@@ -228,6 +228,9 @@ struct ProviderState {
      // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
      // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
@@ -36,10 +36,10 @@ index e7ffb0a..600670c 100644
      pointer_locked: AtomicBool,
      // Reported visibility is shown-and-not-occluded; `visible_reported` deduplicates notifications.
      shown: AtomicBool,
-@@ -382,6 +385,27 @@ impl WinitHost {
+@@ -392,6 +395,27 @@ impl WinitHost {
          release
      }
-
+ 
 +    /// Returns the native X11 window ID when this host uses X11.
 +    pub fn x11_window_id(&self) -> Option<u64> {
 +        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -64,7 +64,7 @@ index e7ffb0a..600670c 100644
      /// Changes native window decorations on the event-loop thread.
      pub fn set_decorated(&self, decorated: bool) -> bool {
          if require_creator_thread(self).is_err() { return false; }
-@@ -1182,6 +1206,9 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+@@ -1229,6 +1253,9 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
          pointer_buttons: AtomicU32::new(0),
              fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
@@ -74,8 +74,8 @@ index e7ffb0a..600670c 100644
              pointer_locked: AtomicBool::new(false),
              shown: AtomicBool::new(options.visible),
              occluded: AtomicBool::new(false),
-@@ -1691,11 +1718,28 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
-
+@@ -1764,11 +1791,28 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+ 
      // Release the event-loop borrow before invoking any application callbacks.
      host.application.frame_fired = false;
 +    #[cfg(target_os = "linux")]
@@ -104,8 +104,8 @@ index e7ffb0a..600670c 100644
              QueuedEvent::Lifecycle(state) => {
                  let provider = &host.application.state;
                  let active = state == AppLifecycleState::Active;
-@@ -1844,6 +1888,100 @@ fn unavailable_input() -> InputIngressAttach {
-
+@@ -1909,6 +1953,100 @@ fn unavailable_input() -> InputIngressAttach {
+ 
  // Display modes are physical pixels, as the display is switched; refresh rates are reported in
  // millihertz.
 +#[cfg(target_os = "linux")]
@@ -205,7 +205,7 @@ index e7ffb0a..600670c 100644
  fn video_mode_to_screen_mode(mode: &winit::monitor::VideoModeHandle) -> ScreenMode {
      let mut out = create_screen_mode();
      let size = mode.size();
-@@ -2126,22 +2264,54 @@ impl ProviderState {
+@@ -2192,22 +2330,54 @@ impl ProviderState {
      // Locked keeps the cursor in place and reports raw motion; a platform without it (X11, Windows)
      // confines the cursor to the window instead, which still streams the raw device deltas.
      fn lock_pointer(&self, locked: bool) -> bool {
@@ -267,11 +267,11 @@ index e7ffb0a..600670c 100644
 -        return applied;
 +        applied
      }
-
+ 
      fn monitor(&self, screen_id: f64) -> Option<winit::monitor::MonitorHandle> {
-@@ -2520,6 +2690,17 @@ impl WinitApplication {
+@@ -2586,6 +2756,17 @@ impl WinitApplication {
      }
-
+ 
      fn dispatch_relative_motion(&self, delta: (f64, f64)) {
 +        if self.state.pointer_locked.load(Ordering::Acquire)
 +            && let Some(window) = self.state.window()
@@ -287,7 +287,7 @@ index e7ffb0a..600670c 100644
          let mut data = build_winit_pointer_data(
              delta.0,
              delta.1,
-@@ -2543,6 +2724,9 @@ impl WinitApplication {
+@@ -2609,6 +2790,9 @@ impl WinitApplication {
                  } else {
                      AppLifecycleState::Inactive
                  });
@@ -297,7 +297,7 @@ index e7ffb0a..600670c 100644
                  self.state.notify_focus(focused);
                  self.state.refresh_window_state();
              }
-@@ -2566,7 +2750,11 @@ impl WinitApplication {
+@@ -2632,7 +2816,11 @@ impl WinitApplication {
              WindowEvent::ModifiersChanged(modifiers) => {
                  *self.state.modifiers.lock().unwrap() = modifiers.state();
              }
@@ -310,8 +310,8 @@ index e7ffb0a..600670c 100644
              WindowEvent::CursorEntered { .. } => {
                  for listener in self.state.cursor_enter_listeners.lock().unwrap().clone() {
                      if listener.active.load(Ordering::Acquire) {
-@@ -2662,6 +2850,7 @@ impl WindowEvents {
-
+@@ -2728,6 +2916,7 @@ impl WindowEvents {
+ 
  impl WinitHost {
      fn release_window(&self) {
 +        self.application.state.apply_pointer_grab(false);
