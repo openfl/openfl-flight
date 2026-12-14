@@ -110,10 +110,13 @@ to stage input, invalidate rotated bounds, resolve attached loader metadata,
 and update scale-9 graphics before offstage capture. All 113 stock-passing
 cases now pass on SDL and Winit HashLink and Chromium.
 
-The 9.5.2 stock hxcpp pilot passed `errors` 17/17 and `geom` 145/147.
-The first `geom` launcher exhausted the system temporary filesystem.
-The retry ran with workspace scratch storage. The two Flight hxcpp routes
-are in progress.
+| Edition | Project | Stock hxcpp | Flight SDL hxcpp | Flight Winit hxcpp |
+| --- | --- | ---: | ---: | ---: |
+| 9.5.2 | `errors` | 17/17 | 17/17 | 17/17 |
+| 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 |
+
+The first stock hxcpp `geom` launcher exhausted the system temporary
+filesystem. The retry ran with workspace scratch storage.
 
 ## Lime 8.3.2 public API
 
