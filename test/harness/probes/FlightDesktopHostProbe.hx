@@ -6,6 +6,7 @@ import openfl.system.System;
 import sys.FileSystem;
 import sys.io.File;
 
+@:access(openfl.display._internal.FlightDesktopHost)
 class FlightDesktopHostProbe
 {
 	static inline final TITLE = "OpenFL Flight desktop probe é";
@@ -42,7 +43,9 @@ class FlightDesktopHostProbe
 			require(host.lifecycle != null && host.appLoop != null, "Missing Winit lifecycle or app-loop capability.");
 			if (Sys.systemName() != "Windows")
 			{
-				require(host.fileSystem != null, "Missing SDL filesystem capability.");
+				final services = host.services;
+				require(services != null && flight.HostSdlServices.getSdlServiceHostFileSystem(services.handle) != null,
+					"Missing SDL filesystem capability.");
 				checkPreferences(host, root);
 			}
 			for (_ in 0...3) require(host.pump(true), "The desktop host stopped pumping.");
@@ -62,7 +65,7 @@ class FlightDesktopHostProbe
 		host.close();
 		require(FlightDesktopHost.current == null, "The released host is still registered.");
 		require(!host.pump(false), "A closed host can still pump.");
-		require(host.renderTarget == null && host.inputSource == null && host.fileSystem == null && host.preferences == null,
+	require(host.renderTarget == null && host.inputSource == null && host.services == null && host.preferences == null,
 			"A closed host still lends capabilities.");
 		Sys.println("OPENFL_FLIGHT_DESKTOP_HOST_OK");
 	}
