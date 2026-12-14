@@ -23,7 +23,7 @@ REPO = HERE.parents[2]
 PINS = json.loads((HERE.parent / "vendored-sources.json").read_text())
 EDITIONS = {"9.5.2": "openfl-9.5.2", "9.6.0-dev": "openfl-9.6.0-dev-ca023f9"}
 ROUTES = ("stock-hl", "stock-cpp", "stock-chromium", "flight-sdl-hl", "flight-sdl-cpp",
-          "flight-winit-hl", "flight-winit-cpp", "flight-chromium")
+          "flight-winit-hl", "flight-winit-cpp", "flight-chromium", "flight-npm-esm")
 MARKER = "OPENFL_SUITE_RESULT "
 
 
@@ -40,7 +40,9 @@ def arguments():
     parser.add_argument("--library", action="append", default=[], metavar="NAME=PATH",
                         help="local Haxelib dependency root, repeat for hxcpp, hxp, format and target dependencies")
     parser.add_argument("--flight-sdk", type=Path, help="extracted Flight SDK for the selected target")
-    parser.add_argument("--flight-hx", type=Path, help="clean pinned Flight-hx checkout for Flight Chromium")
+    parser.add_argument("--flight-hx", type=Path, help="pinned Flight-hx checkout for browser builds")
+    parser.add_argument("--npm-reference", type=Path, help="pinned OpenFL 9.5.2 npm archive for Haxe externs")
+    parser.add_argument("--npm-package", type=Path, help="built OpenFL npm package containing lib-esm")
     parser.add_argument("--stock-results", type=Path, help="paired stock results.json")
     parser.add_argument("--chromium", default=os.environ.get("CHROMIUM", "chromium"))
     parser.add_argument("--build-timeout", type=int, default=900)
@@ -87,6 +89,7 @@ def register(registry, name, library):
 
 def prepare(options, work):
     stock = options.route.startswith("stock-")
+    npm = options.route == "flight-npm-esm"
     root = work / "openfl"
     root.mkdir()
     lime83 = options.lime83.resolve()
@@ -99,6 +102,12 @@ def prepare(options, work):
         if options.edition == "9.6.0-dev":
             archive_check(options.lime84, PINS["OpenFL suite Lime 8.4 release"]["sha256"])
             lime = extract_zip(options.lime84, work / "lime84")
+    elif npm:
+        archive_check(options.npm_reference, PINS["OpenFL suite npm reference"]["sha256"])
+        with tarfile.open(options.npm_reference) as source:
+            source.extractall(work, members=(entry for entry in source if entry.name.endswith((".hx", "/package.json"))), filter="data")
+        if not options.npm_package or not options.flight_hx:
+            raise ValueError("Pass --npm-package and --flight-hx for Flight npm ESM")
     else:
         manifest = json.loads((REPO / "haxelib.json").read_text())
         manifest.update(name="openfl", version="9.5.2")
@@ -112,7 +121,10 @@ def prepare(options, work):
     utest = extract_zip(options.utest_archive, work / "utest")
     registry = work / "haxelib"
     registry.mkdir()
-    for name, library in (("openfl", root), ("lime", lime), ("utest", utest)):
+    libraries = [("utest", utest)]
+    if not npm:
+        libraries.extend((("openfl", root), ("lime", lime)))
+    for name, library in libraries:
         register(registry, name, library)
     for spec in options.library:
         name, path = spec.split("=", 1)
@@ -133,7 +145,7 @@ def prepare(options, work):
         runtime = lime / "templates/bin/hl/Linux64" if stock else lime83 / "templates/bin/hl/Linux64"
         for name in ("PATH", "LD_LIBRARY_PATH"):
             env[name] = os.pathsep.join([str(runtime), *filter(None, [env.get(name)])])
-    if not stock:
+    if not stock and not npm:
         if options.flight_sdk is None:
             raise ValueError("Pass --flight-sdk for Flight routes")
         sdk = options.flight_sdk.resolve()
@@ -141,7 +153,8 @@ def prepare(options, work):
         env["FLIGHT_DESKTOP_HAXELIB"] = str(sdk)
         if options.flight_hx:
             env["FLIGHT_HX_ROOT"] = str(options.flight_hx.resolve())
-    return root, (root / "src", lime / "src", utest / "src"), env
+    roots = (work / "package/lib", utest / "src") if npm else (root / "src", lime / "src", utest / "src")
+    return root, roots, env
 
 
 def wrapper(project, roots, winit):
@@ -171,31 +184,82 @@ def run(command, cwd, env, log, timeout):
             return 124
 
 
+def run_browser(options, binary, env, log):
+    module = partial(SimpleHTTPRequestHandler, directory=binary)
+    with ThreadingHTTPServer(("127.0.0.1", 0), module) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            command = ["node", str(HERE / "run-chromium.mjs"), options.chromium,
+                       f"http://127.0.0.1:{server.server_port}/index.html", str(options.run_timeout)]
+            return run(command, binary, env, log, options.run_timeout + 15)
+        finally:
+            server.shutdown()
+
+
+def build_npm_project(options, project, roots, env, directory):
+    config = XML.parse(project / "project.xml").getroot()
+    binary = project / "suite-export"
+    binary.mkdir()
+    source = binary / "consumer.js"
+    macro = "opensuite.SuiteMacro.configureCases(" + ",".join(json.dumps(str(root)) for root in roots) + ")"
+    command = ["haxe", "-cp", ".", "-cp", str(HERE / "src"), "--main", config.find("app").attrib["main"],
+               "-D", "html5", "-D", "openfljs", "-D", "openfl=9.5.2", "--macro", macro, "-js", str(source)]
+    for entry in config.findall("source"):
+        command.extend(("-cp", entry.attrib["path"]))
+    for entry in config.findall("define"):
+        command.extend(("-D", entry.attrib["name"]))
+    for name in (entry.attrib["name"] for entry in config.findall("haxelib")):
+        if name != "openfl":
+            command.extend(("-lib", name))
+    command.extend(("-cp", str(roots[0])))
+    status = run(command, project, env, directory / "build.log", options.build_timeout)
+    if status:
+        return status, binary
+    startup = binary / "startup.mjs"
+    startup.write_text('import Application from "openfl/display/Application";\n'
+                       'new Application().createWindow({ width: innerWidth, height: innerHeight, frameRate: 60 });\n'
+                       'await import("./consumer.js");\n')
+    command = ["node", str(HERE / "bundle-npm.mjs"), str(options.flight_hx.resolve()),
+               str(options.npm_package.resolve()), str(startup)]
+    status = run(command, project, env, directory / "bundle.log", options.build_timeout)
+    if not status:
+        for entry in config.findall("assets"):
+            source_path = entry.attrib["path"]
+            destination = binary / entry.get("rename", source_path)
+            exclude = entry.get("exclude", "").split()
+            shutil.copytree(project / source_path, destination, dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns(*exclude))
+        (binary / "index.html").write_text('<!doctype html><meta charset="utf-8"><title>OpenFL suite</title>'
+                                          '<style>html,body{margin:0;height:100%;overflow:hidden}</style>'
+                                          '<body><script type="module" src="./app.mjs"></script></body>\n')
+    return status, binary
+
+
 def run_project(options, project, roots, env, output):
+    npm = options.route == "flight-npm-esm"
     runtime = options.route.split("-")[-1]
-    target = {"hl": "hl", "cpp": "linux", "chromium": "html5"}[runtime]
-    filename = wrapper(project, roots, "winit" in options.route)
     directory = output / project.name
     directory.mkdir()
-    build = ["haxelib", "run", "lime", "build", "suite-gate.xml", target, "-debug", "-nocolor"]
     env = {**env, "XDG_DATA_HOME": str(project / "suite-data")}
-    build_exit = run(build, project, env, directory / "build.log", options.build_timeout)
+    if npm:
+        build_exit, binary = build_npm_project(options, project, roots, env, directory)
+    else:
+        target = {"hl": "hl", "cpp": "linux", "chromium": "html5"}[runtime]
+        filename = wrapper(project, roots, "winit" in options.route)
+        build = ["haxelib", "run", "lime", "build", "suite-gate.xml", target, "-debug", "-nocolor"]
+        if runtime == "cpp" and env.get("HXCPP_COMPILE_CACHE"):
+            cache = Path(env["HXCPP_COMPILE_CACHE"]).resolve()
+            cache.mkdir(parents=True, exist_ok=True)
+            build = ["flock", "--exclusive", str(cache / ".openfl-haxeflixel-build.lock"), *build]
+        build_exit = run(build, project, env, directory / "build.log", options.build_timeout)
+        binary = project / "suite-export" / target / "bin"
     result = {"buildExit": build_exit, "cases": []}
     if build_exit:
         return result
-    binary = project / "suite-export" / target / "bin"
     log = directory / "runtime.log"
-    if runtime == "chromium":
-        module = partial(SimpleHTTPRequestHandler, directory=binary)
-        with ThreadingHTTPServer(("127.0.0.1", 0), module) as server:
-            thread = Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                command = ["node", str(HERE / "run-chromium.mjs"), options.chromium,
-                           f"http://127.0.0.1:{server.server_port}/index.html", str(options.run_timeout)]
-                result["runtimeExit"] = run(command, binary, env, log, options.run_timeout + 15)
-            finally:
-                server.shutdown()
+    if npm or runtime == "chromium":
+        result["runtimeExit"] = run_browser(options, binary, env, log)
     else:
         executable = binary / filename
         command = [str(executable)] if executable.exists() else ["hl", str(binary / "hlboot.dat")]
@@ -228,7 +292,7 @@ def main():
     output.mkdir(parents=True)
     paired = json.loads(options.stock_results.read_text()) if options.stock_results else None
     if paired:
-        expected_route = "stock-" + options.route.split("-")[-1]
+        expected_route = "stock-chromium" if options.route == "flight-npm-esm" else "stock-" + options.route.split("-")[-1]
         if options.route.startswith("stock-") or paired["edition"] != options.edition or paired["route"] != expected_route:
             raise ValueError("Comparison requires the stock run for the same edition and runtime")
     summary = {"edition": options.edition, "route": options.route, "projects": {}}
@@ -241,7 +305,9 @@ def main():
             result = run_project(options, root / "tests" / name, roots, env, output)
             if paired:
                 stock = paired["projects"][name]
-                if stock.get("reported") and not stock.get("reportError"):
+                if options.route == "flight-npm-esm" and result["buildExit"]:
+                    result["comparisonUnavailable"] = "Project did not build against the npm ESM package"
+                elif stock.get("reported") and not stock.get("reportError"):
                     result["comparison"] = compared(stock, result)
                     failed |= bool(result["comparison"]["failures"])
                 else:
@@ -255,6 +321,8 @@ def main():
             passed = sum(case["status"] == "pass" for case in result["cases"])
             comparison = result.get("comparison")
             score = f"paired {comparison['passed']}/{comparison['total']}" if comparison else f"observed {passed}/{len(result['cases'])}"
+            if result.get("comparisonUnavailable"):
+                score = result["comparisonUnavailable"]
             print(f"{options.edition} {options.route} {name} {score} (build {result['buildExit']}, run {result.get('runtimeExit', '-')})", flush=True)
     return int(failed)
 

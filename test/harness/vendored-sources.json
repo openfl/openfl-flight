@@ -175,6 +175,11 @@
     "archive": "utest-1.13.2.zip",
     "sha256": "6fb0305fcb1264f12aa3988a0f1234ffb7298536f85c88b85ec15b267fdd7b75"
   },
+  "OpenFL suite npm reference": {
+    "version": "9.5.2",
+    "archive": "openfl-9.5.2.tgz",
+    "sha256": "669f137862fc4137763723a772c4d57e4a391994806e246c19c8cd684e811fb8"
+  },
   "OpenFL suite Lime 8.4 release": {
     "version": "8.4.0-rc.1",
     "commit": "982bb212bd559aea48a882fe8eafde7c8407c0a5",

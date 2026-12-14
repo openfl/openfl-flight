@@ -73,17 +73,23 @@ The [suite runner](../test/harness/openfl-suite/README.md) uses the unchanged
 cases. Each Flight total contains only passing stock cases for the same
 edition and runtime.
 
-| Edition | Project | Stock HashLink | Flight SDL HashLink | Stock Chromium | Flight Chromium |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 9.5.2 | `geom` | 145/147 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix |
-| 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | Pending |
-| 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | Pending |
+| Edition | Project | Stock HashLink | Flight SDL HashLink | Flight Winit HashLink | Stock Chromium | Flight Chromium | Flight npm ESM |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | Pending | 17/17 |
+| 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | Pending | 24/25 first, 25/25 after stage setup |
+| 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix | Build blocked by npm extern gap |
+| 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | Pending | Pending | Pending |
+| 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | Pending | Pending | Pending |
 
 The first 9.5.2 Flight HashLink launch could not locate `hl`. The rerun
 selected the runtime explicitly. The first 9.6-dev stock HashLink run
 resolved the Lime 8.3.2 `libhl.so` and failed on `hl_setup`. The rerun
 selected the Lime 8.4 library. The 9.6-dev XML candidate cannot resolve the
 new `openfl.xml` classes. [9.6 API plan](openfl-9.6.md#xml-and-e4x)
+
+The npm ESM runner uses the public `Application.createWindow` startup before
+running tests that use `Lib.current`. The `geom` project needs a constant that
+is absent from the published Haxe extern. [OpenFL test proposal](openfl-upstream.md#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
 
 ## Lime 8.3.2 public API
 

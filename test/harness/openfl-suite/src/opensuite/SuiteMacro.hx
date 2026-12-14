@@ -11,8 +11,13 @@ class SuiteMacro
 {
 	public static function configure(openfl:String, lime:String, utest:String):Void
 	{
-		checkLibrary(openfl, "openfl/Lib.hx");
 		checkLibrary(lime, "lime/app/Application.hx");
+		configureCases(openfl, utest);
+	}
+
+	public static function configureCases(openfl:String, utest:String):Void
+	{
+		checkLibrary(openfl, "openfl/Lib.hx");
 		checkLibrary(utest, "utest/Runner.hx");
 		Compiler.addGlobalMetadata("utest.Runner", "@:build(opensuite.SuiteMacro.observeRunner())", false, true, false);
 	}

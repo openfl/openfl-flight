@@ -37,6 +37,19 @@ are `stock-chromium` and `flight-chromium`. The `9.6.0-dev` edition selects
 stay in their established locations. Separate output directories preserve
 first attempts and retries.
 
+`flight-npm-esm` uses the checked Haxe externs from the published OpenFL
+9.5.2 npm archive and resolves the test's OpenFL imports from the installed
+Flight package's `lib-esm`. The Chromium result provides the same edition's
+paired stock baseline. Published extern gaps are recorded in `build.log`.
+
+```sh
+python3 "$suite" 9.5.2 flight-npm-esm build/openfl-suite/errors-npm errors \
+  --lime83 "$SUITE_LIME83" --utest-archive "$SUITE_UTEST" \
+  --flight-hx "$FLIGHT_HX_ROOT" --npm-reference "$OPENFL_NPM_ARCHIVE" \
+  --npm-package "$OPENFL_FLIGHT_NPM" \
+  --stock-results build/openfl-suite/errors-stock-chromium/results.json
+```
+
 On the first verification, the unmodified 9.5.2 `geom` suite reported 145
 passes and two skips on stock HashLink. Flight SDL HashLink passed all 145
 paired cases. Stock Chromium also reported 145 passes and two skips.
