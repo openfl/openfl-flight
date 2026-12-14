@@ -62,8 +62,10 @@ import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.Future;
 import openfl.utils.Object;
-#if (!lime_flight && lime)
+#if (lime_flight || lime)
 import lime.graphics.Image;
+#end
+#if (!lime_flight && lime)
 import lime.graphics.cairo.CairoImageSurface;
 #end
 #if (js && html5)
@@ -1101,7 +1103,7 @@ class BitmapData implements IBitmapDrawable
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if (lime_flight || lime)
 	public static function fromImage(image:Image, transparent:Bool = true):BitmapData
 	{
 		if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return null;
