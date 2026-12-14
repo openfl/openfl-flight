@@ -213,7 +213,7 @@ def build_npm_project(options, project, roots, env, directory):
     binary.mkdir()
     source = binary / "consumer.js"
     macro = "opensuite.SuiteMacro.configureCases(" + ",".join(json.dumps(str(root)) for root in roots) + ")"
-    command = ["haxe", "-cp", ".", "-cp", str(HERE / "src"), "--main", config.find("app").attrib["main"],
+    command = ["haxe", "-cp", ".", "-cp", str(HERE / "src"), "--main", config.find("app").get("main", "Main"),
                "-D", "html5", "-D", "openfljs", "-D", "openfl=9.5.2", "--macro", macro, "-js", str(source)]
     for entry in config.findall("source"):
         command.extend(("-cp", entry.attrib["path"]))
