@@ -63,6 +63,7 @@ presets:
         role: review
       builder:
         role: builder
+        runtimeProfile: claude-sbx
       builder2:
         role: builder
       builder3:
