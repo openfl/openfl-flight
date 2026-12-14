@@ -88,15 +88,32 @@
     "tree": "cbca7517",
     "archive": "lime-8.4.0-rc.1.tar.gz",
     "sha256": "778bbc51bba08027ed7e8300056a385f7cd2884f6f948134911d85ecc07fabce",
-    "paths": ["tests", "LICENSE.md"],
+    "paths": [
+      "tests",
+      "LICENSE.md"
+    ],
     "destination": "test/harness/lime/vendor/lime-8.4.0-rc.1"
   },
   "utest": {
     "version": "1.13.2",
     "url": "https://lib.haxe.org/files/3.0/utest-1,13,2.zip",
     "sha256": "6fb0305fcb1264f12aa3988a0f1234ffb7298536f85c88b85ec15b267fdd7b75",
-    "paths": ["src", "haxelib.json", "extraParams.hxml", "README.md", "CHANGELOG.md"],
+    "paths": [
+      "src",
+      "haxelib.json",
+      "extraParams.hxml",
+      "README.md",
+      "CHANGELOG.md"
+    ],
     "destination": "test/harness/lime/vendor/utest-1.13.2"
+  },
+  "lime-8.4-release": {
+    "version": "8.4.0-rc.1",
+    "repository": "https://github.com/openfl/lime",
+    "archive": "lime-8.4.0-rc.1-haxelib.zip",
+    "size": 142141291,
+    "sha256": "7a80730ae887b3cc83810d70a8c5ff40d5b52a22f4a09d84df925c2e0d18a60a",
+    "sourceSha256": "59bfb393ef011069c85a524f460f2ce0e717296cccd48e483134691f1a0266e6"
   },
   "haxeflixel": {
     "version": "6.2.1",
@@ -229,5 +246,49 @@
       "archive": "emitter-2.0.0-git.zip",
       "sha256": "3366ead9418f84fea295be03613e736d74b9ec39fc630cd7d5132617a12f35bc"
     }
+  },
+  "native-desktop": {
+    "version": "1.2.2",
+    "url": "https://lib.haxe.org/files/3.0/native-desktop-1,2,2.zip",
+    "archive": "native-desktop-1.2.2.zip",
+    "sha256": "446f7f333dd394964cd37b220e7d34c500c7769a99b74ba557859b871ee378b2",
+    "license": "MIT"
+  },
+  "native-ipc": {
+    "version": "1.0.0",
+    "url": "https://lib.haxe.org/files/3.0/native-ipc-1,0,0.zip",
+    "archive": "native-ipc-1.0.0.zip",
+    "sha256": "87cd59ec3e2febbf7784e968e49e7ae8fd0284c1a65217cb5fa58a484b7bd75c",
+    "license": "Apache"
+  },
+  "StageWebView": {
+    "version": "1.1.2",
+    "url": "https://lib.haxe.org/files/3.0/StageWebView-1,1,2.zip",
+    "archive": "StageWebView-1.1.2.zip",
+    "sha256": "148e4727c51ceff2caa8b7ef5a0ae37ed15a48c1c62c62ef38519fa1b60c9b5e",
+    "license": "Apache"
+  },
+  "wsproto": {
+    "version": "1.1.2",
+    "url": "https://lib.haxe.org/files/3.0/wsproto-1,1,2.zip",
+    "archive": "wsproto-1.1.2.zip",
+    "sha256": "c8b8fd1a462a41b108f0cfa4afaf9bac53245b6aa7d9c2019964c0e329cb2f8a",
+    "license": "Apache"
+  },
+  "crossbyte": {
+    "version": "1.0.1",
+    "url": "https://lib.haxe.org/files/3.0/crossbyte-1,0,1.zip",
+    "archive": "crossbyte-1.0.1.zip",
+    "sha256": "1ec7d3a3df89b96116984f0a2b735fdc245223fa4e9ee5f740abe992e85bead6",
+    "license": "Apache"
+  },
+  "emitter": {
+    "version": "2.0.0",
+    "repository": "https://github.com/Dimensionscape/Emitter",
+    "tag": "v2.0.0",
+    "commit": "06b396f584271e24a7dc18dcfadfd020c567cc6a",
+    "archive": "emitter-2.0.0-git.zip",
+    "sha256": "3366ead9418f84fea295be03613e736d74b9ec39fc630cd7d5132617a12f35bc",
+    "license": "MIT"
   }
 }

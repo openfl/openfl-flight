@@ -57,7 +57,8 @@ the HarfBuzz declarations, `DataView`, and the cURL value types also come from
 Lime 8.3.2.
 
 The vendored unit, tools, and smoke tests come from Lime 8.4.0-rc.1.
-The test suite is used to evaluate the Lime 8.3.2 compatibility contract.
+The 8.4 compatibility captures use the source and native libraries in the
+pinned release package.
 [Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0-rc.1)
 
 ```text
@@ -104,3 +105,11 @@ package declares the MIT license and lists Franco Ponticelli, Roman Mikhailov,
 and RealyUniqueName as contributors. Its archive supplies the license metadata
 in `haxelib.json`.
 [Vendored utest package](test/harness/lime/vendor/utest-1.13.2)
+
+## Lime 8.4 test dependencies
+
+The pinned offline dependencies for the Lime 8.4.0-rc.1 test toolchain are
+native-desktop 1.2.2 and Emitter 2.0.0 (MIT), and native-ipc 1.0.0,
+StageWebView 1.1.2, wsproto 1.1.2, and CrossByte 1.0.1 (Apache License 2.0).
+The archived StageWebView package also includes a NOTICE file.
+[Dependency licenses and notices](test/harness/lime/vendor/notices)
