@@ -67,6 +67,7 @@ class FlightWebCaptureState
 			Node.invalidateNodeAppearance(node);
 			return;
 		}
+		source.__graphics?.__syncScale9();
 		if (source.__mask != null)
 		{
 			final replacement = createMaskClip(source, true);
