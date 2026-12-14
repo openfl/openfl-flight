@@ -35,7 +35,7 @@ class NativeImageCodecs
 		return decoded;
 	}
 
-	public static function decodeBase64(base64:String, ?mimeType:String):DecodedImagePixels
+	public static function decodeBase64(base64:String):DecodedImagePixels
 	{
 		if (base64 == null) return null;
 		var bytes:Bytes;
@@ -47,7 +47,7 @@ class NativeImageCodecs
 		{
 			return null;
 		}
-		return decode(bytes, mimeType);
+		return decode(bytes);
 	}
 
 	public static function decodeFile(path:String):DecodedImagePixels

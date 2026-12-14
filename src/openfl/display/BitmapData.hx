@@ -1012,7 +1012,7 @@ class BitmapData implements IBitmapDrawable
 	public static function fromBase64(base64:String, type:String):BitmapData
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		return __fromNativeImage(NativeImageCodecs.decodeBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
+		return __fromNativeImage(NativeImageCodecs.decodeBase64(base64)) ?? new BitmapData(0, 0, true, 0);
 		#elseif ((!lime_flight && lime) && !(js && html5))
 		return fromImage(Image.fromBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
 		#else

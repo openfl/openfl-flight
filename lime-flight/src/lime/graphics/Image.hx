@@ -1359,7 +1359,7 @@ class Image
 		#if (js && html5)
 		__fromFile("data:" + type + ";base64," + base64, onload);
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		if (__setDecodedImage(NativeImageCodecs.decodeBase64(base64, type)) && onload != null) onload(this);
+		if (__setDecodedImage(NativeImageCodecs.decodeBase64(base64)) && onload != null) onload(this);
 		#end
 	}
 
