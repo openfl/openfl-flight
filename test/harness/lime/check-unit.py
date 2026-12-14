@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Prepare a Lime 8.4 utest project and compare recorded test outcomes."""
+
+import argparse
+from collections import Counter, defaultdict
+from html import escape
+import json
+from pathlib import Path
+import re
+import shutil
+
+
+HERE = Path(__file__).resolve().parent
+UPSTREAM = HERE / "vendor/lime-8.4.0-rc.1/tests/unit"
+CASE = re.compile(r"runner\.addCase\(new ([\w.]+Test)\(\)\);")
+TEST = re.compile(r"(?m)^\s*(?:public\s+)?function ((?:test|spec)\w*)\s*\(")
+EXTERNAL = {
+    "net.HTTPSTest.testAResetHandleTrustsWhatANewHandleTrusts",
+    "net.HTTPSTest.testThePublicInternetIsTrusted",
+    "net.WebSocketTest.testSecureWebSocketsTrustWhatHTTPRequestTrusts",
+}
+PREFIX = "LIME_UNIT "
+
+
+def records(filename):
+    results = {}
+    complete = False
+    for line in filename.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.startswith(PREFIX):
+            continue
+        row = json.loads(line[len(PREFIX):])
+        if row.get("complete") is True:
+            complete = True
+        else:
+            results.setdefault(row["id"], []).append(row)
+    if not complete:
+        raise SystemExit(f"The suite did not report completion in {filename}.")
+    return {name: next((row for row in outcomes if row["state"] == "fail"), outcomes[-1])
+            for name, outcomes in results.items()}
+
+
+def add_before(text, marker, addition):
+    if text.count(marker) != 1:
+        raise SystemExit(f"Pinned entry point no longer has exactly one {marker!r}.")
+    return text.replace(marker, addition + marker)
+
+
+def source_cases(main):
+    for case in dict.fromkeys(CASE.findall(main)):
+        path = UPSTREAM / "src" / Path(*case.split(".")).with_suffix(".hx")
+        yield case, sorted(set(TEST.findall(path.read_text(encoding="utf-8"))))
+
+
+def prepare(args):
+    project = args.project.resolve()
+    if project == UPSTREAM or project.is_relative_to(HERE / "vendor") or HERE.is_relative_to(project):
+        raise SystemExit("Use a separate build directory for the generated test project.")
+    main = (UPSTREAM / "src/TestMain.hx").read_text(encoding="utf-8")
+    cases = dict(source_cases(main))
+    selected = {case for case in cases if re.search(args.classes, case)}
+    allowed = defaultdict(list)
+    excluded = EXTERNAL.union(args.exclude)
+    if args.stock_log:
+        for name, row in records(args.stock_log).items():
+            case = name.rpartition(".")[0]
+            if row["state"] == "pass" and case in selected and name not in excluded:
+                allowed[case].append(name)
+        if not allowed:
+            raise SystemExit("The baseline has no passing rows for the selected classes.")
+        selected = set(allowed)
+    else:
+        omitted = "|".join(re.escape(name) for name in sorted(excluded))
+        criteria = "^(?!(?:" + omitted + ")$)"
+        main = add_before(main, "\t\t// A copy of the application started by TestChild", f"""\t\tif (!TestChild.isChild()) runner.globalPattern = new EReg({json.dumps(criteria)}, "");
+
+""")
+
+    if not selected:
+        raise SystemExit("No classes match the requested pattern.")
+
+    def case_entry(match):
+        case = match[1]
+        if case not in selected:
+            return ""
+        if not allowed:
+            return match[0]
+        pattern = "^(?:" + "|".join(re.escape(name) for name in sorted(allowed[case])) + ")$"
+        return (f'runner.addCase(new {case}(), "setup", "teardown", "test", '
+                f'TestChild.isChild() ? null : new EReg({json.dumps(pattern)}, ""));')
+
+    main = CASE.sub(case_entry, main)
+    main = add_before(main, "\tpublic function new()", "\t#if eval\n\tstatic function main():Void new TestMain();\n\t#end\n\n")
+    main = add_before(main, "\t\tvar runner = new Runner();", """\t\t#if harness_lime_unit_reference
+\t\tharness.CaptureProvenance.requireLimeReference("8.4.0-rc.1");
+\t\t#end
+\n""")
+    main = add_before(main, "\t\tReport.create(runner);", "\t\tLimeUnitReport.attach(runner);\n")
+    shutil.copytree(UPSTREAM, args.project, dirs_exist_ok=True)
+    (args.project / "src/TestMain.hx").write_text(main, encoding="utf-8")
+    shutil.copyfile(HERE / "LimeUnitReport.hx", args.project / "src/LimeUnitReport.hx")
+    manifest = args.project / "project.xml"
+    xml = manifest.read_text(encoding="utf-8")
+    xml = xml.replace('<app file="TestMain" main="TestMain" />', '<app file="TestMain" main="TestMain" path="bin" />', 1)
+    harness = escape((HERE.parent / "src").as_posix(), quote=True)
+    if args.reference:
+        xml = add_before(xml, "\t<source path=\"src\" />", f'\t<source path="{harness}" />\n\t<haxedef name="harness_lime_unit_reference" />\n')
+    else:
+        xml = add_before(xml, "\t<source path=\"src\" />", '\t<haxedef name="lime" value="8.4.0-rc.1" />\n')
+    manifest.write_text(xml, encoding="utf-8")
+    print(f"Prepared {len(selected)} classes and {sum(len(cases[cls]) for cls in selected)} distinct test declarations in {args.project}")
+
+
+def compare(args):
+    stock = {name: row for name, row in records(args.stock_log).items()
+             if re.search(args.classes, name.rpartition(".")[0]) and name not in EXTERNAL}
+    flight = records(args.flight_log) if args.flight_log else {}
+    counts = defaultdict(Counter)
+    failures = []
+    for name, row in stock.items():
+        count = counts[name.rpartition(".")[0]]
+        if row["state"] == "pass":
+            count["gate"] += 1
+            outcome = flight.get(name)
+            if outcome and outcome["state"] == "pass":
+                count["matched"] += 1
+            elif args.flight_log:
+                failures.append(name + " — " + ("; ".join(outcome["detail"]) if outcome else "no candidate result"))
+        else:
+            count[row["state"]] += 1
+    print("| Test class | Flight pass / stock pass | Stock fail | Stock skip |")
+    print("| --- | ---: | ---: | ---: |")
+    for name, count in sorted(counts.items()):
+        matched = count["matched"] if args.flight_log else "—"
+        print(f'| `{name}` | {matched}/{count["gate"]} | {count["fail"]} | {count["skip"]} |')
+    for name, row in stock.items():
+        if row["state"] != "pass":
+            print(f'- Stock {row["state"]} `{name}` — {"; ".join(row["detail"])}')
+    for name in failures:
+        print(f"- Flight {name}")
+    if not counts or not sum(count["gate"] for count in counts.values()):
+        raise SystemExit("No stock-passing tests match the requested classes.")
+    if failures:
+        raise SystemExit(1)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    setup = commands.add_parser("prepare")
+    setup.add_argument("project", type=Path)
+    setup.add_argument("--reference", action="store_true")
+    setup.add_argument("--classes", default=".", help="regular expression over registered test classes")
+    setup.add_argument("--exclude", action="append", default=[], help="one named case omitted during recovery from a recorded crash")
+    setup.add_argument("--stock-log", type=Path, help="register stock-passing test IDs only")
+    setup.set_defaults(action=prepare)
+    gate = commands.add_parser("compare")
+    gate.add_argument("stock_log", type=Path)
+    gate.add_argument("flight_log", type=Path, nargs="?")
+    gate.add_argument("--classes", default=".", help="regular expression over tested classes")
+    gate.set_defaults(action=compare)
+    args = parser.parse_args()
+    args.action(args)
+
+
+if __name__ == "__main__":
+    main()

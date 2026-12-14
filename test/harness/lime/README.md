@@ -1,4 +1,149 @@
-# Lime 8.3.2 behavior fixtures
+# Lime compatibility fixtures
+
+## Lime 8.4 transition
+
+The new compatibility target is Lime 8.4.0-rc.1. The OpenFL target is 9.5.2.
+The [public API snapshot](../../fixtures/lime-8.4.0-public-api.json) and
+[guarded behavior captures](../../fixtures/lime-behavior-8.4.0) sit beside the
+8.3.2 baselines while the 8.4 work lands. The release, source and offline
+dependency hashes are recorded in [the source pins](../vendored-sources.json).
+
+To capture or compare the 8.4 API, add `--lime-version 8.4.0-rc.1` to
+`scripts/check-public-api.mjs --lime-reference` or `--lime-api`. Keep the
+release source outside this checkout for guarded Haxe captures. The initial API
+audit counted these missing or changed declarations before the focused
+adapter fixes in Event, Future and Promise.
+
+| Owner | hxcpp match / expected | JavaScript match / expected |
+| --- | ---: | ---: |
+| builder | 3,589/4,315 | 1,981/2,700 |
+| builder2 | 284/480 | 284/480 |
+| builder3 | 2,139/2,673 | 2,040/2,558 |
+| **Total** | **6,012/7,468** | **4,305/5,738** |
+
+The largest hxcpp declaration gaps were Vulkan (692), media (204), UI
+(181), networking (101), system (83) and tools (61). The checker prints each
+package's totals and each missing or changed signature.
+
+For the 8.4 behavior captures, use the commands below with the 8.4 release and
+add `-D lime=8.4.0-rc.1 -D harness_lime_840` to the reference and candidate
+builds. For the stock native build also supply `-D lime_sdl_sound` so the
+HashLink types match the release libraries. Add `--lime-version 8.4.0-rc.1`
+before the `capture` or `compare` argument to `check-behavior.py`.
+
+### Vendored utest suite
+
+`check-unit.py` makes a separate copy of the project with a structured reporter.
+The source suite and utest remain byte-identical to their pinned inputs.
+The gate includes tests that report passing results on the guarded stock
+release and checks those same case IDs on lime-flight. Failed and ignored
+stock results remain in the output. The offline project filters the two
+public TLS tests and the public WebSocket test so local runs require only
+loopback servers.
+
+```sh
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/stock --reference
+# In the generated stock project and its isolated haxelib registry:
+xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
+# Capture stdout in the stock log and repeat per target. Then, from the repository root:
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/flight --stock-log "$STOCK_LOG"
+# In the generated Flight project and its isolated haxelib registry:
+xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
+# After recording the Flight log, from the repository root:
+python3 test/harness/lime/check-unit.py compare "$STOCK_LOG" "$FLIGHT_LOG"
+```
+
+Use `linux` without `-hl` for hxcpp. For Chromium, build or test `html5`
+with `-Dtravis`, then pass the URL of the served output to
+`run-unit-chromium.mjs`. Set `CHROMIUM` to the browser executable. For eval,
+use `haxe --interp` from the generated project with the prepared `src`, utest,
+and the appropriate Lime source on the class path. For stock eval also add
+the harness source and `-D harness_lime_unit_reference`. Use `--classes` with
+`prepare` and `compare` to reproduce a class subset.
+
+#### Measured unit results
+
+| Target | Stock pass | Stock fail | Stock skip | Flight pass / stock-passing tests compared |
+| --- | ---: | ---: | ---: | ---: |
+| Eval, 30 portable classes | 530 | 25 | 0 | 501/530 |
+| HashLink, five paired classes | 124 | 0 | 0 | 123/124 |
+| Chromium, full registered suite | 1,089 | 2 | 1 | 651/1,089 |
+
+The Chromium candidate's compilable subset emitted 724 stock-passing case
+IDs. Of these, 651 passed and 73 failed. The first full build reported errors
+in 52 test source files. Excluding those classes left 358 stock-passing cases
+without a candidate build. Seven more did not emit a candidate result. Eval
+exercises 30 classes selected for hand-run coverage. The eval rate for those
+classes is **94.5%**. There is insufficient paired execution for an overall
+Lime 8.4 behavior percentage.
+
+| Paired HashLink class | Flight pass / stock pass |
+| --- | ---: |
+| `app.EventTest` | 31/31 |
+| `app.FutureTest` | 32/33 |
+| `app.PromiseTest` | 20/20 |
+| `net.URIParserTest` | 31/31 |
+| `utils.Base64Test` | 9/9 |
+
+The candidate does not emit the native `FutureTest` assertion that image and
+sound decoding proceeds while a user future has occupied a worker. In the
+separate app/UI run, `FrameOptionsTest` passed all four stock HashLink cases.
+The candidate build failed on missing `BusyWaitMode`, `FrameOptions`,
+`FrameProfile`, and `TimePrecision`. Stock and candidate both passed the
+window-creation recovery smoke and its startup-error diagnostic.
+
+<details>
+<summary>Eval results by class</summary>
+
+| Test class | Flight pass / stock pass | Stock fail | Stock skip |
+| --- | ---: | ---: | ---: |
+| `app.EventTest` | 31/31 | 0 | 0 |
+| `app.FutureTest` | 25/25 | 0 | 0 |
+| `app.PromiseTest` | 14/14 | 1 | 0 |
+| `math.ARGBTest` | 18/22 | 0 | 0 |
+| `math.BGRATest` | 20/22 | 0 | 0 |
+| `math.ColorMatrixTest` | 9/13 | 0 | 0 |
+| `math.Matrix3Test` | 36/36 | 0 | 0 |
+| `math.Matrix4Test` | 41/53 | 0 | 0 |
+| `math.RGBATest` | 20/22 | 0 | 0 |
+| `math.RectangleTest` | 25/29 | 0 | 0 |
+| `math.Vector2Test` | 16/16 | 0 | 0 |
+| `math.Vector4Test` | 24/25 | 0 | 0 |
+| `net.URIParserTest` | 31/31 | 0 | 0 |
+| `utils.ArrayBufferTest` | 2/2 | 0 | 0 |
+| `utils.AssetBundleTest` | 6/6 | 8 | 0 |
+| `utils.AssetCacheTest` | 0/0 | 1 | 0 |
+| `utils.AssetManifestTest` | 9/9 | 15 | 0 |
+| `utils.Base64Test` | 9/9 | 0 | 0 |
+| `utils.BytesTest` | 9/9 | 0 | 0 |
+| `utils.DataViewTest` | 6/6 | 0 | 0 |
+| `utils.Float32ArrayTest` | 15/15 | 0 | 0 |
+| `utils.Float64ArrayTest` | 13/13 | 0 | 0 |
+| `utils.Int16ArrayTest` | 19/19 | 0 | 0 |
+| `utils.Int32ArrayTest` | 19/19 | 0 | 0 |
+| `utils.Int8ArrayTest` | 23/23 | 0 | 0 |
+| `utils.ObjectPoolTest` | 16/16 | 0 | 0 |
+| `utils.UInt16ArrayTest` | 9/9 | 0 | 0 |
+| `utils.UInt32ArrayTest` | 13/13 | 0 | 0 |
+| `utils.UInt8ArrayTest` | 9/9 | 0 | 0 |
+| `utils.UInt8ClampedArrayTest` | 14/14 | 0 | 0 |
+
+</details>
+
+Stock Chromium's two failures were both in `app.HTML5FrameRateTest`. One run
+counted 44 updates across 43 animation frames at 30 fps. The other received a
+worker result after 1,253 ms on a 0.5 fps idle loop. Its dependent re-entrant
+frame test was skipped. See [the upstream notes](../../../agents/lime-upstream.md)
+for the environment and proposed coverage.
+
+| Focused Chromium class | Flight pass / stock pass |
+| --- | ---: |
+| `app.EventTest` | 31/31 |
+| `app.FutureTest` | 25/25 |
+| `net.URIParserTest` | 31/31 |
+| `utils.Base64Test` | 9/9 |
+
+## Lime 8.3.2 fixture workflow
 
 Run from the repository root with Haxe 4.3.7 and Python 3. Use separate
 haxelib registries for stock Lime and lime-flight. Capture requires the

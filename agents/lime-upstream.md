@@ -1,0 +1,92 @@
+# Lime 8.4 test proposals
+
+These proposals use the pinned Lime 8.4.0-rc.1 suite and the guarded tests in
+[the shared Lime fixture suite](../test/harness/lime/README.md). The user owns
+upstream submission.
+
+## OpenGL extension values
+
+The shared suite checks the public anisotropy extension object on Linux OpenGL
+and Chromium WebGL. The release candidate's `OpenGLTest` does not assert its
+token values or check that Lime can query the reported limit. Add this case to
+the corresponding live context test. An unavailable extension should record an
+environment skip with the renderer identified by the existing diagnostics.
+
+```haxe
+function testAnisotropicExtensionExposesItsQueryToken():Void
+{
+    final gl = lime.app.Application.current.window.context.webgl;
+    final extension:lime.graphics.opengl.ext.EXT_texture_filter_anisotropic =
+        gl.getExtension("EXT_texture_filter_anisotropic");
+    if (extension == null)
+    {
+        Assert.warn("The renderer does not provide anisotropic filtering");
+        return;
+    }
+    Assert.equals(0x84FE, extension.TEXTURE_MAX_ANISOTROPY_EXT);
+    Assert.equals(0x84FF, extension.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+    Assert.isTrue(gl.getParameter(extension.MAX_TEXTURE_MAX_ANISOTROPY_EXT) >= 1);
+}
+```
+
+## OAuth values
+
+No case in the release candidate's unit suite imports `lime.net.oauth`. The
+shared eval, native and browser fixtures check access token options and changes
+to a client's protocol version. The case needs no OAuth service.
+
+```haxe
+function testAccessTokenFieldsAndClientVersion():Void
+{
+    final consumer = new lime.net.oauth.OAuthConsumer("fixture", "secret");
+    final client = new lime.net.oauth.OAuthClient(V1, consumer);
+    Assert.equals(consumer, client.consumer);
+    Assert.equals("1.0", Std.string(client.version));
+    client.version = V2;
+    Assert.equals("2.0", Std.string(client.version));
+    Assert.isNull(new lime.net.oauth.OAuthToken.OAuth1AccessToken("fixture").secret);
+    Assert.equals(900, new lime.net.oauth.OAuthToken.OAuth2AccessToken("fixture", 900).expires);
+}
+```
+
+## Dependency cloning
+
+The release candidate's tools unit cases cover image and icon preparation.
+The shared suite also checks `lime.tools.Dependency.clone()` for a tool's
+bundling flags and independent modification after the copy.
+
+```haxe
+function testCloningDependenciesKeepsBundlingFlags():Void
+{
+    final dependency = new lime.tools.Dependency("fixture", "deps/fixture");
+    dependency.embed = true;
+    dependency.forceLoad = true;
+    final clone = dependency.clone();
+    Assert.equals(dependency.name, clone.name);
+    Assert.equals(dependency.path, clone.path);
+    Assert.isTrue(clone.embed);
+    Assert.isTrue(clone.forceLoad);
+    clone.path = "deps/copy";
+    Assert.equals("deps/fixture", dependency.path);
+}
+```
+
+## Offline installation of CrossByte
+
+The registry archive for `emitter` 2.0.0 and its redirect returned HTTP 404
+during the dependency checkout. CrossByte 1.0.1 requires this exact version.
+The offline reproduction used a pinned git archive of Emitter `v2.0.0` at
+`06b396f584271e24a7dc18dcfadfd020c567cc6a`. Restore the registry artifact or
+document the git mirror in Lime's test dependency setup. A CI preflight can
+resolve `haxelib path crossbyte:1.0.1` immediately after installation and name
+the dependency if resolution fails.
+
+## Chromium timing evidence
+
+In the full stock run, `testAFrameRateOfHalfTheDisplaysUpdatesOnEveryOtherAnimationFrame`
+counted 44 updates across 43 animation frames at 30 fps on a reported 60 Hz
+display. `testAThreadPoolsJobIsHeardOfWhenItEndsWithAnIdleFrameRate` received
+the worker result in 1,253 ms with a 0.5 fps idle rate. The dependent
+`testFramesStillComeAfterMadeUpFramesRunInsideARealOne` was skipped. These are
+first-run observations from local headless Chromium with the suite running
+under shared build load. Repeat isolated before changing the timing assertions.
