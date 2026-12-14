@@ -14,6 +14,18 @@ enum abstract FlightDesktopBackend(String)
 	var WINIT = "winit";
 }
 
+@:noCompletion
+class DesktopWindowCreationError extends haxe.Exception
+{
+	public final detail:Null<String>;
+
+	public function new(message:String, detail:Null<String> = null)
+	{
+		super(message);
+		this.detail = detail;
+	}
+}
+
 /**
 	Owns one physical window and its input queues. Use on the OS main thread.
 	The application owns rendering resources and closes them before destroying the window.
@@ -252,13 +264,13 @@ class DesktopWindow
 		var reason:String = message == null ? null : (cast message : cpp.ConstCharStar);
 		if (message != null) untyped __cpp__("flight_free_string({0})", message);
 		#end
-		throw new haxe.Exception(reason == null ? "Flight could not create the SDL window." : 'Flight could not create the SDL window: $reason');
+		throw new DesktopWindowCreationError(reason == null ? "Flight could not create the SDL window." : 'Flight could not create the SDL window: $reason', reason);
 	}
 
 	private function openWinit(title:String, width:Int, height:Int, visible:Bool):Void
 	{
 		winitWindow = flight.HostWinit.createWinitHost(title, width, height, visible);
-		if (winitWindow == null) throw new haxe.Exception("Flight could not create the Winit window.");
+		if (winitWindow == null) throw new DesktopWindowCreationError("Flight could not create the Winit window.");
 
 		wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(winitWindow);
 		renderTarget = flight.HostWinit.createWinitHostRenderTarget(winitWindow);

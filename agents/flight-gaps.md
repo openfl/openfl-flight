@@ -8,6 +8,17 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## Native window creation diagnostics
+
+Lime 8.4 reports the platform error when a first window fails and lets
+application code try again in the same process. In Flight 27d25647 the
+SDL failure explanation combines the host stage and platform error in
+one string, and Winit returns an empty handle on creation failure. The
+shared desktop host carries the SDL explanation with its creation error.
+Lime extracts the platform message from the known SDL diagnostic format
+and retains the full explanation for other formats. See the request for
+[structured creation diagnostics](flight-upstream.md#structured-native-window-creation-diagnostics).
+
 ## Royale Flash-style asset embedding
 
 The separate Royale browser overlay emits TTF and OTF bytes for Class-valued

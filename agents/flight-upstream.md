@@ -9,6 +9,16 @@ upstream; **resolved** — available in flight-hx.
 
 ---
 
+## Structured native window creation diagnostics
+
+Could the SDL and Winit creation APIs expose the failed stage and the
+platform message separately through their native bindings? The SDL host
+already preserves both when it produces its diagnostic. Lime 8.4 needs
+to report the platform message to the user after a failed first window
+and allow applications to retry. Separate fields would let adapters
+reuse the message without parsing the formatted SDL explanation, and
+give the Winit route equivalent diagnostic information.
+
 ## 2026-12-13 Flight 27d25647 render patch removals
 
 Flight `d342ca76e`, `f3f20685d` and `dfd3ec0ea` provide the WGPU blend

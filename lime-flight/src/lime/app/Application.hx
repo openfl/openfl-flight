@@ -28,6 +28,7 @@ import lime.utils.Preloader;
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
 #elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+import flighthost.DesktopWindow.DesktopWindowCreationError;
 import lime._internal.backend.flight.LimeDesktopWindow;
 #end
 
@@ -74,6 +75,7 @@ class Application extends Module
 	#end
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
+	@:noCompletion private var __windowCreationError:String;
 	#if (js && html5 && flight_esm)
 	private var webRunning = false;
 	#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
@@ -152,12 +154,27 @@ class Application extends Module
 		modules.push(module);
 	}
 
+	/** Creates a new window, or returns `null` if the native window could not be opened. **/
 	public function createWindow(attributes:WindowAttributes):Window
 	{
+		__windowCreationError = null;
 		#if (js && html5 && flight_esm)
 		final host = LimeWebWindow.open(attributes ?? {});
 		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-		final desktop = new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(), value -> desktopFrameRate = value);
+		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(), value -> desktopFrameRate = value)
+		catch (error:DesktopWindowCreationError)
+		{
+			var detail = error.detail ?? error.message;
+			// The Flight SDL diagnostic prefixes the platform message with its failing stage.
+			if (StringTools.startsWith(detail, "flight-host-sdl "))
+			{
+				final separator = " failed: ";
+				final stageEnd = detail.indexOf(separator);
+				if (stageEnd >= 0) detail = detail.substr(stageEnd + separator.length);
+			}
+			__windowCreationError = detail;
+			return null;
+		};
 		final host = desktop.host;
 		desktopWindows.push(desktop);
 		host.events.subscribeClose(() -> desktopWindows.remove(desktop));
@@ -187,6 +204,14 @@ class Application extends Module
 	public function exec():Int
 	{
 		current = this;
+		#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		if (__windows.length == 0 && __windowCreationError != null)
+		{
+			try Sys.stderr().writeString('Could not create a window: $__windowCreationError\n') catch (_:haxe.Exception) {}
+			System.exit(1);
+			return 1;
+		}
+		#end
 		#if (js && html5 && (flight || flight_esm))
 		if (releaseAccelerometer == null && Reflect.hasField(js.Browser.window, "Accelerometer"))
 			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> accelerometer.onUpdate.dispatch(x, y, z));

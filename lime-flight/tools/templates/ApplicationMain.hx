@@ -38,7 +38,13 @@ class ApplicationMain
 		final application = ApplicationEntry.create();
 		application.meta = metadata;
 		final windows:Array<WindowAttributes> = haxe.Json.parse(::attributes::);
-		for (attributes in windows) application.createWindow(attributes);
+		for (attributes in windows)
+		{
+			final window = application.createWindow(attributes);
+			#if sys
+			if (window == null && application.window == null) Sys.exit(application.exec());
+			#end
+		}
 		ManifestResources.preload(application.preloader);
 		final result = application.exec();
 		#if sys
