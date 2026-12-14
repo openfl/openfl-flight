@@ -109,6 +109,16 @@ lime-flight behavior gate.
 - Coverage extensions and corrections to the Lime suite are prepared in
   `agents/lime-upstream.md` for the user to share upstream.
 
+**Two entry points into Flight (user, 2026-12-14).**
+- openfl-flight and lime-flight are both user-facing API layers over Flight.
+  Neither requires the other, and either can be the way into Flight. They
+  also work together.
+- **Stock OpenFL over lime-flight** must work in the browser (HTML5), and that
+  is a parity gate in this project.
+- The native story for stock OpenFL over lime-flight (Cairo, HarfBuzz/FreeType,
+  OpenAL, cURL) is undecided. The user is considering it, so do not expand
+  native C-library dependencies for that purpose in the meantime.
+
 **Direction: OpenFL 9.6 + Lime 8.4 (user, 2026-12-14).**
 - The goal after 9.5.2 is OpenFL 9.6. It is pre-release, so the target moves:
   track the pinned `9.6.0-dev` branch commit until a 9.6 tag or RC exists.
