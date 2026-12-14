@@ -90,3 +90,23 @@ the worker result in 1,253 ms with a 0.5 fps idle rate. The dependent
 `testFramesStillComeAfterMadeUpFramesRunInsideARealOne` was skipped. These are
 first-run observations from local headless Chromium with the suite running
 under shared build load. Repeat isolated before changing the timing assertions.
+
+## Report unavailable test capabilities as skips
+
+In the guarded Linux HashLink run, 45 cases returned a passing utest result
+after reporting that their feature could not run. The diagnostics covered
+WebView, video decoding, and multisampling. For example,
+`ui.WebViewTest.testScriptsRunInThePage` returned after reporting that the
+host had no web engine. Emit a skipped result with the capability diagnostic
+so test counts retain the reason and downstream comparisons can match case
+IDs without parsing traces.
+
+## Isolate native collection tests
+
+The guarded Linux hxcpp suite segfaulted in
+`net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread`. A second run
+with that case excluded segfaulted in
+`media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone`.
+Run the two untouched cases in separate child processes and retain each
+child's exit status. This would let the suite preserve evidence from other
+classes when a native finalizer test terminates the process.

@@ -20,18 +20,31 @@ EXTERNAL = {
     "net.WebSocketTest.testSecureWebSocketsTrustWhatHTTPRequestTrusts",
 }
 PREFIX = "LIME_UNIT "
+ENVIRONMENT_SKIP = re.compile(
+    r"((?:Cannot decode .+ here|No .+ (?:here|could run here)), so .+ (?:were|was) not tested|No network to check .+)\s*$"
+)
 
 
 def records(filename):
     results = {}
     complete = False
+    running = None
+    skips = defaultdict(list)
     for line in filename.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("Running "):
+            running = line.removeprefix("Running ").strip()
         if not line.startswith(PREFIX):
+            reason = ENVIRONMENT_SKIP.search(line)
+            if running and reason:
+                skips[running].append(reason[1])
             continue
         row = json.loads(line[len(PREFIX):])
         if row.get("complete") is True:
             complete = True
         else:
+            reason = skips.pop(row["id"], [])
+            if reason and row["state"] == "pass":
+                row = {**row, "state": "skip", "detail": reason}
             results.setdefault(row["id"], []).append(row)
     if not complete:
         raise SystemExit(f"The suite did not report completion in {filename}.")

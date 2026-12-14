@@ -10,19 +10,19 @@ dependency hashes are recorded in [the source pins](../vendored-sources.json).
 
 To capture or compare the 8.4 API, add `--lime-version 8.4.0-rc.1` to
 `scripts/check-public-api.mjs --lime-reference` or `--lime-api`. Keep the
-release source outside this checkout for guarded Haxe captures. The initial API
-audit counted these missing or changed declarations before the focused
-adapter fixes in Event, Future and Promise.
+release source outside this checkout for guarded Haxe captures. The current
+declaration audit includes the focused changes to Event, Future, Promise
+and the asset classes.
 
 | Owner | hxcpp match / expected | JavaScript match / expected |
 | --- | ---: | ---: |
 | builder | 3,589/4,315 | 1,981/2,700 |
 | builder2 | 284/480 | 284/480 |
-| builder3 | 2,139/2,673 | 2,040/2,558 |
-| **Total** | **6,012/7,468** | **4,305/5,738** |
+| builder3 | 2,146/2,673 | 2,045/2,558 |
+| **Total** | **6,019/7,468** | **4,310/5,738** |
 
-The largest hxcpp declaration gaps were Vulkan (692), media (204), UI
-(181), networking (101), system (83) and tools (61). The checker prints each
+The largest hxcpp declaration gaps are Vulkan (692), media (204), UI
+(181), networking (101), system (82) and tools (61). The checker prints each
 package's totals and each missing or changed signature.
 
 For the 8.4 behavior captures, use the commands below with the 8.4 release and
@@ -38,8 +38,8 @@ The source suite and utest remain byte-identical to their pinned inputs.
 The gate includes tests that report passing results on the guarded stock
 release and checks those same case IDs on lime-flight. Failed and ignored
 stock results remain in the output. The offline project filters the two
-public TLS tests and the public WebSocket test so local runs require only
-loopback servers.
+public TLS tests and the public WebSocket test. The in-suite servers
+listen on loopback.
 
 ```sh
 python3 test/harness/lime/check-unit.py prepare build/lime-unit/stock --reference
@@ -63,85 +63,300 @@ the harness source and `-D harness_lime_unit_reference`. Use `--classes` with
 
 #### Measured unit results
 
-| Target | Stock pass | Stock fail | Stock skip | Flight pass / stock-passing tests compared |
-| --- | ---: | ---: | ---: | ---: |
-| Eval, 30 portable classes | 530 | 25 | 0 | 501/530 |
-| HashLink, five paired classes | 124 | 0 | 0 | 123/124 |
-| Chromium, full registered suite | 1,089 | 2 | 1 | 651/1,089 |
+| Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Eval, 30 portable classes | 530 | 25 | 0 | 530 | 501 |
+| HashLink, full stock suite | 2,516 | 5 | 48 | 787 | 727 |
+| hxcpp, five paired classes | 124 | 0 | 0 | 123 | 123 |
+| Chromium, full stock suite | 1,089 | 2 | 1 | 724 | 656 |
 
-The Chromium candidate's compilable subset emitted 724 stock-passing case
-IDs. Of these, 651 passed and 73 failed. The first full build reported errors
-in 52 test source files. Excluding those classes left 358 stock-passing cases
-without a candidate build. Seven more did not emit a candidate result. Eval
-exercises 30 classes selected for hand-run coverage. The eval rate for those
-classes is **94.5%**. There is insufficient paired execution for an overall
-Lime 8.4 behavior percentage.
-
-| Paired HashLink class | Flight pass / stock pass |
-| --- | ---: |
-| `app.EventTest` | 31/31 |
-| `app.FutureTest` | 32/33 |
-| `app.PromiseTest` | 20/20 |
-| `net.URIParserTest` | 31/31 |
-| `utils.Base64Test` | 9/9 |
-
-The candidate does not emit the native `FutureTest` assertion that image and
-sound decoding proceeds while a user future has occupied a worker. In the
-separate app/UI run, `FrameOptionsTest` passed all four stock HashLink cases.
-The candidate build failed on missing `BusyWaitMode`, `FrameOptions`,
-`FrameProfile`, and `TimePrecision`. Stock and candidate both passed the
-window-creation recovery smoke and its startup-error diagnostic.
+Candidate counts include only IDs that passed on the corresponding stock
+target. Each class cell gives **candidate passed / candidate reported /
+stock passed**. Parentheses give stock failures and skips. A dash means the
+class had no stock report on that target. Eval covers 30 portable classes.
+Lower denominators on native and Chromium include compile blockers and
+conditional cases that did not report. The broad HashLink and Chromium
+candidate subsets exclude the classes implicated in the first full build
+errors. The initial Chromium subset passed 651 cases. Subsequent runs passed
+656, including the focused asset retry. Some compiled classes also register
+different cases when a Flight feature define is absent.
 
 <details>
-<summary>Eval results by class</summary>
+<summary>Results by class and target</summary>
 
-| Test class | Flight pass / stock pass | Stock fail | Stock skip |
-| --- | ---: | ---: | ---: |
-| `app.EventTest` | 31/31 | 0 | 0 |
-| `app.FutureTest` | 25/25 | 0 | 0 |
-| `app.PromiseTest` | 14/14 | 1 | 0 |
-| `math.ARGBTest` | 18/22 | 0 | 0 |
-| `math.BGRATest` | 20/22 | 0 | 0 |
-| `math.ColorMatrixTest` | 9/13 | 0 | 0 |
-| `math.Matrix3Test` | 36/36 | 0 | 0 |
-| `math.Matrix4Test` | 41/53 | 0 | 0 |
-| `math.RGBATest` | 20/22 | 0 | 0 |
-| `math.RectangleTest` | 25/29 | 0 | 0 |
-| `math.Vector2Test` | 16/16 | 0 | 0 |
-| `math.Vector4Test` | 24/25 | 0 | 0 |
-| `net.URIParserTest` | 31/31 | 0 | 0 |
-| `utils.ArrayBufferTest` | 2/2 | 0 | 0 |
-| `utils.AssetBundleTest` | 6/6 | 8 | 0 |
-| `utils.AssetCacheTest` | 0/0 | 1 | 0 |
-| `utils.AssetManifestTest` | 9/9 | 15 | 0 |
-| `utils.Base64Test` | 9/9 | 0 | 0 |
-| `utils.BytesTest` | 9/9 | 0 | 0 |
-| `utils.DataViewTest` | 6/6 | 0 | 0 |
-| `utils.Float32ArrayTest` | 15/15 | 0 | 0 |
-| `utils.Float64ArrayTest` | 13/13 | 0 | 0 |
-| `utils.Int16ArrayTest` | 19/19 | 0 | 0 |
-| `utils.Int32ArrayTest` | 19/19 | 0 | 0 |
-| `utils.Int8ArrayTest` | 23/23 | 0 | 0 |
-| `utils.ObjectPoolTest` | 16/16 | 0 | 0 |
-| `utils.UInt16ArrayTest` | 9/9 | 0 | 0 |
-| `utils.UInt32ArrayTest` | 13/13 | 0 | 0 |
-| `utils.UInt8ArrayTest` | 9/9 | 0 | 0 |
-| `utils.UInt8ClampedArrayTest` | 14/14 | 0 | 0 |
+| Lime upstream test class | Eval | HashLink | hxcpp | Chromium |
+| --- | ---: | ---: | ---: | ---: |
+| `app.ApplicationBackgroundTest` | — | 0/0/1 | — | — |
+| `app.ApplicationTest` | — | 0/0/5 | — | — |
+| `app.EventTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
+| `app.FrameLoopTest` | — | 0/0/39 (0 fail, 1 skip) | — | — |
+| `app.FrameOptionsTest` | — | 0/0/4 | — | 0/0/3 |
+| `app.FrameSwapCollectorTest` | — | 0/0/1 | — | — |
+| `app.FutureTest` | 25/25/25 | 32/32/33 | 32/32/33 | 25/25/25 |
+| `app.HTML5FrameRateTest` | — | — | — | 0/0/6 (2 fail, 1 skip) |
+| `app.HTML5FrameTest` | — | — | — | 2/6/6 |
+| `app.PromiseTest` | 14/14/14 (1 fail, 0 skip) | 20/20/20 | 20/20/20 | 15/15/15 |
+| `app.TimerThreadTest` | — | 0/0/1 | — | — |
+| `app.WorkerPromiseTest` | — | 6/6/6 | — | 1/1/1 |
+| `graphics.CairoArgumentTest` | — | 0/0/8 | — | — |
+| `graphics.CairoCompositeTest` | — | 0/0/25 | — | — |
+| `graphics.CairoDrawTest` | — | 0/0/30 | — | — |
+| `graphics.CairoPathTest` | — | 0/0/36 | — | — |
+| `graphics.CairoPatternTest` | — | 0/0/23 | — | — |
+| `graphics.CairoSurfaceTest` | — | 0/0/25 | — | — |
+| `graphics.CairoTest` | — | 0/0/27 | — | — |
+| `graphics.CairoTextTest` | — | 0/0/27 | — | — |
+| `graphics.CairoTransformTest` | — | 0/0/16 | — | — |
+| `graphics.CairoWorkerTest` | — | 0/0/3 | — | — |
+| `graphics.GIFDecodeTest` | — | 0/0/6 | — | — |
+| `graphics.ImageAllocationTest` | — | 0/3/3 | — | — |
+| `graphics.ImageBlurNativeTest` | — | 0/0/7 | — | 0/0/6 |
+| `graphics.ImageBlurTest` | — | 0/0/1 | — | 0/0/1 |
+| `graphics.ImageCodecTest` | — | 0/0/59 | — | — |
+| `graphics.ImageCopyTest` | — | 35/48/48 | — | 35/48/48 |
+| `graphics.ImageDataUtilTest` | — | 0/0/1 | — | 0/0/1 |
+| `graphics.ImageDecodeBufferTest` | — | 0/0/9 | — | — |
+| `graphics.ImageDecodeOutputTest` | — | 0/0/13 | — | — |
+| `graphics.ImageEncodeOutputTest` | — | 0/0/7 | — | — |
+| `graphics.ImageFillTest` | — | 28/34/34 | — | 28/34/34 |
+| `graphics.ImageOperationOutputTest` | — | 0/0/33 | — | — |
+| `graphics.ImagePixelTest` | — | 0/0/57 | — | 0/0/61 |
+| `graphics.ImageRegionTest` | — | 22/26/26 | — | 22/26/26 |
+| `graphics.ImageWorkerTest` | — | 0/0/8 | — | — |
+| `graphics.OpenGLTest` | — | 0/0/39 | — | 0/0/1 |
+| `math.ARGBTest` | 18/22/22 | 18/22/22 | — | 18/22/22 |
+| `math.BGRATest` | 20/22/22 | 20/22/22 | — | 20/22/22 |
+| `math.ColorMatrixTest` | 9/13/13 | 9/13/13 | — | 9/13/13 |
+| `math.Matrix3Test` | 36/36/36 | 36/36/36 | — | 36/36/36 |
+| `math.Matrix4Test` | 41/53/53 | 41/53/53 | — | 41/53/53 |
+| `math.RGBATest` | 20/22/22 | 20/22/22 | — | 20/22/22 |
+| `math.RectangleTest` | 25/29/29 | 25/29/29 | — | 25/29/29 |
+| `math.Vector2Test` | 16/16/16 | 16/16/16 | — | 16/16/16 |
+| `math.Vector4Test` | 24/25/25 | 24/25/25 | — | 24/25/25 |
+| `media.ALCCaptureTest` | — | 0/0/4 | — | 1/1/1 |
+| `media.AudioBufferDecodeTest` | — | 0/0/15 | — | — |
+| `media.AudioBufferDurationTest` | — | 0/0/4 | — | 0/0/1 |
+| `media.AudioBufferFormatTest` | — | 0/0/4 | — | 1/1/1 |
+| `media.AudioBufferLoadTest` | — | 0/0/6 | — | — |
+| `media.AudioBufferReadSamplesTest` | — | 0/0/7 | — | 0/0/2 |
+| `media.AudioBufferStreamLoadTest` | — | 0/0/11 | — | 0/0/3 |
+| `media.AudioBufferTest` | — | 0/0/12 | — | — |
+| `media.AudioInputOptionsTest` | — | 0/0/12 | — | 0/0/7 |
+| `media.AudioInputTest` | — | 0/0/6 | — | 0/0/6 |
+| `media.AudioManagerTest` | — | 0/0/2 | — | — |
+| `media.AudioOutputDeviceTest` | — | 0/0/4 | — | 0/0/2 |
+| `media.AudioSourceTest` | — | 0/0/22 | — | 0/0/2 |
+| `media.AudioStreamDownloadTest` | — | 0/0/9 | — | — |
+| `media.AudioStreamQueueTest` | — | 0/0/13 | — | — |
+| `media.AudioStreamVorbisFileTest` | — | 0/0/5 | — | — |
+| `media.CameraInputTest` | — | 0/0/17 | — | 0/0/18 |
+| `media.MediaMisuseTest` | — | 0/0/8 | — | 1/1/1 |
+| `media.OpenALSourceTest` | — | 0/0/42 | — | — |
+| `media.OpenALStateTest` | — | 0/0/30 | — | — |
+| `media.OpenALTest` | — | 0/0/31 | — | — |
+| `media.VideoBytesTest` | — | 0/0/6 (0 fail, 10 skip) | — | 0/0/3 |
+| `media.VideoConversionTest` | — | 0/0/1 (0 fail, 3 skip) | — | — |
+| `media.VideoDecoderTest` | — | 0/0/15 (0 fail, 1 skip) | — | 0/0/2 |
+| `media.VideoFrameTest` | — | 0/0/3 | — | 0/0/3 |
+| `media.VideoInputTest` | — | 0/0/18 | — | — |
+| `media.VideoNetworkTest` | — | 0/0/5 | — | — |
+| `media.VideoSourceEventTest` | — | 0/0/2 (0 fail, 6 skip) | — | 0/0/11 |
+| `media.VideoSourceTest` | — | 0/0/35 | — | 0/0/1 |
+| `media.VideoTextureOpenGLTest` | — | 0/0/1 (0 fail, 3 skip) | — | — |
+| `media.VorbisFileTest` | — | 0/0/6 | — | — |
+| `net.CURLEasyTest` | — | 0/0/37 (1 fail, 3 skip) | — | — |
+| `net.CURLMultiTest` | — | 0/0/8 | — | — |
+| `net.CURLTest` | — | 0/0/3 | — | — |
+| `net.HTML5HTTPRequestTest` | — | — | — | 0/0/11 |
+| `net.HTML5WebSocketTest` | — | — | — | 0/0/4 |
+| `net.HTTPRequestMethodsTest` | — | 0/0/15 | — | — |
+| `net.HTTPRequestRedirectTest` | — | 0/0/23 | — | — |
+| `net.HTTPRequestResponseTest` | — | 0/0/23 | — | — |
+| `net.HTTPRequestTest` | — | 0/0/10 | — | — |
+| `net.HTTPRequestTransferTest` | — | 0/0/22 (1 fail, 0 skip) | — | — |
+| `net.HTTPSTest` | — | 0/0/6 | — | — |
+| `net.LocalSocketTest` | — | 0/0/11 | — | 0/0/8 |
+| `net.NetworkInterfaceTest` | — | 0/0/8 | — | 0/0/4 |
+| `net.URIParserTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
+| `net.WebSocketTest` | — | 0/0/19 (1 fail, 0 skip) | — | — |
+| `system.BackgroundWorkerTest` | — | 0/0/6 | — | — |
+| `system.CacheDirectoryTest` | — | 0/0/4 | — | 0/0/1 |
+| `system.ClipboardFormatTest` | — | 0/0/11 | — | 0/0/7 |
+| `system.DisplayTest` | — | 0/0/4 | — | — |
+| `system.FileSystemInfoTest` | — | 0/0/8 | — | 0/0/2 |
+| `system.FinalizerTest` | — | 0/0/7 | — | — |
+| `system.FullPathTest` | — | 1/1/1 | — | — |
+| `system.GeolocationTest` | — | 0/0/17 | — | 0/0/14 |
+| `system.HTML5ThreadPoolTest` | — | — | — | 2/4/4 |
+| `system.LocaleTest` | — | 0/0/2 | — | — |
+| `system.NativeBytesThreadTest` | — | 0/0/3 | — | — |
+| `system.NativeStringTest` | — | 0/0/5 | — | — |
+| `system.PrivateMemoryTest` | — | 0/0/2 | — | 0/0/1 |
+| `system.ProcessTest` | — | 1/1/1 | — | — |
+| `system.ResourceLeakTest` | — | 0/0/21 | — | 1/1/1 |
+| `system.SecureStorageTest` | — | 0/0/16 | — | 0/0/2 |
+| `system.SensorTest` | — | 0/0/3 | — | 0/0/2 |
+| `system.StorageVolumeTest` | — | 0/0/5 (1 fail, 0 skip) | — | 0/0/3 |
+| `system.SystemOpenTest` | — | 0/0/2 | — | — |
+| `system.ThreadPoolTest` | — | 0/0/17 | — | — |
+| `system.TimerTest` | — | 0/0/6 | — | 0/0/1 |
+| `system.TrashTest` | — | 0/0/8 | — | 0/0/2 |
+| `system.UserDirectoryTest` | — | 0/0/8 | — | — |
+| `system.UserIdleTimeTest` | — | 0/0/1 | — | 0/0/1 |
+| `text.AndroidFontListTest` | — | 0/0/8 | — | — |
+| `text.FontGlyphOutputTest` | — | 0/0/6 | — | — |
+| `text.FontReleasedDuringACallTest` | — | 0/0/6 | — | 1/1/1 |
+| `text.FontRenderTest` | — | 0/0/8 | — | — |
+| `text.FontTest` | — | 0/0/15 | — | 3/4/4 |
+| `text.HarfBuzzBufferTest` | — | 0/0/35 | — | — |
+| `text.HarfBuzzFontTest` | — | 0/0/37 | — | — |
+| `text.HarfBuzzSetTest` | — | 0/0/22 | — | — |
+| `text.SystemFontTest` | — | 0/0/6 | — | 0/0/1 |
+| `text.UTF8StringTest` | — | 27/30/30 | — | 27/30/30 |
+| `tools.IconHelperTest` | — | 0/0/5 | — | — |
+| `tools.ImageHelperTest` | — | 0/0/5 | — | — |
+| `ui.DesktopMisuseTest` | — | 0/0/4 | — | 0/0/1 |
+| `ui.DragDropTest` | — | 0/0/19 | — | 0/0/4 |
+| `ui.FileDialogTest` | — | — | — | 1/6/6 |
+| `ui.GamepadTest` | — | 0/0/5 | — | — |
+| `ui.HTML5KeyEventTest` | — | — | — | 0/0/14 |
+| `ui.HTML5TouchEventTest` | — | — | — | 0/0/7 |
+| `ui.HTML5WindowScaleTest` | — | — | — | 0/0/7 |
+| `ui.InputEventTest` | — | 0/0/41 | — | 0/0/1 |
+| `ui.KeyCodeTest` | — | 11/11/16 | — | 11/11/11 |
+| `ui.KeyModifierTest` | — | 14/14/14 | — | 14/14/14 |
+| `ui.MenuOpenCloseTest` | — | 0/0/8 | — | 0/0/5 |
+| `ui.MenuTest` | — | 0/0/14 | — | 0/0/11 |
+| `ui.MouseLockTest` | — | — | — | 0/0/7 |
+| `ui.PlatformFallbackTest` | — | 0/0/2 | — | 0/0/2 |
+| `ui.ScreenKeyboardTest` | — | 0/0/8 | — | 0/0/7 |
+| `ui.TrayIconTest` | — | 0/0/1 | — | — |
+| `ui.WebViewTest` | — | 0/0/1 (0 fail, 20 skip) | — | 0/0/2 |
+| `ui.WindowCompositorTest` | — | 0/0/4 | — | — |
+| `ui.WindowDisplayTest` | — | 0/0/12 | — | 0/0/1 |
+| `ui.WindowEventTest` | — | 0/0/26 | — | — |
+| `ui.WindowFullscreenStateTest` | — | 0/0/5 | — | — |
+| `ui.WindowOrderTest` | — | 0/0/3 (1 fail, 0 skip) | — | 0/0/2 |
+| `ui.WindowStateTest` | — | 0/0/6 (0 fail, 1 skip) | — | — |
+| `ui.WindowTest` | — | 0/0/16 | — | 0/0/1 |
+| `utils.ArrayBufferTest` | 2/2/2 | 2/2/2 | — | 2/2/2 |
+| `utils.AssetBundleTest` | 6/6/6 (8 fail, 0 skip) | 0/0/19 | — | — |
+| `utils.AssetCacheTest` | 0/0/0 (1 fail, 0 skip) | 0/0/31 | — | 0/0/24 |
+| `utils.AssetLibraryTest` | — | 21/21/23 | — | 2/2/2 |
+| `utils.AssetManifestTest` | 9/9/9 (15 fail, 0 skip) | 24/24/24 | — | — |
+| `utils.AssetsLoadCacheTest` | — | 0/0/18 | — | 0/0/18 |
+| `utils.AssetsTest` | — | 0/0/43 | — | — |
+| `utils.Base64Test` | 9/9/9 | 9/9/9 | 9/9/9 | 9/9/9 |
+| `utils.BytesTest` | 9/9/9 | 9/9/22 | — | 9/9/9 |
+| `utils.CompressionOutputTest` | — | 0/0/12 | — | — |
+| `utils.CompressionTest` | — | 0/0/45 | — | 0/0/45 |
+| `utils.DataViewTest` | 6/6/6 | 6/6/6 | — | 6/6/6 |
+| `utils.Float32ArrayTest` | 15/15/15 | 15/15/15 | — | 15/15/15 |
+| `utils.Float64ArrayTest` | 13/13/13 | 13/13/13 | — | 13/13/13 |
+| `utils.HTML5BytesTest` | — | — | — | 1/2/4 |
+| `utils.HashLinkBytesTest` | — | 0/0/2 | — | 1/1/1 |
+| `utils.Int16ArrayTest` | 19/19/19 | 19/19/19 | — | 18/18/18 |
+| `utils.Int32ArrayTest` | 19/19/19 | 19/19/19 | — | 18/18/18 |
+| `utils.Int8ArrayTest` | 23/23/23 | 23/23/23 | — | 22/22/22 |
+| `utils.ObjectPoolTest` | 16/16/16 | 16/16/16 | — | 16/16/16 |
+| `utils.PackedAssetLibraryTest` | — | 20/20/22 | — | — |
+| `utils.PreloaderTest` | — | 18/18/18 | — | 18/18/18 |
+| `utils.TypedArrayAllocationTest` | — | 0/2/2 | — | — |
+| `utils.UInt16ArrayTest` | 9/9/9 | 9/9/9 | — | 9/9/9 |
+| `utils.UInt32ArrayTest` | 13/13/13 | 13/13/13 | — | 13/13/13 |
+| `utils.UInt8ArrayTest` | 9/9/9 | 9/9/9 | — | 9/9/9 |
+| `utils.UInt8ClampedArrayTest` | 14/14/14 | 14/14/14 | — | 13/13/13 |
 
 </details>
 
-Stock Chromium's two failures were both in `app.HTML5FrameRateTest`. One run
-counted 44 updates across 43 animation frames at 30 fps. The other received a
-worker result after 1,253 ms on a 0.5 fps idle loop. Its dependent re-entrant
-frame test was skipped. See [the upstream notes](../../../agents/lime-upstream.md)
-for the environment and proposed coverage.
+The focused HashLink async run passed 123 of 124 stock-passing cases.
+The case about native image and sound decoding while a user future holds
+a worker lacks a candidate result. Two packed audio cases also require
+native decode features that did not report on Flight. Stock passed all
+four HashLink `FrameOptionsTest` cases. The focused candidate compile
+reached missing `BusyWaitMode`, `FrameOptions`, `FrameProfile` and
+`TimePrecision`.
 
-| Focused Chromium class | Flight pass / stock pass |
-| --- | ---: |
-| `app.EventTest` | 31/31 |
-| `app.FutureTest` | 25/25 |
-| `net.URIParserTest` | 31/31 |
-| `utils.Base64Test` | 9/9 |
+The separate upstream window-creation recovery and startup error checks
+passed on both stock and Flight HashLink. The Linux hxcpp native-desktop
+drag-and-drop smoke passed on stock and the Flight build reached missing
+`lime.ui.DragData`. The upstream frame-loop smoke uses the Windows message
+pump. The Linux frame-options tests supply separate timing evidence.
+
+<details>
+<summary>Stock environment failures, skips and explicit exclusions</summary>
+
+Two public TLS cases and the public WebSocket trust test were filtered before
+suite registration. Each uses a public endpoint. The suite's tests of DNS
+failure and a nonresponsive connection can produce different diagnostics
+under a proxy or firewall.
+
+The first stock hxcpp run segfaulted in
+`net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread`. The first
+recovery excluded that test and segfaulted in
+`media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone`.
+The next recovery omitted both and was stopped after five minutes without
+another result in
+`graphics.ImageFlatPrimTest.testUnmultiplyAlphaGivesWhatTheObjectPrimGives`.
+These three IDs are explicit exclusions in the next stock hxcpp run.
+The focused hxcpp suite completed independently.
+
+##### Eval
+
+- fail · `utils.AssetManifestTest.testLoadFromFileFailsForAMissingFile`, `utils.AssetManifestTest.testLoadFromFileCompletesWithTheManifest`, `utils.AssetBundleTest.testRegisteredBundlesLoadAsLibraries`, `utils.AssetBundleTest.testLoadingAMissingFileFails`, `utils.AssetBundleTest.testBundlesLoadFromFiles`, `utils.AssetBundleTest.testAMissingBundleIsNamedWhenItsLibraryFails`, `utils.AssetBundleTest.testABrokenBundleIsNamedWhenItsLibraryFails`. Timed out waiting for 1 async calls
+- fail · `utils.AssetCacheTest.setup`. setupClass timeout
+- fail · `app.PromiseTest.testEachSingleThreadedCompleteAsyncJobRuns`. src/app/PromiseTest.hx:229: the jobs that completed: []
+- fail · `utils.AssetBundleTest.testBundlesReadFromFiles`. src/utils/AssetBundleTest.hx:321: expected not null
+- fail · `utils.AssetBundleTest.testCompressedBundlesGiveTheirFilesDecompressed`. src/utils/AssetBundleTest.hx:70: a.txt was given other bytes, src/utils/AssetBundleTest.hx:70: dir/data.bin was given other bytes
+- fail · `utils.AssetBundleTest.testBundleLibrariesHaveTheAssetsTheirManifestLists`. src/utils/AssetBundleTest.hx:78: expected not null
+- fail · `utils.AssetManifestTest.testFromFileReadsASerializedManifest`. src/utils/AssetManifestTest.hx:126: expected not null
+- fail · `utils.AssetManifestTest.testAssetsAreFoundUnderTheRootPath`. src/utils/AssetManifestTest.hx:243: "a" read as other text, from <temp manifest directory>/root/a.txt, src/utils/AssetManifestTest.hx:243: "b" read as other text, from <temp manifest directory>/root/sub/b.txt
+- fail · `utils.AssetManifestTest.testATrailingSlashOnTheRootPathIsNotDoubled`. src/utils/AssetManifestTest.hx:248: "a" read as other text, from <temp manifest directory>/root/a.txt, src/utils/AssetManifestTest.hx:248: "b" read as other text, from <temp manifest directory>/root/sub/b.txt
+- fail · `utils.AssetManifestTest.testAnEmptyRootPathLeavesAssetPathsAsTheyAre`. src/utils/AssetManifestTest.hx:254: "a" read as other text, from <temp manifest directory>/root/a.txt, src/utils/AssetManifestTest.hx:258: "a" read as other text, from assets/mono-OFL.txt
+- fail · `utils.AssetManifestTest.testANullRootPathLeavesAssetPathsAsTheyAre`. src/utils/AssetManifestTest.hx:263: "a" read as other text, from <temp manifest directory>/root/a.txt
+- fail · `utils.AssetManifestTest.testAbsoluteAssetPathsAreNotUnderTheRootPath`. src/utils/AssetManifestTest.hx:269: "a" read as other text, from <temp manifest directory>/root/a.txt
+- fail · `utils.AssetManifestTest.testParseFindsAssetsUnderItsRootPath`. src/utils/AssetManifestTest.hx:276: "a" read as other text, from <temp manifest directory>/root/a.txt, src/utils/AssetManifestTest.hx:276: "b" read as other text, from <temp manifest directory>/root/sub/b.txt
+- fail · `utils.AssetManifestTest.testParseCombinesItsRootPathWithTheManifests`. src/utils/AssetManifestTest.hx:284: "a" read as other text, from <temp manifest directory>/root/a.txt, src/utils/AssetManifestTest.hx:284: "b" read as other text, from <temp manifest directory>/root/sub/b.txt
+- fail · `utils.AssetManifestTest.testRelativeRootPathsCanClimbAboveWhereTheyStart`. src/utils/AssetManifestTest.hx:292: "a" read as other text, from ../stock-eval/assets/mono-OFL.txt
+- fail · `utils.AssetManifestTest.testParseKeepsAnAbsoluteRootPath`. src/utils/AssetManifestTest.hx:298: "a" read as other text, from <temp manifest directory>/root/a.txt, src/utils/AssetManifestTest.hx:298: "b" read as other text, from <temp manifest directory>/root/sub/b.txt
+- fail · `utils.AssetManifestTest.testManifestFilesFindAssetsBesideThem`. src/utils/AssetManifestTest.hx:304: there is no manifest
+- fail · `utils.AssetManifestTest.testManifestFilesFindAssetsUnderTheirOwnRootPath`. src/utils/AssetManifestTest.hx:310: there is no manifest
+- fail · `utils.AssetManifestTest.testManifestFilesFindAssetsUnderARootPathGiven`. src/utils/AssetManifestTest.hx:316: there is no manifest
+
+##### HashLink
+
+- fail · `net.CURLEasyTest.testPerformReportsANameThatDoesNotResolve`. src/net/CURLEasyTest.hx:102: expected 6 (Could not resolve hostname) but got 0 (No error)
+- fail · `net.HTTPRequestTransferTest.testANameThatDoesNotResolveFails`. src/net/HTTPRequestTransferTest.hx:65: expected 0 but it is 403
+- fail · `net.WebSocketTest.testAConnectThatTakesTooLongTimesOut`. src/net/WebSocketTest.hx:156: expected 2 but it is 1
+- fail · `system.StorageVolumeTest.testTheSystemVolumeIsListed`. src/system/StorageVolumeTest.hx:109: / is not listed
+- fail · `ui.WindowOrderTest.testWindowsAreStackedAsAsked`. src/ui/WindowOrderTest.hx:175: window a is not above the other after a.orderAbove(b), src/ui/WindowOrderTest.hx:175: window a is not above the other after b.orderBelow(a)
+- skip · `media.VideoSourceEventTest.testTheByteCountsAreTheFileSize`, `media.VideoSourceEventTest.testSettingTheTimeReportsASeekOnce`, `media.VideoSourceEventTest.testReadyComesAfterOpeningWithTheVideosDetails`, `media.VideoSourceEventTest.testLoopingAndStoppingAreNotSeeks`, `media.VideoSourceEventTest.testAVideoDisposedOrReplacedBeforeItIsReadyIsNotReported`, `media.VideoSourceEventTest.testAListenerAddedAfterOpeningHearsReady`. Cannot decode H.264 and AAC here, so video events were not tested
+- skip · `media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser`, `media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns`, `media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind`, `media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder`, `media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory`, `media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes`, `media.VideoBytesTest.testAVideoSourcePlaysBytes`, `media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset`, `media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed`, `media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile`. Cannot decode H.264 and AAC here, so videos from bytes were not tested
+- skip · `media.VideoTextureOpenGLTest.testTextureFramesShowWhatColorFramesDo`, `media.VideoTextureOpenGLTest.testReadingUnderAnotherWindowKeepsTheDecodersTextures`, `media.VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying`. Cannot decode H.264 here, so texture frames were not tested
+- skip · `media.VideoDecoderTest.testAHardwareDecoderFailingAfterASeekCarriesOnFromTheSeek`. Cannot decode VP9 here, so a hardware decoder failing after a seek was not tested
+- skip · `media.VideoConversionTest.testColorFramesOfASizeNotAMultipleOf16AreTheNV12FramesConverted`. Cannot decode assets/video-odd.mp4 here, so its conversion was not tested, Cannot decode assets/video-odd.mp4 here, so its conversion was not tested, Cannot decode assets/video-odd.mp4 here, so its conversion was not tested
+- skip · `media.VideoConversionTest.testColorFramesOfOddSizeAreTheNV12FramesConverted`. Cannot decode assets/video-odd.webm here, so its conversion was not tested, Cannot decode assets/video-odd.webm here, so its conversion was not tested, Cannot decode assets/video-odd.webm here, so its conversion was not tested
+- skip · `media.VideoConversionTest.testColorFramesAreTheNV12FramesConverted`. Cannot decode assets/video.mp4 here, so its conversion was not tested, Cannot decode assets/video.mp4 here, so its conversion was not tested, Cannot decode assets/video.mp4 here, so its conversion was not tested
+- skip · `ui.WindowStateTest.testAWindowGetsOnlyTheOpenGLAttributesItAsksFor`. No multisampled OpenGL window can be made here, so samples carried over to the next window were not tested
+- skip · `ui.WebViewTest.testThePageAndTheApplicationTalkBothWays`, `ui.WebViewTest.testScriptsRunInThePage`, `ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement`, `ui.WebViewTest.testClosingDispatchesOnCloseOnce`, `ui.WebViewTest.testCaptureReportsBack`, `ui.WebViewTest.testCancelingANavigationStopsIt`, `ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop`, `ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen`, `ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt`, `ui.WebViewTest.testAViewFillsItsWindowByDefault`, `ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected`, `ui.WebViewTest.testAViewCanCloseFromItsOwnListener`, `ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses`, `ui.WebViewTest.testAScriptGivesItsValue`, `ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout`, `ui.WebViewTest.testAPageCannotForgeAnEvent`, `ui.WebViewTest.testAPageCanBeSavedAsAPDF`, `ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails`, `ui.WebViewTest.testALoadedPageHasItsTitle`, `ui.WebViewTest.testAClosedViewFailsAScript`. No web engine here, so views were not tested
+- skip · `app.FrameLoopTest.testAWebViewsMessageIsHeardWhenItIsPostedWithAnIdleFrameRate`. No web engine here, so what a web view reports was not tested
+- skip · `net.CURLEasyTest.testTheTransferInfoFunctionIsNotCalledWithProgressOff`, `net.CURLEasyTest.testTheTransferInfoFunctionAbortsWhenItReturnsNonZero`, `net.CURLEasyTest.testAShortWriteAbortsTheTransfer`. Waiting on #2202
+
+##### hxcpp
+
+The five-class stock run had no failures or skips.
+
+##### Chromium
+
+- fail · `app.HTML5FrameRateTest.testAFrameRateOfHalfTheDisplaysUpdatesOnEveryOtherAnimationFrame`. src/app/HTML5FrameRateTest.hx:119: at 30 fps on a 60 Hz display there were 44 updates in 43 animation frames
+- fail · `app.HTML5FrameRateTest.testAThreadPoolsJobIsHeardOfWhenItEndsWithAnIdleFrameRate`. src/app/HTML5FrameRateTest.hx:317: a web worker's job that ended at once was heard of 1253 ms later, with an idle frame rate of 0.5
+- skip · `app.HTML5FrameRateTest.testFramesStillComeAfterMadeUpFramesRunInsideARealOne`. Failed dependencies
+
+</details>
+
+The 65 [shared behavior case and target pairs](#measured-coverage) also match
+the corresponding Lime 8.4 guarded captures. The upstream test matrix above
+uses its own stock-passing denominator.
 
 ## Lime 8.3.2 fixture workflow
 
