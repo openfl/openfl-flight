@@ -23,17 +23,17 @@ class NativeDisplayFrameSmoke
 			if (connection == null) throw "Flight could not connect mouse input state.";
 			flight.Input.attachPointerInput(cast host.inputIngress, manager, source, null);
 
-			if (!host.pump() || !host.renderScene(root)) throw "Flight did not submit the first frame.";
+			if (!host.pump(true) || !host.renderScene(root)) throw "Flight did not submit the first frame.";
 			Sys.println("OPENFL_FLIGHT_NATIVE_FRAME_READY");
 
 			final deadline = Sys.time() + 10;
 			var sawClick = false;
-			host.run(_ -> {
-				if (Sys.time() >= deadline) return false;
+			while (!sawClick && Sys.time() < deadline && host.pump(true))
+			{
 				if (!host.renderScene(root)) throw "Flight failed to submit a frame.";
 				sawClick = flight.Input.isInputPointerButtonDown(state, 0, 0);
-				return !sawClick;
-			}, () -> 100);
+				if (!sawClick) Sys.sleep(0.01);
+			}
 			if (!sawClick) throw "The Flight host did not deliver a mouse button press.";
 		}
 		catch (error:haxe.Exception)
