@@ -554,6 +554,25 @@ class BitmapData implements IBitmapDrawable
 		final regionWidth = Std.int(clipped.width);
 		final regionHeight = Std.int(clipped.height);
 		final source = __toStraightBitmap(this, Std.int(clipped.x), Std.int(clipped.y), regionWidth, regionHeight);
+		#if (js && flight_esm && flight >= "0.6.0")
+		// Lime's byte tables floor the transformed channels on HTML5.
+		final red = __colorTransformTable(colorTransform.redMultiplier, colorTransform.redOffset);
+		final green = __colorTransformTable(colorTransform.greenMultiplier, colorTransform.greenOffset);
+		final blue = __colorTransformTable(colorTransform.blueMultiplier, colorTransform.blueOffset);
+		final alpha = __colorTransformTable(colorTransform.alphaMultiplier, colorTransform.alphaOffset);
+		alpha[0] = 0;
+		final pixels = source.data;
+		for (pixel in 0...regionWidth * regionHeight)
+		{
+			final offset = pixel * 4;
+			pixels[offset] = red[pixels[offset]];
+			pixels[offset + 1] = green[pixels[offset + 1]];
+			pixels[offset + 2] = blue[pixels[offset + 2]];
+			pixels[offset + 3] = alpha[pixels[offset + 3]];
+		}
+		__writeStraightRegion(source, clipped, new Point());
+		BitmapStorage.dispose(source);
+		#else
 		final destination = BitmapStorage.create(regionWidth, regionHeight, 0);
 
 		FlightBitmap.applyBitmapColorScaleBias(FlightBitmap.createBitmapRegion(destination), FlightBitmap.createBitmapRegion(source), {
@@ -570,7 +589,15 @@ class BitmapData implements IBitmapDrawable
 		__writeStraightRegion(destination, clipped, new Point());
 		BitmapStorage.dispose(source);
 		BitmapStorage.dispose(destination);
+		#end
 	}
+
+	#if (js && flight_esm && flight >= "0.6.0")
+	private static function __colorTransformTable(multiplier:Float, offset:Float):Array<Int>
+	{
+		return [for (value in 0...256) Std.int(Math.max(0, Math.min(255, Math.floor(value * multiplier + offset))))];
+	}
+	#end
 
 	public function compare(otherBitmapData:BitmapData):Dynamic
 	{
