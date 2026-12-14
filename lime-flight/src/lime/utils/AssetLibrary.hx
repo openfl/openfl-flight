@@ -326,7 +326,11 @@ class AssetLibrary
 	public function isLocal(id:String, type:String):Bool
 	{
 		#if sys
+		#if (lime >= "8.4.0-rc.1")
+		return classTypes.exists(id) || exists(id, type);
+		#else
 		return true;
+		#end
 		#else
 		if (classTypes.exists(id))
 		{
@@ -343,10 +347,10 @@ class AssetLibrary
 				cachedImages.exists(id);
 
 			case MUSIC, SOUND:
-				cachedAudioBuffers.exists(id);
+				cachedAudioBuffers.exists(id) #if (lime >= "8.4.0-rc.1") || cachedBytes.exists(id) #end;
 
 			case FONT:
-				cachedFonts.exists(id);
+				cachedFonts.exists(id) #if (lime >= "8.4.0-rc.1") || cachedBytes.exists(id) #end;
 
 			default:
 				cachedBytes.exists(id) || cachedText.exists(id);
@@ -392,9 +396,14 @@ class AssetLibrary
 			return Future.withValue(this);
 		}
 
-		if (promise == null)
+		var loading = promise;
+
+		if (loading == null)
 		{
 			promise = new Promise<AssetLibrary>();
+			// What this load starts reports to it only while it is the library's load, not after unload()
+			loading = promise;
+			bytesLoaded = 0;
 			bytesLoadedCache = new Map();
 
 			assetsLoaded = 0;
@@ -412,41 +421,41 @@ class AssetLibrary
 						assetsTotal++;
 
 						var future = loadBytes(id);
-						future.onProgress(load_onProgress.bind(id));
-						future.onError(load_onError.bind(id));
-						future.onComplete(loadBytes_onComplete.bind(id));
+						future.onProgress(__ifLoadingProgress(loading, load_onProgress.bind(id)));
+						future.onError(__ifLoading(loading, load_onError.bind(id)));
+						future.onComplete(__ifLoading(loading, loadBytes_onComplete.bind(id)));
 
 					case FONT:
 						assetsTotal++;
 
 						var future = loadFont(id);
-						future.onProgress(load_onProgress.bind(id));
-						future.onError(load_onError.bind(id));
-						future.onComplete(loadFont_onComplete.bind(id));
+						future.onProgress(__ifLoadingProgress(loading, load_onProgress.bind(id)));
+						future.onError(__ifLoading(loading, load_onError.bind(id)));
+						future.onComplete(__ifLoading(loading, loadFont_onComplete.bind(id)));
 
 					case IMAGE:
 						assetsTotal++;
 
 						var future = loadImage(id);
-						future.onProgress(load_onProgress.bind(id));
-						future.onError(load_onError.bind(id));
-						future.onComplete(loadImage_onComplete.bind(id));
+						future.onProgress(__ifLoadingProgress(loading, load_onProgress.bind(id)));
+						future.onError(__ifLoading(loading, load_onError.bind(id)));
+						future.onComplete(__ifLoading(loading, loadImage_onComplete.bind(id)));
 
 					case MUSIC, SOUND:
 						assetsTotal++;
 
 						var future = loadAudioBuffer(id);
-						future.onProgress(load_onProgress.bind(id));
-						future.onError(loadAudioBuffer_onError.bind(id));
-						future.onComplete(loadAudioBuffer_onComplete.bind(id));
+						future.onProgress(__ifLoadingProgress(loading, load_onProgress.bind(id)));
+						future.onError(__ifLoading(loading, loadAudioBuffer_onError.bind(id)));
+						future.onComplete(__ifLoading(loading, loadAudioBuffer_onComplete.bind(id)));
 
 					case TEXT:
 						assetsTotal++;
 
 						var future = loadText(id);
-						future.onProgress(load_onProgress.bind(id));
-						future.onError(load_onError.bind(id));
-						future.onComplete(loadText_onComplete.bind(id));
+						future.onProgress(__ifLoadingProgress(loading, load_onProgress.bind(id)));
+						future.onError(__ifLoading(loading, load_onError.bind(id)));
+						future.onComplete(__ifLoading(loading, loadText_onComplete.bind(id)));
 
 					default:
 				}
@@ -455,7 +464,7 @@ class AssetLibrary
 			__assetLoaded(null);
 		}
 
-		return promise.future;
+		return loading.future;
 	}
 
 	public function loadAudioBuffer(id:String):Future<AudioBuffer>
@@ -624,6 +633,26 @@ class AssetLibrary
 		cachedText = new Map<String, String>();
 		classTypes = new Map<String, Class<Dynamic>>();
 		#end
+		#if (lime >= "8.4.0-rc.1")
+		loaded = false;
+		promise = null;
+		#end
+	}
+
+	@:noCompletion private function __ifLoading<T>(loading:Promise<AssetLibrary>, handler:T->Void):T->Void
+	{
+		return function(value:T):Void
+		{
+			if (promise == loading) handler(value);
+		};
+	}
+
+	@:noCompletion private function __ifLoadingProgress(loading:Promise<AssetLibrary>, handler:Int->Int->Void):Int->Int->Void
+	{
+		return function(loaded:Int, total:Int):Void
+		{
+			if (promise == loading) handler(loaded, total);
+		};
 	}
 
 	@:noCompletion private function __assetLoaded(id:String):Void

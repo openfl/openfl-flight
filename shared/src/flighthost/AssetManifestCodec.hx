@@ -34,14 +34,14 @@ class AssetManifestCodec
 		{
 			#if (lime >= "8.4.0-rc.1")
 			final source:Dynamic = try Json.parse(data) catch (_:Dynamic) null;
-			#else
-			final source:Dynamic = Json.parse(data);
-			#end
 			if (source == null)
 			{
 				null;
 			}
 			else
+			#else
+			final source:Dynamic = Json.parse(data);
+			#end
 			{
 				final manifest = create();
 				if (Reflect.hasField(source, "name")) manifest.name = source.name;
