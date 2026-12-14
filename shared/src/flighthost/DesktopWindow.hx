@@ -14,18 +14,6 @@ enum abstract FlightDesktopBackend(String)
 	var WINIT = "winit";
 }
 
-@:noCompletion
-class DesktopWindowCreationError extends haxe.Exception
-{
-	public final detail:Null<String>;
-
-	public function new(message:String, detail:Null<String> = null)
-	{
-		super(message);
-		this.detail = detail;
-	}
-}
-
 /**
 	Owns one physical window and its input queues. Use on the OS main thread.
 	The application owns rendering resources and closes them before destroying the window.

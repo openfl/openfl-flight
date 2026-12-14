@@ -28,7 +28,7 @@ import lime.utils.Preloader;
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
 #elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-import flighthost.DesktopWindow.DesktopWindowCreationError;
+import flighthost.DesktopWindowCreationError;
 import lime._internal.backend.flight.LimeDesktopWindow;
 #end
 
