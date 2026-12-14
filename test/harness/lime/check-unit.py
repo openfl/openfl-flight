@@ -21,7 +21,8 @@ EXTERNAL = {
 }
 PREFIX = "LIME_UNIT "
 ENVIRONMENT_SKIP = re.compile(
-    r"((?:Cannot decode .+ here|No .+ (?:here|could run here)), so .+ (?:were|was) not tested|No network to check .+)\s*$"
+    r"^.*?\.hx:\d+: ((?!(?:This OpenAL |The two windows' framebuffers )).+, so .+"
+    r" (?:were|was) not (?:tested|measured)|No network to check .+)\s*$"
 )
 
 
@@ -44,7 +45,7 @@ def records(filename):
         else:
             reason = skips.pop(row["id"], [])
             if reason and row["state"] == "pass":
-                row = {**row, "state": "skip", "detail": reason}
+                row = {**row, "state": "skip", "detail": list(dict.fromkeys(reason))}
             results.setdefault(row["id"], []).append(row)
     if not complete:
         raise SystemExit(f"The suite did not report completion in {filename}.")
