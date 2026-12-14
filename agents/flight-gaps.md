@@ -448,13 +448,12 @@ it would take to remove the whole patch.
 
 | Manifest patch | Class | Behavior and disposition |
 | --- | --- | --- |
-| `scripts/flight-wrap-web.patch` | C | Corrects tracking at line ends and exposes a format option to retain a trailing space at an automatic wrap. OpenFL opts in for justified text. Patch length 145 → 164 lines. |
+| `scripts/flight-wrap-web.patch` | C | Corrects tracking at line ends and exposes a format option that keeps the trailing space at an automatic wrap. Flight d1878d01 (cdb2dca77) now hangs every space before a wrap; the option stops that trim for groups that set it. OpenFL opts in for justified text. |
 | `scripts/flight-text-group-spacing-web.patch` | A | Shares Canvas text group painting with positioned fallback for tracking, kerning, and tabs. Layout already supplies group positions and formats. |
 | `scripts/flight-text-canvas-spacing-web.patch` | A | Makes the Canvas rich-text renderer honor the text group's tracking and kerning. |
 | `scripts/flight-text-wgpu-spacing-web.patch` | A | Makes the WebGPU rich-text raster honor the text group's tracking and kerning. |
-| `scripts/flight-text-dom-spacing-web.patch` | A | Applies authored kerning to DOM spans. Flight supplies DOM tracking. |
 | `scripts/flight-cache-clip-web.patch` | A | Uses the source node transform for rectangle and contour clips when the cache proxy includes bitmap placement. |
-| `scripts/flight-text-sampling-web.patch` | C | Applies the text group's positions and exposes an optional raster sampling override. OpenFL TextField selects smooth sampling at each Stage quality. Patch length 28 → 36 lines. |
+| `scripts/flight-text-sampling-web.patch` | A | Draws GL rich-text groups at the positions layout measured, sharing the group painter. Flight d1878d01 (82e4a6805, 4c02fd8f8) gives text nodes their own smoothing, so TextField now sets `data.smoothing` and the sampling override is gone. |
 | `scripts/flight-atlas-quad-raster-web.patch` | C | Exposes an opt-in pixel-aligned raster origin on Flight shape data and retains fractional geometry within the raster. OpenFL enables the option for remapped atlas quads. Patch length 50 → 63 lines. |
 | `scripts/flight-scale9-path-web.patch` | B | Remaps linear and radial gradient paints and bitmap stroke matrices on nine-slice copies. Use `registerScale9ShapeCommand` with Flight's existing geometry remapper. |
 | `scripts/flight-gradient-spread-web.patch` | B | Preserves Flash phase and fill translation for mapped repeat and reflect gradients. Generate the mapped paint from expanded stops and a matrix in the registered nine-slice paint remapper. Flight already tiles ordinary spread gradients. |
@@ -471,8 +470,7 @@ it would take to remove the whole patch.
 | `native/desktop-filters/gl-cache-color.patch` | A | Composites cached GL targets via the standard batch so effective alpha and color transforms apply in the correct draw order. |
 | `native/desktop-filters/cache-clip.patch` | A | Computes GL and WGPU cache clipping in source-node space, with stencil storage where GL contours require it. |
 | `native/desktop-filters/wgpu-backdrop-pass.patch` | C | Preserves stencil and scissor when a pass resumes after a nested effect. Supplies copy-source presentation storage where the surface supports it. |
-| `native/desktop-text/flight-wrap.patch` | C | Preserves justified trailing spaces at an automatic wrap and removes their terminal tracking advance. The default still trims the wrapped space. |
-| `native/desktop-text/system-font-style.patch` | A | Matches full-name aliases during font discovery. Flight selects the style or synthesizes it from an available face. |
+| `native/desktop-text/flight-wrap.patch` | C | Preserves justified trailing spaces at an automatic wrap and removes their terminal tracking advance. Since cdb2dca77 the default hangs every space before a wrap; the option stops that trim. |
 | `native/desktop-text/short-text-runs.patch` | A | Caches short default shaping results per loaded OpenType face. Upstream the bounded cache in the font backend so repeated text can reuse shaping while callers receive independent glyph runs. |
 | `native/desktop-text/flight-text-dev-profile.patch` | A | Brought the active patch count to 62. Sets optimization level 3 for Flight's native text host and layout crates, Rustybuzz, ttf-parser, and tiny-skia in the desktop dev SDK. GamepadTest exposed the cost of the unoptimized synchronous text path when its controller labels first appeared. The package configuration benefits any Flight consumer using these crates. It changes compiler optimization while preserving debug assertions, public APIs, and text behavior. Flight can adopt it independently of the OpenFL adapter. |
 | `native/desktop-text-canvas/flight-canvas.patch` | A | Exposes glyph outlines from the face selected by shaping, GL rich-text helpers and a writable native raster surface. |

@@ -45,6 +45,29 @@ Measured by review on 2026-12-14. This is not adopted yet; the current pin stays
 - `native/desktop-window/multiple-native-windows.patch`.
 - `native/desktop-window/sdl-context-loss.patch`.
 
+## builder: text and compression
+
+Rebased on d1878d01 by builder on 2026-12-14. The project checker (`node scripts/check-flight-source-patches.mjs`) passes all 40 patches, combined with review's commits. "Crate tests" means the patched Flight tree's own Rust or Vitest suites for the touched packages. Fixture and probe verification waits on the SDK build.
+
+| Patch | Disposition | Upstream commit | Evidence so far | Still to run |
+|---|---|---|---|---|
+| `native/compression/flight-zlib-stream.patch` | Reduced. `decompress_deflate` now follows upstream and ignores bytes after the first member's trailer. The patch keeps the checked raw decode, `decompress_zlib_member` and the member status. Our adapters only call the member decoders (`openfl_flight_desktop_compression`), so their behavior is unchanged. | 38430f584, 275956f6a | `flight-compression` 106/106, including upstream's suffix tests | `ZlibFailureProbe`, ByteArray rollback and Lime Bytes zlib on HashLink and hxcpp |
+| `scripts/flight-zlib-stream-web.patch` | Reduced, the same way: `decompressDeflate` follows upstream; checked raw decode, the member decoders and inspection remain. The web route always uses the member decoders (`flight_esm`). | 38430f584 | `@flighthq/compression` 96/96 | `ZlibFailureProbe` on Chromium, npm ByteArray consumer |
+| `native/desktop-text/flight-wrap.patch` | Rebased. Upstream hangs every space before a wrap and removes all-space groups. `retain_wrapped_trailing_space` is still needed: OpenFL keeps the wrapped space in justified text. It now stops the new multi-group trim at the first retaining group. The line-end tracking fix is unchanged. | cdb2dca77 | Text crates: textlayout, textformat, text, text-markup and textinput all pass | `PublicDesktopTextProbe`, `ConsumerWrapSmoke`, TextField fixtures. Watch non-justified lines ending in several spaces, which upstream now trims fully. |
+| `scripts/flight-wrap-web.patch` | Rebased, the same way as native. | cdb2dca77 | textlayout 147/147, textformat 39/39 | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
+| `scripts/flight-text-dom-spacing-web.patch` | Dropped. Upstream sets `font-kerning` per run with the same mapping (`kerning === false` gives `none`, otherwise `normal`), and measures with it too. | cfa541908 | Same mapping in `computeTextFormatFontKerningString` | DOM rich text with kerning on and off |
+| `scripts/flight-text-sampling-web.patch` | Reduced to group-positioned drawing. Text nodes now carry `smoothing` (default true), and GL binds the field's image with it. `TextField` sets `data.smoothing = true`, replacing the runtime `rasterSmoothingOverride`. The new raster controls are a no-op on web (the web host has no `setTextRaster`). | 82e4a6805, 4c02fd8f8, cfa541908 | scene2d-gl 304/304 with the group-spacing patch | `PublicTextWebSmoke`, `StaticTextDisplayProbe` |
+| `native/desktop-text/system-font-style.patch` | Dropped. Upstream matches full names in system discovery and prefers family files over a full-name match. | 320ea8799 | Upstream discovery code reviewed | `PublicDesktopTextProbe` styled system faces |
+| `native/desktop-text-canvas/flight-canvas.patch` | Rebased. The `create_outline_source` visibility hunk is gone, since upstream made it `pub(crate)`. `host-winit` keeps upstream's new `native-loop` with our `tiny-skia`. Upstream's by-format outline queries (420f19c62, 5e74dd32e) choose the face from the format, but the canvas must draw with the face shaping chose, so the accessor stays. | 7457f78ec, 42b98d92f, 4108248e1 | `cargo check --locked -p flight-ffi --features host-winit,host-text` | `PublicDesktopTextProbe` on SDL and Winit |
+
+### Re-audit of applying patches (item 5)
+
+| Patch | Status |
+|---|---|
+| `scripts/flight-text-group-spacing-web.patch`, `-canvas-spacing-web`, `-wgpu-spacing-web` | Still needed. Upstream cfa541908 sets `fontKerning` but still calls `fillText` for the whole run, so positioned fallback and tab placement need the group painter. Its kerning line now duplicates upstream. |
+| `native/desktop-graphics/shape-command-numbers.patch` | Dropped by review (142d7c9ca6). |
+| text-dev-profile, short-text-runs, bitmap-dev-profile, packed-region-rows, wgpu-bitmap-upload, scale9-shape-raster, atlas-quad-raster, cache-clip | In progress. |
+
 ## New upstream capability relevant here
 
 - `host-openal`, a default-off feature that reaches the OpenAL Soft engine from C, loaded at run time (4e028a940, 5415fdc16). This bears on lime-flight's OpenAL emulation and on the open native story for stock OpenFL over lime-flight.
