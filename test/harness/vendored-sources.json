@@ -152,5 +152,58 @@
     "url": "https://lib.haxe.org/files/3.0/format-3,8,0.zip",
     "sha256": "ea3a6725ee707d54965550d5331c8b1eab5c548c35b3680622fb0ffa15b509fd",
     "source": "Lime 8.3.2 CI and tools.hxml omit a version; selected this release for the isolated eval CLI."
+  },
+  "openfl-9.5.2": {
+    "repository": "https://github.com/openfl/openfl",
+    "tag": "9.5.2",
+    "commit": "b9df4e8d38be928135bb3273ea198b2572e76e5c",
+    "archive": "openfl-9.5.2-source.tar.gz",
+    "sha256": "c66d37012213d513ff62321f40359dc8c06431cb4e873e65321dc1b40710763f",
+    "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.5.2/tests"
+  },
+  "openfl-9.6.0-dev-ca023f9": {
+    "repository": "https://github.com/openfl/openfl",
+    "branch": "9.6.0-dev",
+    "commit": "ca023f9ed94f6d69f93ebb4fb5d18502e255b554",
+    "archive": "openfl-9.6.0-dev-ca023f9.tar.gz",
+    "sha256": "d12d6f0e1d62f42103e8ddd9fd570cd00787b973cef34d7abb99337b9b204fca",
+    "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.6.0-dev-ca023f9/tests"
+  },
+  "OpenFL suite utest": {
+    "version": "1.13.2",
+    "archive": "utest-1.13.2.zip",
+    "sha256": "6fb0305fcb1264f12aa3988a0f1234ffb7298536f85c88b85ec15b267fdd7b75"
+  },
+  "OpenFL suite Lime 8.4 release": {
+    "version": "8.4.0-rc.1",
+    "commit": "982bb212bd559aea48a882fe8eafde7c8407c0a5",
+    "archive": "lime-8.4.0-rc.1-haxelib.zip",
+    "sha256": "7a80730ae887b3cc83810d70a8c5ff40d5b52a22f4a09d84df925c2e0d18a60a"
+  },
+  "OpenFL suite Lime 8.4 dependencies": {
+    "native-desktop": {
+      "archive": "native-desktop-1.2.2.zip",
+      "sha256": "446f7f333dd394964cd37b220e7d34c500c7769a99b74ba557859b871ee378b2"
+    },
+    "native-ipc": {
+      "archive": "native-ipc-1.0.0.zip",
+      "sha256": "87cd59ec3e2febbf7784e968e49e7ae8fd0284c1a65217cb5fa58a484b7bd75c"
+    },
+    "StageWebView": {
+      "archive": "StageWebView-1.1.2.zip",
+      "sha256": "148e4727c51ceff2caa8b7ef5a0ae37ed15a48c1c62c62ef38519fa1b60c9b5e"
+    },
+    "wsproto": {
+      "archive": "wsproto-1.1.2.zip",
+      "sha256": "c8b8fd1a462a41b108f0cfa4afaf9bac53245b6aa7d9c2019964c0e329cb2f8a"
+    },
+    "crossbyte": {
+      "archive": "crossbyte-1.0.1.zip",
+      "sha256": "1ec7d3a3df89b96116984f0a2b735fdc245223fa4e9ee5f740abe992e85bead6"
+    },
+    "emitter": {
+      "archive": "emitter-2.0.0-git.zip",
+      "sha256": "3366ead9418f84fea295be03613e736d74b9ec39fc630cd7d5132617a12f35bc"
+    }
   }
 }

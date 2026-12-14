@@ -84,3 +84,11 @@ The optional browser provider uses Howler.js 2.2.4, including its spatial
 plugin. The [bundled provider](lime-flight/src/lime/media/howlerjs/howler.min.js)
 includes the MIT license and copyright notice for James Simpson and GoldFire
 Studios.
+
+## OpenFL test projects
+
+The OpenFL suite harness includes the unchanged `tests/` trees of OpenFL
+9.5.2 (`b9df4e8d`) and the OpenFL 9.6 development snapshot (`ca023f9`).
+Each tree retains its upstream MIT license and notice.
+[OpenFL 9.5.2](test/harness/openfl-suite/vendor/openfl-9.5.2/LICENSE.md) ·
+[OpenFL 9.6 development snapshot](test/harness/openfl-suite/vendor/openfl-9.6.0-dev-ca023f9/LICENSE.md)

@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Run pinned OpenFL test projects and compare cases against paired stock output."""
+
+import argparse
+import hashlib
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
+from threading import Thread
+from xml.etree import ElementTree as XML
+from zipfile import ZipFile
+
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+PINS = json.loads((HERE.parent / "vendored-sources.json").read_text())
+EDITIONS = {"9.5.2": "openfl-9.5.2", "9.6.0-dev": "openfl-9.6.0-dev-ca023f9"}
+ROUTES = ("stock-hl", "stock-cpp", "stock-chromium", "flight-sdl-hl", "flight-sdl-cpp",
+          "flight-winit-hl", "flight-winit-cpp", "flight-chromium")
+MARKER = "OPENFL_SUITE_RESULT "
+
+
+def arguments():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("edition", choices=EDITIONS)
+    parser.add_argument("route", choices=ROUTES)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("projects", nargs="+")
+    parser.add_argument("--lime83", type=Path, required=True, help="extracted stock Lime 8.3.2 release")
+    parser.add_argument("--lime84", type=Path, help="stock Lime 8.4.0-rc.1 release zip")
+    parser.add_argument("--openfl-archive", type=Path, help="pinned stock OpenFL source archive")
+    parser.add_argument("--utest-archive", type=Path, required=True, help="pinned utest 1.13.2 zip")
+    parser.add_argument("--library", action="append", default=[], metavar="NAME=PATH",
+                        help="local Haxelib dependency root, repeat for hxcpp, hxp, format and target dependencies")
+    parser.add_argument("--flight-sdk", type=Path, help="extracted Flight SDK for the selected target")
+    parser.add_argument("--flight-hx", type=Path, help="clean pinned Flight-hx checkout for Flight Chromium")
+    parser.add_argument("--stock-results", type=Path, help="paired stock results.json")
+    parser.add_argument("--chromium", default=os.environ.get("CHROMIUM", "chromium"))
+    parser.add_argument("--build-timeout", type=int, default=900)
+    parser.add_argument("--run-timeout", type=int, default=120)
+    return parser.parse_args()
+
+
+def archive_check(path, expected):
+    if path is None:
+        raise ValueError("The selected route requires a pinned archive")
+    with path.open("rb") as source:
+        actual = hashlib.file_digest(source, "sha256").hexdigest()
+    if actual != expected:
+        raise ValueError(f"Unexpected archive hash for {path}: {actual}")
+
+
+def lime83_check(root):
+    source = root / "src/lime"
+    files = sorted((path for path in source.rglob("*") if path.is_file()),
+                   key=lambda path: path.relative_to(source).as_posix())
+    inventory = "\n".join(f"{path.relative_to(source).as_posix()}\0{hashlib.sha256(path.read_bytes()).hexdigest()}"
+                          for path in files)
+    expected = (HERE.parent / "lime-8.3.2-source.sha256").read_text().strip()
+    if hashlib.sha256(inventory.encode()).hexdigest() != expected:
+        raise ValueError(f"Lime 8.3.2 source hash does not match at {root}")
+
+
+def extract_zip(archive, destination):
+    with ZipFile(archive) as source:
+        source.extractall(destination)
+    manifests = sorted(destination.rglob("haxelib.json"), key=lambda path: len(path.parts))
+    return manifests[0].parent
+
+
+def register(registry, name, library):
+    library = library.resolve()
+    manifest = json.loads((library / "haxelib.json").read_text())
+    if manifest["name"] != name:
+        raise ValueError(f"Expected {name} at {library}, got {manifest['name']}")
+    directory = registry / name
+    directory.mkdir()
+    (directory / ".dev").write_text(str(library) + "\n")
+
+
+def prepare(options, work):
+    stock = options.route.startswith("stock-")
+    root = work / "openfl"
+    root.mkdir()
+    lime83 = options.lime83.resolve()
+    lime83_check(lime83)
+    lime = lime83 if stock else REPO / "lime-flight"
+    if stock:
+        archive_check(options.openfl_archive, PINS[EDITIONS[options.edition]]["sha256"])
+        with tarfile.open(options.openfl_archive) as source:
+            source.extractall(root, members=(entry for entry in source if entry.name.split("/")[0] != "tests"), filter="data")
+        if options.edition == "9.6.0-dev":
+            archive_check(options.lime84, PINS["OpenFL suite Lime 8.4 release"]["sha256"])
+            lime = extract_zip(options.lime84, work / "lime84")
+    else:
+        manifest = json.loads((REPO / "haxelib.json").read_text())
+        manifest.update(name="openfl", version="9.5.2")
+        (root / "haxelib.json").write_text(json.dumps(manifest))
+        for name in ("src", "include.xml", "extraParams.hxml", "run.n", "assets", "lib", "templates", "shared", "native", "scripts"):
+            source = REPO / name
+            if source.exists():
+                (root / name).symlink_to(source, target_is_directory=source.is_dir())
+    shutil.copytree(HERE / "vendor" / EDITIONS[options.edition] / "tests", root / "tests")
+    archive_check(options.utest_archive, PINS["OpenFL suite utest"]["sha256"])
+    utest = extract_zip(options.utest_archive, work / "utest")
+    registry = work / "haxelib"
+    registry.mkdir()
+    for name, library in (("openfl", root), ("lime", lime), ("utest", utest)):
+        register(registry, name, library)
+    for spec in options.library:
+        name, path = spec.split("=", 1)
+        library = Path(path)
+        if library.suffix == ".zip":
+            archive_check(library, PINS["OpenFL suite Lime 8.4 dependencies"][name]["sha256"])
+            library = extract_zip(library, work / name)
+        register(registry, name, library)
+    env = os.environ.copy()
+    env.update(HAXELIB_PATH=str(registry), LIME_TOOLS_SUPPORT=str(lime83 / "src"),
+               SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_VIDEODRIVER="x11", SDL_VIDEO_DRIVER="x11")
+    if options.route.endswith("-hl"):
+        runtime = lime / "templates/bin/hl/Linux64" if stock else lime83 / "templates/bin/hl/Linux64"
+        env["PATH"] = os.pathsep.join((str(runtime), env.get("PATH", "")))
+    if not stock:
+        if options.flight_sdk is None:
+            raise ValueError("Pass --flight-sdk for Flight routes")
+        sdk = options.flight_sdk.resolve()
+        register(registry, "flight", sdk)
+        env["FLIGHT_DESKTOP_HAXELIB"] = str(sdk)
+        if options.flight_hx:
+            env["FLIGHT_HX_ROOT"] = str(options.flight_hx.resolve())
+    return root, (root / "src", lime / "src", utest / "src"), env
+
+
+def wrapper(project, roots, winit):
+    upstream = XML.parse(project / "project.xml").getroot()
+    app = upstream.find("app")
+    filename = (app.get("file") if app is not None else None) or "MyApplication"
+    gate = XML.Element("project")
+    XML.SubElement(gate, "include", path="project.xml")
+    XML.SubElement(gate, "source", path=str(HERE / "src"))
+    XML.SubElement(gate, "app", path="suite-export", file=filename)
+    XML.SubElement(gate, "haxeflag", name="--macro",
+                   value="opensuite.SuiteMacro.configure(" + ",".join(json.dumps(str(root)) for root in roots) + ")")
+    if winit:
+        XML.SubElement(gate, "define", name="openfl_flight_winit")
+    XML.ElementTree(gate).write(project / "suite-gate.xml", encoding="utf-8")
+    return filename
+
+
+def run(command, cwd, env, log, timeout):
+    with log.open("w") as output, subprocess.Popen(command, cwd=cwd, env=env, stdout=output,
+                                                   stderr=subprocess.STDOUT, start_new_session=True) as child:
+        try:
+            return child.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+            return 124
+
+
+def run_project(options, project, roots, env, output):
+    runtime = options.route.split("-")[-1]
+    target = {"hl": "hl", "cpp": "linux", "chromium": "html5"}[runtime]
+    filename = wrapper(project, roots, "winit" in options.route)
+    directory = output / project.name
+    directory.mkdir()
+    build = ["haxelib", "run", "lime", "build", "suite-gate.xml", target, "-debug", "-nocolor"]
+    env = {**env, "XDG_DATA_HOME": str(project / "suite-data")}
+    build_exit = run(build, project, env, directory / "build.log", options.build_timeout)
+    result = {"buildExit": build_exit, "cases": []}
+    if build_exit:
+        return result
+    binary = project / "suite-export" / target / "bin"
+    log = directory / "runtime.log"
+    if runtime == "chromium":
+        module = partial(SimpleHTTPRequestHandler, directory=binary)
+        with ThreadingHTTPServer(("127.0.0.1", 0), module) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                command = ["node", str(HERE / "run-chromium.mjs"), options.chromium,
+                           f"http://127.0.0.1:{server.server_port}/index.html", str(options.run_timeout)]
+                result["runtimeExit"] = run(command, binary, env, log, options.run_timeout + 15)
+            finally:
+                server.shutdown()
+    else:
+        executable = binary / filename
+        command = [str(executable)] if executable.exists() else ["hl", str(binary / "hlboot.dat")]
+        result["runtimeExit"] = run(["xvfb-run", "-a", *command], binary, env, log, options.run_timeout)
+    reports = [json.loads(line[len(MARKER):]) for line in log.read_text(errors="replace").splitlines() if line.startswith(MARKER)]
+    result["reported"] = bool(reports)
+    if len(reports) > 1:
+        result["reportError"] = f"Expected one case report, got {len(reports)}"
+        return result
+    result["cases"] = reports[0] if reports else []
+    if len({case["id"] for case in result["cases"]}) != len(result["cases"]):
+        result["reportError"] = "Duplicate case identity"
+    return result
+
+
+def compared(stock, candidate):
+    baseline = {case["id"] for case in stock["cases"] if case["status"] == "pass"}
+    observed = {case["id"]: case["status"] for case in candidate["cases"]}
+    stock_ids = {case["id"] for case in stock["cases"]}
+    if candidate.get("reportError"):
+        observed.clear()
+    return {"passed": sum(observed.get(case) == "pass" for case in baseline), "total": len(baseline),
+            "failures": {case: observed.get(case, "missing") for case in sorted(baseline) if observed.get(case) != "pass"},
+            "targetOnly": sorted(observed.keys() - stock_ids)}
+
+
+def main():
+    options = arguments()
+    output = options.output.resolve()
+    output.mkdir(parents=True)
+    paired = json.loads(options.stock_results.read_text()) if options.stock_results else None
+    if paired:
+        expected_route = "stock-" + options.route.split("-")[-1]
+        if options.route.startswith("stock-") or paired["edition"] != options.edition or paired["route"] != expected_route:
+            raise ValueError("Comparison requires the stock run for the same edition and runtime")
+    summary = {"edition": options.edition, "route": options.route, "projects": {}}
+    failed = False
+    with TemporaryDirectory(prefix="openfl-suite-") as scratch:
+        root, roots, env = prepare(options, Path(scratch))
+        for name in options.projects:
+            if Path(name).name != name or name in (".", "..") or not (root / "tests" / name / "project.xml").is_file():
+                raise ValueError(f"Unknown project for {options.edition}: {name}")
+            result = run_project(options, root / "tests" / name, roots, env, output)
+            if paired:
+                stock = paired["projects"][name]
+                if stock.get("reported") and not stock.get("reportError"):
+                    result["comparison"] = compared(stock, result)
+                    failed |= bool(result["comparison"]["failures"])
+                else:
+                    result["comparisonUnavailable"] = "Stock produced no usable utest report"
+                    failed = True
+            failed |= bool(result["buildExit"] or result.get("reportError"))
+            if not result.get("reported"):
+                failed |= bool(result.get("runtimeExit"))
+            summary["projects"][name] = result
+            (output / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
+            passed = sum(case["status"] == "pass" for case in result["cases"])
+            comparison = result.get("comparison")
+            score = f"paired {comparison['passed']}/{comparison['total']}" if comparison else f"observed {passed}/{len(result['cases'])}"
+            print(f"{options.edition} {options.route} {name} {score} (build {result['buildExit']}, run {result.get('runtimeExit', '-')})", flush=True)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

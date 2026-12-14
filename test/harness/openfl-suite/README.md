@@ -1,0 +1,51 @@
+# Pinned OpenFL suites
+
+The two [vendored test trees](vendor) are byte copies of their upstream
+`tests/` directories. [Source pins](../vendored-sources.json) record the
+OpenFL source archives, utest, and the stock Lime 8.4 release and dependencies.
+The runner checks the archives and the installed Lime 8.3.2 source digest.
+Each build checks the actual OpenFL, Lime, and utest class paths. Projects run
+in disposable directories with a wrapper that includes the original
+`project.xml`. The wrapper supplies a deterministic output directory and
+Lime's default `MyApplication` name when upstream omits the file name.
+
+Use the project's pinned Haxe, hxcpp, hxp and format setup. Pass local
+library roots with `--library NAME=PATH`. For stock Lime 8.4, pass the
+offline dependency ZIPs with the same option and its verified release ZIP
+with `--lime84`. The Flight native route uses an extracted desktop SDK.
+Flight Chromium uses the matching Flight package and a clean `--flight-hx`
+checkout. Set `--chromium` to the configured Chromium executable or wrapper.
+
+```sh
+suite=test/harness/openfl-suite/run.py
+python3 "$suite" 9.5.2 stock-hl build/openfl-suite/geom-stock geom \
+  --lime83 "$SUITE_LIME83" --openfl-archive "$SUITE_OPENFL95" \
+  --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
+  --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP"
+
+python3 "$suite" 9.5.2 flight-sdl-hl build/openfl-suite/geom-flight geom \
+  --lime83 "$SUITE_LIME83" --flight-sdk "$SUITE_FLIGHT_DESKTOP" \
+  --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
+  --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP" \
+  --stock-results build/openfl-suite/geom-stock/results.json
+```
+
+The native route names cover `stock-hl`, `stock-cpp`, `flight-sdl-hl`,
+`flight-sdl-cpp`, `flight-winit-hl` and `flight-winit-cpp`. Browser route names
+are `stock-chromium` and `flight-chromium`. The `9.6.0-dev` edition selects
+`ca023f9` with its own stock pair. The 9.5.2 API gate and behavior fixtures
+stay in their established locations. Separate output directories preserve
+first attempts and retries.
+
+On the first verification, the unmodified 9.5.2 `geom` suite reported 145
+passes and two skips on stock HashLink. Flight SDL HashLink passed all 145
+paired cases. Stock Chromium also reported 145 passes and two skips.
+
+The reporter observes utest's runner and records each `package.Class.method`
+with its result and details. Every stock-passing case from the same edition
+and runtime enters the paired denominator. Candidate failures and absent
+cases are reported by identity. Target-only cases, stock skips and
+no-assertion cases remain visible in `results.json`. A build or runtime
+failure keeps its raw exit status and log. The runner writes a row for every
+requested project and exits nonzero on a paired defect or an unreported
+build/runtime failure.
