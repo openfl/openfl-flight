@@ -10,7 +10,7 @@ use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_s
     enable_wgpu_device_signals, get_wgpu_native_device_lost};
 use futures::FutureExt;
 
-use super::openfl_desktop_input::with_window_host;
+use super::openfl_desktop_input::{with_sdl_host_mut, with_window_host};
 use super::openfl_desktop_display::x11;
 
 #[unsafe(no_mangle)]
@@ -110,18 +110,15 @@ impl DesktopWindowGeometry {
 
     pub(super) fn sdl_window(&self) -> Option<*mut c_void> {
         if self.winit { return None; }
-        let token = crate::ffi_resolve_sdl_gl_host(self.native_window.cast())?;
-        crate::ffi_with_sdl_gl_registry(|registry| {
-            Some(registry.hosts.get(&token)?.host.platform_window()?.raw().cast())
-        }).flatten()
+        with_window_host(self.native_window, false, |host| host.platform_window().map(|window| window.raw().cast()), |_| None).flatten()
     }
 
     fn warp_mouse(&self, x: i32, y: i32) -> bool {
         if self.winit {
-            let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
-            let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-            let cursor = flight_host_winit::get_winit_host_input_cursor_position_capability(&host);
-            return (cursor.set_position)(flight_host_winit::get_winit_host_input_source(&host), f64::from(x), f64::from(y));
+            return with_window_host(self.native_window, true, |_| false, |host| {
+                let cursor = flight_host_winit::get_winit_host_input_cursor_position_capability(host);
+                (cursor.set_position)(flight_host_winit::get_winit_host_input_source(host), f64::from(x), f64::from(y))
+            }).unwrap_or(false);
         }
         let Some(window) = self.sdl_window() else { return false };
         unsafe { SDL_WarpMouseInWindow(window, x as f32, y as f32) };
@@ -146,40 +143,26 @@ impl DesktopWindowGeometry {
     }
 
     fn screens(&self) -> Option<Vec<ScreenInfo>> {
-        let mut screens = Vec::new();
-        if self.winit {
-            let entry = crate::ffi_find_winit_host(self.native_window.addr())?;
-            let host = entry.host.as_ref()?.try_borrow().ok()?;
-            let capability = flight_host_winit::get_winit_host_screen_query_capability(&host)?;
-            flight_sdk::get_screens(&mut screens, capability);
-        } else {
-            let token = crate::ffi_resolve_sdl_gl_host(self.native_window.cast())?;
-            crate::ffi_with_sdl_gl_registry(|registry| {
-                let host = &registry.hosts.get(&token)?.host;
-                let capability = flight_host_sdl::get_sdl_host_screen_query_capability(host)?;
-                flight_sdk::get_screens(&mut screens, capability);
-                Some(())
-            }).flatten()?;
-        }
-        Some(screens)
+        with_window_host(self.native_window, self.winit, |host| {
+            let mut screens = Vec::new();
+            flight_sdk::get_screens(&mut screens, flight_host_sdl::get_sdl_host_screen_query_capability(host)?);
+            Some(screens)
+        }, |host| {
+            let mut screens = Vec::new();
+            flight_sdk::get_screens(&mut screens, flight_host_winit::get_winit_host_screen_query_capability(host)?);
+            Some(screens)
+        }).flatten()
     }
 
     fn set_decorated(&self, decorated: bool) -> Option<()> {
         if self.winit {
-            let entry = crate::ffi_find_winit_host(self.native_window.addr())?;
-            let host = entry.host.as_ref()?.try_borrow().ok()?;
-            return host.set_decorated(decorated).then_some(());
+            return with_window_host(self.native_window, true, |_| None, |host| host.set_decorated(decorated).then_some(())).flatten();
         }
-        let token = crate::ffi_resolve_sdl_gl_host(self.native_window.cast())?;
-        crate::ffi_with_sdl_gl_registry(|registry| {
-            registry.hosts.get_mut(&token)?.host.set_decorated(decorated).then_some(())
-        }).flatten()
+        with_sdl_host_mut(self.native_window, |host| host.set_decorated(decorated).then_some(())).flatten()
     }
 
     fn set_cursor(&self, style: i32) -> bool {
         if self.winit {
-            let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
-            let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
             let cursor = match style {
                 -1 => "none",
                 0 => "default",
@@ -195,8 +178,10 @@ impl DesktopWindowGeometry {
                 11 => "pointer",
                 _ => return false,
             };
-            flight_host_winit::get_winit_host_cursor_backend(&host).set_cursor(Some(cursor));
-            return true;
+            return with_window_host(self.native_window, true, |_| false, |host| {
+                flight_host_winit::get_winit_host_cursor_backend(host).set_cursor(Some(cursor));
+                true
+            }).unwrap_or(false);
         }
         if style == -1 {
             return unsafe { SDL_HideCursor() };
@@ -572,10 +557,7 @@ pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *cons
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_restore_gl(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| !geometry.winit) else { return false };
-    let Some(token) = crate::ffi_resolve_sdl_gl_host(geometry.native_window.cast()) else { return false };
-    crate::ffi_with_sdl_gl_registry(|registry| {
-        registry.hosts.get_mut(&token).is_some_and(|entry| entry.host.replace_gl_context())
-    }).unwrap_or(false)
+    with_sdl_host_mut(geometry.native_window, |host| host.replace_gl_context()).unwrap_or(false)
 }
 
 #[unsafe(no_mangle)]
@@ -655,9 +637,9 @@ pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWi
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if geometry.winit {
-            let Some(entry) = crate::ffi_find_winit_host(geometry.native_window.addr()) else { return false };
-            let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-            return host.platform_window().is_some_and(|window| window.has_focus());
+            return with_window_host(geometry.native_window, true, |_| false, |host| {
+                host.platform_window().is_some_and(|window| window.has_focus())
+            }).unwrap_or(false);
         }
         const SDL_WINDOW_INPUT_FOCUS: u64 = 0x200;
         geometry.sdl_window().is_some_and(|window| unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_INPUT_FOCUS != 0)

@@ -498,6 +498,7 @@ fn canvas_capability(host: usize, provider: &ProviderRef) -> HostCanvasCapabilit
         }),
         destroy_surface: Arc::new(|_| {}),
         release: Arc::new(|_| {}),
+        set_text_raster: None,
     }
 }
 

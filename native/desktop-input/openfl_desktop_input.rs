@@ -112,15 +112,26 @@ pub(super) fn with_window_host<T>(
 ) -> Option<T> {
     if winit {
         let entry = crate::ffi_find_winit_host(window.addr())?;
-        let host = entry.host.as_ref()?.try_borrow().ok()?;
-        return Some(winit_host(&host));
+        return crate::ffi_with_winit_host(entry, |host| Some(winit_host(host)));
     }
     let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
-    return crate::ffi_with_sdl_gl_registry(|registry| {
-        let entry = registry.hosts.get(&token)?;
-        return Some(sdl_host(&entry.host));
-    })
-    .flatten();
+    return crate::ffi_with_sdl_gl_compat_host(token, sdl_host);
+}
+
+// Mutable access to the SDL host that Flight's GL compatibility owner keeps in its native window.
+pub(super) fn with_sdl_host_mut<T>(
+    window: *const c_void,
+    call: impl FnOnce(&mut flight_host_sdl::SdlHost) -> T,
+) -> Option<T> {
+    let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
+    let pointer = crate::ffi_native_window_pointer(crate::ffi_sdl_gl_compat_window(token)?)?;
+    let owner = unsafe { pointer.as_ref() }?;
+    let backend = owner.backend.try_borrow().ok()?;
+    let Some(crate::FfiNativeWindowBackend::Sdl(host)) = backend.as_ref() else {
+        return None;
+    };
+    let mut host = host.try_borrow_mut().ok()?;
+    return Some(call(&mut host));
 }
 
 #[unsafe(no_mangle)]
