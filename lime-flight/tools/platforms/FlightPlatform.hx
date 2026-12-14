@@ -33,7 +33,7 @@ class FlightPlatform extends PlatformTarget
 		root = FileSystem.fullPath(Sys.getEnv("LIME_FLIGHT_ROOT"));
 		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
 		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
-		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path), outputTarget);
+		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path ?? "bin"), outputTarget);
 		haxeDirectory = Path.combine(targetDirectory, "haxe");
 		bin = Path.combine(targetDirectory, "bin");
 		executable = outputPath(bin, project.app.file);
