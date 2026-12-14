@@ -97,6 +97,18 @@ are deliberate.
 
 ## lime-flight (user decision, 2026-12-04)
 
+**Retarget to Lime 8.4 (user, 2026-12-14).** The contract moves from Lime
+8.3.2 to Lime 8.4. Upstream expects 8.4 final by Christmas 2026, with the API
+shape settled. Lime 8.4 ships a full unit test suite, which becomes the
+lime-flight behavior gate.
+- Track 8.4.0-rc.1 (982bb212) now, then re-pin to the 8.4.0 final release.
+- OpenFL stays 9.5.2. Upstream states that OpenFL 9.5 and Lime 8.4 work with
+  existing libraries such as HaxeFlixel, so the stock reference pair for
+  HaxeFlixel acceptance becomes OpenFL 9.5.2 with Lime 8.4.
+- The 8.3.2 snapshot and fixtures below remain until the 8.4 ones replace them.
+- Coverage extensions and corrections to the Lime suite are prepared in
+  `agents/lime-upstream.md` for the user to share upstream.
+
 `lime-flight/` in this repo is the Lime 8.3.2 public API implemented on Flight,
 with the same mandate as openfl-flight: match Lime's external contracts and
 behavior, while the internals are wholly Flight-based. It may be forked or pruned
