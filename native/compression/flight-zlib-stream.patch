@@ -1,7 +1,16 @@
 diff --git a/crates/flight-compression/src/deflate.rs b/crates/flight-compression/src/deflate.rs
-index 668178e..559a4a7 100644
+index 7d63b39c..9f0801bd 100644
 --- a/crates/flight-compression/src/deflate.rs
 +++ b/crates/flight-compression/src/deflate.rs
+@@ -1,7 +1,7 @@
+ //! flight-compiler: target-native
+ 
+ use crate::deflate_format::{
+-    DISTANCE_BASE, DISTANCE_EXTRA, LENGTH_BASE, LENGTH_EXTRA, compute_adler32,
++    compute_adler32, DISTANCE_BASE, DISTANCE_EXTRA, LENGTH_BASE, LENGTH_EXTRA,
+ };
+ use std::sync::{Arc, LazyLock};
+ 
 @@ -33,6 +33,7 @@ struct InflateState {
      output_length: usize,
      output_limit: usize,
@@ -10,12 +19,16 @@ index 668178e..559a4a7 100644
  }
  
  fn create_fixed_trees() -> (HuffmanTree, HuffmanTree) {
-@@ -88,7 +89,25 @@ fn build_huffman_tree(lengths: &[i32], count: usize) -> HuffmanTree {
+@@ -88,7 +89,29 @@ fn build_huffman_tree(lengths: &[i32], count: usize) -> HuffmanTree {
      return HuffmanTree { counts, symbols };
  }
  
 -fn decode_symbol(state: &mut InflateState, tree: &HuffmanTree) -> Result<i32, String> {
-+fn check_huffman_tree(tree: &HuffmanTree, allow_single_symbol: bool, check_incomplete: bool) -> Result<(), ZlibMemberStatus> {
++fn check_huffman_tree(
++    tree: &HuffmanTree,
++    allow_single_symbol: bool,
++    check_incomplete: bool,
++) -> Result<(), ZlibMemberStatus> {
 +    let mut remaining = 1;
 +    let mut longest = 0;
 +    for (length, &count) in tree.counts.iter().enumerate().skip(1) {
@@ -37,7 +50,7 @@ index 668178e..559a4a7 100644
      let mut code: i32 = 0;
      let mut first: i32 = 0;
      let mut index: i32 = 0;
-@@ -103,7 +122,7 @@ fn decode_symbol(state: &mut InflateState, tree: &HuffmanTree) -> Result<i32, St
+@@ -103,7 +126,7 @@ fn decode_symbol(state: &mut InflateState, tree: &HuffmanTree) -> Result<i32, St
          first <<= 1;
          code <<= 1;
      }
@@ -46,7 +59,7 @@ index 668178e..559a4a7 100644
  }
  
  /// Decompress a DEFLATE or zlib stream. Returns None on any error, invalid input, or checksum mismatch.
-@@ -114,50 +133,103 @@ pub fn decompress_deflate(
+@@ -113,50 +136,127 @@ pub fn decompress_deflate(
      uncompressed_length: usize,
      framing: CompressionFraming,
  ) -> Option<Box<Uint8Array>> {
@@ -69,8 +82,7 @@ index 668178e..559a4a7 100644
 -            }
 -            start = 2;
 +            let member = scan_zlib_member(compressed, uncompressed_length, false);
-+            (member.status == ZlibMemberStatus::Complete && member.bytes_consumed == compressed.len())
-+                .then_some(member.bytes.into_boxed_slice())
++            (member.status == ZlibMemberStatus::Complete).then_some(member.bytes.into_boxed_slice())
 +        }
 +        CompressionFraming::Raw => {
 +            let (bytes, _, result) = raw_inflate(compressed, 0, uncompressed_length, false);
@@ -83,15 +95,10 @@ index 668178e..559a4a7 100644
 -    match raw_inflate(input, start, uncompressed_length) {
 -        Ok((output, deflate_end)) => {
 -            if framing == CompressionFraming::Rfc1950
--                && (deflate_end + ZLIB_TRAILER_BYTES != input.len()
+-                && (deflate_end + ZLIB_TRAILER_BYTES > input.len()
 -                    || read_zlib_adler32(input, deflate_end) != compute_adler32(&output))
 -            {
 -                return None;
--            }
--            return Some(output.into_boxed_slice());
--        }
--        Err(_) => {
--            return None;
 +/// Decodes raw DEFLATE and checks for incomplete or reserved dynamic Huffman tables.
 +pub fn decompress_raw_deflate_checked(
 +    input: &Uint8Array,
@@ -133,24 +140,49 @@ index 668178e..559a4a7 100644
 +    return scan_zlib_member(input, uncompressed_length, true);
 +}
 +
-+fn scan_zlib_member(input: &[u8], uncompressed_length: usize, check_dynamic_trees: bool) -> ZlibMemberInspection {
++fn scan_zlib_member(
++    input: &[u8],
++    uncompressed_length: usize,
++    check_dynamic_trees: bool,
++) -> ZlibMemberInspection {
 +    use ZlibMemberStatus::*;
 +
 +    let status = inspect_zlib_header(input);
 +    if status != Complete {
-+        return ZlibMemberInspection { bytes: Vec::new(), bytes_consumed: 0, status };
++        return ZlibMemberInspection {
++            bytes: Vec::new(),
++            bytes_consumed: 0,
++            status,
++        };
 +    }
-+    let (bytes, mut bytes_consumed, result) = raw_inflate(input, ZLIB_HEADER_BYTES, uncompressed_length, check_dynamic_trees);
++    let (bytes, mut bytes_consumed, result) = raw_inflate(
++        input,
++        ZLIB_HEADER_BYTES,
++        uncompressed_length,
++        check_dynamic_trees,
++    );
 +    let status = match result {
 +        Err(status) => status,
 +        Ok(()) if bytes_consumed + ZLIB_TRAILER_BYTES > input.len() => Incomplete,
 +        Ok(()) => {
 +            let checksum = read_zlib_adler32(input, bytes_consumed);
 +            bytes_consumed += ZLIB_TRAILER_BYTES;
-+            if checksum == compute_adler32(&bytes) { Complete } else { InvalidChecksum }
++            if checksum == compute_adler32(&bytes) {
++                Complete
++            } else {
++                InvalidChecksum
+             }
+-            return Some(output.into_boxed_slice());
+-        }
+-        Err(_) => {
+-            return None;
          }
 +    };
-+    ZlibMemberInspection { bytes, bytes_consumed, status }
++    ZlibMemberInspection {
++        bytes,
++        bytes_consumed,
++        status,
++    }
 +}
 +
 +fn inspect_zlib_header(input: &[u8]) -> ZlibMemberStatus {
@@ -158,14 +190,18 @@ index 668178e..559a4a7 100644
 +
 +    if input.len() < ZLIB_HEADER_BYTES {
 +        return Incomplete;
-     }
++    }
 +    let cmf = input[0];
 +    let flg = input[1];
 +    if (cmf & 0x0f) != 8 || cmf >> 4 > 7 || ((cmf as u16) << 8 | flg as u16) % 31 != 0 {
 +        return InvalidHeader;
-+    }
+     }
 +    if flg & 0x20 != 0 {
-+        return if input.len() < 6 { Incomplete } else { DictionaryRequired };
++        return if input.len() < 6 {
++            Incomplete
++        } else {
++            DictionaryRequired
++        };
 +    }
 +    Complete
  }
@@ -182,7 +218,7 @@ index 668178e..559a4a7 100644
      }
  
      let mut code_length_lengths = vec![0i32; 19];
-@@ -165,6 +237,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
+@@ -164,6 +264,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
          code_length_lengths[CODE_LENGTH_ORDER[i]] = inflate_state_read_bits(state, 3, 0)?;
      }
      let code_length_tree = build_huffman_tree(&code_length_lengths, 19);
@@ -190,7 +226,7 @@ index 668178e..559a4a7 100644
  
      // Decode the literal+distance code lengths as one run, honoring the repeat codes 16 (copy
      // previous 3-6x), 17 (zero 3-10x), and 18 (zero 11-138x).
-@@ -178,11 +251,11 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
+@@ -177,11 +278,11 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
              i += 1;
          } else if symbol == 16 {
              if i == 0 {
@@ -204,7 +240,7 @@ index 668178e..559a4a7 100644
              }
              let previous = lengths[i - 1];
              for _ in 0..repeat {
-@@ -192,7 +265,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
+@@ -191,7 +292,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
          } else if symbol == 17 {
              let repeat = inflate_state_read_bits(state, 3, 3)? as usize;
              if i + repeat > lengths.len() {
@@ -213,7 +249,7 @@ index 668178e..559a4a7 100644
              }
              for _ in 0..repeat {
                  lengths[i] = 0;
-@@ -202,7 +275,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
+@@ -201,7 +302,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
              // The code-length alphabet has exactly symbols 0-18, so after the cases above this is 18.
              let repeat = inflate_state_read_bits(state, 7, 11)? as usize;
              if i + repeat > lengths.len() {
@@ -222,7 +258,7 @@ index 668178e..559a4a7 100644
              }
              for _ in 0..repeat {
                  lengths[i] = 0;
-@@ -211,10 +284,15 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
+@@ -210,10 +311,15 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
          }
      }
  
@@ -238,7 +274,7 @@ index 668178e..559a4a7 100644
      inflate_huffman_block(state, &literal_tree, &distance_tree)?;
      return Ok(());
  }
-@@ -223,7 +301,7 @@ fn inflate_huffman_block(
+@@ -222,7 +328,7 @@ fn inflate_huffman_block(
      state: &mut InflateState,
      literal_tree: &HuffmanTree,
      distance_tree: &HuffmanTree,
@@ -247,7 +283,7 @@ index 668178e..559a4a7 100644
      loop {
          let symbol = decode_symbol(state, literal_tree)?;
          if symbol == 256 {
-@@ -235,7 +313,7 @@ fn inflate_huffman_block(
+@@ -234,7 +340,7 @@ fn inflate_huffman_block(
          }
          let length_index = symbol - 257;
          if length_index >= LENGTH_BASE.len() as i32 {
@@ -256,7 +292,7 @@ index 668178e..559a4a7 100644
          }
          let length = inflate_state_read_bits(
              state,
-@@ -244,7 +322,7 @@ fn inflate_huffman_block(
+@@ -243,7 +349,7 @@ fn inflate_huffman_block(
          )?;
          let distance_symbol = decode_symbol(state, distance_tree)?;
          if distance_symbol >= DISTANCE_BASE.len() as i32 {
@@ -265,7 +301,7 @@ index 668178e..559a4a7 100644
          }
          let distance = inflate_state_read_bits(
              state,
-@@ -253,7 +331,7 @@ fn inflate_huffman_block(
+@@ -252,7 +358,7 @@ fn inflate_huffman_block(
          )?;
          let mut source = state.output_length as i32 - distance;
          if source < 0 {
@@ -274,7 +310,7 @@ index 668178e..559a4a7 100644
          }
          for _ in 0..length {
              let byte = state.output[source as usize];
-@@ -263,10 +341,10 @@ fn inflate_huffman_block(
+@@ -262,10 +368,10 @@ fn inflate_huffman_block(
      }
  }
  
@@ -287,16 +323,20 @@ index 668178e..559a4a7 100644
          }
          state.bit_buffer = state.input[state.position] as u32;
          state.position += 1;
-@@ -278,7 +356,7 @@ fn inflate_state_read_bit(state: &mut InflateState) -> Result<i32, String> {
+@@ -277,7 +383,11 @@ fn inflate_state_read_bit(state: &mut InflateState) -> Result<i32, String> {
      return Ok(bit);
  }
  
 -fn inflate_state_read_bits(state: &mut InflateState, count: i32, base: i32) -> Result<i32, String> {
-+fn inflate_state_read_bits(state: &mut InflateState, count: i32, base: i32) -> Result<i32, ZlibMemberStatus> {
++fn inflate_state_read_bits(
++    state: &mut InflateState,
++    count: i32,
++    base: i32,
++) -> Result<i32, ZlibMemberStatus> {
      let mut value = 0i32;
      for i in 0..count {
          value |= inflate_state_read_bit(state)? << i;
-@@ -286,9 +364,9 @@ fn inflate_state_read_bits(state: &mut InflateState, count: i32, base: i32) -> R
+@@ -285,9 +395,9 @@ fn inflate_state_read_bits(state: &mut InflateState, count: i32, base: i32) -> R
      return Ok(value + base);
  }
  
@@ -308,7 +348,7 @@ index 668178e..559a4a7 100644
      }
      if state.output_length >= state.output.len() {
          let new_len = (state.output.len() * 2).min(state.output_limit);
-@@ -299,34 +377,36 @@ fn inflate_state_write_byte(state: &mut InflateState, byte: u8) -> Result<(), St
+@@ -298,34 +408,36 @@ fn inflate_state_write_byte(state: &mut InflateState, byte: u8) -> Result<(), St
      return Ok(());
  }
  
@@ -326,11 +366,11 @@ index 668178e..559a4a7 100644
      state.position += 4;
      if (len ^ 0xffff) != nlen {
 -        return Err("deflate: stored block length mismatch".to_string());
-+        return Err(ZlibMemberStatus::InvalidData);
-     }
+-    }
 -    if state.position + len as usize > state.input.len() {
 -        return Err("deflate: truncated stored block data".to_string());
--    }
++        return Err(ZlibMemberStatus::InvalidData);
+     }
 -    for _ in 0..len {
 +    let copy_length = (len as usize).min(state.input.len() - state.position);
 +    for _ in 0..copy_length {
@@ -354,7 +394,7 @@ index 668178e..559a4a7 100644
      let declared_limit = if uncompressed_length > 0 {
          uncompressed_length
      } else {
-@@ -341,34 +421,28 @@ fn raw_inflate(
+@@ -340,34 +452,28 @@ fn raw_inflate(
          output_length: 0,
          output_limit: limit,
          position: start,
