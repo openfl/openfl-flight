@@ -75,7 +75,7 @@ and runtime, with documented Flash divergences reported separately.
 
 | Edition | Project | Stock HashLink | Flight SDL HashLink | Flight Winit HashLink | Stock Chromium | Flight Chromium | Flight npm ESM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 9.5.2 | `bitmapdata` | 55/60 | 52/55 first runtime, 53/55 after Base64 fix | 53/55 | 59/60 | Build blocked first, 56/59 after `fromImage` fix | Pending |
+| 9.5.2 | `bitmapdata` | 55/60 | 52/55 first runtime, 53/54 final | 53/54 | 59/60 | Build blocked first, 56/59 first runtime, 57/58 final | Pending |
 | 9.5.2 | `displayobject` | 113/116 | 79/113 first, 113/113 final | 113/113 | 113/116 | Build blocked first, 77/113 first runtime, 113/113 final | Pending |
 | 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | 17/17 | 17/17 |
 | 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | 25/25 | 24/25 first, 25/25 after stage setup |
@@ -100,10 +100,12 @@ The npm ESM runner uses the public `Application.createWindow` startup before
 running tests that use `Lib.current`. The `geom` project needs a constant that
 is absent from the published Haxe extern. [OpenFL test proposal](openfl-upstream.md#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
 
-The two remaining native `bitmapdata` failures exercise the Lime `image`
-field and its `premultiplied` setter. Chromium also differs by one alpha
-level when drawing an opaque source with a 0.5 multiplier. The
-`displayobject` fixes connect application updates and window mouse signals
+`bitmapdata` has one expected-divergent case on each measured Flight route.
+New Flight bitmaps return `null` for the Lime `image` field as documented
+for Flash Player. The remaining case directly mutates
+`image.premultiplied`. Chromium now floors color-transform channel values
+like stock and passes the existing bitmap fixture. The `displayobject`
+fixes connect application updates and window mouse signals
 to stage input, invalidate rotated bounds, resolve attached loader metadata,
 and update scale-9 graphics before offstage capture. All 113 stock-passing
 cases now pass on SDL and Winit HashLink and Chromium.

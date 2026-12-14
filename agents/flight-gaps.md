@@ -4030,6 +4030,12 @@ and NORMAL siblings in the public Stage probes.
 
 ### Flash appearance reference
 
+The 9.5.2 `BitmapDataTest.test_image` case expects a Lime image on stock
+non-Flash targets and `null` on Flash. New Flight bitmaps own Flight pixel
+storage and return `null` for the Lime image field. The matching failure
+on SDL and Winit HashLink and Chromium is listed as expected-divergent.
+[Flash value in the pinned BitmapData documentation](https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157)
+
 The Stage pixel comparison used [Ruffle 0.8.0](https://github.com/ruffle-rs/ruffle/releases/tag/v0.8.0)
 at `cd4cb8f` and guarded OpenFL 9.5.2 with Lime 8.3.2 in Chromium. The Ruffle
 self-hosted archive has SHA-256

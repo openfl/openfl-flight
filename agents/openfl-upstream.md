@@ -21,3 +21,15 @@ published 9.5.2 npm Haxe declarations omit that field, so the entire `geom`
 project fails to compile as a package consumer. Use `(Math.PI / 180.0)` in the
 expected calculation. Keeping the same multiplication order preserves the
 existing exact-value assertions. [9.5.2 PerspectiveProjection test](https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/tests/geom/src/PerspectiveProjectionTest.hx)
+
+## BitmapData image depends on the pixel storage provider
+
+`BitmapDataTest.test_image` expects a Lime image on every non-Flash route
+that defines `lime`. Its Flash branch expects `null`, the value documented
+for Flash Player. A new bitmap backed by Flight also reports `null` for
+the Lime image field. [Pinned BitmapData documentation](https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157)
+
+Select the assertion based on whether the runtime supplies a Lime pixel
+buffer. The `colorTransform` test can keep its public pixel assertions on
+every backend and exercise direct `image.premultiplied` changes in a Lime
+pixel-storage case. [Pinned BitmapData tests](https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/tests/bitmapdata/src/BitmapDataTest.hx)

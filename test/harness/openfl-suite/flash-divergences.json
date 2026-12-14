@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "edition": "9.5.2",
+    "project": "bitmapdata",
+    "case": "BitmapDataTest.test_image",
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-chromium"],
+    "details": ["expected not null"],
+    "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
+    "reason": "A new Flight bitmap reports null for the Lime image field, matching the documented Flash value and the test's Flash branch.",
+    "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider"
+  }
+]
