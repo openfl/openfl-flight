@@ -1,18 +1,18 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index e5a3c8c..ee69ed6 100644
+index 76f0c8e36..e278282ae 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
 @@ -5,6 +5,7 @@
  // flight-lint: allow-file(contract-vocabulary, f64, hidden-state, sugar-delegates) This native host owns SDL and GPU platform values, Flight's f64 geometry/clock boundary, its monotonic clock, and queued native commands
-
+ 
  use std::any::Any;
 +use std::cell::RefCell;
  use std::collections::{BTreeMap, BTreeSet};
  use std::ffi::{CString, c_void};
  use std::fmt;
-@@ -347,12 +348,10 @@ struct ProviderState {
+@@ -349,12 +350,10 @@ struct ProviderState {
  }
-
+ 
  struct SdlNativeState {
 -    process_slot: bool,
      sdl: Option<Sdl>,
@@ -23,10 +23,10 @@ index e5a3c8c..ee69ed6 100644
      gamepads: BTreeMap<JoystickId, Gamepad>,
      joysticks: BTreeMap<JoystickId, Joystick>,
      gamepad_ids: SdlGamepadIdMap,
-@@ -363,9 +362,21 @@ struct SdlNativeState {
+@@ -365,9 +364,21 @@ struct SdlNativeState {
      window: Option<Window>,
  }
-
+ 
 -static SDL_HOST_LIVE: AtomicBool = AtomicBool::new(false);
 +struct SdlWindowEvents {
 +    pump: EventPump,
@@ -41,16 +41,16 @@ index e5a3c8c..ee69ed6 100644
 +pub(crate) fn has_window_event_pump() -> bool {
 +    WINDOW_EVENTS.with(|events| events.borrow().is_some())
 +}
-
+ 
 -/// Owns one SDL context, window, event pump, and the capabilities backed by that window.
 +/// Owns one SDL window and the capabilities backed by that window.
  pub struct SdlHost {
      created_thread: ThreadId,
      native: SdlNativeState,
-@@ -1064,25 +1075,8 @@ fn create_shell_external_capability(state: &Arc<ProviderState>) -> HostShellExte
+@@ -1093,25 +1104,8 @@ fn create_shell_external_capability(state: &Arc<ProviderState>) -> HostShellExte
      };
  }
-
+ 
 -/// Creates one SDL context, window, event pump, and selected renderer backend.
 +/// Creates one SDL window and selected renderer backend on the SDL event-pump thread.
  pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailure> {
@@ -74,7 +74,7 @@ index e5a3c8c..ee69ed6 100644
      let sdl = sdl3::init().map_err(|error| failure(SdlHostFailureKind::Sdl, error))?;
      // Disable SDL's automatic last-window Quit so a close request reaches the veto once.
      // An explicit Quit is still routed through the upstream close-request handler.
-@@ -1102,9 +1096,6 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
+@@ -1131,9 +1125,6 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
      let joystick = sdl
          .joystick()
          .map_err(|error| failure(SdlHostFailureKind::Gamepad, error))?;
@@ -84,7 +84,7 @@ index e5a3c8c..ee69ed6 100644
      let mut gl_request_srgb = true;
      let mut gl_reset_requested = false;
      if options.render_backend == SdlHostRenderBackend::Gl {
-@@ -1344,13 +1335,20 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
+@@ -1374,13 +1365,20 @@ fn create_sdl_host_claimed(options: &SdlHostOptions) -> Result<SdlHost, SdlHostF
          provider,
          handle: source_handle,
      }));
@@ -107,7 +107,7 @@ index e5a3c8c..ee69ed6 100644
          gamepads: BTreeMap::new(),
          joysticks: BTreeMap::new(),
          gamepad_ids: create_sdl_gamepad_id_map(),
-@@ -2478,18 +2476,23 @@ pub fn pump_sdl_host(host: &mut SdlHost) -> Result<SdlPumpStatus, SdlHostFailure
+@@ -2522,18 +2520,23 @@ pub fn pump_sdl_host(host: &mut SdlHost) -> Result<SdlPumpStatus, SdlHostFailure
          ));
      }
      host.drain_commands();
@@ -140,10 +140,10 @@ index e5a3c8c..ee69ed6 100644
 +        }
 +        events.pending.get_mut(&id?).map(std::mem::take)
 +    }).ok_or_else(|| failure(SdlHostFailureKind::EventPump, "the SDL event pump is no longer live"))?;
+     host.close_requested_in_pump = false;
      for event in events {
          host.dispatch_event(event)?;
-     }
-@@ -2967,22 +2970,28 @@ impl SdlNativeState {
+@@ -3012,22 +3015,28 @@ impl SdlNativeState {
          self.gamepads.clear();
          self.joysticks.clear();
          self.cursor.take();
@@ -176,11 +176,11 @@ index e5a3c8c..ee69ed6 100644
 -        }
      }
  }
-
-@@ -2992,6 +3001,15 @@ impl Drop for SdlNativeState {
+ 
+@@ -3037,6 +3046,15 @@ impl Drop for SdlNativeState {
      }
  }
-
+ 
 +
 +impl SdlHost {
 +    /// Changes native window decorations on the SDL event-pump thread.
@@ -194,11 +194,11 @@ index e5a3c8c..ee69ed6 100644
      /// Copies a live Canvas surface this SDL host created into `out` as straight-alpha RGBA rows,
      /// top row first, and returns its device extent. Foreign, destroyed, stale-host and
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 069eeba..85412fd 100644
+index 583f6e9d2..6bda1fbfd 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
 @@ -6,7 +6,7 @@
-
+ 
  use std::any::Any;
  use std::cell::RefCell;
 -use std::collections::BTreeMap;
@@ -206,27 +206,27 @@ index 069eeba..85412fd 100644
  use std::fmt;
  use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
  use std::sync::{Arc, Mutex, RwLock, Weak};
-@@ -235,33 +235,33 @@ struct ProviderState {
-
+@@ -249,36 +249,36 @@ struct ProviderState {
+ 
  struct WinitApplication {
      state: Arc<ProviderState>,
 -    run_frame: Option<Box<dyn FnMut(f64) -> bool>>,
      frame_fired: bool,
  }
-
+ 
  thread_local! {
 -    // Winit allows one EventLoop per process. Keep it on the thread that created it.
 -    static IDLE_EVENT_LOOP: RefCell<Option<EventLoop<()>>> = const { RefCell::new(None) };
 +    // Winit permits one event loop, and the display server identifies each window on its events.
 +    static EVENT_LOOP: RefCell<Option<WinitEventLoop>> = const { RefCell::new(None) };
  }
-
+ 
  struct WinitEventLoop {
 -    event_loop: Option<EventLoop<()>>,
 +    platform: EventLoop<()>,
 +    events: WindowEvents,
  }
-
+ 
 -impl WinitEventLoop {
 -    fn acquire() -> Result<Self, WinitHostFailure> {
 -        let event_loop = match IDLE_EVENT_LOOP.with(|idle| idle.borrow_mut().take()) {
@@ -241,7 +241,7 @@ index 069eeba..85412fd 100644
 +    pending: HashMap<WindowId, Vec<QueuedEvent>>,
 +    focused: Option<WindowId>,
  }
-
+ 
 -/// Owns one window and its capability records, and leases the event loop on their thread.
 +enum QueuedEvent {
 +    Window(WindowEvent),
@@ -251,24 +251,27 @@ index 069eeba..85412fd 100644
 +
 +/// Owns one window and its capabilities on the shared event-loop thread.
  pub struct WinitHost {
+     adapter_backend: String,
+     adapter_name: String,
+     software_adapter: bool,
 -    event_loop: WinitEventLoop,
      application: WinitApplication,
      window_capabilities: HostWindowCapabilities,
      app_locale_capability: HostAppLocaleCapability,
-@@ -312,9 +312,6 @@ enum InputAttachmentKind {
+@@ -329,9 +329,6 @@ enum InputAttachmentKind {
      Wheel,
  }
-
+ 
 -// Receives the events delivered while the released window's destruction is flushed.
 -struct NativeReleaseFlush;
 -
  fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapability {
      let request_state = state.clone();
      let cancel_state = state.clone();
-@@ -348,6 +345,17 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
+@@ -365,6 +362,17 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
      };
  }
-
+ 
 +impl WinitHost {
 +    /// Changes native window decorations on the event-loop thread.
 +    pub fn set_decorated(&self, decorated: bool) -> bool {
@@ -283,8 +286,8 @@ index 069eeba..85412fd 100644
  fn create_element_fullscreen_capability(
      state: &Arc<ProviderState>,
      target: &Ref<FullscreenTargetHandle>,
-@@ -1083,9 +1091,6 @@ fn create_window_capabilities(state: &Arc<ProviderState>) -> HostWindowCapabilit
-
+@@ -1136,9 +1144,6 @@ fn create_window_capabilities(state: &Arc<ProviderState>) -> HostWindowCapabilit
+ 
  /// Creates one native window and wgpu surface/device pair on the thread's event loop.
  pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitHostFailure> {
 -    let event_loop = WinitEventLoop::acquire()?;
@@ -293,7 +296,7 @@ index 069eeba..85412fd 100644
      let attributes: WindowAttributes = Window::default_attributes()
          .with_title(options.title.clone())
          .with_inner_size(LogicalSize::new(
-@@ -1093,12 +1098,17 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+@@ -1146,12 +1151,17 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
              options.height.max(1.0),
          ))
          .with_visible(options.visible);
@@ -317,14 +320,17 @@ index 069eeba..85412fd 100644
      let provider: ProviderRef = Arc::new(ProviderIdentity);
      let power_capabilities = create_winit_power_capabilities(&provider, &window);
      // The source and native-window handles carry an identity token, never the window itself, so a
-@@ -1184,11 +1194,12 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+@@ -1238,14 +1248,15 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
          handle: source_handle,
      }));
-
+ 
 +    EVENT_LOOP.with(|event_loop| {
 +        event_loop.borrow_mut().as_mut().unwrap().events.pending.insert(window_id, Vec::new());
 +    });
      return Ok(WinitHost {
+         adapter_backend: adapter_info.backend.to_string(),
+         adapter_name: adapter_info.name,
+         software_adapter: adapter_info.device_type == wgpu::DeviceType::Cpu,
 -        event_loop,
          application: WinitApplication {
              state,
@@ -332,7 +338,7 @@ index 069eeba..85412fd 100644
              frame_fired: false,
          },
          window_capabilities,
-@@ -1625,13 +1636,32 @@ fn open_external_url(url: &str) -> bool {
+@@ -1705,13 +1716,32 @@ fn open_external_url(url: &str) -> bool {
  /// Pumps pending OS events without taking ownership of the consumer's loop.
  pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHostFailure> {
      require_creator_thread(host)?;
@@ -368,10 +374,10 @@ index 069eeba..85412fd 100644
      }
      return Ok(match status {
          PumpStatus::Continue => {
-@@ -1718,22 +1748,25 @@ fn require_creator_thread(host: &WinitHost) -> Result<(), WinitHostFailure> {
+@@ -1798,22 +1828,25 @@ fn require_creator_thread(host: &WinitHost) -> Result<(), WinitHostFailure> {
      return Ok(());
  }
-
+ 
 -/// Runs the OS-owned blocking loop, calling `frame` at each host frame point until it returns false.
 +/// Runs the shared event pump, calling `frame` until it returns false or this window exits.
  pub fn run_winit_host(
@@ -404,18 +410,18 @@ index 069eeba..85412fd 100644
 +    host.release_window();
 +    return Ok(());
  }
-
+ 
  fn screens(state: &ProviderState) -> Vec<ScreenInfo> {
-@@ -2272,7 +2305,7 @@ impl ProviderState {
+@@ -2353,7 +2386,7 @@ impl ProviderState {
  }
-
+ 
  impl WinitApplication {
 -    fn dispatch_close_request(&self, event_loop: &ActiveEventLoop) {
 +    fn dispatch_close_request(&self) {
          let listeners = self.state.close_listeners.lock().unwrap().clone();
          let vetoed = listeners
              .iter()
-@@ -2286,10 +2319,6 @@ impl WinitApplication {
+@@ -2367,10 +2400,6 @@ impl WinitApplication {
                  (listener.close)();
              }
          }
@@ -424,12 +430,12 @@ index 069eeba..85412fd 100644
 -            event_loop.exit();
 -        }
      }
-
+ 
      fn dispatch_keyboard(&self, event: winit::event::KeyEvent) {
-@@ -2418,83 +2447,29 @@ impl WinitApplication {
+@@ -2501,83 +2530,29 @@ impl WinitApplication {
          }
      }
-
+ 
 -    fn fire_frame_point(&mut self, event_loop: Option<&ActiveEventLoop>) {
 +    fn fire_frame_point(&mut self) {
          self.frame_fired = true;
@@ -455,7 +461,7 @@ index 069eeba..85412fd 100644
 -            window.request_redraw();
 -        }
      }
-
+ 
 -    fn device_event(
 -        &mut self,
 -        _event_loop: &ActiveEventLoop,
@@ -500,7 +506,7 @@ index 069eeba..85412fd 100644
 +            (sink.pointer_move_relative)(&data);
          }
      }
-
+ 
 -    fn resumed(&mut self, _event_loop: &ActiveEventLoop) {
 -        self.state.set_lifecycle(AppLifecycleState::Active);
 -    }
@@ -525,7 +531,7 @@ index 069eeba..85412fd 100644
              WindowEvent::Focused(focused) => {
                  self.state.set_lifecycle(if focused {
                      AppLifecycleState::Active
-@@ -2553,7 +2528,7 @@ impl ApplicationHandler for WinitApplication {
+@@ -2636,7 +2611,7 @@ impl ApplicationHandler for WinitApplication {
                      self.dispatch_resize(window.inner_size());
                  }
              }
@@ -534,10 +540,10 @@ index 069eeba..85412fd 100644
              _ => {}
          }
      }
-@@ -2574,42 +2549,68 @@ impl WinitApplication {
+@@ -2657,43 +2632,69 @@ impl WinitApplication {
      }
  }
-
+ 
 -impl Drop for WinitHost {
 -    // `WinitHost` is !Send, so this runs on the creator thread. Pump any native window destruction
 -    // queued when the host releases its references.
@@ -574,7 +580,7 @@ index 069eeba..85412fd 100644
 +        pending.push(QueuedEvent::Window(event));
      }
  }
-
+ 
 -impl Drop for WinitEventLoop {
 -    fn drop(&mut self) {
 -        let Some(mut event_loop) = self.event_loop.take() else {
@@ -593,7 +599,7 @@ index 069eeba..85412fd 100644
 -        let _ = IDLE_EVENT_LOOP.try_with(|idle| *idle.borrow_mut() = Some(event_loop));
      }
  }
-
+ 
 -impl ApplicationHandler for NativeReleaseFlush {
 -    fn resumed(&mut self, _event_loop: &ActiveEventLoop) {}
 +impl WinitHost {
@@ -613,7 +619,7 @@ index 069eeba..85412fd 100644
 +        });
 +    }
 +}
-
+ 
 -    fn window_event(
 -        &mut self,
 -        _event_loop: &ActiveEventLoop,
@@ -630,3 +636,4 @@ index 069eeba..85412fd 100644
 +        self.release_window();
      }
  }
+ 

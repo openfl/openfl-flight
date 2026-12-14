@@ -1,8 +1,8 @@
 diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
-index c9d615d..16bafca 100644
+index 7ed7cca5b..6790296df 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -540,6 +540,21 @@ const SDL_WINDOW_SURFACE: &[&str] = &[
+@@ -716,6 +716,21 @@ const SDL_WINDOW_SURFACE: &[&str] = &[
  ];
  
  const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
@@ -24,11 +24,121 @@ index c9d615d..16bafca 100644
      ("capture_sdl_service_audio", SDL_RUST_SERVICE_CAPABILITY),
      ("create_sdl_service_host", SDL_RUST_SERVICE_CAPABILITY),
      (
-diff --git a/crates/flight-host-audio-mixer/src/software_audio_mixer.rs b/crates/flight-host-audio-mixer/src/software_audio_mixer.rs
-index 5942357..5c3ba3c 100644
---- a/crates/flight-host-audio-mixer/src/software_audio_mixer.rs
-+++ b/crates/flight-host-audio-mixer/src/software_audio_mixer.rs
-@@ -51,8 +51,176 @@ struct AudioDeviceState {
+diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
+index 1084a1c07..5f0bf4ffd 100644
+--- a/crates/flight-host-sdl/src/native_services.rs
++++ b/crates/flight-host-sdl/src/native_services.rs
+@@ -1110,6 +1110,105 @@ pub fn get_sdl_service_audio_capabilities(host: &SdlServiceHost) -> &HostAudioCa
+     return &host.audio_capabilities;
+ }
+ 
++#[cfg(feature = "audio")]
++pub fn create_sdl_service_audio_sample_stream(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
++    flight_host_audio_mixer::contract::create_software_audio_sample_stream(&host.state.audio, device)
++}
++
++#[cfg(feature = "audio")]
++pub fn create_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
++    flight_host_audio_mixer::contract::create_software_audio_auxiliary_slot(&host.state.audio, device)
++}
++
++#[cfg(feature = "audio")]
++pub fn close_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, id: i32) {
++    flight_host_audio_mixer::contract::close_software_audio_auxiliary_slot(&host.state.audio, id)
++}
++
++#[cfg(feature = "audio")]
++pub fn configure_sdl_service_audio_echo(
++    host: &SdlServiceHost,
++    id: i32,
++    gain: f32,
++    parameters: Option<[f32; 5]>,
++) {
++    flight_host_audio_mixer::contract::configure_software_audio_echo(&host.state.audio, id, gain, parameters)
++}
++
++#[cfg(feature = "audio")]
++pub fn set_sdl_service_audio_sample_stream_sends(host: &SdlServiceHost, stream: i32, sends: [i32; 2], gain: f32) {
++    flight_host_audio_mixer::contract::set_software_audio_sample_stream_sends(&host.state.audio, stream, sends, gain)
++}
++
++#[cfg(feature = "audio")]
++pub fn set_sdl_service_audio_sample_stream_auxiliary_gain(host: &SdlServiceHost, id: i32, gain: f32) {
++    flight_host_audio_mixer::contract::set_software_audio_sample_stream_auxiliary_gain(&host.state.audio, id, gain)
++}
++
++#[cfg(feature = "audio")]
++pub fn set_sdl_service_audio_sample_stream_auxiliary_send(
++    host: &SdlServiceHost,
++    id: i32,
++    index: i32,
++    slot: i32,
++    gains: [f32; 3],
++) {
++    flight_host_audio_mixer::contract::set_software_audio_sample_stream_auxiliary_send(&host.state.audio, id, index, slot, gains)
++}
++
++#[cfg(feature = "audio")]
++pub fn queue_sdl_service_audio_samples(host: &SdlServiceHost, id: i32, samples: &[f32]) -> bool {
++    flight_host_audio_mixer::contract::queue_software_audio_samples(&host.state.audio, id, samples)
++}
++
++#[cfg(feature = "audio")]
++pub fn finish_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
++    flight_host_audio_mixer::contract::finish_software_audio_sample_stream(&host.state.audio, id)
++}
++
++#[cfg(feature = "audio")]
++pub fn close_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
++    flight_host_audio_mixer::contract::close_software_audio_sample_stream(&host.state.audio, id)
++}
++
++#[cfg(feature = "audio")]
++pub fn get_sdl_service_audio_sample_stream_pending(host: &SdlServiceHost, id: i32) -> i32 {
++    flight_host_audio_mixer::contract::get_software_audio_sample_stream_pending(&host.state.audio, id)
++}
++
++#[cfg(feature = "audio")]
++pub fn get_sdl_service_audio_sample_stream_position(host: &SdlServiceHost, id: i32) -> f64 {
++    flight_host_audio_mixer::contract::get_software_audio_sample_stream_position(&host.state.audio, id)
++}
++
++#[cfg(feature = "audio")]
++pub fn set_sdl_service_audio_sample_stream_transform(host: &SdlServiceHost, id: i32, gain: f32, pan: f32) {
++    flight_host_audio_mixer::contract::set_software_audio_sample_stream_transform(&host.state.audio, id, gain, pan)
++}
++
++#[cfg(feature = "audio")]
++pub fn set_sdl_service_audio_sample_stream_direct_filter(
++    host: &SdlServiceHost,
++    id: i32,
++    gain: f32,
++    gain_lf: f32,
++    gain_hf: f32,
++) {
++    flight_host_audio_mixer::contract::set_software_audio_sample_stream_direct_filter(&host.state.audio, id, gain, gain_lf, gain_hf)
++}
++
++#[cfg(feature = "audio")]
++/// Freezes the mixer clock while keeping the SDL stream active.
++pub fn set_sdl_service_audio_device_mixing_suspended(
++    host: &SdlServiceHost,
++    device: AudioDeviceHandle,
++    suspended: bool,
++) -> bool {
++    return flight_host_audio_mixer::contract::set_software_audio_device_mixing_suspended(
++        &host.state.audio, device, suspended,
++    );
++}
++
+ #[cfg(feature = "audio")]
+ /// Returns native readiness without exposing SDL stream types.
+ pub fn get_sdl_service_audio_device_status(
+diff --git a/crates/flight-media-mixer/src/software_audio_mixer.rs b/crates/flight-media-mixer/src/software_audio_mixer.rs
+index bfd6c1380..1f851f1eb 100644
+--- a/crates/flight-media-mixer/src/software_audio_mixer.rs
++++ b/crates/flight-media-mixer/src/software_audio_mixer.rs
+@@ -68,8 +68,176 @@ struct AudioDeviceState {
      suspended: bool,
  }
  
@@ -205,7 +315,7 @@ index 5942357..5c3ba3c 100644
      buffers: BTreeMap<i32, AudioBufferState>,
      buses: BTreeMap<i32, (AudioMixerGraphHandle, AudioBusState)>,
      commands: Vec<SoftwareAudioCommand>,
-@@ -403,7 +571,7 @@ pub fn create_software_audio_mixer_capabilities(
+@@ -447,7 +615,7 @@ pub fn create_software_audio_mixer_capabilities(
                  }
              }),
              resume_device: Arc::new(move |device| {
@@ -214,16 +324,16 @@ index 5942357..5c3ba3c 100644
              }),
              set_source_gain: Arc::new(move |source, gain| {
                  if let Some(source) = gain_state.graph.lock().unwrap().sources.get_mut(&source.0) {
-@@ -429,7 +597,7 @@ pub fn create_software_audio_mixer_capabilities(
+@@ -473,7 +641,7 @@ pub fn create_software_audio_mixer_capabilities(
                  }
              }),
              suspend_device: Some(Arc::new(move |device| {
 -                set_audio_device_suspended(&suspend_state, device, true);
 +                set_audio_device_suspended(&suspend_state, device, true, true);
              })),
-         }),
-         mixer: Some(HostAudioMixerCapability {
-@@ -579,6 +747,8 @@ fn destroy_audio_device(state: &SoftwareAudioMixer, device: AudioDeviceHandle) {
+             set_source_effects: Some(Arc::new(move |source, effects| {
+                 return set_audio_source_effects(&source_effects_state, source, effects);
+@@ -650,6 +818,8 @@ fn destroy_audio_device(state: &SoftwareAudioMixer, device: AudioDeviceHandle) {
      }
      audio.buffers.retain(|_, buffer| buffer.device != device);
      audio.sources.retain(|_, source| source.device != device);
@@ -232,9 +342,9 @@ index 5942357..5c3ba3c 100644
      let graphs: Vec<i32> = audio
          .graphs
          .iter()
-@@ -835,6 +1005,47 @@ pub fn mix_software_audio_frames(
+@@ -1078,6 +1248,47 @@ pub fn mix_software_audio_frames(
+                 *sample += master * gain;
              }
-             audio.sources.insert(source_id, source);
          }
 +        let AudioGraphState { auxiliary_slots, sample_streams, .. } = &mut *audio;
 +        for slot in auxiliary_slots.values_mut().filter(|slot| slot.device == device && slot.echo.is_some()) {
@@ -280,7 +390,7 @@ index 5942357..5c3ba3c 100644
          for sample in out.iter_mut() {
              *sample = sample.clamp(-1.0, 1.0);
          }
-@@ -860,6 +1071,228 @@ pub fn mix_software_audio_frames(
+@@ -1103,6 +1314,228 @@ pub fn mix_software_audio_frames(
      }
  }
  
@@ -509,8 +619,8 @@ index 5942357..5c3ba3c 100644
  fn queue_audio_stream_samples(
      state: &SoftwareAudioMixer,
      source: AudioSourceHandle,
-@@ -914,24 +1347,37 @@ fn set_audio_bus_pan(
-     }
+@@ -1246,24 +1679,37 @@ fn set_audio_bus_send(
+     return true;
  }
  
 +/// Pauses the mixer clock and queues while leaving the output running with silence.
@@ -554,114 +664,4 @@ index 5942357..5c3ba3c 100644
 +    return true;
  }
  
- fn set_audio_route(
-diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
-index 71d1332..24d2b50 100644
---- a/crates/flight-host-sdl/src/native_services.rs
-+++ b/crates/flight-host-sdl/src/native_services.rs
-@@ -1108,6 +1108,105 @@ pub fn get_sdl_service_audio_capabilities(host: &SdlServiceHost) -> &HostAudioCa
-     return &host.audio_capabilities;
- }
- 
-+#[cfg(feature = "audio")]
-+pub fn create_sdl_service_audio_sample_stream(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
-+    flight_host_audio_mixer::contract::create_software_audio_sample_stream(&host.state.audio, device)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn create_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
-+    flight_host_audio_mixer::contract::create_software_audio_auxiliary_slot(&host.state.audio, device)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn close_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, id: i32) {
-+    flight_host_audio_mixer::contract::close_software_audio_auxiliary_slot(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn configure_sdl_service_audio_echo(
-+    host: &SdlServiceHost,
-+    id: i32,
-+    gain: f32,
-+    parameters: Option<[f32; 5]>,
-+) {
-+    flight_host_audio_mixer::contract::configure_software_audio_echo(&host.state.audio, id, gain, parameters)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_sends(host: &SdlServiceHost, stream: i32, sends: [i32; 2], gain: f32) {
-+    flight_host_audio_mixer::contract::set_software_audio_sample_stream_sends(&host.state.audio, stream, sends, gain)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_auxiliary_gain(host: &SdlServiceHost, id: i32, gain: f32) {
-+    flight_host_audio_mixer::contract::set_software_audio_sample_stream_auxiliary_gain(&host.state.audio, id, gain)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_auxiliary_send(
-+    host: &SdlServiceHost,
-+    id: i32,
-+    index: i32,
-+    slot: i32,
-+    gains: [f32; 3],
-+) {
-+    flight_host_audio_mixer::contract::set_software_audio_sample_stream_auxiliary_send(&host.state.audio, id, index, slot, gains)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn queue_sdl_service_audio_samples(host: &SdlServiceHost, id: i32, samples: &[f32]) -> bool {
-+    flight_host_audio_mixer::contract::queue_software_audio_samples(&host.state.audio, id, samples)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn finish_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
-+    flight_host_audio_mixer::contract::finish_software_audio_sample_stream(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn close_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
-+    flight_host_audio_mixer::contract::close_software_audio_sample_stream(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn get_sdl_service_audio_sample_stream_pending(host: &SdlServiceHost, id: i32) -> i32 {
-+    flight_host_audio_mixer::contract::get_software_audio_sample_stream_pending(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn get_sdl_service_audio_sample_stream_position(host: &SdlServiceHost, id: i32) -> f64 {
-+    flight_host_audio_mixer::contract::get_software_audio_sample_stream_position(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_transform(host: &SdlServiceHost, id: i32, gain: f32, pan: f32) {
-+    flight_host_audio_mixer::contract::set_software_audio_sample_stream_transform(&host.state.audio, id, gain, pan)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_direct_filter(
-+    host: &SdlServiceHost,
-+    id: i32,
-+    gain: f32,
-+    gain_lf: f32,
-+    gain_hf: f32,
-+) {
-+    flight_host_audio_mixer::contract::set_software_audio_sample_stream_direct_filter(&host.state.audio, id, gain, gain_lf, gain_hf)
-+}
-+
-+#[cfg(feature = "audio")]
-+/// Freezes the mixer clock while keeping the SDL stream active.
-+pub fn set_sdl_service_audio_device_mixing_suspended(
-+    host: &SdlServiceHost,
-+    device: AudioDeviceHandle,
-+    suspended: bool,
-+) -> bool {
-+    return flight_host_audio_mixer::contract::set_software_audio_device_mixing_suspended(
-+        &host.state.audio, device, suspended,
-+    );
-+}
-+
- #[cfg(feature = "audio")]
- /// Returns native readiness without exposing SDL stream types.
- pub fn get_sdl_service_audio_device_status(
+ fn set_audio_graph_listener(

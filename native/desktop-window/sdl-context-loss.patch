@@ -1,8 +1,21 @@
+diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
+index bef449e75..0f41f44bd 100644
+--- a/crates/flight-ffi/host_seam.rs
++++ b/crates/flight-ffi/host_seam.rs
+@@ -3399,7 +3399,7 @@ pub unsafe extern "C" fn flight_create_sdl_host(options: *const flight_host_sdl:
+             flight_host_sdl::make_sdl_host_gl_context_current(host).map_err(|failure| return flight_host_sdl::explain_sdl_host_failure(&failure))?;
+             let surface = flight_host_sdl::create_sdl_host_surface(host);
+             let capability = flight_host_sdl::get_sdl_host_gl_capability(host).ok_or_else(|| return "the SDL host exposes no GL capability".to_string())?;
+-            let context = (capability.acquire)(&surface, None).ok_or_else(|| return "the SDL host refused to lend its GL context".to_string())?;
++            let context = (capability.acquire)(&surface, options.gl_context_options.as_ref()).ok_or_else(|| return "the SDL host refused to lend its GL context".to_string())?;
+             let gl = unsafe { flight_sdk::create_gl_context(&context) }?;
+             let vertex_array = unsafe { glow::HasContext::create_vertex_array(&*gl) }?;
+             unsafe { glow::HasContext::bind_vertex_array(&*gl, Some(vertex_array)) };
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index cb748e3..f093473 100644
+index 4c7eab4bc..60c8c7fcb 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -1182,11 +1182,13 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
+@@ -1211,11 +1211,13 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
      let alive = Arc::new(AtomicBool::new(true));
      let (gl_context, gl_token, get_graphics_reset_status, gpu) = match options.render_backend {
          SdlHostRenderBackend::Gl => {
@@ -16,10 +29,10 @@ index cb748e3..f093473 100644
                  gl_reset_requested = false;
                  configure_gl_attributes(
                      &video,
-@@ -2580,6 +2582,61 @@ fn sdl_gl_get_proc_address(name: &str) -> *const c_void {
+@@ -2625,6 +2627,61 @@ fn sdl_gl_get_proc_address(name: &str) -> *const c_void {
      });
  }
-
+ 
 +unsafe extern "C" fn egl_reset_attributes(
 +    _: *mut c_void,
 +    display: sdl3::sys::video::SDL_EGLDisplay,
@@ -78,10 +91,10 @@ index cb748e3..f093473 100644
  fn sdl_gl_context_has_reset_notification() -> bool {
      let mut notification = sdl3::sys::video::SDL_GLContextResetNotification::NO_NOTIFICATION.0;
      let available = unsafe {
-@@ -3044,6 +3101,41 @@ impl SdlHost {
+@@ -3089,6 +3146,41 @@ impl SdlHost {
          release
      }
-
+ 
 +    /// Replaces the reset context without replacing its SDL window.
 +    pub fn replace_gl_context(&mut self) -> bool {
 +        if require_creator_thread(self).is_err() || self.state.backend != SdlHostRenderBackend::Gl {
@@ -120,15 +133,3 @@ index cb748e3..f093473 100644
      /// Changes native window decorations on the SDL event-pump thread.
      pub fn set_decorated(&mut self, decorated: bool) -> bool {
          require_creator_thread(self).is_ok()
-diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
---- a/crates/flight-ffi/host_seam.rs
-+++ b/crates/flight-ffi/host_seam.rs
-@@ -2670,7 +2670,7 @@
-         flight_host_sdl::make_sdl_host_gl_context_current(&host).map_err(|failure| return flight_host_sdl::explain_sdl_host_failure(&failure))?;
-         let surface = flight_host_sdl::create_sdl_host_surface(&host);
-         let capability = flight_host_sdl::get_sdl_host_gl_capability(&host).ok_or_else(|| return "the SDL host exposes no GL capability".to_string())?;
--        let context = (capability.acquire)(&surface, None).ok_or_else(|| return "the SDL host refused to lend its GL context".to_string())?;
-+        let context = (capability.acquire)(&surface, options.gl_context_options.as_ref()).ok_or_else(|| return "the SDL host refused to lend its GL context".to_string())?;
-         let gl = unsafe { flight_sdk::create_gl_context(&context) }?;
-         let vertex_array = unsafe { glow::HasContext::create_vertex_array(&*gl) }?;
-         unsafe { glow::HasContext::bind_vertex_array(&*gl, Some(vertex_array)) };

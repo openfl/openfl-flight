@@ -1,8 +1,8 @@
 diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
-index 223c52c..9b1dd43 100644
+index 8027b4c23..7ed7cca5b 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -593,6 +593,10 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
+@@ -769,6 +769,10 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
          "get_sdl_service_timer_capability",
          SDL_RUST_SERVICE_CAPABILITY,
      ),
@@ -14,7 +14,7 @@ index 223c52c..9b1dd43 100644
      (
          "is_sdl_host_wgpu_frame_open",
 diff --git a/crates/flight-ffi/sdl_services_section.rs b/crates/flight-ffi/sdl_services_section.rs
-index de1e750..454a8e4 100644
+index de1e750c5..454a8e419 100644
 --- a/crates/flight-ffi/sdl_services_section.rs
 +++ b/crates/flight-ffi/sdl_services_section.rs
 @@ -172,6 +172,10 @@ pub(crate) const FEATURE: HostFeature = HostFeature {
@@ -29,13 +29,13 @@ index de1e750..454a8e4 100644
      token_names: &[
          "FFI_SDL_SERVICE_HOST_TOKEN_TAG",
 diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-sdl/src/native_gamepad.rs
-index d432194..4121e27 100644
+index b785b9db0..230895f92 100644
 --- a/crates/flight-host-sdl/src/native_gamepad.rs
 +++ b/crates/flight-host-sdl/src/native_gamepad.rs
 @@ -6,6 +6,11 @@
-
+ 
  use std::collections::{BTreeMap, BTreeSet};
-
+ 
 +use std::sync::{Arc, Mutex};
 +
 +use sdl3::EventSubsystem;
@@ -47,7 +47,7 @@ index d432194..4121e27 100644
 @@ -62,6 +67,46 @@ pub(crate) enum NativeGamepadEvent {
      Disconnect(InputGamepadConnectData),
  }
-
+ 
 +// SDL observations for consumers that use native instance IDs and controller indices.
 +#[derive(Clone, Copy)]
 +pub enum SdlControllerObservation {
@@ -107,10 +107,12 @@ index d432194..4121e27 100644
              subsystem,
              joystick_subsystem,
              gamepads: BTreeMap::new(),
-@@ -116,8 +163,57 @@ impl NativeGamepadBackend {
+@@ -116,10 +163,60 @@ impl NativeGamepadBackend {
          return self.connected.clone();
      }
-
+ 
+-    // Reports the state change since the previous update, not SDL's event history: a button
+-    // pressed and released between two updates produces no events.
 +    pub(crate) fn start_observing(&mut self, sdl: &Sdl) -> bool {
 +        if self.observer.is_some() {
 +            return false;
@@ -146,6 +148,9 @@ index d432194..4121e27 100644
 +            .map_or_else(Vec::new, |mut pending| std::mem::take(&mut *pending))
 +    }
 +
++    // Without an observer, reports the state change since the previous update, not SDL's event
++    // history: a button pressed and released between two updates produces no events. An observer
++    // started with `start_observing` replays every observed transition in order.
      pub(crate) fn update(&mut self) -> Result<Vec<NativeGamepadEvent>, String> {
          let mut events = Vec::new();
 +        if self.observer.is_some() {
@@ -164,8 +169,8 @@ index d432194..4121e27 100644
 +        }
          self.joystick_subsystem.update();
          self.subsystem.update();
-
-@@ -214,9 +310,14 @@ impl NativeGamepadBackend {
+ 
+@@ -216,9 +313,14 @@ impl NativeGamepadBackend {
          let Some(joystick) = self.ids.get_joystick(gamepad) else {
              return false;
          };
@@ -184,22 +189,22 @@ index d432194..4121e27 100644
              return gamepad.set_rumble(strong, weak, duration).is_ok();
          }
 diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
-index 71d1332..b67d9d9 100644
+index 79e6bbc48..1084a1c07 100644
 --- a/crates/flight-host-sdl/src/native_services.rs
 +++ b/crates/flight-host-sdl/src/native_services.rs
 @@ -97,6 +97,8 @@ use flight_preferences::{
  #[cfg(feature = "audio")]
  use sdl3::sys::audio as sdl_audio;
-
+ 
 +#[cfg(feature = "gamepad")]
 +pub use crate::native_gamepad::SdlControllerObservation;
  #[cfg(feature = "gamepad")]
  use crate::native_gamepad::{NativeGamepadBackend, NativeGamepadEvent};
-
+ 
 @@ -1156,6 +1158,29 @@ pub fn get_sdl_service_gamepad_input_source(host: &SdlServiceHost) -> &InputIngr
      return &host.gamepad_input_source;
  }
-
+ 
 +#[cfg(feature = "gamepad")]
 +pub fn observe_sdl_service_controllers(host: &mut SdlServiceHost) -> bool {
 +    host.native.gamepad.as_mut().zip(host.native.sdl.as_ref())
