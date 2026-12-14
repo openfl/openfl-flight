@@ -498,6 +498,7 @@ it would take to remove the whole patch.
 | `native/desktop-window/winit-x11-notices.patch` | A | Delivers X11 exposure, visibility, and placement notifications without reporting transient reparent events as visibility changes. |
 | `native/desktop-window/winit-presented-readback.patch` | A | Optionally saves the presented WGPU frame in the render submission and reads a rectangular RGBA region from that GPU copy. |
 | `native/desktop-window/sdl-context-loss.patch` | A | Detects GL robustness resets on SDL and recreates an unshared GL context while retaining the window. |
+| `native/desktop-filters/wgpu-glsl.patch` | A | Enables wgpu `glsl` and `naga-ir` in flight-ffi so overlays can submit naga IR from GLSL with its uniform layout intact. |
 | `native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch` | A | Generates mip levels independently for every array layer, including each face of a cube. |
 | `native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch` | A | Uses the physical block extent for compressed mip copies while retaining logical texture dimensions. |
 | `native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch` | C | Queues finished command buffers before an active native WGPU frame's encoder in the same submission. OpenFL uses it to place Stage3D writes before composition. |
