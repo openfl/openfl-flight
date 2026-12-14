@@ -3,7 +3,7 @@ package flighthost;
 import flighthost.AudioClip.AudioClipResource;
 #if (js && flight_esm)
 import flight.esm.Audio;
-import flight.esm.HostWeb;
+import flight.esm.MediaWeb;
 import flight.esm.Media;
 import flight.esm.types.host_contract.Types.AudioDeviceHandle;
 import flight.esm.types.media.Types.AudioChannel;
@@ -27,7 +27,7 @@ class AudioDevice
 	public static function clock():Float
 	{
 		#if (js && flight_esm)
-		if (webDevice != null) return HostWeb.webHostAudioDevice.getDeviceTime(webDevice) * 1000;
+		if (webDevice != null) return MediaWeb.webHostAudioDevice.getDeviceTime(webDevice) * 1000;
 		#elseif openfl_flight_desktop_audio_suspend
 		if (desktop != null) return (desktop.suspendedAt ?? haxe.Timer.stamp() * 1000) - desktop.suspendedTime;
 		#end
@@ -41,7 +41,7 @@ class AudioDevice
 	{
 		if (webDevice == null)
 		{
-			try webDevice = HostWeb.webHostAudioDevice.createDevice(SAMPLE_RATE) catch (_) {}
+			try webDevice = MediaWeb.webHostAudioDevice.createDevice(SAMPLE_RATE) catch (_) {}
 		}
 		return webDevice;
 	}
@@ -49,7 +49,7 @@ class AudioDevice
 	public static function getWebContext():js.html.audio.AudioContext
 	{
 		final device = getWebDevice();
-		return device == null ? null : untyped HostWeb.webHostAudioDevice.getDeviceAudioContext(device);
+		return device == null ? null : untyped MediaWeb.webHostAudioDevice.getDeviceAudioContext(device);
 	}
 	#elseif openfl_flight_desktop_audio
 	public static var desktop(default, null):AudioDevice;
@@ -158,7 +158,7 @@ class AudioDevice
 		if (rate < 3000 || rate > 768000) return null;
 		final device = getWebDevice();
 		if (device == null) return null;
-		final channel = Media.playAudioResource(HostWeb.webHostAudioDevice, device, resource, {
+		final channel = Media.playAudioResource(MediaWeb.webHostAudioDevice, device, resource, {
 			currentTime: time,
 			gain: gain,
 			loops: loops

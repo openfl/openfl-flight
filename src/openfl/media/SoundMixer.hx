@@ -3,6 +3,7 @@ package openfl.media;
 #if !flash
 #if (js && flight_esm)
 import flight.esm.HostWeb as FlightHostWeb;
+import flight.esm.MediaWeb as FlightMediaWeb;
 import flight.esm.types.audio.Types.HostAudioDecodeCapabilities as FlightAudioDecoder;
 import flight.esm.types.host_contract.Types.AudioDeviceHandle as FlightAudioDevice;
 import flight.esm.types.media_contract.Types.HostAudioDeviceCapability as FlightAudioDeviceBackend;
@@ -285,7 +286,7 @@ import flight.hostLime.LimeAudio;
 	@:noCompletion private static function __getFlightAudioDeviceBackend():FlightAudioDeviceBackend
 	{
 		#if (js && flight_esm)
-		return FlightHostWeb.webHostAudioDevice;
+		return FlightMediaWeb.webHostAudioDevice;
 		#else
 		__getFlightAudioDevice();
 		return __flightAudioDeviceBackend;
