@@ -1,0 +1,13 @@
+diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
+index 0ad9e4723..119c04ae0 100644
+--- a/crates/flight-ffi/Cargo.toml
++++ b/crates/flight-ffi/Cargo.toml
+@@ -150,7 +150,7 @@ futures = "0.3"
+ glow = { version = "0.18.0", optional = true }
+ raw-window-handle = { version = "0.6.2", optional = true }
+ serde_json = { version = "1", default-features = false, features = ["std"] }
+-wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop"] }
++wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl", "noop", "glsl", "naga-ir"] }
+ 
+ [target.'cfg(unix)'.dependencies]
+ flight-host-ipc-unix = { path = "../flight-host-ipc-unix", version = "0.8.0", optional = true }

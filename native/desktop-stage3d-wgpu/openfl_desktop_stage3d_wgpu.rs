@@ -1,4 +1,4 @@
-use std::{ffi::c_void, sync::mpsc, time::Duration};
+use std::{borrow::Cow, ffi::c_void, sync::mpsc, time::Duration};
 
 use flight_sdk::{
     TextureContainer, TextureContainerFormat, TextureContainerLevel, TextureContainerSupercompression, WgpuRenderState,
@@ -12,7 +12,7 @@ use crate::{
     FfiWgpuRenderPassHandle, FfiWgpuRenderPassKind, FfiWgpuRenderPassPhase,
     FfiWgpuRenderPassRelation, ffi_classify_wgpu_render_pass, ffi_start_wgpu_render_pass_call,
 };
-use crate::openfl_desktop_wgpu_filter::{UniformBlock, naga_wgsl, parse_glsl, uniform_layout, uniform_number};
+use crate::openfl_desktop_wgpu_filter::{UniformBlock, parse_glsl, uniform_layout, uniform_number};
 use flight_sdk::render_wgpu::contract::WgpuRenderPass;
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
@@ -457,10 +457,10 @@ impl StageProgram {
         let vertex_uniforms = uniform_layout(&vertex, 0)?;
         let fragment_uniforms = uniform_layout(&fragment, 1)?;
         let vertex = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: None, source: naga_wgsl(&vertex)?,
+            label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(vertex)),
         });
         let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: None, source: naga_wgsl(&fragment)?,
+            label: None, source: wgpu::ShaderSource::Naga(Cow::Owned(fragment)),
         });
         Ok(Self { vertex, fragment, vertex_uniforms, fragment_uniforms, pipelines: Vec::new(), reflection })
     }
