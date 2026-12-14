@@ -80,6 +80,24 @@
     "archive": "https://codeload.github.com/openfl/lime/tar.gz/refs/tags/8.3.2",
     "sha256": "7472bd1f0802429541700dfd342edba6e57098f2f1ded7f5ea7e7768e3fbff68"
   },
+  "lime-tests": {
+    "version": "8.4.0-rc.1",
+    "repository": "https://github.com/openfl/lime",
+    "tag": "8.4.0-rc.1",
+    "commit": "982bb212bd559aea48a882fe8eafde7c8407c0a5",
+    "tree": "cbca7517",
+    "archive": "lime-8.4.0-rc.1.tar.gz",
+    "sha256": "778bbc51bba08027ed7e8300056a385f7cd2884f6f948134911d85ecc07fabce",
+    "paths": ["tests", "LICENSE.md"],
+    "destination": "test/harness/lime/vendor/lime-8.4.0-rc.1"
+  },
+  "utest": {
+    "version": "1.13.2",
+    "url": "https://lib.haxe.org/files/3.0/utest-1,13,2.zip",
+    "sha256": "6fb0305fcb1264f12aa3988a0f1234ffb7298536f85c88b85ec15b267fdd7b75",
+    "paths": ["src", "haxelib.json", "extraParams.hxml", "README.md", "CHANGELOG.md"],
+    "destination": "test/harness/lime/vendor/utest-1.13.2"
+  },
   "haxeflixel": {
     "version": "6.2.1",
     "repository": "https://github.com/HaxeFlixel/flixel",

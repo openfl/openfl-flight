@@ -56,6 +56,10 @@ The OAuth token and client declarations, the CFFI extension build macro,
 the HarfBuzz declarations, `DataView`, and the cURL value types also come from
 Lime 8.3.2.
 
+The vendored unit, tools, and smoke tests come from Lime 8.4.0-rc.1.
+The test suite is used to evaluate the Lime 8.3.2 compatibility contract.
+[Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0-rc.1)
+
 ```text
 Copyright (c) 2013-2025 Joshua Granick and other Lime contributors
 
@@ -92,3 +96,11 @@ The OpenFL suite harness includes the unchanged `tests/` trees of OpenFL
 Each tree retains its upstream MIT license and notice.
 [OpenFL 9.5.2](test/harness/openfl-suite/vendor/openfl-9.5.2/LICENSE.md) ·
 [OpenFL 9.6 development snapshot](test/harness/openfl-suite/vendor/openfl-9.6.0-dev-ca023f9/LICENSE.md)
+
+## utest
+
+The vendored release 1.13.2 provides the Lime unit test runner. The published
+package declares the MIT license and lists Franco Ponticelli, Roman Mikhailov,
+and RealyUniqueName as contributors. Its archive supplies the license metadata
+in `haxelib.json`.
+[Vendored utest package](test/harness/lime/vendor/utest-1.13.2)
