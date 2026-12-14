@@ -10,11 +10,13 @@ import haxe.zip.InflateImpl;
 @:noCompletion
 class Gzip
 {
-	public static function encode(bytes:Bytes, compressed:Bytes):Bytes
+	public static function encode(bytes:Bytes, compressed:Bytes, level:Int = 9):Bytes
 	{
 		if (compressed == null) return null;
 		final output = new BytesOutput();
-		output.write(Bytes.ofHex("1f8b08000000000002ff"));
+		output.write(Bytes.ofHex("1f8b080000000000"));
+		output.writeByte(level == 9 ? 2 : level < 2 ? 4 : 0);
+		output.writeByte(255);
 		output.write(compressed);
 		output.writeInt32(Crc32.make(bytes));
 		output.writeInt32(bytes.length);
@@ -60,7 +62,10 @@ class Gzip
 			}
 			while (count == buffer.length);
 			if (input.readInt32() != crc.get() || input.readInt32() != size) return null;
-			#if sys
+			#if (lime >= "8.4.0-rc.1")
+			while (input.position < bytes.length && bytes.get(input.position) == 0) input.position++;
+			if (bytes.length - input.position < 18 || bytes.get(input.position) != 0x1f || bytes.get(input.position + 1) != 0x8b) break;
+			#elseif sys
 			break;
 			#else
 			while (input.position < bytes.length && bytes.get(input.position) == 0) input.position++;

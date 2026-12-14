@@ -10,16 +10,15 @@ dependency hashes are recorded in [the source pins](../vendored-sources.json).
 
 To capture or compare the 8.4 API, add `--lime-version 8.4.0-rc.1` to
 `scripts/check-public-api.mjs --lime-reference` or `--lime-api`. Keep the
-release source outside this checkout for guarded Haxe captures. The current
-declaration audit includes the focused changes to Event, Future, Promise
-and the asset classes.
+release source outside this checkout for guarded Haxe captures. The declaration audit includes the focused changes to Event, Future, Promise,
+assets and compression.
 
 | Owner | hxcpp match / expected | JavaScript match / expected |
 | --- | ---: | ---: |
 | builder | 3,589/4,315 | 1,981/2,700 |
 | builder2 | 284/480 | 284/480 |
-| builder3 | 2,146/2,673 | 2,045/2,558 |
-| **Total** | **6,019/7,468** | **4,310/5,738** |
+| builder3 | 2,153/2,673 | 2,052/2,558 |
+| **Total** | **6,026/7,468** | **4,317/5,738** |
 
 The largest hxcpp declaration gaps are Vulkan (692), media (204), UI
 (181), networking (101), system (82) and tools (61). The checker prints each
@@ -66,9 +65,9 @@ the harness source and `-D harness_lime_unit_reference`. Use `--classes` with
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Eval, 30 portable classes | 530 | 25 | 0 | 530 | 501 |
-| HashLink, full stock suite | 2,479 | 5 | 85 | 868 | 808 |
+| HashLink, full stock suite | 2,479 | 5 | 85 | 913 | 852 |
 | hxcpp, five paired classes | 124 | 0 | 0 | 123 | 123 |
-| Chromium, full stock suite | 1,086 | 2 | 4 | 724 | 656 |
+| Chromium, full stock suite | 1,086 | 2 | 4 | 769 | 700 |
 
 Candidate counts include only IDs that passed on the corresponding stock
 target. Each class cell gives **candidate passed / candidate reported /
@@ -249,7 +248,7 @@ different cases when a Flight feature define is absent.
 | `utils.Base64Test` | 9/9/9 | 9/9/9 | 9/9/9 | 9/9/9 |
 | `utils.BytesTest` | 9/9/9 | 9/9/22 | — | 9/9/9 |
 | `utils.CompressionOutputTest` | — | 0/0/12 | — | — |
-| `utils.CompressionTest` | — | 0/0/45 | — | 0/0/45 |
+| `utils.CompressionTest` | — | 44/45/45 | — | 44/45/45 |
 | `utils.DataViewTest` | 6/6/6 | 6/6/6 | — | 6/6/6 |
 | `utils.Float32ArrayTest` | 15/15/15 | 15/15/15 | — | 15/15/15 |
 | `utils.Float64ArrayTest` | 13/13/13 | 13/13/13 | — | 13/13/13 |
@@ -268,6 +267,11 @@ different cases when a Flight feature define is absent.
 | `utils.UInt8ClampedArrayTest` | 14/14/14 | 14/14/14 | — | 13/13/13 |
 
 </details>
+
+The focused compression batch emitted all 45 stock-passing cases on
+HashLink and Chromium. Both passed 44. The remaining assertion checks
+that LZMA compression honors presets 0 and 9. The Flight encoder currently
+uses the same preset for both.
 
 The focused HashLink async run passed 123 of 124 stock-passing cases.
 The case about native image and sound decoding while a user future holds

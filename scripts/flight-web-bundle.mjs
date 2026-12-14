@@ -73,6 +73,9 @@ export async function createOpenflFlightBundler(flightHx) {
       builder.onResolve({ filter: /^@openfl\/lime-howler$/ }, () => ({
         path: fileURLToPath(new URL('../lime-flight/src/lime/media/howlerjs/howler.min.js', import.meta.url)),
       }));
+      builder.onResolve({ filter: /^@openfl\/lime-pako$/ }, () => ({
+        path: fileURLToPath(new URL('../lime-flight/src/lime/_internal/format/pako.min.js', import.meta.url)),
+      }));
       builder.onResolve({ filter: /^@flighthq\// }, ({ path: specifier }) => ({ path: resolveFlightModule(specifier) }));
       builder.onLoad({ filter: /\.ts$/ }, ({ path: filename }) => {
         const contents = patchedSources.get(filename);

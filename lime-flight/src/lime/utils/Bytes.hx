@@ -44,13 +44,18 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		return HaxeBytes.alloc(length);
 	}
 
-	public function compress(algorithm:CompressionAlgorithm):Bytes
+	public function compress(algorithm:CompressionAlgorithm #if (lime >= "8.4.0-rc.1"), level:Int = -1 #end):Bytes
 	{
+		#if (lime >= "8.4.0-rc.1")
+		final deflateLevel = level == -1 ? #if js 6 #else 9 #end : Std.int(Math.max(0, Math.min(9, level)));
+		#else
+		final deflateLevel = 9;
+		#end
 		return switch (algorithm)
 		{
-			case DEFLATE: encodeDeflate(this, true);
-			case ZLIB: encodeDeflate(this, false);
-			case GZIP: Gzip.encode(this, encodeDeflate(this, true));
+			case DEFLATE: encodeDeflate(this, true, deflateLevel);
+			case ZLIB: encodeDeflate(this, false, deflateLevel);
+			case GZIP: Gzip.encode(this, encodeDeflate(this, true, deflateLevel), deflateLevel);
 			case LZMA:
 				#if (flight >= "0.6.0" && (js || hl || cpp))
 				final input = CompressionBuffers.input(this);
@@ -64,7 +69,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 
 	public function decompress(algorithm:CompressionAlgorithm):Bytes
 	{
-		#if (js && flight_esm && flight >= "0.6.0")
+		#if (js && flight_esm && flight >= "0.6.0" && !(lime >= "8.4.0-rc.1"))
 		if (algorithm == ZLIB) return decodeWebZlib(this);
 		#end
 		try
@@ -73,7 +78,9 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 			{
 				case DEFLATE: decodeDeflate(this, true);
 				case ZLIB:
-					#if openfl_flight_desktop_lime_zlib
+					#if (lime >= "8.4.0-rc.1")
+					decodeZlib(this);
+					#elseif openfl_flight_desktop_lime_zlib
 					final bytes = CompressionBuffers.decompressLimeZlib(this);
 					bytes != null && bytes.length == 0 ? #if cpp null #else Bytes.alloc(0) #end : bytes;
 					#else
@@ -81,7 +88,9 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 					#end
 				case GZIP: Gzip.decode(this);
 				case LZMA:
-					#if (flight >= "0.6.0" && (js || hl || cpp))
+					#if (lime >= "8.4.0-rc.1")
+					lime._internal.format.LZMADecoder.decode(this);
+					#elseif (flight >= "0.6.0" && (js || hl || cpp))
 					final input = CompressionBuffers.input(this);
 					CompressionBuffers.consume(#if js decompressLzma(input, 0, "Raw") #else decompressLzma(input, this.length, 0, CompressionFraming.Raw) #end);
 					#else
@@ -95,6 +104,21 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 			return null;
 		}
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	private static function decodeZlib(bytes:HaxeBytes):HaxeBytes
+	{
+		#if (js && flight_esm && flight >= "0.6.0")
+		final member = CompressionBuffers.inspectZlibMember(bytes);
+		return member.status == "complete" ? CompressionBuffers.consume(member.bytes) : null;
+		#elseif (openfl_flight_desktop_compression && (hl || cpp))
+		return CompressionBuffers.decompressDeflate(bytes, false);
+		#else
+		if (bytes.length < 2 || (bytes.get(0) >>> 4) > 7) return null;
+		return haxe.zip.InflateImpl.run(new haxe.io.BytesInput(bytes));
+		#end
+	}
+	#end
 
 	#if (js && flight_esm && flight >= "0.6.0")
 	private static function decodeWebZlib(bytes:HaxeBytes):HaxeBytes
@@ -130,9 +154,14 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 	}
 	#end
 
-	private static function encodeDeflate(bytes:HaxeBytes, raw:Bool):HaxeBytes
+	private static function encodeDeflate(bytes:HaxeBytes, raw:Bool, level:Int):HaxeBytes
 	{
-		#if (flight >= "0.6.0" && (js || hl || cpp))
+		#if (lime >= "8.4.0-rc.1" && js && flight_esm)
+		return lime._internal.format.BrowserDeflate.encode(bytes, raw, level);
+		#elseif (lime >= "8.4.0-rc.1" && sys)
+		final compressed = haxe.zip.Compress.run(bytes, level);
+		return raw ? compressed.sub(2, compressed.length - 6) : compressed;
+		#elseif (flight >= "0.6.0" && (js || hl || cpp))
 		final input = CompressionBuffers.input(bytes);
 		#if js
 		return CompressionBuffers.consume(raw ? compressDeflate(input) : compressDeflateZlib(input));
@@ -140,7 +169,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		return CompressionBuffers.consume(raw ? compressDeflate(input, bytes.length) : compressDeflateZlib(input, bytes.length));
 		#end
 		#elseif (sys || flash)
-		final compressed = haxe.zip.Compress.run(bytes, 9);
+		final compressed = haxe.zip.Compress.run(bytes, level);
 		return raw ? compressed.sub(2, compressed.length - 6) : compressed;
 		#else
 		return null;
