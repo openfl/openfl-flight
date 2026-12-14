@@ -118,15 +118,21 @@ def prepare(options, work):
         name, path = spec.split("=", 1)
         library = Path(path)
         if library.suffix == ".zip":
-            archive_check(library, PINS["OpenFL suite Lime 8.4 dependencies"][name]["sha256"])
+            pin = PINS["OpenFL suite Lime 8.4 dependencies"].get(name) or PINS[name]
+            archive_check(library, pin["sha256"])
             library = extract_zip(library, work / name)
+        if name in ("hxp", "format"):
+            metadata = json.loads((library / "haxelib.json").read_text())
+            if metadata["version"] != PINS[name]["version"]:
+                raise ValueError(f"Expected {name} {PINS[name]['version']} at {library}")
         register(registry, name, library)
     env = os.environ.copy()
     env.update(HAXELIB_PATH=str(registry), LIME_TOOLS_SUPPORT=str(lime83 / "src"),
                SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_VIDEODRIVER="x11", SDL_VIDEO_DRIVER="x11")
     if options.route.endswith("-hl"):
         runtime = lime / "templates/bin/hl/Linux64" if stock else lime83 / "templates/bin/hl/Linux64"
-        env["PATH"] = os.pathsep.join((str(runtime), env.get("PATH", "")))
+        for name in ("PATH", "LD_LIBRARY_PATH"):
+            env[name] = os.pathsep.join([str(runtime), *filter(None, [env.get(name)])])
     if not stock:
         if options.flight_sdk is None:
             raise ValueError("Pass --flight-sdk for Flight routes")
