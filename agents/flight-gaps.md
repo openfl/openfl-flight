@@ -3581,6 +3581,13 @@ emits the corresponding declarations.
 
 ## 2026-11-18 Matrix3D and Utils3D precision recheck
 
+At Flight `27d25647`, Rust Matrix4 uses `[f64; 16]`. The web Matrix4 still
+initializes its storage as a `Float32Array`. The unchanged 9.5.2 Chromium
+`Matrix3DTest.test_transpose` detected eight rounded values in the public
+`rawData` vector. `Matrix3D.transpose()` now swaps the six pairs in place
+at Haxe `Float` precision. The other Matrix4 operations still use Flight.
+[Pinned Flight web Matrix4](https://github.com/flighthq/flight/blob/27d25647e94eeb696bbd14bf6965cd081b20d097/packages/geometry/src/matrix4.ts)
+
 `Matrix3D` carries the OpenFL 9.5.2 Float determinant, direct position
 accessors, and inverse cofactors for matrices Flight cannot invert at its
 larger singularity cutoff. Ordinary inversion still uses Flight.

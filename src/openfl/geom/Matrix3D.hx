@@ -1539,11 +1539,18 @@ class Matrix3D
 	**/
 	public function transpose():Void
 	{
-		Matrix3DScope.runVoid(scope -> {
-			var matrix = __toFlightMatrix4(scope);
-			flight.Geometry.transposeMatrix4(matrix, scope.matrixSource(matrix));
-			__copyFromFlightMatrix4(matrix);
-		});
+		// The Flight web Matrix4 stores Float32 values. Swapping rawData in place preserves every public Float.
+		for (column in 1...4)
+		{
+			for (row in 0...column)
+			{
+				var first = column * 4 + row;
+				var second = row * 4 + column;
+				var value = rawData[first];
+				rawData[first] = rawData[second];
+				rawData[second] = value;
+			}
+		}
 	}
 
 	@:noCompletion private function __copyFromFlightMatrix4(matrix:FlightMatrix4):Void
