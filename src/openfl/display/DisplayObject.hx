@@ -1612,7 +1612,10 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		return value;
 	}
 
-	@:noCompletion private function get_loaderInfo():LoaderInfo return __loaderInfo;
+	@:noCompletion private function get_loaderInfo():LoaderInfo
+	{
+		return __loaderInfo ?? (stage == null ? null : Lib.current.__loaderInfo);
+	}
 
 	@:noCompletion private function __getCursor():MouseCursor
 	{
@@ -1681,11 +1684,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		__transform.b = __rotationSine * __scaleX;
 		__transform.c = -__rotationSine * __scaleY;
 		__transform.d = __rotationCosine * __scaleY;
-		#if openfl_flight_native_host
 		__setTransformDirty();
-		#else
-		__syncFlightNode();
-		#end
 		return value;
 	}
 
