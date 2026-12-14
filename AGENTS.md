@@ -121,6 +121,12 @@ lime-flight behavior gate.
   - tests that pass on stock are a gate for openfl-flight;
   - stock failures and Flash conflicts are recorded, with Flash staying the
     behavioral standard.
+- **Flash wins over OpenFL's own tests (user, 2026-12-14).** Where an OpenFL
+  test asserts 9.5.2 or 9.6 behavior that differs from documented Flash
+  behavior, openfl-flight follows Flash. The test is recorded as an expected,
+  documented failure with its Flash reference. A test-change proposal goes to
+  `agents/openfl-upstream.md`, because upstream OpenFL is heading toward Flash
+  behavior in 9.6 and later.
 
 `lime-flight/` in this repo is the Lime 8.3.2 public API implemented on Flight,
 with the same mandate as openfl-flight: match Lime's external contracts and
