@@ -81,7 +81,7 @@ class NativeDatagramSocketLoopback
 		try
 		{
 			final limit = Sys.time() + 5;
-			while (!complete && Sys.time() < limit && host.pump()) Sys.sleep(0.005);
+			while (!complete && Sys.time() < limit && host.pump(true)) Sys.sleep(0.005);
 			if (!complete) throw new haxe.Exception("Datagram loopback timed out.");
 		}
 		catch (error:Dynamic)

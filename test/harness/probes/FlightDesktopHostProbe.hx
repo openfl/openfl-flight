@@ -45,7 +45,7 @@ class FlightDesktopHostProbe
 				require(host.fileSystem != null, "Missing SDL filesystem capability.");
 				checkPreferences(host, root);
 			}
-			for (_ in 0...3) require(host.pump(), "The desktop host stopped pumping.");
+			for (_ in 0...3) require(host.pump(true), "The desktop host stopped pumping.");
 			if (checkKeyboard) checkKeyPress(host);
 			if (checkSystemExit)
 			{
@@ -61,7 +61,7 @@ class FlightDesktopHostProbe
 		host.close();
 		host.close();
 		require(FlightDesktopHost.current == null, "The released host is still registered.");
-		require(!host.pump(), "A closed host can still pump.");
+		require(!host.pump(false), "A closed host can still pump.");
 		require(host.renderTarget == null && host.inputSource == null && host.fileSystem == null && host.preferences == null,
 			"A closed host still lends capabilities.");
 		Sys.println("OPENFL_FLIGHT_DESKTOP_HOST_OK");
@@ -102,7 +102,7 @@ class FlightDesktopHostProbe
 			Sys.println("Focus the probe window and press A within ten seconds.");
 			final deadline = Sys.time() + 10;
 			final keyA = 0x61; // Flight KEY_CODE_A
-			while (Sys.time() < deadline && host.pump())
+			while (Sys.time() < deadline && host.pump(true))
 			{
 				sawKey = flight.Input.wasInputKeyPressed(state, keyA);
 				if (sawKey) break;
