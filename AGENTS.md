@@ -119,6 +119,23 @@ lime-flight behavior gate.
   OpenAL, cURL) is undecided. The user is considering it, so do not expand
   native C-library dependencies for that purpose in the meantime.
 
+**Binaries, long-run (user, 2026-12-14).**
+- **One Flight per process, built only by flight-hx.**
+- **openfl-flight** runs on the flight-hx binary alone: no add-ons, no
+  system libraries, no binaries of its own. It must work fully without
+  lime-flight.
+- **lime-flight** runs on the flight-hx binary plus its own optional add-on
+  binaries. The add-ons contain only the third-party libraries needed to
+  emulate Lime fully (Cairo, HarfBuzz/FreeType, cURL, Vorbis, real OpenAL) and
+  no Flight code. They cooperate with Flight through handles, not by linking
+  it.
+- **Native code in this repo is transitional.** Each module and Flight patch
+  is tagged with its destination in `agents/native-migration.md`: a neutral
+  Flight feature, a lime-flight add-on, or pure Haxe. Until it moves, keep
+  behavior working with our own SDK build. New native work prefers a neutral
+  Flight patch with an upstream proposal over a new overlay. openfl-flight must
+  not gain any dependency on a lime-flight add-on library.
+
 **Direction: OpenFL 9.6 + Lime 8.4 (user, 2026-12-14).**
 - The goal after 9.5.2 is OpenFL 9.6. It is pre-release, so the target moves:
   track the pinned `9.6.0-dev` branch commit until a 9.6 tag or RC exists.
