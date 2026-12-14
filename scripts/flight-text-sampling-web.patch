@@ -1,8 +1,8 @@
 diff --git a/packages/scene2d-gl/src/glRichText.ts b/packages/scene2d-gl/src/glRichText.ts
-index 98eaf6a..ca62770 100644
+index c0b35bb1..c5d85908 100644
 --- a/packages/scene2d-gl/src/glRichText.ts
 +++ b/packages/scene2d-gl/src/glRichText.ts
-@@ -27,6 +27,7 @@ import {
+@@ -30,6 +30,7 @@ import {
    computeTextBoundsOffsetX,
    computeTextBoundsWidth,
    computeTextLayout,
@@ -10,16 +10,7 @@ index 98eaf6a..ca62770 100644
  } from '@flighthq/textlayout/contract';
  
  import { flushGlQuadBatchWriter } from './glQuadBatchWriter.ts';
-@@ -125,7 +126,7 @@ export function drawGlRichTextWithOverlay(
-   const shader = resolveGlShader(state, renderProxy);
-   useGlProgram(state, shader);
-   if (richTextData.image === null) return;
--  bindGlImageResourceTexture(state, richTextData.image, null, null, true);
-+  bindGlImageResourceTexture(state, richTextData.image, null, richTextRuntime.rasterSmoothingOverride ?? null, true);
- 
-   shader.bind(state.gl, state, renderProxy);
- 
-@@ -186,7 +187,7 @@ function drawRichTextToCanvas(
+@@ -198,7 +199,7 @@ function drawRichTextToCanvas(
      const slice = text.substring(group.startIndex, group.endIndex);
      const x = group.offsetX - scrollXOffset;
      const y = group.offsetY + group.ascent - scrollYOffset;
@@ -28,16 +19,3 @@ index 98eaf6a..ca62770 100644
  
      if (group.format.underline || group.format.strikethrough) {
        context.strokeStyle = computeRgbaCssString(group.format.color ?? data.textColor);
-diff --git a/packages/text/src/types.ts b/packages/text/src/types.ts
-index 11226ad..afe1973 100644
---- a/packages/text/src/types.ts
-+++ b/packages/text/src/types.ts
-@@ -147,6 +147,8 @@ export interface RichTextData extends TextLabelData {
- }
- 
- export interface RichTextRuntime extends TextLabelRuntime {
-+  /** Sampling override for the rasterized text surface. */
-+  rasterSmoothingOverride?: boolean;
-   input: TextInputState | null;
-   richTextContent: RichTextContent | undefined;
-   selectionBeginIndex: number;

@@ -264,7 +264,8 @@ class TextField extends InteractiveObject
 		#else
 		__flightText = createRichText();
 		#if openfl_flight_web
-		Reflect.setField(flight.esm.text.Contract.getRichTextRuntime(__flightText), "rasterSmoothingOverride", true);
+		// OpenFL samples TextField rasters smoothly at every Stage quality.
+		Reflect.setField(__flightText.data, "smoothing", true);
 		#end
 		addNodeChild(cast __flightNode, cast __flightText);
 		var signals = enableTextFieldSignals(__flightText);
