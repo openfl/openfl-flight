@@ -1,8 +1,21 @@
 diff --git a/crates/flight-bindgen/src/ffi_surface.rs b/crates/flight-bindgen/src/ffi_surface.rs
-index a09b677e0..b7b1bccad 100644
+index a09b677e0..d248dd539 100644
 --- a/crates/flight-bindgen/src/ffi_surface.rs
 +++ b/crates/flight-bindgen/src/ffi_surface.rs
-@@ -779,15 +779,11 @@ fn guarded_declarations(
+@@ -467,9 +467,10 @@ pub fn load_ffi_surface(ffi_dir: &Path) -> FfiSurface {
+         for (guard, section) in parse_host_surface_metadata(&metadata)
+             .unwrap_or_else(|error| panic!("{}: {error}", metadata_path.display()))
+         {
++            let guard = host_section_guard(&guard).unwrap_or(&guard).to_string();
+             let target = host_sections.entry(guard).or_default();
+-            target.functions = section.functions;
+-            target.enums = section.enums;
++            target.functions.extend(section.functions);
++            target.enums.extend(section.enums);
+         }
+     }
+     FfiSurface {
+@@ -779,15 +780,11 @@ fn guarded_declarations(
              guards.pop();
              continue;
          }
@@ -20,7 +33,7 @@ index a09b677e0..b7b1bccad 100644
                  .or_default()
                  .insert(name, signature);
          }
-@@ -795,6 +791,19 @@ fn guarded_declarations(
+@@ -795,6 +792,19 @@ fn guarded_declarations(
      return out;
  }
  
