@@ -456,6 +456,36 @@ Prioritize touch delivery from real mouse input, hit targets, focus and keyboard
   The remaining native catalog text layout and font discrepancies are owned
   by builder3. [Text checklist](checklist-text-and-xpkg.md#highest-value-follow-up-coverage)
 
+### GamepadTest first-connect on Winit
+
+Two HashLink traces on the first connected `postDraw` interval agreed on
+the following work counts. The reference uses OpenFL 9.5.2 and Lime 8.3.2
+with Cairo. The candidate uses integrated Flight 0.8 with Winit.
+
+| Renderer | TextField destination draws | Text composites | Raster rebuilds | Composites using a cached raster |
+| --- | ---: | ---: | ---: | ---: |
+| Guarded Cairo | 549 | 549 | 63 | 486 |
+| Flight Winit | 549 | 430 | 56 | 374 |
+
+Each of the 24 populated controller button labels performed 16 outline
+draws and one foreground draw on both routes. Each label rebuilt its raster
+twice and reused it in 15 composites. Seven empty labels accounted for
+Cairo's other 119 composites and seven raster rebuilds.
+
+Cairo draws into the surface backed by the destination bitmap. The Flight
+adapter reads the destination into a separate Cairo image and copies the
+result back, even on repeated draws that can reuse the text raster. The
+extra work per destination draw remains a first-connect performance gap.
+
+The [prior controlled paired runs](../test/display-smoke/README.md#paired-gamepadtest-timing)
+recorded HashLink at 66.45 ms against 17.14 ms for guarded Cairo in the
+builder series and 84.01 ms against 15.84 ms in integration. Both exceeded
+the 1.5× budget. A quiet repeat with the integrated SDK was unavailable
+in this session. The first attempt observed up to 21.9% CPU steal on
+cores 0–7, and two retries either lost the quiet interval during a run
+or failed the idle preflight. The new timing attempts provide no budget
+result.
+
 ## builder3 (26 items)
 
 ### 1. Starling and AS3 acceptance follow-up
