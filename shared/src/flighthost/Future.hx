@@ -1,9 +1,14 @@
 package flighthost;
 
 #if (lime_threads && !html5 && target.threaded)
+#if (lime >= "8.4.0-rc.1")
+import flighthost.Promise.PromiseWork;
+import lime.system.WorkOutput;
+#else
 import sys.thread.FixedThreadPool;
 import sys.thread.Mutex;
 import sys.thread.Thread;
+#end
 #end
 
 /**
@@ -66,6 +71,10 @@ import sys.thread.Thread;
 	@:noCompletion private var __completeListeners:Array<T->Void>;
 	@:noCompletion private var __errorListeners:Array<Dynamic->Void>;
 	@:noCompletion private var __progressListeners:Array<Int->Int->Void>;
+	#if (lime >= "8.4.0-rc.1")
+	@:noCompletion private var __listenersPending = false;
+	@:noCompletion private var __waitingForWork = false;
+	#end
 
 	/**
 		@param work			Optional: a function to compute this future's value.
@@ -74,11 +83,18 @@ import sys.thread.Thread;
 	**/
 	public function new(work:Void->T = null, useThreads:Bool = false)
 	{
+		#if (lime >= "8.4.0-rc.1")
+		isComplete = false;
+		isError = false;
+		#end
 		if (work != null)
 		{
 			#if (lime_threads && !html5 && target.threaded)
 			if (useThreads)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				__waitingForWork = true;
+				#end
 				var promise = new Promise<T>();
 				promise.future = this;
 
@@ -104,14 +120,51 @@ import sys.thread.Thread;
 	/**
 		Create a new `Future` instance based on complete and (optionally) error and/or progress `Event` instances
 	**/
-	public static function ofEvents<T>(onComplete:{function add(listener:T->Void, ?once:Bool, ?priority:Int):Void;}, onError:Event<Dynamic->Void> = null,
+	public static function ofEvents<T>(onComplete:{
+		function add(listener:T->Void, ?once:Bool, ?priority:Int):Void;
+		#if (lime >= "8.4.0-rc.1")
+		function remove(listener:T->Void):Void;
+		#end
+	}, onError:Event<Dynamic->Void> = null,
 			onProgress:Event<Int->Int->Void> = null):Future<T>
 	{
 		var promise = new Promise<T>();
 
+		#if (lime >= "8.4.0-rc.1")
+		var pending = promise;
+		var completeListener:T->Void = null;
+		var errorListener:Dynamic->Void = null;
+		var progressListener:Int->Int->Void = null;
+		function detach():Void
+		{
+			pending = null;
+			onComplete.remove(completeListener);
+			if (onError != null) onError.remove(errorListener);
+			if (onProgress != null) onProgress.remove(progressListener);
+		}
+		completeListener = value -> {
+			if (pending == null) return;
+			final receiver = pending;
+			detach();
+			receiver.complete(value);
+		};
+		errorListener = error -> {
+			if (pending == null) return;
+			final receiver = pending;
+			detach();
+			receiver.error(error);
+		};
+		progressListener = (loaded, total) -> {
+			if (pending != null) pending.progress(loaded, total);
+		};
+		onComplete.add(completeListener, true);
+		if (onError != null) onError.add(errorListener, true);
+		if (onProgress != null) onProgress.add(progressListener);
+		#else
 		onComplete.add(promise.complete, true);
 		if (onError != null) onError.add(promise.error, true);
 		if (onProgress != null) onProgress.add(promise.progress, true);
+		#end
 
 		return promise.future;
 	}
@@ -127,7 +180,7 @@ import sys.thread.Thread;
 	{
 		if (listener != null)
 		{
-			if (isComplete)
+			if (isComplete #if (lime >= "8.4.0-rc.1") && !__listenersPending #end)
 			{
 				listener(value);
 			}
@@ -156,7 +209,7 @@ import sys.thread.Thread;
 	{
 		if (listener != null)
 		{
-			if (isError)
+			if (isError #if (lime >= "8.4.0-rc.1") && !__listenersPending #end)
 			{
 				listener(error);
 			}
@@ -213,12 +266,21 @@ import sys.thread.Thread;
 			var time = haxe.Timer.stamp();
 			var end = time + waitTime / 1000;
 
+			#if (lime >= "8.4.0-rc.1")
+			while (__waitingForWork && !isComplete && !isError && time <= end && PromiseWork.pending > 0)
+			{
+				PromiseWork.update();
+				if (!isComplete && !isError) Sys.sleep(0.001);
+				time = haxe.Timer.stamp();
+			}
+			#else
 			while (!isComplete && !isError && time <= end && FutureWork.activeJobs > 0)
 			{
 				Thread.current().events.progress();
 				if (!isComplete && !isError) Sys.sleep(0.001);
 				time = haxe.Timer.stamp();
 			}
+			#end
 
 			return this;
 		}
@@ -254,7 +316,19 @@ import sys.thread.Thread;
 	{
 		if (isComplete)
 		{
+			#if (lime >= "8.4.0-rc.1")
+			try
+			{
+				return next(value);
+			}
+			catch (error:Dynamic)
+			{
+				final failed = new Promise<U>();
+				return failed.error(error).future;
+			}
+			#else
 			return next(value);
+			#end
 		}
 		else if (isError)
 		{
@@ -272,7 +346,20 @@ import sys.thread.Thread;
 
 			onComplete(function(val)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				var future:Future<U>;
+				try
+				{
+					future = next(val);
+				}
+				catch (error:Dynamic)
+				{
+					promise.error(error);
+					return;
+				}
+				#else
 				var future = next(val);
+				#end
 				future.onError(promise.error);
 				future.onComplete(promise.complete);
 			});
@@ -318,9 +405,11 @@ import sys.thread.Thread;
 #end
 @:dox(hide) class FutureWork
 {
+	#if !(lime >= "8.4.0-rc.1")
 	private static final state = new Mutex();
 	private static var pool:FixedThreadPool;
 	private static var pending = 0;
+	#end
 
 	public static var minThreads(default, set):Int = 0;
 	public static var maxThreads(default, set):Int = 1;
@@ -329,6 +418,9 @@ import sys.thread.Thread;
 	@:allow(flighthost.Future)
 	private static function run<T>(work:Void->T, promise:Promise<T>):Void
 	{
+		#if (lime >= "8.4.0-rc.1")
+		PromiseWork.run(runJob, work, MULTI_THREADED, promise.complete, promise.error, promise.progress);
+		#else
 		final events = Thread.current().events;
 		final count = Std.int(Math.max(1, Math.max(minThreads, maxThreads)));
 		state.acquire();
@@ -371,8 +463,29 @@ import sys.thread.Thread;
 			throw error;
 		}
 		state.release();
+		#end
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	private static function runJob(work:Void->Dynamic, output:WorkOutput):Void
+	{
+		var value:Dynamic;
+		try
+		{
+			value = work();
+		}
+		catch (error:Dynamic)
+		{
+			output.sendError(error);
+			return;
+		}
+		output.sendComplete(value);
+	}
+
+	@:noCompletion private static inline function set_minThreads(value:Int):Int return minThreads = PromiseWork.minThreads = value;
+	@:noCompletion private static inline function set_maxThreads(value:Int):Int return maxThreads = PromiseWork.maxThreads = value;
+	@:noCompletion private static inline function get_activeJobs():Int return PromiseWork.active;
+	#else
 	@:noCompletion private static inline function set_minThreads(value:Int):Int return minThreads = value;
 	@:noCompletion private static inline function set_maxThreads(value:Int):Int return maxThreads = value;
 
@@ -383,5 +496,6 @@ import sys.thread.Thread;
 		state.release();
 		return jobs;
 	}
+	#end
 }
 #end

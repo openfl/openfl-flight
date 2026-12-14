@@ -233,6 +233,9 @@ class ThreadPool extends WorkOutput
 		Jobs running or queued to run on the main thread.
 	**/
 	private var __singleThreadedJobs:JobArray = new JobArray();
+	#if (lime >= "8.4.0-rc.1")
+	private var __runningSingleThreadedJobs = false;
+	#end
 
 	/**
 		__Call this only from the main thread.__
@@ -360,11 +363,14 @@ class ThreadPool extends WorkOutput
 		var job:JobData = __multiThreadedJobs.removeJob(jobID);
 		if (job != null)
 		{
+			#if (lime >= "8.4.0-rc.1" && lime_threads_deque)
+			if (job.queuedWork != null) job.queuedWork.canceled = true;
+			#end
 			for (threadData in __threads)
 			{
 				if (threadData != null && threadData.jobID == jobID)
 				{
-					threadData.thread.sendMessage({event: IDLE});
+					threadData.thread.sendMessage({event: IDLE #if (lime >= "8.4.0-rc.1"), jobID: jobID #end});
 					break;
 				}
 			}
@@ -481,7 +487,7 @@ class ThreadPool extends WorkOutput
 			// marks it to be canceled later. (And "later" is now.)
 			if (event.event == WORK && event.threadID != null)
 			{
-				__threads[event.threadID].thread.sendMessage({event: IDLE});
+				__threads[event.threadID].thread.sendMessage({event: IDLE #if (lime >= "8.4.0-rc.1"), jobID: event.jobID #end});
 				__queuedWorkEvents--;
 			}
 			#end
@@ -694,6 +700,14 @@ class ThreadPool extends WorkOutput
 					event = null;
 					continue;
 				}
+				#if (lime >= "8.4.0-rc.1" && lime_threads_deque)
+				if (event.canceled == true)
+				{
+					output.sendThreadEvent({event: WORK, jobID: event.jobID, threadID: args.threadID});
+					event = null;
+					continue;
+				}
+				#end
 
 				// Get to work.
 				output.activeJob = new JobData(event.doWork, event.state, event.jobID);
@@ -701,8 +715,20 @@ class ThreadPool extends WorkOutput
 				var interruption:ThreadEvent = null;
 				try
 				{
-					while (!output.__jobComplete.value && (interruption = Thread.readMessage(false)) == null)
+					while (!output.__jobComplete.value)
 					{
+						interruption = Thread.readMessage(false);
+						if (interruption != null)
+						{
+							#if (lime >= "8.4.0-rc.1")
+							if (interruption.event == IDLE && interruption.jobID != null && interruption.jobID != event.jobID)
+							{
+								interruption = null;
+								continue;
+							}
+							#end
+							break;
+						}
 						if (output.workIterations.value == 0)
 						{
 							output.sendThreadEvent({event: WORK, jobID: event.jobID, threadID: args.threadID});
@@ -756,7 +782,44 @@ class ThreadPool extends WorkOutput
 			return;
 		}
 
-		// Run single-threaded jobs.
+		#if (lime >= "8.4.0-rc.1")
+		if (!__runningSingleThreadedJobs)
+		{
+			__runningSingleThreadedJobs = true;
+			try
+			{
+				runSingleThreadedJobs();
+			}
+			catch (error:Dynamic)
+			{
+				__runningSingleThreadedJobs = false;
+				throw error;
+			}
+			__runningSingleThreadedJobs = false;
+		}
+		#else
+		runSingleThreadedJobs();
+		#end
+
+		#if (lime_threads && !lime_threads_deque)
+		__runMultiThreadedJobs();
+		#end
+
+		var threadEvent:ThreadEvent;
+		while ((threadEvent = __jobOutput.pop(false)) != null)
+		{
+			__dispatchJobOutput(threadEvent);
+		}
+
+		if (activeJobs #if lime_threads + __queuedExitEvents #if lime_threads_deque + __queuedWorkEvents #end #end
+			<= 0)
+		{
+			Application.current.onUpdate.remove(__update);
+		}
+	}
+
+	private function runSingleThreadedJobs():Void
+	{
 		var endTime:Float = timestamp();
 		if (__totalWorkPriority > 0)
 		{
@@ -777,6 +840,9 @@ class ThreadPool extends WorkOutput
 		while (__singleThreadedJobs.length > 0 && (jobStartTime = timestamp()) < endTime)
 		{
 			activeJob = __singleThreadedJobs.first();
+			#if (lime >= "8.4.0-rc.1")
+			final running = activeJob;
+			#end
 
 			if (!activeJob.started)
 			{
@@ -810,26 +876,13 @@ class ThreadPool extends WorkOutput
 
 			if (__jobComplete.value)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				__singleThreadedJobs.removeJob(running.id);
+				#else
 				__singleThreadedJobs.shift();
+				#end
 				__singleThreadedJobRunning = __singleThreadedJobs.length > 0;
 			}
-		}
-
-		#if (lime_threads && !lime_threads_deque)
-		__runMultiThreadedJobs();
-		#end
-
-		// Process events.
-		var threadEvent:ThreadEvent;
-		while ((threadEvent = __jobOutput.pop(false)) != null)
-		{
-			__dispatchJobOutput(threadEvent);
-		}
-
-		if (activeJobs #if lime_threads + __queuedExitEvents #if lime_threads_deque + __queuedWorkEvents #end #end
-			<= 0)
-		{
-			Application.current.onUpdate.remove(__update);
 		}
 	}
 
@@ -905,6 +958,9 @@ class ThreadPool extends WorkOutput
 		};
 
 		#if lime_threads_deque
+		#if (lime >= "8.4.0-rc.1")
+		job.queuedWork = threadEvent;
+		#end
 		__multiThreadedQueue.add(threadEvent);
 		__queuedWorkEvents++;
 		if (idleThreads <= __queuedWorkEvents && currentThreads < maxThreads)

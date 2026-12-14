@@ -317,6 +317,10 @@ class JobData
 
 	@:allow(lime.system.WorkOutput)
 	private var startTime:Float = -1;
+	#if (lime >= "8.4.0-rc.1" && lime_threads_deque)
+	@:allow(lime.system.ThreadPool)
+	private var queuedWork:ThreadEvent;
+	#end
 
 	@:allow(lime.system.WorkOutput)
 	private inline function new(doWork:WorkFunction<State->WorkOutput->Void>, state:State, ?id:Int)
@@ -361,6 +365,9 @@ typedef ThreadEvent =
 	// Only for WORK events sent by the main thread to a worker
 	@:optional var doWork:WorkFunction<State->WorkOutput->Void>;
 	@:optional var state:State;
+	#if (lime >= "8.4.0-rc.1")
+	@:optional var canceled:Bool;
+	#end
 }
 
 class JSAsync
