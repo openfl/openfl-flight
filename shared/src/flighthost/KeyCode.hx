@@ -247,6 +247,10 @@ package flighthost;
 	var EJECT = 0x40000119;
 	var SLEEP = 0x4000011A;
 
+	private static inline final SCANCODE_MASK = 0x40000000;
+	// The SDL 2 key map used by stock Lime ends at the call-control keys.
+	private static inline final LAST_SDL2_SCANCODE = 290;
+
 	@:from public static function fromScanCode(scanCode:ScanCode):KeyCode
 	{
 		#if (hl || cpp)
@@ -306,7 +310,7 @@ package flighthost;
 			case ScanCode.Z: Z;
 			case ScanCode.DELETE: DELETE;
 			case ScanCode.UNKNOWN: UNKNOWN;
-			default: 0x40000000 | (scanCode : Int);
+			default: isLegacyScanCode(scanCode) ? SCANCODE_MASK | (scanCode : Int) : UNKNOWN;
 		};
 		#else
 		return UNKNOWN;
@@ -371,11 +375,18 @@ package flighthost;
 			case Y: ScanCode.Y;
 			case Z: ScanCode.Z;
 			case DELETE: ScanCode.DELETE;
-			default: (keyCode & 0x40000000) == 0 ? ScanCode.UNKNOWN : keyCode & 0x3FFFFFFF;
+			default:
+				final scanCode = keyCode & ~SCANCODE_MASK;
+				(keyCode & SCANCODE_MASK) != 0 && isLegacyScanCode(scanCode) ? scanCode : ScanCode.UNKNOWN;
 		};
 		#else
 		return ScanCode.UNKNOWN;
 		#end
+	}
+
+	private static inline function isLegacyScanCode(scanCode:Int):Bool
+	{
+		return scanCode >= (ScanCode.A : Int) && scanCode <= LAST_SDL2_SCANCODE;
 	}
 
 	@:op(A > B) private static inline function gt(a:KeyCode, b:KeyCode):Bool
