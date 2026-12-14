@@ -31,11 +31,15 @@ class ManifestResources
 			});
 	}
 	::else::
-	public static function preload(preloader:Preloader):Void
+	public static function init():Void
 	{
 		final names:Array<String> = ::libraries::;
-		final startup:Array<String> = ::preload::;
 		for (name in names) register(name);
+	}
+
+	public static function preload(preloader:Preloader):Void
+	{
+		final startup:Array<String> = ::preload::;
 		for (name in startup) preloader.addLibraryName(name);
 		preloader.load();
 	}

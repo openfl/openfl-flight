@@ -58,6 +58,13 @@ class AudioSource
 		});
 	}
 
+	#if lime_stock_openfl
+	@:noCompletion private function init():Void
+	{
+		if (!disposed && buffer != null) buffer.getClip();
+	}
+	#end
+
 	public function dispose():Void
 	{
 		if (disposed) return;

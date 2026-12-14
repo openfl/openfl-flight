@@ -31,6 +31,9 @@ class AudioBuffer
 	#if (js && html5)
 	private var __srcAudio:js.html.AudioElement;
 	#end
+	#if lime_stock_openfl
+	private final browserSource:{duration:Void->Float};
+	#end
 	#if openfl_flight_desktop_audio
 	private var exposedPCM:UInt8Array;
 	#end
@@ -39,7 +42,12 @@ class AudioBuffer
 	private var sampleSource:AudioSampleSource;
 	#end
 
-	public function new() {}
+	public function new()
+	{
+		#if lime_stock_openfl
+		browserSource = {duration: () -> clip == null ? 0 : clip.duration / 1000};
+		#end
+	}
 
 	public function dispose():Void
 	{
@@ -208,7 +216,13 @@ class AudioBuffer
 		return promise.future;
 	}
 
-	private function get_src():Dynamic return source;
+	private function get_src():Dynamic
+	{
+		#if lime_stock_openfl
+		if (source == null || !Reflect.isFunction(Reflect.field(source, "duration"))) return browserSource;
+		#end
+		return source;
+	}
 
 	#if (js && html5)
 	private function __setHTML5Audio(audio:js.html.AudioElement):Void

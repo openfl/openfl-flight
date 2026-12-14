@@ -122,7 +122,15 @@ class WebInput
 
 	private function publishMouse(action:WindowMouseAction):Void
 	{
-		if (window != null) window.mouse.dispatch({action: action, preventDefault: preventMouseDefault});
+		if (window != null)
+		{
+			final count = switch (action)
+			{
+				case Button(_, _, _, _): Std.downcast(activeMouseEvent, js.html.MouseEvent)?.detail ?? 0;
+				default: 0;
+			};
+			window.mouse.dispatch({action: action, preventDefault: preventMouseDefault, clickCount: count});
+		}
 	}
 
 	private function publishBoundary(event:Event):Void

@@ -26,6 +26,8 @@ class FlightPlatform extends PlatformTarget
 	final sdk:String;
 	final runtime:String;
 	final executable:String;
+	final stockOpenFL:Bool;
+	final usesOpenFL:Bool;
 
 	public function new(command:String, project:HXProject, flags:Map<String, String>)
 	{
@@ -39,6 +41,12 @@ class FlightPlatform extends PlatformTarget
 		executable = outputPath(bin, project.app.file);
 		final flight = Haxelib.getPath(new Haxelib("flight"), true);
 		sdk = FileSystem.exists(Path.combine(flight, "haxelib.json")) ? flight : Path.directory(flight);
+		usesOpenFL = Lambda.exists(project.haxelibs, library -> library.name == "openfl");
+		stockOpenFL = runtime == "web" && usesOpenFL && {
+			final library = Haxelib.getPath(new Haxelib("openfl"), true);
+			final marker = "openfl/_internal/Html5Esm.hx";
+			!FileSystem.exists(Path.combine(library, marker)) && !FileSystem.exists(Path.combine(library, "src/" + marker));
+		};
 	}
 
 	override function update():Void
@@ -99,7 +107,7 @@ class FlightPlatform extends PlatformTarget
 			File.saveContent(path, manifest.serialize());
 			hxml += '\n-resource "${path}@flight-manifest-${name}"';
 		}
-		final coupled = Lambda.exists(project.haxelibs, library -> library.name == "openfl");
+		final coupled = usesOpenFL;
 		write("ManifestResources.hx", {libraries: Json.stringify(names), preload: Json.stringify(preload), coupled: coupled});
 		final attributes:Dynamic = if (coupled)
 		{
@@ -107,7 +115,9 @@ class FlightPlatform extends PlatformTarget
 			{
 				width: window.width, height: window.height, title: project.meta.title,
 				resizable: window.resizable, allowHighDPI: window.allowHighDPI,
-				frameRate: window.fps, background: window.background, fullscreen: window.fullscreen
+				frameRate: window.fps, background: window.background, fullscreen: window.fullscreen,
+				context: {background: window.background, hardware: window.hardware, vsync: window.vsync,
+					antialiasing: window.antialiasing, colorDepth: window.colorDepth, depth: window.depthBuffer, stencil: window.stencilBuffer}
 			};
 		}
 		else
@@ -133,7 +143,8 @@ class FlightPlatform extends PlatformTarget
 		write("ApplicationMain.hx", {
 			attributes: Json.stringify(Json.stringify(attributes)),
 			metadata: metadata,
-			coupled: coupled
+			coupled: coupled,
+			stockOpenFL: stockOpenFL
 		});
 		File.saveContent(Path.combine(haxeDirectory, buildType + ".hxml"), hxml + "\n");
 	}
@@ -148,7 +159,8 @@ class FlightPlatform extends PlatformTarget
 		final script = Path.combine(Path.directory(root), "scripts/build-flight-app.mjs");
 		final hxml = Path.combine(haxeDirectory, buildType + ".hxml");
 		final output = runtime == "web" ? bin : Path.combine(targetDirectory, "obj");
-		final result = Sys.command("node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml]);
+		final frontend = runtime == "web" && (!usesOpenFL || stockOpenFL) ? "lime" : "openfl";
+		final result = Sys.command("node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml, frontend]);
 		if (result != 0) Sys.exit(result);
 		if (runtime == "web")
 		{
@@ -207,6 +219,11 @@ class FlightPlatform extends PlatformTarget
 		final compileCpp = build && runtime == "cpp";
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
 			: ["lime-native", "lime-threads", "lime-threads-deque"];
+		if (stockOpenFL)
+		{
+			kept.push("lime-stock-openfl");
+			kept.push("howlerjs");
+		}
 		if (!compileCpp) kept.push("no-compilation");
 		final result = lines.filter(line -> {
 			if (line == "--macro openfl.utils._internal.ExtraParamsMacro.include()"

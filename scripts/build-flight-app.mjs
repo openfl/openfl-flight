@@ -5,9 +5,12 @@ import path from 'node:path';
 import { flightPackageVersion } from './flight-source-patches.mjs';
 import { prepareFlightRuntimeMacro } from './stage-flight-runtime-file.mjs';
 
-const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml] = process.argv.slice(2);
+const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml, frontend = 'openfl'] = process.argv.slice(2);
 if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
-  throw new Error('Usage: node scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir] [project HXML]');
+  throw new Error('Usage: node scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir] [project HXML] [openfl|lime]');
+}
+if (frontend !== 'openfl' && (frontend !== 'lime' || target !== 'web')) {
+  throw new Error('The Lime frontend currently supports web builds.');
 }
 const root = path.resolve(import.meta.dirname, '..');
 const flight = path.resolve(packagePath);
@@ -21,8 +24,9 @@ if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_W
 
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
-  '-cp', path.join(root, 'src'), '-cp', path.join(root, 'shared/src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
-  '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`, '-D', 'openfl=9.5.2',
+  ...(frontend === 'openfl' ? ['-cp', path.join(root, 'src'), '-D', 'openfl=9.5.2'] : []),
+  '-cp', path.join(root, 'shared/src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
+  '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`,
   '-main', main, '-dce', 'full',
 ];
 mkdirSync(output, { recursive: true });
@@ -30,10 +34,10 @@ const compilerDirectory = mkdtempSync(path.join(os.tmpdir(), 'openfl-app-'));
 try {
   if (target === 'web') {
     const entry = path.join(compilerDirectory, 'entry.mjs');
-    if (projectHxml) args.push('-cp', path.join(flight, 'tools/esm'));
-    args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays',
-      '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
-      '--macro', 'openfl._internal.FlightEsmGenerator.configure()', '-js', entry);
+    if (projectHxml || frontend === 'lime') args.push('-cp', path.join(flight, 'tools/esm'));
+    args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays');
+    if (frontend === 'openfl') args.push('--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()');
+    args.push('--macro', 'flighthost.FlightEsmGenerator.configure()', '-js', entry);
     run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);
     run(process.execPath, [path.join(root, 'scripts/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');

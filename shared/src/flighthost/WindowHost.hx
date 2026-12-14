@@ -84,6 +84,7 @@ typedef WindowMouse =
 {
 	final action:WindowMouseAction;
 	final preventDefault:Void->Void;
+	@:optional final clickCount:Int;
 }
 
 enum abstract WindowTouchAction(Int)

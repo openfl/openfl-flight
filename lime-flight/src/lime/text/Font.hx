@@ -104,14 +104,41 @@ class Font
 	public static function fromFile(path:String):Font
 	{
 		if (path == null) return null;
-		#if (js && html5)
 		final font = new Font();
-		#else
-		final font = fromBytes(LimeBytes.fromFile(path));
-		#end
-		if (font != null) font.__fontPath = path;
-		return font;
+		return font.__fromFile(path) ? font : null;
 	}
+
+	@:noCompletion private function __fromFile(path:String):Bool
+	{
+		#if (js && html5)
+		__fontPath = path;
+		return true;
+		#else
+		final bytes = LimeBytes.fromFile(path);
+		if (bytes == null || !__fromBytes(bytes)) return false;
+		__fontPath = path;
+		return true;
+		#end
+	}
+
+	#if lime_stock_openfl
+	@:noCompletion private function __copyFrom(other:Font):Void
+	{
+		if (other == null) return;
+		ascender = other.ascender;
+		descender = other.descender;
+		height = other.height;
+		name = other.name;
+		numGlyphs = other.numGlyphs;
+		src = other.src;
+		underlinePosition = other.underlinePosition;
+		underlineThickness = other.underlineThickness;
+		strikethroughPosition = other.strikethroughPosition;
+		strikethroughThickness = other.strikethroughThickness;
+		unitsPerEM = other.unitsPerEM;
+		__fontPath = other.__fontPath;
+	}
+	#end
 
 	public static function loadFromBytes(bytes:Bytes):Future<Font>
 	{

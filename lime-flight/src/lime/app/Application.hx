@@ -79,6 +79,9 @@ class Application extends Module
 	@:noCompletion private var __window:Window;
 	@:noCompletion private final __windows:Array<Window> = [];
 	@:noCompletion private var __windowCreationError:String;
+	#if lime_stock_openfl
+	@:noCompletion private final __windowByID:Map<Int, Window> = new Map();
+	#end
 	#if (js && html5 && flight_esm)
 	private var webRunning = false;
 	#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
@@ -338,12 +341,60 @@ class Application extends Module
 	{
 		application.onUpdate.add(update);
 		application.onExit.add(onModuleExit);
+		#if lime_stock_openfl
+		application.onExit.add(__onModuleExit, false, -1000);
+		#end
 	}
 
 	@:noCompletion private override function __unregisterLimeModule(application:Application):Void
 	{
 		application.onUpdate.remove(update);
 		application.onExit.remove(onModuleExit);
+		#if lime_stock_openfl
+		application.onExit.remove(__onModuleExit);
+		#end
+	}
+
+	#if lime_stock_openfl
+	@:noCompletion private function __onModuleExit(code:Int):Void
+	{
+		if (onExit.canceled) return;
+		__unregisterLimeModule(this);
+		if (current == this) current = null;
+	}
+
+	@:noCompletion private function __checkForAllWindowsClosed():Void
+	{
+		if (__windows.length == 0) __exit(0);
+	}
+
+	@:noCompletion private function __onWindowClose(window:Window):Void
+	{
+		if (__window == window && !window.onClose.canceled) onWindowClose();
+	}
+
+	@:allow(lime.ui.Window)
+	private function __attachStockWindowHost(window:Window):Void
+	{
+		final host = window.host;
+		host.update.subscribe(dispatchFrameUpdate);
+		host.events.subscribeClose(() -> {
+			__windows.remove(window);
+			__windowByID.remove(window.id);
+			if (__window == window) __window = null;
+			__checkForAllWindowsClosed();
+		});
+		if (webRunning && !host.events.closed) host.operations.exec();
+	}
+	#end
+
+	private function dispatchFrameUpdate(deltaTime:Float):Void
+	{
+		frameDeltaTime = deltaTime;
+		final elapsed = deltaTime + frameDeltaRemainder;
+		final rounded = Math.round(elapsed);
+		frameDeltaRemainder = elapsed - rounded;
+		onUpdate.dispatch(rounded);
 	}
 
 	private function get_preloader():Preloader return __preloader;
@@ -383,7 +434,7 @@ class Application extends Module
 		#end
 		attachTouchCallbacks();
 		attachControllerCallbacks();
-		final window = new Window(this, host);
+		final window = new Window(this, #if lime_stock_openfl null, #end host);
 		__windows.push(window);
 		final primary = __window == null;
 		if (primary)
@@ -402,11 +453,7 @@ class Application extends Module
 			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
 			if (__window == window) displayOrientation?.drain((index, orientation) -> onDisplayOrientationChange.dispatch(index, cast orientation));
 			#end
-			frameDeltaTime = deltaTime;
-			final elapsed = deltaTime + frameDeltaRemainder;
-			final rounded = Math.round(elapsed);
-			frameDeltaRemainder = elapsed - rounded;
-			onUpdate.dispatch(rounded);
+			dispatchFrameUpdate(deltaTime);
 		});
 		host.events.subscribeClose(() -> {
 			__windows.remove(window);

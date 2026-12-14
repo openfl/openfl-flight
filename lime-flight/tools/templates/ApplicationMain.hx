@@ -25,7 +25,11 @@ class ApplicationMain
 		attributes.element = canvas;
 		application.createWindow(attributes);
 		canvas.focus();
+		::if stockOpenFL::
+		application.exec();
+		::else::
 		ApplicationBootstrap.bind(metadata, canvas);
+		::end::
 		#else
 		application.createWindow(attributes);
 		ApplicationBootstrap.bind(metadata);
@@ -35,6 +39,7 @@ class ApplicationMain
 		Sys.exit(application.exec());
 		#end
 		::else::
+		ManifestResources.init();
 		final application = ApplicationEntry.create();
 		application.meta = metadata;
 		final windows:Array<WindowAttributes> = haxe.Json.parse(::attributes::);

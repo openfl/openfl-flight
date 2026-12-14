@@ -26,7 +26,11 @@ import lime.utils.UInt8Array;
 import lime.graphics.opengl.GL;
 #end
 
+#if lime_stock_openfl
+import openfl.display.Stage;
+#else
 typedef Stage = Dynamic;
+#end
 
 @:allow(lime.app.Application)
 @:access(lime.system.DisplayMode)
@@ -112,6 +116,9 @@ class Window
 	public var opacity(get, set):Float;
 
 	private final host:WindowHost;
+	#if lime_stock_openfl
+	@:noCompletion private var clickCount:Int = 0;
+	#end
 	#if (openfl_flight_native_host && (hl || cpp))
 	private final windowDisplayMode = new DisplayMode(0, 0, 0, RGBA32);
 	#end
@@ -127,8 +134,12 @@ class Window
 	private var primaryTouch:Touch;
 	#end
 
-	private function new(application:Application, host:WindowHost)
+	private function new(application:Application, #if lime_stock_openfl attributes:WindowAttributes, ?host:WindowHost #else host:WindowHost #end)
 	{
+		#if lime_stock_openfl
+		final createsHost = host == null;
+		if (createsHost) host = lime._internal.backend.flight.LimeWebWindow.open(attributes ?? {});
+		#end
 		this.application = application;
 		this.host = host;
 		id = nextId++;
@@ -207,6 +218,9 @@ class Window
 			#end
 			if (!requestingClose) onClose.dispatch();
 		});
+		#if lime_stock_openfl
+		if (createsHost) application.__attachStockWindowHost(this);
+		#end
 	}
 
 	private function wrapContext(value:flighthost.RenderContext):RenderContext
@@ -293,6 +307,9 @@ class Window
 
 	private function dispatchMouse(mouse:WindowMouse):Void
 	{
+		#if lime_stock_openfl
+		clickCount = mouse.clickCount ?? 0;
+		#end
 		final canceled = switch (mouse.action)
 		{
 			case Boundary(entered):
