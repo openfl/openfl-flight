@@ -7,7 +7,7 @@ export const webSourcePatches = [
   ['packages/scene2d-canvas/src/canvasRichText.ts', 'scripts/flight-text-canvas-spacing-web.patch'],
   ['packages/scene2d-wgpu/src/wgpuRichText.ts', 'scripts/flight-text-wgpu-spacing-web.patch'],
   ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
-  [['packages/scene2d-gl/src/glRichText.ts', 'packages/text/src/types.ts'], 'scripts/flight-text-sampling-web.patch'],
+  ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   [['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'packages/shape/src/types/Shape.ts'], 'scripts/flight-atlas-quad-raster-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
 ];
