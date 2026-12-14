@@ -120,7 +120,8 @@ impl DesktopWindowGeometry {
         if self.winit {
             let Some(entry) = crate::ffi_find_winit_host(self.native_window.addr()) else { return false };
             let Some(host) = entry.host.as_ref().and_then(|host| host.try_borrow().ok()) else { return false };
-            return host.warp_cursor(x, y);
+            let cursor = flight_host_winit::get_winit_host_input_cursor_position_capability(&host);
+            return (cursor.set_position)(flight_host_winit::get_winit_host_input_source(&host), f64::from(x), f64::from(y));
         }
         let Some(window) = self.sdl_window() else { return false };
         unsafe { SDL_WarpMouseInWindow(window, x as f32, y as f32) };

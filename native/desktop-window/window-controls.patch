@@ -1,10 +1,10 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 6fb0d84..ba8847b 100644
+index 2b3c617ad..df7f0af76 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -3016,6 +3016,12 @@ impl SdlHost {
+@@ -3061,6 +3061,12 @@ impl SdlHost {
  }
-
+ 
  impl SdlHost {
 +    /// Lends the live SDL window on its creator thread.
 +    pub fn platform_window(&self) -> Option<&Window> {
@@ -16,24 +16,17 @@ index 6fb0d84..ba8847b 100644
      pub fn set_decorated(&mut self, decorated: bool) -> bool {
          require_creator_thread(self).is_ok()
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 76b3087..36519b8 100644
+index d9352eb55..66d9b0848 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -358,6 +358,19 @@ impl WinitHost {
+@@ -375,6 +375,12 @@ impl WinitHost {
  }
-
+ 
  impl WinitHost {
 +    /// Lends the live window on the event-loop thread.
 +    pub fn platform_window(&self) -> Option<Arc<Window>> {
 +        require_creator_thread(self).ok()?;
 +        self.application.state.window()
-+    }
-+
-+    /// Moves the pointer in logical window coordinates.
-+    pub fn warp_cursor(&self, x: i32, y: i32) -> bool {
-+        self.platform_window().is_some_and(|window| {
-+            window.set_cursor_position(winit::dpi::LogicalPosition::new(x, y)).is_ok()
-+        })
 +    }
 +
      /// Changes native window decorations on the event-loop thread.

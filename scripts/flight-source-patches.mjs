@@ -38,7 +38,6 @@ export const nativeOverlayPatches = [
   'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',
-  'native/desktop-window/sdl-close-requests.patch',
   'native/desktop-window/winit-reuse-event-loop.patch',
   'native/desktop-window/multiple-native-windows.patch',
   'native/desktop-input/host-pointer-leave.patch',

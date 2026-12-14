@@ -488,7 +488,6 @@ it would take to remove the whole patch.
 | `native/desktop-graphics/scale9-shape-raster.patch` | C | Lets native GL and WGPU callers choose the raster's backing extent, local quad, origin and redraw key. OpenFL selects pixel alignment for remapped atlas quads in its native bridge. Patch length 619 → 619 lines. |
 | `native/desktop-input/sdl-touch-pointer.patch` | A | Distinguishes SDL touch-generated mouse events and suppresses mouse-generated duplicate contacts. |
 | `native/desktop-input/lime-touch-metadata.patch` | C | Carries optional 64-bit touch device and contact IDs alongside normalized pointer IDs. The desktop adapter narrows them for the Lime event. Patch length 152 → 152 lines. |
-| `native/desktop-window/sdl-close-requests.patch` | A | Sends a last-window close through its veto callback once by disabling SDL's duplicate implicit quit event. |
 | `native/desktop-window/winit-reuse-event-loop.patch` | A | Reuses the creator-thread Winit event loop across sequential window lifetimes. |
 | `native/desktop-window/multiple-native-windows.patch` | A | Multiplexes SDL and Winit window events by native ID and isolates per-window lifetime, rendering, and decorations. |
 | `native/desktop-window/window-controls.patch` | A | Exposes native window operations for icon, pointer warp, and IME bounds through the creator-thread hosts. |
