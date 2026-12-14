@@ -69,7 +69,7 @@ class DesktopWindow
 		if (!isOpen()) return false;
 		var status = switch (backend)
 		{
-			case SDL: flight.HostSdl.pumpSdlHost(sdlWindow, null);
+			case SDL: flight.HostSdl.pumpSdlHost(sdlGlContext(), null);
 			case WINIT: flight.HostWinit.pumpWinitHost(winitWindow, null);
 		};
 		if (status != 0 && status != 1) throw new haxe.Exception('The Flight $backend event pump is unavailable.');
@@ -192,12 +192,16 @@ class DesktopWindow
 	}
 	#end
 
+	/** Flight's SDL GL host handle is also its GL context handle (flight_create_sdl_host returns FlightGlContext*). **/
+	private inline function sdlGlContext():flight.GlContext
+		return cast sdlWindow;
+
 	/** Selects the SDL context used by both native Context3D and the display-list pass. **/
 	public function makeGlContextCurrent():Bool
-		return sdlWindow != null && flight.HostSdl.makeSdlHostGlContextCurrent(sdlWindow);
+		return sdlWindow != null && flight.HostSdl.makeSdlHostGlContextCurrent(sdlGlContext());
 
 	public function presentGl():Bool
-		return sdlWindow != null && flight.HostSdl.presentSdlHostGl(sdlWindow);
+		return sdlWindow != null && flight.HostSdl.presentSdlHostGl(sdlGlContext());
 
 	/** Frees the borrowed native handles. The caller delivers the final input close event after teardown. **/
 	public function destroy():Void
@@ -257,7 +261,7 @@ class DesktopWindow
 
 	private function openWinit(title:String, width:Int, height:Int, visible:Bool):Void
 	{
-		winitWindow = flight.HostWinit.createWinitHost(title, width, height, visible);
+		winitWindow = flight.HostWinit.createWinitHost(title, width, height, visible, 0);
 		if (winitWindow == null) throw new DesktopWindowCreationError("Flight could not create the Winit window.");
 
 		wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(winitWindow);

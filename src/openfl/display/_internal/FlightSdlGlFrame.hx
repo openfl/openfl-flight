@@ -12,6 +12,7 @@ import flight.HostSdl.freeGlScene2dRenderProxies;
 import flight.HostSdl.freeGlScreenRenderTarget;
 import flight.HostSdl.makeSdlHostGlContextCurrent;
 import flight.HostSdl.prepareGlScene2dRender;
+import flight.GlContext;
 import flight.SdlGlHost;
 import flight.GlRenderPass;
 import flight.GlRenderState;
@@ -24,7 +25,7 @@ import flight.GlScreenRenderTarget;
 @:unreflective
 class FlightSdlGlFrame
 {
-	private var host:SdlGlHost;
+	private var host:GlContext;
 	private var target:GlScreenRenderTarget;
 	private var state:GlRenderState;
 	private var proxies:SdlHostGlScene2DRenderProxies;
@@ -41,8 +42,10 @@ class FlightSdlGlFrame
 
 	private function new() {}
 
-	public static function create(host:SdlGlHost, width:Int, height:Int):FlightSdlGlFrame
+	public static function create(sdlHost:SdlGlHost, width:Int, height:Int):FlightSdlGlFrame
 	{
+		// Flight's SDL GL host handle is its GL context handle (flight_create_sdl_host returns FlightGlContext*).
+		final host:GlContext = cast sdlHost;
 		if (!makeSdlHostGlContextCurrent(host)) throw new haxe.Exception("Flight could not select the SDL GL context.");
 		var options = SdlGlFrameAbi.scene2DPreset();
 		var state = createGlRenderState(host, options);

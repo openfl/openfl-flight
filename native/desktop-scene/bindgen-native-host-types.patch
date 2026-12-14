@@ -53,3 +53,18 @@ index a09b677e0..d248dd539 100644
  pub fn parse_guarded_ffi_header(text: &str) -> BTreeMap<String, BTreeMap<String, FfiSignature>> {
      return guarded_declarations(text, parse_ffi_declaration);
  }
+diff --git a/crates/flight-bindgen/src/haxe_host.rs b/crates/flight-bindgen/src/haxe_host.rs
+index fc140ca69..64a601320 100644
+--- a/crates/flight-bindgen/src/haxe_host.rs
++++ b/crates/flight-bindgen/src/haxe_host.rs
+@@ -276,6 +276,10 @@ fn existing_haxe_type(rust_type: &str) -> Option<String> {
+ 
+ fn native_abstract_name(rust_type: &str) -> Option<String> {
+     let name = last_type_name(rust_type)?;
++    // The HashLink shim lends a native window as _ABSTRACT(FlightNativeWindow), not as bytes.
++    if name == "FfiNativeWindowHandle" {
++        return Some("FlightNativeWindow".to_string());
++    }
+     let suffix = name.strip_prefix("FfiBuiltin")?;
+     return Some(format!("FlightBuiltin{suffix}"));
+ }
