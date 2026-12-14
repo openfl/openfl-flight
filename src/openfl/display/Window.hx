@@ -762,9 +762,16 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__publishingWindowMouse = true;
 		try
 		{
-			if (button == null) onMouseMove.dispatch(x, y);
-			else if (pressed) onMouseDown.dispatch(x, y, button);
-			else onMouseUp.dispatch(x, y, button);
+			if (button == null)
+			{
+				final signal:flighthost.Event<Float->Float->Void> = onMouseMove;
+				signal.dispatch(x, y);
+			}
+			else
+			{
+				final signal:flighthost.Event<Float->Float->Int->Void> = pressed ? onMouseDown : onMouseUp;
+				signal.dispatch(x, y, button);
+			}
 		}
 		catch (error:Dynamic)
 		{
