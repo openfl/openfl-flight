@@ -676,7 +676,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (currentStage.__onMouseWheel(delta).isDefaultPrevented()) __webWindow.input.cancelWheelDefault();
 	}
 
-	private function __onWebFrame(delta:Int):Void
+	private function __onWebFrame(delta:Float):Void
 	{
 		__sharedWindow.update.dispatch(delta);
 		final currentStage = stage;
@@ -684,7 +684,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final allowHighDPI = Reflect.field(__attributes, "allowHighDPI") == true;
 		if (__webWindow.syncBrowserZoom(allowHighDPI))
 			currentStage.__onBrowserZoom(__webWindow.browserZoomFactor, allowHighDPI);
-		__drawStage(__advanceDisplayFrame(delta));
+		__drawStage(__advanceDisplayFrame(Std.int(delta)));
 	}
 
 	private function __presentStage(currentStage:Stage):Void
@@ -880,7 +880,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		final time = haxe.Timer.stamp();
 		if (time < __desktopNextFrame) return __desktopNextFrame;
 		__desktopPressedSinceFrame.clear();
-		final elapsed = Std.int((time - (__desktopLastFrame ?? time)) * 1000);
+		final elapsed = (time - (__desktopLastFrame ?? time)) * 1000;
 		if (!__onDesktopFrame(elapsed)) __closeDesktopWindow();
 		__desktopLastFrame = time;
 		__desktopNextFrame = __frameRate > 0 ? time + 1 / __frameRate : time;
@@ -999,7 +999,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		}
 	}
 
-	private function __onDesktopFrame(delta:Int):Bool
+	private function __onDesktopFrame(delta:Float):Bool
 	{
 		__syncDesktopBounds();
 		if (stage == null) return false;
@@ -1009,7 +1009,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (__desktopHost?.backend == FlightDesktopBackend.WINIT) __pollDesktopRenderContext();
 		#end
 		if (stage == null) return false;
-		final current = __advanceDisplayFrame(delta);
+		final current = __advanceDisplayFrame(Std.int(delta));
 		#if openfl_flight_desktop_context_loss
 		__pollDesktopRenderContext();
 		#end

@@ -26,7 +26,7 @@ class WebWindowHost
 	private final initialPixelRatio:Float;
 	private final loop:AppLoop;
 	private final disposeSurface:Null<Void->Void>;
-	private var onFrame:Int->Void;
+	private var onFrame:Float->Void;
 	private var inFrame:Bool;
 	private var closed:Bool;
 
@@ -146,7 +146,7 @@ class WebWindowHost
 		return true;
 	}
 
-	public function start(onFrame:Int->Void, frameRate:Float):Void
+	public function start(onFrame:Float->Void, frameRate:Float):Void
 	{
 		if (closed) return;
 		if (inFrame)
@@ -171,7 +171,7 @@ class WebWindowHost
 	{
 		if (closed) return;
 		inFrame = true;
-		try onFrame(Std.int(loop.deltaTime)) catch (error:Dynamic)
+		try onFrame(loop.deltaTime) catch (error:Dynamic)
 		{
 			inFrame = false;
 			throw error;

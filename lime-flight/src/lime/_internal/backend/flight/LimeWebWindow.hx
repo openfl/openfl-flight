@@ -46,7 +46,7 @@ class LimeWebWindow
 		var frameRate = Window.browserHostFrameRate(attributes.frameRate ?? 60);
 		var host:WindowHost = null;
 		function measure():WindowMetrics return {width: Std.int(window.width), height: Std.int(window.height), scale: window.devicePixelRatio};
-		function render(delta:Int):Void
+		function render(delta:Float):Void
 		{
 			if (web.syncBrowserZoom(allowHighDPI) && allowHighDPI) host.resized.dispatch(measure());
 			host.update.dispatch(delta);

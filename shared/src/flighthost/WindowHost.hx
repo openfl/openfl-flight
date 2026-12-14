@@ -171,7 +171,7 @@ class WindowHost
 	public final moved = new HostSignal<WindowPosition>();
 	public final fullscreenChanged = new HostSignal<Bool>();
 	public final notifications = new HostSignal<WindowNotification>();
-	public final update = new HostSignal<Int>();
+	public final update = new HostSignal<Float>();
 	public final render = new HostSignal<RenderContext>();
 	public final renderContextChanged = new HostSignal<RenderContext>();
 	public final keyboard = new HostSignal<WindowKey>();

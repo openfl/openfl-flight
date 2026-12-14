@@ -46,6 +46,9 @@ class Application extends Module
 	public var deviceOrientation(get, never):Orientation;
 	public var meta:Map<String, String>;
 	public var modules(default, null):Array<IModule>;
+	/** Milliseconds since the preceding update, including fractions. **/
+	public var frameDeltaTime(default, null):Float = 0;
+	/** Whole milliseconds since the preceding update, with rounding carried to the next update. **/
 	public var onUpdate = new Event<Int->Void>();
 	public var onCreateWindow = new Event<Window->Void>();
 
@@ -93,6 +96,7 @@ class Application extends Module
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
 	private var dispatchingExit = false;
+	private var frameDeltaRemainder:Float = 0;
 	private final gamepadCallbacks = new Map<Gamepad, Void->Void>();
 	private final joystickCallbacks = new Map<Joystick, Void->Void>();
 
@@ -247,7 +251,7 @@ class Application extends Module
 				if (desktopWindows.length == 0) break;
 				if (now >= nextFrame)
 				{
-					desktopWindows[0].host.update.dispatch(Std.int((now - lastFrame) * 1000));
+					desktopWindows[0].host.update.dispatch((now - lastFrame) * 1000);
 					for (desktop in desktopWindows.copy()) desktop.render();
 					lastFrame = now;
 					nextFrame = desktopFrameRate > 0 ? now + 1 / desktopFrameRate : now;
@@ -398,7 +402,11 @@ class Application extends Module
 			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
 			if (__window == window) displayOrientation?.drain((index, orientation) -> onDisplayOrientationChange.dispatch(index, cast orientation));
 			#end
-			onUpdate.dispatch(deltaTime);
+			frameDeltaTime = deltaTime;
+			final elapsed = deltaTime + frameDeltaRemainder;
+			final rounded = Math.round(elapsed);
+			frameDeltaRemainder = elapsed - rounded;
+			onUpdate.dispatch(rounded);
 		});
 		host.events.subscribeClose(() -> {
 			__windows.remove(window);
