@@ -109,6 +109,19 @@ lime-flight behavior gate.
 - Coverage extensions and corrections to the Lime suite are prepared in
   `agents/lime-upstream.md` for the user to share upstream.
 
+**Direction: OpenFL 9.6 + Lime 8.4 (user, 2026-12-14).**
+- The goal after 9.5.2 is OpenFL 9.6. It is pre-release, so the target moves:
+  track the pinned `9.6.0-dev` branch commit until a 9.6 tag or RC exists.
+- OpenFL 9.5.2 public API and fixtures remain the baseline gate until 9.6 is
+  tagged.
+- New 9.6 public API is implemented as additive work. Most of it is Flash API
+  (`openfl.xml` E4X, `SoftKeyboardEvent`, `SoftKeyboardTrigger`,
+  `VsyncStateChangeAvailabilityEvent`, `SecurityPanel`).
+- OpenFL's own utest suite (`tests/`) is run like Lime's:
+  - tests that pass on stock are a gate for openfl-flight;
+  - stock failures and Flash conflicts are recorded, with Flash staying the
+    behavioral standard.
+
 `lime-flight/` in this repo is the Lime 8.3.2 public API implemented on Flight,
 with the same mandate as openfl-flight: match Lime's external contracts and
 behavior, while the internals are wholly Flight-based. It may be forked or pruned
