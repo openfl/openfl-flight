@@ -247,8 +247,13 @@ A Bitmap or container with a non-default color transform still differs (`translu
 
 **Blur, glow and drop shadow** match too. [FlightWebReferenceFilter](../src/openfl/display/_internal/FlightWebReferenceFilter.hx) runs the native reference cache kernel of `DisplayFilterChain` as WebGL2 integer passes for blurs and for outer glows and drop shadows that are neither knockout nor hidden-source. The kernel reproduces Lime 8.3.2's StackBlur: the ring buffer's initial slots, the packed prefix an offset shadow blurs, Lime's premultiply, and the preserved-object composite. Two steps whose reference result depends on double-precision rounding read lookup tables computed on the CPU: the final unpremultiply and the glow alpha. The `blur quality 3`, `wide glow` and `negative shadow` cases cover more radii, qualities and offsets. Inner, knockout and hidden-source variants still use Flight's GPU effects. The kernel is carried code: it reproduces OpenFL's software reference rather than a general blur, so it is not proposed as a Flight patch.
 
+**Color transforms under filters** match too. A filtered WebGL cache bakes its artwork without color, runs the filters, then applies the object's effective color transform to the result with Lime's tables ([FlightWebReferenceFilter](../src/openfl/display/_internal/FlightWebReferenceFilter.hx) `applyColor`), as the native and portable caches do. Before this, a parent's color transform was lost for a filtered child (`nested color filter` case).
+
+Remaining color differences:
+- **`alphaOffset` order (`color transform` case):** Flash multiplies alpha by `alphaMultiplier` and then adds `alphaOffset` ([ColorTransform](https://airsdk.dev/reference/actionscript/3.0/flash/geom/ColorTransform.html)). The WebGL Stage does that. The Cairo and portable draws follow OpenFL 9.5.2's software cache: they apply `alphaOffset` with the multiplier at 1 and multiply by alpha when compositing, so an opaque pixel under `alphaMultiplier` 0.6 and `alphaOffset` 20 gets 153 instead of 173.
+- **One-level rounding:** the color matrix filter (21 pixels) and a filtered child under a translucent parent (`nested color filter`, 24 pixels) differ by one level on translucent pixels. The draw paths keep Lime's truncating premultiply; the WebGL Stage rounds. Flash's rounding is not documented.
+
 It differs on these, which are on-screen renderer gaps:
-- **Color transforms:** nested color transforms with offsets differ by up to 6 levels, and the color matrix filter by 1.
 
 ### Browser capture gaps
 
@@ -262,6 +267,7 @@ Trees the portable path refuses (vector Graphics, text and the other refused con
 These are undecided until a Flash Player capture exists; whether to make one is an open user decision. No rule is chosen in the meantime, and each stays recorded where it is described:
 - **Tinted `opaqueBackground`:** whether a color transform tints an uncached object's background, and whether that background is padded by a pixel (`translucent background` case, [Browser Stage rendering](#browser-stage-rendering-of-the-same-trees)).
 - **Partial ALPHA blend:** half-opacity ALPHA inside a LAYER parent, where Ruffle and Flight disagree ([Flash appearance reference](#flash-appearance-reference)).
+- **Premultiplied rounding of color filters and translucent composites:** one level on translucent pixels between the WebGL Stage and the Cairo and portable draws ([Browser Stage rendering](#browser-stage-rendering-of-the-same-trees)).
 - **SimpleButton hit-state edge cases:** a button used as a mask with an explicit Sprite hit state, and a null hit state over Shape artwork. Guarded OpenFL 9.5.2 and the adapter differ on both ([display checklist](checklist-display.md), the open "Owner builder" SimpleButton item).
 
 [AIR BitmapData.draw](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#draw()) · [DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)
