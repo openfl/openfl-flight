@@ -455,8 +455,9 @@ class FlightWebBitmapCaches
 				SceneContract.flushGlQuadBatchWriter(state);
 				final pass = GlContract.getGlCurrentRenderPass(state);
 				final mode = FlightBlendGroups.backdropMode(source.blendMode);
-				if (mode == null && !masked) drawCachedBitmap(state, pass, proxy, target, identity, entry);
-				else drawGroup(state, proxy, source, entry, target);
+				final alphaMask = alphaMaskOf(source);
+				if (mode == null && !masked && alphaMask == null) drawCachedBitmap(state, pass, proxy, target, identity, entry);
+				else drawGroup(state, proxy, source, entry, target, alphaMask == null ? null : cacheRenderMatrix(proxy, handle));
 				if (source.hasEventListener(RenderEvent.RENDER_OPENGL))
 				{
 					// Flight's cache adapter includes the quad placement in the proxy matrix.
@@ -572,8 +573,30 @@ class FlightWebBitmapCaches
 		return width <= 0 || height <= 0 || width > maxTextureSize || height > maxTextureSize ? null : new Rectangle(x, y, width, height);
 	}
 
+	/**
+		Flash masks by alpha when both the mask and the masked object cache as bitmaps. The Stage and the
+		browser capture then leave the mask out of the clip, and the cache is composited through the
+		mask's rendered alpha.
+	**/
+	public static function alphaMaskOf(source:DisplayObject):DisplayObject
+	{
+		final mask = source.__mask;
+		return mask != null && source.cacheAsBitmap && mask.cacheAsBitmap ? mask : null;
+	}
+
+	// Flight's cache adapter includes the quad placement in the proxy matrix.
+	private static function cacheRenderMatrix(proxy:RenderProxy2D, handle:RenderCache):Matrix
+	{
+		final t = proxy.transform2D;
+		final p = handle.transform;
+		final matrix = new Matrix(p.a, p.b, p.c, p.d, p.tx, p.ty);
+		matrix.invert();
+		matrix.concat(new Matrix(t.a, t.b, t.c, t.d, t.tx, t.ty));
+		return matrix;
+	}
+
 	private function drawGroup(state:GlRenderState, proxy:RenderProxy2D, source:DisplayObject, entry:BitmapCacheEntry,
-		cached:GlTextureRenderTarget = null):Void
+		cached:GlTextureRenderTarget = null, maskBase:Matrix = null):Void
 	{
 		final pass = GlContract.getGlCurrentRenderPass(state);
 		final transform = proxy.transform2D;
@@ -603,6 +626,7 @@ class FlightWebBitmapCaches
 						backgroundRect: entry.backgroundRect, backgroundColor: entry.background
 					}, alpha);
 				else rasterizeCache(proxy, cached, target, x, y);
+				if (maskBase != null) target = applyAlphaMask(state, source, maskBase, target, x, y);
 				return null;
 			});
 			// The raster already contains the effective alpha and full parent transform.
@@ -697,6 +721,63 @@ class FlightWebBitmapCaches
 		GlContract.releaseGlTextureRenderTarget(effectPool, backdrop);
 		GlContract.releaseGlTextureRenderTarget(effectPool, output);
 	}
+
+	// Renders the mask at its own transform into a target matching the content raster, then keeps the
+	// content where the mask has alpha. The mask's own alpha and color transform are not applied.
+	private function applyAlphaMask(state:GlRenderState, source:DisplayObject, sourceRender:Matrix, content:GlTextureRenderTarget, x:Int,
+			y:Int):GlTextureRenderTarget
+	{
+		final mask = source.__mask;
+		final width = content.width;
+		final height = content.height;
+		final maskTarget = GlContract.acquireGlTextureRenderTarget(state, effectPool, {width: width, height: height, depth: "depth-stencil"});
+		final output = GlContract.acquireGlTextureRenderTarget(state, effectPool, {width: width, height: height});
+		final maskRender = mask.__getRenderTransform().clone();
+		final sourceWorld = source.__getRenderTransform().clone();
+		sourceWorld.invert();
+		maskRender.concat(sourceWorld);
+		maskRender.concat(sourceRender);
+		final layer = getCachePass(bakeDepth);
+		layer.state.allowSmoothing = owner.allowSmoothing;
+		final node = mask.__flightNode;
+		final visible = node.visible;
+		final alpha = node.alpha;
+		RenderContract.setRenderProxyAdapter(layer.state, node, null);
+		node.visible = true;
+		Node.invalidateNodeAppearance(node);
+		bakeDepth++;
+		try
+			bakeContent(mask, layer, maskTarget, maskRender, {x: x, y: y, width: Std.int(width), height: Std.int(height), background: null, effects: []}, 1)
+		catch (error:Dynamic)
+		{
+			bakeDepth--;
+			node.visible = visible;
+			node.alpha = alpha;
+			Node.invalidateNodeAppearance(node);
+			GlContract.releaseGlTextureRenderTarget(effectPool, maskTarget);
+			GlContract.releaseGlTextureRenderTarget(effectPool, output);
+			throw error;
+		}
+		bakeDepth--;
+		node.visible = visible;
+		node.alpha = alpha;
+		Node.invalidateNodeAppearance(node);
+		final program = EffectsContract.getGlEffectProgram(state, "openfl.AlphaMask", ALPHA_MASK_FRAGMENT);
+		GlContract.drawGlFullscreenPass(state, program, [content.texture, maskTarget.texture], output, (_, _) -> {});
+		GlContract.releaseGlTextureRenderTarget(effectPool, maskTarget);
+		GlContract.releaseGlTextureRenderTarget(effectPool, content);
+		return output;
+	}
+
+	private static inline var ALPHA_MASK_FRAGMENT = "#version 300 es
+precision highp float;
+uniform sampler2D u_texture0;
+uniform sampler2D u_texture1;
+in vec2 v_texCoord;
+out vec4 o_color;
+void main() {
+  o_color = texture(u_texture0, v_texCoord) * texture(u_texture1, v_texCoord).a;
+}";
 
 	private static inline var INVERT_FRAGMENT = "#version 300 es
 precision highp float;

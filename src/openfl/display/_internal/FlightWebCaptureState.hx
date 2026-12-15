@@ -50,8 +50,8 @@ class FlightWebCaptureState
 		{
 			final replacement = createMaskClip(source);
 			final current = source.__flightNode.clip;
-			if (current != null && Clip.equalsClipRegion(current, replacement)) Clip.releaseClipRegion(replacement);
-			else source.__setFlightWebClip(replacement);
+			if (current != null && replacement != null && Clip.equalsClipRegion(current, replacement)) Clip.releaseClipRegion(replacement);
+			else if (current != replacement) source.__setFlightWebClip(replacement);
 		}
 		if (source.__children != null)
 			for (child in source.__children) updateStage(child);
@@ -104,7 +104,7 @@ class FlightWebCaptureState
 			if (clip.node.clip == clip.replacement)
 			{
 				clip.node.clip = clip.original;
-				Clip.releaseClipRegion(clip.replacement);
+				if (clip.replacement != null) Clip.releaseClipRegion(clip.replacement);
 				Node.invalidateNodeAppearance(clip.node);
 			}
 			else if (clip.original != null && clip.node.clip != clip.original)
@@ -119,6 +119,9 @@ class FlightWebCaptureState
 	private static function createMaskClip(source:DisplayObject):ClipRegion
 	{
 		final mask = source.__mask;
+		// An alpha mask is applied when the cache is composited; only the scroll rectangle clips.
+		if (FlightWebBitmapCaches.alphaMaskOf(source) != null)
+			return source.__scrollRect == null ? null : Clip.createClipRegionFromRectangle(cast source.__scrollRect);
 		final target = mask.parent == null ? new Matrix() : source.__getRenderTransform();
 		target.invert();
 		final contours = new Array<Array<Float>>();
