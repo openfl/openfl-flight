@@ -29,9 +29,47 @@ class LimeMouseLockProbe
 			if (locked && (x != 0 || y != 0)) relative.push([x, y]);
 		});
 
+		// The focus mode moves focus to another client while locked and back again.
+		final focusChange = Sys.getEnv("LIME_MOUSE_LOCK_FOCUS") == "1";
+		var refocused = -1;
 		var updates = 0;
+		if (focusChange)
+		{
+			window.onFocusOut.add(() -> {
+				if (!locked) return;
+				if (!window.mouseLock) throw "The mouse lock request did not survive losing focus.";
+				Sys.println("BLURRED");
+				Sys.stdout().flush();
+			});
+			window.onFocusIn.add(() -> {
+				if (!locked || refocused >= 0) return;
+				if (!window.mouseLock) throw "The mouse lock request did not survive regaining focus.";
+				refocused = updates;
+				Sys.println("REFOCUSED");
+				Sys.stdout().flush();
+			});
+		}
+		final finish = () -> {
+			locked = false;
+			window.mouseLock = false;
+			if (window.mouseLock) throw "The window did not release relative mouse mode.";
+			// The grab returns with focus, so the clamped position continues from where it was.
+			final expectedAbsolute = [[80, 30], [120, 30], [149, 30], [149, 30], [149, 30], [149, 30]];
+			final expectedRelative = [for (_ in 0...6) [40, 0]];
+			if (Json.stringify(absolute) != Json.stringify(expectedAbsolute)
+				|| Json.stringify(relative) != Json.stringify(expectedRelative))
+				throw 'Unexpected locked coordinates $absolute and relative motion $relative across a focus change';
+			Sys.println("PASS native Lime relative mouse mode across a focus change");
+			window.close();
+		};
 		app.onUpdate.add(_ -> {
-			switch (++updates)
+			++updates;
+			if (focusChange && refocused >= 0 && updates == refocused + 60)
+			{
+				finish();
+				return;
+			}
+			switch (updates)
 			{
 				case 30:
 					if (window.mouseLock) throw "The cursor started locked.";
@@ -40,7 +78,7 @@ class LimeMouseLockProbe
 					if (!locked) throw "The window did not acquire relative mouse mode.";
 					Sys.println("LOCKED");
 					Sys.stdout().flush();
-				case 90:
+				case 90 if (!focusChange):
 					locked = false;
 					window.mouseLock = false;
 					if (window.mouseLock) throw "The window did not release relative mouse mode.";
