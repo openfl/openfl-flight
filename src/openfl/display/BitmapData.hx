@@ -860,9 +860,25 @@ class BitmapData implements IBitmapDrawable
 		}
 		else if (Std.isOfType(source, DisplayObject))
 		{
-			#if (openfl_flight_native_host && (hl || cpp))
+			#if (openfl_flight_native_host && (hl || cpp) && !openfl_portable_draw)
 			if (openfl.display._internal.FlightCairoBitmapDraw.draw(this, cast source, matrix, colorTransform, blendMode, clipRect, smoothing))
 				return;
+			#end
+			#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+			if (__usePortableDraw())
+			{
+				// Without a scene renderer, unsupported content leaves the bitmap unchanged rather than drawing part of the tree.
+				if (colorTransform == null && (blendMode == null || blendMode == OpenFLBlendMode.NORMAL))
+				{
+					openfl.display._internal.PortableBitmapDraw.draw(this, cast source, matrix, clipRect, smoothing);
+					return;
+				}
+				final pixels = haxe.io.Bytes.alloc(width * height * 4);
+				if (!openfl.display._internal.PortableBitmapDraw.render(pixels, width, height, cast source, matrix, null, smoothing)) return;
+				sourceBitmapData = new BitmapData(width, height, true, 0);
+				openfl.display._internal.FlightCairoFilterPixels.write(sourceBitmapData, pixels);
+			}
+			else
 			#end
 			sourceBitmapData = __drawDisplayObject(cast source, matrix, smoothing);
 			ownsSourceBitmap = true;
@@ -1948,6 +1964,21 @@ class BitmapData implements IBitmapDrawable
 			for (sprite in __bitmapUsers.copy()) sprite.__syncBitmapData();
 	}
 
+	#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+	/** Whether BitmapData.draw of a display object has no scene renderer to fall back on. **/
+	@:noCompletion private static inline function __usePortableDraw():Bool
+	{
+		#if (openfl_portable_draw || (openfl_flight_native_host && (hl || cpp)))
+		// Native capture reaches this only after the Cairo path declines the tree.
+		return true;
+		#elseif openfl_flight_web
+		return js.Syntax.code("typeof document === 'undefined'");
+		#else
+		return false;
+		#end
+	}
+	#end
+
 	@:noCompletion private function __drawDisplayObject(source:DisplayObject, matrix:Matrix, smoothing:Bool):BitmapData
 	{
 		var flattened = BitmapStorage.create(width, height, 0);
@@ -2087,12 +2118,10 @@ class BitmapData implements IBitmapDrawable
 		#end
 	}
 
-	#if openfl_flight_web
 	private static inline function __hasLocalColorTransform(source:DisplayObject):Bool
 	{
 		return source.__objectTransform != null && !(@:privateAccess source.__objectTransform.__colorTransform.__isDefault(false));
 	}
-	#end
 
 	#if cpp @:unreflective #end
 	@:noCompletion private function __drawBitmapDisplayTree(destination:FlightBitmapHandle, source:DisplayObject, parentMatrix:Matrix, parentAlpha:Float,
@@ -2101,12 +2130,16 @@ class BitmapData implements IBitmapDrawable
 		if (source == null) return true;
 		if (includeLocalTransform && (!source.__visible || source.__alpha <= 0)) return true;
 		if (source.__graphics != null) return false;
-		#if openfl_flight_web
+		// Anything this flattener cannot reproduce refuses the whole tree instead of being skipped.
 		if (Std.isOfType(source, openfl.media.Video) || Std.isOfType(source, openfl.text.TextField) || Std.isOfType(source, Tilemap)
 			|| Std.isOfType(source, SimpleButton) || source.__scrollRect != null || source.__filters != null
 			|| (source.cacheAsBitmap && source.opaqueBackground != null)
 			|| source.__mask != null || (includeLocalTransform && source.__isMask)
 			|| (includeLocalTransform && __hasLocalColorTransform(source))) return false;
+		#if !openfl_flight_web
+		// Without a scene renderer to fall back on, backgrounds and group blends are refused too.
+		if (source.opaqueBackground != null || source.cacheAsBitmap || (source.__children != null && source.__blendMode != null
+			&& source.__blendMode != OpenFLBlendMode.NORMAL)) return false;
 		#end
 		var transform = parentMatrix.clone();
 		if (includeLocalTransform)
