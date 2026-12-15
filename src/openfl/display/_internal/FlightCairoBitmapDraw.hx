@@ -265,6 +265,8 @@ typedef FlightCairoCache =
 	final width:Int;
 	final height:Int;
 	final inputs:FlightCairoInputs;
+	// The alpha baked before the alpha offset, or 1 when alpha applies at composite.
+	final bakedAlpha:Float;
 }
 
 /** Composites software display-list draws and Cairo listeners into the same destination. **/
@@ -950,12 +952,16 @@ class FlightCairoBitmapDraw
 		basis.tx = basis.ty = 0;
 		final ratio = renderer.__pixelRatio;
 		final smoothing = renderer.__allowSmoothing;
+		// Flash multiplies alpha before adding alphaOffset, so a draw with an alpha offset bakes alpha into
+		// the cache. OpenFL 9.5.2's Cairo Stage adds the offset first and multiplies at composite.
+		final bakedAlpha = followFlash && colorTransform != null && colorTransform.alphaOffset != 0 ? Math.max(0, Math.min(1, alpha)) : 1.0;
 		var cache = renderer.__stage == null ? null : source.__cairoCache;
 		if (cache == null || cache.revision != source.__desktopCacheRevision || cache.ratio != ratio || cache.smoothing != smoothing
+			|| cache.bakedAlpha != bakedAlpha
 			|| !basis.equals(cache.matrix) || !sameColor(colorTransform, cache.colorTransform) || !sameColor(worldColor, cache.worldColor)
 			|| cache.inputs.hasChanged())
 		{
-			cache = bakeCache(source, matrix, basis, ratio, smoothing, colorTransform, worldColor);
+			cache = bakeCache(source, matrix, basis, ratio, smoothing, colorTransform, worldColor, bakedAlpha);
 			if (cache == null) return false;
 			if (renderer.__stage != null) source.__cairoCache = cache;
 		}
@@ -980,12 +986,12 @@ class FlightCairoBitmapDraw
 		renderer.__setBlendMode(blend);
 		if (followFlash && mask != null && source.cacheAsBitmap && mask.cacheAsBitmap)
 		{
-			paintAlphaMasked(cache, placement, alpha, smoothing, mask, maskMatrix);
+			paintAlphaMasked(cache, placement, bakedAlpha == 1 ? alpha : 1, smoothing, mask, maskMatrix);
 			return true;
 		}
 		final previousBlend = pushClips(null, matrix, mask, maskMatrix);
 		renderer.applyMatrix(placement);
-		try paintPixels(cache.pixels, cache.width, cache.height, alpha, smoothing) catch (error:Dynamic)
+		try paintPixels(cache.pixels, cache.width, cache.height, bakedAlpha == 1 ? alpha : 1, smoothing) catch (error:Dynamic)
 		{
 			popClips(null, mask, previousBlend);
 			throw error;
@@ -1059,7 +1065,7 @@ class FlightCairoBitmapDraw
 	}
 
 	private function bakeCache(source:DisplayObject, matrix:Matrix, basis:Matrix, ratio:Float, smoothing:Bool,
-			colorTransform:ColorTransform, worldColor:ColorTransform):FlightCairoCache
+			colorTransform:ColorTransform, worldColor:ColorTransform, bakedAlpha:Float = 1):FlightCairoCache
 	{
 		final bounds = new Rectangle();
 		source.__getFilterBounds(bounds, basis);
@@ -1135,7 +1141,7 @@ class FlightCairoBitmapDraw
 						cacheInputs);
 				if (color != null)
 				{
-					color.alphaMultiplier = 1;
+					color.alphaMultiplier = bakedAlpha;
 					transformColors(bitmap, color);
 				}
 				pixels = readPixels(bitmap);
@@ -1150,7 +1156,7 @@ class FlightCairoBitmapDraw
 		return {
 			pixels: pixels, matrix: basis, colorTransform: color, worldColor: worldColor, revision: revision, ratio: ratio, smoothing: smoothing,
 			left: left, top: top, width: width, height: height,
-			inputs: cacheInputs
+			inputs: cacheInputs, bakedAlpha: bakedAlpha
 		};
 	}
 

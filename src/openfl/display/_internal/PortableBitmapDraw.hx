@@ -270,6 +270,8 @@ class PortableBitmapDraw
 
 		var result = cache.pixels;
 		final color = colorTransform?.__clone();
+		// Flash multiplies alpha before adding alphaOffset, so an alpha offset bakes alpha into the cache.
+		final bakedAlpha = color != null && color.alphaOffset != 0 ? Math.max(0, Math.min(1, alpha)) : 1.0;
 		if (source.__filters != null || color != null)
 		{
 			final bitmap = new BitmapData(cacheWidth, cacheHeight, true, 0);
@@ -284,7 +286,7 @@ class PortableBitmapDraw
 					DisplayFilterChain.apply(bitmap, source, basis, left, top, 1, Math.ceil(bounds.width), Math.ceil(bounds.height));
 				if (color != null)
 				{
-					color.alphaMultiplier = 1;
+					color.alphaMultiplier = bakedAlpha;
 					DisplayFilterChain.transformColors(bitmap, color);
 				}
 				result = FlightCairoFilterPixels.read(bitmap);
@@ -299,7 +301,7 @@ class PortableBitmapDraw
 
 		final placement = new Matrix(1, 0, 0, 1, matrix.tx + left, matrix.ty + top);
 		final previous = pushClips(null, matrix, mask, source);
-		paintPixels(result, cacheWidth, cacheHeight, placement, alpha, smoothing, blend);
+		paintPixels(result, cacheWidth, cacheHeight, placement, bakedAlpha == 1 ? alpha : 1, smoothing, blend);
 		coverage = previous;
 	}
 
