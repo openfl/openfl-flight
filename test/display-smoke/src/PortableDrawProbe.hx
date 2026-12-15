@@ -37,6 +37,8 @@ class PortableDrawProbe
 			// Flash places a mask's child Bitmap by its own transform and bitmap size.
 			expect("placed mask", 13, 5, 0xFFC04040);
 			expect("placed mask", 3, 5, BACKGROUND);
+			// Flash multiplies alpha by alphaMultiplier before adding alphaOffset: 255 * 0.6 + 20 = 173.
+			expectAlphaOffset();
 		}
 		if (portable())
 		{
@@ -103,6 +105,18 @@ class PortableDrawProbe
 		#else
 		return false;
 		#end
+	}
+
+	static function expectAlphaOffset():Void
+	{
+		final root = new Sprite();
+		final target = new Bitmap(new BitmapData(2, 2, true, 0xFFA06080));
+		target.transform.colorTransform = new ColorTransform(1, 1, 1, 0.6, 0, 0, 0, 20);
+		root.addChild(target);
+		final image = new BitmapData(2, 2, true, 0);
+		image.draw(root);
+		final alpha = image.getPixel32(0, 0) >>> 24;
+		if (alpha != 173) failures.push('alpha offset alpha $alpha, expected 173');
 	}
 
 	static function expect(name:String, x:Int, y:Int, expected:Int):Void
