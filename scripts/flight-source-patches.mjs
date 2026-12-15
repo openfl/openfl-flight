@@ -4,12 +4,7 @@ export const flightSourceCommit = 'edba4918294319709a8d6307ba14663227490ab4';
 export const webSourcePatches = [
   [['packages/textlayout/src/textLayout.ts', 'packages/textformat/src/textFormat.ts'], 'scripts/flight-wrap-web.patch'],
   [['packages/textlayout/src/textLayoutGroup.ts', 'packages/textlayout/src/contract.ts'], 'scripts/flight-text-group-spacing-web.patch'],
-  ['packages/scene2d-canvas/src/canvasRichText.ts', 'scripts/flight-text-canvas-spacing-web.patch'],
-  ['packages/scene2d-wgpu/src/wgpuRichText.ts', 'scripts/flight-text-wgpu-spacing-web.patch'],
-  ['packages/scene2d-gl/src/glClip.ts', 'scripts/flight-cache-clip-web.patch'],
-  ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
-  [['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'packages/shape/src/types/Shape.ts'], 'scripts/flight-atlas-quad-raster-web.patch'],
-  ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
+  [['packages/compression/src/deflate.ts', 'packages/compression/src/types.ts'], 'scripts/flight-zlib-stream-web.patch'],
   ['packages/effects-wgpu/src/wgpuConvolutionEffect.ts', 'scripts/flight-wgpu-convolution-web.patch'],
   ['packages/effects-gl/src/glConvolutionEffect.ts', 'scripts/flight-gl-convolution-size-web.patch'],
 ];
@@ -17,18 +12,13 @@ export const webSourcePatches = [
 export const nativeManifestPatches = [
   ['native/desktop-gamepad/flight-service-event-pump.patch', 'patches/flight/openfl-sdl-service-event-pump.patch'],
   ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
-  ['native/desktop-filters/gl-cache-color.patch', 'patches/flight/openfl-desktop-cache-color.patch'],
-  ['native/desktop-filters/cache-clip.patch', 'patches/flight/openfl-desktop-cache-clip.patch'],
   ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
-  ['native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch', 'patches/flight/wgpu-mipmap-layers.patch'],
-  ['native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch', 'patches/flight/wgpu-compressed-copy-extent.patch'],
   ['native/desktop-scene/bindgen-native-host-types.patch', 'patches/flight/bindgen-native-host-types.patch'],
 ];
 
 export const nativeOverlayPatches = [
-  'native/desktop-bitmap/packed-region-rows.patch',
   'native/desktop-bitmap/wgpu-bitmap-upload.patch',
   'native/desktop-text/short-text-runs.patch',
   'native/compression/flight-zlib-stream.patch',
