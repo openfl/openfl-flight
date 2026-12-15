@@ -1382,7 +1382,6 @@ private typedef GraphicsBitmapPaint =
 			}
 			if (shaderBitmap && name == "drawPath" && length == 4)
 			{
-				untyped shape.data.pixelAlignedRaster = true;
 				final quad:Array<Float> = commands[index + 5];
 				final mapped = quad.copy();
 				// The software renderer keeps the atlas quad at its authored size.

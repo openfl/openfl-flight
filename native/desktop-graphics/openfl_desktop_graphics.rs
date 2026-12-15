@@ -1,6 +1,7 @@
 use std::any::Any;
 use std::ffi::c_void;
-use std::sync::{Arc, RwLock};
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, RwLock};
 
 use flight_sdk::{
     Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Rectangle, Ref, Texture, append_path_polygon,
@@ -19,6 +20,14 @@ use flight_sdk::trianglebatch::{create_triangle_batch, resize_triangle_batch};
 use serde_json::Value;
 
 use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, for_each_shape_triangle, paint_shape_pixels};
+
+// Scale9 targets keep OpenFL's pixel-snapped raster instead of tessellated meshes, so their mapped
+// corners land on whole pixels.
+static SCALE9_RASTERS: Mutex<Option<HashSet<u64>>> = Mutex::new(None);
+
+pub(crate) fn uses_scale9_raster(node: &dyn flight_sdk::Node) -> bool {
+    SCALE9_RASTERS.lock().unwrap().as_ref().is_some_and(|rasters| rasters.contains(&flight_sdk::get_entity_id(node)))
+}
 
 pub(crate) fn graphics_raster_layout<'a>(
     source: &NodeRef, target: &'a Matrix, texture_limit: u32,
@@ -671,8 +680,8 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
                 Some(&source.data.bounds_state),
             );
             map_scale9_paints(&mut target.data.commands, &source.data.commands, &mapper, bounds, (stroke_x, stroke_y));
-            target.data.pixel_aligned_raster = true;
         }
+        SCALE9_RASTERS.lock().unwrap().get_or_insert_with(HashSet::new).insert(flight_sdk::get_entity_id(&*target.read().unwrap()));
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()
 }

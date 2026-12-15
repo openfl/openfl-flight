@@ -26,7 +26,7 @@ use flight_sdk::scene2d_wgpu::contract::{
 };
 use flight_sdk::shape::{expand_shape_draw_triangles_commands, get_shape_fill_regions, get_shape_stroke_outline_regions,
     get_shape_stroke_regions, Shape, ShapeCommandToken, ShapeFillRegion};
-use flight_sdk::shape::contract::{SHAPE_KIND, shape_uses_pixel_aligned_raster};
+use flight_sdk::shape::contract::SHAPE_KIND;
 use flight_sdk::texture::*;
 use flight_sdk::textureatlas::{create_texture_atlas, create_texture_atlas_region};
 use flight_sdk::trianglebatch::TRIANGLE_BATCH_KIND;
@@ -35,7 +35,7 @@ use glow::HasContext;
 use serde_json::Value;
 
 use crate::openfl_desktop_scene::apply_uniform;
-use crate::openfl_desktop_graphics::{ShapeTriangleBatch, graphics_raster_layout};
+use crate::openfl_desktop_graphics::{ShapeTriangleBatch, graphics_raster_layout, uses_scale9_raster};
 use crate::openfl_desktop_shape_rasterizer::for_each_shape_triangle;
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
@@ -436,9 +436,10 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         let shader = flight_sdk::get_entity_binding_as::<DisplayShader, _>(shape)?;
         Some((shape, shader, shader.paint.as_ref()?))
     }) else {
-        let pixel_aligned = shape_uses_pixel_aligned_raster(&*source);
+        // Scale9 targets keep their pixel-snapped raster rather than a tessellated mesh.
+        let pixel_aligned = uses_scale9_raster(&*source);
         drop(source);
-        if draw_wgpu_mesh_shape(state, proxy) {
+        if !pixel_aligned && draw_wgpu_mesh_shape(state, proxy) {
             record_graphics_draw(proxy, MESH_PATH);
         } else {
             let rendered = if pixel_aligned {
@@ -644,9 +645,10 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
         return;
     }
     let Some(shader) = flight_sdk::get_entity_binding_as::<DisplayShader, _>(shape) else {
-        let pixel_aligned = shape.data.pixel_aligned_raster;
+        // Scale9 targets keep their pixel-snapped raster rather than a tessellated mesh.
+        let pixel_aligned = uses_scale9_raster(&*source);
         drop(source);
-        if draw_gl_mesh_shape(state, proxy) {
+        if !pixel_aligned && draw_gl_mesh_shape(state, proxy) {
             record_graphics_draw(proxy, MESH_PATH);
         } else {
             let rendered = if pixel_aligned {
