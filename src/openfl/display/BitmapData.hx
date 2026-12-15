@@ -865,18 +865,31 @@ class BitmapData implements IBitmapDrawable
 				return;
 			#end
 			#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
-			if (__usePortableDraw())
+			// The portable path draws the trees it accepts exactly. Without a scene renderer, unsupported content
+			// leaves the bitmap unchanged rather than drawing part of the tree. In the browser, the scene renderer
+			// captures what the portable path refuses.
+			final portableOnly = __usePortableDraw();
+			var portablePixels:haxe.io.Bytes = null;
+			if (portableOnly || __portableDrawFirst())
 			{
-				// Without a scene renderer, unsupported content leaves the bitmap unchanged rather than drawing part of the tree.
 				if (colorTransform == null && (blendMode == null || blendMode == OpenFLBlendMode.NORMAL))
 				{
-					openfl.display._internal.PortableBitmapDraw.draw(this, cast source, matrix, clipRect, smoothing);
-					return;
+					if (openfl.display._internal.PortableBitmapDraw.draw(this, cast source, matrix, clipRect, smoothing) || portableOnly) return;
 				}
-				final pixels = haxe.io.Bytes.alloc(width * height * 4);
-				if (!openfl.display._internal.PortableBitmapDraw.render(pixels, width, height, cast source, matrix, null, smoothing)) return;
+				else
+				{
+					portablePixels = haxe.io.Bytes.alloc(width * height * 4);
+					if (!openfl.display._internal.PortableBitmapDraw.render(portablePixels, width, height, cast source, matrix, null, smoothing))
+					{
+						if (portableOnly) return;
+						portablePixels = null;
+					}
+				}
+			}
+			if (portablePixels != null)
+			{
 				sourceBitmapData = new BitmapData(width, height, true, 0);
-				openfl.display._internal.FlightCairoFilterPixels.write(sourceBitmapData, pixels);
+				openfl.display._internal.FlightCairoFilterPixels.write(sourceBitmapData, portablePixels);
 			}
 			else
 			#end
@@ -1977,10 +1990,22 @@ class BitmapData implements IBitmapDrawable
 		return false;
 		#end
 	}
+
+	// The browser tries the portable path first and captures through the scene renderer what it refuses.
+	@:noCompletion private static inline function __portableDrawFirst():Bool
+	{
+		#if openfl_flight_web
+		return true;
+		#else
+		return false;
+		#end
+	}
 	#end
 
 	@:noCompletion private function __drawDisplayObject(source:DisplayObject, matrix:Matrix, smoothing:Bool):BitmapData
 	{
+		// In the browser the portable path has already declined this tree, so the scene renderer captures it.
+		#if !(openfl_flight_web && flight >= "0.6.0")
 		var flattened = BitmapStorage.create(width, height, 0);
 		if (__drawBitmapDisplayTree(flattened, source, matrix == null ? new Matrix() : matrix, 1, smoothing, false))
 		{
@@ -1996,6 +2021,7 @@ class BitmapData implements IBitmapDrawable
 			return result;
 		}
 		BitmapStorage.dispose(flattened);
+		#end
 
 		#if openfl_flight_web
 		if (width == 0 || height == 0 || source.__flightNode == null || js.Syntax.code("typeof document === 'undefined'")) return null;
