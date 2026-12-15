@@ -187,6 +187,45 @@ openfl-flight follows Flash on every path:
 Kernels up to 15x15 run on the GPU display lists through neutral Flight patches: GL holds the weights as `vec4[57]` (with `highp`), and WGPU reads kernels above 49 weights from a row of an r32float texture. A result of exactly n.5 may round down on the GPU; Flash does not document tie rounding, so the probes accept either neighbor for those channels only.
 [AIR ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
 
+## Portable BitmapData.draw
+
+Two targets have no scene renderer for `BitmapData.draw(DisplayObject)`:
+- Flight ESM without a document, such as the npm bundle in Node;
+- the legacy Flight (before 0.6) branch.
+
+Native capture uses Cairo, and the browser uses WebGL. OpenFL 9.5.2 has no renderer for these targets either: its HTML5 Canvas renderer needs a document. Flash is therefore the reference.
+
+[PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx) renders trees of Bitmaps and containers in software. It serves Node, and native capture when the Cairo path declines a tree.
+- It follows `FlightCairoBitmapDraw` step by step, including implicit caches for color transforms and filters, `opaqueBackground`, scroll rectangles and masks.
+- Premultiplied pixels are composited with pixman's integer arithmetic for OVER, ADD, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, HARDLIGHT and DIFFERENCE.
+- Cache filters run through [DisplayFilterChain](../src/openfl/display/_internal/DisplayFilterChain.hx), which the Cairo path now uses too. It keeps the native reference kernel for blur, outer glow and outer drop shadow, so Node caches match native ones. `BitmapData.applyFilter` keeps its per-target OpenFL reference behavior.
+- [PortableDrawProbe](../test/display-smoke/src/PortableDrawProbe.hx) and `check-portable-draw.mjs` require Node and a forced portable HashLink build to match native Cairo byte for byte on 11 cases:
+  - nesting, scroll rectangles, color transforms, `opaqueBackground` and bounds masks;
+  - blur, glow, drop shadow and color matrix filters;
+  - a parent color transform over a filtered child;
+  - every supported leaf blend mode.
+
+Where the Cairo capture keeps OpenFL 9.5.2 behavior that Flash does not share, the portable path follows Flash. The probe checks these values on the portable path:
+- **Group blends:** a container with a blend mode composites as one group over the backdrop ([Display blend groups](#display-blend-groups)). Cairo applies the mode to each Bitmap.
+- **Alpha masks:** a mask and a maskee that both cache as bitmaps mask by alpha. Cairo clips both to the mask's shape.
+- **Bitmap masks:** a bitmap mask uses each Bitmap's own transform and size. Cairo uses the mask's outer width and height and ignores child transforms.
+
+These three Cairo capture behaviors are themselves Flash differences on the native route and are candidates for the same correction.
+
+The portable path refuses some content explicitly: `draw` leaves the bitmap unchanged instead of drawing part of the tree. Refused content:
+- vector Graphics, text, video, tilemaps and SimpleButtons;
+- shader filters, `cacheAsBitmapMatrix` and render-event listeners;
+- the ALPHA, ERASE, INVERT, SUBTRACT and SHADER blend modes;
+- clips or masks that are rotated or fall between pixels.
+
+Vector content and shaders are migration candidates for a portable Flight rasterizer ([upstream ask](flight-upstream.md#portable-cpu-vector-rasterization)).
+
+A Bitmap drawn with scale, rotation or a fractional offset is resampled through Flight's bitmap transform, which can differ from Cairo's filter by a level.
+
+The legacy flattener now refuses the same features instead of ignoring them. These are masks, scroll rectangles, color transforms, filters, opaque backgrounds, caches and blended containers. It is not compiled in this workspace's Flight 0.8 builds.
+
+[AIR BitmapData.draw](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#draw()) · [DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)
+
 ## Listener removal and native lifecycle errors
 
 `events/public-surface` expects `uncaughtErrorEvents.lastRemoveThrows` to

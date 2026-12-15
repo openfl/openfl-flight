@@ -299,11 +299,15 @@ differ.
 - [x] `BitmapData.draw(DisplayObject, ...)` applies the supplied matrix in the
   root's local coordinates, retains descendant transforms and restores root visibility.
   [BitmapCaptureStateProbe](../test/harness/probes/BitmapCaptureStateProbe.hx)
-- [ ] **Owner builder.** The legacy headless bitmap flattener handles nested
-  Bitmaps, transforms, alpha, visibility and blend modes. Masks, `scrollRect`,
-  object color transforms, filters, shaders, opaque backgrounds, caches and
-  vector content require a scene renderer. Browser capture handles mixed
-  trees through the WebGL scene path. Native capture uses the Cairo scene path.
+- [x] Without a scene renderer (Flight ESM in Node, or native capture after
+  Cairo declines), `BitmapData.draw` renders bitmap trees in software. It
+  supports scroll rectangles, color transforms, `opaqueBackground`, masks,
+  filters and blend modes, and refuses vectors, text and shaders by leaving the
+  bitmap unchanged. [PortableDrawProbe](../test/display-smoke/src/PortableDrawProbe.hx)
+  matches native Cairo byte for byte on Node and HashLink, and checks Flash
+  group blends and alpha masks. The legacy flattener refuses what it cannot
+  draw. Browser capture keeps the WebGL path, and native capture keeps
+  Cairo. [Portable BitmapData.draw](flight-gaps.md#portable-bitmapdata-draw)
 - [x] Native mixed-tree BitmapData capture uses Flight's vector rasterization
   and the shared Cairo renderer. The Cairo draw, cache and filter probes cover
   mixed artwork and compositions with masks, scroll rectangles and filters.

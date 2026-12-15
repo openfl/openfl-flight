@@ -19,6 +19,16 @@ and allow applications to retry. Separate fields would let adapters
 reuse the message without parsing the formatted SDL explanation, and
 give the Winit route equivalent diagnostic information.
 
+## Portable CPU vector rasterization
+
+**open.** Flight rasterizes shapes through Cairo on the desktop and through
+WGPU or WebGL elsewhere, but has no CPU rasterizer that runs on every
+target. Without a document, Flight ESM in Node cannot rasterize Graphics,
+text or shader fills for `BitmapData.draw`, so openfl-flight refuses such
+trees there ([Portable BitmapData.draw](flight-gaps.md#portable-bitmapdata-draw)).
+A portable rasterizer with an anti-aliasing model matching the Cairo
+renderer would let the portable path draw vector content too.
+
 ## Bitmap storage in Cairo byte order
 
 **open, workaround.** `Bitmap.format` can name `Bgra8Unorm`, but the CPU
