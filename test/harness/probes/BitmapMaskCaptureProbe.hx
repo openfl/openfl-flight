@@ -13,57 +13,21 @@ class BitmapMaskCaptureProbe
 		#if harness_capture
 		harness.CaptureProvenance.requireReference();
 		#end
-		final known:Array<String> = [];
 		final failure:String = try
 		{
-			run(known);
+			for (cached in [false, true])
+				for (bitmapTarget in [false, true])
+					for (nested in [false, true])
+						for (scaled in [false, true]) check(cached, bitmapTarget, nested, scaled);
 			null;
 		}
 		catch (error:Dynamic) Std.string(error);
 
 		#if js
-		final body = js.Browser.document.body;
-		body.dataset.bitmapMaskKnown = known.join("\n");
-		body.dataset.bitmapMaskCapture = failure == null ? "pass" : "fail: " + failure;
+		js.Browser.document.body.dataset.bitmapMaskCapture = failure == null ? "pass" : "fail: " + failure;
 		#else
 		if (failure != null) throw failure;
 		Sys.println("PASS BitmapData cached and translucent bitmap masks");
-		#end
-	}
-
-	static function run(known:Array<String>):Void
-	{
-		for (cached in [false, true])
-			for (bitmapTarget in [false, true])
-				for (nested in [false, true])
-					for (scaled in [false, true])
-					{
-						final label = 'cached $cached, bitmap target $bitmapTarget, nested $nested, scaled $scaled';
-						if (!expectedFailure(cached, bitmapTarget))
-						{
-							check(cached, bitmapTarget, nested, scaled);
-							continue;
-						}
-						final error:String = try
-						{
-							check(cached, bitmapTarget, nested, scaled);
-							null;
-						}
-						catch (error:String) error;
-						if (error == null) throw 'Expected failure now passes ($label); remove its mark';
-						known.push(error);
-					}
-	}
-
-	// Chromium captures a Shape target with the WebGL scene renderer, which clips a cached
-	// mask instead of masking by its alpha. Remove this when that Stage gap is closed
-	// (agents/flight-gaps.md, WebGL cacheAsBitmap alpha masks).
-	static function expectedFailure(cached:Bool, bitmapTarget:Bool):Bool
-	{
-		#if (js && !harness_capture)
-		return cached && !bitmapTarget;
-		#else
-		return false;
 		#end
 	}
 

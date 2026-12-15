@@ -341,8 +341,6 @@ try {
     console.log(log.split('\n').at(-1));
   } else if (bitmapMaskCapture) {
     const result = await until(() => evaluate('document.body?.dataset.bitmapMaskCapture'), 'Bitmap mask capture', renderReadinessTimeout);
-    const known = await evaluate("document.body.dataset.bitmapMaskKnown ?? ''");
-    for (const line of known.split('\n').filter(Boolean)) console.log(`KNOWN ${line}`);
     assert.equal(result, 'pass');
     console.log('PASS BitmapData cached and translucent bitmap masks');
   } else if (stage3D) {
