@@ -242,6 +242,13 @@ It differs on these, which are on-screen renderer gaps:
 - **Filters:** WebGL blur, glow and drop shadow differ from the native reference kernel by up to 37 levels, mostly in the outer rows of the blur.
 - **Color transforms:** nested color transforms with offsets differ by up to 6 levels, and the color matrix filter by 1.
 
+### Browser capture gaps
+
+Trees the portable path refuses (vector Graphics, text and the other refused content) are still captured with the WebGL scene renderer.
+- **Scroll rectangles:** in that capture, a scroll rectangle's clip reaches half a pixel further on its left and bottom edges, and those edge pixels are half covered. PortableDrawProbe's `vector scroll rect` case shows 18 differing pixels against Cairo and the on-screen Stage. `check-portable-draw.mjs` reports it as known.
+- **Cause, as far as measured:** the clip is a whole-pixel scissor, but the defect appears only with multisampling on the capture context. A capture context with `antialias: false` matches Cairo exactly; one without `preserveDrawingBuffer` still shows it. The on-screen Stage, which also multisamples but has no alpha channel, is correct.
+- **Not changed:** turning off multisampling for captures would also remove antialiasing from GL-drawn edges in those trees, such as rotated bitmaps, tiles and vector mask clips. That is left as a decision.
+
 [AIR BitmapData.draw](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#draw()) · [DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)
 
 ## Listener removal and native lifecycle errors

@@ -37,9 +37,10 @@ class PortableDrawProbe
 		}
 		if (portable())
 		{
-			for (y in 0...HEIGHT)
-				for (x in 0...WIDTH)
-					expect("vector", x, y, BACKGROUND);
+			for (name in ["vector", "vector scroll rect"])
+				for (y in 0...HEIGHT)
+					for (x in 0...WIDTH)
+						expect(name, x, y, BACKGROUND);
 		}
 		final path = portable() ? "portable" : browser() ? "browser" : "scene renderer";
 		log(failures.length == 0 ? 'DONE PortableDrawProbe $path' : 'FAIL PortableDrawProbe $path ' + failures.join("; "));
@@ -65,6 +66,7 @@ class PortableDrawProbe
 		entry("nested color filter", nestedColorFilter, new Matrix(1, 0, 0, 1, 3, 3));
 		entry("leaf blends", leafBlends, new Matrix(1, 0, 0, 1, 0, 0));
 		entry("vector", vector, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("vector scroll rect", vectorScrolled, new Matrix(1, 0, 0, 1, 2, 1));
 		return result;
 	}
 
@@ -249,6 +251,24 @@ class PortableDrawProbe
 		shape.graphics.drawRect(2, 2, 8, 6);
 		shape.graphics.endFill();
 		return shape;
+	}
+
+	// The scroll rectangle case with vector content, which the browser captures with WebGL.
+	static function vectorScrolled():DisplayObject
+	{
+		final root = new Sprite();
+		final clip = new Sprite();
+		clip.x = 3;
+		clip.y = 2;
+		clip.scrollRect = new Rectangle(2, 1, 9, 8);
+		final shape = new Shape();
+		shape.graphics.beginFill(0x50C070);
+		shape.graphics.drawRect(0, 0, 14, 12);
+		shape.graphics.endFill();
+		clip.addChild(shape);
+		clip.addChild(bitmap(4, 4, 0xFFF0F040, 8, 7));
+		root.addChild(clip);
+		return root;
 	}
 
 	static function capture(name:String, source:DisplayObject, matrix:Matrix):Void
