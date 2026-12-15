@@ -193,9 +193,14 @@ Two targets have no scene renderer for `BitmapData.draw(DisplayObject)`:
 - Flight ESM without a document, such as the npm bundle in Node;
 - the legacy Flight (before 0.6) branch.
 
-Native capture uses Cairo, and the browser uses WebGL. OpenFL 9.5.2 has no renderer for these targets either: its HTML5 Canvas renderer needs a document. Flash is therefore the reference.
+Native capture uses Cairo. OpenFL 9.5.2 has no renderer for these targets either: its HTML5 Canvas renderer needs a document. Flash is therefore the reference.
 
-[PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx) renders trees of Bitmaps and containers in software. It serves Node, and native capture when the Cairo path declines a tree.
+[PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx) renders trees of Bitmaps and containers in software. It serves three routes:
+- Node;
+- native capture when the Cairo path declines a tree;
+- the browser, which tries it first and captures with the WebGL scene renderer only what it refuses.
+
+Before the browser used it, the browser capture differed from Flash and Cairo. Small bitmap trees went through the legacy flattener: it ignored a container's group blend and `opaqueBackground`, computed the leaf blend modes differently, and rounded alpha differently. Trees the flattener refused went to the WebGL capture, which clipped a scroll rectangle one pixel too large and used the GPU filter kernels. `check-portable-draw.mjs` with a browser log now requires the browser to match the portable path byte for byte on every bitmap case.
 - It follows `FlightCairoBitmapDraw` step by step, including implicit caches for color transforms and filters, `opaqueBackground`, scroll rectangles and masks.
 - Premultiplied pixels are composited with pixman's integer arithmetic for OVER, ADD, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, HARDLIGHT and DIFFERENCE.
 - Cache filters run through [DisplayFilterChain](../src/openfl/display/_internal/DisplayFilterChain.hx), which the Cairo path now uses too. It keeps the native reference kernel for blur, outer glow and outer drop shadow, so Node caches match native ones. `BitmapData.applyFilter` keeps its per-target OpenFL reference behavior.
@@ -222,7 +227,20 @@ Vector content and shaders are migration candidates for a portable Flight raster
 
 A Bitmap drawn with scale, rotation or a fractional offset is resampled through Flight's bitmap transform, which can differ from Cairo's filter by a level.
 
-The legacy flattener now refuses the same features instead of ignoring them. These are masks, scroll rectangles, color transforms, filters, opaque backgrounds, caches and blended containers. It is not compiled in this workspace's Flight 0.8 builds.
+The legacy flattener now refuses the same features instead of ignoring them. These are masks, scroll rectangles, color transforms, filters, opaque backgrounds, caches and blended containers. It is not compiled in this workspace's Flight 0.8 builds, and the browser route on Flight 0.6 and later no longer uses it.
+
+### Browser Stage rendering of the same trees
+
+[PortableDrawStageProbe](../test/display-smoke/src/PortableDrawStageProbe.hx) renders the PortableDrawProbe trees on a browser WebGL Stage and prints the presented pixels. Compared with the portable path (Flash and Cairo where they agree), the on-screen Stage matches on:
+- nesting, scroll rectangles and bounds masks;
+- container group blends;
+- every leaf blend mode.
+
+It differs on these, which are on-screen renderer gaps:
+- **`opaqueBackground`** on an uncached container or Bitmap is not drawn ([Flash](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#opaqueBackground)).
+- **Alpha masks:** a cacheAsBitmap mask over a cacheAsBitmap maskee clips by shape instead of alpha, as OpenFL 9.5.2 does.
+- **Filters:** WebGL blur, glow and drop shadow differ from the native reference kernel by up to 37 levels, mostly in the outer rows of the blur.
+- **Color transforms:** nested color transforms with offsets differ by up to 6 levels, and the color matrix filter by 1.
 
 [AIR BitmapData.draw](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#draw()) · [DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)
 
