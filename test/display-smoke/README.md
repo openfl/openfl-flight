@@ -569,3 +569,16 @@ directory for each run. Compare the resulting `solid.rgba` and
 `textured.rgba` captures with the SDL GLX and EGL controls. The Winit
 probe uses the window's WGPU device and checks two draws per submission
 with distinct vertex and fragment registers.
+
+## Portable BitmapData.draw
+
+Build `PortableDrawProbe` with `scripts/build-flight-app.mjs` for the web and
+for the desktop SDK. Run the web build's `app.mjs` with Node, which has no
+document and therefore uses the portable software draw. Run the native build
+under Xvfb, which draws through Cairo. A native build with a project HXML that
+passes `-D openfl_portable_draw` forces the portable path on HashLink or hxcpp.
+Pass the portable log and the Cairo log to `check-portable-draw.mjs`. It
+requires byte-identical output on every case except the alpha mask, container
+blend and vector cases. There it checks the Flash values: a group-composited
+container, a cacheAsBitmap alpha mask, and an untouched destination for vector
+content, which the portable path refuses.
