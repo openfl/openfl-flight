@@ -155,3 +155,17 @@ Still to run:
 - hxcpp builds of the same probes.
 - Builder's native text, compression and graphics probes, which were blocked on the GL extern fix until 44253e36.
 - The full `gate.sh`, which needs Royale, the AS3 samples and the npm reference.
+
+### Review hxcpp runs (7319acad SDK tree, the same 41 patches)
+
+PASS on SDL GL and on Winit:
+- `NativeWindowCloseRequestProbe`: veto, frame after the veto, accepted close, exit. This also adds the Winit case.
+- `NativeSecondaryWindowsProbe`.
+- `NativeStage3DGLSLProbe`.
+- `NativeSoundPlaybackProbe` with PCM capture.
+- `SharedLimeGamepadDesktopProbe` (subframe).
+- `LimeMouseLockProbe`.
+
+`NativeStage3DWgpuLossProbe` also passes on Winit.
+
+Combined with builder's half, every probe named in the patch rows passes on HashLink and hxcpp. The full `gate.sh` (Royale, AS3 samples, npm reference) has not been run.
