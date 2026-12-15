@@ -48,7 +48,7 @@ class FlightWebCaptureState
 		if (source.__isMask) return;
 		if (source.__mask != null)
 		{
-			final replacement = createMaskClip(source, false);
+			final replacement = createMaskClip(source);
 			final current = source.__flightNode.clip;
 			if (current != null && Clip.equalsClipRegion(current, replacement)) Clip.releaseClipRegion(replacement);
 			else source.__setFlightWebClip(replacement);
@@ -70,7 +70,7 @@ class FlightWebCaptureState
 		source.__graphics?.__syncScale9();
 		if (source.__mask != null)
 		{
-			final replacement = createMaskClip(source, true);
+			final replacement = createMaskClip(source);
 			clips.push({node: node, original: node.clip, replacement: replacement});
 			node.clip = replacement;
 			Node.invalidateNodeAppearance(node);
@@ -116,15 +116,15 @@ class FlightWebCaptureState
 		clips.resize(0);
 	}
 
-	private static function createMaskClip(source:DisplayObject, softwareCapture:Bool):ClipRegion
+	private static function createMaskClip(source:DisplayObject):ClipRegion
 	{
 		final mask = source.__mask;
 		final target = mask.parent == null ? new Matrix() : source.__getRenderTransform();
 		target.invert();
 		final contours = new Array<Array<Float>>();
-		// Canvas appends the whole mask subtree under the mask root's transform.
-		final captureTransform = softwareCapture ? mask.__getRenderTransform() : null;
-		collect(mask, target, contours, captureTransform);
+		// Flash places each mask node under its own transform chain. OpenFL
+		// 9.5.2's Canvas capture appends the subtree under the root's transform.
+		collect(mask, target, contours);
 		if (source.__scrollRect != null)
 		{
 			final scroll = source.__scrollRect;
@@ -136,19 +136,17 @@ class FlightWebCaptureState
 			: Clip.createClipRegionFromContours(filled, "nonZero");
 	}
 
-	private static function collect(mask:DisplayObject, target:Matrix, out:Array<Array<Float>>, captureTransform:Matrix):Void
+	private static function collect(mask:DisplayObject, target:Matrix, out:Array<Array<Float>>):Void
 	{
 		if (mask.__graphics != null || !mask.__localBounds.isEmpty())
 		{
-			final matrix = captureTransform == null ? mask.__getRenderTransform() : captureTransform.clone();
+			final matrix = mask.__getRenderTransform();
 			matrix.concat(target);
 			final path = Path.createPath();
 			if (mask.__graphics != null) Path.transformPath(mask.__graphics.__flightPath, cast matrix, path);
 			else
 			{
-				final bounds = captureTransform != null && mask is Bitmap
-					? new Rectangle(0, 0, mask.width, mask.height)
-					: mask.__localBounds;
+				final bounds = mask.__localBounds;
 				final rectangle = Path.createPath();
 				Path.appendPathRectangle(rectangle, bounds.x, bounds.y, bounds.width, bounds.height);
 				Path.transformPath(rectangle, cast matrix, path);
@@ -156,7 +154,7 @@ class FlightWebCaptureState
 			for (contour in Path.flattenPath(path)) out.push(contour);
 		}
 		if (mask.__children != null)
-			for (child in mask.__children) collect(child, target, out, captureTransform);
+			for (child in mask.__children) collect(child, target, out);
 	}
 
 	private static function intersect(polygon:Array<Float>, rect:Rectangle):Array<Float>
