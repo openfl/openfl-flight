@@ -84,14 +84,11 @@ ideas below specify upstream assertions and inputs.
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
 | [Group text spacing](../scripts/flight-text-group-spacing-web.patch) · `textlayout` | Canvas native text painting can ignore tracking, kerning or positioned tabs. Share a group painter that uses Canvas state when supported and uses layout positions for runs that need them. | Feed the painter a recording context with and without spacing support. Check the draw coordinates for a kerned pair, tracked text, and a tab. Verify that caller state survives. | Splitting a run can change ligatures or combining marks. Verify complex text before widening the fallback. |
-| [Canvas rich text spacing](../scripts/flight-text-canvas-spacing-web.patch) · `scene2d-canvas` | Canvas rich text draws a whole string even when its layout assumed custom advances. Use the shared group painter for visible rich-text runs. | Render alternating tracked and untracked runs to a small Canvas target. Check the positions against layout and verify the second run has its own spacing. | Canvas support for native text properties varies by engine. Apply the group painter first. |
-| [WebGPU rich text spacing](../scripts/flight-text-wgpu-spacing-web.patch) · `scene2d-wgpu` | WebGPU rich-text rasterization ignores group spacing before upload. Paint with the shared layout-aware Canvas helper before emitting the texture. | Rasterize the same mixed-format line on Canvas and WebGPU and compare occupied columns at the same pixel ratio. | Texture bounds and sampling may expose a one-pixel shift when width changes. Apply the group painter first. |
 
 ### Web render proxies and GL passes
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [GL cache clip coordinates](../scripts/flight-cache-clip-web.patch) · `scene2d-gl` | A cache proxy's bitmap placement shifts rectangle and contour clips if their matrices are read in proxy space. Use the source node's clip transform. | Render a cached child with nonzero cache origin under a translated, scaled parent. Compare the rectangle and contour edge pixels with the uncached draw. | Nested cache origins and mirrored transforms can expose double application of the source matrix. |
 
 ### Native font discovery, shaping and rich text
 
@@ -107,10 +104,7 @@ ideas below specify upstream assertions and inputs.
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Packed RGBA region rows](../native/desktop-bitmap/packed-region-rows.patch) · `flight-bitmap` | Clipped RGBA operations visit each pixel individually. Read, write and fill contiguous rows using existing clipping and invalidation rules. | Compare the row path to a per-pixel oracle for negative origins, partially clipped dimensions, odd bitmap widths, short inputs, and empty intersections. Verify version updates. | Range arithmetic and source offsets can corrupt rows on clipped or overflowing inputs. |
 | [Unchanged bitmap upload reuse](../native/desktop-bitmap/wgpu-bitmap-upload.patch) · `flight-render-wgpu` | Mutable bitmap revisions can trigger repeated uploads of identical content. Reuse a recent compatible entry when size, alpha encoding and bytes match. | Count queue uploads for repeated mutations with identical bytes, then a changed pixel and changed encoding. Verify the rendered colors and cached entry lifetime. | Comparing and retaining pixel copies costs time and memory. Test caching limits and invalidation across recreated devices. |
-| [GL cached color and alpha](../native/desktop-filters/gl-cache-color.patch) · `flight-scene2d-gl` | Cached GL pixels bypass the normal batch color and alpha application. Composite cached content through the regular batch, retaining draw order. | Render colored cached and uncached children under a parent alpha and color offset. Compare pixels across an intervening sibling draw. | A batch boundary can change blending order or flush frequency. |
-| [Native cache clip transforms](../native/desktop-filters/cache-clip.patch) · `flight-scene2d-gl`, `flight-scene2d-wgpu` | Cache targets interpret clips in the wrong origin and GL contours can lack stencil storage. Compute clip coordinates in source-node space and supply stencil for the GL contour path. | Render nested translated cache targets with rectangle and contour clips on GL and WGPU. Compare clipped coverage against a direct draw and verify stencil after the cache pass. | Stencil allocation and clip restoration affect nested render passes, multisampling, and resource limits. |
 | [WGPU Subtract coverage](../native/desktop-tiles/wgpu-subtract-coverage.patch) · `flight-render-wgpu` | Subtract can remove destination coverage along with color. Subtract premultiplied RGB while retaining backdrop alpha. | Read back opaque, partial-alpha and zero-alpha source and destination combinations with Subtract. Check all four channels and an unchanged Normal control. | It changes an existing blend mode across clients. The alpha assertion should pin the intended Flight contract. |
 
 ### SDL controller service and audio
@@ -627,16 +621,8 @@ can control.
 
 ## WGPU texture helpers
 
-**Class A, workaround.** The pinned WGPU mipmap helper creates a 2D view over
-the texture without selecting an array layer. Select each layer in the source
-and destination views so generation reaches every face of a cube texture.
-[Layered mipmap patch](../native/desktop-stage3d-wgpu/wgpu-mipmap-layers.patch)
-
-**Class A, workaround.** The WGPU compressed container uploader needs physical
-block extents for copies of mip levels smaller than a compression block. Round
-copy extents to the format's block size and retain the logical dimensions in
-the texture descriptor.
-[Compressed copy extent patch](../native/desktop-stage3d-wgpu/wgpu-compressed-copy-extent.patch)
+Flight edba4918 loops `generate_wgpu_mipmaps` over every array layer and copies whole compression
+blocks, so the layered mipmap and compressed copy extent patches are retired.
 
 The public resource probe samples all six BC1 faces at three mip levels and
 checks raw cube mip generation on Winit. Its bytes match SDL GLX and EGL on
@@ -870,6 +856,26 @@ review accepts the maps/order. This sequence is agreed with builder:
 
 Every step is gated by the dated upstream asks in flight-gaps.md. A missing Flight
 binding is not permission to recreate its implementation inside openfl-flight.
+
+## Flight edba4918 patch removals and reductions (builder slice)
+
+The Flight upstream review (`agents/flight-upstream-review-edba.md`) named the API for each patch;
+the outcomes and checks are in its Status column.
+
+Removed, because Flight now provides the behavior: the web and native cache-clip patches
+(`resolve_render_proxy_clip_transform`), `gl-cache-color` (the GL colour fold, registered by
+the tiles overlay), `flight-atlas-quad-raster-web` (`computeRasterRectangle` and
+`computeRasterOrigin`), `packed-region-rows`, `wgpu-mipmap-layers`, `wgpu-compressed-copy-extent`,
+and the canvas spacing, WebGPU spacing and sampling web text patches.
+
+What Flight would need to absorb each remaining reduced patch:
+
+| Patch | What remains | What Flight would need |
+| --- | --- | --- |
+| [Deflate member inspection](../native/compression/flight-zlib-stream.patch), [web](../scripts/flight-zlib-stream-web.patch) · `compression` | `inspect_deflate_member` / `inspectDeflateMember`: the bytes written before a member stopped, the input read and the reason. | A decode result that keeps partial output on failure. Lime's stream decoder returns what inflate produced before an error. Our adapter maps zlib's header messages from the bytes; other data errors get a generic message because the six reasons do not separate them. |
+| [Shape raster layout](../native/desktop-graphics/scale9-shape-raster.patch) · `scene2d-gl`, `scene2d-wgpu`, `shape` | `draw_*_raster_shape_with_layout` with a resolver (local rectangle, per-axis scale, retained backing size). | A per-axis raster scale mode with a texture-size limit and retained backing growth. OpenFL rasterizes scaled vector graphics at the world and display scale of each axis. |
+| [Wrapped trailing space](../native/desktop-text/flight-wrap.patch), [web](../scripts/flight-wrap-web.patch) · `textformat`, `textlayout` | A per-format retain flag (justified paragraphs) and no tracking after a line's trailing space. | Node access to `wrappedTrailingWhitespace` per paragraph format, and a tracking rule that treats a trailing space as ink-free. |
+| [Backdrop copy usage](../native/desktop-filters/wgpu-backdrop-pass.patch) · `host-winit`, `render-wgpu` | `COPY_SRC` on the winit surface and the skipped-frame texture. | A surface usage option, so a renderer that copies the presented frame for backdrop blends can ask for it without presented capture. |
 
 ## Flight 27d25647 text and audio patch removals
 

@@ -40,3 +40,23 @@ The 16 that apply unchanged are `flight-text-{group,canvas,wgpu}-spacing-web`, `
 - Remove a patch only when the checks that cover it pass without it. Fixtures and Flash references are the truth, and no expectation is edited.
 - Where upstream now provides the behavior through a different API, adapt our overlay or Haxe to it. Keep only the remainder as a patch.
 - Record each outcome in this table, in `agents/flight-gaps.md` and in `agents/flight-upstream.md`.
+
+## Builder outcomes (2026-12-15)
+
+The per-patch outcomes and their checks are in the Status column of
+`flight-upstream-review-edba.md`. In short:
+- **Deleted, with their checks passing:** both cache-clip patches, `gl-cache-color`, `flight-atlas-quad-raster-web`, `packed-region-rows`, `wgpu-mipmap-layers`, `wgpu-compressed-copy-extent`, and the three web text patches (canvas spacing, WebGPU spacing, sampling).
+- **Reduced:** zlib (Rust and web), `scale9-shape-raster`, `flight-wrap` (Rust and web), `wgpu-backdrop-pass`.
+- **Still open:** `flight-sample-streams`, `flight-text-group-spacing-web`, `flight-canvas`, `wgpu-bitmap-upload`, `wgpu-frame-prefix`.
+
+Verification at edba4918:
+- every remaining patch applies;
+- the desktop SDK builds;
+- the gate web section and the native display, text, sound, Stage3D-resource and scale9 checks pass on SDL and Winit.
+
+Failures seen at edba4918 that the builder slice does not cause:
+- Chromium `--stage3d-dom`, `--stage3d-zoom` and `--stage3d-zoom-hidpi`, and the `--scale9-shader-quads` pixel at (40,83). These fail the same way at d1878d01: ANGLE initialization in this environment.
+- `NativeBitmapOperationsSmoke`: the BevelFilter pixels, which fail the same way at d1878d01.
+- `NativeImageCodecSmoke`: the probe calls `NativeImageCodecs.decodeBase64` with two arguments, but ours takes one. This predates the re-pin.
+- `Stage3DSdlHostProbe`: `readSdlHostGlPixels` now takes a `GlContext`.
+- `LimeNativeGLSmoke`: a second SDL window is refused as "another flight-host-sdl instance is already live". This and the previous row are window and host chain issues.
