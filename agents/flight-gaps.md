@@ -260,6 +260,7 @@ Trees the portable path refuses (vector Graphics, text and the other refused con
 These are undecided until a Flash Player capture exists; whether to make one is an open user decision. No rule is chosen in the meantime, and each stays recorded where it is described:
 - **Tinted `opaqueBackground`:** whether a color transform tints an uncached object's background, and whether that background is padded by a pixel (`translucent background` case, [Browser Stage rendering](#browser-stage-rendering-of-the-same-trees)).
 - **Partial ALPHA blend:** half-opacity ALPHA inside a LAYER parent, where Ruffle and Flight disagree ([Flash appearance reference](#flash-appearance-reference)).
+- **SimpleButton hit-state edge cases:** a button used as a mask with an explicit Sprite hit state, and a null hit state over Shape artwork. Guarded OpenFL 9.5.2 and the adapter differ on both ([display checklist](checklist-display.md), the open "Owner builder" SimpleButton item).
 
 [AIR BitmapData.draw](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#draw()) · [DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)
 
