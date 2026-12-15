@@ -38,12 +38,14 @@ try {
 
   const profilePath = path.join(checkout, 'tools/native/host-profile.mjs');
   const profile = readFileSync(profilePath, 'utf8');
+  // Stage3D translates authored GLSL and loads naga IR modules, so flight-ffi's wgpu dependency
+  // needs its glsl and naga-ir features. Cargo enables them from the command line.
   const extraFeatures = "'host-text', 'host-winit'";
   const extraDefines = "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_WINIT'";
   if (!profile.includes(extraFeatures) || !profile.includes(extraDefines))
     throw new Error('The pinned Flight-hx desktop host profile changed');
   writeFileSync(profilePath, profile
-    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit'")
+    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit', 'wgpu/glsl', 'wgpu/naga-ir'")
     .replace(extraDefines, "'FLIGHT_HOST_SHELL', 'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
 
   const patchName = 'patches/flight/openfl-desktop.patch';
