@@ -60,3 +60,37 @@ Failures seen at edba4918 that the builder slice does not cause:
 - `NativeImageCodecSmoke`: the probe calls `NativeImageCodecs.decodeBase64` with two arguments, but ours takes one. This predates the re-pin.
 - `Stage3DSdlHostProbe`: `readSdlHostGlPixels` now takes a `GlContext`.
 - `LimeNativeGLSmoke`: a second SDL window is refused as "another flight-host-sdl instance is already live". This and the previous row are window and host chain issues.
+
+## Review slice outcome
+
+The window, input and gamepad rows were verified on a desktop SDK built from this tree at edba4918, using hxcpp probes under Xvfb.
+
+| Patch | Outcome |
+|---|---|
+| `winit-reuse-event-loop`, `multiple-native-windows` | Dropped. Flight shares one native event loop per backend (948f18561, 54b8103c0, 8d7d6945a, 19c260be1). Every desktop window now opens through the window overlay on a shared loop. The SDL loop closes after its last window, so SDL shuts down as before. The Winit loop lives for the process, because Winit refuses a second loop. Flight's FFI has `flight_create_sdl_host_on_native_event_loop` but no Winit counterpart, so `openfl_desktop_create_winit_host` and `openfl_desktop_pump_winit_host` provide it in our overlay, pumping one window with `ffi_pump_one_native_window`. That is an upstream ask. |
+| `host-pointer-leave` | Dropped. Pointer enter comes from `InputIngressSink.pointer_enter`. |
+| `window-notifications` | Dropped. Expose comes from `subscribe_expose`, which the overlay skips on X11 because the X11 notice source reports it there. Activate and deactivate come from lifecycle transitions into and out of Background. |
+| `window-controls` | Reduced to the `platform_window` accessors. The overlay's set_decorated now uses `set_window_frame`. |
+| `sdl-context-loss` | Reduced to the EGL reset attributes. The overlay restores through `restore_sdl_host_gl_context`, and then clears the loss that Flight re-announces while restoring, because the adapter has already handled it. |
+| `flight-service-event-pump` | Reduced to an observation hook on Flight's ordered controller watch. The SDL queue flush was dropped at upstream's request. |
+| `winit-relative-mouse`, `winit-x11-notices`, `winit-presented-readback` | Rebased onto Flight's new Winit dispatch. X11 notices now have their own listener (`on_x11_window_notice`). |
+| `video-subsystem-lease` | Unchanged so far. The upstream review asks to move it to keep-awake; that is in progress. |
+| `wgpu-glsl` | Dropped. Cargo features `wgpu/glsl` and `wgpu/naga-ir` are set in `build-flight-desktop.mjs`. |
+
+Probe results on SDL and Winit, all PASS:
+- NativeWindowCloseRequestProbe;
+- NativeSecondaryWindowsProbe;
+- NativeStage3DGLSLProbe;
+- NativeSoundPlaybackProbe (PCM 1764/14112/3528/12288);
+- SharedLimeGamepadDesktopProbe;
+- LimeMouseLockProbe, plain and `--focus-change`;
+- NativeStage3DLossSmoke (SDL `create,lost,create,restored`; Winit `unavailable,lost`);
+- LimeScreenTimeoutProbe.
+
+Also PASS:
+- NativeStage3DWgpuLossProbe on Winit;
+- LimeX11WindowNotificationsProbe with `-D borrow_openfl_window`, the Winit X11 variant gated by `winit-x11-notices`.
+
+The plain SDL variant of LimeX11WindowNotificationsProbe fails with the same trace on the d1878d01 SDK (`[minimize,restore,expose,expose,maximize,...]`, with no hide or show), so that failure predates this re-pin.
+
+`Stage3DSdlHostProbe` was updated for `readSdlHostGlPixels`, which now takes the GL context.
