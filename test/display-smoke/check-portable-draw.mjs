@@ -7,14 +7,15 @@
 //             or build `hl`/`cpp` with a project HXML containing `-D openfl_portable_draw`;
 //   cairo:    build `hl` or `cpp` normally and run the app;
 //   browser:  build `web` and load index.html in Chromium (the probe prints its lines into the page).
-// The portable log must end with DONE, which means the probe's Flash expectations held. Every case must
-// match Cairo byte for byte, except the cases where the portable path follows Flash and Cairo keeps
-// OpenFL 9.5.2 behavior (agents/flight-gaps.md#portable-bitmapdata-draw).
+// Each log must end with DONE, which means the probe's Flash expectations held on that path. Every case
+// must match Cairo byte for byte, except the vector cases, which the portable path refuses
+// (agents/flight-gaps.md#portable-bitmapdata-draw).
 // A browser log must match the portable log on every bitmap case. Its vector case comes from the WebGL
 // scene renderer and must match Cairo.
 import { readFileSync } from 'node:fs';
 
-const flashCases = new Set(['alpha mask', 'container blend', 'vector', 'vector scroll rect']);
+// Native Cairo follows Flash on group blends and masks too, so only the refused vector cases differ.
+const flashCases = new Set(['vector', 'vector scroll rect']);
 // Vector cases are refused on the portable path. The browser captures them with the WebGL scene renderer.
 const vectorCases = new Set(['vector', 'vector scroll rect']);
 // Recorded browser capture gaps (agents/flight-gaps.md#browser-capture-gaps): reported, not failed.
@@ -73,6 +74,5 @@ if (failures.length) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
-console.log(`PASS portable BitmapData.draw matches Cairo on ${cairo.cases.size - flashCases.size} cases, Flash on ${flashCases.size - vectorCases.size}`
-  + ` and refuses ${vectorCases.size} vector cases`
+console.log(`PASS portable BitmapData.draw matches Cairo on ${cairo.cases.size - vectorCases.size} cases and refuses ${vectorCases.size} vector cases`
   + (browserPath ? '; the browser matches the portable path' : ''));

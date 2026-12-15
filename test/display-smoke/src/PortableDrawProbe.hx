@@ -27,13 +27,16 @@ class PortableDrawProbe
 	{
 		for (entry in cases())
 			capture(entry.name, entry.source(), entry.matrix);
-		if (portable() || browser())
+		// Every path follows Flash here: the portable path, the browser and native Cairo.
 		{
 			// Flash composites a blended container as a group: (F0C060 at half over 60F060) multiplied with 8080F0.
 			expect("container blend", 9, 7, 0xFF546C5A);
 			// Flash masks by alpha when the mask and the maskee both cache as bitmaps.
 			expect("alpha mask", 5, 4, BACKGROUND);
 			expect("alpha mask", 9, 6, 0xFF2C3672);
+			// Flash places a mask's child Bitmap by its own transform and bitmap size.
+			expect("placed mask", 13, 5, 0xFFC04040);
+			expect("placed mask", 3, 5, BACKGROUND);
 		}
 		if (portable())
 		{
@@ -57,6 +60,7 @@ class PortableDrawProbe
 		entry("opaque background", backed, new Matrix(1, 0, 0, 1, 2, 2));
 		entry("bounds mask", boundsMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("alpha mask", alphaMasked, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("placed mask", placedMask, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("blur filter", () -> filtered([new BlurFilter(4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
 		entry("glow filter", () -> filtered([new GlowFilter(0x40E020, 0.75, 4, 4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
 		entry("shadow filter", () -> filtered([new DropShadowFilter(3, 45, 0x101010, 0.6, 2, 2, 1, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
@@ -205,6 +209,23 @@ class PortableDrawProbe
 		mask.x = 4;
 		mask.y = 3;
 		mask.cacheAsBitmap = true;
+		root.addChild(mask);
+		content.mask = mask;
+		return root;
+	}
+
+	static function placedMask():DisplayObject
+	{
+		final root = new Sprite();
+		final content = bitmap(16, 14, 0xFFC04040, 1, 1);
+		root.addChild(content);
+		final mask = new Sprite();
+		mask.x = 3;
+		mask.y = 2;
+		final wide = bitmap(4, 3, 0xFF000000, 2, 1);
+		wide.scaleX = 2;
+		mask.addChild(wide);
+		mask.addChild(bitmap(3, 3, 0xFF000000, 10, 6));
 		root.addChild(mask);
 		content.mask = mask;
 		return root;
