@@ -135,6 +135,17 @@ Strict apply after the review slice leaves only builder's eight text and zlib pa
 
 New registry crates at d1878d01: bitstream-io 4.10.0, flac-codec 1.3.3, md5 0.8.1, no_std_io2 0.9.4, opus-pure 0.2.6, pp-rs 0.2.1 and unicode-xid 0.2.6.
 
+## Builder patch removal (2026-12-15)
+
+Requested by review (review-b7899742). The patch count is unchanged at 43. Every patch applies at d1878d01 (`node scripts/check-flight-source-patches.mjs`).
+
+| Patch | Result | Upstream | Gate |
+|---|---|---|---|
+| `sdl-touch-pointer` | Kept | d1878d01 marks a primary contact, but drops SDL's touch-generated mouse events. SDL builds that stream from its own cursor state: it drops a move that leaves the shared cursor position unchanged (real mouse moves and warps set that position too), suppresses moves in a relative-mode window, and never passes the tracked finger to another contact. Upstream's primary contact does pass to a remaining finger. The adapter cannot rebuild the stream exactly. The `SDL_MOUSE_TOUCHID` drop also stays, because upstream lacks it. | No change; `PublicDesktopStageContactProbe` and `SharedLimeTouchSmoke` inject at the Haxe layer and are unaffected |
+| `lime-touch-metadata` | Kept | Upstream's own SDL test maps raw `(touch, finger)` pairs `(10, 101)`, `(10, 102)`, `(20, 201)` to `(0, 1)`, `(0, 2)`, `(1, 3)`. Lime reports the raw IDs, which cannot be derived from the normalized ones. New upstream ask: native touch identities. | No change |
+| `winit-relative-mouse` | Reduced, 320 → 273 lines | The lock request that survives focus loss, and the re-grab on focus, moved to the desktop window adapter. It now runs on upstream's `HostInputPointerLockCapability` and `HostInputFocusCapability`. The X11 window ID moved to `winit-x11-notices`, its other Flight user. Still in Flight: the clamped locked position, which also feeds Flight's button, wheel, leave and cursor-position reports; and the private XInput2 raw-motion connection, which must replace winit's doubled deltas inside the pump before that clamping. | `LimeMouseLockProbe` with `check-native-lime-mouse-lock.sh`, plain and `--focus-change`: PASS before and after on Winit X11 HashLink and hxcpp, and on SDL HashLink, with identical coordinates. With the adapter's focus-in re-lock disabled, `--focus-change` fails (`[[80,30],[120,30],[120,30]]`). |
+| `winit-x11-notices` | Rebased | It now carries `WinitHost::x11_window_id`. | The same SDK builds |
+
 ## Review native verification (2026-12-14, HashLink 1.14, Xvfb, Mesa llvmpipe/lavapipe)
 
 SDK built from 69f7412f with 41 patches. Native runs need `WAYLAND_DISPLAY` and `WAYLAND_SOCKET` unset, as `gate.sh` does.
