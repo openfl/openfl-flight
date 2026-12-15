@@ -215,11 +215,14 @@ class PublicStageAppearanceWebSmoke
 				check(75, 104, 40, 20);
 				check(90, 104, 40, 20);
 				check(102, 104, 40, 20);
-				for (y in [34, 47])
-				{
-					for (x in [8, 18, 28]) check(x, 85, 204, 51, y);
-					check(38, 102, 102, 102, y);
-				}
+				// An uncached Bitmap mask clips to its rectangle. When the target and the mask both cache as
+				// bitmaps, Flash masks by the mask's alpha: opaque, half and transparent columns. OpenFL 9.5.2's
+				// Context3D renderer clips the cached row to the rectangle too (agents/flight-gaps.md).
+				for (x in [8, 18, 28]) check(x, 85, 204, 51, 34);
+				check(8, 85, 204, 51, 47);
+				check(18, 94, 153, 77, 47);
+				check(28, 102, 102, 102, 47);
+				for (y in [34, 47]) check(38, 102, 102, 102, y);
 				if (!cached)
 				{
 					cached = true;
