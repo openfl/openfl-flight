@@ -227,7 +227,7 @@ Vector content and shaders are migration candidates for a portable Flight raster
 
 A Bitmap drawn with scale, rotation or a fractional offset is resampled through Flight's bitmap transform, which can differ from Cairo's filter by a level. Flight's transform maps a destination pixel's index, not its center, and rounds for nearest sampling, so unsmoothed scaling moved every source column boundary one pixel early. The portable path now offsets the inverse matrix so both nearest and bilinear sample at destination pixel centers, as Flash and Cairo do ([upstream note](flight-upstream.md#bitmap-transform-pixel-centers)). The `scaled nearest` case checks it.
 
-`test/flight-app/gate.sh` runs PortableDrawProbe on Node, HashLink, hxcpp and Chromium through `check-portable-draw.mjs`, and BitmapMaskCaptureProbe on HashLink, hxcpp and Chromium. In Chromium the probe marks its four cached-Shape-target cases as expected failures until the WebGL alpha mask gap below is closed. An expected failure that passes fails the gate, so the mark has to be removed then.
+`test/flight-app/gate.sh` runs PortableDrawProbe on Node, HashLink, hxcpp and Chromium through `check-portable-draw.mjs`, and BitmapMaskCaptureProbe on HashLink, hxcpp and Chromium.
 
 The legacy flattener now refuses the same features instead of ignoring them. These are masks, scroll rectangles, color transforms, filters, opaque backgrounds, caches and blended containers. It is not compiled in this workspace's Flight 0.8 builds, and the browser route on Flight 0.6 and later no longer uses it.
 
@@ -243,8 +243,9 @@ The uncached background is drawn through the group raster in `FlightWebBitmapCac
 
 A Bitmap or container with a non-default color transform still differs (`translucent background` case). OpenFL 9.5.2's software renderers draw such an object through an implicit cache, so its background is tinted and padded by one pixel; the Cairo and portable draws do the same. 9.5.2's GL renderer applies the color transform in a shader and leaves the background untinted, as the WebGL Stage does now. Flash's documentation does not say which is right; it waits on a Flash capture ([list](#waiting-on-a-flash-capture)).
 
+**Alpha masks** now match too: when a maskee and its mask both cache as bitmaps, Flash masks by alpha ([DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)). OpenFL 9.5.2's Context3D renderer clips the cached maskee to the mask's rectangle instead; this is a recorded divergence. The mask is left out of the maskee's clip, which keeps only its scroll rectangle. When `FlightWebBitmapCaches` composites the cache, it rasterizes the cache and the mask at their transforms into matching targets and keeps the content where the mask has alpha. The mask's own alpha and color transform are not applied, as on the portable path. The browser capture of refused trees uses the same composite. `PublicStageAppearanceWebSmoke` asserts the Flash values on its cached row.
+
 It differs on these, which are on-screen renderer gaps:
-- **Alpha masks:** a cacheAsBitmap mask over a cacheAsBitmap maskee clips by shape instead of alpha, as OpenFL 9.5.2 does.
 - **Filters:** WebGL blur, glow and drop shadow differ from the native reference kernel by up to 37 levels, mostly in the outer rows of the blur.
 - **Color transforms:** nested color transforms with offsets differ by up to 6 levels, and the color matrix filter by 1.
 
@@ -2436,18 +2437,18 @@ adapter does not add a new method for it.
   when the geometry is unchanged. The Stage probe checks cached targets,
   clip changes, and removal in presented pixels. The OpenFL 9.5.2 Context3D
   Bitmap mask covers its transformed bounds, including transparent source
-  pixels. Chromium, SDL GLX/EGL, and Winit verify this for cached and uncached
-  masks. In `BitmapData.draw`, the OpenFL 9.5.2 Canvas and Cairo references
+  pixels. SDL GLX/EGL and Winit verify this for cached and uncached masks, and
+  Chromium for uncached masks. A cached mask over a cached target masks by
+  alpha in Chromium, as Flash does (Browser Stage rendering); the native GL
+  Stage still clips the cached pair to the rectangle. In `BitmapData.draw`, the OpenFL 9.5.2 Canvas and Cairo references
   use a Bitmap mask's public dimensions and append nested mask geometry under
   the root mask transform. openfl-flight follows Flash instead: the browser
   capture, the portable path and native Cairo place each mask Bitmap's
   rectangle once under its own transform chain, and a cached mask over a
   cached target masks by alpha (see Portable BitmapData.draw).
   `BitmapMaskCaptureProbe` keeps the 9.5.2 rule as its capture expectation
-  and asserts the Flash rule in compare mode. HL, hxcpp and Chromium pass in
-  the gate. Chromium still clips a cached Shape target instead of alpha
-  masking it, the WebGL cacheAsBitmap alpha mask gap; the probe marks those
-  four cases as expected failures there.
+  and asserts the Flash rule in compare mode. HL, hxcpp and Chromium pass all
+  16 cases in the gate.
 
 - **Audio peak metering**. `SoundChannel.leftPeak` and `rightPeak` both
   return `1` in the portable OpenFL 9.5.2 implementation. Flight has no

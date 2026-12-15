@@ -558,7 +558,7 @@ Legend:
   The [bitmap mask probe](../test/harness/probes/BitmapMaskCaptureProbe.hx)
   checks cached and uncached Bitmap and Shape targets, direct and nested
   bitmap masks, scale, and opaque, translucent, and transparent mask pixels.
-  Chromium still clips a cached Shape target (WebGL alpha mask gap).
+  HashLink, hxcpp and Chromium pass all cases.
 - [x] `threshold` compares unsigned RGBA channel order after masking the
   source pixel. `copySource` writes the source on a miss while the return
   value counts matches. [BitmapData threshold probe](../test/harness/probes/BitmapThresholdProbe.hx)
