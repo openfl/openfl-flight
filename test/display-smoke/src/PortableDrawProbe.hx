@@ -25,34 +25,47 @@ class PortableDrawProbe
 
 	static function main():Void
 	{
-		capture("plain", plain(), new Matrix(1, 0, 0, 1, 1, 2));
-		capture("scroll rect", scrolled(), new Matrix(1, 0, 0, 1, 2, 1));
-		capture("color transform", tinted(), new Matrix(1, 0, 0, 1, 1, 1));
-		capture("opaque background", backed(), new Matrix(1, 0, 0, 1, 2, 2));
-		capture("bounds mask", boundsMasked(), new Matrix(1, 0, 0, 1, 1, 1));
-		capture("alpha mask", alphaMasked(), new Matrix(1, 0, 0, 1, 1, 1));
-		capture("blur filter", filtered([new BlurFilter(4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
-		capture("glow filter", filtered([new GlowFilter(0x40E020, 0.75, 4, 4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
-		capture("shadow filter", filtered([new DropShadowFilter(3, 45, 0x101010, 0.6, 2, 2, 1, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
-		capture("color matrix filter", filtered([new ColorMatrixFilter([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0])]),
-			new Matrix(1, 0, 0, 1, 4, 4));
-		capture("container blend", blended(), new Matrix(1, 0, 0, 1, 1, 1));
-		capture("nested color filter", nestedColorFilter(), new Matrix(1, 0, 0, 1, 3, 3));
-		capture("leaf blends", leafBlends(), new Matrix(1, 0, 0, 1, 0, 0));
-		capture("vector", vector(), new Matrix(1, 0, 0, 1, 1, 1));
-		if (portable())
+		for (entry in cases())
+			capture(entry.name, entry.source(), entry.matrix);
+		if (portable() || browser())
 		{
 			// Flash composites a blended container as a group: (F0C060 at half over 60F060) multiplied with 8080F0.
 			expect("container blend", 9, 7, 0xFF546C5A);
 			// Flash masks by alpha when the mask and the maskee both cache as bitmaps.
 			expect("alpha mask", 5, 4, BACKGROUND);
 			expect("alpha mask", 9, 6, 0xFF2C3672);
+		}
+		if (portable())
+		{
 			for (y in 0...HEIGHT)
 				for (x in 0...WIDTH)
 					expect("vector", x, y, BACKGROUND);
 		}
-		final path = portable() ? "portable" : "scene renderer";
+		final path = portable() ? "portable" : browser() ? "browser" : "scene renderer";
 		log(failures.length == 0 ? 'DONE PortableDrawProbe $path' : 'FAIL PortableDrawProbe $path ' + failures.join("; "));
+	}
+
+	static function cases():Array<{name:String, source:Void->DisplayObject, matrix:Matrix}>
+	{
+		final result = [];
+		function entry(name:String, source:Void->DisplayObject, matrix:Matrix):Void
+			result.push({name: name, source: source, matrix: matrix});
+		entry("plain", plain, new Matrix(1, 0, 0, 1, 1, 2));
+		entry("scroll rect", scrolled, new Matrix(1, 0, 0, 1, 2, 1));
+		entry("color transform", tinted, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("opaque background", backed, new Matrix(1, 0, 0, 1, 2, 2));
+		entry("bounds mask", boundsMasked, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("alpha mask", alphaMasked, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("blur filter", () -> filtered([new BlurFilter(4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
+		entry("glow filter", () -> filtered([new GlowFilter(0x40E020, 0.75, 4, 4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
+		entry("shadow filter", () -> filtered([new DropShadowFilter(3, 45, 0x101010, 0.6, 2, 2, 1, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
+		entry("color matrix filter", () -> filtered([new ColorMatrixFilter([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0])]),
+			new Matrix(1, 0, 0, 1, 4, 4));
+		entry("container blend", blended, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("nested color filter", nestedColorFilter, new Matrix(1, 0, 0, 1, 3, 3));
+		entry("leaf blends", leafBlends, new Matrix(1, 0, 0, 1, 0, 0));
+		entry("vector", vector, new Matrix(1, 0, 0, 1, 1, 1));
+		return result;
 	}
 
 	static final captures = new Map<String, Array<Int>>();
@@ -64,6 +77,16 @@ class PortableDrawProbe
 		return true;
 		#elseif js
 		return js.Syntax.code("typeof document === 'undefined'");
+		#else
+		return false;
+		#end
+	}
+
+	// The browser draws bitmap trees on the portable path and captures the rest with the scene renderer.
+	static function browser():Bool
+	{
+		#if js
+		return js.Syntax.code("typeof document !== 'undefined'");
 		#else
 		return false;
 		#end

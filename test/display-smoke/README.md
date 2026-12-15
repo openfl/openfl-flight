@@ -582,3 +582,12 @@ requires byte-identical output on every case except the alpha mask, container
 blend and vector cases. There it checks the Flash values: a group-composited
 container, a cacheAsBitmap alpha mask, and an untouched destination for vector
 content, which the portable path refuses.
+
+Load the web build's `index.html` in Chromium for the browser log. The browser
+draws bitmap trees on the portable path and captures the rest with WebGL. Pass
+the browser log as a third argument; it must match the portable log on every
+bitmap case and Cairo on the vector case.
+
+Build `PortableDrawStageProbe` for the web the same way to print the same trees
+as rendered on a browser WebGL Stage. Its known differences from the portable
+path are listed in `agents/flight-gaps.md` under Browser Stage rendering.
