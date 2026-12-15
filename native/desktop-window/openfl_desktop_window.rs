@@ -4,7 +4,7 @@ use std::ffi::{CString, c_char, c_void};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use flight_sdk::{AppUnsubscribe, AppWindow, HostInputDropFileCapability, HostInputFocusCapability,
+use flight_sdk::{AppLifecycleState, AppUnsubscribe, AppWindow, HostInputDropFileCapability, HostInputFocusCapability, HostLifecycleCapability,
     HostWindowCapabilities, InputTargetHandle, InputTextCandidateRectangle, Ref, ScreenInfo, ScreenMode, WindowBounds};
 use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_signal, emit_signal,
     enable_wgpu_device_signals, get_wgpu_native_device_lost};
@@ -172,10 +172,10 @@ impl DesktopWindowGeometry {
     }
 
     fn set_decorated(&self, decorated: bool) -> Option<()> {
-        if self.winit {
-            return with_window_host(self.native_window, true, |_| None, |host| host.set_decorated(decorated).then_some(())).flatten();
-        }
-        with_sdl_host_mut(self.native_window, |host| host.set_decorated(decorated).then_some(())).flatten()
+        // Flight applies the frame change on the window's next pump.
+        let appearance = self.host.appearance.as_ref().filter(|appearance| appearance.set_frame.is_some())?;
+        flight_sdk::set_window_frame(appearance, &self.window, decorated);
+        Some(())
     }
 
     fn set_cursor(&self, style: i32) -> bool {
@@ -397,6 +397,30 @@ impl Drop for DesktopWindowGeometry {
     }
 }
 
+// Reports exposure, and app activation as the app leaves or enters the background. Window focus is
+// reported separately, so the lifecycle's focus-driven Active and Inactive states do not notify.
+fn subscribe_app_notices(
+    host: &HostWindowCapabilities,
+    lifecycle: &HostLifecycleCapability,
+    expose: bool,
+    notification: Arc<dyn Fn(&'static str) + Send + Sync>,
+) -> AppUnsubscribe {
+    let mut releases = Vec::new();
+    if expose && let Some(subscribe) = host.visibility.as_ref().and_then(|visibility| visibility.subscribe_expose.as_ref()) {
+        let notify = Arc::clone(&notification);
+        releases.push(subscribe(Arc::new(move || notify("expose"))));
+    }
+    let get_state = Arc::clone(&lifecycle.get_state);
+    let background = AtomicBool::new(get_state() == AppLifecycleState::Background);
+    releases.push((lifecycle.subscribe)(Arc::new(move || {
+        let now = get_state() == AppLifecycleState::Background;
+        if background.swap(now, Ordering::AcqRel) != now {
+            notification(if now { "deactivate" } else { "activate" });
+        }
+    })));
+    Arc::new(move || { for release in &releases { release(); } })
+}
+
 fn subscribe_window(
     host: &HostWindowCapabilities,
     drop_file: &HostInputDropFileCapability,
@@ -477,7 +501,10 @@ fn find_window(
                 flight_host_sdl::get_sdl_host_input_drop_file_capability(host),
                 flight_host_sdl::get_sdl_host_input_focus_capability(host),
                 flight_host_sdl::get_sdl_host_pointer_lock_target(host), Arc::clone(&file_dropped),
-                Arc::clone(&notification), host.on_window_notification(Arc::clone(&notification)), false);
+                Arc::clone(&notification),
+                subscribe_app_notices(capabilities, flight_host_sdl::get_sdl_host_lifecycle_capability(host), true,
+                    Arc::clone(&notification)),
+                false);
             (capabilities.clone(), releases)
         },
         |host| {
@@ -487,7 +514,15 @@ fn find_window(
                 flight_host_winit::get_winit_host_input_drop_file_capability(host),
                 flight_host_winit::get_winit_host_input_focus_capability(host),
                 flight_host_winit::get_winit_host_input_target(host), Arc::clone(&file_dropped),
-                Arc::clone(&notification), host.on_window_notification(Arc::clone(&notification)),
+                Arc::clone(&notification),
+                {
+                    // On X11 the private notice source reports exposure, visibility and placement.
+                    let x11 = host.x11_window_id().is_some();
+                    let app = subscribe_app_notices(capabilities, flight_host_winit::get_winit_host_lifecycle_capability(host),
+                        !x11, Arc::clone(&notification));
+                    let native = host.on_x11_window_notice(Arc::clone(&notification));
+                    Arc::new(move || { app(); native(); })
+                },
                 host.x11_window_id().is_some());
             (capabilities.clone(), [drop_file, Arc::new(move || { relock(); notices(); })])
         },
@@ -614,7 +649,7 @@ pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *cons
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_restore_gl(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| !geometry.winit) else { return false };
-    with_sdl_host_mut(geometry.native_window, |host| host.replace_gl_context()).unwrap_or(false)
+    with_sdl_host_mut(geometry.native_window, |host| flight_host_sdl::restore_sdl_host_gl_context(host).is_ok()).unwrap_or(false)
 }
 
 #[unsafe(no_mangle)]

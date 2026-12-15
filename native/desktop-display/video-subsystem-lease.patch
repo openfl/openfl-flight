@@ -1,8 +1,8 @@
 diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
-index c9d615d..223c52c 100644
+index a1a8498da..a47b75361 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -643,6 +643,14 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
+@@ -854,6 +854,14 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
          "request_sdl_host_exit",
          "the C blocking run uses this internally when its callback returns false",
      ),
@@ -18,12 +18,12 @@ index c9d615d..223c52c 100644
      ("translate_sdl_gamepad_axis", SDL_INPUT_TRANSLATION),
      ("translate_sdl_gamepad_button", SDL_INPUT_TRANSLATION),
 diff --git a/crates/flight-host-sdl/src/lib.rs b/crates/flight-host-sdl/src/lib.rs
-index c4569ce..06880f2 100644
+index 284e64485..d8150c296 100644
 --- a/crates/flight-host-sdl/src/lib.rs
 +++ b/crates/flight-host-sdl/src/lib.rs
-@@ -100,3 +100,24 @@ pub use contract::present_sdl_host_gl;
- pub use contract::pump_sdl_host;
+@@ -110,3 +110,24 @@ pub use contract::pump_sdl_host;
  pub use contract::request_sdl_host_exit;
+ pub use contract::restore_sdl_host_gl_context;
  pub use contract::run_sdl_host;
 +
 +thread_local! {

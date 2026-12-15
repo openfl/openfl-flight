@@ -1,34 +1,38 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 2b3c617ad..df7f0af76 100644
+index 03a025b7a..180ac574d 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -3061,6 +3061,12 @@ impl SdlHost {
+@@ -2677,6 +2677,14 @@ fn request_window_change(
+     return Box::pin(async move { Ok(applied.await.unwrap_or(false)) });
  }
  
- impl SdlHost {
++impl SdlHost {
 +    /// Lends the live SDL window on its creator thread.
 +    pub fn platform_window(&self) -> Option<&Window> {
 +        require_creator_thread(self).ok()?;
 +        self.native.window.as_ref()
 +    }
++}
 +
-     /// Changes native window decorations on the SDL event-pump thread.
-     pub fn set_decorated(&mut self, decorated: bool) -> bool {
-         require_creator_thread(self).is_ok()
+ fn require_creator_thread(host: &SdlHost) -> Result<(), SdlHostFailure> {
+     if host.created_thread != std::thread::current().id() {
+         return Err(failure(
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index d9352eb55..66d9b0848 100644
+index 35686df9a..135bf1bf4 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -375,6 +375,12 @@ impl WinitHost {
+@@ -1921,6 +1921,14 @@ pub fn read_winit_host_presented_frame(host: &WinitHost, timeout_ms: u32) -> Opt
+     return bitmap;
  }
  
- impl WinitHost {
++impl WinitHost {
 +    /// Lends the live window on the event-loop thread.
 +    pub fn platform_window(&self) -> Option<Arc<Window>> {
 +        require_creator_thread(self).ok()?;
 +        self.application.state.window()
 +    }
++}
 +
-     /// Changes native window decorations on the event-loop thread.
-     pub fn set_decorated(&self, decorated: bool) -> bool {
-         if require_creator_thread(self).is_err() { return false; }
+ fn require_creator_thread(host: &WinitHost) -> Result<(), WinitHostFailure> {
+     if host.application.state.created_thread != std::thread::current().id() {
+         return Err(failure(
