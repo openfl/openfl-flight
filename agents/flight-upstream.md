@@ -41,6 +41,20 @@ its image buffer. openfl-flight currently keeps a separate Cairo surface
 per BitmapData and copies changed pixels in both directions
 ([BitmapCairoView](../src/openfl/display/_internal/BitmapCairoView.hx)).
 
+## Bitmap transform pixel centers
+
+**open, workaround.** `transformBitmap` maps each destination pixel's
+integer index through the matrix, then rounds (nearest) or floors
+(bilinear) the result. Image scalers and GPU samplers map the pixel center,
+`index + 0.5`, and treat source pixel `i` as centered at `i + 0.5`. With
+index mapping, a 2x nearest upscale changes source column one destination
+pixel early. The TypeScript and Rust versions also disagree on a tie at
+`-0.5`: `Math.round` gives 0 and `f64::round` gives -1. A center
+convention, or a documented option for it, would let callers pass the plain
+inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
+with a small bias against ties
+([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
+
 ## 2026-12-13 Flight 27d25647 render patch removals
 
 Flight `d342ca76e`, `f3f20685d` and `dfd3ec0ea` provide the WGPU blend

@@ -204,7 +204,7 @@ Before the browser used it, the browser capture differed from Flash and Cairo. S
 - It follows `FlightCairoBitmapDraw` step by step, including implicit caches for color transforms and filters, `opaqueBackground`, scroll rectangles and masks.
 - Premultiplied pixels are composited with pixman's integer arithmetic for OVER, ADD, MULTIPLY, SCREEN, OVERLAY, DARKEN, LIGHTEN, HARDLIGHT and DIFFERENCE.
 - Cache filters run through [DisplayFilterChain](../src/openfl/display/_internal/DisplayFilterChain.hx), which the Cairo path now uses too. It keeps the native reference kernel for blur, outer glow and outer drop shadow, so Node caches match native ones. `BitmapData.applyFilter` keeps its per-target OpenFL reference behavior.
-- [PortableDrawProbe](../test/display-smoke/src/PortableDrawProbe.hx) and `check-portable-draw.mjs` require Node and a forced portable HashLink build to match native Cairo byte for byte on 11 cases:
+- [PortableDrawProbe](../test/display-smoke/src/PortableDrawProbe.hx) and `check-portable-draw.mjs` require Node and a forced portable HashLink build to match native Cairo byte for byte on 15 cases, including:
   - nesting, scroll rectangles, color transforms, `opaqueBackground` and bounds masks;
   - blur, glow, drop shadow and color matrix filters;
   - a parent color transform over a filtered child;
@@ -225,7 +225,9 @@ The portable path refuses some content explicitly: `draw` leaves the bitmap unch
 
 Vector content and shaders are migration candidates for a portable Flight rasterizer ([upstream ask](flight-upstream.md#portable-cpu-vector-rasterization)).
 
-A Bitmap drawn with scale, rotation or a fractional offset is resampled through Flight's bitmap transform, which can differ from Cairo's filter by a level.
+A Bitmap drawn with scale, rotation or a fractional offset is resampled through Flight's bitmap transform, which can differ from Cairo's filter by a level. Flight's transform maps a destination pixel's index, not its center, and rounds for nearest sampling, so unsmoothed scaling moved every source column boundary one pixel early. The portable path now offsets the inverse matrix so both nearest and bilinear sample at destination pixel centers, as Flash and Cairo do ([upstream note](flight-upstream.md#bitmap-transform-pixel-centers)). The `scaled nearest` case checks it.
+
+`test/flight-app/gate.sh` runs PortableDrawProbe on Node, HashLink, hxcpp and Chromium through `check-portable-draw.mjs`, and BitmapMaskCaptureProbe on HashLink, hxcpp and Chromium. In Chromium the probe marks its four cached-Shape-target cases as expected failures until the WebGL alpha mask gap below is closed. An expected failure that passes fails the gate, so the mark has to be removed then.
 
 The legacy flattener now refuses the same features instead of ignoring them. These are masks, scroll rectangles, color transforms, filters, opaque backgrounds, caches and blended containers. It is not compiled in this workspace's Flight 0.8 builds, and the browser route on Flight 0.6 and later no longer uses it.
 
@@ -2431,9 +2433,10 @@ adapter does not add a new method for it.
   rectangle once under its own transform chain, and a cached mask over a
   cached target masks by alpha (see Portable BitmapData.draw).
   `BitmapMaskCaptureProbe` keeps the 9.5.2 rule as its capture expectation
-  and asserts the Flash rule in compare mode. HL, hxcpp and Chromium pass,
-  except that Chromium still clips a cached Shape target instead of alpha
-  masking it; that is the WebGL cacheAsBitmap alpha mask gap.
+  and asserts the Flash rule in compare mode. HL, hxcpp and Chromium pass in
+  the gate. Chromium still clips a cached Shape target instead of alpha
+  masking it, the WebGL cacheAsBitmap alpha mask gap; the probe marks those
+  four cases as expected failures there.
 
 - **Audio peak metering**. `SoundChannel.leftPeak` and `rightPeak` both
   return `1` in the portable OpenFL 9.5.2 implementation. Flight has no

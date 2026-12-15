@@ -578,15 +578,20 @@ document and therefore uses the portable software draw. Run the native build
 under Xvfb, which draws through Cairo. A native build with a project HXML that
 passes `-D openfl_portable_draw` forces the portable path on HashLink or hxcpp.
 Pass the portable log and the Cairo log to `check-portable-draw.mjs`. It
-requires byte-identical output on every case except the alpha mask, container
-blend and vector cases. There it checks the Flash values: a group-composited
-container, a cacheAsBitmap alpha mask, and an untouched destination for vector
-content, which the portable path refuses.
+requires byte-identical output on every case except the vector cases, where
+the portable path refuses the tree and leaves the destination untouched. Both
+paths follow Flash for group-composited containers, cacheAsBitmap alpha masks
+and placed bitmap masks.
 
 Load the web build's `index.html` in Chromium for the browser log. The browser
 draws bitmap trees on the portable path and captures the rest with WebGL. Pass
 the browser log as a third argument; it must match the portable log on every
 bitmap case and Cairo on the vector case.
+
+`test/flight-app/gate.sh` runs this comparison for Node, HashLink, hxcpp
+and Chromium. Its browser log comes from `check-web.mjs <app> --portable-draw
+<log>`. It also runs `BitmapMaskCaptureProbe` on the same three targets,
+with `--bitmap-mask-capture` in Chromium.
 
 Build `PortableDrawStageProbe` for the web the same way to print the same trees
 as rendered on a browser WebGL Stage. Its known differences from the portable
