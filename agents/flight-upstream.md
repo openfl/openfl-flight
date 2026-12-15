@@ -852,3 +852,12 @@ binding is not permission to recreate its implementation inside openfl-flight.
 
 See the [text, audio and compression disposition](flight-repin-27d2-text-audio.md)
 for the remaining patches and their probe coverage.
+
+### WGPU convolution preserveAlpha
+
+[Web patch](../scripts/flight-wgpu-convolution-alpha-web.patch) · [native patch](../native/desktop-filters/wgpu-convolution-alpha.patch) · `effects-wgpu`, `flight-effects-wgpu`
+
+| Problem and behavior change | Flight test to add | Risk |
+| --- | --- | --- |
+| With `preserveAlpha`, the WGPU pass divides the convolved color by the convolved alpha, bias included, before restoring the source alpha. The GL pass only restores the source alpha. A bias-128 edge detect over an opaque image therefore gives 199 on WGPU and 100 on GL (Flash gives 100). The patch makes WGPU restore the source alpha and keep the convolved color, as GL does. | The crate's convolution tests record uniforms without reading pixels. Add a readback test that convolves an opaque texture with `[0,-1,0,-1,4,-1,0,-1,0]`, bias 128 and `preserveAlpha`, and expects the GL value. | Translucent sources now keep premultiplied color under the source alpha instead of the straightened color. That matches GL; Flash leaves it undocumented. |
+
