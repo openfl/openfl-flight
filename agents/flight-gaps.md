@@ -1943,14 +1943,27 @@ adapter does not add a new method for it.
   for each axis. The logical texture dimensions and the texture identity
   remain stable. The texture probe reads the padded region from the GPU.
   The browser Stage3D composition smoke draws the uploaded grid and checks
-  cache reuse. The optional Lime CFFI lane converts the Flight bitmap into
-  an owned Cairo ARGB32 surface. Native Cairo readback checks channel order,
-  premultiplication and surface lifetime. Guarded HashLink returns the same
-  surface twice and shares writes in both directions after flush. The Flight
-  adapter returns independent snapshots. An interoperable surface needs a
-  retained writable pixel view with a compatible format and stride, and a way
-  to publish Cairo writes to Flight's texture consumers. Flight's packed
-  pixel operations currently index the underlying bytes as RGBA.
+  cache reuse. OpenFL 9.5.2 hands Cairo the bitmap's own BGRA buffer, so
+  `getSurface` returns the same surface each time and writes on either side
+  are visible to the other after a flush. Flight stores packed RGBA, and
+  no Cairo format can address that byte order. With lime-flight,
+  [BitmapCairoView](../src/openfl/display/_internal/BitmapCairoView.hx)
+  keeps a retained ARGB32 surface and exchanges pixels with the Flight
+  bitmap. The shared [CairoImageContext](../shared/src/flighthost/CairoImageContext.hx)
+  runs the exchange after a flush, before Cairo uses the surface as a source,
+  mask or drawing target, and BitmapData runs it in `getSurface` and before
+  a texture upload. Each side receives the pixels the other changed since the
+  last exchange. If both changed the same pixel, the Cairo write wins.
+  Pixels written through Cairo raise the Flight bitmap version, so textures
+  re-upload them; OpenFL 9.5.2 does not bump the image version for them.
+  An opaque BitmapData keeps opaque alpha after a Cairo write. The
+  [shared surface probe](../test/harness/probes/CairoSharedSurfaceProbe.hx)
+  matches guarded OpenFL 9.5.2 with Lime 8.3.2 HashLink on every value.
+  With real Lime 8.3.2, `getSurface` still returns an independent snapshot
+  (`CairoStorageProbe`). openfl-flight's native desktop build does not
+  compile against real Lime, so that frozen path is not extended. A Flight
+  bitmap that could store Cairo's byte order would remove the copy
+  ([upstream ask](flight-upstream.md#bitmap-storage-in-cairo-byte-order)).
 
 - **BitmapData palette map**: OpenFL 9.5.2 sums full packed ARGB table
   entries, while Flight maps individual channels. The adapter carries the

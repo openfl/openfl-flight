@@ -19,6 +19,18 @@ and allow applications to retry. Separate fields would let adapters
 reuse the message without parsing the formatted SDL explanation, and
 give the Winit route equivalent diagnostic information.
 
+## Bitmap storage in Cairo byte order
+
+**open, workaround.** `Bitmap.format` can name `Bgra8Unorm`, but the CPU
+pixel operations (`getBitmapPixel`, `setBitmapPixel`, regions, filters and
+copies) always index `data` as RGBA. A Cairo ARGB32 image on a
+little-endian machine is premultiplied BGRA. If every CPU operation honored
+`format`, and a binding exposed the stable pixel pointer and stride, a
+caller could give Cairo the bitmap's own memory as OpenFL 9.5.2 does with
+its image buffer. openfl-flight currently keeps a separate Cairo surface
+per BitmapData and copies changed pixels in both directions
+([BitmapCairoView](../src/openfl/display/_internal/BitmapCairoView.hx)).
+
 ## 2026-12-13 Flight 27d25647 render patch removals
 
 Flight `d342ca76e`, `f3f20685d` and `dfd3ec0ea` provide the WGPU blend

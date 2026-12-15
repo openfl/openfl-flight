@@ -24,6 +24,13 @@ class CairoImageContext
 	public final height:Int;
 	public var lineWidth(get, set):Float;
 
+	/**
+		Exchanges pixels with another owner of the same image, such as a
+		bitmap that keeps its own copy. It runs after this surface flushes
+		and before Cairo reads it as a source or starts drawing into it.
+	**/
+	public var synchronize:Null<Void->Void>;
+
 	private var handle:CairoHandle;
 	private final backing:Bytes;
 	private var sourceBacking:Bytes;
@@ -70,11 +77,26 @@ class CairoImageContext
 	}
 
 	public static function strideForWidth(format:Int, width:Int):Int return CairoAbi.strideForWidth(format, width);
-	public function forDrawing():CairoImageContext return new CairoImageContext(width, height, null, 0, 0, 0, this);
+	public function forDrawing():CairoImageContext
+	{
+		synchronizeShared();
+		return new CairoImageContext(width, height, null, 0, 0, 0, this);
+	}
+
 	public function forGroupTarget():CairoImageContext return new CairoImageContext(width, height, null, 0, 0, 0, this, true);
 	public function surfaceFormat():Int return CairoAbi.surfaceFormat(requireHandle());
 	public function surfaceStride():Int return CairoAbi.surfaceStride(requireHandle());
-	public function flush():Void CairoAbi.flush(requireHandle());
+	public function flush():Void
+	{
+		CairoAbi.flush(requireHandle());
+		synchronizeShared();
+	}
+
+	private inline function synchronizeShared():Void
+	{
+		if (synchronize != null) synchronize();
+	}
+
 	public function status():Int return CairoAbi.status(requireHandle());
 	public function getOperator():Int return CairoAbi.getOperator(requireHandle());
 	public function getAntialias():Int return CairoAbi.getAntialias(requireHandle());
@@ -190,6 +212,7 @@ class CairoImageContext
 
 	public function paintImage(source:CairoImageContext, alpha:Float, smoothing:Bool):Void
 	{
+		source.synchronizeShared();
 		CairoAbi.paintImage(requireHandle(), source.requireHandle(), alpha, smoothing);
 	}
 
@@ -354,6 +377,7 @@ class CairoImageContext
 
 	public function setSourceSurface(surface:CairoImageContext, x:Float, y:Float):Void
 	{
+		surface.synchronizeShared();
 		CairoAbi.setSourceSurface(requireHandle(), surface.requireHandle(), x, y);
 		sourceBacking = surface.backing;
 	}
@@ -376,6 +400,7 @@ class CairoImageContext
 
 	public function maskSurface(surface:CairoImageContext, x:Float, y:Float):Void
 	{
+		surface.synchronizeShared();
 		CairoAbi.maskSurface(requireHandle(), surface.requireHandle(), x, y);
 	}
 

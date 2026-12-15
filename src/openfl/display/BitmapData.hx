@@ -129,6 +129,9 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __scrollRect:Rectangle;
 	@:noCompletion private var __texture:TextureBase;
 	private var __textureVersion:Null<Float>;
+	#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+	@:noCompletion private var __cairoView:openfl.display._internal.BitmapCairoView;
+	#end
 	@:noCompletion private var __transform:Matrix;
 	@:noCompletion private var __vertexBuffer:VertexBuffer3D;
 	@:noCompletion private var __vertexBufferContext:Context3D;
@@ -819,6 +822,7 @@ class BitmapData implements IBitmapDrawable
 		__vertexBufferContext = null;
 		__vertexBufferGrid = null;
 		image = null;
+		__releaseCairoView();
 		__replaceBitmap(null);
 		__texture = null;
 		width = 0;
@@ -833,6 +837,14 @@ class BitmapData implements IBitmapDrawable
 	{
 		image = null;
 		readable = false;
+	}
+
+	@:noCompletion private inline function __releaseCairoView():Void
+	{
+		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+		if (__cairoView != null) __cairoView.detach();
+		__cairoView = null;
+		#end
 	}
 
 	public function draw(source:IBitmapDrawable, matrix:Matrix = null, colorTransform:ColorTransform = null, blendMode:BlendMode = null,
@@ -1263,7 +1275,12 @@ class BitmapData implements IBitmapDrawable
 	@SuppressWarnings("checkstyle:Dynamic")
 	@:dox(hide) public function getSurface():#if (!lime_flight && lime) CairoImageSurface #else Dynamic #end
 	{
-		#if (lime_cairo && lime_cffi && !js)
+		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+		if (!readable || __bitmap == null || width == 0 || height == 0) return null;
+		if (__cairoView == null) __cairoView = new openfl.display._internal.BitmapCairoView(this);
+		else __cairoView.exchange();
+		return __cairoView.surface;
+		#elseif (lime_cairo && lime_cffi && !js)
 		if (!readable || __bitmap == null || width == 0 || height == 0) return null;
 		return BitmapStorage.toCairoSurface(__bitmap, width, height);
 		#else
@@ -1276,6 +1293,9 @@ class BitmapData implements IBitmapDrawable
 		if (!__isValid || context == null) return null;
 		final current = __texture != null && __texture.__context == context;
 		if (!readable || __bitmap == null) return current ? __texture : null;
+		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+		if (__cairoView != null) __cairoView.exchange();
+		#end
 
 		if (!current || __texture.__width != width || __texture.__height != height)
 		{

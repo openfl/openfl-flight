@@ -598,11 +598,12 @@ Legend:
 - [x] Lime's `CairoImageSurface` can copy premultiplied Flight bitmap pixels
   into native-endian ARGB32. `CairoStorageProbe` checks the format, byte order,
   and surface lifetime.
-- [ ] **Owner builder.** Optional Lime CFFI Cairo surfaces need a shared
-  writable view with a compatible stride and pixel format. The guarded
-  reference reuses the same surface and sees writes in both directions after
-  flush. Flight stores packed RGBA and currently exports a Cairo ARGB32
-  snapshot. [BitmapData stage geometry notes](flight-gaps.md#original-context3d-public-surface-audit)
+- [x] With lime-flight, `BitmapData.getSurface` returns one retained,
+  writable Cairo ARGB32 surface with a tight stride. Writes on either side
+  are visible to the other after a flush, when Cairo reads the surface, and
+  before a texture upload. [CairoSharedSurfaceProbe](../test/harness/probes/CairoSharedSurfaceProbe.hx)
+  matches guarded OpenFL 9.5.2 with Lime 8.3.2 HashLink value for value, on
+  Flight HashLink and hxcpp. [BitmapData stage geometry notes](flight-gaps.md#original-context3d-public-surface-audit)
 - [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
   The `display/bitmap-data` reference fixture checks a carry from blue into red.
 - [x] OpenFL 9.5.2 validates the supplied `BitmapData.applyFilter` source and
