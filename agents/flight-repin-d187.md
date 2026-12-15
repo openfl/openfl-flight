@@ -47,9 +47,9 @@ Measured by review on 2026-12-14. This is not adopted yet; the current pin stays
 
 ## builder: text and compression
 
-Rebased on d1878d01 by builder on 2026-12-14. The project checker (`node scripts/check-flight-source-patches.mjs`) passes all 40 patches, combined with review's commits. "Crate tests" means the patched Flight tree's own Rust or Vitest suites for the touched packages. Fixture and probe verification waits on the SDK build.
+Rebased on d1878d01 by builder on 2026-12-14. The project checker (`node scripts/check-flight-source-patches.mjs`) passes all 40 patches, combined with review's commits. "Crate tests" means the patched Flight tree's own Rust or Vitest suites for the touched packages. Probe and fixture results are in the verification table below.
 
-| Patch | Disposition | Upstream commit | Evidence so far | Still to run |
+| Patch | Disposition | Upstream commit | Crate evidence | Probes (results below) |
 |---|---|---|---|---|
 | `native/compression/flight-zlib-stream.patch` | Reduced. `decompress_deflate` now follows upstream and ignores bytes after the first member's trailer. The patch keeps the checked raw decode, `decompress_zlib_member` and the member status. Our adapters only call the member decoders (`openfl_flight_desktop_compression`), so their behavior is unchanged. | 38430f584, 275956f6a | `flight-compression` 106/106, including upstream's suffix tests | `ZlibFailureProbe`, ByteArray rollback and Lime Bytes zlib on HashLink and hxcpp |
 | `scripts/flight-zlib-stream-web.patch` | Reduced, the same way: `decompressDeflate` follows upstream; checked raw decode, the member decoders and inspection remain. The web route always uses the member decoders (`flight_esm`). | 38430f584 | `@flighthq/compression` 96/96 | `ZlibFailureProbe` on Chromium, npm ByteArray consumer |
@@ -59,6 +59,31 @@ Rebased on d1878d01 by builder on 2026-12-14. The project checker (`node scripts
 | `scripts/flight-text-sampling-web.patch` | Reduced to group-positioned drawing. Text nodes now carry `smoothing` (default true), and GL binds the field's image with it. `TextField` sets `data.smoothing = true`, replacing the runtime `rasterSmoothingOverride`. The new raster controls are a no-op on web (the web host has no `setTextRaster`). | 82e4a6805, 4c02fd8f8, cfa541908 | scene2d-gl 304/304 with the group-spacing patch | `PublicTextWebSmoke`, `StaticTextDisplayProbe` |
 | `native/desktop-text/system-font-style.patch` | Dropped. Upstream matches full names in system discovery and prefers family files over a full-name match. | 320ea8799 | Upstream discovery code reviewed | `PublicDesktopTextProbe` styled system faces |
 | `native/desktop-text-canvas/flight-canvas.patch` | Rebased. The `create_outline_source` visibility hunk is gone, since upstream made it `pub(crate)`. `host-winit` keeps upstream's new `native-loop` with our `tiny-skia`. Upstream's by-format outline queries (420f19c62, 5e74dd32e) choose the face from the format, but the canvas must draw with the face shaping chose, so the accessor stays. | 7457f78ec, 42b98d92f, 4108248e1 | `cargo check --locked -p flight-ffi --features host-winit,host-text` | `PublicDesktopTextProbe` on SDL and Winit |
+
+### Verification (builder half of the split)
+
+Measured by builder on 2026-12-15 with the desktop SDK built at d2184ff6 and the externs-only web package from flight-hx 032405e8. All 41 patches pass the checker. Chromium 159 runs through `toolchain/bin/chromium`, ANGLE over Mesa GL under Xvfb; the container's SwiftShader Vulkan does not initialize. The controls use the pre-re-pin tree 03e9a683 with flight-hx 04588d99 (Flight 27d25647), in the same environment.
+
+| Check | Routes | Result |
+|---|---|---|
+| `PublicDesktopTextProbe` | HL and hxcpp, each on SDL and Winit | PASS, 4/4 |
+| `PublicDesktopStageProbe` (masks; covers the gl-vector-clip drop) | HL and hxcpp on SDL GLX, SDL EGL and Winit | PASS, 6/6. Winit passed after review restored wgpu-glsl. |
+| `ConsumerWrapSmoke` native (`check-haxelib-wrap.sh native`) | hxcpp | PASS |
+| `ZlibFailureProbe` | HL, hxcpp, Chromium | PASS |
+| Lime 8.4 `utils.CompressionTest` (stock-passing IDs) | HashLink | 44/45, the same as before the re-pin. The remaining LZMA preset case is the known encoder gap. |
+| Harness compare, `text` and `utils` | HashLink | 22 pass, 3 fail. The pre-re-pin control fails the same 3 with identical values. |
+| Harness compare, `text` and `utils` | hxcpp | 22 pass, 3 fail. Same 3 cases and values as HashLink. |
+| Browser fixture catalog (`run-js-esm.mjs --package all`) | Chromium | 104 pass, 2 fail, 20 blocked of 126. The pre-re-pin control fails the same 2 with identical values. |
+| `PublicTextWebSmoke`, `StaticTextDisplayProbe`, `BrowserEmbeddedFontSmoke`, `PublicStageWebSmoke` | Chromium | PASS |
+| `NativeCachedRenderEventProbe`, `NestedBitmapCacheWebSmoke`, the five `Public*RenderEvent*` probes, `PublicStageSamplingWebSmoke` (cover review's two web drops) | Chromium | PASS |
+| `ConsumerWrapSmoke` web (`check-haxelib-wrap.sh web`) | Chromium | Fails to compile, on the pre-re-pin base too. Html5Esm uses `flighthost.FlightEsmGenerator` before `includeSharedHost` adds `shared/src`, a regression from f3f51854. Not re-pin related. Open. |
+
+The re-pin-neutral failures, identical on both pins:
+- Native: `text/text-field` autoSize width 42 (fixture 4), `text/text-field-behavior` formatMetrics height 33 (35), `text/unmapped` textHeight 28 (30).
+- Chromium: `text/text-field` autoSize width 43.3 (4) and `text/text-field-behavior` formatMetrics width 142.7 (0).
+They track this environment's text measurement, not Flight. Observations for this host have not been recorded.
+
+The raster-control watch item is resolved: the native OpenFL text canvas sets `set_text_raster: None`, so upstream's light-hinting default never reaches desktop TextField pixels.
 
 ### Re-audit of applying patches (item 5)
 
@@ -72,7 +97,6 @@ Rebased on d1878d01 by builder on 2026-12-14. The project checker (`node scripts
 | `native/desktop-graphics/scale9-shape-raster.patch` | Still needed. The only upstream touch (34d9f7eb2) adds a text-label `last_raster` field. |
 | `native/desktop-bitmap/packed-region-rows.patch`, `native/desktop-filters/cache-clip.patch`, `scripts/flight-cache-clip-web.patch`, `scripts/flight-atlas-quad-raster-web.patch` | Still needed. None of 27d25647..d1878d01 touches their files. |
 
-Watch item for native probes: 34d9f7eb2 and 42b98d92f give text labels their own raster controls, with defaults greyscale and light hinting. If the native canvas host honors them, desktop glyph pixels can shift without any patch changing. Render captures will show it.
 
 ## New upstream capability relevant here
 
