@@ -87,6 +87,7 @@ impl DesktopKeyboardInput {
             key_up: key_listener(&events, false),
             pointer_cancel: ignore(),
             pointer_down: ignore(),
+            pointer_enter: ignore(),
             pointer_leave: ignore(),
             pointer_move: ignore(),
             pointer_move_relative: ignore(),
