@@ -82,7 +82,7 @@ private typedef CairoDisplayRevision =
 @:access(openfl.display.DisplayObject)
 @:access(openfl.filters.BitmapFilter)
 @:access(openfl.filters.ColorMatrixFilter)
-class FlightCairoInputs
+class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 {
 	private final displayObjects = new ObjectMap<DisplayObject, CairoDisplayRevision>();
 	private final backgrounds = new ObjectMap<DisplayObject, Null<Int>>();
@@ -429,49 +429,8 @@ class FlightCairoBitmapDraw
 		copy.dispose();
 	}
 
-	private static function transformColors(bitmap:BitmapData, transform:ColorTransform):Void
-	{
-		final red = colorTable(transform.redMultiplier, transform.redOffset);
-		final green = colorTable(transform.greenMultiplier, transform.greenOffset);
-		final blue = colorTable(transform.blueMultiplier, transform.blueOffset);
-		final alpha = colorTable(transform.alphaMultiplier, transform.alphaOffset);
-		alpha[0] = 0;
-		for (y in 0...bitmap.height)
-		{
-			for (x in 0...bitmap.width)
-			{
-				final source = BitmapStorage.read(bitmap.__bitmap, x, y);
-				final sourceAlpha = source & 0xFF;
-				final opacity = alpha[sourceAlpha];
-				final inverseAlpha = sourceAlpha == 0 ? 0 : 255.0 / sourceAlpha;
-				final r = premultiplyColor(red[unpremultiplyColor(source >>> 24, inverseAlpha)], opacity);
-				final g = premultiplyColor(green[unpremultiplyColor((source >>> 16) & 0xFF, inverseAlpha)], opacity);
-				final b = premultiplyColor(blue[unpremultiplyColor((source >>> 8) & 0xFF, inverseAlpha)], opacity);
-				BitmapStorage.write(bitmap.__bitmap, x, y, (r << 24) | (g << 16) | (b << 8) | opacity);
-			}
-		}
-	}
-
-	private static inline function unpremultiplyColor(channel:Int, inverseAlpha:Float):Int
-	{
-		// Lime truncates straight channels during a color transform. Public pixel reads round them.
-		return Std.int(Math.min(255, channel * inverseAlpha));
-	}
-
-	private static inline function premultiplyColor(channel:Int, alpha:Int):Int
-	{
-		// Lime's native color transform quantizes the premultiplied result on the (alpha + 1) boundary.
-		return Std.int((channel * (alpha + 1) - 1) / 255);
-	}
-
-	private static function colorTable(multiplier:Float, offset:Float):Array<Int>
-	{
-		final singleMultiplier = FPHelper.i32ToFloat(FPHelper.floatToI32(multiplier));
-		// Cairo's color matrix expands the normalized offset in single precision before flooring the channel.
-		final normalizedOffset = FPHelper.i32ToFloat(FPHelper.floatToI32(offset / 255));
-		final singleOffset = FPHelper.i32ToFloat(FPHelper.floatToI32(normalizedOffset * 255));
-		return [for (i in 0...256) Math.floor(Math.max(0, Math.min(255, i * singleMultiplier + singleOffset)))];
-	}
+	private static inline function transformColors(bitmap:BitmapData, transform:ColorTransform):Void
+		DisplayFilterChain.transformColors(bitmap, transform);
 
 	private static inline var DRAW_UNSUPPORTED = -1;
 	private static inline var DRAW_DEFAULT = 0;
@@ -541,9 +500,7 @@ class FlightCairoBitmapDraw
 	}
 
 	private static inline function isPassThroughFilter(filter:BitmapFilter):Bool
-	{
-		return filter is ShaderFilter || Type.getClass(filter) == BitmapFilter;
-	}
+		return DisplayFilterChain.isPassThroughFilter(filter);
 
 	private static inline function isCairoDrawable(source:DisplayObject):Bool
 	{
@@ -1072,57 +1029,8 @@ class FlightCairoBitmapDraw
 			{
 				writePixels(bitmap, pixels);
 				if (source.__filters != null)
-				{
-					final localColor = source.__objectTransform?.__colorTransform;
-					final prepareOriginal = localColor == null || localColor.__isDefault(false) ? null
-						: (original:BitmapData) -> transformColors(original, localColor);
-					for (filter in source.__filters)
-					{
-						// The base filter and custom shader filters preserve their input in OpenFL's Cairo filter chain.
-						if (isPassThroughFilter(filter)) continue;
-						final colorMatrix = Std.downcast(filter, ColorMatrixFilter);
-						if (colorMatrix != null)
-						{
-							cacheInputs?.recordColorMatrix(colorMatrix);
-							if (!colorMatrix.__hasFlightMatrix()) continue;
-						}
-						final bevel = Std.downcast(filter, BevelFilter);
-						if (bevel != null)
-						{
-							final effect = new FlightCairoBevel(bevel);
-							cacheInputs?.recordBevel(bevel, effect);
-							effect.apply(bitmap, prepareOriginal);
-							continue;
-						}
-						final glowShadow = FlightCairoGlowShadow.fromFilter(filter);
-						if (glowShadow != null)
-						{
-							cacheInputs?.recordGlowShadow(filter, glowShadow);
-							if (glowShadow.apply(bitmap, prepareOriginal)) continue;
-						}
-						final convolution = Std.downcast(filter, ConvolutionFilter);
-						if (convolution != null)
-						{
-							final kernel = new FlightCairoConvolution(convolution);
-							cacheInputs?.recordConvolution(convolution, kernel);
-							kernel.apply(bitmap, Math.ceil(bounds.width * ratio), Math.ceil(bounds.height * ratio));
-							continue;
-						}
-						#if openfl_flight_desktop_bitmap_version
-						final displacement = Std.downcast(filter, DisplacementMapFilter);
-						if (displacement != null)
-						{
-							cacheInputs?.recordDisplacement(displacement);
-							// Exclude Cairo's extra cache padding from the displacement sampling area.
-							FlightCairoDisplacement.apply(bitmap, displacement, basis, left, top, ratio,
-								Math.ceil(bounds.width * ratio), Math.ceil(bounds.height * ratio));
-							continue;
-						}
-						#end
-						bitmap.__applyFilter(bitmap, bitmap.rect, origin, filter, prepareOriginal);
-						cacheInputs?.recordAppliedFilter(filter);
-					}
-				}
+					DisplayFilterChain.apply(bitmap, source, basis, left, top, ratio, Math.ceil(bounds.width * ratio), Math.ceil(bounds.height * ratio),
+						cacheInputs);
 				if (color != null)
 				{
 					color.alphaMultiplier = 1;
