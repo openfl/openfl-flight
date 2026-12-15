@@ -1,20 +1,26 @@
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 731d035d..23930ce1 100644
+index 64a51d81c..4a37051d1 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -229,6 +229,8 @@ struct ProviderState {
+@@ -232,6 +232,9 @@ struct ProviderState {
      // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
      #[cfg(target_os = "linux")]
 +    x11_window_notices: Mutex<Option<X11WindowNotices>>,
++    x11_notice_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&'static str) + Send + Sync>>>>,
 +    #[cfg(target_os = "linux")]
      x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
      pointer_locked: AtomicBool,
      // Reported visibility is shown-and-not-occluded; `visible_reported` deduplicates notifications.
-@@ -387,6 +389,13 @@ impl WinitHost {
+@@ -383,6 +386,37 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
+     };
+ }
  
-     /// Observes exposure and app-lifecycle events without conflating window focus.
-     pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
++impl WinitHost {
++    /// Observes X11 visibility, placement and exposure notices for this window: "show", "hide",
++    /// "minimize", "maximize", "restore" and "expose". Transient reparenting reports nothing.
++    /// Hosts on other window systems never notify.
++    pub fn on_x11_window_notice(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
 +        #[cfg(target_os = "linux")]
 +        if let Some(window) = self.x11_window_id() {
 +            let mut source = self.application.state.x11_window_notices.lock().unwrap();
@@ -22,13 +28,13 @@ index 731d035d..23930ce1 100644
 +                *source = X11WindowNotices::new(window as _);
 +            }
 +        }
-         let (listener, release) = active_listener(callback);
-         let mut listeners = self.application.state.window_notification_listeners.lock().unwrap();
-         listeners.retain(|listener| listener.active.load(Ordering::Acquire));
-@@ -394,6 +403,17 @@ impl WinitHost {
-         release
-     }
- 
++        let (listener, release) = active_listener(callback);
++        let mut listeners = self.application.state.x11_notice_listeners.lock().unwrap();
++        listeners.retain(|listener| listener.active.load(Ordering::Acquire));
++        listeners.push(listener);
++        release
++    }
++
 +    /// Returns the native X11 window ID when this host uses X11.
 +    pub fn x11_window_id(&self) -> Option<u64> {
 +        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -39,29 +45,31 @@ index 731d035d..23930ce1 100644
 +            _ => None,
 +        }
 +    }
++}
 +
-     /// Changes native window decorations on the event-loop thread.
-     pub fn set_decorated(&self, decorated: bool) -> bool {
-         if require_creator_thread(self).is_err() { return false; }
-@@ -1232,6 +1252,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+ fn create_element_fullscreen_capability(
+     state: &Arc<ProviderState>,
+     target: &Ref<FullscreenTargetHandle>,
+@@ -1265,6 +1299,9 @@ fn create_winit_window_host(
              fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
              #[cfg(target_os = "linux")]
 +            x11_window_notices: Mutex::new(None),
++            x11_notice_listeners: Mutex::new(Vec::new()),
 +            #[cfg(target_os = "linux")]
              x11_relative_motion: Mutex::new(None),
              pointer_locked: AtomicBool::new(false),
              shown: AtomicBool::new(options.visible),
-@@ -1769,6 +1791,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
-     // Release the event-loop borrow before invoking any application callbacks.
+@@ -1844,6 +1881,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
      host.application.frame_fired = false;
+     // While an X11 confined grab reads raw motion privately, Winit's own device deltas are skipped.
      #[cfg(target_os = "linux")]
 +    {
 +        let state = &host.application.state;
 +        let notices = state.x11_window_notices.lock().unwrap().as_mut().map(X11WindowNotices::poll);
 +        if let Some(notices) = notices {
 +            for notice in notices {
-+                state.notify_window(notice);
++                state.notify_x11_notice(notice);
 +            }
 +        }
 +    }
@@ -69,7 +77,7 @@ index 731d035d..23930ce1 100644
      let x11_locked = {
          let state = &host.application.state;
          let deltas = state.x11_relative_motion.lock().unwrap().as_mut().map(X11RelativeMotion::poll);
-@@ -1930,6 +1962,167 @@ fn unavailable_input() -> InputIngressAttach {
+@@ -2002,6 +2049,168 @@ fn unavailable_input() -> InputIngressAttach {
  
  // Display modes are physical pixels, as the display is switched; refresh rates are reported in
  // millihertz.
@@ -234,11 +242,12 @@ index 731d035d..23930ce1 100644
 +    }
 +}
 +
- #[cfg(target_os = "linux")]
- struct X11RelativeMotion {
-     xlib: x11_dl::xlib::Xlib,
-@@ -2449,6 +2642,8 @@ impl ProviderState {
-     fn release_native(&self) {
++
+ fn video_mode_to_screen_mode(mode: &winit::monitor::VideoModeHandle) -> ScreenMode {
+     let mut out = create_screen_mode();
+     let size = mode.size();
+@@ -2430,6 +2639,8 @@ impl ProviderState {
+         self.lock_pointer(false);
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
 +        #[cfg(target_os = "linux")]
@@ -246,7 +255,21 @@ index 731d035d..23930ce1 100644
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
-@@ -2523,6 +2718,10 @@ impl ProviderState {
+@@ -2505,10 +2716,24 @@ impl ProviderState {
+         }
+     }
+ 
++    #[cfg(target_os = "linux")]
++    fn notify_x11_notice(&self, notice: &'static str) {
++        let listeners = self.x11_notice_listeners.lock().unwrap().clone();
++        for listener in listeners {
++            if listener.active.load(Ordering::Acquire) {
++                (listener.callback)(notice);
++            }
++        }
++    }
++
+     fn set_shown(&self, shown: bool) {
          let Some(window) = self.window() else {
              return;
          };

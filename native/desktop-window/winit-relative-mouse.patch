@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 5de4135f..a1a5d7c9 100644
+index 5de4135fb..a1a5d7c97 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -1515,6 +1515,7 @@ dependencies = [
@@ -11,7 +11,7 @@ index 5de4135f..a1a5d7c9 100644
  ]
  
 diff --git a/crates/flight-host-winit/Cargo.toml b/crates/flight-host-winit/Cargo.toml
-index dd262fb0..6b1a34b8 100644
+index b878136f9..467148db4 100644
 --- a/crates/flight-host-winit/Cargo.toml
 +++ b/crates/flight-host-winit/Cargo.toml
 @@ -27,6 +27,7 @@ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"]
@@ -23,10 +23,10 @@ index dd262fb0..6b1a34b8 100644
  
  [dev-dependencies]
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 3ca72475..731d035d 100644
+index 135bf1bf4..64a51d81c 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -228,6 +228,8 @@ struct ProviderState {
+@@ -231,6 +231,8 @@ struct ProviderState {
      // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
      // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
@@ -35,8 +35,8 @@ index 3ca72475..731d035d 100644
      pointer_locked: AtomicBool,
      // Reported visibility is shown-and-not-occluded; `visible_reported` deduplicates notifications.
      shown: AtomicBool,
-@@ -1229,6 +1231,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
-         pointer_buttons: AtomicU32::new(0),
+@@ -1262,6 +1264,8 @@ fn create_winit_window_host(
+             pointer_buttons: AtomicU32::new(0),
              fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
 +            #[cfg(target_os = "linux")]
@@ -44,10 +44,11 @@ index 3ca72475..731d035d 100644
              pointer_locked: AtomicBool::new(false),
              shown: AtomicBool::new(options.visible),
              occluded: AtomicBool::new(false),
-@@ -1764,11 +1768,28 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
- 
-     // Release the event-loop borrow before invoking any application callbacks.
+@@ -1838,10 +1842,28 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+         return Ok(WinitPumpStatus::Unavailable);
+     };
      host.application.frame_fired = false;
++    // While an X11 confined grab reads raw motion privately, Winit's own device deltas are skipped.
 +    #[cfg(target_os = "linux")]
 +    let x11_locked = {
 +        let state = &host.application.state;
@@ -61,23 +62,118 @@ index 3ca72475..731d035d 100644
 +            false
 +        }
 +    };
-     for event in events {
-         if !host.application.state.alive.load(Ordering::Acquire) { break; }
-         match event {
-             QueuedEvent::Window(event) => host.application.dispatch_window_event(event),
--            QueuedEvent::RelativeMotion(delta) => host.application.dispatch_relative_motion(delta),
-+            QueuedEvent::RelativeMotion(delta) => {
-+                #[cfg(target_os = "linux")]
-+                if x11_locked { continue; }
-+                host.application.dispatch_relative_motion(delta);
-+            }
-             QueuedEvent::Lifecycle(state) => {
-                 let provider = &host.application.state;
-                 let active = state == AppLifecycleState::Active;
-@@ -1909,6 +1930,100 @@ fn unavailable_input() -> InputIngressAttach {
+     loop {
+         let Some(event) = host.events.borrow_mut().pop_front() else {
+             break;
+         };
++        #[cfg(target_os = "linux")]
++        if x11_locked && matches!(event, WinitQueuedEvent::Device(DeviceEvent::MouseMotion { .. })) {
++            continue;
++        }
+         host.application.dispatch_queued(event);
+     }
+     if !host.application.frame_fired && host.application.state.alive.load(Ordering::Acquire) {
+@@ -2252,19 +2274,43 @@ impl ProviderState {
  
- // Display modes are physical pixels, as the display is switched; refresh rates are reported in
- // millihertz.
+     // Locked keeps the cursor in place and reports raw motion; a platform without it (X11, Windows)
+     // confines the cursor to the window instead, which still streams the raw device deltas.
++    // On X11 a confined grab reads raw motion from a private XInput2 connection, because the
++    // grabbing connection can receive each raw event twice.
+     fn lock_pointer(&self, locked: bool) -> bool {
++        if self.pointer_locked.load(Ordering::Acquire) == locked {
++            return true;
++        }
+         let Some(window) = self.window() else {
+             return false;
+         };
+-        let applied = if locked {
+-            window
+-                .set_cursor_grab(CursorGrabMode::Locked)
+-                .or_else(|_| window.set_cursor_grab(CursorGrabMode::Confined))
+-                .is_ok()
+-        } else {
++        #[cfg(target_os = "linux")]
++        let mut x11_motion = self.x11_relative_motion.lock().unwrap();
++        let applied = if !locked {
+             window.set_cursor_grab(CursorGrabMode::None).is_ok()
++        } else if window.set_cursor_grab(CursorGrabMode::Locked).is_ok() {
++            true
++        } else {
++            #[cfg(target_os = "linux")]
++            {
++                use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
++                let raw = window.window_handle().ok().map(|handle| handle.as_raw());
++                if matches!(raw, Some(RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_))) {
++                    let Some(source) = X11RelativeMotion::new() else { return false };
++                    if window.set_cursor_grab(CursorGrabMode::Confined).is_err() {
++                        return false;
++                    }
++                    *x11_motion = Some(source);
++                    true
++                } else {
++                    window.set_cursor_grab(CursorGrabMode::Confined).is_ok()
++                }
++            }
++            #[cfg(not(target_os = "linux"))]
++            window.set_cursor_grab(CursorGrabMode::Confined).is_ok()
+         };
+         if applied {
++            #[cfg(target_os = "linux")]
++            if !locked { x11_motion.take(); }
+             self.pointer_locked.store(locked, Ordering::Release);
+             self.apply_cursor_visibility(&window);
+         }
+@@ -2381,6 +2427,7 @@ impl ProviderState {
+ 
+     // Revoke window and surface access. An outstanding frame owns its surface until retirement.
+     fn release_native(&self) {
++        self.lock_pointer(false);
+         self.alive.store(false, Ordering::Release);
+         self.frame_callbacks.lock().unwrap().clear();
+         drop(self.surface.write().unwrap().take());
+@@ -2740,6 +2787,25 @@ impl ApplicationHandler for WinitApplication {
+ impl WinitApplication {
+     fn handle_device_event(&self, event: DeviceEvent) {
+         if let DeviceEvent::MouseMotion { delta } = event {
++            self.dispatch_relative_motion(delta);
++        }
++    }
++
++    // A locked pointer moves by the relative deltas, clamped to the window's client area, because
++    // the platform cursor no longer reports its position.
++    fn dispatch_relative_motion(&self, delta: (f64, f64)) {
++        if self.state.pointer_locked.load(Ordering::Acquire)
++            && let Some(window) = self.state.window()
++        {
++            let (x, y) = *self.state.pointer_position.lock().unwrap();
++            let scale = window.scale_factor();
++            let size = window.inner_size();
++            self.dispatch_pointer_move(PhysicalPosition::new(
++                (x * scale + delta.0).clamp(0.0, f64::from(size.width.saturating_sub(1))),
++                (y * scale + delta.1).clamp(0.0, f64::from(size.height.saturating_sub(1))),
++            ));
++        }
++        {
+             let mut data = build_winit_pointer_data(
+                 delta.0,
+                 delta.1,
+@@ -2788,7 +2854,11 @@ impl WinitApplication {
+             WindowEvent::ModifiersChanged(modifiers) => {
+                 *self.state.modifiers.lock().unwrap() = modifiers.state();
+             }
+-            WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
++            WindowEvent::CursorMoved { position, .. } => {
++                if !self.state.pointer_locked.load(Ordering::Acquire) {
++                    self.dispatch_pointer_move(position);
++                }
++            }
+             WindowEvent::CursorEntered { .. } => self.dispatch_pointer_crossing(true),
+             WindowEvent::CursorLeft { .. } => self.dispatch_pointer_crossing(false),
+             WindowEvent::MouseInput { state, button, .. } => {
+@@ -2858,6 +2928,99 @@ impl HasWindowHandle for WinitHost {
+     }
+ }
+ 
 +#[cfg(target_os = "linux")]
 +struct X11RelativeMotion {
 +    xlib: x11_dl::xlib::Xlib,
@@ -171,103 +267,6 @@ index 3ca72475..731d035d 100644
 +    }
 +}
 +
-+
- fn video_mode_to_screen_mode(mode: &winit::monitor::VideoModeHandle) -> ScreenMode {
-     let mut out = create_screen_mode();
-     let size = mode.size();
-@@ -2190,24 +2305,45 @@ impl ProviderState {
-     }
- 
-     // Locked keeps the cursor in place and reports raw motion; a platform without it (X11, Windows)
--    // confines the cursor to the window instead, which still streams the raw device deltas.
-+    // confines the cursor to the window instead. On X11 the confined grab reads raw motion from a
-+    // private XInput2 connection, because the grabbing connection can receive each raw event twice.
-     fn lock_pointer(&self, locked: bool) -> bool {
--        let Some(window) = self.window() else {
--            return false;
--        };
--        let applied = if locked {
--            window
--                .set_cursor_grab(CursorGrabMode::Locked)
--                .or_else(|_| window.set_cursor_grab(CursorGrabMode::Confined))
--                .is_ok()
--        } else {
-+        if self.pointer_locked.load(Ordering::Acquire) == locked {
-+            return true;
-+        }
-+        let Some(window) = self.window() else { return false };
-+        #[cfg(target_os = "linux")]
-+        let mut x11_motion = self.x11_relative_motion.lock().unwrap();
-+        let applied = if !locked {
-             window.set_cursor_grab(CursorGrabMode::None).is_ok()
-+        } else if window.set_cursor_grab(CursorGrabMode::Locked).is_ok() {
-+            true
-+        } else {
-+            #[cfg(target_os = "linux")]
-+            {
-+                use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-+                let raw = window.window_handle().ok().map(|handle| handle.as_raw());
-+                if matches!(raw, Some(RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_))) {
-+                    let Some(source) = X11RelativeMotion::new() else { return false };
-+                    if window.set_cursor_grab(CursorGrabMode::Confined).is_err() {
-+                        return false;
-+                    }
-+                    *x11_motion = Some(source);
-+                    true
-+                } else {
-+                    window.set_cursor_grab(CursorGrabMode::Confined).is_ok()
-+                }
-+            }
-+            #[cfg(not(target_os = "linux"))]
-+            window.set_cursor_grab(CursorGrabMode::Confined).is_ok()
-         };
-         if applied {
-+            #[cfg(target_os = "linux")]
-+            if !locked { x11_motion.take(); }
-             self.pointer_locked.store(locked, Ordering::Release);
-             self.apply_cursor_visibility(&window);
-         }
--        return applied;
-+        applied
-     }
- 
-     fn monitor(&self, screen_id: f64) -> Option<winit::monitor::MonitorHandle> {
-@@ -2586,6 +2722,17 @@ impl WinitApplication {
-     }
- 
-     fn dispatch_relative_motion(&self, delta: (f64, f64)) {
-+        if self.state.pointer_locked.load(Ordering::Acquire)
-+            && let Some(window) = self.state.window()
-+        {
-+            let (x, y) = *self.state.pointer_position.lock().unwrap();
-+            let scale = window.scale_factor();
-+            let size = window.inner_size();
-+            self.dispatch_pointer_move(PhysicalPosition::new(
-+                (x * scale + delta.0).clamp(0.0, f64::from(size.width.saturating_sub(1))),
-+                (y * scale + delta.1).clamp(0.0, f64::from(size.height.saturating_sub(1))),
-+            ));
-+        }
-         let mut data = build_winit_pointer_data(
-             delta.0,
-             delta.1,
-@@ -2632,7 +2779,11 @@ impl WinitApplication {
-             WindowEvent::ModifiersChanged(modifiers) => {
-                 *self.state.modifiers.lock().unwrap() = modifiers.state();
-             }
--            WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
-+            WindowEvent::CursorMoved { position, .. } => {
-+                if !self.state.pointer_locked.load(Ordering::Acquire) {
-+                    self.dispatch_pointer_move(position);
-+                }
-+            }
-             WindowEvent::CursorEntered { .. } => {
-                 for listener in self.state.cursor_enter_listeners.lock().unwrap().clone() {
-                     if listener.active.load(Ordering::Acquire) {
-@@ -2728,6 +2879,7 @@ impl WindowEvents {
- 
- impl WinitHost {
-     fn release_window(&self) {
-+        self.application.state.lock_pointer(false);
-         self.application.state.release_native();
-         let id = self.application.state.window_id;
-         let _ = EVENT_LOOP.try_with(|event_loop| {
+ impl Drop for WinitHost {
+     // `WinitHost` is !Send, so this runs on the creator thread. Pump any native window destruction
+     // queued when the host releases its references.
