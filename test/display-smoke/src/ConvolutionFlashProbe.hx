@@ -1,6 +1,8 @@
+import openfl.display.Application;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.Sprite;
+import openfl.events.Event;
 import openfl.filters.ConvolutionFilter;
 import openfl.geom.Point;
 
@@ -48,6 +50,13 @@ class ConvolutionFlashProbe
 			{name: "zero-divisor", filter: new ConvolutionFilter(3, 3, [0, 0, 0, 0, 2, 0, 0, 0, 0], 0, -40, true, true)},
 			{name: "convolved-alpha", filter: new ConvolutionFilter(3, 1, [0.25, 0.25, 0.25], 1, -32, false, true)}
 		];
+		#if (sys && openfl_flight_native_host)
+		if (Sys.args().contains("--screen"))
+		{
+			screen(source, cases);
+			return;
+		}
+		#end
 		for (entry in cases)
 		{
 			final expected = reference(source, entry.filter);
@@ -69,6 +78,41 @@ class ConvolutionFlashProbe
 		js.Browser.document.body.dataset.flightApp = "pass";
 		#end
 	}
+
+	#if (sys && openfl_flight_native_host)
+	// Presents each opaque case through the hardware display list and prints its interior pixels for
+	// check-native-convolution.sh to compare with the captured window.
+	static function screen(source:BitmapData, cases:Array<{name:String, filter:ConvolutionFilter}>):Void
+	{
+		final app = new Application();
+		final window = app.createWindow({
+			title: "OpenFL Flash convolution", width: 160, height: 24, context: {hardware: true}, parameters: {},
+			storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
+		});
+		final stage = window.stage;
+		stage.color = 0x000000;
+		var slot = 0;
+		for (entry in cases)
+		{
+			if (!entry.filter.preserveAlpha) continue;
+			final bitmap = new Bitmap(source);
+			bitmap.x = 4 + slot * (WIDTH + 8);
+			bitmap.y = 4;
+			bitmap.filters = [entry.filter];
+			stage.addChild(bitmap);
+			final expected = reference(source, entry.filter);
+			final margin = Std.int(Math.max(entry.filter.matrixX, entry.filter.matrixY) / 2) + 1;
+			for (y in margin...HEIGHT - margin)
+				for (x in margin...WIDTH - margin)
+					Sys.println('OPENFL_CONVOLUTION_EXPECT ${entry.name} ${Std.int(bitmap.x) + x} ${Std.int(bitmap.y) + y} '
+						+ StringTools.hex(expected[y * WIDTH + x] & 0xFFFFFF, 6));
+			slot++;
+		}
+		var frame = 0;
+		stage.addEventListener(Event.ENTER_FRAME, _ -> if (++frame == 4) Sys.println("OPENFL_CONVOLUTION_READY"));
+		app.exec();
+	}
+	#end
 
 	static function compare(label:String, actual:BitmapData, expected:Array<Int>, margin:Int):Void
 	{

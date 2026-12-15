@@ -180,11 +180,11 @@ openfl-flight follows Flash on every path:
 - `ConvolutionFlashProbe` checks exact bytes from the definition: an asymmetric 5x5, an edge detect with bias 128, an outside color, a zero divisor and convolved alpha. It covers `applyFilter` and the display list on HashLink, hxcpp and Chromium.
 - The changed `filters/properties` paths are recorded divergences: the descriptor size, the removed 3x3 setter error and the CPU pixels.
 
-Still open:
-- Flight's GPU convolution holds at most 49 weights, so Flash kernels larger than 7x7 produce no GPU effect yet.
-- Flight's WGPU pass rescales `preserveAlpha` color by the convolved alpha, unlike its GL pass.
-- The Winit WGPU desktop filter shader in `FlightDesktopFilters` still assumes a 3x3 kernel.
-Each needs the follow-up recorded in `agents/checklist-display.md`.
+- The SDL GL and Winit WGPU desktop display lists both run Flight's convolution effect. Our 3x3 WGPU shader is gone.
+- A neutral Flight patch makes WGPU `preserveAlpha` match GL.
+- `check-native-convolution.sh` checks the presented pixels exactly.
+
+Still open: Flight's GPU convolution holds at most 49 weights, so Flash kernels larger than 7x7 produce no GPU effect yet (see `agents/checklist-display.md`).
 [AIR ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
 
 ## Listener removal and native lifecycle errors

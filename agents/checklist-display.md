@@ -628,10 +628,12 @@ Legend:
   display lists: an arbitrary `matrixX` by `matrixY` kernel and bias in channel
   units. `ConvolutionFlashProbe` checks exact bytes on HashLink, hxcpp and
   Chromium. [Convolution](flight-gaps.md#flash-convolution-kernel-and-bias)
-- [ ] **Owner builder.** Remaining convolution paths:
-  - generalize the Winit WGPU desktop shader in `FlightDesktopFilters`, which assumes a 3x3 kernel;
-  - make Flight's WGPU `preserveAlpha` pass match its GL pass, via a neutral Flight patch;
-  - raise Flight's 49-weight GPU limit to Flash's 15x15.
+- [x] The Winit WGPU and SDL GL display lists run Flight's convolution effect.
+  The WGPU `preserveAlpha` pass matches GL through a neutral Flight patch.
+  `check-native-convolution.sh` compares the presented pixels of
+  `ConvolutionFlashProbe --screen` exactly on SDL and Winit.
+- [ ] **Owner builder.** Flash kernels above 7x7 on the GPU display lists:
+  Flight's GPU convolution holds 49 weights.
 
 ## `SimpleButton`
 
