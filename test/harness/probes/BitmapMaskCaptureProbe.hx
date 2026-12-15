@@ -65,15 +65,40 @@ class BitmapMaskCaptureProbe
 
 		final pixels = new BitmapData(32, 12, true, 0);
 		pixels.draw(root, new Matrix(1, 0, 0, 1, 1, 1));
-		final right = !scaled ? 17 : nested ? 26 : 30;
+		final scale = scaled ? 2 : 1;
+		final left = nested ? 8 + 3 * scale : 8;
 		for (y in 0...pixels.height)
 			for (x in 0...pixels.width)
 			{
+				#if harness_capture
+				// OpenFL 9.5.2 sizes the mask with the Bitmap's public dimensions,
+				// applies the root mask transform again, and clips to the shape.
+				final right = !scaled ? 17 : nested ? 26 : 30;
 				final expected = x >= 8 && x < right && y >= 4 && y < 8 ? 0xFFFF5500 : 0;
+				#else
+				// Flash places the bitmap rectangle once under the mask's transform
+				// chain. When both objects cache as bitmaps, the mask's pixel alpha
+				// is the coverage and the mask's own alpha is ignored.
+				final column = Std.int((x - left) / scale);
+				final inside = x >= left && x < 30 && column < 9 && y >= 4 && y < 8;
+				final coverage = !inside ? 0 : !cached ? 0xFF : column < 3 ? 0xFF : column < 6 ? 0x80 : 0;
+				final expected = coverage == 0 ? 0 : (coverage << 24) | 0xFF5500;
+				#end
 				final actual = pixels.getPixel32(x, y);
-				if (actual != expected)
+				if (!matches(actual, expected))
 					throw 'Incorrect mask pixel ($x, $y). Cached $cached, bitmap target $bitmapTarget, nested $nested, scaled $scaled. '
 						+ 'Expected ${StringTools.hex(expected, 8)}, got ${StringTools.hex(actual, 8)}.';
 			}
+	}
+
+	// Translucent pixels are stored premultiplied, so unpremultiplied color
+	// channels may differ by one; alpha must match exactly.
+	static function matches(actual:Int, expected:Int):Bool
+	{
+		if (actual == expected) return true;
+		if ((actual >>> 24) != (expected >>> 24) || (expected >>> 24) == 0xFF) return false;
+		for (shift in [0, 8, 16])
+			if (Std.int(Math.abs(((actual >> shift) & 0xFF) - ((expected >> shift) & 0xFF))) > 1) return false;
+		return true;
 	}
 }
