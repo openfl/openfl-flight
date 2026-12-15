@@ -1,17 +1,17 @@
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index b5962dcc9..72115b2c2 100644
+index 731d035d..23930ce1 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -230,6 +230,8 @@ struct ProviderState {
+@@ -229,6 +229,8 @@ struct ProviderState {
+     // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
-     pointer_lock_requested: AtomicBool,
      #[cfg(target_os = "linux")]
 +    x11_window_notices: Mutex<Option<X11WindowNotices>>,
 +    #[cfg(target_os = "linux")]
      x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
      pointer_locked: AtomicBool,
      // Reported visibility is shown-and-not-occluded; `visible_reported` deduplicates notifications.
-@@ -388,6 +390,13 @@ impl WinitHost {
+@@ -387,6 +389,13 @@ impl WinitHost {
  
      /// Observes exposure and app-lifecycle events without conflating window focus.
      pub fn on_window_notification(&self, callback: Arc<dyn Fn(&'static str) + Send + Sync>) -> AppUnsubscribe {
@@ -25,16 +25,34 @@ index b5962dcc9..72115b2c2 100644
          let (listener, release) = active_listener(callback);
          let mut listeners = self.application.state.window_notification_listeners.lock().unwrap();
          listeners.retain(|listener| listener.active.load(Ordering::Acquire));
-@@ -1255,6 +1264,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+@@ -394,6 +403,17 @@ impl WinitHost {
+         release
+     }
+ 
++    /// Returns the native X11 window ID when this host uses X11.
++    pub fn x11_window_id(&self) -> Option<u64> {
++        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
++        let window = self.platform_window()?;
++        match window.window_handle().ok()?.as_raw() {
++            RawWindowHandle::Xlib(handle) => Some(handle.window as u64),
++            RawWindowHandle::Xcb(handle) => Some(u64::from(handle.window.get())),
++            _ => None,
++        }
++    }
++
+     /// Changes native window decorations on the event-loop thread.
+     pub fn set_decorated(&self, decorated: bool) -> bool {
+         if require_creator_thread(self).is_err() { return false; }
+@@ -1232,6 +1252,8 @@ pub fn create_winit_host(options: &WinitHostOptions) -> Result<WinitHost, WinitH
+             fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
-             pointer_lock_requested: AtomicBool::new(false),
              #[cfg(target_os = "linux")]
 +            x11_window_notices: Mutex::new(None),
 +            #[cfg(target_os = "linux")]
              x11_relative_motion: Mutex::new(None),
              pointer_locked: AtomicBool::new(false),
              shown: AtomicBool::new(options.visible),
-@@ -1792,6 +1803,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+@@ -1769,6 +1791,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
      // Release the event-loop borrow before invoking any application callbacks.
      host.application.frame_fired = false;
      #[cfg(target_os = "linux")]
@@ -51,7 +69,7 @@ index b5962dcc9..72115b2c2 100644
      let x11_locked = {
          let state = &host.application.state;
          let deltas = state.x11_relative_motion.lock().unwrap().as_mut().map(X11RelativeMotion::poll);
-@@ -1953,6 +1974,167 @@ fn unavailable_input() -> InputIngressAttach {
+@@ -1930,6 +1962,167 @@ fn unavailable_input() -> InputIngressAttach {
  
  // Display modes are physical pixels, as the display is switched; refresh rates are reported in
  // millihertz.
@@ -219,7 +237,7 @@ index b5962dcc9..72115b2c2 100644
  #[cfg(target_os = "linux")]
  struct X11RelativeMotion {
      xlib: x11_dl::xlib::Xlib,
-@@ -2483,6 +2665,8 @@ impl ProviderState {
+@@ -2449,6 +2642,8 @@ impl ProviderState {
      fn release_native(&self) {
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
@@ -228,7 +246,7 @@ index b5962dcc9..72115b2c2 100644
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
-@@ -2557,6 +2741,10 @@ impl ProviderState {
+@@ -2523,6 +2718,10 @@ impl ProviderState {
          let Some(window) = self.window() else {
              return;
          };

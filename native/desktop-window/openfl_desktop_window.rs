@@ -73,6 +73,8 @@ pub struct DesktopWindowGeometry {
     file_drops: DesktopFileDrops,
     notifications: DesktopWindowNotifications,
     context_lost: Arc<AtomicBool>,
+    // Winit mouse lock as requested by the app. It survives focus loss; the grab follows focus.
+    mouse_lock_requested: Arc<AtomicBool>,
     render_loss_subscription: RefCell<Option<AppUnsubscribe>>,
 }
 
@@ -106,6 +108,21 @@ impl DesktopWindowGeometry {
 
     fn winit_x11_window(&self) -> Option<u64> {
         with_window_host(self.native_window, true, |_| None, |host| host.x11_window_id()).flatten()
+    }
+
+    fn winit_mouse_lock(&self) -> bool {
+        self.mouse_lock_requested.load(Ordering::Acquire)
+    }
+
+    // Requests while the window is unfocused are kept and applied when focus returns.
+    fn set_winit_mouse_lock(&self, enabled: bool) -> bool {
+        with_window_host(self.native_window, true, |_| false, |host| {
+            let Some(window) = host.platform_window() else { return false };
+            if self.mouse_lock_requested.load(Ordering::Acquire) == enabled { return true; }
+            if (!enabled || window.has_focus()) && !apply_winit_pointer_lock(host, enabled) { return false; }
+            self.mouse_lock_requested.store(enabled, Ordering::Release);
+            true
+        }).unwrap_or(false)
     }
 
     pub(super) fn sdl_window(&self) -> Option<*mut c_void> {
@@ -263,7 +280,7 @@ pub unsafe extern "C" fn openfl_desktop_window_set_icon(
 pub unsafe extern "C" fn openfl_desktop_window_mouse_lock(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if geometry.winit {
-        return with_window_host(geometry.native_window, true, |_| false, |host| host.mouse_lock()).unwrap_or(false);
+        return geometry.winit_mouse_lock();
     }
     let Some(window) = geometry.sdl_window() else { return false };
     unsafe { SDL_GetWindowRelativeMouseMode(window) }
@@ -275,7 +292,7 @@ pub unsafe extern "C" fn openfl_desktop_window_set_mouse_lock(
 ) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if geometry.winit {
-        return with_window_host(geometry.native_window, true, |_| false, |host| host.set_mouse_lock(enabled)).unwrap_or(false);
+        return geometry.set_winit_mouse_lock(enabled);
     }
     let Some(window) = geometry.sdl_window() else { return false };
     unsafe { SDL_SetWindowRelativeMouseMode(window, enabled) }
@@ -411,11 +428,47 @@ fn subscribe_window(
     [drop_file, Arc::new(move || { for release in &releases { release(); } })]
 }
 
+// The pointer-lock capability completes synchronously on Winit, so its future is ready at once.
+fn apply_winit_pointer_lock(host: &flight_host_winit::WinitHost, locked: bool) -> bool {
+    let lock = flight_host_winit::get_winit_host_input_pointer_lock_capability(host);
+    if !locked {
+        return (lock.exit)().now_or_never()
+            .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockExitReason::Ok);
+    }
+    let target = flight_host_winit::get_winit_host_input_target(host).read().unwrap();
+    (lock.request)(&target).now_or_never()
+        .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockRequestReason::Ok)
+}
+
+// Releases the grab on focus loss and takes it again on focus gain while a lock is requested.
+fn subscribe_winit_mouse_relock(host: &flight_host_winit::WinitHost, requested: Arc<AtomicBool>) -> AppUnsubscribe {
+    let focus = flight_host_winit::get_winit_host_input_focus_capability(host);
+    let lock = flight_host_winit::get_winit_host_input_pointer_lock_capability(host);
+    let target = Arc::clone(flight_host_winit::get_winit_host_input_target(host));
+    let (request, exit) = (Arc::clone(&lock.request), Arc::clone(&lock.exit));
+    let lock_target = Arc::clone(&target);
+    let focus_requested = Arc::clone(&requested);
+    let release = (focus.subscribe)(&target.read().unwrap(),
+        Arc::new(move || {
+            if focus_requested.load(Ordering::Acquire) {
+                let _ = request(&lock_target.read().unwrap()).now_or_never();
+            }
+        }),
+        Arc::new(move || {
+            if requested.load(Ordering::Acquire) {
+                let _ = exit().now_or_never();
+            }
+        }),
+    );
+    Arc::new(move || release())
+}
+
 fn find_window(
     window: *const c_void,
     winit: bool,
     file_dropped: Arc<dyn Fn(&str) + Send + Sync>,
     notification: Arc<dyn Fn(&'static str) + Send + Sync>,
+    mouse_lock_requested: &Arc<AtomicBool>,
 ) -> Option<(HostWindowCapabilities, [AppUnsubscribe; 2])> {
     with_window_host(window, winit,
         |host| {
@@ -429,13 +482,14 @@ fn find_window(
         },
         |host| {
             let capabilities = flight_host_winit::get_winit_host_window_capabilities(host);
-            let releases = subscribe_window(capabilities,
+            let relock = subscribe_winit_mouse_relock(host, Arc::clone(mouse_lock_requested));
+            let [drop_file, notices] = subscribe_window(capabilities,
                 flight_host_winit::get_winit_host_input_drop_file_capability(host),
                 flight_host_winit::get_winit_host_input_focus_capability(host),
                 flight_host_winit::get_winit_host_input_target(host), Arc::clone(&file_dropped),
                 Arc::clone(&notification), host.on_window_notification(Arc::clone(&notification)),
                 host.x11_window_id().is_some());
-            (capabilities.clone(), releases)
+            (capabilities.clone(), [drop_file, Arc::new(move || { relock(); notices(); })])
         },
     )
 }
@@ -475,7 +529,9 @@ pub extern "C" fn openfl_desktop_window_geometry(
                 queue.push_back(kind);
             }
         });
-        let Some((host, [unsubscribe, unsubscribe_notifications])) = find_window(window, winit, file_dropped, notification)
+        let mouse_lock_requested = Arc::new(AtomicBool::new(false));
+        let Some((host, [unsubscribe, unsubscribe_notifications])) =
+            find_window(window, winit, file_dropped, notification, &mouse_lock_requested)
             else { return std::ptr::null_mut() };
         if host.geometry.is_none() {
             unsubscribe();
@@ -508,6 +564,7 @@ pub extern "C" fn openfl_desktop_window_geometry(
             file_drops: DesktopFileDrops { pending, unsubscribe },
             notifications: DesktopWindowNotifications { pending: notifications, unsubscribe: unsubscribe_notifications },
             context_lost,
+            mouse_lock_requested,
             render_loss_subscription: RefCell::new(render_loss_subscription),
         };
         return Box::into_raw(Box::new(geometry));
