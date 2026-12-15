@@ -49,14 +49,19 @@ class Main {
 				continue;
 			}
 
+			var actual:Dynamic = null;
 			try {
 				var expected = FixtureStore.read(scenario.name);
-				var actual = scenario.run();
+				actual = scenario.run();
 				JsonAssert.equals(expected, actual, "fixture", scenario.name);
 				Host.println('PASS ${scenario.name}');
 			} catch (error:Dynamic) {
 				failures++;
 				Host.println('FAIL ${scenario.name}: ${Std.string(error)}');
+				// Lists every differing path when a fixture change, such as a Flash divergence, touches many fields.
+				#if harness_dump_actual
+				if (actual != null) Host.println('ACTUAL ${scenario.name} ${haxe.Json.stringify(actual)}');
+				#end
 			}
 		}
 
