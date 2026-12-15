@@ -218,7 +218,7 @@ class DesktopWindow
 
 		if (sdlWindow != null)
 		{
-			flight.HostSdl.destroySdlHost(sdlWindow);
+			DesktopWindowHosts.destroySdlHost(sdlWindow);
 			sdlWindow = null;
 		}
 		if (winitWindow != null && !flight.HostWinit.destroyWinitHost(winitWindow))
@@ -244,7 +244,7 @@ class DesktopWindow
 		#if openfl_flight_desktop_window
 		FlightDesktopWindowGeometry.requestSdlStencil(options);
 		#end
-		sdlWindow = flight.HostSdl.createSdlHost(options);
+		sdlWindow = DesktopWindowHosts.createSdlHost(options);
 		flight.HostSdl.freeSdlHostOptions(options);
 		if (sdlWindow != null) return;
 
@@ -261,7 +261,7 @@ class DesktopWindow
 
 	private function openWinit(title:String, width:Int, height:Int, visible:Bool):Void
 	{
-		winitWindow = flight.HostWinit.createWinitHost(title, width, height, visible, 0);
+		winitWindow = DesktopWindowHosts.createWinitHost(title, width, height, visible);
 		if (winitWindow == null) throw new DesktopWindowCreationError("Flight could not create the Winit window.");
 
 		wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(winitWindow);
@@ -274,5 +274,44 @@ class DesktopWindow
 		if (wgpuDevice == null || renderTarget == null || inputSource == null || inputIngress == null || lifecycle == null || appLoop == null)
 			throw new haxe.Exception("Flight could not obtain the Winit window capabilities.");
 	}
+}
+/** Opens every window of a backend on Flight's one shared native event loop for that backend. **/
+@:noCompletion
+private class DesktopWindowHosts
+{
+	public static function createSdlHost(options:flight.SdlHostOptions):SdlGlHost
+	{
+		return cast DesktopWindowHostsAbi.createSdlHost(cast options);
+	}
+
+	public static function destroySdlHost(host:SdlGlHost):Void
+	{
+		DesktopWindowHostsAbi.destroySdlHost(cast host);
+	}
+
+	public static function createWinitHost(title:String, width:Int, height:Int, visible:Bool):WinitHost
+	{
+		#if hl
+		return cast DesktopWindowHostsAbi.createWinitHost(title == null ? null : @:privateAccess title.toUtf8(), width, height, visible, 0);
+		#else
+		return cast DesktopWindowHostsAbi.createWinitHost(cpp.ConstCharStar.fromString(title), width, height, visible, 0);
+		#end
+	}
+}
+
+#if cpp
+@:include("openfl_desktop_window.h")
+#end
+private extern class DesktopWindowHostsAbi
+{
+	#if hl @:hlNative("flight", "openfl_desktop_create_sdl_host") #else @:native("openfl_desktop_create_sdl_host") #end
+	static function createSdlHost(options:#if hl hl.Bytes #else cpp.ConstStar<cpp.Void> #end):#if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
+
+	#if hl @:hlNative("flight", "openfl_desktop_destroy_sdl_host") #else @:native("openfl_desktop_destroy_sdl_host") #end
+	static function destroySdlHost(host:#if hl hl.Bytes #else cpp.Star<cpp.Void> #end):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_create_winit_host") #else @:native("openfl_desktop_create_winit_host") #end
+	static function createWinitHost(title:#if hl hl.Bytes #else cpp.ConstCharStar #end, width:Int, height:Int, visible:Bool,
+		powerPreference:Int):#if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
 }
 #end

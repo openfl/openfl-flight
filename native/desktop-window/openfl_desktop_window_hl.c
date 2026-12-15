@@ -142,3 +142,18 @@ HL_PRIM void HL_NAME(openfl_desktop_window_geometry_free)(vbyte *geometry) {
     openfl_desktop_window_geometry_free((DesktopWindowGeometry *)geometry);
 }
 DEFINE_PRIM(_VOID, openfl_desktop_window_geometry_free, _BYTES);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_create_sdl_host)(vbyte *options) {
+    return (vbyte *)openfl_desktop_create_sdl_host(options);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_create_sdl_host, _BYTES);
+
+HL_PRIM void HL_NAME(openfl_desktop_destroy_sdl_host)(vbyte *host) {
+    openfl_desktop_destroy_sdl_host(host);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_destroy_sdl_host, _BYTES);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_create_winit_host)(vbyte *title, int width, int height, bool visible, int power_preference) {
+    return (vbyte *)openfl_desktop_create_winit_host((const char *)title, (uint32_t)width, (uint32_t)height, visible, (uint32_t)power_preference);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_create_winit_host, _BYTES _I32 _I32 _BOOL _I32);

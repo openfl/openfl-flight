@@ -649,7 +649,12 @@ pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *cons
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_restore_gl(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| !geometry.winit) else { return false };
-    with_sdl_host_mut(geometry.native_window, |host| flight_host_sdl::restore_sdl_host_gl_context(host).is_ok()).unwrap_or(false)
+    let restored = with_sdl_host_mut(geometry.native_window, |host| flight_host_sdl::restore_sdl_host_gl_context(host).is_ok())
+        .unwrap_or(false);
+    // Flight reports the loss it is restoring before it replaces the context. The adapter has already
+    // handled that loss, so the report must not start a second one.
+    if restored { geometry.context_lost.store(false, Ordering::Release); }
+    restored
 }
 
 #[unsafe(no_mangle)]
@@ -852,4 +857,86 @@ pub unsafe extern "C" fn openfl_desktop_window_geometry_free(geometry: *mut Desk
     if !geometry.is_null() {
         drop(unsafe { Box::from_raw(geometry) });
     }
+}
+
+// Flight shares one native event loop between the windows of a backend. SDL's loop lives while
+// any SDL window does, so SDL shuts down with the last window as before. Winit refuses a second
+// event loop for the life of the process, so its loop is kept until the process exits.
+thread_local! {
+    static SDL_EVENT_LOOP: std::cell::Cell<(*mut crate::FfiNativeEventLoopHandle, usize)> =
+        const { std::cell::Cell::new((std::ptr::null_mut(), 0)) };
+    static WINIT_EVENT_LOOP: std::cell::Cell<*mut crate::FfiNativeEventLoopHandle> =
+        const { std::cell::Cell::new(std::ptr::null_mut()) };
+}
+
+/// Creates an SDL host as one window of the thread's shared SDL native event loop.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_create_sdl_host(
+    options: *const flight_host_sdl::SdlHostOptions,
+) -> *mut crate::FfiSdlGlHostHandle {
+    let (mut event_loop, count) = SDL_EVENT_LOOP.with(|cell| cell.get());
+    if event_loop.is_null() {
+        event_loop = unsafe { crate::flight_create_sdl_native_event_loop() };
+        if event_loop.is_null() {
+            return std::ptr::null_mut();
+        }
+    }
+    let host = unsafe { crate::flight_create_sdl_host_on_native_event_loop(event_loop, options) };
+    let count = if host.is_null() { count } else { count + 1 };
+    if count == 0 && unsafe { crate::flight_destroy_native_event_loop(event_loop) } {
+        event_loop = std::ptr::null_mut();
+    }
+    SDL_EVENT_LOOP.with(|cell| cell.set((event_loop, count)));
+    host
+}
+
+/// Destroys an SDL host made by `openfl_desktop_create_sdl_host`, and the shared loop after its last window.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_destroy_sdl_host(host: *mut crate::FfiSdlGlHostHandle) {
+    unsafe { crate::flight_destroy_sdl_host(host) };
+    let (mut event_loop, count) = SDL_EVENT_LOOP.with(|cell| cell.get());
+    let count = count.saturating_sub(1);
+    if count == 0 && !event_loop.is_null() && unsafe { crate::flight_destroy_native_event_loop(event_loop) } {
+        event_loop = std::ptr::null_mut();
+    }
+    SDL_EVENT_LOOP.with(|cell| cell.set((event_loop, count)));
+}
+
+/// Creates a Winit host as one window of the process's shared Winit native event loop. The host is
+/// released with `flight_destroy_winit_host`, which leaves the shared loop alive.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_create_winit_host(
+    title: *const std::ffi::c_char,
+    width: u32,
+    height: u32,
+    visible: bool,
+    power_preference: u32,
+) -> *mut crate::FfiWinitHostHandle {
+    let mut event_loop = WINIT_EVENT_LOOP.with(|cell| cell.get());
+    if event_loop.is_null() {
+        event_loop = unsafe { crate::flight_create_winit_native_event_loop() };
+        if event_loop.is_null() {
+            return std::ptr::null_mut();
+        }
+        WINIT_EVENT_LOOP.with(|cell| cell.set(event_loop));
+    }
+    let window = unsafe {
+        crate::flight_create_winit_native_window(event_loop, title, width, height, visible, power_preference, std::ptr::null_mut())
+    };
+    if window.is_null() {
+        return std::ptr::null_mut();
+    }
+    // The entry does not own the loop, so destroying the host keeps the loop for later windows.
+    let pointer = Box::into_raw(Box::new(crate::FfiWinitHostEntry {
+        magic: std::cell::Cell::new(crate::FFI_WINIT_LEGACY_MAGIC),
+        created_thread: std::thread::current().id(),
+        event_loop: std::cell::Cell::new(std::ptr::null_mut()),
+        window: std::cell::Cell::new(window),
+    }));
+    let Some(token) = crate::ffi_tag_direct_handle(pointer, crate::FFI_WINIT_HOST_TOKEN_TAG) else {
+        let _ = unsafe { crate::flight_destroy_native_window(window) };
+        unsafe { drop(Box::from_raw(pointer)) };
+        return std::ptr::null_mut();
+    };
+    std::ptr::without_provenance_mut(token)
 }
