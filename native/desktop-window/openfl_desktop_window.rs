@@ -940,3 +940,15 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
     };
     std::ptr::without_provenance_mut(token)
 }
+
+/// Pumps one Winit host made by `openfl_desktop_create_winit_host` without pumping or ending its
+/// sibling windows. Returns 0 to continue, 1 once the window has exited, and 2 for an invalid host,
+/// a reentrant call or a backend failure, as `flight_pump_winit_host` does.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_pump_winit_host(host: *mut crate::FfiWinitHostHandle) -> u32 {
+    let Some(entry) = crate::ffi_find_winit_host(host.addr()) else { return 2 };
+    if !entry.event_loop.get().is_null() {
+        return unsafe { crate::flight_pump_winit_host(host, std::ptr::null_mut()) };
+    }
+    crate::ffi_pump_one_native_window(entry.window.get()).map_or(2, |(status, _)| status)
+}

@@ -15,6 +15,7 @@ typedef struct DesktopWindowGeometry DesktopWindowGeometry;
 void *openfl_desktop_create_sdl_host(const void *options);
 void openfl_desktop_destroy_sdl_host(void *host);
 void *openfl_desktop_create_winit_host(const char *title, uint32_t width, uint32_t height, bool visible, uint32_t power_preference);
+uint32_t openfl_desktop_pump_winit_host(void *host);
 
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 void openfl_desktop_window_request_sdl_stencil(void *options);

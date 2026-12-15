@@ -70,7 +70,7 @@ class DesktopWindow
 		var status = switch (backend)
 		{
 			case SDL: flight.HostSdl.pumpSdlHost(sdlGlContext(), null);
-			case WINIT: flight.HostWinit.pumpWinitHost(winitWindow, null);
+			case WINIT: DesktopWindowHosts.pumpWinitHost(winitWindow);
 		};
 		if (status != 0 && status != 1) throw new haxe.Exception('The Flight $backend event pump is unavailable.');
 
@@ -289,6 +289,11 @@ private class DesktopWindowHosts
 		DesktopWindowHostsAbi.destroySdlHost(cast host);
 	}
 
+	public static function pumpWinitHost(host:WinitHost):Int
+	{
+		return DesktopWindowHostsAbi.pumpWinitHost(cast host);
+	}
+
 	public static function createWinitHost(title:String, width:Int, height:Int, visible:Bool):WinitHost
 	{
 		#if hl
@@ -309,6 +314,9 @@ private extern class DesktopWindowHostsAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_destroy_sdl_host") #else @:native("openfl_desktop_destroy_sdl_host") #end
 	static function destroySdlHost(host:#if hl hl.Bytes #else cpp.Star<cpp.Void> #end):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_pump_winit_host") #else @:native("openfl_desktop_pump_winit_host") #end
+	static function pumpWinitHost(host:#if hl hl.Bytes #else cpp.Star<cpp.Void> #end):Int;
 
 	#if hl @:hlNative("flight", "openfl_desktop_create_winit_host") #else @:native("openfl_desktop_create_winit_host") #end
 	static function createWinitHost(title:#if hl hl.Bytes #else cpp.ConstCharStar #end, width:Int, height:Int, visible:Bool,
