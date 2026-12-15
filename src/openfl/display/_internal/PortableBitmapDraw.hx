@@ -60,6 +60,8 @@ class PortableBitmapDraw
 	private var coverage:Bytes;
 	private final rootSource:DisplayObject;
 	private final rootMatrix:Matrix;
+	private static inline final CENTER_TIE_BIAS = 1e-7;
+
 	private final smoothing:Bool;
 	private var colorCompensation:ColorTransform;
 
@@ -465,6 +467,13 @@ class PortableBitmapDraw
 	{
 		final inverse = matrix.clone();
 		inverse.invert();
+		// Flight maps a destination pixel index through the matrix and rounds (nearest) or floors
+		// (bilinear) the result. Flash and Cairo sample at pixel centers, which is the index plus
+		// one half mapped through the inverse, minus one half for the source index. The small bias
+		// keeps exact half ties identical in the TypeScript and Rust rounding.
+		final shift = -0.5 + CENTER_TIE_BIAS;
+		inverse.tx += 0.5 * (inverse.a + inverse.c) + shift;
+		inverse.ty += 0.5 * (inverse.b + inverse.d) + shift;
 		final input = BitmapStorage.create(sourceWidth, sourceHeight, 0);
 		final output = BitmapStorage.create(width, height, 0);
 		try

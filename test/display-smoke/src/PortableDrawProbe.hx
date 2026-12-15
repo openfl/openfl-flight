@@ -61,6 +61,8 @@ class PortableDrawProbe
 		entry("bounds mask", boundsMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("alpha mask", alphaMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("placed mask", placedMask, new Matrix(1, 0, 0, 1, 1, 1));
+		// Unsmoothed scaling samples source pixels at destination pixel centers, as in Flash.
+		entry("scaled nearest", () -> bitmap(7, 5, 0xFF3080C0), new Matrix(2, 0, 0, 3, 1, 1));
 		entry("blur filter", () -> filtered([new BlurFilter(4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
 		entry("glow filter", () -> filtered([new GlowFilter(0x40E020, 0.75, 4, 4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
 		entry("shadow filter", () -> filtered([new DropShadowFilter(3, 45, 0x101010, 0.6, 2, 2, 1, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
