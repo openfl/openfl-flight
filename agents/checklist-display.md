@@ -553,10 +553,12 @@ Legend:
   quarter-turn transforms and vector masks. `NativeCairoBitmapDrawProbe`
   compares native mixed trees, vector masks and scale-nine captures with
   guarded OpenFL.
-- [x] BitmapData captures match the OpenFL 9.5.2 software mask geometry.
+- [x] BitmapData captures follow Flash bitmap mask geometry and cached
+  alpha masks; capture mode keeps the OpenFL 9.5.2 software rule.
   The [bitmap mask probe](../test/harness/probes/BitmapMaskCaptureProbe.hx)
   checks cached and uncached Bitmap and Shape targets, direct and nested
   bitmap masks, scale, and opaque, translucent, and transparent mask pixels.
+  Chromium still clips a cached Shape target (WebGL alpha mask gap).
 - [x] `threshold` compares unsigned RGBA channel order after masking the
   source pixel. `copySource` writes the source on a miss while the return
   value counts matches. [BitmapData threshold probe](../test/harness/probes/BitmapThresholdProbe.hx)

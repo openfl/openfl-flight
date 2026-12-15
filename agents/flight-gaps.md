@@ -210,12 +210,12 @@ Before the browser used it, the browser capture differed from Flash and Cairo. S
   - a parent color transform over a filtered child;
   - every supported leaf blend mode.
 
-Where the Cairo capture keeps OpenFL 9.5.2 behavior that Flash does not share, the portable path follows Flash. The probe checks these values on the portable path:
-- **Group blends:** a container with a blend mode composites as one group over the backdrop ([Display blend groups](#display-blend-groups)). Cairo applies the mode to each Bitmap.
-- **Alpha masks:** a mask and a maskee that both cache as bitmaps mask by alpha. Cairo clips both to the mask's shape.
-- **Bitmap masks:** a bitmap mask uses each Bitmap's own transform and size. Cairo uses the mask's outer width and height and ignores child transforms.
+`BitmapData.draw` follows Flash where OpenFL 9.5.2 does not, on the portable path, in the browser and in the native Cairo capture alike. The probe checks these values on every path, and `check-portable-draw.mjs` requires the native Cairo capture to match the portable path byte for byte on them:
+- **Group blends:** a container with a blend mode composites as one group over the backdrop ([Display blend groups](#display-blend-groups)). OpenFL 9.5.2's Cairo renderer applies the mode to each leaf. Cairo now draws the container into a Cairo group and composites the group with the mode, inside the container's clips.
+- **Alpha masks:** a mask and a maskee that both cache as bitmaps mask by alpha ([DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)). OpenFL 9.5.2 clips to the mask's shape. Cairo renders the mask at its placement into a target-sized surface and composites the maskee's cache through it.
+- **Mask placement:** each part of a mask is placed by its own transform, and a Bitmap contributes its bitmap's rectangle (`placed mask` case). OpenFL 9.5.2 uses the mask's outer width and height and ignores child transforms.
 
-These three Cairo capture behaviors are themselves Flash differences on the native route and are candidates for the same correction.
+The native Cairo Stage keeps OpenFL 9.5.2 rendering for these three, because its pixel checks compare with guarded OpenFL 9.5.2 captures. `BitmapData.draw(stage)` and the presented Cairo frame therefore differ for blended containers and these masks.
 
 The portable path refuses some content explicitly: `draw` leaves the bitmap unchanged instead of drawing part of the tree. Refused content:
 - vector Graphics, text, video, tilemaps and SimpleButtons;
@@ -2424,10 +2424,16 @@ adapter does not add a new method for it.
   clip changes, and removal in presented pixels. The OpenFL 9.5.2 Context3D
   Bitmap mask covers its transformed bounds, including transparent source
   pixels. Chromium, SDL GLX/EGL, and Winit verify this for cached and uncached
-  masks. In `BitmapData.draw`, the Canvas and Cairo references use a Bitmap
-  mask's public dimensions and append nested mask geometry under the root
-  mask transform. `BitmapMaskCaptureProbe` verifies both software rules in
-  Chromium and native Cairo.
+  masks. In `BitmapData.draw`, the OpenFL 9.5.2 Canvas and Cairo references
+  use a Bitmap mask's public dimensions and append nested mask geometry under
+  the root mask transform. openfl-flight follows Flash instead: the browser
+  capture, the portable path and native Cairo place each mask Bitmap's
+  rectangle once under its own transform chain, and a cached mask over a
+  cached target masks by alpha (see Portable BitmapData.draw).
+  `BitmapMaskCaptureProbe` keeps the 9.5.2 rule as its capture expectation
+  and asserts the Flash rule in compare mode. HL, hxcpp and Chromium pass,
+  except that Chromium still clips a cached Shape target instead of alpha
+  masking it; that is the WebGL cacheAsBitmap alpha mask gap.
 
 - **Audio peak metering**. `SoundChannel.leftPeak` and `rightPeak` both
   return `1` in the portable OpenFL 9.5.2 implementation. Flight has no
