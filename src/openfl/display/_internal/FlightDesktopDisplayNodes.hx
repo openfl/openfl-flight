@@ -70,7 +70,12 @@ class FlightDesktopDisplayNodes
 		if (bitmap != null) bitmap.__syncDesktopShader();
 		#end
 		final mask = source.__mask;
-		if (mask != null)
+		if (mask != null && alphaMaskOf(source) != null)
+		{
+			// The cache composite applies the mask by alpha, so only the scroll rectangle clips.
+			setClip(source.__flightNode, source.__scrollRect);
+		}
+		else if (mask != null)
 		{
 			final clip = rectangularClip(source.__scrollRect);
 			final applied = FlightDesktopGraphics.applyMask(source.__flightNode, mask.__flightNode, clip, mask.parent == null);
@@ -80,6 +85,17 @@ class FlightDesktopDisplayNodes
 		if (source.__children != null)
 			for (child in source.__children)
 				prepareFrame(child, renderEvents #if openfl_flight_desktop_graphics_frame , graphicsFrame #end);
+	}
+
+	/** Returns the mask that applies by alpha: Flash masks a cached object by a cached mask's alpha channel. **/
+	public static function alphaMaskOf(source:DisplayObject):DisplayObject
+	{
+		final mask = source.__mask;
+		#if openfl_flight_desktop_filters
+		return mask != null && source.cacheAsBitmap && mask.cacheAsBitmap ? mask : null;
+		#else
+		return null;
+		#end
 	}
 
 	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion

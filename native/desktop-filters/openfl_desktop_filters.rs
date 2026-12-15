@@ -41,7 +41,7 @@ use flight_sdk::{
     Bitmap, Matrix, Node2DRef, NodeRef, NodeRenderer, Rectangle, Ref, RenderCache, RenderProxies2D, RenderProxy2D, RenderState,
     RenderTargetClear, RenderTargetDescriptor, compute_node_root_local_bounds_rectangle,
     create_matrix, create_rectangle, create_render_cache, get_entity_id, get_node_children,
-    get_node_color_adjustments, get_node_local_matrix, get_node_parent, inverse_matrix,
+    get_node_color_adjustments, get_node_local_matrix, get_node_parent, get_node_world_matrix, inverse_matrix,
     matrix_transform_rectangle, merge_rectangle, multiply_matrix, prepare_scene_2d_render,
     set_node_color_adjustments, set_render_proxy_adapter, use_render_cache,
 };
@@ -73,6 +73,15 @@ struct Request {
     cache_signature: Option<Vec<u8>>,
     first_composite: Option<(&'static str, Vec<u8>)>,
     filter_target_swapped: bool,
+    alpha_mask: Option<AlphaMask>,
+}
+
+/// A cached mask over a cached object: Flash keeps the object's pixels by the mask's alpha.
+struct AlphaMask {
+    node: NodeRef,
+    appearance: Node2DRef,
+    detached: bool,
+    cache: Option<Ref<RenderCache>>,
 }
 
 struct BlendGroup {
@@ -110,6 +119,7 @@ struct Entry {
 struct Filters {
     pending: Vec<Request>,
     bitmaps: Vec<Option<Ref<Bitmap>>>,
+    pending_mask: Option<(NodeRef, Node2DRef, bool)>,
     entries: HashMap<u64, Entry>,
     gl_scratch: [Option<GlTextureRenderTarget>; 4],
     gl_deferred: HashMap<u64, GlDeferredBake>,
@@ -119,6 +129,7 @@ struct Filters {
     wgpu_displacement: Option<WgpuDualSourceEffectPipeline>,
     wgpu_shaders: HashMap<(String, String, wgpu::TextureFormat), ShaderPipeline>,
     wgpu_shader_flip: Option<WgpuEffectPipeline>,
+    wgpu_alpha_mask: Option<WgpuDualSourceEffectPipeline>,
 }
 
 struct CacheGeometry {
@@ -725,11 +736,20 @@ pub unsafe extern "C" fn openfl_desktop_filters_bitmap(filters: *mut c_void, bit
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_filters_mask(filters: *mut c_void, node: *const crate::FlightNode, detached: bool) {
+    let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
+    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
+    let Some(appearance) = &node.node2d else { return };
+    filters.pending_mask = Some((node.node.clone(), appearance.clone(), detached));
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_filters_add(
     filters: *mut c_void, node: *const crate::FlightNode, data: *const u8, length: i32,
 ) {
     let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
     let bitmaps = std::mem::take(&mut filters.bitmaps);
+    let alpha_mask = filters.pending_mask.take().map(|(node, appearance, detached)| AlphaMask { node, appearance, detached, cache: None });
     let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
     let Some(appearance) = &node.node2d else { return };
     if data.is_null() || length <= 0 { return }
@@ -779,7 +799,7 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
     });
     let cache_operation = value["cacheOperation"].as_str().map(str::to_owned);
     filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group,
-        cache_operation, render_signature, cache_signature, first_composite, filter_target_swapped });
+        cache_operation, render_signature, cache_signature, first_composite, filter_target_swapped, alpha_mask });
 }
 
 fn node_id(node: &NodeRef) -> u64 {
@@ -953,6 +973,154 @@ fn reset_cache_proxy<S: RenderState>(state: &mut S, proxies: &mut RenderProxies2
 }
 
 fn bake_gl_request(
+    state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>, request: &Request,
+    size: &CacheGeometry, target: &GlTextureRenderTarget, slots: &mut [Option<GlTextureRenderTarget>; 4],
+    pool: &mut GlTextureRenderTargetPool,
+) -> Result<(), String> {
+    let Some((mask, transform)) = request.alpha_mask.as_ref()
+        .and_then(|mask| alpha_mask_transform(request, mask, size).map(|transform| (mask, transform))) else {
+        return bake_gl_content(state, proxies, request, size, target, slots, pool);
+    };
+    let descriptor = RenderTargetDescriptor {
+        width: size.width, height: size.height, format: None, color_attachments: None,
+        color_formats: None, sample_count: None, depth: Some(RenderTargetDepth::DepthStencil), color_space: None,
+    };
+    let content = acquire_gl_texture_render_target(state, pool, &descriptor, None)?
+        .ok_or_else(|| "Flight could not allocate a masked cache".to_owned())?;
+    let coverage = match acquire_gl_texture_render_target(state, pool, &descriptor, None) {
+        Ok(Some(coverage)) => coverage,
+        other => {
+            release_gl_texture_render_target(pool, content);
+            return Err(other.err().unwrap_or_else(|| "Flight could not allocate a cache mask".to_owned()));
+        }
+    };
+    let result = bake_gl_content(state, proxies, request, size, &content, slots, pool)
+        .and_then(|_| gl_bake_alpha_mask(state, proxies, mask, &transform, &coverage))
+        .and_then(|_| with_gl_render_state(state, |state| {
+            clear_gl_render_target(target, &clear());
+            let program = get_gl_effect_program(state, "openfl.AlphaMask", ALPHA_MASK_GL)?;
+            draw_gl_fullscreen_pass(state, &program, &[content.texture, coverage.texture], Some(target), |_, _| {})
+        }));
+    release_gl_texture_render_target(pool, content);
+    release_gl_texture_render_target(pool, coverage);
+    result
+}
+
+const ALPHA_MASK_GL: &str = r#"#version 300 es
+precision highp float;
+uniform sampler2D u_texture0;
+uniform sampler2D u_texture1;
+in vec2 v_texCoord;
+out vec4 o_color;
+void main() {
+    o_color = texture(u_texture0, v_texCoord) * texture(u_texture1, v_texCoord).a;
+}
+"#;
+
+const ALPHA_MASK_WGPU: &str = r#"
+@group(1) @binding(0) var contentTexture : texture_2d<f32>;
+@group(1) @binding(1) var contentSampler : sampler;
+@group(2) @binding(0) var maskTexture : texture_2d<f32>;
+@group(2) @binding(1) var maskSampler : sampler;
+
+@fragment fn fs_main(@location(0) uv : vec2f) -> @location(0) vec4f {
+    let content = textureSampleLevel(contentTexture, contentSampler, uv, 0.0);
+    return content * textureSampleLevel(maskTexture, maskSampler, uv, 0.0).a;
+}
+"#;
+
+/// Maps the mask's subtree into the masked object's cache pixels.
+fn alpha_mask_transform(request: &Request, mask: &AlphaMask, size: &CacheGeometry) -> Option<Matrix> {
+    let mut transform = identity();
+    multiply_matrix(&mut transform, &size.transform, &get_node_local_matrix(&request.node));
+    if mask.detached { return Some(transform) }
+    // A mask on the display list keeps its own position, relative to the masked object.
+    let mut inverse_world = identity();
+    if !inverse_matrix(&mut inverse_world, &get_node_world_matrix(&request.node)) { return None }
+    let mut inverse_local = identity();
+    if !inverse_matrix(&mut inverse_local, &get_node_local_matrix(&mask.node)) { return None }
+    let mut placed = identity();
+    multiply_matrix(&mut placed, &transform, &inverse_world);
+    let mut world = identity();
+    multiply_matrix(&mut world, &placed, &get_node_world_matrix(&mask.node));
+    let mut result = identity();
+    multiply_matrix(&mut result, &world, &inverse_local);
+    Some(result)
+}
+
+/// Shows the mask, without its own alpha, color or blend, while its coverage is rendered.
+struct MaskAppearance<'a> {
+    mask: &'a AlphaMask,
+    alpha: f32,
+    visible: bool,
+    blend_mode: Option<String>,
+    color: Option<Ref<Vec<AdjustmentRef>>>,
+}
+
+impl<'a> MaskAppearance<'a> {
+    fn new(mask: &'a AlphaMask) -> Self {
+        let mut appearance = mask.appearance.write().unwrap();
+        let fields = appearance.node2d_fields_mut();
+        let alpha = std::mem::replace(&mut fields.alpha, 1.0);
+        let visible = std::mem::replace(&mut fields.visible, true);
+        let blend_mode = fields.blend_mode.take();
+        drop(appearance);
+        let color = get_node_color_adjustments(&*mask.node.read().unwrap());
+        set_node_color_adjustments(&mask.node, None);
+        Self { mask, alpha, visible, blend_mode, color }
+    }
+}
+
+impl Drop for MaskAppearance<'_> {
+    fn drop(&mut self) {
+        let mut appearance = self.mask.appearance.write().unwrap();
+        let fields = appearance.node2d_fields_mut();
+        fields.alpha = self.alpha;
+        fields.visible = self.visible;
+        fields.blend_mode = self.blend_mode.take();
+        drop(appearance);
+        set_node_color_adjustments(&self.mask.node, self.color.take());
+    }
+}
+
+fn gl_bake_alpha_mask(
+    state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>, mask: &AlphaMask,
+    transform: &Matrix, target: &GlTextureRenderTarget,
+) -> Result<(), String> {
+    let appearance = MaskAppearance::new(mask);
+    // Render the mask's own content rather than its cache, which may not be baked yet this frame.
+    set_render_proxy_adapter(state, &mask.node, None);
+    let pass = begin_gl_render_pass(state, target, Some(&clear()), None)?;
+    reset_cache_proxy(state, proxies, &mask.node);
+    prepare_scene_2d_render(state, proxies, &mask.node);
+    render_gl_scene2d(state, proxies, &pass, &mask.node, Some(transform));
+    get_or_create_render_proxy_2d(state, proxies, &mask.node).last_local_transform_id = -1;
+    let ended = end_gl_render_pass(state, &pass);
+    drop(appearance);
+    if let Some(cache) = &mask.cache { use_render_cache(state, &mask.node, cache.clone()); }
+    ended
+}
+
+fn wgpu_bake_alpha_mask(
+    state: &mut WgpuRenderState, proxies: &mut RenderProxies2D<WgpuRenderState>, mask: &AlphaMask,
+    transform: &Matrix, size: &CacheGeometry, target: Ref<WgpuTextureRenderTarget>,
+) {
+    let appearance = MaskAppearance::new(mask);
+    set_render_proxy_adapter(state, &mask.node, None);
+    let flip = create_matrix(1.0, 0.0, 0.0, -1.0, 0.0, size.height);
+    let mut flipped = identity();
+    multiply_matrix(&mut flipped, &flip, transform);
+    let mut pass = begin_wgpu_render_pass(state, &WgpuRenderTarget::Texture(target), Some(&clear()));
+    reset_cache_proxy(pass.state, proxies, &mask.node);
+    prepare_scene_2d_render(pass.state, proxies, &mask.node);
+    render_wgpu_scene2d(&mut pass, proxies, &mask.node, Some(&flipped));
+    get_or_create_render_proxy_2d(pass.state, proxies, &mask.node).last_local_transform_id = -1;
+    end_wgpu_render_pass(pass);
+    drop(appearance);
+    if let Some(cache) = &mask.cache { use_render_cache(state, &mask.node, cache.clone()); }
+}
+
+fn bake_gl_content(
     state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>, request: &Request,
     size: &CacheGeometry, target: &GlTextureRenderTarget, slots: &mut [Option<GlTextureRenderTarget>; 4],
     pool: &mut GlTextureRenderTargetPool,
@@ -1312,6 +1480,9 @@ fn prepare_gl(
     let mut dirty_ancestors = HashSet::new();
     for mut request in pending {
         let id = node_id(&request.node);
+        if let Some(mask) = request.alpha_mask.as_mut() {
+            mask.cache = filters.entries.get(&node_id(&mask.node)).map(|entry| entry.cache.clone());
+        }
         let retained = retained_cache_signature(&mut request);
         if reuse_retained_cache(state, filters.entries.get(&id), retained.as_ref()) {
             register_cached_operation(&GL_GROUP_TARGETS, id, &request);
@@ -1498,6 +1669,9 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
     let [source_slot, scratch_slot, spare_slot, temp_slot] = &mut filters.wgpu_scratch;
     for mut request in pending {
         let id = node_id(&request.node);
+        if let Some(mask) = request.alpha_mask.as_mut() {
+            mask.cache = filters.entries.get(&node_id(&mask.node)).map(|entry| entry.cache.clone());
+        }
         let retained = retained_cache_signature(&mut request);
         if reuse_retained_cache(state, filters.entries.get(&id), retained.as_ref()) {
             register_cached_operation(&WGPU_GROUP_TARGETS, id, &request);
@@ -1538,7 +1712,14 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
             use_render_cache(state, &request.node, cache);
             continue;
         }
-        let target = ensure_wgpu_render_cache_target(state, &cache.read().unwrap(), size.width, size.height);
+        let cache_target = ensure_wgpu_render_cache_target(state, &cache.read().unwrap(), size.width, size.height);
+        let masked = request.alpha_mask.as_ref().and_then(|mask| alpha_mask_transform(&request, mask, &size)).map(|transform| {
+            let descriptor = WgpuTextureRenderTargetDescriptor {
+                width: size.width, height: size.height, format: None, sample_count: None, color_space: None,
+            };
+            (transform, acquire_wgpu_texture_render_target(state, pool, &descriptor), acquire_wgpu_texture_render_target(state, pool, &descriptor))
+        });
+        let target = masked.as_ref().map_or_else(|| cache_target.clone(), |(_, content, _)| content.clone());
         set_render_proxy_adapter(state, &request.node, None);
         if request.passes.is_empty() {
             wgpu_bake(state, proxies, &request, &size, target);
@@ -1596,6 +1777,18 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                 current = next;
             }
             submit_wgpu_frame(state);
+        }
+        if let (Some((transform, content, coverage)), Some(mask)) = (masked, request.alpha_mask.as_ref()) {
+            begin_wgpu_frame(state);
+            wgpu_bake_alpha_mask(state, proxies, mask, &transform, &size, coverage.clone());
+            let pipeline = filters.wgpu_alpha_mask.get_or_insert_with(|| {
+                create_wgpu_dual_source_effect_pipeline(state, ALPHA_MASK_WGPU, Some(WgpuEffectBlendMode::Replace))
+            });
+            draw_wgpu_dual_source_effect_pass(state, &content.read().unwrap(), &coverage.read().unwrap(),
+                Some(&cache_target.read().unwrap()), pipeline, &mut |_, _| {});
+            submit_wgpu_frame(state);
+            release_wgpu_texture_render_target(pool, content);
+            release_wgpu_texture_render_target(pool, coverage);
         }
         let entry = filters.entries.get_mut(&id).unwrap();
         entry.retained = retained;

@@ -150,10 +150,32 @@ class FlightDesktopFilters
 			recordCacheInputs(source, inputs);
 			if ((inputs.hasFilters || source.__mask != null) && !inputs.hasLiveFilterInputs) cacheRevision = inputs.revisions;
 		}
+		// Flash masks a cached object by a cached mask's alpha instead of its geometry.
+		final alphaMask = group ? null : FlightDesktopDisplayNodes.alphaMaskOf(source);
+		var alphaMaskSignature:Array<Float> = null;
+		if (alphaMask != null)
+		{
+			final relative = alphaMask.__getRenderTransform();
+			final inverse = source.__getRenderTransform();
+			inverse.invert();
+			relative.concat(inverse);
+			final maskInputs:CacheInputs = {revisions: [alphaMask.__desktopCacheRevision], hasFilters: false, hasLiveFilterInputs: false};
+			recordCacheInputs(alphaMask, maskInputs);
+			alphaMaskSignature = [relative.a, relative.b, relative.c, relative.d, relative.tx, relative.ty, alphaMask.parent == null ? 1 : 0];
+			for (revision in maskInputs.revisions)
+				alphaMaskSignature.push(revision);
+			if (maskInputs.hasLiveFilterInputs) cacheRevision = null;
+		}
 		final lastPass = passes == null ? null : passes[passes.length - 1];
 		final maskedBlend = passes == null && source.__cacheAsBitmap ? lastMaskedCacheBlend(source) : null;
+		if (alphaMask != null)
+		{
+			if (handle == null) handle = FilterAbi.create();
+			FilterAbi.setAlphaMask(handle, alphaMask.__flightNode, alphaMask.parent == null);
+		}
 		addRequest(source.__flightNode, {
 			passes: passes,
+			alphaMask: alphaMaskSignature,
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
 			cacheRevision: cacheRevision,
@@ -305,6 +327,9 @@ private extern class FilterAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_add") #else @:native("openfl_desktop_filters_add") #end
 	static function add(filters:FilterHandle, node:FlightNode, packet:FilterBytes, length:Int):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_filters_mask") #else @:native("openfl_desktop_filters_mask") #end
+	static function setAlphaMask(filters:FilterHandle, node:FlightNode, detached:Bool):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_bitmap") #else @:native("openfl_desktop_filters_bitmap") #end
 	static function addBitmap(filters:FilterHandle, bitmap:BitmapHandle):Void;

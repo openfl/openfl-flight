@@ -11,6 +11,11 @@ HL_PRIM void HL_NAME(openfl_desktop_filters_bitmap)(vbyte *filters, const vbyte 
 }
 DEFINE_PRIM(_VOID, openfl_desktop_filters_bitmap, _BYTES _BYTES);
 
+HL_PRIM void HL_NAME(openfl_desktop_filters_mask)(vbyte *filters, vbyte *node, bool detached) {
+    openfl_desktop_filters_mask(filters, (const FlightNode *)node, detached);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_filters_mask, _BYTES _BYTES _BOOL);
+
 HL_PRIM void HL_NAME(openfl_desktop_filters_add)(vbyte *filters, vbyte *node, vbyte *data, int length) {
     openfl_desktop_filters_add(filters, (const FlightNode *)node, data, length);
 }
