@@ -165,6 +165,28 @@ Guarded stock hashes stay in the probe. The six seeded cases that change are mar
 
 [AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter()) · [BevelFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/BevelFilter.html) · [GlowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/GlowFilter.html) · [DropShadowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DropShadowFilter.html) · [ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
 
+## Flash convolution kernel and bias
+
+Flash applies a `matrixX` by `matrixY` kernel (up to 15x15), row-major from the top-left. It divides by `divisor` (0 acts as 1), adds `bias` in channel units, and samples outside the image from the nearest edge or as `color` and `alpha`. With `preserveAlpha`, alpha stays out of the convolution. OpenFL 9.5.2 instead:
+- uses a fixed 3x3 kernel and rejects any other matrix length;
+- reads `bias` as a normalized channel offset (0.125 is +32);
+- maps negative divisors to 1;
+- leaves the CPU `applyFilter` pixels unchanged.
+
+openfl-flight follows Flash on every path:
+- `FlightCairoConvolution` (native display-list caches and `applyFilter` on every Flight target) implements the definition above. It keeps premultiplied color under the source alpha for `preserveAlpha`, as Flight's GL pass does; Flash leaves translucent arithmetic undocumented.
+- `ConvolutionFilter` accepts any kernel length.
+- The Flight effect receives the real size, Flash bias, clamp and edge color. Rows are reversed, because Flight's effect rows start at the bottom of the render target.
+- `ConvolutionFlashProbe` checks exact bytes from the definition: an asymmetric 5x5, an edge detect with bias 128, an outside color, a zero divisor and convolved alpha. It covers `applyFilter` and the display list on HashLink, hxcpp and Chromium.
+- The changed `filters/properties` paths are recorded divergences: the descriptor size, the removed 3x3 setter error and the CPU pixels.
+
+Still open:
+- Flight's GPU convolution holds at most 49 weights, so Flash kernels larger than 7x7 produce no GPU effect yet.
+- Flight's WGPU pass rescales `preserveAlpha` color by the convolved alpha, unlike its GL pass.
+- The Winit WGPU desktop filter shader in `FlightDesktopFilters` still assumes a 3x3 kernel.
+Each needs the follow-up recorded in `agents/checklist-display.md`.
+[AIR ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
+
 ## Listener removal and native lifecycle errors
 
 `events/public-surface` expects `uncaughtErrorEvents.lastRemoveThrows` to

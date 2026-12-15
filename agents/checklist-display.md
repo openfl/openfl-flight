@@ -624,10 +624,14 @@ Legend:
   knockout and hidden-object glow and shadow modes through the display list's
   CPU passes. `CpuFilterEdgeProbe` checks them analytically on HashLink,
   hxcpp and Chromium.
-- [ ] **Owner builder.** Convolution follows Flash on every path: an
-  arbitrary `matrixX` by `matrixY` kernel and bias in channel units, with
-  exact-byte checks. The 3x3 normalized-bias definition carried from OpenFL
-  9.5.2 is still in place.
+- [x] Convolution follows Flash for `applyFilter` and the native and browser
+  display lists: an arbitrary `matrixX` by `matrixY` kernel and bias in channel
+  units. `ConvolutionFlashProbe` checks exact bytes on HashLink, hxcpp and
+  Chromium. [Convolution](flight-gaps.md#flash-convolution-kernel-and-bias)
+- [ ] **Owner builder.** Remaining convolution paths:
+  - generalize the Winit WGPU desktop shader in `FlightDesktopFilters`, which assumes a 3x3 kernel;
+  - make Flight's WGPU `preserveAlpha` pass match its GL pass, via a neutral Flight patch;
+  - raise Flight's 49-weight GPU limit to Flash's 15x15.
 
 ## `SimpleButton`
 

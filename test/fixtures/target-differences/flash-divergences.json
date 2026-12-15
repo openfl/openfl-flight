@@ -5,6 +5,9 @@
       "fixture.formatMetrics.before.width": {"interp": 0, "expected": 67.330078125}
     },
     "filters/properties": {
+      "fixture.descriptorSynchronization.convolution.matrixY": {"interp": 3, "expected": 4},
+      "fixture.descriptorSynchronization.convolution.matrix": {"interp": [1, 2, 3, 4, 5, 6, 7, 8, 9], "expected": [7, 8, 5, 6, 3, 4, 1, 2]},
+      "fixture.descriptorSynchronization.convolution.matrixX": {"interp": 3, "expected": 2},
       "fixture.bitmapApplications.bevel[0]": {"interp": "0E803712", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[5]": {"interp": "0E803712", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[6]": {"interp": "8E533628", "expected": "80402010"},
@@ -20,7 +23,7 @@
       "fixture.bitmapApplications.bevel[22]": {"interp": "1C091B40", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[23]": {"interp": "1C091B40", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[24]": {"interp": "1C091B40", "expected": "00000000"},
-      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "809F5028"},
+      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "80FF9F50"},
       "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"},
       "fixture.bitmapApplications.colorMatrixSeparateSource[0]": {"interp": "FF806040", "expected": "FF332211"},
       "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
@@ -29,7 +32,8 @@
       "fixture.bitmapApplications.displacementIgnoresArguments[5]": {"interp": "00000000", "expected": "FFFF0000"},
       "fixture.bitmapApplications.displacementIgnoresArguments[6]": {"interp": "80402010", "expected": "FFFF0000"},
       "fixture.bitmapApplications.displacementIgnoresArguments[12]": {"interp": "FFFFFFFF", "expected": "00000000"},
-      "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"}
+      "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"},
+      "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null}
     }
   },
   "eval": {
@@ -54,6 +58,9 @@
       "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
     },
     "filters/properties": {
+      "fixture.descriptorSynchronization.convolution.matrixY": {"interp": 3, "expected": 4},
+      "fixture.descriptorSynchronization.convolution.matrix": {"interp": [1, 2, 3, 4, 5, 6, 7, 8, 9], "expected": [7, 8, 5, 6, 3, 4, 1, 2]},
+      "fixture.descriptorSynchronization.convolution.matrixX": {"interp": 3, "expected": 2},
       "fixture.bitmapApplications.bevel[0]": {"interp": "0E240000", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[5]": {"interp": "0E240000", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[6]": {"interp": "1CFFFFFF", "expected": "80402010"},
@@ -106,8 +113,9 @@
       "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"},
       "fixture.bitmapApplications.colorMatrixSeparateSource[0]": {"interp": "FF806040", "expected": "FF332211"},
       "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
-      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "809F5028"},
-      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"}
+      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "80FF9F50"},
+      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"},
+      "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null}
     }
   },
   "cpp": {
@@ -124,6 +132,9 @@
       "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
     },
     "filters/properties": {
+      "fixture.descriptorSynchronization.convolution.matrixY": {"interp": 3, "expected": 4},
+      "fixture.descriptorSynchronization.convolution.matrix": {"interp": [1, 2, 3, 4, 5, 6, 7, 8, 9], "expected": [7, 8, 5, 6, 3, 4, 1, 2]},
+      "fixture.descriptorSynchronization.convolution.matrixX": {"interp": 3, "expected": 2},
       "fixture.bitmapApplications.bevel[0]": {"interp": "0E240000", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[5]": {"interp": "0E240000", "expected": "00000000"},
       "fixture.bitmapApplications.bevel[6]": {"interp": "1CFFFFFF", "expected": "80402010"},
@@ -176,8 +187,9 @@
       "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"},
       "fixture.bitmapApplications.colorMatrixSeparateSource[0]": {"interp": "FF806040", "expected": "FF332211"},
       "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
-      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "809F5028"},
-      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"}
+      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "80FF9F50"},
+      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"},
+      "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null}
     }
   }
 }

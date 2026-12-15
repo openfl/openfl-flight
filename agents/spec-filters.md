@@ -105,8 +105,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Assigning `matrix=null` substitutes `[0,0,0,0,1,0,0,0,0]`. Any non-null assigned Array whose length is not exactly nine throws the string `"Only a 3x3 matrix is supported"`. Getter and setter retain/return the actual backing Array, allowing element mutation without reassignment.
 - [x] `clone()` copies scalar values but passes the same matrix reference, so element edits are shared between the original and clone.
 - [x] OpenFL's display shader is always a fixed 3×3 sample kernel regardless of `matrixX`/`matrixY`. It sums nine samples, divides only when `divisor>0`, adds bias, optionally replaces result alpha with the center pixel, and clamps output channels. The public `clamp`, `color`, and `alpha` fields are not consumed by that shader.
-- [x] Desktop uses a fixed 3×3 display kernel. The public desktop Stage probe specifies different
-  public dimensions and verifies that an off-center tap moves a one-pixel stripe.
+- [x] OpenFL 9.5.2 used a fixed 3×3 display kernel and normalized bias. openfl-flight follows Flash
+  (any `matrixX` by `matrixY`, bias in channel units); the public desktop Stage probe now states its
+  3×3 kernel and +32 bias in Flash units. [Convolution](flight-gaps.md#flash-convolution-kernel-and-bias)
 - [x] A shared display descriptor handles bias and positive divisors. The hardware filter
   cache reserves the trailing row and column used by OpenFL's clamped sampling.
   `FilterPixelCapture` verifies the last source pixel with both `clamp` settings and an
@@ -114,9 +115,9 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   `ConvolutionPreserveAlphaProbe` compares the result over a colored background. Guarded OpenFL,
   Flight Chromium, SDL and Winit keep the convolved color channels when restoring the center alpha.
   The probe allows one level of per-channel rounding.
-- [x] OpenFL inherits the base bitmap-filter operation for convolution.
-  `BitmapData.applyFilter` leaves the receiver's pixels unchanged in the guarded
-  `filters/properties` fixture and on Flight.
+- [x] OpenFL 9.5.2 inherits the base bitmap-filter operation for convolution, so
+  `BitmapData.applyFilter` leaves the receiver's pixels unchanged. openfl-flight convolves the
+  source as Flash does; the guarded `filters/properties` paths are recorded divergences.
 - [x] Convolution has zero internal edge extension in 9.5.2 and public bounds are unchanged.
 
 ## `DisplacementMapFilter`
