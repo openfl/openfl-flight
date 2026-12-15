@@ -1,8 +1,8 @@
 diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
-index 8027b4c23..7ed7cca5b 100644
+index da60f5b81..c0fc5c381 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -769,6 +769,10 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
+@@ -780,6 +780,10 @@ const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
          "get_sdl_service_timer_capability",
          SDL_RUST_SERVICE_CAPABILITY,
      ),
@@ -14,12 +14,12 @@ index 8027b4c23..7ed7cca5b 100644
      (
          "is_sdl_host_wgpu_frame_open",
 diff --git a/crates/flight-ffi/sdl_services_section.rs b/crates/flight-ffi/sdl_services_section.rs
-index de1e750c5..454a8e419 100644
+index 62e7221e6..14b2fe985 100644
 --- a/crates/flight-ffi/sdl_services_section.rs
 +++ b/crates/flight-ffi/sdl_services_section.rs
-@@ -172,6 +172,10 @@ pub(crate) const FEATURE: HostFeature = HostFeature {
-             "get_sdl_service_gamepad_rumble_capability",
-             "the SDL gamepad rumble capability is currently Rust-only",
+@@ -184,6 +184,10 @@ pub(crate) const FEATURE: HostFeature = HostFeature {
+             "get_sdl_service_audio_device_status",
+             "Rust diagnostic AudioDeviceStatus enum",
          ),
 +        ("observe_sdl_service_controllers", "used by native Rust controller consumers"),
 +        ("rumble_sdl_service_controller", "used by native Rust controller consumers"),
@@ -29,25 +29,16 @@ index de1e750c5..454a8e419 100644
      token_names: &[
          "FFI_SDL_SERVICE_HOST_TOKEN_TAG",
 diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-sdl/src/native_gamepad.rs
-index b785b9db0..230895f92 100644
+index 8669dcc18..57a74a74d 100644
 --- a/crates/flight-host-sdl/src/native_gamepad.rs
 +++ b/crates/flight-host-sdl/src/native_gamepad.rs
-@@ -6,6 +6,11 @@
- 
- use std::collections::{BTreeMap, BTreeSet};
- 
-+use std::sync::{Arc, Mutex};
+@@ -133,7 +133,41 @@ struct GamepadIds {
+ /// Records SDL's joystick and gamepad events, in the order SDL dispatches them, without taking them
+ /// from the caller-owned queue. SDL calls event watchers one at a time under its watcher lock, so the
+ /// capture order is SDL's own sequence even when several threads generate events.
+-struct GamepadEventWatch(Arc<Mutex<Vec<Event>>>);
++struct GamepadEventWatch(Arc<Mutex<Vec<Event>>>, ObservationQueue);
 +
-+use sdl3::EventSubsystem;
-+use sdl3::event::{Event, EventWatch};
-+use sdl3::sys::events::SDL_PumpEvents;
- use flight_input::{
-     GamepadAxisKind, GamepadButtonKind, GamepadMapping, GamepadRumbleOptions, InputGamepadAxisData,
-     InputGamepadButtonData, InputGamepadConnectData,
-@@ -62,6 +67,46 @@ pub(crate) enum NativeGamepadEvent {
-     Disconnect(InputGamepadConnectData),
- }
- 
 +// SDL observations for consumers that use native instance IDs and controller indices.
 +#[derive(Clone, Copy)]
 +pub enum SdlControllerObservation {
@@ -79,45 +70,75 @@ index b785b9db0..230895f92 100644
 +    }
 +}
 +
-+type ControllerQueue = Arc<Mutex<Vec<SdlControllerObservation>>>;
-+type ControllerEventWatch = EventWatch<Box<dyn FnMut(Event) + Send>>;
-+
-+struct ControllerObserver {
-+    _watch: ControllerEventWatch,
-+    _events: EventSubsystem,
-+    pending: ControllerQueue,
-+}
-+
- #[derive(Default)]
- struct GamepadIds {
-     by_flight: BTreeMap<i32, JoystickId>,
-@@ -71,6 +116,7 @@ struct GamepadIds {
- /// Private native gamepad observer. The service owner drives state updates explicitly; this backend
- /// never claims or drains SDL's process-wide event queue.
- pub(crate) struct NativeGamepadBackend {
-+    observer: Option<ControllerObserver>,
++// `None` until a consumer starts observing; the shared watch then also records raw observations.
++type ObservationQueue = Arc<Mutex<Option<Vec<SdlControllerObservation>>>>;
+ 
+ /// Private native gamepad observer. The service owner drives updates explicitly. The backend never
+ /// claims or drains SDL's process-wide event queue: a private event watch records every joystick and
+@@ -143,6 +177,7 @@ pub(crate) struct NativeGamepadBackend {
+     // Declared first so the watch is removed before the subsystems it observes are released.
+     watch: EventWatch<GamepadEventWatch>,
+     captured: Arc<Mutex<Vec<Event>>>,
++    observations: ObservationQueue,
+     _events: EventSubsystem,
      subsystem: GamepadSubsystem,
      joystick_subsystem: JoystickSubsystem,
-     gamepads: BTreeMap<JoystickId, Gamepad>,
-@@ -92,6 +138,7 @@ impl NativeGamepadBackend {
+@@ -377,6 +412,12 @@ fn translate_button(button: Button) -> Option<GamepadButtonKind> {
+ impl EventWatchCallback for GamepadEventWatch {
+     fn callback(&mut self, event: Event) {
+         if is_gamepad_event(&event) {
++            if let Ok(mut observations) = self.1.lock()
++                && let Some(observations) = observations.as_mut()
++                && let Some(observation) = SdlControllerObservation::from_event(&event)
++            {
++                observations.push(observation);
++            }
+             self.0.lock().unwrap().push(event);
          }
+     }
+@@ -393,10 +434,12 @@ impl NativeGamepadBackend {
          let joystick_subsystem = sdl.joystick().map_err(|error| error.to_string())?;
+         let events = sdl.event().map_err(|error| error.to_string())?;
+         let captured = Arc::new(Mutex::new(Vec::new()));
+-        let watch = events.add_event_watch(GamepadEventWatch(captured.clone()));
++        let observations: ObservationQueue = Arc::new(Mutex::new(None));
++        let watch = events.add_event_watch(GamepadEventWatch(captured.clone(), observations.clone()));
          let mut backend = Self {
-+            observer: None,
+             watch,
+             captured,
++            observations,
+             _events: events,
              subsystem,
              joystick_subsystem,
-             gamepads: BTreeMap::new(),
-@@ -116,10 +163,60 @@ impl NativeGamepadBackend {
-         return self.connected.clone();
-     }
+@@ -525,9 +568,16 @@ impl NativeGamepadBackend {
+         let Some(joystick) = self.ids.get_joystick(gamepad) else {
+             return false;
+         };
+-        let strong = rumble_magnitude(options.strong_magnitude);
+-        let weak = rumble_magnitude(options.weak_magnitude);
+-        let duration = rumble_duration(options.duration_ms);
++        return self.rumble_native_motors(
++            joystick.raw(),
++            rumble_magnitude(options.strong_magnitude),
++            rumble_magnitude(options.weak_magnitude),
++            rumble_duration(options.duration_ms),
++        );
++    }
++
++    pub(crate) fn rumble_native_motors(&mut self, id: u32, strong: u16, weak: u16, duration: u32) -> bool {
++        let joystick = JoystickId::new(id);
+         if let Some(gamepad) = self.gamepads.get_mut(&joystick) {
+             return gamepad.set_rumble(strong, weak, duration).is_ok();
+         }
+@@ -724,8 +774,51 @@ impl NativeGamepadBackend {
  
--    // Reports the state change since the previous update, not SDL's event history: a button
--    // pressed and released between two updates produces no events.
-+    pub(crate) fn start_observing(&mut self, sdl: &Sdl) -> bool {
-+        if self.observer.is_some() {
+     // Delivers every joystick and gamepad event SDL generated since the previous update, in SDL's
+     // order and with SDL's timestamps: a press and release between two updates arrive as both.
++    pub(crate) fn start_observing(&mut self) -> bool {
++        let Ok(mut observations) = self.observations.lock() else { return false };
++        if observations.is_some() {
 +            return false;
 +        }
-+        let Ok(events) = sdl.event() else { return false };
 +        let mut initial = Vec::new();
 +        for id in self.ids.by_sdl.keys() {
 +            initial.push(SdlControllerObservation::Added(id.raw(), false));
@@ -125,37 +146,28 @@ index b785b9db0..230895f92 100644
 +                initial.push(SdlControllerObservation::Added(id.raw(), true));
 +            }
 +        }
-+        let pending = Arc::new(Mutex::new(initial));
-+        let observed = Arc::clone(&pending);
-+        let callback: Box<dyn FnMut(Event) + Send> = Box::new(move |event| {
-+            if let Some(observation) = SdlControllerObservation::from_event(&event)
-+                && let Ok(mut pending) = observed.lock()
-+            {
-+                pending.push(observation);
-+            }
-+        });
-+        let watch = events.add_event_watch(callback);
-+        self.observer = Some(ControllerObserver { _watch: watch, _events: events, pending });
++        *observations = Some(initial);
 +        true
 +    }
 +
 +    pub(crate) fn stop_observing(&mut self) {
-+        self.observer = None;
++        if let Ok(mut observations) = self.observations.lock() {
++            *observations = None;
++        }
 +    }
 +
 +    pub(crate) fn take_observations(&mut self) -> Vec<SdlControllerObservation> {
-+        self.observer.as_ref().and_then(|observer| observer.pending.lock().ok())
-+            .map_or_else(Vec::new, |mut pending| std::mem::take(&mut *pending))
++        self.observations.lock().ok()
++            .and_then(|mut observations| observations.as_mut().map(std::mem::take))
++            .unwrap_or_default()
 +    }
 +
-+    // Without an observer, reports the state change since the previous update, not SDL's event
-+    // history: a button pressed and released between two updates produces no events. An observer
-+    // started with `start_observing` replays every observed transition in order.
      pub(crate) fn update(&mut self) -> Result<Vec<NativeGamepadEvent>, String> {
-         let mut events = Vec::new();
-+        if self.observer.is_some() {
-+            // Called on the SDL owner thread. The watch copies only controller events.
-+            unsafe { SDL_PumpEvents() };
+         let _ = &self.watch;
++        if self.observations.lock().is_ok_and(|observations| observations.is_some()) {
++            // Called on the SDL owner thread. Without a window pump nothing drains SDL's queue, so
++            // drop the copies of the controller events the watch has already recorded.
++            unsafe { sdl3::sys::events::SDL_PumpEvents() };
 +            if !crate::sdl_host::has_window_event_pump() {
 +                use sdl3::sys::events::{
 +                    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED,
@@ -167,32 +179,14 @@ index b785b9db0..230895f92 100644
 +                }
 +            }
 +        }
-         self.joystick_subsystem.update();
+         // Polls the devices; any change SDL detects is pushed through the watch.
          self.subsystem.update();
- 
-@@ -216,9 +313,14 @@ impl NativeGamepadBackend {
-         let Some(joystick) = self.ids.get_joystick(gamepad) else {
-             return false;
-         };
--        let strong = rumble_magnitude(options.strong_magnitude);
--        let weak = rumble_magnitude(options.weak_magnitude);
--        let duration = rumble_duration(options.duration_ms);
-+        self.rumble_native_motors(
-+            joystick.raw(), rumble_magnitude(options.strong_magnitude),
-+            rumble_magnitude(options.weak_magnitude), rumble_duration(options.duration_ms),
-+        )
-+    }
-+
-+    pub(crate) fn rumble_native_motors(&mut self, id: u32, strong: u16, weak: u16, duration: u32) -> bool {
-+        let joystick = JoystickId::new(id);
-         if let Some(gamepad) = self.gamepads.get_mut(&joystick) {
-             return gamepad.set_rumble(strong, weak, duration).is_ok();
-         }
+         let captured = std::mem::take(&mut *self.captured.lock().unwrap());
 diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
-index 79e6bbc48..1084a1c07 100644
+index fc19eeb2a..1dd3af61d 100644
 --- a/crates/flight-host-sdl/src/native_services.rs
 +++ b/crates/flight-host-sdl/src/native_services.rs
-@@ -97,6 +97,8 @@ use flight_preferences::{
+@@ -99,6 +99,8 @@ use flight_preferences::{
  #[cfg(feature = "audio")]
  use sdl3::sys::audio as sdl_audio;
  
@@ -200,15 +194,14 @@ index 79e6bbc48..1084a1c07 100644
 +pub use crate::native_gamepad::SdlControllerObservation;
  #[cfg(feature = "gamepad")]
  use crate::native_gamepad::{NativeGamepadBackend, NativeGamepadEvent};
- 
-@@ -1156,6 +1158,29 @@ pub fn get_sdl_service_gamepad_input_source(host: &SdlServiceHost) -> &InputIngr
+ #[cfg(feature = "power")]
+@@ -1184,6 +1186,28 @@ pub fn get_sdl_service_gamepad_input_source(host: &SdlServiceHost) -> &InputIngr
      return &host.gamepad_input_source;
  }
  
 +#[cfg(feature = "gamepad")]
 +pub fn observe_sdl_service_controllers(host: &mut SdlServiceHost) -> bool {
-+    host.native.gamepad.as_mut().zip(host.native.sdl.as_ref())
-+        .is_some_and(|(gamepad, sdl)| gamepad.start_observing(sdl))
++    host.native.gamepad.as_mut().is_some_and(NativeGamepadBackend::start_observing)
 +}
 +
 +#[cfg(feature = "gamepad")]
@@ -231,3 +224,19 @@ index 79e6bbc48..1084a1c07 100644
  #[cfg(feature = "gamepad")]
  /// Borrows dual-motor rumble commands for the service host's connected standard or raw gamepads.
  pub fn get_sdl_service_gamepad_rumble_capability(
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 259df7a6b..ac0fd09e3 100644
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -377,6 +377,11 @@ struct SdlNativeState {
+ 
+ static SDL_HOST_LIVE: AtomicBool = AtomicBool::new(false);
+ 
++// True while a window event loop owns SDL's queue and drains it each turn.
++pub(crate) fn has_window_event_pump() -> bool {
++    return SDL_HOST_LIVE.load(Ordering::Acquire);
++}
++
+ /// Owns the process's one SDL context, its video, gamepad and joystick subsystems, and its single
+ /// event pump, shared by every window created on it. Windows hold the shared state too, so the
+ /// loop may be dropped before or after any of its windows; SDL shuts down with the last of them.
