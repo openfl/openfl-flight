@@ -147,6 +147,8 @@ The same probe and protocol ran on the d1878d01 desktop SDK, built at d2184ff6: 
 - Whole-frame Winit medians are now 1.48–2.50× SDL, against 1.91–2.64× on 27d25647.
 - Warm Stage3D command medians are 0.06–0.19× SDL's.
 - Readback: the pinned replay is at 3.76× (HashLink) and 4.92× (hxcpp) median. The 500-quad readback holds 1.13× on HashLink but measured 1.90× on hxcpp, outside the 1.5× gate it met on 27d25647.
+  - An interleaved control on the same host alternated old (27d25647, base 03e9a683) and new hxcpp binaries in four pairs of the 500-quad scene. Winit readback medians were 2.110 ms (old) and 2.167 ms (new); full frames were 2.017 and 2.030 ms.
+  - The ratio moved because SDL readback got faster: 1.378 ms to 1.122 ms. So Winit did not regress; the 1.5× gate is missed because the SDL control improved.
 - The HashLink SDL p95 values (2.6–7.2 ms) are far above their medians in every metric, so the HashLink p95 ratios are not meaningful in this run.
 - The software-Vulkan presentation gap stays open. The hardware-backed repeat is still required before changing the preview default.
 
