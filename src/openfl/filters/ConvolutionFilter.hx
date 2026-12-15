@@ -52,19 +52,28 @@ class ConvolutionFilter extends BitmapFilter
 
 	@:noCompletion private function __flightOptions()
 	{
-		if (__matrix == null || __matrix.length < 9) return null;
+		// Flash: a matrixX by matrixY kernel (up to 15x15), divisor 0 acting as 1, bias in channel units,
+		// and outside samples clamped to the edge or taken as color and alpha.
+		final width = matrixX < 0 ? 0 : matrixX > 15 ? 15 : matrixX;
+		final height = matrixY < 0 ? 0 : matrixY > 15 ? 15 : matrixY;
+		if (__matrix == null || width == 0 || height == 0) return null;
+		// Flight's GPU convolution holds at most 49 weights; larger Flash kernels need the Flight patch.
+		if (width * height > 49) return null;
+		final finite = (value:Float) -> Math.isFinite(value) ? value : 0.0;
+		// Flight's effect rows start at the bottom of the render target, so Flash's top row goes last.
+		final rows = [for (row in 0...height) height - 1 - row];
+		final weights = [for (row in rows) for (column in 0...width)
+			row * width + column < __matrix.length ? finite(__matrix[row * width + column]) : 0.0];
 		return {
 			kind: "ConvolutionEffect",
-			matrixX: 3,
-			matrixY: 3,
-			matrix: __matrix.slice(0, 9),
-			divisor: divisor > 0 ? divisor : 1.0,
-			// OpenFL 9.5.2 adds bias to normalized channels. Flight takes byte-range bias.
-			bias: bias * 255,
+			matrixX: width,
+			matrixY: height,
+			matrix: weights,
+			divisor: Math.isFinite(divisor) && divisor != 0 ? divisor : 1.0,
+			bias: finite(bias),
 			preserveAlpha: preserveAlpha,
-			// The reference shader samples the cached texture with clamped addressing.
-			clamp: true,
-			color: 0.0
+			clamp: clamp,
+			color: BitmapFilter.__flightColor(color, finite(alpha))
 		};
 	}
 
@@ -79,8 +88,8 @@ class ConvolutionFilter extends BitmapFilter
 	@:noCompletion private inline function get_matrix():Array<Float> return __matrix;
 	@:noCompletion private function set_matrix(value:Array<Float>):Array<Float>
 	{
+		// Flash accepts any matrixX by matrixY kernel; OpenFL 9.5.2 only accepted 3x3.
 		if (value == null) value = [0, 0, 0, 0, 1, 0, 0, 0, 0];
-		if (value.length != 9) throw "Only a 3x3 matrix is supported";
 		__matrix = value;
 		__syncFlightEffect();
 		return value;

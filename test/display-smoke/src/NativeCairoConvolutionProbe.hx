@@ -26,7 +26,9 @@ class NativeCairoConvolutionProbe
 			final pixels = new BitmapData(80, 52, false, 0xFF000000 | background);
 			pixels.draw(root);
 			final actual = [pixels.getPixel(20, 8), pixels.getPixel(54, 8), pixels.getPixel(20, 19), pixels.getPixel(54, 19)];
-			final expected = neutral ? [0x2080BC, 0x2080BC, 0x8CB574, 0x8CB574] : [0x2484C0, 0xC47C34, 0x90B978, 0xC47C34];
+			// Guarded OpenFL 9.5.2 read bias 4 / 255 as +4 per channel: [0x2484C0, 0xC47C34, 0x90B978, 0xC47C34].
+			// Flash bias is in channel units, so 4 / 255 rounds away and only the clamp=false edge color remains.
+			final expected = neutral ? [0x2080BC, 0x2080BC, 0x8CB574, 0x8CB574] : [0x2080BC, 0xC07830, 0x8CB574, 0xC07830];
 			if (actual.join(",") != expected.join(",")) throw 'Unexpected Cairo convolution samples. $actual';
 			if (!neutral) checkAlpha();
 			Sys.println("PASS Cairo convolution BitmapData.draw pixels");
@@ -113,7 +115,10 @@ class NativeCairoConvolutionProbe
 			result.draw(owner);
 			final a = result.getPixel32(0, 0);
 			final b = result.getPixel32(1, 0);
-			if (a != (preserve ? 0x8020BF60 : 0x4020BF60) || b != (preserve ? 0x40BF8040 : 0x80BF8040))
+			// preserveAlpha keeps the convolved premultiplied color under the source alpha, as Flight's GL pass
+			// does; Flash leaves translucent arithmetic undocumented. The earlier values followed Flight's WGPU
+			// straight-color rescale: 0x8020BF60 and 0x40BF8040.
+			if (a != (preserve ? 0x80106030 : 0x4020BF60) || b != (preserve ? 0x40FFFF80 : 0x80BF8040))
 				throw 'Unexpected premultiplied convolution samples. ${StringTools.hex(a, 8)}, ${StringTools.hex(b, 8)}';
 		}
 	}
