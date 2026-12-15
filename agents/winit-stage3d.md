@@ -133,6 +133,23 @@ and small synchronous readback ratios keep the performance gate open on
 software Vulkan. Repeat on a hardware-backed Vulkan device before changing
 the preview default.
 
+### Re-measure on Flight d1878d01 (2026-12-15)
+
+The same probe and protocol ran on the d1878d01 desktop SDK, built at d2184ff6: four alternating pairs per runtime and scene, 384 samples per backend and metric, `taskset -c 0-7`, Xvfb 1280x960x24, lavapipe, FIFO and `LP_NUM_THREADS=2`. The host had 16 CPUs, so the absolute values do not compare with the table above. Compare ratios within this run. The frame hashes agreed across all pairs. Warm Winit runs recorded 192 pipeline hits, 0 misses and 0 standalone Stage3D submissions per 96 frames, as before.
+
+| Runtime and scene | Stage3D commands | Full frame | Synchronous readback |
+| --- | --- | --- | --- |
+| HashLink, pinned replay | 0.196 / 2.581 · 0.038 / 0.091 | 0.503 / 6.560 · 1.077 / 2.473 | 0.169 / 1.195 · 0.636 / 2.140 |
+| HashLink, 500 quads | 0.365 / 2.802 · 0.030 / 0.081 | 1.118 / 7.207 · 1.660 / 9.056 | 1.743 / 5.311 · 1.973 / 7.630 |
+| hxcpp, pinned replay | 0.191 / 0.294 · 0.021 / 0.055 | 0.545 / 0.734 · 1.361 / 1.627 | 0.151 / 0.216 · 0.744 / 0.959 |
+| hxcpp, 500 quads | 0.272 / 0.377 · 0.015 / 0.027 | 1.070 / 1.305 · 2.018 / 2.709 | 1.125 / 1.553 · 2.137 / 2.314 |
+
+- Whole-frame Winit medians are now 1.48–2.50× SDL, against 1.91–2.64× on 27d25647.
+- Warm Stage3D command medians are 0.06–0.19× SDL's.
+- Readback: the pinned replay is at 3.76× (HashLink) and 4.92× (hxcpp) median. The 500-quad readback holds 1.13× on HashLink but measured 1.90× on hxcpp, outside the 1.5× gate it met on 27d25647.
+- The HashLink SDL p95 values (2.6–7.2 ms) are far above their medians in every metric, so the HashLink p95 ratios are not meaningful in this run.
+- The software-Vulkan presentation gap stays open. The hardware-backed repeat is still required before changing the preview default.
+
 ### Work outside Stage3D
 
 A separate HashLink control alternated SDL GLX and Winit with an empty Stage
