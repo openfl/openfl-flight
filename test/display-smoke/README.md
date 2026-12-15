@@ -593,6 +593,10 @@ and Chromium. Its browser log comes from `check-web.mjs <app> --portable-draw
 <log>`. It also runs `BitmapMaskCaptureProbe` on the same three targets,
 with `--bitmap-mask-capture` in Chromium.
 
+`BlurKernelFlashProbe` compares the shared blur kernel with Flash's documented
+box model on a single pixel. Run it with
+`haxe -cp src -cp test/display-smoke/src --run BlurKernelFlashProbe`.
+
 Build `PortableDrawStageProbe` for the web the same way to print the same trees
 as rendered on a browser WebGL Stage. Its known differences from the portable
 path are listed in `agents/flight-gaps.md` under Browser Stage rendering.
