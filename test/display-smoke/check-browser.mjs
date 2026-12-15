@@ -58,6 +58,8 @@ const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
 const cachedRenderEvent = process.argv[3] === '--cached-render-event';
+const portableDraw = process.argv[3] === '--portable-draw';
+const bitmapMaskCapture = process.argv[3] === '--bitmap-mask-capture';
 const publicText = process.argv[3] === '--public-text';
 const displayListContainment = process.argv[3] === '--display-list-containment';
 const wholeTransformAssignment = process.argv[3] === '--whole-transform-assignment';
@@ -329,6 +331,20 @@ try {
   } else if (cachedRenderEvent) {
     await until(() => evaluate("document.body?.dataset.renderEvent === 'pass'"), 'Cached RenderEvent', renderReadinessTimeout);
     console.log('PASS browser cache rebuild, reuse, repaint and translation with OpenFL reference pixels');
+  } else if (portableDraw) {
+    // PortableDrawProbe prints one <pre> per line; check-portable-draw.mjs compares the saved log.
+    assert(process.argv[4], 'Supply the PortableDrawProbe browser log path.');
+    await until(() => evaluate("/^(DONE|FAIL) PortableDrawProbe/m.test(document.body?.innerText ?? '')"),
+      'PortableDrawProbe completion', renderReadinessTimeout);
+    const log = await evaluate("[...document.querySelectorAll('pre')].map(node => node.textContent).join('\\n')");
+    await writeFile(process.argv[4], log + '\n');
+    console.log(log.split('\n').at(-1));
+  } else if (bitmapMaskCapture) {
+    const result = await until(() => evaluate('document.body?.dataset.bitmapMaskCapture'), 'Bitmap mask capture', renderReadinessTimeout);
+    const known = await evaluate("document.body.dataset.bitmapMaskKnown ?? ''");
+    for (const line of known.split('\n').filter(Boolean)) console.log(`KNOWN ${line}`);
+    assert.equal(result, 'pass');
+    console.log('PASS BitmapData cached and translucent bitmap masks');
   } else if (stage3D) {
     // Subscribe before navigation so startup exceptions are visible even if the first frame fails.
     const hardDeadline = setTimeout(() => browser.kill('SIGKILL'), renderReadinessTimeout + 1000);

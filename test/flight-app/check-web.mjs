@@ -40,7 +40,7 @@ try {
   await once(server, 'listening');
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
   const probe = spawn(process.execPath,
-    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, probeMode],
+    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, probeMode, ...process.argv.slice(4)],
     { stdio: 'inherit' });
   const [status] = await once(probe, 'exit');
   if (status !== 0) throw new Error('The Lime-free browser application smoke failed');
