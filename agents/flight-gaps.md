@@ -239,9 +239,9 @@ The legacy flattener now refuses the same features instead of ignoring them. The
 - every leaf blend mode;
 - `opaqueBackground` on an uncached container or Bitmap ([Flash](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#opaqueBackground)), including under the object's alpha.
 
-The uncached background is drawn through the group raster in `FlightWebBitmapCaches`. The object renders each frame into a raster at its full transform. An opaque rectangle comes first, then the content at the object's alpha, and the raster is composited with the object's blend mode. The rectangle follows OpenFL 9.5.2's uncached rule, which Flash's documentation does not contradict: it starts at the local origin with the object's public `width` and `height`. It ignores the object's alpha and color transform. Scroll rectangles and masks do not yet clip the background on the Stage.
+The uncached background is drawn through the group raster in `FlightWebBitmapCaches`. The object renders each frame into a raster at its full transform. An opaque rectangle comes first, then the content at the object's alpha, and the raster is composited with the object's blend mode. The rectangle follows OpenFL 9.5.2's uncached rule, which Flash's documentation does not contradict: it starts at the local origin with the object's public `width` and `height`. It ignores the object's alpha and color transform. The group composite applies the object's clip, so its scroll rectangle and mask clip the background; the `clipped background` case checks both against the portable path.
 
-A Bitmap or container with a non-default color transform still differs (`translucent background` case). OpenFL 9.5.2's software renderers draw such an object through an implicit cache, so its background is tinted and padded by one pixel; the Cairo and portable draws do the same. 9.5.2's GL renderer applies the color transform in a shader and leaves the background untinted, as the WebGL Stage does now. Flash's documentation does not say which is right; a Flash capture would decide it.
+A Bitmap or container with a non-default color transform still differs (`translucent background` case). OpenFL 9.5.2's software renderers draw such an object through an implicit cache, so its background is tinted and padded by one pixel; the Cairo and portable draws do the same. 9.5.2's GL renderer applies the color transform in a shader and leaves the background untinted, as the WebGL Stage does now. Flash's documentation does not say which is right; it waits on a Flash capture ([list](#waiting-on-a-flash-capture)).
 
 It differs on these, which are on-screen renderer gaps:
 - **Alpha masks:** a cacheAsBitmap mask over a cacheAsBitmap maskee clips by shape instead of alpha, as OpenFL 9.5.2 does.
@@ -254,6 +254,12 @@ Trees the portable path refuses (vector Graphics, text and the other refused con
 - **Scroll rectangles:** in that capture, a scroll rectangle's clip reaches half a pixel further on its left and bottom edges, and those edge pixels are half covered. PortableDrawProbe's `vector scroll rect` case shows 18 differing pixels against Cairo and the on-screen Stage. `check-portable-draw.mjs` reports it as known.
 - **Cause, as far as measured:** the clip is a whole-pixel scissor, but the defect appears only with multisampling on the capture context. A capture context with `antialias: false` matches Cairo exactly; one without `preserveDrawingBuffer` still shows it. The on-screen Stage, which also multisamples but has no alpha channel, is correct.
 - **Not changed:** turning off multisampling for captures would also remove antialiasing from GL-drawn edges in those trees, such as rotated bitmaps, tiles and vector mask clips. That is left as a decision.
+
+### Waiting on a Flash capture
+
+These are undecided until a Flash Player capture exists; whether to make one is an open user decision. No rule is chosen in the meantime, and each stays recorded where it is described:
+- **Tinted `opaqueBackground`:** whether a color transform tints an uncached object's background, and whether that background is padded by a pixel (`translucent background` case, [Browser Stage rendering](#browser-stage-rendering-of-the-same-trees)).
+- **Partial ALPHA blend:** half-opacity ALPHA inside a LAYER parent, where Ruffle and Flight disagree ([Flash appearance reference](#flash-appearance-reference)).
 
 [AIR BitmapData.draw](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#draw()) · [DisplayObject.mask](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#mask)
 
