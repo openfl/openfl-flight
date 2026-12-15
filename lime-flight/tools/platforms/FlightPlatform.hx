@@ -227,6 +227,7 @@ class FlightPlatform extends PlatformTarget
 		if (!compileCpp) kept.push("no-compilation");
 		final result = lines.filter(line -> {
 			if (line == "--macro openfl.utils._internal.ExtraParamsMacro.include()"
+				|| line == "--macro openfl._internal.Html5EsmConsumer.configure()"
 				|| line == "--macro flight_hx.Package.configure()") return false;
 			if (!StringTools.startsWith(line, "-D ")) return true;
 			final name = line.substr(3).split("=")[0];

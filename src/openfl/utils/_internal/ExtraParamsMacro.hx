@@ -19,7 +19,7 @@ class ExtraParamsMacro
 		{
 			Compiler.define("openfl", "9.5.2");
 			Compiler.define("js-enums-as-arrays");
-			openfl._internal.Html5Esm.configureConsumer();
+			// openfl._internal.Html5EsmConsumer configures the generator once shared/src is on the class path.
 		}
 		#end
 		if (Context.defined("desktop") && (Context.defined("hl") || Context.defined("cpp")))
