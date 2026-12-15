@@ -1,0 +1,366 @@
+diff --git a/crates/flight-effects-wgpu/src/wgpu_convolution_effect.rs b/crates/flight-effects-wgpu/src/wgpu_convolution_effect.rs
+index f0bf8efd..a26f6d27 100644
+--- a/crates/flight-effects-wgpu/src/wgpu_convolution_effect.rs
++++ b/crates/flight-effects-wgpu/src/wgpu_convolution_effect.rs
+@@ -8,18 +8,80 @@
+ use flight_color::unpack_color_rgba;
+ use flight_effects::{ConvolutionEffect, Effect};
+ use flight_entity::throw_error;
+-use flight_render_wgpu::{WgpuEffectContext, WgpuRenderState, WgpuTextureRenderTarget};
++use flight_render_wgpu::{
++    WgpuEffectContext, WgpuRenderState, WgpuTextureRenderTarget, get_wgpu_render_state_native_device,
++    write_wgpu_texture,
++};
+ 
+ use crate::types::*;
+-use crate::wgpu_effect_pass::draw_wgpu_effect_pass;
++use crate::wgpu_bitmap_displacement_effect::initialize_wgpu_effect_pipeline;
++use crate::wgpu_effect_pass::{EFFECT_VERTEX_WGSL, draw_wgpu_effect_pass, get_wgpu_effect_pass_state};
+ use crate::wgpu_effect_program_cache::get_wgpu_effect_pipeline;
+ use crate::wgpu_effect_registry::register_wgpu_effect;
+ use crate::wgpu_effect_runner_support::downcast_wgpu_effect;
++use crate::wgpu_effect_runtime::{
++    create_wgpu_effect_pipeline_layout, create_wgpu_effect_render_pipeline,
++    create_wgpu_effect_shader_module, create_wgpu_effect_texture_bind_group,
++    draw_wgpu_effect_fullscreen_quad, get_wgpu_effect_blend_state, get_wgpu_effect_format_pipeline,
++    get_wgpu_effect_runtime, set_wgpu_effect_pass_bind_group, set_wgpu_effect_pass_pipeline,
++};
+ 
+-/// Largest kernel the WebGPU path supports, a 7x7 = 49 elements (TS
+-/// `MAX_CONVOLUTION_EFFECT_WGPU_KERNEL_SIZE`). The uniform struct packs to 244 bytes, within the
+-/// effect-pass 256-byte slot.
+-pub const MAX_CONVOLUTION_EFFECT_WGPU_KERNEL_SIZE: u32 = 49;
++/// Largest kernel the WebGPU path supports, a 15x15 = 225 elements (TS
++/// `MAX_CONVOLUTION_EFFECT_WGPU_KERNEL_SIZE`). Up to 49 weights ride in the effect-pass uniform slot;
++/// larger kernels read their weights from a row of the convolution kernel texture.
++pub const MAX_CONVOLUTION_EFFECT_WGPU_KERNEL_SIZE: u32 = 225;
++// The uniform struct packs 49 weights to 244 bytes, within the effect-pass 256-byte slot.
++const MAX_UNIFORM_CONVOLUTION_KERNEL_SIZE: usize = 49;
++const CONVOLUTION_KERNEL_ROWS: u32 = 64;
++
++// The texture-kernel variant: the same pass with weights read by `textureLoad` from row `kernelRow`.
++const CONVOLUTION_TEXTURE_KERNEL_WGSL: &str = r#"
++struct Uniforms {
++  texelSize : vec2f,
++  matrixX : i32,
++  matrixY : i32,
++  divisor : f32,
++  bias : f32,
++  clampEdge : i32,
++  preserveAlpha : i32,
++  edgeColor : vec4f,
++  kernelRow : i32,
++}
++@group(0) @binding(0) var<uniform> uni : Uniforms;
++@group(1) @binding(0) var tex : texture_2d<f32>;
++@group(1) @binding(1) var smp : sampler;
++@group(2) @binding(0) var kernel : texture_2d<f32>;
++
++fn sampleAt(uv : vec2f) -> vec4f {
++  if (uni.clampEdge != 0) {
++    return textureSampleLevel(tex, smp, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0);
++  }
++  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
++    return uni.edgeColor;
++  }
++  return textureSampleLevel(tex, smp, uv, 0.0);
++}
++
++@fragment
++fn fs_main(@location(0) uv : vec2f) -> @location(0) vec4f {
++  let offsetX = uni.matrixX / 2;
++  let offsetY = uni.matrixY / 2;
++  var sum = vec4f(0.0);
++  for (var ky : i32 = 0; ky < uni.matrixY; ky++) {
++    for (var kx : i32 = 0; kx < uni.matrixX; kx++) {
++      let weight = textureLoad(kernel, vec2i(ky * uni.matrixX + kx, uni.kernelRow), 0).r;
++      let off = vec2f(f32(kx - offsetX), f32(ky - offsetY)) * uni.texelSize;
++      sum += sampleAt(uv + off) * weight;
++    }
++  }
++  sum = sum / uni.divisor;
++  sum += uni.bias / 255.0;
++  sum = clamp(sum, vec4f(0.0), vec4f(1.0));
++  if (uni.preserveAlpha != 0) {
++    sum.a = textureSampleLevel(tex, smp, uv, 0.0).a;
++  }
++  return sum;
++}"#;
+ 
+ // Uniforms layout:
+ //   offset  0: texelSize (vec2f)   offset  8: matrixX (i32)   offset 12: matrixY (i32)
+@@ -83,7 +145,7 @@ fn fs_main(@location(0) uv : vec2f) -> @location(0) vec4f {
+ }"#;
+ 
+ /// Applies a `ConvolutionEffect` from `source` into `dest` (TS `applyConvolutionEffectToWgpu`).
+-/// Panics (TS throws) when the dimensions are not positive, exceed 7x7, or outrun the matrix.
++/// Panics (TS throws) when the dimensions are not positive, exceed 15x15, or outrun the matrix.
+ // flight-lint: allow(f64) pixel-valued effect parameters are f64 CPU values (foreman-66f8c2c6), computed in f64 and narrowed once into the f32 uniform buffer or pass
+ pub fn apply_convolution_effect_to_wgpu(
+     state: &mut WgpuRenderState,
+@@ -98,7 +160,7 @@ pub fn apply_convolution_effect_to_wgpu(
+     }
+     if matrix_x * matrix_y > MAX_CONVOLUTION_EFFECT_WGPU_KERNEL_SIZE as f64 {
+         throw_error(&format!(
+-            "Convolution kernel exceeds the WebGPU maximum of 7×7 ({}×{} given)",
++            "Convolution kernel exceeds the WebGPU maximum of 15×15 ({}×{} given)",
+             crate::wgpu_effect_runtime::format_wgpu_effect_number(matrix_x),
+             crate::wgpu_effect_runtime::format_wgpu_effect_number(matrix_y)
+         ));
+@@ -118,6 +180,44 @@ pub fn apply_convolution_effect_to_wgpu(
+     let matrix = &effect.matrix;
+     let width = source.width as f32;
+     let height = source.height as f32;
++    let mut edge = [0.0_f32; 4];
++    unpack_color_rgba(&mut edge, edge_color);
++    if length > MAX_UNIFORM_CONVOLUTION_KERNEL_SIZE {
++        let row = write_convolution_kernel_row(state, &matrix[..length]);
++        let native = get_wgpu_render_state_native_device(state);
++        let fs = get_wgpu_effect_pass_state(state);
++        let source_bind_group = create_wgpu_effect_texture_bind_group(
++            &native,
++            &fs.texture_bind_group_layout,
++            &source.view,
++            &fs.sampler,
++        );
++        let kernel_bind_group = get_wgpu_effect_runtime(state)
++            .convolution_kernel_bind_group
++            .clone()
++            .expect("the convolution kernel texture exists");
++        let pipeline = get_convolution_texture_kernel_pipeline(state, dest.format);
++        let slot_offset = (fs.acquire_slot)(state);
++        (fs.write_slot)(state, slot_offset, &mut |f32, i32| {
++            f32[0] = 1.0 / width;
++            f32[1] = 1.0 / height;
++            i32[2] = matrix_x as i32;
++            i32[3] = matrix_y as i32;
++            f32[4] = divisor;
++            f32[5] = bias;
++            i32[6] = if clamp_edge { 1 } else { 0 };
++            i32[7] = if preserve_alpha { 1 } else { 0 };
++            f32[8..12].copy_from_slice(&edge);
++            i32[12] = row as i32;
++        });
++        let mut pass = (fs.begin_pass)(state, Some(dest), wgpu::LoadOp::Load);
++        set_wgpu_effect_pass_pipeline(&native, &mut pass, &pipeline.read().unwrap().pipeline);
++        set_wgpu_effect_pass_bind_group(&native, &mut pass, 0, &fs.uniform_bind_group, &[slot_offset]);
++        set_wgpu_effect_pass_bind_group(&native, &mut pass, 1, &source_bind_group, &[]);
++        set_wgpu_effect_pass_bind_group(&native, &mut pass, 2, &kernel_bind_group, &[]);
++        draw_wgpu_effect_fullscreen_quad(&native, pass);
++        return;
++    }
+ 
+     let pipeline = get_wgpu_effect_pipeline(
+         state,
+@@ -156,6 +256,129 @@ pub fn apply_convolution_effect_to_wgpu(
+     );
+ }
+ 
++// Writes `weights` into the next kernel-texture row and returns it. Each pass encoded before a submit
++// gets its own row, because every texture write lands before the submitted commands run.
++fn write_convolution_kernel_row(state: &mut WgpuRenderState, weights: &[f32]) -> u32 {
++    let native = get_wgpu_render_state_native_device(state);
++    if get_wgpu_effect_runtime(state).convolution_kernel_texture.is_none() {
++        let texture = native.device.create_texture(&wgpu::TextureDescriptor {
++            label: None,
++            size: wgpu::Extent3d {
++                width: MAX_CONVOLUTION_EFFECT_WGPU_KERNEL_SIZE,
++                height: CONVOLUTION_KERNEL_ROWS,
++                depth_or_array_layers: 1,
++            },
++            mip_level_count: 1,
++            sample_count: 1,
++            dimension: wgpu::TextureDimension::D2,
++            format: wgpu::TextureFormat::R32Float,
++            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
++            view_formats: &[],
++        });
++        let layout = get_convolution_kernel_bind_group_layout(state);
++        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
++        let bind_group = native.device.create_bind_group(&wgpu::BindGroupDescriptor {
++            label: None,
++            layout: &layout,
++            entries: &[wgpu::BindGroupEntry {
++                binding: 0,
++                resource: wgpu::BindingResource::TextureView(&view),
++            }],
++        });
++        let runtime = get_wgpu_effect_runtime(state);
++        runtime.convolution_kernel_texture = Some(texture);
++        runtime.convolution_kernel_bind_group = Some(bind_group);
++    }
++    let runtime = get_wgpu_effect_runtime(state);
++    let row = runtime.convolution_kernel_row;
++    runtime.convolution_kernel_row = (row + 1) % CONVOLUTION_KERNEL_ROWS;
++    let texture = runtime.convolution_kernel_texture.clone().expect("the convolution kernel texture exists");
++    let mut data = Vec::with_capacity(weights.len() * 4);
++    for weight in weights {
++        data.extend_from_slice(&weight.to_le_bytes());
++    }
++    write_wgpu_texture(
++        &native,
++        wgpu::TexelCopyTextureInfo {
++            texture: &texture,
++            mip_level: 0,
++            origin: wgpu::Origin3d { x: 0, y: row, z: 0 },
++            aspect: wgpu::TextureAspect::All,
++        },
++        &data,
++        wgpu::TexelCopyBufferLayout {
++            offset: 0,
++            bytes_per_row: Some(weights.len() as u32 * 4),
++            rows_per_image: Some(1),
++        },
++        wgpu::Extent3d {
++            width: weights.len() as u32,
++            height: 1,
++            depth_or_array_layers: 1,
++        },
++    );
++    return row;
++}
++
++fn get_convolution_kernel_bind_group_layout(state: &mut WgpuRenderState) -> wgpu::BindGroupLayout {
++    if let Some(layout) = &get_wgpu_effect_runtime(state).convolution_kernel_bind_group_layout {
++        return layout.clone();
++    }
++    let native = get_wgpu_render_state_native_device(state);
++    let layout = native
++        .device
++        .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
++            label: None,
++            entries: &[wgpu::BindGroupLayoutEntry {
++                binding: 0,
++                visibility: wgpu::ShaderStages::FRAGMENT,
++                ty: wgpu::BindingType::Texture {
++                    sample_type: wgpu::TextureSampleType::Float { filterable: false },
++                    view_dimension: wgpu::TextureViewDimension::D2,
++                    multisampled: false,
++                },
++                count: None,
++            }],
++        });
++    get_wgpu_effect_runtime(state).convolution_kernel_bind_group_layout = Some(layout.clone());
++    return layout;
++}
++
++fn get_convolution_texture_kernel_pipeline(
++    state: &mut WgpuRenderState,
++    format: wgpu::TextureFormat,
++) -> flight_entity::Ref<WgpuEffectPipeline> {
++    return get_wgpu_effect_format_pipeline(state, "convolutionTextureKernel", format, |state| {
++        let fs = get_wgpu_effect_pass_state(state);
++        let kernel_layout = get_convolution_kernel_bind_group_layout(state);
++        let native = get_wgpu_render_state_native_device(state);
++        let shader_module = create_wgpu_effect_shader_module(
++            &native,
++            &format!("{EFFECT_VERTEX_WGSL}{CONVOLUTION_TEXTURE_KERNEL_WGSL}"),
++        );
++        let pipeline_layout = create_wgpu_effect_pipeline_layout(
++            &native,
++            &[&fs.uniform_bind_group_layout, &fs.texture_bind_group_layout, &kernel_layout],
++        );
++        let gpu_pipeline = create_wgpu_effect_render_pipeline(
++            &native,
++            &pipeline_layout,
++            &shader_module,
++            format,
++            get_wgpu_effect_blend_state(WgpuEffectBlendMode::Replace),
++        );
++        let mut entity = WgpuEffectPipeline {
++            runtime: flight_entity::EntityRuntimeSlot::default(),
++            pipeline: gpu_pipeline.clone(),
++            blend_mode: WgpuEffectBlendMode::Replace,
++            compile_for_format: None,
++            variants: None,
++        };
++        initialize_wgpu_effect_pipeline(&mut entity, WgpuEffectBlendMode::Replace, gpu_pipeline);
++        return entity;
++    });
++}
++
+ // Sums the kernel weights; returns 1 when the sum is 0 (e.g. an edge-detect kernel) so the divide
+ // is safe.
+ fn get_auto_divisor(matrix: &[f32], length: usize) -> f32 {
+diff --git a/crates/flight-effects-wgpu/src/wgpu_effect_runtime.rs b/crates/flight-effects-wgpu/src/wgpu_effect_runtime.rs
+index 05f9dc24..4095af4a 100644
+--- a/crates/flight-effects-wgpu/src/wgpu_effect_runtime.rs
++++ b/crates/flight-effects-wgpu/src/wgpu_effect_runtime.rs
+@@ -48,6 +48,12 @@ pub(crate) struct WgpuEffectRuntime {
+     pub(crate) format_pipelines:
+         HashMap<(&'static str, wgpu::TextureFormat), Ref<WgpuEffectPipeline>>,
+     pub(crate) lut_bind_group_layout: Option<wgpu::BindGroupLayout>,
++    // Kernels too large for the convolution uniform slot: an r32float texture with one kernel per
++    // row, rotated per apply so each pass encoded before a submit keeps its own weights.
++    pub(crate) convolution_kernel_texture: Option<wgpu::Texture>,
++    pub(crate) convolution_kernel_bind_group_layout: Option<wgpu::BindGroupLayout>,
++    pub(crate) convolution_kernel_bind_group: Option<wgpu::BindGroup>,
++    pub(crate) convolution_kernel_row: u32,
+     pub(crate) ramp_textures: HashMap<String, wgpu::Texture>,
+     pub(crate) blend_backdrops: HashMap<String, Ref<WgpuTextureRenderTarget>>,
+     pub(crate) skip_guard: Option<WgpuEffectStateSkipGuard>,
+diff --git a/crates/flight-effects-wgpu/tests/wgpu_convolution_effect_test.rs b/crates/flight-effects-wgpu/tests/wgpu_convolution_effect_test.rs
+index 5aac2636..2c485ce4 100644
+--- a/crates/flight-effects-wgpu/tests/wgpu_convolution_effect_test.rs
++++ b/crates/flight-effects-wgpu/tests/wgpu_convolution_effect_test.rs
+@@ -69,18 +69,47 @@ mod apply_convolution_effect_to_wgpu {
+     }
+ 
+     #[test]
+-    fn panics_when_the_kernel_exceeds_seven_by_seven() {
++    fn panics_when_the_kernel_exceeds_fifteen_by_fifteen() {
+         let result = catch_unwind(AssertUnwindSafe(|| {
+             apply_convolution(|effect| {
+-                effect.matrix = vec![1.0; 64];
+-                effect.matrix_x = 8.0;
+-                effect.matrix_y = 8.0;
++                effect.matrix = vec![1.0; 256];
++                effect.matrix_x = 16.0;
++                effect.matrix_y = 16.0;
+             });
+         }));
+ 
+         assert!(result.is_err());
+     }
+ 
++    #[test]
++    fn reads_kernels_beyond_the_uniform_slot_from_successive_texture_rows() {
++        let mut state = create_wgpu_render_state_for_test(None);
++        let source = create_test_target(&state, 32, 16);
++        let dest = create_test_target(&state, 32, 16);
++        let effect = create_convolution_effect();
++        {
++            let mut effect = effect.write().unwrap();
++            effect.matrix = vec![1.0; 81];
++            effect.matrix_x = 9.0;
++            effect.matrix_y = 9.0;
++        }
++        let records = record_test_commands(&state);
++        with_test_frame(&mut state, |state| {
++            for _ in 0..2 {
++                apply_convolution_effect_to_wgpu(
++                    state,
++                    &source.read().unwrap(),
++                    &dest.read().unwrap(),
++                    &effect.read().unwrap(),
++                );
++            }
++        });
++        let ints = recorded_effect_uniform_ints(&records);
++        assert_eq!(ints.len(), 2);
++        assert_eq!((ints[0][2], ints[0][3]), (9, 9));
++        assert_eq!((ints[0][12], ints[1][12]), (0, 1));
++    }
++
+     #[test]
+     fn reports_an_f64_kernel_size_beyond_f32_precision_exactly() {
+         // 16777217 has no f32 value: narrowing for the message would report 16777216.
+@@ -98,7 +127,7 @@ mod apply_convolution_effect_to_wgpu {
+             .unwrap_or_default();
+         assert_eq!(
+             message,
+-            "Convolution kernel exceeds the WebGPU maximum of 7×7 (16777217×1 given)"
++            "Convolution kernel exceeds the WebGPU maximum of 15×15 (16777217×1 given)"
+         );
+     }
+ }

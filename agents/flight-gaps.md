@@ -184,7 +184,7 @@ openfl-flight follows Flash on every path:
 - A neutral Flight patch makes WGPU `preserveAlpha` match GL.
 - `check-native-convolution.sh` checks the presented pixels exactly.
 
-Still open: Flight's GPU convolution holds at most 49 weights, so Flash kernels larger than 7x7 produce no GPU effect yet (see `agents/checklist-display.md`).
+Kernels up to 15x15 run on the GPU display lists through neutral Flight patches: GL holds the weights as `vec4[57]` (with `highp`), and WGPU reads kernels above 49 weights from a row of an r32float texture. A result of exactly n.5 may round down on the GPU; Flash does not document tie rounding, so the probes accept either neighbor for those channels only.
 [AIR ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
 
 ## Listener removal and native lifecycle errors

@@ -16,8 +16,8 @@ import openfl.geom.Point;
 **/
 class ConvolutionFlashProbe
 {
-	static final WIDTH = 9;
-	static final HEIGHT = 7;
+	static final WIDTH = 21;
+	static final HEIGHT = 19;
 
 	static function main():Void
 	{
@@ -37,7 +37,7 @@ class ConvolutionFlashProbe
 		final source = new BitmapData(WIDTH, HEIGHT, false, 0);
 		for (y in 0...HEIGHT)
 			for (x in 0...WIDTH)
-				source.setPixel32(x, y, 0xFF000000 | ((x * 28) << 16) | ((y * 36) << 8) | ((x + y) * 13));
+				source.setPixel32(x, y, 0xFF000000 | ((x * 12) << 16) | ((y * 13) << 8) | ((x + y) * 6));
 		final cases:Array<{name:String, filter:ConvolutionFilter}> = [
 			{name: "asymmetric-5x5", filter: new ConvolutionFilter(5, 5, [
 				0, 0, 1, 0, 0,
@@ -48,6 +48,10 @@ class ConvolutionFlashProbe
 			{name: "edge-bias-128", filter: new ConvolutionFilter(3, 3, [0, -1, 0, -1, 4, -1, 0, -1, 0], 1, 128, true, true)},
 			{name: "outside-color", filter: new ConvolutionFilter(3, 3, [1, 1, 1, 1, 1, 1, 1, 1, 1], 9, 0, true, false, 0x336699, 1)},
 			{name: "zero-divisor", filter: new ConvolutionFilter(3, 3, [0, 0, 0, 0, 2, 0, 0, 0, 0], 0, -40, true, true)},
+			{name: "asymmetric-9x9", filter: new ConvolutionFilter(9, 9, [for (i in 0...81) (i * 7) % 5 == 0 ? (i < 40 ? 2 : 1) : 0], 20, 16, true,
+				true)},
+			{name: "lopsided-15x15", filter: new ConvolutionFilter(15, 15, [for (i in 0...225) i == 0 ? 6 : (i % 16 == 0 ? 1 : 0)], 20, -8, true,
+				true)},
 			{name: "convolved-alpha", filter: new ConvolutionFilter(3, 1, [0.25, 0.25, 0.25], 1, -32, false, true)}
 		];
 		#if (sys && openfl_flight_native_host)
@@ -59,10 +63,11 @@ class ConvolutionFlashProbe
 		#end
 		for (entry in cases)
 		{
-			final expected = reference(source, entry.filter);
+			final ties = [];
+			final expected = reference(source, entry.filter, ties);
 			final applied = new BitmapData(WIDTH, HEIGHT, true, 0);
 			applied.applyFilter(source, source.rect, new Point(), entry.filter);
-			compare(entry.name + " applyFilter", applied, expected, 0);
+			compare(entry.name + " applyFilter", applied, expected, 0, ties);
 			final drawn = new BitmapData(WIDTH, HEIGHT, true, 0);
 			final container = new Sprite();
 			final bitmap = new Bitmap(source);
@@ -70,7 +75,7 @@ class ConvolutionFlashProbe
 			container.addChild(bitmap);
 			drawn.draw(container);
 			final margin = Std.int(Math.max(entry.filter.matrixX, entry.filter.matrixY) / 2) + 1;
-			compare(entry.name + " display list", drawn, expected, margin);
+			compare(entry.name + " display list", drawn, expected, margin, ties);
 			log("PASS " + entry.name);
 		}
 		log("PASS Flash convolution");
@@ -86,7 +91,7 @@ class ConvolutionFlashProbe
 	{
 		final app = new Application();
 		final window = app.createWindow({
-			title: "OpenFL Flash convolution", width: 160, height: 24, context: {hardware: true}, parameters: {},
+			title: "OpenFL Flash convolution", width: 200, height: 32, context: {hardware: true}, parameters: {},
 			storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 		});
 		final stage = window.stage;
@@ -96,15 +101,16 @@ class ConvolutionFlashProbe
 		{
 			if (!entry.filter.preserveAlpha) continue;
 			final bitmap = new Bitmap(source);
-			bitmap.x = 4 + slot * (WIDTH + 8);
+			bitmap.x = 4 + (slot % 6) * (WIDTH + 8);
 			bitmap.y = 4;
 			bitmap.filters = [entry.filter];
 			stage.addChild(bitmap);
-			final expected = reference(source, entry.filter);
+			final ties = [];
+			final expected = reference(source, entry.filter, ties);
 			final margin = Std.int(Math.max(entry.filter.matrixX, entry.filter.matrixY) / 2) + 1;
 			for (y in margin...HEIGHT - margin)
 				for (x in margin...WIDTH - margin)
-					Sys.println('OPENFL_CONVOLUTION_EXPECT ${entry.name} ${Std.int(bitmap.x) + x} ${Std.int(bitmap.y) + y} '
+					if (ties[y * WIDTH + x] == 0) Sys.println('OPENFL_CONVOLUTION_EXPECT ${entry.name} ${Std.int(bitmap.x) + x} ${Std.int(bitmap.y) + y} '
 						+ StringTools.hex(expected[y * WIDTH + x] & 0xFFFFFF, 6));
 			slot++;
 		}
@@ -114,7 +120,7 @@ class ConvolutionFlashProbe
 	}
 	#end
 
-	static function compare(label:String, actual:BitmapData, expected:Array<Int>, margin:Int):Void
+	static function compare(label:String, actual:BitmapData, expected:Array<Int>, margin:Int, ?ties:Array<Int>):Void
 	{
 		for (y in margin...HEIGHT - margin)
 			for (x in margin...WIDTH - margin)
@@ -128,12 +134,23 @@ class ConvolutionFlashProbe
 					pixel = pixel >>> 24;
 					want = want >>> 24;
 				}
-				if (pixel != want) throw label + " at " + x + "," + y + ": expected " + StringTools.hex(want, 8) + ", got "
+				if (pixel != want && !withinTies(pixel, want, ties == null ? 0 : ties[y * WIDTH + x])) throw label + " at " + x + "," + y + ": expected " + StringTools.hex(want, 8) + ", got "
 					+ StringTools.hex(pixel, 8);
 			}
 	}
 
-	static function reference(source:BitmapData, filter:ConvolutionFilter):Array<Int>
+	// A channel whose exact result is n.5 may round either way; every other channel must match exactly.
+	static function withinTies(pixel:Int, want:Int, ties:Int):Bool
+	{
+		for (shift in [24, 16, 8, 0])
+		{
+			final difference = ((pixel >>> shift) & 255) - ((want >>> shift) & 255);
+			if (difference != 0 && !((ties >>> shift) & 1 == 1 && difference == -1)) return false;
+		}
+		return true;
+	}
+
+	static function reference(source:BitmapData, filter:ConvolutionFilter, ?ties:Array<Int>):Array<Int>
 	{
 		final columns = filter.matrixX;
 		final rows = filter.matrixY;
@@ -159,8 +176,11 @@ class ConvolutionFlashProbe
 						sums[3] += (pixel & 255) * weight;
 					}
 				final channel = (sum:Float) -> Std.int(Math.round(Math.max(0, Math.min(255, sum / divisor + filter.bias))));
+				// Flash does not document how a result of exactly n.5 rounds; GPU conversion may round it down.
+				final tie = (sum:Float) -> (sum / divisor + filter.bias) % 1 == 0.5 ? 1 : 0;
 				final alpha = filter.preserveAlpha ? source.getPixel32(x, y) >>> 24 : channel(sums[0]);
 				result.push((alpha << 24) | (channel(sums[1]) << 16) | (channel(sums[2]) << 8) | channel(sums[3]));
+				if (ties != null) ties.push((filter.preserveAlpha ? 0 : tie(sums[0]) << 24) | (tie(sums[1]) << 16) | (tie(sums[2]) << 8) | tie(sums[3]));
 			}
 		return result;
 	}

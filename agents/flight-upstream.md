@@ -861,3 +861,11 @@ for the remaining patches and their probe coverage.
 | --- | --- | --- |
 | With `preserveAlpha`, the WGPU pass divides the convolved color by the convolved alpha, bias included, before restoring the source alpha. The GL pass only restores the source alpha. A bias-128 edge detect over an opaque image therefore gives 199 on WGPU and 100 on GL (Flash gives 100). The patch makes WGPU restore the source alpha and keep the convolved color, as GL does. | The crate's convolution tests record uniforms without reading pixels. Add a readback test that convolves an opaque texture with `[0,-1,0,-1,4,-1,0,-1,0]`, bias 128 and `preserveAlpha`, and expects the GL value. | Translucent sources now keep premultiplied color under the source alpha instead of the straightened color. That matches GL; Flash leaves it undocumented. |
 
+### GPU convolution kernels up to 15x15
+
+[GL web](../scripts/flight-gl-convolution-size-web.patch) · [GL native](../native/desktop-filters/gl-convolution-size.patch) · [WGPU web](../scripts/flight-wgpu-convolution-web.patch) · [WGPU native](../native/desktop-filters/wgpu-convolution-kernel-texture.patch)
+
+| Problem and behavior change | Flight test to add | Risk |
+| --- | --- | --- |
+| `ConvolutionEffect` throws above 7x7 on GL and WGPU, while Flash allows 15x15. GL now packs up to 225 weights as `uniform vec4[57]`, within WebGL2's guaranteed 224 fragment vectors, and uses `highp`. The `mediump` sum was off by a level on a 9x9. WGPU keeps kernels of up to 49 weights in the uniform slot. Larger kernels read their weights by `textureLoad` from one row of a 225x64 r32float texture; each apply takes the next row, so passes encoded before one submit keep their own weights. | The TS GL test mock needs `uniform4fv`; that change is outside the web patch, which may only touch source files. Pixel readback tests for 9x9 and 15x15 kernels on both backends. The Rust WGPU test added here checks only that successive applies take successive rows. | The GL program now always uploads 57 vectors. The WGPU texture path adds one pipeline and one 57 KB texture per render state. |
+

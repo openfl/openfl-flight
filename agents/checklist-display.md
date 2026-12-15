@@ -632,8 +632,10 @@ Legend:
   The WGPU `preserveAlpha` pass matches GL through a neutral Flight patch.
   `check-native-convolution.sh` compares the presented pixels of
   `ConvolutionFlashProbe --screen` exactly on SDL and Winit.
-- [ ] **Owner builder.** Flash kernels above 7x7 on the GPU display lists:
-  Flight's GPU convolution holds 49 weights.
+- [x] Flash kernels up to 15x15 run on every GPU display list. Neutral Flight
+  patches give GL a `vec4[57]` weight array and give WGPU an r32float kernel
+  texture for kernels above 49 weights. `ConvolutionFlashProbe` checks 9x9 and
+  15x15 exactly on HashLink, hxcpp, Chromium and the SDL and Winit screens.
 
 ## `SimpleButton`
 

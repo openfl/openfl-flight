@@ -10,7 +10,8 @@ export const webSourcePatches = [
   ['packages/scene2d-gl/src/glRichText.ts', 'scripts/flight-text-sampling-web.patch'],
   [['packages/scene2d-gl/src/glRasterShapeRenderer.ts', 'packages/shape/src/types/Shape.ts'], 'scripts/flight-atlas-quad-raster-web.patch'],
   ['packages/compression/src/deflate.ts', 'scripts/flight-zlib-stream-web.patch'],
-  ['packages/effects-wgpu/src/wgpuConvolutionEffect.ts', 'scripts/flight-wgpu-convolution-alpha-web.patch'],
+  ['packages/effects-wgpu/src/wgpuConvolutionEffect.ts', 'scripts/flight-wgpu-convolution-web.patch'],
+  ['packages/effects-gl/src/glConvolutionEffect.ts', 'scripts/flight-gl-convolution-size-web.patch'],
 ];
 
 export const nativeManifestPatches = [
@@ -51,4 +52,6 @@ export const nativeOverlayPatches = [
   'native/desktop-window/sdl-context-loss.patch',
   'native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch',
   'native/desktop-filters/wgpu-convolution-alpha.patch',
+  'native/desktop-filters/wgpu-convolution-kernel-texture.patch',
+  'native/desktop-filters/gl-convolution-size.patch',
 ];

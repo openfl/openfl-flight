@@ -57,8 +57,6 @@ class ConvolutionFilter extends BitmapFilter
 		final width = matrixX < 0 ? 0 : matrixX > 15 ? 15 : matrixX;
 		final height = matrixY < 0 ? 0 : matrixY > 15 ? 15 : matrixY;
 		if (__matrix == null || width == 0 || height == 0) return null;
-		// Flight's GPU convolution holds at most 49 weights; larger Flash kernels need the Flight patch.
-		if (width * height > 49) return null;
 		final finite = (value:Float) -> Math.isFinite(value) ? value : 0.0;
 		// Flight's effect rows start at the bottom of the render target, so Flash's top row goes last.
 		final rows = [for (row in 0...height) height - 1 - row];
