@@ -959,9 +959,9 @@ void main() {
 		node.blendMode = cast "Normal";
 		if (hasEffects && adjustments != null)
 		{
-			// Keep the authored color transform. ColorMatrixFilters run in their list order.
-			final matrixCount = Lambda.count(source.__filters, filter -> filter.__getFlightColorAdjustment() != null);
-			Node.setNodeColorAdjustments(node, adjustments.slice(0, adjustments.length - matrixCount));
+			// The filters read uncolored artwork. The effective color transform applies to their result below,
+			// as in the native and portable caches. ColorMatrixFilters run as passes in their list order.
+			Node.setNodeColorAdjustments(node, null);
 		}
 		else if (!hasEffects)
 		{
@@ -1057,6 +1057,8 @@ void main() {
 					else effect.runner(context, descriptor);
 					input = output;
 				}
+				final color = source.__worldColorTransform;
+				if (!color.__isDefault(true)) FlightWebReferenceFilter.applyColor(cacheState, effectPool, target, color);
 				return true;
 			});
 		}

@@ -13,6 +13,7 @@ import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
+import openfl.geom.ColorTransform;
 
 /**
 	The native reference cache kernel of `DisplayFilterChain.applyCacheKernel` on the GPU, so WebGL
@@ -24,6 +25,7 @@ import openfl.filters.GlowFilter;
 **/
 @:noCompletion
 @:access(openfl.filters.BitmapFilter)
+@:access(openfl.display._internal.DisplayFilterChain)
 class FlightWebReferenceFilter
 {
 	// Cache texture rows run bottom to top; the reference kernel indexes image rows top to bottom.
@@ -181,6 +183,56 @@ class FlightWebReferenceFilter
 		GlContract.releaseGlTextureRenderTarget(pool, front);
 		GlContract.releaseGlTextureRenderTarget(pool, back);
 		if (glowTable != null) gl.deleteTexture(glowTable);
+	}
+
+	/**
+		Applies a cache's effective color transform after its filters, as `DisplayFilterChain.transformColors`
+		does for the native and portable caches: Lime's straight-channel tables on premultiplied pixels, with
+		the alpha multiplier left to the composite.
+	**/
+	public static function applyColor(state:GlRenderState, pool:GlTextureRenderTargetPool, target:GlTextureRenderTarget, transform:ColorTransform):Void
+	{
+		final width = Std.int(target.width);
+		final height = Std.int(target.height);
+		final gl:WebGL2RenderingContext = cast state.gl;
+		final tables = getTables(gl);
+		final data = new Uint8Array(256 * 4);
+		final rows = [
+			DisplayFilterChain.colorTable(transform.redMultiplier, transform.redOffset),
+			DisplayFilterChain.colorTable(transform.greenMultiplier, transform.greenOffset),
+			DisplayFilterChain.colorTable(transform.blueMultiplier, transform.blueOffset),
+			DisplayFilterChain.colorTable(1, transform.alphaOffset)
+		];
+		rows[3][0] = 0;
+		for (row in 0...4)
+			for (index in 0...256)
+				data[row * 256 + index] = rows[row][index];
+		final colorTable = createTable(gl, 256, 4, data);
+		final program = EffectsContract.getGlEffectProgram(state, "openfl.ReferenceFilter", FRAGMENT);
+		final copy = GlContract.acquireGlTextureRenderTarget(state, pool, {width: (width : Float), height: (height : Float)});
+		function pass(source:Dynamic, dest:Dynamic, mode:Int):Void
+		{
+			GlContract.clearGlRenderTarget(dest, {color: [0, 0, 0, 0]});
+			GlContract.drawGlFullscreenPass(state, program, [source, tables, colorTable, tables], dest, (context, compiled) -> {
+				final g:WebGL2RenderingContext = cast context;
+				g.uniform1i(EffectsContract.getGlEffectUniformLocation(state, compiled, "u_mode"), mode);
+				g.uniform1i(EffectsContract.getGlEffectUniformLocation(state, compiled, "u_flip"), FLIP);
+				g.uniform2i(EffectsContract.getGlEffectUniformLocation(state, compiled, "u_size"), width, height);
+			});
+		}
+		try
+		{
+			pass(target.texture, copy, 4);
+			pass(copy.texture, target, 3);
+		}
+		catch (error:Dynamic)
+		{
+			GlContract.releaseGlTextureRenderTarget(pool, copy);
+			gl.deleteTexture(colorTable);
+			throw error;
+		}
+		GlContract.releaseGlTextureRenderTarget(pool, copy);
+		gl.deleteTexture(colorTable);
 	}
 
 	private static var tablesContext:WebGL2RenderingContext;
@@ -345,6 +397,22 @@ void main() {
     if (u_horizontal == 0 && result.a == 0) result.rgb = ivec3(0);
     else if (u_final == 1) result.rgb = ivec3(table(result.a, result.r), table(result.a, result.g), table(result.a, result.b));
     o_color = vec4(result & 0xFF) / 255.0 + vec4(tables) * 0.0;
+    return;
+  }
+  if (u_mode == 4) {
+    o_color = texelFetch(u_texture0, t, 0) + vec4(tables) * 0.0;
+    return;
+  }
+  if (u_mode == 3) {
+    // Lime's color transform: straight channels through the tables, then its (alpha + 1) premultiply.
+    ivec4 source = fetchImage(u_texture0, x, y);
+    int opacity = int(round(texelFetch(u_texture2, ivec2(source.a, 3), 0).r * 255.0));
+    ivec3 straight = ivec3(table(source.a, source.r), table(source.a, source.g), table(source.a, source.b));
+    ivec3 mapped = ivec3(int(round(texelFetch(u_texture2, ivec2(straight.r, 0), 0).r * 255.0)),
+      int(round(texelFetch(u_texture2, ivec2(straight.g, 1), 0).r * 255.0)),
+      int(round(texelFetch(u_texture2, ivec2(straight.b, 2), 0).r * 255.0)));
+    ivec3 channels = max(ivec3(0), mapped * (opacity + 1) - 1) / 255;
+    o_color = vec4(vec3(channels), float(opacity)) / 255.0 + vec4(tables) * 0.0;
     return;
   }
   ivec4 pixel = premultiplyNative(fetchImage(u_texture0, x, y));
