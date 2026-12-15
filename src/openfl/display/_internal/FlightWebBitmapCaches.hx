@@ -817,7 +817,8 @@ void main() {
 		Render.useRenderCache(layer.state, node, entry.cache);
 	}
 
-	// The uncached background is opaque and ignores the object's alpha and color transform.
+	// The uncached background is opaque and ignores the object's alpha and color transform. The group
+	// composite applies the node's clip, so the object's scroll rectangle and mask clip it as well.
 	private function drawBackground(state:GlRenderState, pass:GlRenderPass, pending:BitmapCacheBake, matrix:Matrix):Void
 	{
 		final rect = pending.backgroundRect;

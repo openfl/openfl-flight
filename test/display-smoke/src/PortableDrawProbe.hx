@@ -59,6 +59,7 @@ class PortableDrawProbe
 		entry("color transform", tinted, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("opaque background", backed, new Matrix(1, 0, 0, 1, 2, 2));
 		entry("translucent background", translucentBacked, new Matrix(1, 0, 0, 1, 1, 1));
+		entry("clipped background", clippedBacked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("bounds mask", boundsMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("alpha mask", alphaMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("placed mask", placedMask, new Matrix(1, 0, 0, 1, 1, 1));
@@ -200,6 +201,26 @@ class PortableDrawProbe
 		tinted.opaqueBackground = 0x6040A0;
 		tinted.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 40, 0, 0, 0);
 		root.addChild(tinted);
+		return root;
+	}
+
+	// The object's scroll rectangle and mask clip its uncached background.
+	static function clippedBacked():DisplayObject
+	{
+		final root = new Sprite();
+		final scrolled = new Sprite();
+		scrolled.opaqueBackground = 0xC08030;
+		scrolled.addChild(bitmap(10, 8, 0xFF2060E0, 0, 0));
+		scrolled.scrollRect = new Rectangle(2, 3, 5, 4);
+		scrolled.x = 1;
+		scrolled.y = 2;
+		root.addChild(scrolled);
+		final masked = bitmap(6, 7, 0x80F0F0F0, 11, 3);
+		masked.opaqueBackground = 0x406020;
+		final mask = bitmap(4, 3, 0xFF000000, 13, 5);
+		root.addChild(masked);
+		root.addChild(mask);
+		masked.mask = mask;
 		return root;
 	}
 
