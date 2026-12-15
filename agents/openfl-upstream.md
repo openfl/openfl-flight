@@ -33,3 +33,19 @@ Select the assertion based on whether the runtime supplies a Lime pixel
 buffer. The `colorTransform` test can keep its public pixel assertions on
 every backend and exercise direct `image.premultiplied` changes in a Lime
 pixel-storage case. [Pinned BitmapData tests](https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/tests/bitmapdata/src/BitmapDataTest.hx)
+
+## BitmapData.applyFilter filter modes
+
+`BitmapDataTest.test_applyFilter` filters an opaque red source into a white
+target and expects red. That matches Flash, and openfl-flight passes it, but
+the case is skipped on every route, so it guards nothing. Proposal: enable it
+and add cases that follow the Flash documentation:
+- a blur from a non-empty source into a fresh transparent target is non-empty;
+- an inner glow leaves pixels outside the source alpha untouched;
+- an outer glow keeps an opaque interior;
+- knockout clears an opaque source;
+- `DropShadowFilter.hideObject` draws no object pixels;
+- the three `BevelFilter` types differ.
+OpenFL 9.5.2's CPU path would fail all but the first, because it samples the
+destination and ignores these modes.
+[Filter sampling and modes](flight-gaps.md#flash-bitmapdata-filter-sampling-and-modes)

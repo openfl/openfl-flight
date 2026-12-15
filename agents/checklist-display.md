@@ -606,8 +606,9 @@ Legend:
 - [x] `paletteMap` sums full 32-bit ARGB table entries before writing pixels.
   The `display/bitmap-data` reference fixture checks a carry from blue into red.
 - [x] OpenFL 9.5.2 validates the supplied `BitmapData.applyFilter` source and
-  samples the destination bitmap. The `filters/properties` fixture checks
-  this with a distinct bitmap and a color matrix.
+  samples the destination bitmap. openfl-flight follows Flash and filters the
+  source; the changed `filters/properties` paths are recorded Flash
+  divergences. [Filter sampling and modes](flight-gaps.md#flash-bitmapdata-filter-sampling-and-modes)
 - [x] Guarded OpenFL 9.5.2 pixels cover a clipped and offset CPU blur, inner
   bevel, inner and outer glow, glow knockout, and an offset drop shadow with
   and without source visibility. The reference gives the same pixels for the
@@ -619,9 +620,14 @@ Legend:
   each clipped edge and a one-column source region.
 - [x] PNG and JPEG are the portable encoders in OpenFL 9.5.2 and Flight. The
   Flash `JPEGXREncoderOptions` type is mentioned in the reference API docs.
-- [ ] **Owner builder.** Extend the checked CPU filter composition cases to
-  the remaining Flash filter operations and edge modes. The guarded
-  OpenFL 9.5.2 crop with a displaced, clipped destination already matches.
+- [x] CPU `applyFilter` composes the Flash bevel types and the inner,
+  knockout and hidden-object glow and shadow modes through the display list's
+  CPU passes. `CpuFilterEdgeProbe` checks them analytically on HashLink,
+  hxcpp and Chromium.
+- [ ] **Owner builder.** Convolution follows Flash on every path: an
+  arbitrary `matrixX` by `matrixY` kernel and bias in channel units, with
+  exact-byte checks. The 3x3 normalized-bias definition carried from OpenFL
+  9.5.2 is still in place.
 
 ## `SimpleButton`
 

@@ -1,14 +1,35 @@
 {
   "browser": {
     "text/text-field-behavior": {
-      "fixture.formatMetrics.after.width": {
-        "interp": 0,
-        "expected": 190.267578125
-      },
-      "fixture.formatMetrics.before.width": {
-        "interp": 0,
-        "expected": 67.330078125
-      }
+      "fixture.formatMetrics.after.width": {"interp": 0, "expected": 190.267578125},
+      "fixture.formatMetrics.before.width": {"interp": 0, "expected": 67.330078125}
+    },
+    "filters/properties": {
+      "fixture.bitmapApplications.bevel[0]": {"interp": "0E803712", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[5]": {"interp": "0E803712", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[6]": {"interp": "8E533628", "expected": "80402010"},
+      "fixture.bitmapApplications.bevel[7]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[8]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[10]": {"interp": "0E803712", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[11]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[13]": {"interp": "38898D9F", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[14]": {"interp": "1C091B40", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[16]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[17]": {"interp": "38898D9F", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[19]": {"interp": "1C091B40", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[22]": {"interp": "1C091B40", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[23]": {"interp": "1C091B40", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[24]": {"interp": "1C091B40", "expected": "00000000"},
+      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "809F5028"},
+      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"},
+      "fixture.bitmapApplications.colorMatrixSeparateSource[0]": {"interp": "FF806040", "expected": "FF332211"},
+      "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[0]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[1]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[5]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[6]": {"interp": "80402010", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[12]": {"interp": "FFFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"}
     }
   },
   "eval": {
@@ -27,13 +48,66 @@
       "fixture.netStream.publishAbsent": {"interp": true, "expected": false}
     },
     "text/text-field-behavior": {
-      "fixture.formatMetrics.after.width": {
-        "interp": 0,
-        "expected": 190
-      }
+      "fixture.formatMetrics.after.width": {"interp": 0, "expected": 190}
     },
     "text/stage-text": {
       "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
+    },
+    "filters/properties": {
+      "fixture.bitmapApplications.bevel[0]": {"interp": "0E240000", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[5]": {"interp": "0E240000", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[6]": {"interp": "1CFFFFFF", "expected": "80402010"},
+      "fixture.bitmapApplications.bevel[7]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[8]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[10]": {"interp": "0E240000", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[11]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[12]": {"interp": "3884899B", "expected": "FFFFFFFF"},
+      "fixture.bitmapApplications.bevel[13]": {"interp": "3884899B", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[14]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[16]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[17]": {"interp": "3884899B", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[18]": {"interp": "3884899B", "expected": "FF102040"},
+      "fixture.bitmapApplications.bevel[19]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[22]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[23]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[24]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.glow[0]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.glow[5]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.glow[6]": {"interp": "0E245B92", "expected": "873E2217"},
+      "fixture.bitmapApplications.glow[10]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.glow[12]": {"interp": "1C2E6492", "expected": "FFFFFFFF"},
+      "fixture.bitmapApplications.glow[13]": {"interp": "1C2E6492", "expected": "1C2E649B"},
+      "fixture.bitmapApplications.glow[17]": {"interp": "1C2E6492", "expected": "1C2E649B"},
+      "fixture.bitmapApplications.glow[18]": {"interp": "1C2E6492", "expected": "FF102040"},
+      "fixture.bitmapApplications.dropShadow[2]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.dropShadow[6]": {"interp": "07244992", "expected": "833E2113"},
+      "fixture.bitmapApplications.dropShadow[10]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.dropShadow[12]": {"interp": "0E245B92", "expected": "FFFFFFFF"},
+      "fixture.bitmapApplications.dropShadow[15]": {"interp": "1C2E6492", "expected": "1C2E649B"},
+      "fixture.bitmapApplications.dropShadow[18]": {"interp": "1C2E6492", "expected": "FF102040"},
+      "fixture.bitmapApplications.dropShadow[19]": {"interp": "38326496", "expected": "3832649B"},
+      "fixture.bitmapApplications.blur[0]": {"interp": "0E240000", "expected": "0E371200"},
+      "fixture.bitmapApplications.blur[5]": {"interp": "0E240000", "expected": "0E371200"},
+      "fixture.bitmapApplications.blur[10]": {"interp": "0E240000", "expected": "0E371200"},
+      "fixture.bitmapApplications.blur[12]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[13]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[14]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[17]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[18]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[19]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[22]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[23]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[24]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[0]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[1]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[5]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[6]": {"interp": "80402010", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[12]": {"interp": "FFFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"},
+      "fixture.bitmapApplications.colorMatrixSeparateSource[0]": {"interp": "FF806040", "expected": "FF332211"},
+      "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
+      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "809F5028"},
+      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"}
     }
   },
   "cpp": {
@@ -44,13 +118,66 @@
       "fixture.netStream.publishAbsent": {"interp": true, "expected": false}
     },
     "text/text-field-behavior": {
-      "fixture.formatMetrics.after.width": {
-        "interp": 0,
-        "expected": 190
-      }
+      "fixture.formatMetrics.after.width": {"interp": 0, "expected": 190}
     },
     "text/stage-text": {
       "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
+    },
+    "filters/properties": {
+      "fixture.bitmapApplications.bevel[0]": {"interp": "0E240000", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[5]": {"interp": "0E240000", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[6]": {"interp": "1CFFFFFF", "expected": "80402010"},
+      "fixture.bitmapApplications.bevel[7]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[8]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[10]": {"interp": "0E240000", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[11]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[12]": {"interp": "3884899B", "expected": "FFFFFFFF"},
+      "fixture.bitmapApplications.bevel[13]": {"interp": "3884899B", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[14]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[16]": {"interp": "1CFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[17]": {"interp": "3884899B", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[18]": {"interp": "3884899B", "expected": "FF102040"},
+      "fixture.bitmapApplications.bevel[19]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[22]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[23]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.bevel[24]": {"interp": "1C001237", "expected": "00000000"},
+      "fixture.bitmapApplications.glow[0]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.glow[5]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.glow[6]": {"interp": "0E245B92", "expected": "873E2217"},
+      "fixture.bitmapApplications.glow[10]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.glow[12]": {"interp": "1C2E6492", "expected": "FFFFFFFF"},
+      "fixture.bitmapApplications.glow[13]": {"interp": "1C2E6492", "expected": "1C2E649B"},
+      "fixture.bitmapApplications.glow[17]": {"interp": "1C2E6492", "expected": "1C2E649B"},
+      "fixture.bitmapApplications.glow[18]": {"interp": "1C2E6492", "expected": "FF102040"},
+      "fixture.bitmapApplications.dropShadow[2]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.dropShadow[6]": {"interp": "07244992", "expected": "833E2113"},
+      "fixture.bitmapApplications.dropShadow[10]": {"interp": "07244992", "expected": "07246D92"},
+      "fixture.bitmapApplications.dropShadow[12]": {"interp": "0E245B92", "expected": "FFFFFFFF"},
+      "fixture.bitmapApplications.dropShadow[15]": {"interp": "1C2E6492", "expected": "1C2E649B"},
+      "fixture.bitmapApplications.dropShadow[18]": {"interp": "1C2E6492", "expected": "FF102040"},
+      "fixture.bitmapApplications.dropShadow[19]": {"interp": "38326496", "expected": "3832649B"},
+      "fixture.bitmapApplications.blur[0]": {"interp": "0E240000", "expected": "0E371200"},
+      "fixture.bitmapApplications.blur[5]": {"interp": "0E240000", "expected": "0E371200"},
+      "fixture.bitmapApplications.blur[10]": {"interp": "0E240000", "expected": "0E371200"},
+      "fixture.bitmapApplications.blur[12]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[13]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[14]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[17]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[18]": {"interp": "3884899B", "expected": "38898D9F"},
+      "fixture.bitmapApplications.blur[19]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[22]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[23]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.blur[24]": {"interp": "1C001237", "expected": "1C091B40"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[0]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[1]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[5]": {"interp": "00000000", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[6]": {"interp": "80402010", "expected": "FFFF0000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[12]": {"interp": "FFFFFFFF", "expected": "00000000"},
+      "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "00000000"},
+      "fixture.bitmapApplications.colorMatrixSeparateSource[0]": {"interp": "FF806040", "expected": "FF332211"},
+      "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
+      "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "809F5028"},
+      "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"}
     }
   }
 }

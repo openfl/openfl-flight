@@ -51,6 +51,7 @@ import openfl.filters.BitmapFilter;
 import openfl.filters.BevelFilter;
 import openfl.filters.BlurFilter;
 import openfl.filters.ColorMatrixFilter;
+import openfl.filters.ConvolutionFilter;
 import openfl.filters.DisplacementMapFilter;
 import openfl.filters.DropShadowFilter;
 import openfl.filters.GlowFilter;
@@ -173,6 +174,12 @@ class BitmapData implements IBitmapDrawable
 		}
 		if (!readable || __bitmap == null || !sourceBitmapData.readable || sourceBitmapData.__bitmap == null) return;
 
+		#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+		// Flash filters the source bitmap. Bevels, convolution and the inner, knockout and hidden-object glow
+		// and shadow modes run through the CPU passes the display list uses, on a copy of the source region.
+		if (__applySharedFilterPass(sourceBitmapData, sourceRect, destPoint, filter)) return;
+		#end
+
 		final filtered = filter.__needSecondBitmapData ? new BitmapData(width, height, true, 0) : this;
 		var original:BitmapData = null;
 		try
@@ -184,32 +191,32 @@ class BitmapData implements IBitmapDrawable
 				#if (js && html5)
 				original.__replaceBitmap(BitmapStorage.create(width, height, 0));
 				#end
-				original.copyPixels(this, rect, destPoint);
+				original.copyPixels(sourceBitmapData, sourceRect, destPoint);
 			}
 			#end
-			// OpenFL 9.5.2 validates the supplied bitmap and applies the filter to the receiver.
+			// Flash filters the source bitmap; OpenFL 9.5.2 filtered the receiver instead.
 			var lastBitmap:BitmapData = this;
 
 			if (Std.isOfType(filter, BlurFilter))
 			{
 				var blur:BlurFilter = cast filter;
-				__applyBitmapBlur(filtered, this, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
+				__applyBitmapBlur(filtered, sourceBitmapData, sourceRect, destPoint, blur.blurX, blur.blurY, blur.quality);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, BevelFilter))
 			{
 				var bevel:BevelFilter = cast filter;
-				__applyBitmapBlur(filtered, this, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
+				__applyBitmapBlur(filtered, sourceBitmapData, sourceRect, destPoint, bevel.blurX, bevel.blurY, bevel.quality);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, ColorMatrixFilter))
 			{
-				__applyOpenFLColorMatrix(filtered, this, sourceRect, destPoint, cast filter);
+				__applyOpenFLColorMatrix(filtered, sourceBitmapData, sourceRect, destPoint, cast filter);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, DisplacementMapFilter))
 			{
-				__applyDisplacement(filtered, this, cast filter);
+				__applyDisplacement(filtered, sourceBitmapData, cast filter);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, DropShadowFilter))
@@ -217,21 +224,21 @@ class BitmapData implements IBitmapDrawable
 				var shadow:DropShadowFilter = cast filter;
 				var radians = shadow.angle * Math.PI / 180;
 				var point = new Point(destPoint.x + Std.int(shadow.distance * Math.cos(radians)), destPoint.y + Std.int(shadow.distance * Math.sin(radians)));
-				__applyBitmapBlur(filtered, this, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
+				__applyBitmapBlur(filtered, sourceBitmapData, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
 				__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, GlowFilter))
 			{
 				var glow:GlowFilter = cast filter;
-				__applyBitmapBlur(filtered, this, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
+				__applyBitmapBlur(filtered, sourceBitmapData, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
 				__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
 				lastBitmap = filtered;
 			}
 			#if (openfl_flight_native_host && (hl || cpp))
 			else
 			{
-				lastBitmap = filter.__applyFilter(filtered, this, sourceRect, destPoint);
+				lastBitmap = filter.__applyFilter(filtered, sourceBitmapData, sourceRect, destPoint);
 			}
 			#end
 
@@ -265,6 +272,41 @@ class BitmapData implements IBitmapDrawable
 		if (original != null) original.dispose();
 		if (filtered != this) filtered.dispose();
 	}
+
+	#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+	@:noCompletion private function __applySharedFilterPass(sourceBitmapData:BitmapData, sourceRect:Rectangle, destPoint:Point,
+			filter:BitmapFilter):Bool
+	{
+		final bevel = Std.downcast(filter, BevelFilter);
+		final convolution = Std.downcast(filter, ConvolutionFilter);
+		final glowShadow = bevel == null && convolution == null ? openfl.display._internal.FlightCairoGlowShadow.fromFilter(filter) : null;
+		if (bevel == null && convolution == null && glowShadow == null) return false;
+		final work = new BitmapData(width, height, true, 0);
+		try
+		{
+			work.copyPixels(sourceBitmapData, sourceRect, destPoint);
+			if (bevel != null) new openfl.display._internal.FlightCairoBevel(bevel).apply(work, null);
+			else if (convolution != null) new openfl.display._internal.FlightCairoConvolution(convolution).apply(work, width, height);
+			else if (!glowShadow.apply(work, null))
+			{
+				// Plain outer glows and shadows keep the legacy kernel below.
+				work.dispose();
+				return false;
+			}
+		}
+		catch (error:Dynamic)
+		{
+			work.dispose();
+			throw error;
+		}
+		final bitmap = work.__bitmap;
+		work.__bitmap = null;
+		__replaceBitmap(bitmap);
+		BitmapStorage.invalidate(__bitmap);
+		work.dispose();
+		return true;
+	}
+	#end
 
 	@:noCompletion private static function __applyBitmapBlur(destination:BitmapData, source:BitmapData, sourceRect:Rectangle, destPoint:Point,
 		blurX:Float, blurY:Float, quality:Int):Void

@@ -140,6 +140,31 @@ dereferencing the other null arguments. The `filters/properties` fixture
 checks each argument and its exact error on Flight. [AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter())
 [AIR runtime error 2007](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html).
 
+## Flash BitmapData filter sampling and modes
+
+Flash filters `sourceBitmapData` into the receiver. Guarded native OpenFL 9.5.2 filters the receiver's own pixels and ignores the source: a blur into a fresh transparent bitmap stays transparent. Its CPU path also collapses the filter modes:
+- `BevelFilter` gives identical pixels for `inner`, `outer` and `full`.
+- `GlowFilter` gives identical pixels for inner, outer and knockout.
+- `DropShadowFilter` gives the plain shadow for inner, knockout and `hideObject`.
+- `ConvolutionFilter` leaves the pixels unchanged.
+
+openfl-flight follows Flash on every Flight target (HashLink, hxcpp, browser and npm ESM):
+- `applyFilter` reads the source.
+- Blur, plain outer glow and shadow, color matrix and displacement keep their existing kernels.
+- Bevels, convolution and the inner, knockout and hidden-object glow and shadow modes run through the CPU passes the native display list already uses (`FlightCairoBevel`, `FlightCairoConvolution`, `FlightCairoGlowShadow`). They run on a copy of the source region at `destPoint`, so `applyFilter` and the display list share one definition. Those passes now compile for every Flight target, with straight browser storage premultiplied around them.
+
+Without Flash pixel references, `CpuFilterEdgeProbe` checks what the documented composition implies:
+- An inner effect leaves the transparent field untouched.
+- An outer effect keeps the opaque interior.
+- Knockout clears the opaque source.
+- `hideObject` draws no object pixels.
+- A fresh target receives the blurred source.
+- Mode variants differ.
+
+Guarded stock hashes stay in the probe. The six seeded cases that change are marked as Flash cases. The `filters/properties` paths that change on HashLink, hxcpp and Chromium are recorded in `test/fixtures/target-differences/flash-divergences.json`.
+
+[AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter()) · [BevelFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/BevelFilter.html) · [GlowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/GlowFilter.html) · [DropShadowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DropShadowFilter.html) · [ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
+
 ## Listener removal and native lifecycle errors
 
 `events/public-surface` expects `uncaughtErrorEvents.lastRemoveThrows` to
