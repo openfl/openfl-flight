@@ -763,6 +763,8 @@ class FlightWebBitmapCaches
 		node.alpha = alpha;
 		Node.invalidateNodeAppearance(node);
 		final program = EffectsContract.getGlEffectProgram(state, "openfl.AlphaMask", ALPHA_MASK_FRAGMENT);
+		// Pool targets keep old pixels, and the fullscreen pass blends over them.
+		GlContract.clearGlRenderTarget(output, {color: [0, 0, 0, 0]});
 		GlContract.drawGlFullscreenPass(state, program, [content.texture, maskTarget.texture], output, (_, _) -> {});
 		GlContract.releaseGlTextureRenderTarget(effectPool, maskTarget);
 		GlContract.releaseGlTextureRenderTarget(effectPool, content);
