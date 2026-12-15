@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { createServer } from 'node:http';
@@ -95,16 +95,31 @@ export async function runBrowserCatalog(command, adapter, output) {
   };
 }
 
+// The current headless mode keeps Chromium's GPU stack, so WebGL2 is available. SwiftShader
+// provides it on machines without a GPU. Where Chromium's GL needs an X display and none is
+// set, the launch runs under xvfb-run when it is installed (HARNESS_BROWSER_XVFB=0 disables it).
+function browserLaunch(command, args) {
+  const wantXvfb = process.env.HARNESS_BROWSER_XVFB !== '0' && !process.env.DISPLAY && process.platform === 'linux';
+  if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore' }).error == null)
+    return { command: 'xvfb-run', args: ['-a', command, ...args] };
+  return { command, args };
+}
+
 function dumpDom(command, url, profile) {
   return new Promise((resolve, reject) => {
-    const args = ['--headless', '--disable-dev-shm-usage', '--no-first-run', '--dump-dom', '--virtual-time-budget=10000', `--user-data-dir=${profile}`];
+    const args = ['--headless=new', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--no-first-run', '--dump-dom',
+      '--virtual-time-budget=10000', `--user-data-dir=${profile}`];
     if (process.env.HARNESS_CHROMIUM_NO_SANDBOX === '1') args.push('--no-sandbox');
-    const child = spawn(command, [...args, url], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const launch = browserLaunch(command, [...args, url]);
+    // A process group, so a timeout also ends Chromium and Xvfb under xvfb-run.
+    const child = spawn(launch.command, launch.args, { stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
     child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
-    const timer = setTimeout(() => child.kill('SIGKILL'), 30000);
+    const timer = setTimeout(() => {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+    }, 30000);
     child.once('error', error => { clearTimeout(timer); reject(error); });
     child.once('close', status => { clearTimeout(timer); resolve({ status, stdout, stderr }); });
   });

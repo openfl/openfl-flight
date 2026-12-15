@@ -201,6 +201,13 @@ other to `all` unless supplied). Use `--package all --browser /path/to/chromium`
 for the full browser catalog. The browser runner compares batches in fresh
 processes and retries unfinished cases in smaller batches. Browser-only or
 native-only capability gaps appear as `BLOCKED` in the log and result JSON.
+Chromium runs in its current headless mode with `--enable-unsafe-swiftshader`,
+so WebGL2 is available on machines without a GPU. When Chromium's GL needs an
+X display and `DISPLAY` is unset, the runner starts it under `xvfb-run -a` if
+that is installed; `HARNESS_BROWSER_XVFB=0` turns this off. The workspace
+Chromium uses ANGLE over Mesa GL, which needs a display. Without WebGL2,
+`display/bitmap-data` and `display/rendering-composition` fail with "Failed to
+get WebGL2 context".
 `--out-dir` changes the default `build/test/harness-esm` artifact directory,
 which contains the ZIP, extracted package, compiler/run logs, bundle, esbuild
 metafile and provenance/results JSON. The old `compare-js.hxml` remains a
