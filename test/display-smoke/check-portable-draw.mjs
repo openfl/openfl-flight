@@ -1,0 +1,48 @@
+// Compares PortableDrawProbe output from the portable BitmapData.draw path with the native Cairo capture.
+//
+// Usage: node test/display-smoke/check-portable-draw.mjs <portable log> <cairo log>
+//
+// Produce the logs with scripts/build-flight-app.mjs:
+//   portable: build `web` and run `node app.mjs` in the output directory (Flight ESM without a document),
+//             or build `hl`/`cpp` with a project HXML containing `-D openfl_portable_draw`;
+//   cairo:    build `hl` or `cpp` normally and run the app.
+// The portable log must end with DONE, which means the probe's Flash expectations held. Every case must
+// match Cairo byte for byte, except the cases where the portable path follows Flash and Cairo keeps
+// OpenFL 9.5.2 behavior (agents/flight-gaps.md#portable-bitmapdata-draw).
+import { readFileSync } from 'node:fs';
+
+const flashCases = new Set(['alpha mask', 'container blend', 'vector']);
+const [portablePath, cairoPath] = process.argv.slice(2);
+if (!portablePath || !cairoPath) throw new Error('Supply the portable and Cairo PortableDrawProbe logs');
+
+function load(path) {
+  const cases = new Map();
+  let done = null;
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    const draw = /^DRAW (.+) ([0-9A-F]+)$/.exec(line.trim());
+    if (draw) cases.set(draw[1], draw[2]);
+    else if (/^(DONE|FAIL) PortableDrawProbe/.test(line.trim())) done = line.trim();
+  }
+  return { cases, done };
+}
+
+const portable = load(portablePath);
+const cairo = load(cairoPath);
+const failures = [];
+if (portable.done !== 'DONE PortableDrawProbe portable') failures.push(`portable probe: ${portable.done ?? 'no result line'}`);
+if (cairo.done !== 'DONE PortableDrawProbe scene renderer') failures.push(`Cairo probe: ${cairo.done ?? 'no result line'}`);
+for (const [name, pixels] of cairo.cases) {
+  if (flashCases.has(name)) continue;
+  const actual = portable.cases.get(name);
+  if (actual === undefined) failures.push(`${name}: missing from the portable log`);
+  else if (actual !== pixels) {
+    let differing = 0;
+    for (let i = 0; i < pixels.length; i += 8) if (pixels.slice(i, i + 8) !== actual.slice(i, i + 8)) differing++;
+    failures.push(`${name}: ${differing} pixels differ from Cairo`);
+  }
+}
+if (failures.length) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log(`PASS portable BitmapData.draw matches Cairo on ${cairo.cases.size - flashCases.size} cases and Flash on ${flashCases.size}`);
