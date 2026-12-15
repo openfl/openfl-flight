@@ -336,6 +336,14 @@ class FlightWebBitmapCaches
 		if (filters != null)
 		{
 			for (bitmapFilter in filters)
+			{
+			// The native reference kernel, so blur, glow and drop shadow caches match Cairo and the portable path.
+			if (FlightWebReferenceFilter.qualifies(bitmapFilter))
+			{
+				passes.push({filter: bitmapFilter, runner: null, owner: bitmapFilter});
+				content.push(FlightWebReferenceFilter.key(bitmapFilter));
+				continue;
+			}
 			for (filter in bitmapFilter.__getFlightPasses())
 			{
 				final effect = filter.__flightEffect;
@@ -349,6 +357,7 @@ class FlightWebBitmapCaches
 				}
 				passes.push({filter: filter, runner: runner, owner: bitmapFilter});
 				content.push(effect);
+			}
 			}
 		}
 		if (!source.__cacheAsBitmap && passes.length == 0 && background == null) return false;
@@ -1031,7 +1040,8 @@ void main() {
 						sceneVelocityTexture: null
 					};
 					final descriptor = effect.filter.__flightEffect;
-					if (effect.filter is ShaderFilter)
+					if (effect.runner == null) FlightWebReferenceFilter.apply(cacheState, effectPool, input, output, original, effect.filter);
+					else if (effect.filter is ShaderFilter)
 					{
 						final shaderFilter:ShaderFilter = cast effect.filter;
 						final shaderEffect:CustomShaderEffect = cast descriptor;
