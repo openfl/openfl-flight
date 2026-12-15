@@ -58,6 +58,7 @@ class PortableDrawProbe
 		entry("scroll rect", scrolled, new Matrix(1, 0, 0, 1, 2, 1));
 		entry("color transform", tinted, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("opaque background", backed, new Matrix(1, 0, 0, 1, 2, 2));
+		entry("translucent background", translucentBacked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("bounds mask", boundsMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("alpha mask", alphaMasked, new Matrix(1, 0, 0, 1, 1, 1));
 		entry("placed mask", placedMask, new Matrix(1, 0, 0, 1, 1, 1));
@@ -183,6 +184,22 @@ class PortableDrawProbe
 		final plain = bitmap(5, 5, 0x40FFFFFF, 14, 1);
 		plain.opaqueBackground = 0x204080;
 		root.addChild(plain);
+		return root;
+	}
+
+	// The uncached background stays opaque and untinted under the object's alpha and color transform.
+	static function translucentBacked():DisplayObject
+	{
+		final root = new Sprite();
+		final holder = new Sprite();
+		holder.opaqueBackground = 0x30A060;
+		holder.alpha = 0.5;
+		holder.addChild(bitmap(5, 4, 0xFFE04020, 2, 3));
+		root.addChild(holder);
+		final tinted = bitmap(6, 6, 0x80FFFFFF, 12, 2);
+		tinted.opaqueBackground = 0x6040A0;
+		tinted.transform.colorTransform = new ColorTransform(0.5, 1, 1, 1, 40, 0, 0, 0);
+		root.addChild(tinted);
 		return root;
 	}
 

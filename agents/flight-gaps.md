@@ -236,10 +236,14 @@ The legacy flattener now refuses the same features instead of ignoring them. The
 [PortableDrawStageProbe](../test/display-smoke/src/PortableDrawStageProbe.hx) renders the PortableDrawProbe trees on a browser WebGL Stage and prints the presented pixels. Compared with the portable path (Flash and Cairo where they agree), the on-screen Stage matches on:
 - nesting, scroll rectangles and bounds masks;
 - container group blends;
-- every leaf blend mode.
+- every leaf blend mode;
+- `opaqueBackground` on an uncached container or Bitmap ([Flash](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#opaqueBackground)), including under the object's alpha.
+
+The uncached background is drawn through the group raster in `FlightWebBitmapCaches`. The object renders each frame into a raster at its full transform. An opaque rectangle comes first, then the content at the object's alpha, and the raster is composited with the object's blend mode. The rectangle follows OpenFL 9.5.2's uncached rule, which Flash's documentation does not contradict: it starts at the local origin with the object's public `width` and `height`. It ignores the object's alpha and color transform. Scroll rectangles and masks do not yet clip the background on the Stage.
+
+A Bitmap or container with a non-default color transform still differs (`translucent background` case). OpenFL 9.5.2's software renderers draw such an object through an implicit cache, so its background is tinted and padded by one pixel; the Cairo and portable draws do the same. 9.5.2's GL renderer applies the color transform in a shader and leaves the background untinted, as the WebGL Stage does now. Flash's documentation does not say which is right; a Flash capture would decide it.
 
 It differs on these, which are on-screen renderer gaps:
-- **`opaqueBackground`** on an uncached container or Bitmap is not drawn ([Flash](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#opaqueBackground)).
 - **Alpha masks:** a cacheAsBitmap mask over a cacheAsBitmap maskee clips by shape instead of alpha, as OpenFL 9.5.2 does.
 - **Filters:** WebGL blur, glow and drop shadow differ from the native reference kernel by up to 37 levels, mostly in the outer rows of the blur.
 - **Color transforms:** nested color transforms with offsets differ by up to 6 levels, and the color matrix filter by 1.

@@ -8,6 +8,7 @@ import flight.esm.Node;
 import flight.esm.Render;
 import flight.esm.RenderGl;
 import flight.esm.Scene2DGl;
+import flight.esm.Shape as FlightShape;
 import flight.esm.effects.Contract as EffectDescriptors;
 import flight.esm.effects_gl.Contract as EffectsContract;
 import flight.esm.render.Contract as RenderContract;
@@ -48,6 +49,9 @@ private typedef BitmapCacheEntry =
 	var bounds:Rectangle;
 	var pending:BitmapCacheBake;
 	var firstBlend:String;
+	// An uncached opaqueBackground: an opaque rectangle under the group's content, in local coordinates.
+	var background:Null<Int>;
+	var backgroundRect:Rectangle;
 	var filterTargetSwapped:Bool;
 }
 
@@ -59,6 +63,8 @@ private typedef BitmapCacheBake =
 	final height:Int;
 	final background:Null<Int>;
 	final effects:Array<FilterPass>;
+	@:optional final backgroundRect:Rectangle;
+	@:optional final backgroundColor:Int;
 }
 
 private typedef BitmapCachePass =
@@ -174,7 +180,7 @@ class FlightWebBitmapCaches
 			for (child in source.__children)
 				if (visit(child, seen, seenGraphics)) hasEvents = true;
 		}
-		if (source.cacheAsBitmap ? refresh(source, hasEvents) : FlightBlendGroups.required(source) && refreshGroup(source))
+		if (source.cacheAsBitmap ? refresh(source, hasEvents) : refreshGroup(source, FlightBlendGroups.required(source)))
 		{
 			seen.set(source, true);
 		}
@@ -268,14 +274,22 @@ class FlightWebBitmapCaches
 		graphicsLayers.remove(node);
 	}
 
-	private function refreshGroup(source:DisplayObject):Bool
+	// A blend group, or an uncached object with opaqueBackground, renders as a group raster each frame.
+	private function refreshGroup(source:DisplayObject, blendGroup:Bool):Bool
 	{
+		// OpenFL fills the uncached background from the local origin with the object's public width and height.
+		final background = source.opaqueBackground;
+		final backgroundRect = background != null && source.width > 0 && source.height > 0 ? new Rectangle(0, 0, source.width, source.height) : null;
+		if (!blendGroup && backgroundRect == null) return false;
 		final bounds = Geometry.createRectangle();
 		Node.computeNodeRootLocalBoundsRectangle(bounds, source.__flightNode);
-		final local = includeChildCaches(source, new Matrix(), new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), []);
+		var local = includeChildCaches(source, new Matrix(), new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), []);
+		if (backgroundRect != null) local = local.isEmpty() ? backgroundRect.clone() : local.union(backgroundRect);
 		if (local.isEmpty()) return false;
 		final entry = getEntry(source, true);
 		entry.bounds = local;
+		entry.background = backgroundRect == null ? null : background;
+		entry.backgroundRect = backgroundRect;
 		return true;
 	}
 
@@ -287,7 +301,7 @@ class FlightWebBitmapCaches
 			if (entry != null) release(source, entry);
 			entry = {
 				cache: Render.createRenderCache(), group: group, matrix: null, content: [], bounds: new Rectangle(), pending: null,
-				firstBlend: null, filterTargetSwapped: false
+				firstBlend: null, filterTargetSwapped: false, background: null, backgroundRect: null
 			};
 			entries.set(source, entry);
 			byHandle.set(entry.cache, source);
@@ -583,7 +597,11 @@ class FlightWebBitmapCaches
 			GlContract.withGlRenderState(state, () -> {
 				target = GlContract.acquireGlTextureRenderTarget(state, effectPool, {width: width, height: height, depth: "depth-stencil"});
 				GlContract.getGlRenderStateRuntime(state).currentScissorRect = null;
-				if (cached == null) bake(source, entry, target, matrix, {x: x, y: y, width: width, height: height, background: null, effects: []}, alpha);
+				if (cached == null)
+					bake(source, entry, target, matrix, {
+						x: x, y: y, width: width, height: height, background: null, effects: [],
+						backgroundRect: entry.backgroundRect, backgroundColor: entry.background
+					}, alpha);
 				else rasterizeCache(proxy, cached, target, x, y);
 				return null;
 			});
@@ -799,6 +817,20 @@ void main() {
 		Render.useRenderCache(layer.state, node, entry.cache);
 	}
 
+	// The uncached background is opaque and ignores the object's alpha and color transform.
+	private function drawBackground(state:GlRenderState, pass:GlRenderPass, pending:BitmapCacheBake, matrix:Matrix):Void
+	{
+		final rect = pending.backgroundRect;
+		final shape = FlightShape.createShape();
+		FlightShape.appendShapeBeginFill(shape, (pending.backgroundColor & 0xFFFFFF) * 256.0 + 0xFF, 1);
+		FlightShape.appendShapeRectangle(shape, rect.x, rect.y, rect.width, rect.height);
+		FlightShape.appendShapeEndFill(shape);
+		final transform = matrix.clone();
+		transform.translate(-pending.x, -pending.y);
+		Render.prepareScene2DRender(state, cast shape);
+		Scene2DGl.renderGlScene2D(pass, cast shape, cast transform);
+	}
+
 	private function bakeContent(source:DisplayObject, layer:BitmapCachePass, target:GlTextureRenderTarget, matrix:Matrix,
 		pending:BitmapCacheBake, effectiveAlpha:Float):String
 	{
@@ -857,6 +889,7 @@ void main() {
 		Node.invalidateNodeAppearance(node);
 		try
 		{
+			if (pending.backgroundRect != null && effectiveAlpha > 0) drawBackground(cacheState, pass, pending, matrix);
 			Render.prepareScene2DRender(cacheState, node);
 			Scene2DGl.renderGlScene2D(pass, node, cast render);
 		}
