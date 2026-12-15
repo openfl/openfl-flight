@@ -129,6 +129,26 @@ node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smo
 LD_LIBRARY_PATH="$out/bitmap-operations/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "${FLIGHT_HL_RUNTIME:-hl}" "$out/bitmap-operations/hl/app.hl"
 "$out/bitmap-operations/cpp/NativeBitmapOperationsSmoke"
+# BitmapData.draw parity: the portable path (Node), native Cairo (HashLink, hxcpp) and Chromium follow Flash.
+draw_out="$out/portable-draw"
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/web"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/cpp"
+(cd "$draw_out/web" && node app.mjs) > "$draw_out/portable.txt"
+node test/flight-app/check-web.mjs "$draw_out/web" --portable-draw "$draw_out/browser.txt"
+LD_LIBRARY_PATH="$draw_out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$draw_out/hl/app.hl" > "$draw_out/hl.txt"
+xvfb-run -a "$draw_out/cpp/PortableDrawProbe" > "$draw_out/cpp.txt"
+node test/display-smoke/check-portable-draw.mjs "$draw_out/portable.txt" "$draw_out/hl.txt" "$draw_out/browser.txt"
+node test/display-smoke/check-portable-draw.mjs "$draw_out/portable.txt" "$draw_out/cpp.txt" "$draw_out/browser.txt"
+mask_out="$out/bitmap-mask-capture"
+node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/web"
+node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/hl"
+node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/cpp"
+node test/flight-app/check-web.mjs "$mask_out/web" --bitmap-mask-capture
+LD_LIBRARY_PATH="$mask_out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$mask_out/hl/app.hl"
+xvfb-run -a "$mask_out/cpp/BitmapMaskCaptureProbe"
 
 node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/hl"
 node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/cpp"
