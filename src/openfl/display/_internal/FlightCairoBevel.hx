@@ -1,13 +1,12 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && (hl || cpp))
+#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 import haxe.io.Bytes;
 import openfl.display.BitmapData;
 import openfl.filters.BevelFilter;
 
 /** Applies Flight's bevel lighting to a Cairo cache's blurred alpha mask. **/
 @:noCompletion
-@:access(openfl.display._internal.FlightCairoBitmapDraw)
 @:access(openfl.filters.BevelFilter)
 class FlightCairoBevel
 {
@@ -32,7 +31,7 @@ class FlightCairoBevel
 	{
 		final width = bitmap.width;
 		final height = bitmap.height;
-		final source = FlightCairoBitmapDraw.readPixels(bitmap);
+		final source = FlightCairoFilterPixels.read(bitmap);
 		final mask = [for (i in 0...width * height) source.get(i * 4 + 3)];
 		final blurX = finite(settings.blurX);
 		final blurY = finite(settings.blurY);
@@ -40,7 +39,7 @@ class FlightCairoBevel
 
 		final drawSource = !settings.knockout;
 		if (drawSource && prepareOriginal != null) prepareOriginal(bitmap);
-		final artwork = drawSource && prepareOriginal != null ? FlightCairoBitmapDraw.readPixels(bitmap) : source;
+		final artwork = drawSource && prepareOriginal != null ? FlightCairoFilterPixels.read(bitmap) : source;
 		final result = Bytes.alloc(source.length);
 		final light = settings.__getLightOffset();
 		final dx = Std.int(Math.max(-width, Math.min(width, light.x)));
@@ -68,7 +67,7 @@ class FlightCairoBevel
 				FlightCairoFilterPixels.writeOver(result, artwork, offset, color, alpha, drawSource);
 			}
 		}
-		FlightCairoBitmapDraw.writePixels(bitmap, result);
+		FlightCairoFilterPixels.write(bitmap, result);
 	}
 
 	private static inline function finite(value:Float):Float return Math.isFinite(value) ? value : 0;

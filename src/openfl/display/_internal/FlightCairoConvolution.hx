@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && (hl || cpp))
+#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 import haxe.io.Bytes;
 import openfl.display.BitmapData;
 import openfl.filters.BitmapFilter;
@@ -8,7 +8,6 @@ import openfl.filters.ConvolutionFilter;
 
 /** Snapshots and applies the display filter's 3×3 kernel to a Cairo cache. **/
 @:noCompletion
-@:access(openfl.display._internal.FlightCairoBitmapDraw)
 class FlightCairoConvolution
 {
 	private final matrix:Array<Float>;
@@ -44,7 +43,7 @@ class FlightCairoConvolution
 	public function apply(bitmap:BitmapData, width:Int, height:Int):Void
 	{
 		if (matrix == null || width <= 0 || height <= 0) return;
-		final source = FlightCairoBitmapDraw.readPixels(bitmap);
+		final source = FlightCairoFilterPixels.read(bitmap);
 		final pixels = Bytes.alloc(source.length);
 		pixels.blit(0, source, 0, source.length);
 		final stride = bitmap.width * 4;
@@ -95,7 +94,7 @@ class FlightCairoConvolution
 				pixels.set(dst + 3, Math.round(coverage));
 			}
 		}
-		FlightCairoBitmapDraw.writePixels(bitmap, pixels);
+		FlightCairoFilterPixels.write(bitmap, pixels);
 	}
 
 	private inline function channel(value:Float):Float return Math.max(0, Math.min(255, value / divisor + bias));

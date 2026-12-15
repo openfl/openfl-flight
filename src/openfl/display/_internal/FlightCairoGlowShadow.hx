@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && (hl || cpp))
+#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 import haxe.io.Bytes;
 import openfl.display.BitmapData;
 import openfl.filters.BitmapFilter;
@@ -9,7 +9,6 @@ import openfl.filters.GlowFilter;
 
 /** Composites the inner, knockout and hidden-source glow and shadow modes. **/
 @:noCompletion
-@:access(openfl.display._internal.FlightCairoBitmapDraw)
 class FlightCairoGlowShadow
 {
 	private final color:Int;
@@ -69,7 +68,7 @@ class FlightCairoGlowShadow
 	{
 		if (!inner && !knockout && !hide) return false;
 
-		final source = FlightCairoBitmapDraw.readPixels(bitmap);
+		final source = FlightCairoFilterPixels.read(bitmap);
 		final width = bitmap.width;
 		final height = bitmap.height;
 		final mask = new Array<Int>();
@@ -82,7 +81,7 @@ class FlightCairoGlowShadow
 		if (blurX > 0 || blurY > 0) BitmapFilterBlur.apply(mask, width, height, blurX, blurY, quality);
 		final drawSource = inner && !hide && !knockout;
 		if (drawSource && prepareOriginal != null) prepareOriginal(bitmap);
-		final artwork = drawSource && prepareOriginal != null ? FlightCairoBitmapDraw.readPixels(bitmap) : source;
+		final artwork = drawSource && prepareOriginal != null ? FlightCairoFilterPixels.read(bitmap) : source;
 		final result = Bytes.alloc(source.length);
 		final radians = angle * (Math.PI / 180);
 		final x = Math.max(-width, Math.min(width, -Math.cos(radians) * distance));
@@ -108,7 +107,7 @@ class FlightCairoGlowShadow
 				FlightCairoFilterPixels.writeOver(result, artwork, offset, color, FlightCairoFilterPixels.byte(effect), drawSource);
 			}
 		}
-		FlightCairoBitmapDraw.writePixels(bitmap, result);
+		FlightCairoFilterPixels.write(bitmap, result);
 		return true;
 	}
 
