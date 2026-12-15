@@ -24,7 +24,7 @@ class Stage3DSdlHostProbe
 			#else
 			var pointer = cpp.Pointer.ofArray(pixels.getData()).raw;
 			#end
-			if (!readSdlHostGlPixels(host.window.sdlWindow, x, y, 1, 1, cast pointer, pixels.length)) throw "Flight SDL GL readback failed";
+			if (!readSdlHostGlPixels(cast host.window.sdlWindow, x, y, 1, 1, cast pointer, pixels.length)) throw "Flight SDL GL readback failed";
 			if (pixels.toHex() != expected) throw 'Unexpected SDL GL pixel at ($x, $y). Expected $expected, got ${pixels.toHex()}.';
 		}
 
