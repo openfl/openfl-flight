@@ -1,8 +1,8 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 180ac574d..b4c75fb97 100644
+index 64a284081..4670dbea7 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -1249,11 +1249,13 @@ fn create_sdl_window_host(
+@@ -1244,11 +1244,13 @@ fn create_sdl_window_host(
      let alive = Arc::new(AtomicBool::new(true));
      let (gl_context, gl_token, get_graphics_reset_status, gpu) = match options.render_backend {
          SdlHostRenderBackend::Gl => {
@@ -16,7 +16,7 @@ index 180ac574d..b4c75fb97 100644
                  gl_reset_requested = false;
                  configure_gl_attributes(
                      &video,
-@@ -2736,9 +2738,11 @@ pub fn restore_sdl_host_gl_context(host: &mut SdlHost) -> Result<(), SdlHostFail
+@@ -2731,9 +2733,11 @@ pub fn restore_sdl_host_gl_context(host: &mut SdlHost) -> Result<(), SdlHostFail
          host.native.gl_request_srgb,
          host.native.gl_reset_requested,
      );
@@ -31,7 +31,7 @@ index 180ac574d..b4c75fb97 100644
      window
          .gl_make_current(&context)
          .map_err(|error| failure(SdlHostFailureKind::GlContext, error))?;
-@@ -2755,6 +2759,63 @@ pub fn restore_sdl_host_gl_context(host: &mut SdlHost) -> Result<(), SdlHostFail
+@@ -2750,6 +2754,63 @@ pub fn restore_sdl_host_gl_context(host: &mut SdlHost) -> Result<(), SdlHostFail
      return Ok(());
  }
  

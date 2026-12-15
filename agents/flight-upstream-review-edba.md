@@ -33,7 +33,7 @@ The Status column is ours. Each item still follows the re-pin rules in `flight-r
 | `sdl-touch-pointer` | drop hunk 1 (synthesise mouse from the primary touch pointer); keep hunk 2. Evidence 3. | review | |
 | `window-controls` | drop every use that has a capability (focus, fullscreen, opacity, icon, cursor position, text input, screen modes); keep only what needs the SDL window | review | |
 | `winit-relative-mouse` | compute clamped positions from pointer_move_relative; keep the X11 raw-motion part. Evidence 1. | review | |
-| `flight-service-event-pump` | Drop the queue flush, which breaks the service rule of never draining SDL's queue. Keep the rest until instance id, counts, extension buttons and remap land. If our tests need the flush, say why. | review | |
+| `flight-service-event-pump` | Drop the queue flush, which breaks the service rule of never draining SDL's queue. Keep the rest until instance id, counts, extension buttons and remap land. If our tests need the flush, say why. | review || Flush dropped; the patch no longer pumps or flushes SDL. Gamepad probe pending the SDK build. |
 
 ## Keep (Flight work queued)
 
@@ -43,7 +43,7 @@ The five convolution patches (wgpu alpha parity and 15x15 kernels), `bindgen-nat
 
 | Patch | Upstream note | Owner | Status |
 |---|---|---|---|
-| `wgpu-glsl` | enable the dependency's features from the crate that builds the binary; no source patch needed. Evidence 2. | review | |
+| `wgpu-glsl` | enable the dependency's features from the crate that builds the binary; no source patch needed. Evidence 2. | review || Done (7c4b1af7). The patch is removed; build-flight-desktop.mjs adds `wgpu/glsl` and `wgpu/naga-ir` to the cargo feature list. `cargo check -p flight-ffi --features host-winit,host-video-wgpu,wgpu/glsl,wgpu/naga-ir` passes on clean edba4918. Probe run pending the SDK build. |
 | `wgpu-bitmap-upload` | not planned upstream; stop invalidating unchanged bitmaps instead | builder | |
 | `wgpu-frame-prefix` | not planned upstream; our separate-submit fallback has the same ordering | builder | |
 
@@ -51,6 +51,14 @@ The five convolution patches (wgpu alpha parity and 15x15 kernels), `bindgen-nat
 
 1. Under an X11 confined pointer on winit, is raw relative motion delivered twice? (review)
 2. Does translate_glsl_to_wgsl fail validation for a uniform array of two-component vectors? Send the smallest shader that fails. (review)
+   **Answer: yes.** The smallest failing shader, run through `translate_glsl_to_wgsl` at edba4918 in a throwaway crate test:
+   ```glsl
+   #version 450
+   layout(set = 0, binding = 0) uniform U { vec2 offsets[2]; };
+   layout(location = 0) out vec4 color;
+   void main() { color = vec4(offsets[0], offsets[1]); }
+   ```
+   Translation succeeds: the naga module built from the GLSL passes the translator's validation. The emitted WGSL declares `offsets: array<vec2<f32>, 2>` in `var<uniform>`, and parsing and validating that WGSL fails with `GlobalVariable { name: "global", source: Alignment(Uniform, [1], ArrayStride { stride: 8, alignment: Alignment(16) }) }`. That is the error wgpu raises when it creates the module. The same shader with `vec4 offsets[2]` validates. In our tree this is the Winit `PublicDesktopStageProbe` ShaderFilter case (`flight-repin-d187.md`), which is why our overlays submit naga IR (`ShaderSource::Naga`) rather than the WGSL.
 3. Does SDL deliver mouse-synthesised finger events with default hints? (review)
 4. With both cached-clip patches removed, do our cached-clip fixtures pass? (builder)
 5. On wgpu, does a cached node with a colour matrix composite correctly? (builder)

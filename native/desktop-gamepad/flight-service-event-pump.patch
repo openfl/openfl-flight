@@ -29,7 +29,7 @@ index 62e7221e6..14b2fe985 100644
      token_names: &[
          "FFI_SDL_SERVICE_HOST_TOKEN_TAG",
 diff --git a/crates/flight-host-sdl/src/native_gamepad.rs b/crates/flight-host-sdl/src/native_gamepad.rs
-index 8669dcc18..57a74a74d 100644
+index 8669dcc18..632ab75bc 100644
 --- a/crates/flight-host-sdl/src/native_gamepad.rs
 +++ b/crates/flight-host-sdl/src/native_gamepad.rs
 @@ -133,7 +133,41 @@ struct GamepadIds {
@@ -130,7 +130,7 @@ index 8669dcc18..57a74a74d 100644
          if let Some(gamepad) = self.gamepads.get_mut(&joystick) {
              return gamepad.set_rumble(strong, weak, duration).is_ok();
          }
-@@ -724,8 +774,51 @@ impl NativeGamepadBackend {
+@@ -724,6 +774,34 @@ impl NativeGamepadBackend {
  
      // Delivers every joystick and gamepad event SDL generated since the previous update, in SDL's
      // order and with SDL's timestamps: a press and release between two updates arrive as both.
@@ -164,24 +164,7 @@ index 8669dcc18..57a74a74d 100644
 +
      pub(crate) fn update(&mut self) -> Result<Vec<NativeGamepadEvent>, String> {
          let _ = &self.watch;
-+        if self.observations.lock().is_ok_and(|observations| observations.is_some()) {
-+            // Called on the SDL owner thread. Without a window pump nothing drains SDL's queue, so
-+            // drop the copies of the controller events the watch has already recorded.
-+            unsafe { sdl3::sys::events::SDL_PumpEvents() };
-+            if !crate::sdl_host::has_window_event_pump() {
-+                use sdl3::sys::events::{
-+                    SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED,
-+                    SDL_EVENT_JOYSTICK_AXIS_MOTION, SDL_EVENT_JOYSTICK_UPDATE_COMPLETE, SDL_FlushEvents,
-+                };
-+                unsafe {
-+                    SDL_FlushEvents(SDL_EVENT_JOYSTICK_AXIS_MOTION.into(), SDL_EVENT_JOYSTICK_UPDATE_COMPLETE.into());
-+                    SDL_FlushEvents(SDL_EVENT_GAMEPAD_AXIS_MOTION.into(), SDL_EVENT_GAMEPAD_STEAM_HANDLE_UPDATED.into());
-+                }
-+            }
-+        }
          // Polls the devices; any change SDL detects is pushed through the watch.
-         self.subsystem.update();
-         let captured = std::mem::take(&mut *self.captured.lock().unwrap());
 diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
 index fc19eeb2a..1dd3af61d 100644
 --- a/crates/flight-host-sdl/src/native_services.rs
@@ -224,19 +207,3 @@ index fc19eeb2a..1dd3af61d 100644
  #[cfg(feature = "gamepad")]
  /// Borrows dual-motor rumble commands for the service host's connected standard or raw gamepads.
  pub fn get_sdl_service_gamepad_rumble_capability(
-diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 259df7a6b..ac0fd09e3 100644
---- a/crates/flight-host-sdl/src/sdl_host.rs
-+++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -377,6 +377,11 @@ struct SdlNativeState {
- 
- static SDL_HOST_LIVE: AtomicBool = AtomicBool::new(false);
- 
-+// True while a window event loop owns SDL's queue and drains it each turn.
-+pub(crate) fn has_window_event_pump() -> bool {
-+    return SDL_HOST_LIVE.load(Ordering::Acquire);
-+}
-+
- /// Owns the process's one SDL context, its video, gamepad and joystick subsystems, and its single
- /// event pump, shared by every window created on it. Windows hold the shared state too, so the
- /// loop may be dropped before or after any of its windows; SDL shuts down with the last of them.

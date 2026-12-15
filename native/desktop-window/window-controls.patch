@@ -1,8 +1,8 @@
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 03a025b7a..180ac574d 100644
+index 23a782162..64a284081 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -2677,6 +2677,14 @@ fn request_window_change(
+@@ -2672,6 +2672,14 @@ fn request_window_change(
      return Box::pin(async move { Ok(applied.await.unwrap_or(false)) });
  }
  
