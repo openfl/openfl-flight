@@ -68,6 +68,9 @@ class PortableDrawProbe
 		entry("blur filter", () -> filtered([new BlurFilter(4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
 		entry("glow filter", () -> filtered([new GlowFilter(0x40E020, 0.75, 4, 4, 2, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
 		entry("shadow filter", () -> filtered([new DropShadowFilter(3, 45, 0x101010, 0.6, 2, 2, 1, 1)]), new Matrix(1, 0, 0, 1, 4, 4));
+		entry("blur quality 3", () -> filtered([new BlurFilter(7, 5, 3)]), new Matrix(1, 0, 0, 1, 4, 4));
+		entry("wide glow", () -> filtered([new GlowFilter(0xE04060, 0.5, 9, 3, 1, 3)]), new Matrix(1, 0, 0, 1, 4, 4));
+		entry("negative shadow", () -> filtered([new DropShadowFilter(4, 225, 0x2040A0, 0.8, 3, 5, 1, 2)]), new Matrix(1, 0, 0, 1, 6, 6));
 		entry("color matrix filter", () -> filtered([new ColorMatrixFilter([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0])]),
 			new Matrix(1, 0, 0, 1, 4, 4));
 		entry("container blend", blended, new Matrix(1, 0, 0, 1, 1, 1));
