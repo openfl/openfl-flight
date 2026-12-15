@@ -1,445 +1,266 @@
 diff --git a/crates/flight-compression/src/deflate.rs b/crates/flight-compression/src/deflate.rs
-index 7d63b39c..9f0801bd 100644
+index 21239da1..a8f1bc67 100644
 --- a/crates/flight-compression/src/deflate.rs
 +++ b/crates/flight-compression/src/deflate.rs
-@@ -1,7 +1,7 @@
- //! flight-compiler: target-native
+@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock};
+ use flight_entity::Uint8Array;
  
- use crate::deflate_format::{
--    DISTANCE_BASE, DISTANCE_EXTRA, LENGTH_BASE, LENGTH_EXTRA, compute_adler32,
-+    compute_adler32, DISTANCE_BASE, DISTANCE_EXTRA, LENGTH_BASE, LENGTH_EXTRA,
+ use crate::types::{
+-    CompressionFraming, DeflateDecodeFailureReason, DeflateDecodeResult,
++    CompressionFraming, DeflateDecodeFailureReason, DeflateDecodeInspection, DeflateDecodeResult,
+     HostDecompressDeflateCapability,
  };
- use std::sync::{Arc, LazyLock};
  
-@@ -33,6 +33,7 @@ struct InflateState {
-     output_length: usize,
-     output_limit: usize,
-     position: usize,
-+    check_dynamic_trees: bool,
- }
- 
- fn create_fixed_trees() -> (HuffmanTree, HuffmanTree) {
-@@ -88,7 +89,29 @@ fn build_huffman_tree(lengths: &[i32], count: usize) -> HuffmanTree {
-     return HuffmanTree { counts, symbols };
- }
- 
--fn decode_symbol(state: &mut InflateState, tree: &HuffmanTree) -> Result<i32, String> {
-+fn check_huffman_tree(
-+    tree: &HuffmanTree,
-+    allow_single_symbol: bool,
-+    check_incomplete: bool,
-+) -> Result<(), ZlibMemberStatus> {
-+    let mut remaining = 1;
-+    let mut longest = 0;
-+    for (length, &count) in tree.counts.iter().enumerate().skip(1) {
-+        remaining = remaining * 2 - count;
-+        if remaining < 0 {
-+            return Err(ZlibMemberStatus::InvalidData);
-+        }
-+        if count > 0 {
-+            longest = length;
-+        }
-+    }
-+    if check_incomplete && remaining > 0 && longest > usize::from(allow_single_symbol) {
-+        return Err(ZlibMemberStatus::InvalidData);
-+    }
-+    Ok(())
-+}
-+
-+fn decode_symbol(state: &mut InflateState, tree: &HuffmanTree) -> Result<i32, ZlibMemberStatus> {
-     let mut code: i32 = 0;
-     let mut first: i32 = 0;
-     let mut index: i32 = 0;
-@@ -103,7 +126,7 @@ fn decode_symbol(state: &mut InflateState, tree: &HuffmanTree) -> Result<i32, St
-         first <<= 1;
-         code <<= 1;
-     }
--    return Err("deflate: invalid Huffman code".to_string());
-+    return Err(ZlibMemberStatus::InvalidData);
- }
- 
- /// Decompress a DEFLATE or zlib stream. Returns None on any error, invalid input, or checksum mismatch.
-@@ -113,50 +136,127 @@ pub fn decompress_deflate(
+@@ -131,23 +131,9 @@ fn decode_deflate_member(
      uncompressed_length: usize,
      framing: CompressionFraming,
- ) -> Option<Box<Uint8Array>> {
--    let input = compressed;
+ ) -> Result<(Vec<u8>, usize), DeflateDecodeFailureReason> {
 -    let mut start: usize = 0;
--
-     match framing {
-         CompressionFraming::Rfc1950 => {
--            if input.len() < ZLIB_HEADER_BYTES + ZLIB_TRAILER_BYTES {
--                return None;
--            }
--            let cmf = input[0];
--            let flg = input[1];
--            if (cmf & 0x0f) != 8
--                || cmf >> 4 > 7
--                || ((cmf as u16) << 8 | flg as u16) % 31 != 0
--                || (flg & 0x20) != 0
--            {
--                return None;
--            }
--            start = 2;
-+            let member = scan_zlib_member(compressed, uncompressed_length, false);
-+            (member.status == ZlibMemberStatus::Complete).then_some(member.bytes.into_boxed_slice())
-+        }
-+        CompressionFraming::Raw => {
-+            let (bytes, _, result) = raw_inflate(compressed, 0, uncompressed_length, false);
-+            result.ok().map(|()| bytes.into_boxed_slice())
-         }
--        CompressionFraming::Raw => {}
-     }
-+}
- 
--    match raw_inflate(input, start, uncompressed_length) {
--        Ok((output, deflate_end)) => {
--            if framing == CompressionFraming::Rfc1950
--                && (deflate_end + ZLIB_TRAILER_BYTES > input.len()
--                    || read_zlib_adler32(input, deflate_end) != compute_adler32(&output))
--            {
--                return None;
-+/// Decodes raw DEFLATE and checks for incomplete or reserved dynamic Huffman tables.
-+pub fn decompress_raw_deflate_checked(
-+    input: &Uint8Array,
-+    uncompressed_length: usize,
-+) -> Option<Box<Uint8Array>> {
-+    let (bytes, _, result) = raw_inflate(input, 0, uncompressed_length, true);
-+    result.ok().map(|()| bytes.into_boxed_slice())
-+}
-+
-+/// Decodes one RFC 1950 member and reports its length, including the header and checksum.
-+pub fn decompress_zlib_member(
-+    input: &Uint8Array,
-+    uncompressed_length: usize,
-+) -> Option<(Box<Uint8Array>, usize)> {
-+    let member = inspect_zlib_member(input, uncompressed_length);
-+    (member.status == ZlibMemberStatus::Complete)
-+        .then_some((member.bytes.into_boxed_slice(), member.bytes_consumed))
-+}
-+
-+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-+pub enum ZlibMemberStatus {
-+    Complete,
-+    Incomplete,
-+    InvalidHeader,
-+    DictionaryRequired,
-+    InvalidData,
-+    InvalidChecksum,
-+    OutputLimit,
-+}
-+
-+pub struct ZlibMemberInspection {
-+    pub bytes: Vec<u8>,
-+    pub bytes_consumed: usize,
-+    pub status: ZlibMemberStatus,
-+}
-+
-+/// Reports the produced prefix and validation status of the first RFC 1950 member.
-+pub fn inspect_zlib_member(input: &[u8], uncompressed_length: usize) -> ZlibMemberInspection {
-+    return scan_zlib_member(input, uncompressed_length, true);
-+}
-+
-+fn scan_zlib_member(
-+    input: &[u8],
-+    uncompressed_length: usize,
-+    check_dynamic_trees: bool,
-+) -> ZlibMemberInspection {
-+    use ZlibMemberStatus::*;
-+
-+    let status = inspect_zlib_header(input);
-+    if status != Complete {
-+        return ZlibMemberInspection {
-+            bytes: Vec::new(),
-+            bytes_consumed: 0,
-+            status,
-+        };
-+    }
-+    let (bytes, mut bytes_consumed, result) = raw_inflate(
-+        input,
-+        ZLIB_HEADER_BYTES,
-+        uncompressed_length,
-+        check_dynamic_trees,
-+    );
-+    let status = match result {
-+        Err(status) => status,
-+        Ok(()) if bytes_consumed + ZLIB_TRAILER_BYTES > input.len() => Incomplete,
-+        Ok(()) => {
-+            let checksum = read_zlib_adler32(input, bytes_consumed);
-+            bytes_consumed += ZLIB_TRAILER_BYTES;
-+            if checksum == compute_adler32(&bytes) {
-+                Complete
-+            } else {
-+                InvalidChecksum
-             }
--            return Some(output.into_boxed_slice());
+-    if framing == CompressionFraming::Rfc1950 {
+-        if input.len() < ZLIB_HEADER_BYTES {
+-            return Err(DeflateDecodeFailureReason::Incomplete);
 -        }
--        Err(_) => {
--            return None;
-         }
-+    };
-+    ZlibMemberInspection {
-+        bytes,
-+        bytes_consumed,
-+        status,
+-        let cmf = input[0];
+-        let flg = input[1];
+-        if (cmf & 0x0f) != 8 || cmf >> 4 > 7 || ((cmf as u16) << 8 | flg as u16) % 31 != 0 {
+-            return Err(DeflateDecodeFailureReason::Header);
+-        }
+-        if (flg & 0x20) != 0 {
+-            return Err(DeflateDecodeFailureReason::Dictionary);
+-        }
+-        start = ZLIB_HEADER_BYTES;
+-    }
+-
+-    let (output, deflate_end) = raw_inflate(input, start, uncompressed_length)?;
++    let start = read_deflate_member_start(input, framing)?;
++    let (output, deflate_end, inflated) = raw_inflate(input, start, uncompressed_length);
++    inflated?;
+     if framing == CompressionFraming::Raw {
+         return Ok((output, deflate_end));
+     }
+@@ -160,6 +146,28 @@ fn decode_deflate_member(
+     return Ok((output, deflate_end + ZLIB_TRAILER_BYTES));
+ }
+ 
++// Where the DEFLATE stream of a member begins: after the zlib header for RFC 1950, at 0 for raw.
++fn read_deflate_member_start(
++    input: &Uint8Array,
++    framing: CompressionFraming,
++) -> Result<usize, DeflateDecodeFailureReason> {
++    if framing == CompressionFraming::Raw {
++        return Ok(0);
 +    }
-+}
-+
-+fn inspect_zlib_header(input: &[u8]) -> ZlibMemberStatus {
-+    use ZlibMemberStatus::*;
-+
 +    if input.len() < ZLIB_HEADER_BYTES {
-+        return Incomplete;
++        return Err(DeflateDecodeFailureReason::Incomplete);
 +    }
 +    let cmf = input[0];
 +    let flg = input[1];
 +    if (cmf & 0x0f) != 8 || cmf >> 4 > 7 || ((cmf as u16) << 8 | flg as u16) % 31 != 0 {
-+        return InvalidHeader;
-     }
-+    if flg & 0x20 != 0 {
-+        return if input.len() < 6 {
-+            Incomplete
-+        } else {
-+            DictionaryRequired
-+        };
++        return Err(DeflateDecodeFailureReason::Header);
 +    }
-+    Complete
++    if (flg & 0x20) != 0 {
++        return Err(DeflateDecodeFailureReason::Dictionary);
++    }
++    return Ok(ZLIB_HEADER_BYTES);
++}
++
+ fn decode_symbol(
+     state: &mut InflateState,
+     tree: &HuffmanTree,
+@@ -225,6 +233,49 @@ pub fn explain_deflate_decompress(
+     };
  }
  
--fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
-+fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), ZlibMemberStatus> {
++/// Decodes the first DEFLATE or zlib member as far as it goes (TS `inspectDeflateMember`): the bytes
++/// written before the member ended or stopped, the input length read, and why it stopped (`None` when
++/// it decoded). A stream decoder that must report what a failed member already produced reads this;
++/// `decompress_deflate_member` returns the same bytes only for a member that decodes.
++pub fn inspect_deflate_member(
++    compressed: &Uint8Array,
++    uncompressed_length: usize,
++    framing: CompressionFraming,
++) -> DeflateDecodeInspection {
++    let start = match read_deflate_member_start(compressed, framing) {
++        Ok(start) => start,
++        Err(reason) => {
++            return DeflateDecodeInspection {
++                consumed_length: 0,
++                data: Box::default(),
++                reason,
++            };
++        }
++    };
++    let (output, deflate_end, inflated) = raw_inflate(compressed, start, uncompressed_length);
++    let mut consumed_length = deflate_end;
++    let reason = match inflated {
++        Err(reason) => reason,
++        Ok(()) if framing == CompressionFraming::Raw => DeflateDecodeFailureReason::None,
++        Ok(()) if deflate_end + ZLIB_TRAILER_BYTES > compressed.len() => {
++            DeflateDecodeFailureReason::Incomplete
++        }
++        Ok(()) => {
++            consumed_length += ZLIB_TRAILER_BYTES;
++            if read_zlib_adler32(compressed, deflate_end) == compute_adler32(&output) {
++                DeflateDecodeFailureReason::None
++            } else {
++                DeflateDecodeFailureReason::Checksum
++            }
++        }
++    };
++    return DeflateDecodeInspection {
++        consumed_length,
++        data: output.into_boxed_slice(),
++        reason,
++    };
++}
++
+ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), DeflateDecodeFailureReason> {
      let literal_count = inflate_state_read_bits(state, 5, 257)?;
      let distance_count = inflate_state_read_bits(state, 5, 1)?;
-     let code_length_count = inflate_state_read_bits(state, 4, 4)?;
--    if literal_count > 286 {
--        return Err("deflate: too many literal/length symbols".to_string());
-+    if literal_count > 286 || (state.check_dynamic_trees && distance_count > 30) {
-+        return Err(ZlibMemberStatus::InvalidData);
-     }
- 
-     let mut code_length_lengths = vec![0i32; 19];
-@@ -164,6 +264,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
-         code_length_lengths[CODE_LENGTH_ORDER[i]] = inflate_state_read_bits(state, 3, 0)?;
-     }
-     let code_length_tree = build_huffman_tree(&code_length_lengths, 19);
-+    check_huffman_tree(&code_length_tree, false, state.check_dynamic_trees)?;
- 
-     // Decode the literal+distance code lengths as one run, honoring the repeat codes 16 (copy
-     // previous 3-6x), 17 (zero 3-10x), and 18 (zero 11-138x).
-@@ -177,11 +278,11 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
-             i += 1;
-         } else if symbol == 16 {
-             if i == 0 {
--                return Err("deflate: repeat with no previous length".to_string());
-+                return Err(ZlibMemberStatus::InvalidData);
-             }
-             let repeat = inflate_state_read_bits(state, 2, 3)? as usize;
-             if i + repeat > lengths.len() {
--                return Err("deflate: code-length repeat exceeds the declared table".to_string());
-+                return Err(ZlibMemberStatus::InvalidData);
-             }
-             let previous = lengths[i - 1];
-             for _ in 0..repeat {
-@@ -191,7 +292,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
-         } else if symbol == 17 {
-             let repeat = inflate_state_read_bits(state, 3, 3)? as usize;
-             if i + repeat > lengths.len() {
--                return Err("deflate: code-length repeat exceeds the declared table".to_string());
-+                return Err(ZlibMemberStatus::InvalidData);
-             }
-             for _ in 0..repeat {
-                 lengths[i] = 0;
-@@ -201,7 +302,7 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
-             // The code-length alphabet has exactly symbols 0-18, so after the cases above this is 18.
-             let repeat = inflate_state_read_bits(state, 7, 11)? as usize;
-             if i + repeat > lengths.len() {
--                return Err("deflate: code-length repeat exceeds the declared table".to_string());
-+                return Err(ZlibMemberStatus::InvalidData);
-             }
-             for _ in 0..repeat {
-                 lengths[i] = 0;
-@@ -210,10 +311,15 @@ fn inflate_dynamic_block(state: &mut InflateState) -> Result<(), String> {
-         }
-     }
- 
-+    if lengths[256] == 0 {
-+        return Err(ZlibMemberStatus::InvalidData);
-+    }
-     let literal_tree =
-         build_huffman_tree(&lengths[..literal_count as usize], literal_count as usize);
-     let distance_tree =
-         build_huffman_tree(&lengths[literal_count as usize..], distance_count as usize);
-+    check_huffman_tree(&literal_tree, true, state.check_dynamic_trees)?;
-+    check_huffman_tree(&distance_tree, true, state.check_dynamic_trees)?;
-     inflate_huffman_block(state, &literal_tree, &distance_tree)?;
-     return Ok(());
- }
-@@ -222,7 +328,7 @@ fn inflate_huffman_block(
-     state: &mut InflateState,
-     literal_tree: &HuffmanTree,
-     distance_tree: &HuffmanTree,
--) -> Result<(), String> {
-+) -> Result<(), ZlibMemberStatus> {
-     loop {
-         let symbol = decode_symbol(state, literal_tree)?;
-         if symbol == 256 {
-@@ -234,7 +340,7 @@ fn inflate_huffman_block(
-         }
-         let length_index = symbol - 257;
-         if length_index >= LENGTH_BASE.len() as i32 {
--            return Err("deflate: invalid length symbol".to_string());
-+            return Err(ZlibMemberStatus::InvalidData);
-         }
-         let length = inflate_state_read_bits(
-             state,
-@@ -243,7 +349,7 @@ fn inflate_huffman_block(
-         )?;
-         let distance_symbol = decode_symbol(state, distance_tree)?;
-         if distance_symbol >= DISTANCE_BASE.len() as i32 {
--            return Err("deflate: invalid distance symbol".to_string());
-+            return Err(ZlibMemberStatus::InvalidData);
-         }
-         let distance = inflate_state_read_bits(
-             state,
-@@ -252,7 +358,7 @@ fn inflate_huffman_block(
-         )?;
-         let mut source = state.output_length as i32 - distance;
-         if source < 0 {
--            return Err("deflate: back-reference before start of output".to_string());
-+            return Err(ZlibMemberStatus::InvalidData);
-         }
-         for _ in 0..length {
-             let byte = state.output[source as usize];
-@@ -262,10 +368,10 @@ fn inflate_huffman_block(
-     }
- }
- 
--fn inflate_state_read_bit(state: &mut InflateState) -> Result<i32, String> {
-+fn inflate_state_read_bit(state: &mut InflateState) -> Result<i32, ZlibMemberStatus> {
-     if state.bit_count == 0 {
-         if state.position >= state.input.len() {
--            return Err("deflate: read past end of stream".to_string());
-+            return Err(ZlibMemberStatus::Incomplete);
-         }
-         state.bit_buffer = state.input[state.position] as u32;
-         state.position += 1;
-@@ -277,7 +383,11 @@ fn inflate_state_read_bit(state: &mut InflateState) -> Result<i32, String> {
-     return Ok(bit);
- }
- 
--fn inflate_state_read_bits(state: &mut InflateState, count: i32, base: i32) -> Result<i32, String> {
-+fn inflate_state_read_bits(
-+    state: &mut InflateState,
-+    count: i32,
-+    base: i32,
-+) -> Result<i32, ZlibMemberStatus> {
-     let mut value = 0i32;
-     for i in 0..count {
-         value |= inflate_state_read_bit(state)? << i;
-@@ -285,9 +395,9 @@ fn inflate_state_read_bits(state: &mut InflateState, count: i32, base: i32) -> R
-     return Ok(value + base);
- }
- 
--fn inflate_state_write_byte(state: &mut InflateState, byte: u8) -> Result<(), String> {
-+fn inflate_state_write_byte(state: &mut InflateState, byte: u8) -> Result<(), ZlibMemberStatus> {
-     if state.output_length >= state.output_limit {
--        return Err("deflate: output exceeds the inflate limit".to_string());
-+        return Err(ZlibMemberStatus::OutputLimit);
-     }
-     if state.output_length >= state.output.len() {
-         let new_len = (state.output.len() * 2).min(state.output_limit);
-@@ -298,34 +408,36 @@ fn inflate_state_write_byte(state: &mut InflateState, byte: u8) -> Result<(), St
+@@ -410,11 +461,13 @@ fn inflate_stored_block(state: &mut InflateState) -> Result<(), DeflateDecodeFai
      return Ok(());
  }
  
--fn inflate_stored_block(state: &mut InflateState) -> Result<(), String> {
-+fn inflate_stored_block(state: &mut InflateState) -> Result<(), ZlibMemberStatus> {
-     state.bit_buffer = 0;
-     state.bit_count = 0;
-     if state.position + 4 > state.input.len() {
--        return Err("deflate: truncated stored block header".to_string());
-+        return Err(ZlibMemberStatus::Incomplete);
-     }
-     let len = state.input[state.position] as u32 | ((state.input[state.position + 1] as u32) << 8);
-     let nlen =
-         state.input[state.position + 2] as u32 | ((state.input[state.position + 3] as u32) << 8);
-     state.position += 4;
-     if (len ^ 0xffff) != nlen {
--        return Err("deflate: stored block length mismatch".to_string());
--    }
--    if state.position + len as usize > state.input.len() {
--        return Err("deflate: truncated stored block data".to_string());
-+        return Err(ZlibMemberStatus::InvalidData);
-     }
--    for _ in 0..len {
-+    let copy_length = (len as usize).min(state.input.len() - state.position);
-+    for _ in 0..copy_length {
-         inflate_state_write_byte(state, state.input[state.position])?;
-         state.position += 1;
-     }
--    return Ok(());
-+    if copy_length < len as usize {
-+        return Err(ZlibMemberStatus::Incomplete);
-+    }
-+    Ok(())
- }
- 
++// Inflates the raw DEFLATE block stream at `start`, returning the bytes written and the input position
++// reached even when a block fails, so an inspection can report the prefix a failed member produced.
  fn raw_inflate(
      input: &[u8],
      start: usize,
      uncompressed_length: usize,
--) -> Result<(Vec<u8>, usize), String> {
-+    check_dynamic_trees: bool,
-+) -> (Vec<u8>, usize, Result<(), ZlibMemberStatus>) {
+-) -> Result<(Vec<u8>, usize), DeflateDecodeFailureReason> {
++) -> (Vec<u8>, usize, Result<(), DeflateDecodeFailureReason>) {
      let declared_limit = if uncompressed_length > 0 {
          uncompressed_length
      } else {
-@@ -340,34 +452,28 @@ fn raw_inflate(
-         output_length: 0,
-         output_limit: limit,
+@@ -431,18 +484,23 @@ fn raw_inflate(
          position: start,
-+        check_dynamic_trees,
      };
  
 -    let (fixed_literal_tree, fixed_distance_tree) = create_fixed_trees();
-+    let result = inflate_blocks(&mut state);
++    let inflated = inflate_blocks(&mut state);
 +    state.output.truncate(state.output_length);
-+    (state.output, state.position, result)
++    return (state.output, state.position, inflated);
 +}
  
--    let mut final_flag;
-+fn inflate_blocks(state: &mut InflateState) -> Result<(), ZlibMemberStatus> {
++fn inflate_blocks(state: &mut InflateState) -> Result<(), DeflateDecodeFailureReason> {
 +    let (fixed_literal_tree, fixed_distance_tree) = create_fixed_trees();
+     let mut final_flag;
      loop {
 -        final_flag = inflate_state_read_bit(&mut state)?;
 -        let block_type = inflate_state_read_bits(&mut state, 2, 0)?;
--        if block_type == 0 {
++        final_flag = inflate_state_read_bit(state)?;
++        let block_type = inflate_state_read_bits(state, 2, 0)?;
+         if block_type == 0 {
 -            inflate_stored_block(&mut state)?;
--        } else if block_type == 1 {
++            inflate_stored_block(state)?;
+         } else if block_type == 1 {
 -            inflate_huffman_block(&mut state, &fixed_literal_tree, &fixed_distance_tree)?;
--        } else if block_type == 2 {
++            inflate_huffman_block(state, &fixed_literal_tree, &fixed_distance_tree)?;
+         } else if block_type == 2 {
 -            inflate_dynamic_block(&mut state)?;
--        } else {
--            return Err("deflate: invalid block type".to_string());
-+        let final_flag = inflate_state_read_bit(state)?;
-+        match inflate_state_read_bits(state, 2, 0)? {
-+            0 => inflate_stored_block(state)?,
-+            1 => inflate_huffman_block(state, &fixed_literal_tree, &fixed_distance_tree)?,
-+            2 => inflate_dynamic_block(state)?,
-+            _ => return Err(ZlibMemberStatus::InvalidData),
++            inflate_dynamic_block(state)?;
+         } else {
+             return Err(DeflateDecodeFailureReason::Data);
          }
-         if final_flag != 0 {
--            break;
-+            return Ok(());
+@@ -451,12 +509,7 @@ fn raw_inflate(
          }
      }
--
+ 
 -    let deflate_end = state.position;
 -    return if state.output_length == state.output.len() {
 -        Ok((state.output, deflate_end))
 -    } else {
 -        Ok((state.output[..state.output_length].to_vec(), deflate_end))
 -    };
++    return Ok(());
  }
  
  fn read_zlib_adler32(input: &[u8], offset: usize) -> u32 {
+diff --git a/crates/flight-compression/src/lib.rs b/crates/flight-compression/src/lib.rs
+index eb940af7..4e7f9387 100644
+--- a/crates/flight-compression/src/lib.rs
++++ b/crates/flight-compression/src/lib.rs
+@@ -24,10 +24,12 @@ pub use contract::decompress_deflate;
+ pub use contract::decompress_deflate_member;
+ pub use contract::decompress_lzma;
+ pub use contract::explain_deflate_decompress;
++pub use contract::inspect_deflate_member;
+ 
+ pub use contract::CompressionFraming;
+ pub use contract::Decompressor;
+ pub use contract::DeflateDecodeFailureReason;
++pub use contract::DeflateDecodeInspection;
+ pub use contract::DeflateDecodeResult;
+ pub use contract::HostCompressCapabilities;
+ pub use contract::HostCompressDeflateCapability;
+diff --git a/crates/flight-compression/src/types.rs b/crates/flight-compression/src/types.rs
+index 1d22becf..ba925cdf 100644
+--- a/crates/flight-compression/src/types.rs
++++ b/crates/flight-compression/src/types.rs
+@@ -62,6 +62,15 @@ pub struct DeflateDecodeResult {
+     pub data: Box<Uint8Array>,
+ }
+ 
++/// How far the first DEFLATE or zlib member decoded (TS `DeflateDecodeInspection`): the bytes written
++/// before it ended or stopped, the input length read, and why it stopped, `None` when it decoded.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DeflateDecodeInspection {
++    pub consumed_length: usize,
++    pub data: Box<Uint8Array>,
++    pub reason: DeflateDecodeFailureReason,
++}
++
+ /// The compression (encoding) capability group (TS `HostCompressCapabilities`). An omitted slot is
+ /// capability absence.
+ #[derive(Clone, Default)]
+diff --git a/crates/flight-compression/tests/deflate_test.rs b/crates/flight-compression/tests/deflate_test.rs
+index 177ea3e2..8f487f74 100644
+--- a/crates/flight-compression/tests/deflate_test.rs
++++ b/crates/flight-compression/tests/deflate_test.rs
+@@ -938,6 +938,46 @@ mod explain_deflate_decompress {
+     }
+ }
+ 
++mod inspect_deflate_member {
++    use super::*;
++
++    #[test]
++    fn reports_a_decoded_member_with_its_length() {
++        let mut input = zlib_abc();
++        input.push(0xaa);
++        let member = inspect_deflate_member(&input, 0, CompressionFraming::Rfc1950);
++        assert_eq!(&*member.data, b"ABC");
++        assert_eq!(member.consumed_length, 14);
++        assert_eq!(member.reason, DeflateDecodeFailureReason::None);
++    }
++
++    #[test]
++    fn reports_the_prefix_written_before_the_member_stopped() {
++        let truncated = &zlib_abc()[..10];
++        let member = inspect_deflate_member(truncated, 0, CompressionFraming::Rfc1950);
++        assert_eq!(&*member.data, b"ABC");
++        assert_eq!(member.reason, DeflateDecodeFailureReason::Incomplete);
++        let mut corrupt = zlib_abc();
++        corrupt[13] ^= 1;
++        let member = inspect_deflate_member(&corrupt, 0, CompressionFraming::Rfc1950);
++        assert_eq!(&*member.data, b"ABC");
++        assert_eq!(member.reason, DeflateDecodeFailureReason::Checksum);
++        let mut open_block = STORED_ABC;
++        open_block[0] = 0x00;
++        let partial = inspect_deflate_member(&open_block, 0, CompressionFraming::Raw);
++        assert_eq!(&*partial.data, b"ABC");
++        assert_eq!(partial.reason, DeflateDecodeFailureReason::Incomplete);
++    }
++
++    #[test]
++    fn reports_a_refused_header_without_output() {
++        let member = inspect_deflate_member(&[0x79, 0x01], 0, CompressionFraming::Rfc1950);
++        assert!(member.data.is_empty());
++        assert_eq!(member.consumed_length, 0);
++        assert_eq!(member.reason, DeflateDecodeFailureReason::Header);
++    }
++}
++
+ mod sdk_host_decompress_deflate {
+     use super::*;
+ 

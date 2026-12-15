@@ -21,7 +21,7 @@ class CompressionBuffers
 	{
 		#if (js && flight_esm)
 		final data = input(bytes);
-		return consume(raw ? ZlibMemberDecoder.decompressRawDeflateChecked(data, 0) : ZlibMemberDecoder.decompressZlibMember(data, 0)?.bytes);
+		return consume(ZlibMemberDecoder.decompressDeflateMember(data, 0, raw ? "Raw" : "Rfc1950")?.data);
 		#elseif js
 		return consume(flightDecompressDeflate(input(bytes), 0, raw ? "Raw" : "Rfc1950"));
 		#else
@@ -77,7 +77,23 @@ class CompressionBuffers
 	#if flight_esm
 	public static function inspectZlibMember(bytes:Bytes):{bytes:js.lib.Uint8Array, status:String}
 	{
-		return ZlibMemberDecoder.inspectZlibMember(input(bytes), 0);
+		final member = ZlibMemberDecoder.inspectDeflateMember(input(bytes), 0, "Rfc1950");
+		return {bytes: member.data, status: zlibStatus(bytes, member.reason)};
+	}
+
+	// zlib names a refused header by the first field it checks; Flight reports the header as one reason.
+	private static function zlibStatus(bytes:Bytes, reason:String):String
+	{
+		return switch (reason)
+		{
+			case "none": "complete";
+			case "header":
+				final cmf = bytes.get(0);
+				if (((cmf << 8) | bytes.get(1)) % 31 != 0) "headerCheck"; else if ((cmf & 0x0f) != 8) "method"; else "windowSize";
+			// The preset dictionary identifier follows the header, so a shorter member is incomplete.
+			case "dictionary": bytes.length < 6 ? "incomplete" : "dictionary";
+			default: reason;
+		};
 	}
 	#end
 
@@ -133,9 +149,10 @@ class CompressionBuffers
 @:jsRequire("@flighthq/compression")
 private extern class ZlibMemberDecoder
 {
-	static function decompressRawDeflateChecked(input:js.lib.Uint8Array, uncompressedLength:Float):Null<js.lib.Uint8Array>;
-	static function decompressZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):Null<{bytes:js.lib.Uint8Array, bytesConsumed:Float}>;
-	static function inspectZlibMember(input:js.lib.Uint8Array, uncompressedLength:Float):{bytes:js.lib.Uint8Array, status:String};
+	static function decompressDeflateMember(input:js.lib.Uint8Array, uncompressedLength:Float,
+		framing:String):Null<{data:js.lib.Uint8Array, consumedLength:Float}>;
+	static function inspectDeflateMember(input:js.lib.Uint8Array, uncompressedLength:Float,
+		framing:String):{data:js.lib.Uint8Array, consumedLength:Float, reason:String};
 }
 #elseif openfl_flight_desktop_compression
 #if cpp
