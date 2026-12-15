@@ -1,0 +1,38 @@
+# Cargo configuration for the desktop Flight SDK build. scripts/build-flight-desktop.mjs copies it
+# to .cargo/config.toml above the temporary Flight checkout. Cargo merges these keys with Flight's
+# own Cargo.toml profiles, so no Flight source patch is needed.
+
+# Asset preloading decodes complete music tracks even in desktop dev SDKs.
+[profile.dev.package.nanomp3]
+opt-level = 3
+
+[profile.dev.package.nanomp3-core]
+opt-level = 3
+
+# Native text measures and rasterizes synchronously during display updates.
+[profile.dev.package.flight-host-text]
+opt-level = 3
+
+[profile.dev.package.flight-textlayout]
+opt-level = 3
+
+[profile.dev.package.rustybuzz]
+opt-level = 3
+
+[profile.dev.package.ttf-parser]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+# Flight keeps debug = false for flight-ffi; the native bitmap operation bridge needs it optimized.
+[profile.dev.package.flight-ffi]
+opt-level = 2
+
+# Bitmap affine sampling and compositing run on every frame of software-rendered effects.
+[profile.dev.package.flight-bitmap]
+opt-level = 3
+
+# The native bitmap operation bridge decodes a request for each draw.
+[profile.dev.package.serde_json]
+opt-level = 3

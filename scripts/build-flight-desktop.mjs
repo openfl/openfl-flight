@@ -20,6 +20,10 @@ const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desk
 }));
 const nativeBindings = overlays.filter(overlay => overlay.hasBindings);
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
+// Cargo reads .cargo/config.toml from parent directories, so the dev profile tuning reaches the
+// checkout below without patching Flight's Cargo.toml.
+mkdirSync(path.join(temporary, '.cargo'));
+copyFileSync(path.join(root, 'native/cargo-dev-profile.toml'), path.join(temporary, '.cargo/config.toml'));
 
 try {
   const checkout = path.join(temporary, 'flight-hx');
