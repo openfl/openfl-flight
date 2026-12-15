@@ -314,8 +314,10 @@ class PublicDesktopStageProbe
 		convolved.graphics.beginFill(0xFFFFFF);
 		convolved.graphics.drawRect(4, 0, 1, 8);
 		convolved.graphics.endFill();
-		convolved.filters = [new ColorMatrixFilter([0.0]), new ConvolutionFilter(1, 1,
-			[0, 0, 0, 0, 0, 1, 0, 0, 0], -3, 0.125, false, false, 0xFF5500, 1)];
+		// Flash units for what OpenFL 9.5.2 read from ConvolutionFilter(1, 1, kernel, -3, 0.125): a 3x3 kernel,
+		// divisor 1 and bias 32 per channel. The expected stage pixels are unchanged.
+		convolved.filters = [new ColorMatrixFilter([0.0]), new ConvolutionFilter(3, 3,
+			[0, 0, 0, 0, 0, 1, 0, 0, 0], 1, 32, false, false, 0xFF5500, 1)];
 		convolution = cast convolved.filters[1];
 		root.addChild(convolved);
 
