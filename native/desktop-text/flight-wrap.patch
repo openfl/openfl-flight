@@ -130,7 +130,7 @@ index d4f493fc..26417390 100644
          size: None,
          strikethrough: None,
 diff --git a/crates/flight-textlayout/src/sugar_tests.rs b/crates/flight-textlayout/src/sugar_tests.rs
-index 283513c1..26a836f4 100644
+index e3f4a278..db2d9b7f 100644
 --- a/crates/flight-textlayout/src/sugar_tests.rs
 +++ b/crates/flight-textlayout/src/sugar_tests.rs
 @@ -25,6 +25,7 @@ fn format() -> TextFormat {
@@ -142,15 +142,10 @@ index 283513c1..26a836f4 100644
          size: Some(16.0),
          strikethrough: None,
 diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
-index 1c68db81..138a0a5a 100644
+index 6c9efd69..5d1eeeb6 100644
 --- a/crates/flight-textlayout/src/text_layout.rs
 +++ b/crates/flight-textlayout/src/text_layout.rs
-@@ -928,11 +928,11 @@ impl<'a> LayoutBuilder<'a> {
-             if group.line_index < self.line_index {
-                 return;
-             }
--            if group.positions.is_empty() {
-+            if group.end_index <= group.start_index || group.positions.is_empty() {
+@@ -1011,7 +1011,7 @@ impl<'a> LayoutBuilder<'a> {
                  continue;
              }
              let last = self.text[group.end_index - 1];
@@ -159,7 +154,7 @@ index 1c68db81..138a0a5a 100644
                  return;
              }
              let tracking = group.format.read().unwrap().letter_spacing.unwrap_or(0.0);
-@@ -959,6 +959,7 @@ impl<'a> LayoutBuilder<'a> {
+@@ -1038,6 +1038,7 @@ impl<'a> LayoutBuilder<'a> {
              while !group.positions.is_empty()
                  && group.end_index > group.start_index
                  && self.text[group.end_index - 1] == 0x0020
@@ -168,7 +163,7 @@ index 1c68db81..138a0a5a 100644
                  let trailing_width = group.positions.pop().unwrap();
                  group.width -= trailing_width;
 diff --git a/crates/flight-textlayout/tests/common.rs b/crates/flight-textlayout/tests/common.rs
-index c7eaae6e..259d2c04 100644
+index c027e064..9097f728 100644
 --- a/crates/flight-textlayout/tests/common.rs
 +++ b/crates/flight-textlayout/tests/common.rs
 @@ -21,6 +21,7 @@ pub fn empty_text_format() -> TextFormat {
