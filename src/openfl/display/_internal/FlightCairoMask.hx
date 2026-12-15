@@ -10,6 +10,7 @@ import openfl.display.GraphicsPath;
 import openfl.display.GraphicsPathCommand;
 import openfl.display.Shape;
 import openfl.display.SimpleButton;
+import openfl.geom.Matrix;
 import openfl.text.StaticText;
 import openfl.text.TextField;
 
@@ -38,6 +39,44 @@ class FlightCairoMask
 			if (source.__children != null)
 				for (child in source.__children) append(context, child);
 		}
+	}
+
+	/**
+		Appends the mask the way Flash places it: every child by its own transform, and a Bitmap as
+		its bitmap's rectangle. `place` sets the current matrix before each part's geometry.
+	**/
+	public static function appendPlaced(context:CairoImageContext, source:DisplayObject, matrix:Matrix, place:Matrix->Void):Void
+	{
+		if (source == null) return;
+		if (source is Bitmap)
+		{
+			final data = (cast source : Bitmap).bitmapData;
+			if (data == null) return;
+			place(matrix);
+			context.rectangle(0, 0, data.width, data.height);
+		}
+		else if (source is SimpleButton)
+		{
+			final state = (cast source : SimpleButton).__currentState;
+			if (state != null) appendPlaced(context, state, placed(state, matrix), place);
+		}
+		else if (source is Shape || source is DisplayObjectContainer || source is StaticText || source is TextField)
+		{
+			if (source.__graphics != null)
+			{
+				place(matrix);
+				appendGraphics(context, source.__graphics);
+			}
+			if (source.__children != null)
+				for (child in source.__children) appendPlaced(context, child, placed(child, matrix), place);
+		}
+	}
+
+	private static function placed(child:DisplayObject, matrix:Matrix):Matrix
+	{
+		final result = child.__transform.clone();
+		result.concat(matrix);
+		return result;
 	}
 
 	private static function appendGraphics(context:CairoImageContext, graphics:Graphics):Void

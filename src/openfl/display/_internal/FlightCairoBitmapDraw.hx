@@ -303,6 +303,8 @@ class FlightCairoBitmapDraw
 	private var inputs:FlightCairoInputs;
 	private var colorCompensation:ColorTransform;
 	private var consumeStageDirtiness:Bool = false;
+	// BitmapData.draw follows Flash for group blends and masks. The Stage keeps OpenFL 9.5.2 rendering.
+	private var followFlash:Bool = false;
 
 	private function new(context:CairoImageContext, bitmapTarget:BitmapData, rootSource:DisplayObject, rootMatrix:Matrix,
 			worldTransform:Matrix, blend:BlendMode, smoothing:Bool, ?renderer:CairoRenderer)
@@ -347,6 +349,7 @@ class FlightCairoBitmapDraw
 			if (!smoothing) context.setAntialias(1); // CAIRO_ANTIALIAS_NONE
 			final draw = new FlightCairoBitmapDraw(context, destination, source, root, transform, blend, smoothing);
 			draw.colorCompensation = compensation;
+			draw.followFlash = true;
 			if (colorTransform == null)
 				draw.drawNode(source, root, 1, NORMAL, false, worldColor);
 			else
@@ -565,12 +568,13 @@ class FlightCairoBitmapDraw
 	}
 
 	private function drawNode(source:DisplayObject, matrix:Matrix, alpha:Float, inheritedBlend:BlendMode, cacheRoot:Bool = false,
-			?worldColor:ColorTransform):Void
+			?worldColor:ColorTransform, grouped:Bool = false):Void
 	{
 		if (!isCairoDrawable(source)) return;
-		final blend = source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
-		final scrollRect = source.__scrollRect;
-		final mask = cacheRoot ? null : source.__mask;
+		// Inside its own group a blended container draws its content normally; the group carries its clips and blend.
+		final blend = grouped ? NORMAL : source.blendMode == NORMAL ? inheritedBlend : source.blendMode;
+		final scrollRect = grouped ? null : source.__scrollRect;
+		final mask = cacheRoot || grouped ? null : source.__mask;
 		final maskMatrix = mask == null ? null : getMaskMatrix(mask);
 		if (inputs != null && mask != null) inputs.recordDisplayObject(mask);
 		final button = Std.downcast(source, SimpleButton);
@@ -578,8 +582,14 @@ class FlightCairoBitmapDraw
 		if (button != null && (current == null || alpha <= 0)) return;
 		if (inputs != null) inputs.recordBackground(source);
 		final colorTransform = cacheRoot ? null : combineTransforms(worldColor, colorCompensation);
-		final cached = !cacheRoot && (source.cacheAsBitmap || (button == null && colorTransform != null))
+		final cached = !cacheRoot && !grouped && (source.cacheAsBitmap || (button == null && colorTransform != null))
 			&& drawCache(source, matrix, alpha, blend, mask, maskMatrix, colorTransform, worldColor);
+		if (!cached && !cacheRoot && !grouped && followFlash && button == null && renderer.__overrideBlendMode == null
+			&& source is DisplayObjectContainer && source.blendMode != NORMAL && source.blendMode != LAYER)
+		{
+			drawGroup(source, matrix, alpha, worldColor, scrollRect, mask, maskMatrix);
+			return;
+		}
 		if (button != null)
 		{
 			if (!cached && current.__renderParent != null)
@@ -665,6 +675,28 @@ class FlightCairoBitmapDraw
 			}
 			popClips(scrollRect, mask, previousBlend);
 		}
+	}
+
+	// Flash composites a blended container as one group over the backdrop.
+	private function drawGroup(source:DisplayObject, matrix:Matrix, alpha:Float, worldColor:ColorTransform, scrollRect:Rectangle,
+			mask:DisplayObject, maskMatrix:Matrix):Void
+	{
+		// Cairo restores the operator with the group, so the renderer's record of it is restored too.
+		final savedBlend = renderer.__blendMode;
+		context.pushGroup();
+		try drawNode(source, matrix, alpha, NORMAL, false, worldColor, true) catch (error:Dynamic)
+		{
+			context.popGroupToSource();
+			renderer.__blendMode = savedBlend;
+			throw error;
+		}
+		context.popGroupToSource();
+		renderer.__blendMode = savedBlend;
+		final previousBlend = pushClips(scrollRect, matrix, mask, maskMatrix);
+		renderer.__setBlendMode(source.blendMode);
+		context.paint();
+		popClips(scrollRect, mask, previousBlend);
+		renderer.__setBlendMode(NORMAL);
 	}
 
 	private function drawChild(child:DisplayObject, parent:DisplayObject, matrix:Matrix, alpha:Float, blend:BlendMode,
@@ -946,6 +978,11 @@ class FlightCairoBitmapDraw
 		placement.tx += cache.left;
 		placement.ty += cache.top;
 		renderer.__setBlendMode(blend);
+		if (followFlash && mask != null && source.cacheAsBitmap && mask.cacheAsBitmap)
+		{
+			paintAlphaMasked(cache, placement, alpha, smoothing, mask, maskMatrix);
+			return true;
+		}
 		final previousBlend = pushClips(null, matrix, mask, maskMatrix);
 		renderer.applyMatrix(placement);
 		try paintPixels(cache.pixels, cache.width, cache.height, alpha, smoothing) catch (error:Dynamic)
@@ -955,6 +992,70 @@ class FlightCairoBitmapDraw
 		}
 		popClips(null, mask, previousBlend);
 		return true;
+	}
+
+	// Flash masks by alpha when both the mask and the masked object cache as bitmaps.
+	private function paintAlphaMasked(cache:FlightCairoCache, placement:Matrix, alpha:Float, smoothing:Bool, mask:DisplayObject,
+			maskMatrix:Matrix):Void
+	{
+		final layer = renderMaskLayer(mask, maskMatrix);
+		final savedBlend = renderer.__blendMode;
+		try
+		{
+			context.pushGroup();
+			try
+			{
+				renderer.__setBlendModeCairo(context, NORMAL);
+				renderer.applyMatrix(placement);
+				paintPixels(cache.pixels, cache.width, cache.height, alpha, smoothing);
+			}
+			catch (error:Dynamic)
+			{
+				context.popGroupToSource();
+				throw error;
+			}
+			// The group restores the caller's blend operator for the masked composite.
+			context.popGroupToSource();
+			renderer.__blendMode = savedBlend;
+			context.save();
+			context.identityMatrix();
+			context.maskSurface(layer, 0, 0);
+			context.restore();
+		}
+		catch (error:Dynamic)
+		{
+			renderer.__blendMode = savedBlend;
+			layer.close();
+			throw error;
+		}
+		layer.close();
+	}
+
+	// Renders the mask at its own placement into a surface the size of the current target.
+	private function renderMaskLayer(mask:DisplayObject, maskMatrix:Matrix):CairoImageContext
+	{
+		final layer = new CairoImageContext(context.width, context.height);
+		final wasMask = mask.__isMask;
+		try
+		{
+			if (!renderer.__allowSmoothing) layer.setAntialias(1); // CAIRO_ANTIALIAS_NONE
+			final draw = new FlightCairoBitmapDraw(layer, null, rootSource, rootMatrix, renderer.__worldTransform, null, renderer.__allowSmoothing);
+			draw.renderer.__stage = renderer.__stage;
+			draw.renderer.__pixelRatio = renderer.__pixelRatio;
+			draw.followFlash = true;
+			final worldColor = getWorldColor(mask);
+			draw.colorCompensation = invertColor(worldColor);
+			mask.__isMask = false;
+			draw.drawNode(mask, maskMatrix, 1, NORMAL, false, worldColor);
+		}
+		catch (error:Dynamic)
+		{
+			mask.__isMask = wasMask;
+			layer.close();
+			throw error;
+		}
+		mask.__isMask = wasMask;
+		return layer;
 	}
 
 	private function bakeCache(source:DisplayObject, matrix:Matrix, basis:Matrix, ratio:Float, smoothing:Bool,
@@ -1009,6 +1110,7 @@ class FlightCairoBitmapDraw
 			draw.renderer.__stage = renderer.__stage;
 			draw.renderer.__pixelRatio = ratio;
 			draw.inputs = cacheInputs;
+			draw.followFlash = followFlash;
 			// OpenFL uses the inverse of this cache's effective color for the next raster pass.
 			draw.colorCompensation = invertColor(colorTransform);
 			draw.drawNode(source, matrix, 1, NORMAL, true, worldColor);
@@ -1100,9 +1202,17 @@ class FlightCairoBitmapDraw
 		if (mask != null)
 		{
 			context.save();
-			renderer.applyMatrix(maskMatrix);
 			context.newPath();
-			FlightCairoMask.append(context, mask);
+			if (followFlash)
+			{
+				// Flash places each part of the mask by its own transform, and a Bitmap by its bitmap's size.
+				FlightCairoMask.appendPlaced(context, mask, maskMatrix, renderer.applyMatrix.bind(_, null));
+			}
+			else
+			{
+				renderer.applyMatrix(maskMatrix);
+				FlightCairoMask.append(context, mask);
+			}
 			context.clip();
 		}
 		return previousBlend;
