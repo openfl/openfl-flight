@@ -10,7 +10,6 @@ export const webSourcePatches = [
 ];
 
 export const nativeManifestPatches = [
-  ['native/desktop-gamepad/flight-service-event-pump.patch', 'patches/flight/openfl-sdl-service-event-pump.patch'],
   ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
   ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
