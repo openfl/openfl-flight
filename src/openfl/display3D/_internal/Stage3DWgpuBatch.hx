@@ -54,7 +54,7 @@ class Stage3DWgpuBatch
 		final output = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).raw #end;
 		Stage3DWgpuBatchAbi.stats(handle, output);
 		return {hits: result.getInt32(0), misses: result.getInt32(4), submissions: result.getInt32(8),
-			frameBatches: #if openfl_flight_desktop_stage3d_wgpu_frame_batch Stage3DWgpuBatchAbi.frameCount(handle) #else 0 #end};
+			frameBatches: 0};
 	}
 
 	public function close():Void
@@ -83,9 +83,6 @@ private extern class Stage3DWgpuBatchAbi
 	static function stats(batch:BatchHandle, output:StatsOutput):Void;
 
 	#if openfl_flight_desktop_stage3d_wgpu_frame_batch
-	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_batch_frame_count") #else @:native("openfl_desktop_stage3d_wgpu_batch_frame_count") #end
-	static function frameCount(batch:BatchHandle):Int;
-
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_batch_prepend") #else @:native("openfl_desktop_stage3d_wgpu_batch_prepend") #end
 	static function prepend(pass:FlightDesktopRenderPassHandle, batch:BatchHandle):Bool;
 	#end

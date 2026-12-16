@@ -44,6 +44,8 @@ import flight.Text.setRichTextSelectable;
 import flight.Text.setRichTextTextColor;
 import flight.Text.setRichTextWidth;
 import flight.Text.setRichTextWordWrap;
+import flight.Text.setRichTextWrappedTrailingWhitespace;
+import flight.TextWrappedTrailingWhitespace;
 import flight.Textinput.getTextInputCaretIndex;
 import flight.Textinput.getTextInputCharacterIndexAtPoint;
 import flight.Textinput.getTextInputSelectionBeginIndex;
@@ -1023,8 +1025,22 @@ class TextField extends InteractiveObject
 		clearRichTextFormatRanges(__flightText);
 		__forEachFormatRun((start, end, format) -> setRichTextFormatRange(__flightText, __toFlightTextFormat(format), start, end));
 		#end
+		__syncFlightWrappedTrailingWhitespace();
 		__fontRegistryRevision = Font.__registryRevision;
 		__setRenderDirty();
+	}
+
+	// Flash keeps the space at an automatic wrap in justified text and hangs it elsewhere. Flight holds
+	// the choice per node, so a field with any justified run keeps the space on every line.
+	@:noCompletion private function __syncFlightWrappedTrailingWhitespace():Void
+	{
+		var justified = false;
+		__forEachFormatRun((start, end, format) -> if (format.align == TextFormatAlign.JUSTIFY) justified = true);
+		#if (js && flight_esm)
+		setRichTextWrappedTrailingWhitespace(__flightText, justified ? "preserve" : "hang");
+		#elseif openfl_flight_desktop_text
+		setRichTextWrappedTrailingWhitespace(__flightText, justified ? TextWrappedTrailingWhitespace.Preserve : TextWrappedTrailingWhitespace.Hang);
+		#end
 	}
 
 	@:noCompletion private function __forEachFormatRun(consume:(Int, Int, TextFormat)->Void):Void
@@ -1304,7 +1320,6 @@ class TextField extends InteractiveObject
 				case TextFormatAlign.START: "start";
 				default: "left";
 			};
-			Reflect.setField(result, "retainWrappedTrailingSpace", format.align == TextFormatAlign.JUSTIFY);
 		}
 		if (format.blockIndent != null) result.blockIndent = format.blockIndent;
 		if (format.bold != null) result.bold = format.bold;

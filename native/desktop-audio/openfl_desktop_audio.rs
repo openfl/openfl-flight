@@ -41,6 +41,7 @@ pub extern "C" fn openfl_desktop_audio_close(
 ) {
     let _ = crate::ffi_sdl_service_operation(|| {
         let backend = backend(host)?;
+        crate::openfl_desktop_audio_samples::forget_device(host, AudioDeviceHandle(device));
         (backend.destroy_device)(AudioDeviceHandle(device));
         DEVICE_RATES.lock().ok()?.remove(&(host.addr(), device));
         Some(())

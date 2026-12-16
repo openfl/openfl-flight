@@ -77,7 +77,7 @@ class CompressionBuffers
 	#if flight_esm
 	public static function inspectZlibMember(bytes:Bytes):{bytes:js.lib.Uint8Array, status:String}
 	{
-		final member = ZlibMemberDecoder.inspectDeflateMember(input(bytes), 0, "Rfc1950");
+		final member = ZlibMemberDecoder.decodeDeflateMember(input(bytes), 0, "Rfc1950");
 		return {bytes: member.data, status: zlibStatus(bytes, member.reason)};
 	}
 
@@ -151,7 +151,7 @@ private extern class ZlibMemberDecoder
 {
 	static function decompressDeflateMember(input:js.lib.Uint8Array, uncompressedLength:Float,
 		framing:String):Null<{data:js.lib.Uint8Array, consumedLength:Float}>;
-	static function inspectDeflateMember(input:js.lib.Uint8Array, uncompressedLength:Float,
+	static function decodeDeflateMember(input:js.lib.Uint8Array, uncompressedLength:Float,
 		framing:String):{data:js.lib.Uint8Array, consumedLength:Float, reason:String};
 }
 #elseif openfl_flight_desktop_compression

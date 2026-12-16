@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 use std::ptr;
 
-use flight_sdk::compression::contract::{CompressionFraming, DeflateDecodeFailureReason, decompress_deflate_member, inspect_deflate_member};
+use flight_sdk::compression::contract::{CompressionFraming, DeflateDecodeFailureReason, decompress_deflate_member, decode_deflate_member};
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_compression_decode_raw_deflate(input: *const u8, length: i32) -> *mut c_void {
@@ -27,7 +27,7 @@ pub unsafe extern "C" fn openfl_compression_decode_zlib_member(input: *const u8,
 pub unsafe extern "C" fn openfl_compression_decode_lime_zlib(input: *const u8, length: i32) -> *mut c_void {
     if input.is_null() || length <= 0 { return ptr::null_mut(); }
     let input = unsafe { std::slice::from_raw_parts(input, length as usize) };
-    let member = inspect_deflate_member(input, 0, CompressionFraming::Rfc1950);
+    let member = decode_deflate_member(input, 0, CompressionFraming::Rfc1950);
     let mut bytes = member.data.into_vec();
     match member.reason {
         DeflateDecodeFailureReason::None | DeflateDecodeFailureReason::Incomplete => {}

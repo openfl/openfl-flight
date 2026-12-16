@@ -23,7 +23,7 @@ use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffe
     apply_blend_effect_to_wgpu, apply_composite_effect_to_wgpu, register_wgpu_blend_effect_backdrop, unregister_wgpu_blend_effect_backdrop,
     clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, draw_wgpu_dual_source_effect_pass,
     get_wgpu_effect_pass_state,
-    get_wgpu_effect_runner, register_wgpu_bevel_effect, register_wgpu_convolution_effect,
+    get_wgpu_effect_runner, register_wgpu_bevel_effect, register_wgpu_convolution_effect_large_kernel,
     register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
     register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
 use flight_sdk::materials::contract::{ColorScaleBias, create_color_scale_bias};
@@ -1655,7 +1655,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
             ),
         );
         register_wgpu_bevel_effect(state);
-        register_wgpu_convolution_effect(state);
+        register_wgpu_convolution_effect_large_kernel(state);
         register_wgpu_drop_shadow_effect(state);
         register_wgpu_inner_glow_effect(state);
         register_wgpu_inner_shadow_effect(state);

@@ -42,6 +42,7 @@ private typedef CacheInputs =
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Graphics)
 @:access(openfl.display.Stage)
+@:access(openfl.display.Window)
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Transform)
 @:access(openfl.filters.BitmapFilter)
@@ -53,6 +54,8 @@ class FlightDesktopFilters
 {
 	private var handle:FilterHandle;
 	private var bitmapCount = 0;
+	private var backdropSeen = false;
+	private var backdropCopyRequested = false;
 
 	public function new() {}
 
@@ -69,6 +72,16 @@ class FlightDesktopFilters
 	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
 	{
 		collect(root, true);
+		#if openfl_flight_desktop_window_capture
+		// Backdrop blends copy the frame under them, which the Winit swap chain allows only once its
+		// presented-frame capture is on. Turn it on the first time a backdrop blend appears.
+		if (backdropSeen && !backdropCopyRequested)
+		{
+			backdropCopyRequested = true;
+			final capture = root.stage?.window?.__desktopHost?.captureOperations();
+			if (capture != null) capture.enable();
+		}
+		#end
 		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
 	}
 
@@ -123,6 +136,7 @@ class FlightDesktopFilters
 		final operation = !FlightBlendGroups.layerMask(source.blendMode) ? FlightBlendGroups.backdropMode(source.blendMode)
 			: source.parent?.blendMode != BlendMode.LAYER ? "discard"
 			: FlightBlendGroups.compositeOperator(source.blendMode);
+		if (group && FlightBlendGroups.backdropMode(source.blendMode) != null) backdropSeen = true;
 		if ((passes == null || passes.length == 0) && !source.__cacheAsBitmap && !group) return containsEvents;
 		final matrix = group ? source.__getRenderTransform() : source.cacheAsBitmapMatrix;
 		if (group) matrix.concat(stage.__displayMatrix);
@@ -246,6 +260,7 @@ class FlightDesktopFilters
 			final operation = FlightBlendGroups.backdropMode(blends[index]);
 			if (operation == null) continue;
 			hasBackdrop = true;
+			backdropSeen = true;
 			if (group == null) break;
 			final scaled = graphics.__scale9Root;
 			final node = scaled == null ? graphics.__shapeOwners[index].node : flight.Node.getNodeChildAt(scaled, index);

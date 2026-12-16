@@ -2,29 +2,13 @@ export const flightPackageVersion = '0.8.0-alpha.1';
 export const flightHxCommit = 'da77c07e6565b17f327c451716366c66999bc5ba';
 export const flightSourceCommit = 'afc19e5d9be897251a0e9109de7099e564c1a611';
 export const webSourcePatches = [
-  [['packages/textlayout/src/textLayout.ts', 'packages/textformat/src/textFormat.ts'], 'scripts/flight-wrap-web.patch'],
-  [['packages/textlayout/src/textLayoutGroup.ts', 'packages/textlayout/src/contract.ts'], 'scripts/flight-text-group-spacing-web.patch'],
-  [['packages/compression/src/deflate.ts', 'packages/compression/src/types.ts'], 'scripts/flight-zlib-stream-web.patch'],
-  ['packages/effects-wgpu/src/wgpuConvolutionEffect.ts', 'scripts/flight-wgpu-convolution-web.patch'],
-  ['packages/effects-gl/src/glConvolutionEffect.ts', 'scripts/flight-gl-convolution-size-web.patch'],
 ];
 
 export const nativeManifestPatches = [
-  ['native/desktop-audio-samples/flight-sample-streams.patch', 'patches/flight/openfl-audio-sample-streams.patch'],
-  ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
-  ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
 ];
 
 export const nativeOverlayPatches = [
-  'native/desktop-bitmap/wgpu-bitmap-upload.patch',
-  'native/desktop-text/short-text-runs.patch',
-  'native/compression/flight-zlib-stream.patch',
-  'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-display/sdl-allow-screensaver.patch',
   'native/desktop-window/winit-x11-notices.patch',
-  'native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch',
-  'native/desktop-filters/wgpu-convolution-alpha.patch',
-  'native/desktop-filters/wgpu-convolution-kernel-texture.patch',
-  'native/desktop-filters/gl-convolution-size.patch',
 ];

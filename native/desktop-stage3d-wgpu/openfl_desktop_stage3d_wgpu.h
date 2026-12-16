@@ -16,7 +16,6 @@ void *openfl_desktop_stage3d_wgpu_batch_create(const void *state);
 void openfl_desktop_stage3d_wgpu_batch_flush(void *batch);
 void openfl_desktop_stage3d_wgpu_batch_destroy(void *batch);
 void openfl_desktop_stage3d_wgpu_batch_stats(const void *batch, uint8_t *output);
-int32_t openfl_desktop_stage3d_wgpu_batch_frame_count(const void *batch);
 bool openfl_desktop_stage3d_wgpu_batch_prepend(FlightWgpuRenderPassHandle *pass, void *batch);
 bool openfl_desktop_stage3d_wgpu_batch_draw(const void *state, void *batch, const void *target, void *program, const void *draw,
     const uint8_t *vertex, int32_t vertex_length, const uint8_t *fragment, int32_t fragment_length, int32_t source, int32_t destination);

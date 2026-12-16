@@ -20,7 +20,7 @@ use flight_sdk::render_wgpu::contract::{
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
 use flight_sdk::scene2d_wgpu::contract::{
-    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_raster_shape_with_layout,
+    WGPU_SHAPE_RENDERER, WGPU_SPRITE_RENDERER, draw_wgpu_mesh_shape, draw_wgpu_raster_shape,
     draw_wgpu_shape, draw_wgpu_shape_meshes, draw_wgpu_sprite,
     get_wgpu_shape_data,
 };
@@ -35,7 +35,7 @@ use glow::HasContext;
 use serde_json::Value;
 
 use crate::openfl_desktop_scene::apply_uniform;
-use crate::openfl_desktop_graphics::{ShapeTriangleBatch, graphics_raster_layout, uses_scale9_raster};
+use crate::openfl_desktop_graphics::{ShapeTriangleBatch, prepare_graphics_raster, uses_scale9_raster};
 use crate::openfl_desktop_shape_rasterizer::for_each_shape_triangle;
 use crate::openfl_desktop_wgpu_display::{DisplaySource, clear_programs as clear_wgpu_programs, get_pipeline};
 use crate::openfl_desktop_wgpu_filter::uniform_number;
@@ -386,7 +386,86 @@ fn draw_wgpu_tile(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderS
     let runtime = get_wgpu_render_state_runtime(state);
     if runtime.render_pass.is_none() { return; }
     if !runtime.mask_write_mode && draw_wgpu_tile_shader(state, proxy) { return; }
+    let bitmap = sprite_bitmap(proxy);
+    if let Some(bitmap) = &bitmap { keep_unchanged_bitmap_upload(state, bitmap); }
     draw_wgpu_sprite(state, proxy);
+    if let Some(bitmap) = &bitmap { remember_bitmap_upload(state, bitmap); }
+}
+
+// OpenFL content often rewrites a bitmap with the bytes it already held: a camera buffer cleared and
+// redrawn each frame, say. Each rewrite advances the bitmap's version, and Flight then uploads it
+// again. Keep a copy of the last two mid-sized sprite uploads, and when a changed version still holds
+// the uploaded bytes, carry the cached texture forward to that version instead of uploading.
+struct BitmapUpload {
+    context: usize,
+    id: u64,
+    version: u32,
+    width: i32,
+    height: i32,
+    alpha_type: flight_sdk::texture::AlphaType,
+    pixels: Vec<u8>,
+}
+
+static BITMAP_UPLOADS: std::sync::Mutex<[Option<BitmapUpload>; 2]> = std::sync::Mutex::new([None, None]);
+
+fn sprite_bitmap(proxy: &RenderProxy2D<WgpuRenderState>) -> Option<flight_sdk::texture::TextureSourceRef> {
+    let source = proxy.source.read().unwrap();
+    let texture = source.as_any().downcast_ref::<Sprite>()?.data.texture.clone()?;
+    let texture = texture.read().unwrap();
+    let bitmap = flight_sdk::texture::get_texture_source(&*texture)?;
+    let is_bitmap = (&*bitmap.read().unwrap() as &dyn std::any::Any).is::<flight_sdk::Bitmap>();
+    is_bitmap.then_some(bitmap)
+}
+
+fn with_bitmap_upload_entries(state: &WgpuRenderState, id: u64, mut visit: impl FnMut(&mut flight_sdk::render_wgpu::WgpuTextureEntry)) {
+    let context = state.runtime.context.read().unwrap();
+    for cache in [
+        &context.texture_source_premultiplied_texture_cache, &context.texture_source_premultiplied_srgb_texture_cache,
+        &context.texture_source_straight_texture_cache, &context.texture_source_straight_srgb_texture_cache,
+    ] {
+        if let Some(entry) = cache.get(&id) { visit(&mut entry.write().unwrap()); }
+    }
+}
+
+fn keep_unchanged_bitmap_upload(state: &WgpuRenderState, source: &flight_sdk::texture::TextureSourceRef) {
+    let source = source.read().unwrap();
+    let Some(bitmap) = (&*source as &dyn std::any::Any).downcast_ref::<flight_sdk::Bitmap>() else { return };
+    let context = Arc::as_ptr(&state.runtime.context) as *const () as usize;
+    let id = flight_sdk::get_entity_id(bitmap);
+    let mut uploads = BITMAP_UPLOADS.lock().unwrap();
+    let Some(upload) = uploads.iter_mut().flatten().find(|upload| upload.context == context && upload.id == id) else { return };
+    if upload.version == bitmap.version || upload.width != bitmap.width || upload.height != bitmap.height
+        || upload.alpha_type != bitmap.alpha_type || upload.pixels.as_slice() != &*bitmap.data
+    {
+        return;
+    }
+    let (previous, current) = (upload.version, bitmap.version);
+    with_bitmap_upload_entries(state, id, |entry| {
+        if entry.version == Some(previous) { entry.version = Some(current); }
+    });
+    upload.version = current;
+}
+
+fn remember_bitmap_upload(state: &WgpuRenderState, source: &flight_sdk::texture::TextureSourceRef) {
+    let source = source.read().unwrap();
+    let Some(bitmap) = (&*source as &dyn std::any::Any).downcast_ref::<flight_sdk::Bitmap>() else { return };
+    // Small uploads are cheap to repeat; very large ones are not worth a second copy in memory.
+    if !(64 * 1024..=8 * 1024 * 1024).contains(&bitmap.data.len()) { return; }
+    let context = Arc::as_ptr(&state.runtime.context) as *const () as usize;
+    let id = flight_sdk::get_entity_id(bitmap);
+    let mut uploads = BITMAP_UPLOADS.lock().unwrap();
+    let index = uploads.iter().position(|slot| slot.as_ref().is_some_and(|upload| upload.context == context && upload.id == id));
+    if index.is_some_and(|index| uploads[index].as_ref().unwrap().version == bitmap.version) { return; }
+    let mut uploaded = false;
+    with_bitmap_upload_entries(state, id, |entry| uploaded |= entry.version == Some(bitmap.version));
+    if !uploaded { return; }
+    uploads.swap(0, index.unwrap_or(1));
+    let mut pixels = uploads[0].take().map(|upload| upload.pixels).unwrap_or_default();
+    pixels.clear();
+    pixels.extend_from_slice(&bitmap.data);
+    uploads[0] = Some(BitmapUpload {
+        context, id, version: bitmap.version, width: bitmap.width, height: bitmap.height, alpha_type: bitmap.alpha_type, pixels,
+    });
 }
 
 fn draw_wgpu_tile_shader(state: &mut WgpuRenderState, proxy: &RenderProxy2D<WgpuRenderState>) -> bool {
@@ -442,14 +521,10 @@ fn draw_wgpu_painted_shape(state: &mut WgpuRenderState, proxy: &RenderProxy2D<Wg
         if !pixel_aligned && draw_wgpu_mesh_shape(state, proxy) {
             record_graphics_draw(proxy, MESH_PATH);
         } else {
-            let rendered = if pixel_aligned {
-                draw_wgpu_raster_shape_with_layout(state, proxy, None)
-            } else {
-                let limit = get_wgpu_render_state_native_device(state).device.limits().max_texture_dimension_2d;
-                let layout = graphics_raster_layout(&proxy.source, &proxy.transform_2d, limit);
-                draw_wgpu_raster_shape_with_layout(state, proxy, Some(&layout))
-            };
-            if rendered { record_graphics_draw(proxy, RASTER_PATH); }
+            if prepare_graphics_raster(&proxy.source, pixel_aligned) {
+                draw_wgpu_raster_shape(state, proxy);
+                record_graphics_draw(proxy, RASTER_PATH);
+            }
         }
         return;
     };
@@ -651,14 +726,10 @@ fn draw_painted_shape(state: &mut GlRenderState, proxy: &RenderProxy2D<GlRenderS
         if !pixel_aligned && draw_gl_mesh_shape(state, proxy) {
             record_graphics_draw(proxy, MESH_PATH);
         } else {
-            let rendered = if pixel_aligned {
-                draw_gl_raster_shape_with_layout(state, proxy, None)
-            } else {
-                let limit = unsafe { state.gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) }.max(0) as u32;
-                let layout = graphics_raster_layout(&proxy.source, &proxy.transform_2d, limit);
-                draw_gl_raster_shape_with_layout(state, proxy, Some(&layout))
-            };
-            if rendered { record_graphics_draw(proxy, RASTER_PATH); }
+            if prepare_graphics_raster(&proxy.source, pixel_aligned) {
+                draw_gl_raster_shape(state, proxy);
+                record_graphics_draw(proxy, RASTER_PATH);
+            }
         }
         return;
     };

@@ -114,7 +114,6 @@ struct StageBatch {
     hits: u32,
     misses: u32,
     submissions: u32,
-    frame_batches: i32,
 }
 
 impl StageBatch {
@@ -195,7 +194,7 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_create(state: *const 
     let Some(state) = (unsafe { state.cast::<WgpuRenderState>().as_ref() }) else { return std::ptr::null_mut() };
     let native = get_wgpu_render_state_native_device(state);
     Box::into_raw(Box::new(StageBatch {
-        device: native.device, queue: native.queue, pending: Vec::new(), staging: None, hits: 0, misses: 0, submissions: 0, frame_batches: 0,
+        device: native.device, queue: native.queue, pending: Vec::new(), staging: None, hits: 0, misses: 0, submissions: 0,
     })).cast()
 }
 
@@ -220,23 +219,15 @@ pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_stats(batch: *const c
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_frame_count(batch: *const c_void) -> i32 {
-    unsafe { batch.cast::<StageBatch>().as_ref() }.map_or(0, |batch| batch.frame_batches)
-}
-
-#[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_stage3d_wgpu_batch_prepend(
     handle: *mut crate::FfiWgpuRenderPassHandle, batch: *mut c_void,
 ) -> bool {
     let Some(batch) = (unsafe { batch.cast::<StageBatch>().as_mut() }) else { return false };
     if batch.pending.is_empty() { return true; }
-    unsafe { with_wgpu_render_pass(handle, |pass| {
-        let mut commands = vec![batch.encode()];
-        if flight_sdk::render_wgpu::contract::queue_wgpu_frame_prefix(pass.state, &mut commands) {
-            batch.frame_batches += 1;
-        } else {
-            batch.submit(commands.pop().unwrap());
-        }
+    // Submitted on its own ahead of the frame: the queue runs it before the frame that composites it.
+    unsafe { with_wgpu_render_pass(handle, |_| {
+        let commands = batch.encode();
+        batch.submit(commands);
         true
     }) }.unwrap_or(false)
 }
