@@ -135,7 +135,7 @@ class ExtraParamsMacro
 			if (compressionApi.indexOf("openfl_compression_decode_raw_deflate(") != -1)
 				Compiler.define("openfl_flight_desktop_checked_raw_deflate");
 		}
-		if (Sys.systemName() != "Windows" && flightApi.indexOf("flight_try_spawn_native_shell_process(") != -1)
+		if (Sys.systemName() != "Windows" && flightApi.indexOf("flight_spawn_native_shell_process(") != -1)
 			Compiler.define("openfl_flight_desktop_process");
 		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{

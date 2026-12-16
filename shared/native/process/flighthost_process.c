@@ -54,8 +54,11 @@ FlighthostChild *flighthost_child_spawn(const unsigned char *executable, const u
     }
     FlightNativeShellHost *host = flight_create_native_shell_host();
     const FlightNativeShellProcessCapability *capability = host ? flight_get_native_shell_host_process_capability(host) : NULL;
-    FlightNativeShellProcess *child = capability ? flight_try_spawn_native_shell_process(capability,
-        (const char *)executable, argv, (size_t)count, (const char *)directory, NULL, NULL, 0) : NULL;
+    char *reason = NULL;
+    FlightNativeShellProcess *child = capability ? flight_spawn_native_shell_process(capability,
+        (const char *)executable, argv, (size_t)count, (const char *)directory, NULL, NULL, 0, &reason) : NULL;
+    if (reason)
+        flight_free_string(reason);
     flight_destroy_native_shell_host(host);
     free(argv);
     return (FlighthostChild *)child;

@@ -283,32 +283,59 @@ fn sdl_display(window: Option<*mut c_void>, index: i32) -> Option<Value> {
     Some(details.json(index as i32, current, modes))
 }
 
+fn winit_screens(host: &flight_host_winit::WinitHost) -> Vec<flight_sdk::ScreenInfo> {
+    let mut screens = Vec::new();
+    if let Some(query) = flight_host_winit::get_winit_host_screen_query_capability(host) {
+        (query.get_screens)(&mut screens);
+    }
+    screens
+}
+
+// Flight's Winit screens leave the refresh rate unset, so the current rate is read from the
+// screen's display modes at its physical size.
+fn winit_screen_mode(host: &flight_host_winit::WinitHost, screen: &flight_sdk::ScreenInfo) -> DisplayMode {
+    let (width, height) = (screen.physical_width as u32, screen.physical_height as u32);
+    let refresh = if screen.refresh_rate > 0.0 {
+        (screen.refresh_rate * 1000.0).round() as u32
+    } else {
+        winit_screen_modes(host, screen.id).into_iter()
+            .filter(|mode| mode.width as u32 == width && mode.height as u32 == height)
+            .map(|mode| (mode.refresh_rate * 1000.0).round() as u32).max().unwrap_or(0)
+    };
+    DisplayMode::from_winit(width, height, refresh)
+}
+
+fn winit_current_screen_info(geometry: &DesktopWindowGeometry, host: &flight_host_winit::WinitHost) -> Option<flight_sdk::ScreenInfo> {
+    let id = winit_current_screen(geometry)?;
+    winit_screens(host).into_iter().find(|screen| screen.id == id)
+}
+
 fn winit_display(geometry: &DesktopWindowGeometry, index: i32) -> Option<Value> {
+    let current_id = if index == -1 { Some(winit_current_screen(geometry)?) } else { None };
     with_window_host(geometry.native_window, true, |_| None, |host| {
-        let window = host.platform_window()?;
-        let monitors = window.available_monitors().collect::<Vec<_>>();
-        let index = if index == -1 {
-            let current = window.current_monitor()?;
-            monitors.iter().position(|monitor| *monitor == current)?
-        } else {
-            usize::try_from(index).ok()?
+        let screens = winit_screens(host);
+        let index = match current_id {
+            Some(id) => screens.iter().position(|screen| screen.id == id)?,
+            None => usize::try_from(index).ok()?,
         };
-        let monitor = monitors.get(index)?;
-        let position = monitor.position();
-        let size = monitor.size();
-        let bounds = Bounds { x: position.x, y: position.y, width: size.width as i32, height: size.height as i32 };
+        let screen = screens.get(index)?;
+        let scale = screen.scale_factor;
+        let bounds = Bounds {
+            x: (screen.x * scale).round() as i32, y: (screen.y * scale).round() as i32,
+            width: screen.physical_width as i32, height: screen.physical_height as i32,
+        };
         let details = with_sdl_video(|| {
             let displays = sdl_displays();
             displays.iter().filter_map(|&id| sdl_details(id, displays.len())).find(|display| display.bounds == bounds)
         }).flatten().unwrap_or_else(|| DisplayDetails {
             bounds,
             safe_area: bounds,
-            name: monitor.name().unwrap_or_default(),
-            dpi: monitor.scale_factor() * 96.0,
+            name: screen.label.clone(),
+            dpi: scale * 96.0,
             orientation: 0,
         });
-        let current = DisplayMode::from_winit(size.width, size.height, monitor.refresh_rate_millihertz().unwrap_or(0));
-        let mut modes: Vec<_> = winit_screen_modes(host, index as f64 + 1.0)
+        let current = winit_screen_mode(host, screen);
+        let mut modes: Vec<_> = winit_screen_modes(host, screen.id)
             .into_iter().map(|mode| DisplayMode::from_winit(mode.width as u32, mode.height as u32,
                 (mode.refresh_rate * 1000.0).round() as u32)).collect();
         if modes.is_empty() { modes.push(current); }
@@ -317,11 +344,8 @@ fn winit_display(geometry: &DesktopWindowGeometry, index: i32) -> Option<Value> 
 }
 
 pub(super) fn winit_current_screen(geometry: &DesktopWindowGeometry) -> Option<f64> {
-    with_window_host(geometry.native_window, true, |_| None, |host| {
-        let window = host.platform_window()?;
-        let current = window.current_monitor()?;
-        window.available_monitors().position(|monitor| monitor == current).map(|index| index as f64 + 1.0)
-    }).flatten()
+    let geometry_capability = geometry.host_capabilities().geometry.as_ref()?;
+    flight_sdk::get_window_screen_id(geometry_capability, &geometry.window)
 }
 
 fn winit_screen_modes(host: &flight_host_winit::WinitHost, screen: f64) -> Vec<ScreenMode> {
@@ -337,7 +361,7 @@ pub unsafe extern "C" fn openfl_desktop_display_count(geometry: *const DesktopWi
     let geometry = unsafe { geometry.as_ref() };
     if let Some(geometry) = geometry.filter(|geometry| geometry.winit) {
         return with_window_host(geometry.native_window, true, |_| None, |host| {
-            Some(host.platform_window()?.available_monitors().count() as i32)
+            Some(winit_screens(host).len() as i32)
         }).flatten().unwrap_or(0);
     }
     with_sdl_video(|| sdl_displays().len() as i32).unwrap_or(0)
@@ -366,9 +390,7 @@ fn window_mode(geometry: &DesktopWindowGeometry) -> Option<DisplayMode> {
     if let Some(mode) = geometry.display_mode.get() { return Some(mode); }
     if geometry.winit {
         return with_window_host(geometry.native_window, true, |_| None, |host| {
-            let monitor = host.platform_window()?.current_monitor()?;
-            let size = monitor.size();
-            Some(DisplayMode::from_winit(size.width, size.height, monitor.refresh_rate_millihertz().unwrap_or(0)))
+            Some(winit_screen_mode(host, &winit_current_screen_info(geometry, host)?))
         }).flatten();
     }
     let window = geometry.sdl_window()?;
@@ -398,12 +420,10 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
         let selected = with_window_host(geometry.native_window, true, |_| None, |host| {
             #[cfg(target_os = "linux")]
             if host.x11_window_id().is_none() { return None; }
-            let window = host.platform_window()?;
-            let monitor = window.current_monitor()?;
             let refresh = if refresh_rate > 0 {
                 (refresh_rate as u32).saturating_mul(1000)
             } else {
-                monitor.refresh_rate_millihertz().unwrap_or(0)
+                winit_screen_mode(host, &winit_current_screen_info(geometry, host)?).refresh_rate as u32 * 1000
             };
             let mode = winit_screen_modes(host, screen).into_iter().min_by_key(|mode| {
                 let size_error = u64::from((mode.width as u32).abs_diff(width as u32))
@@ -411,7 +431,9 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
                 let millihertz = (mode.refresh_rate * 1000.0).round() as u32;
                 (size_error, millihertz.abs_diff(refresh))
             })?;
-            if window.fullscreen().is_some() {
+            let fullscreen = geometry.host_capabilities().fullscreen.as_ref()
+                .and_then(|fullscreen| flight_sdk::get_window_fullscreen_state(fullscreen, &geometry.window));
+            if fullscreen == Some(true) {
                 let capability = flight_host_winit::get_winit_host_window_fullscreen_capability(host)?;
                 let apply = capability.set_exclusive_fullscreen.as_ref()?;
                 let _ = apply(&geometry.window, screen, &mode);

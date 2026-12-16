@@ -90,7 +90,7 @@ try {
       if (compressionApi.includes('openfl_compression_decode_raw_deflate('))
         args.push('-D', 'openfl_flight_desktop_checked_raw_deflate');
     }
-    if (process.platform !== 'win32' && flightApi.includes('flight_try_spawn_native_shell_process('))
+    if (process.platform !== 'win32' && flightApi.includes('flight_spawn_native_shell_process('))
       args.push('-D', 'openfl_flight_desktop_process');
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_input.h')))
       args.push('-D', 'openfl_flight_desktop_input');

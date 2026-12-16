@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::ffi::{CString, c_char, c_void};
+use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -10,7 +10,7 @@ use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_s
     enable_wgpu_device_signals, get_wgpu_native_device_lost};
 use futures::FutureExt;
 
-use super::openfl_desktop_input::{winit_pointer_grab, with_sdl_host_mut, with_window_host};
+use super::openfl_desktop_input::{set_winit_window_metrics, winit_pointer_grab, with_sdl_host_mut, with_window_host};
 use super::openfl_desktop_display::x11;
 
 #[unsafe(no_mangle)]
@@ -41,6 +41,48 @@ unsafe extern "C" {
     fn SDL_SetTextInputArea(window: *mut c_void, rect: *const TextInputBounds, cursor: i32) -> bool;
     fn SDL_ShowSimpleMessageBox(flags: u32, title: *const c_char, message: *const c_char, window: *mut c_void) -> bool;
     fn SDL_GetWindowFlags(window: *mut c_void) -> u64;
+}
+
+// Finds the SDL window behind the native handle Flight lends, by SDL's per-window platform
+// properties. Flight keeps the SDL_Window itself private.
+fn sdl_window_from_handle(handle: raw_window_handle::RawWindowHandle) -> Option<*mut c_void> {
+    use raw_window_handle::RawWindowHandle;
+    unsafe extern "C" {
+        fn SDL_GetWindows(count: *mut i32) -> *mut *mut c_void;
+        fn SDL_GetWindowProperties(window: *mut c_void) -> u32;
+        fn SDL_GetNumberProperty(props: u32, name: *const c_char, default: i64) -> i64;
+        fn SDL_GetPointerProperty(props: u32, name: *const c_char, default: *mut c_void) -> *mut c_void;
+        fn SDL_free(memory: *mut c_void);
+    }
+    let matches = |window: *mut c_void| -> bool {
+        let props = unsafe { SDL_GetWindowProperties(window) };
+        let pointer = |name: &CStr| unsafe { SDL_GetPointerProperty(props, name.as_ptr(), std::ptr::null_mut()) };
+        match handle {
+            RawWindowHandle::Xlib(xlib) => unsafe { SDL_GetNumberProperty(props, c"SDL.window.x11.window".as_ptr(), 0) } as u64 == xlib.window as u64,
+            RawWindowHandle::Xcb(xcb) => unsafe { SDL_GetNumberProperty(props, c"SDL.window.x11.window".as_ptr(), 0) } as u64 == u64::from(xcb.window.get()),
+            RawWindowHandle::Wayland(wayland) => pointer(c"SDL.window.wayland.surface") == wayland.surface.as_ptr(),
+            RawWindowHandle::Win32(win32) => pointer(c"SDL.window.win32.hwnd") as isize == win32.hwnd.get(),
+            #[cfg(target_os = "macos")]
+            RawWindowHandle::AppKit(appkit) => {
+                unsafe extern "C" {
+                    fn sel_registerName(name: *const c_char) -> *mut c_void;
+                    fn objc_msgSend();
+                }
+                let send: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
+                    unsafe { std::mem::transmute(objc_msgSend as unsafe extern "C" fn()) };
+                let ns_window = unsafe { send(appkit.ns_view.as_ptr(), sel_registerName(c"window".as_ptr())) };
+                !ns_window.is_null() && pointer(c"SDL.window.cocoa.window") == ns_window
+            }
+            _ => false,
+        }
+    };
+    let mut count = 0;
+    let windows = unsafe { SDL_GetWindows(&mut count) };
+    if windows.is_null() { return None; }
+    let found = unsafe { std::slice::from_raw_parts(windows, count.max(0) as usize) }
+        .iter().copied().find(|&window| matches(window));
+    unsafe { SDL_free(windows.cast()) };
+    found
 }
 
 #[repr(C)]
@@ -106,6 +148,10 @@ impl DesktopWindowGeometry {
         }).flatten()
     }
 
+    pub(super) fn host_capabilities(&self) -> &HostWindowCapabilities {
+        &self.host
+    }
+
     fn winit_x11_window(&self) -> Option<u64> {
         with_window_host(self.native_window, true, |_| None, |host| host.x11_window_id()).flatten()
     }
@@ -116,10 +162,12 @@ impl DesktopWindowGeometry {
 
     // Requests while the window is unfocused are kept and applied when focus returns.
     fn set_winit_mouse_lock(&self, enabled: bool) -> bool {
+        let focused = self.host.focus.as_ref()
+            .and_then(|focus| flight_sdk::get_window_focus_state(focus, &self.window));
         with_window_host(self.native_window, true, |_| false, |host| {
-            let Some(window) = host.platform_window() else { return false };
+            let Some(focused) = focused else { return false };
             if self.mouse_lock_requested.load(Ordering::Acquire) == enabled { return true; }
-            if (!enabled || window.has_focus())
+            if (!enabled || focused)
                 && !apply_winit_pointer_lock(host, &winit_pointer_grab(self.native_window), enabled) { return false; }
             self.mouse_lock_requested.store(enabled, Ordering::Release);
             true
@@ -128,7 +176,10 @@ impl DesktopWindowGeometry {
 
     pub(super) fn sdl_window(&self) -> Option<*mut c_void> {
         if self.winit { return None; }
-        with_window_host(self.native_window, false, |host| host.platform_window().map(|window| window.raw().cast()), |_| None).flatten()
+        with_window_host(self.native_window, false, |host| {
+            use raw_window_handle::HasWindowHandle;
+            sdl_window_from_handle(host.window_handle().ok()?.as_raw())
+        }, |_| None).flatten()
     }
 
     fn warp_mouse(&self, x: i32, y: i32) -> bool {
@@ -228,8 +279,12 @@ pub unsafe extern "C" fn openfl_desktop_window_presentation_size(
 ) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }).filter(|geometry| geometry.winit) else { return false };
     if output.is_null() { return false; }
-    let size = with_window_host(geometry.native_window, true, |_| None,
-        flight_host_winit::WinitHost::presentation_image_size).flatten();
+    let size = with_window_host(geometry.native_window, true, |_| None, |host| {
+        flight_host_winit::read_winit_host_presented_frame(host, 1000).map(|bitmap| {
+            let fields = flight_sdk::TextureSource::texture_source_fields(&bitmap);
+            (fields.width, fields.height)
+        })
+    }).flatten();
     let Some((width, height)) = size else { return false; };
     let output = unsafe { std::slice::from_raw_parts_mut(output, 8) };
     output[..4].copy_from_slice(&width.to_le_bytes());
@@ -248,13 +303,13 @@ pub unsafe extern "C" fn openfl_desktop_window_read_presentation_pixels(
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         with_window_host(geometry.native_window, true, |_| false, |host| {
             let (x, y, width, height) = (x as usize, y as usize, width as usize, height as usize);
-            let Some((frame_width, frame_height)) = flight_host_winit::WinitHost::presentation_image_size(host)
+            let Some(bitmap) = flight_host_winit::read_winit_host_presented_frame(host, 1000)
                 else { return false };
+            let fields = flight_sdk::TextureSource::texture_source_fields(&bitmap);
+            let (frame_width, frame_height) = (fields.width, fields.height);
             if x + width > frame_width as usize || y + height > frame_height as usize {
                 return false;
             }
-            let Some(bitmap) = flight_host_winit::read_winit_host_presented_frame(host, 1000)
-                else { return false };
             let source_stride = frame_width as usize * 4;
             for (row, out) in output.chunks_exact_mut(width * 4).enumerate() {
                 let offset = (y + row) * source_stride + x * 4;
@@ -388,6 +443,7 @@ impl Drop for DesktopWindowGeometry {
             (requests.unsubscribe)();
         }
         if self.winit {
+            set_winit_window_metrics(self.native_window, None);
             return;
         }
         // SDL resets the active cursor to its default when that cursor is destroyed.
@@ -604,6 +660,23 @@ pub extern "C" fn openfl_desktop_window_geometry(
                 }
             }), Arc::new(|| {})))
         }, |_| None).flatten();
+        if winit {
+            let screens = with_window_host(window, true, |_| None, |host| {
+                flight_host_winit::get_winit_host_screen_query_capability(host).cloned()
+            }).flatten();
+            if let (Some(bounds), Some(screens)) = (host.geometry.clone(), screens) {
+                let target = app_window.clone();
+                set_winit_window_metrics(window, Some(Arc::new(move || {
+                    let mut size = flight_sdk::WindowBounds::default();
+                    (bounds.get_bounds)(&mut size, &target);
+                    let id = (bounds.get_screen_id.as_ref()?)(&target)?;
+                    let mut list = Vec::new();
+                    (screens.get_screens)(&mut list);
+                    let scale = list.iter().find(|screen| screen.id == id)?.scale_factor;
+                    Some((scale, (f64::from(size.width) * scale).round() as u32, (f64::from(size.height) * scale).round() as u32))
+                })));
+            }
+        }
         let geometry = DesktopWindowGeometry {
             host, window: app_window, native_window: window, winit,
             display_mode: std::cell::Cell::new(None),
@@ -747,13 +820,9 @@ pub unsafe extern "C" fn openfl_desktop_window_resize(
 pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if geometry.winit {
-            return with_window_host(geometry.native_window, true, |_| false, |host| {
-                host.platform_window().is_some_and(|window| window.has_focus())
-            }).unwrap_or(false);
-        }
-        const SDL_WINDOW_INPUT_FOCUS: u64 = 0x200;
-        geometry.sdl_window().is_some_and(|window| unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_INPUT_FOCUS != 0)
+        geometry.host.focus.as_ref()
+            .and_then(|focus| flight_sdk::get_window_focus_state(focus, &geometry.window))
+            .unwrap_or(false)
     })).unwrap_or(false);
 }
 
@@ -761,13 +830,9 @@ pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWi
 pub unsafe extern "C" fn openfl_desktop_window_fullscreen(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if geometry.winit {
-            return with_window_host(geometry.native_window, true, |_| false, |host| {
-                host.platform_window().is_some_and(|window| window.fullscreen().is_some())
-            }).unwrap_or(false);
-        }
-        const SDL_WINDOW_FULLSCREEN: u64 = 1;
-        geometry.sdl_window().is_some_and(|window| unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_FULLSCREEN != 0)
+        geometry.host.fullscreen.as_ref()
+            .and_then(|fullscreen| flight_sdk::get_window_fullscreen_state(fullscreen, &geometry.window))
+            .unwrap_or(false)
     })).unwrap_or(false);
 }
 

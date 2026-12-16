@@ -1,18 +1,42 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 108eece2d..716d3ddab 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1759,6 +1759,7 @@ dependencies = [
+  "futures",
+  "wgpu",
+  "winit",
++ "x11-dl",
+  "x11rb",
+ ]
+ 
+diff --git a/crates/flight-host-winit/Cargo.toml b/crates/flight-host-winit/Cargo.toml
+index 92e33fb56..802173b5c 100644
+--- a/crates/flight-host-winit/Cargo.toml
++++ b/crates/flight-host-winit/Cargo.toml
+@@ -27,6 +27,7 @@ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"]
+ winit = "0.30"
+ 
+ [target.'cfg(target_os = "linux")'.dependencies]
++x11-dl = "2.21"
+ x11rb = { version = "0.13.2", features = ["screensaver"] }
+ 
+ [target.'cfg(target_os = "android")'.dependencies]
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 08bec5a06..0a8df1d70 100644
+index 5a114e4ae..74479b3fa 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -232,6 +232,9 @@ struct ProviderState {
+@@ -233,6 +233,9 @@ struct ProviderState {
+     // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
      // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
-     #[cfg(target_os = "linux")]
++    #[cfg(target_os = "linux")]
 +    x11_window_notices: Mutex<Option<X11WindowNotices>>,
 +    x11_notice_listeners: Mutex<Vec<Arc<Listener<dyn Fn(&'static str) + Send + Sync>>>>,
-+    #[cfg(target_os = "linux")]
-     x11_relative_motion: Mutex<Option<X11RelativeMotion>>,
      pointer_locked: AtomicBool,
-     // Reported visibility is shown-and-not-occluded; `visible_reported` deduplicates notifications.
-@@ -383,6 +386,37 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
+     // Set while the lock is the X11 confine fallback, under which the X server delivers each raw
+     // motion twice; `last_raw_motion` holds the first copy so its twin can be dropped.
+@@ -387,6 +390,36 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
      };
  }
  
@@ -38,8 +62,7 @@ index 08bec5a06..0a8df1d70 100644
 +    /// Returns the native X11 window ID when this host uses X11.
 +    pub fn x11_window_id(&self) -> Option<u64> {
 +        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-+        let window = self.platform_window()?;
-+        match window.window_handle().ok()?.as_raw() {
++        match self.window_handle().ok()?.as_raw() {
 +            RawWindowHandle::Xlib(handle) => Some(handle.window as u64),
 +            RawWindowHandle::Xcb(handle) => Some(u64::from(handle.window.get())),
 +            _ => None,
@@ -50,20 +73,21 @@ index 08bec5a06..0a8df1d70 100644
  fn create_element_fullscreen_capability(
      state: &Arc<ProviderState>,
      target: &Ref<FullscreenTargetHandle>,
-@@ -1265,6 +1299,9 @@ fn create_winit_window_host(
+@@ -1300,6 +1333,9 @@ fn create_host_for_window(
+             pointer_buttons: AtomicU32::new(0),
              fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
-             #[cfg(target_os = "linux")]
++            #[cfg(target_os = "linux")]
 +            x11_window_notices: Mutex::new(None),
 +            x11_notice_listeners: Mutex::new(Vec::new()),
-+            #[cfg(target_os = "linux")]
-             x11_relative_motion: Mutex::new(None),
              pointer_locked: AtomicBool::new(false),
-             shown: AtomicBool::new(options.visible),
-@@ -1844,6 +1881,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+             pointer_motion_doubled: AtomicBool::new(false),
+             last_raw_motion: Mutex::new(None),
+@@ -1900,6 +1936,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+         return Ok(WinitPumpStatus::Unavailable);
+     };
      host.application.frame_fired = false;
-     // While an X11 confined grab reads raw motion privately, Winit's own device deltas are skipped.
-     #[cfg(target_os = "linux")]
++    #[cfg(target_os = "linux")]
 +    {
 +        let state = &host.application.state;
 +        let notices = state.x11_window_notices.lock().unwrap().as_mut().map(X11WindowNotices::poll);
@@ -73,11 +97,10 @@ index 08bec5a06..0a8df1d70 100644
 +            }
 +        }
 +    }
-+    #[cfg(target_os = "linux")]
-     let x11_locked = {
-         let state = &host.application.state;
-         let deltas = state.x11_relative_motion.lock().unwrap().as_mut().map(X11RelativeMotion::poll);
-@@ -2002,6 +2049,168 @@ fn unavailable_input() -> InputIngressAttach {
+     // Both copies of a confined raw motion arrive in one batch; an unmatched copy left from an
+     // earlier batch must not swallow this batch's first fresh movement.
+     *host.application.state.last_raw_motion.lock().unwrap() = None;
+@@ -2037,6 +2083,168 @@ fn unavailable_input() -> InputIngressAttach {
  
  // Display modes are physical pixels, as the display is switched; refresh rates are reported in
  // millihertz.
@@ -246,8 +269,8 @@ index 08bec5a06..0a8df1d70 100644
  fn video_mode_to_screen_mode(mode: &winit::monitor::VideoModeHandle) -> ScreenMode {
      let mut out = create_screen_mode();
      let size = mode.size();
-@@ -2430,6 +2639,8 @@ impl ProviderState {
-         self.lock_pointer(false);
+@@ -2458,6 +2666,8 @@ impl ProviderState {
+     fn release_native(&self) {
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
 +        #[cfg(target_os = "linux")]
@@ -255,7 +278,7 @@ index 08bec5a06..0a8df1d70 100644
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
-@@ -2505,10 +2716,24 @@ impl ProviderState {
+@@ -2533,10 +2743,24 @@ impl ProviderState {
          }
      }
  

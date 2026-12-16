@@ -119,6 +119,21 @@ thread_local! {
     static WINIT_POINTER_GRABS: RefCell<HashMap<usize, Arc<AtomicBool>>> = RefCell::new(HashMap::new());
 }
 
+thread_local! {
+    // The scale factor and physical client size of each Winit window, registered by its window
+    // adapter from Flight's window geometry and screen queries.
+    static WINIT_WINDOW_METRICS: RefCell<HashMap<usize, WinitWindowMetrics>> = RefCell::new(HashMap::new());
+}
+
+pub(super) type WinitWindowMetrics = Arc<dyn Fn() -> Option<(f64, u32, u32)>>;
+
+pub(super) fn set_winit_window_metrics(window: *const c_void, metrics: Option<WinitWindowMetrics>) {
+    WINIT_WINDOW_METRICS.with(|registry| match metrics {
+        Some(metrics) => { registry.borrow_mut().insert(window.addr(), metrics); }
+        None => { registry.borrow_mut().remove(&window.addr()); }
+    });
+}
+
 pub(super) fn winit_pointer_grab(window: *const c_void) -> Arc<AtomicBool> {
     WINIT_POINTER_GRABS.with(|grabs| Arc::clone(grabs.borrow_mut().entry(window.addr()).or_default()))
 }
@@ -266,11 +281,10 @@ pub extern "C" fn openfl_attach_desktop_pointer(
                 Some(LockedPointer {
                     grab: winit_pointer_grab(window),
                     window: {
-                        let window = host.platform_window().as_ref().map(Arc::downgrade);
+                        let key = window.addr();
                         Arc::new(move || {
-                            let window = window.as_ref()?.upgrade()?;
-                            let size = window.inner_size();
-                            Some((window.scale_factor(), size.width, size.height))
+                            let metrics = WINIT_WINDOW_METRICS.with(|registry| registry.borrow().get(&key).cloned())?;
+                            metrics()
                         })
                     },
                     position: Arc::default(),

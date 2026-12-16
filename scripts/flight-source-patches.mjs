@@ -15,22 +15,15 @@ export const nativeManifestPatches = [
   ['native/desktop-filters/wgpu-backdrop-pass.patch', 'patches/flight/openfl-desktop-wgpu-backdrop-pass.patch'],
   ['native/desktop-text/flight-wrap.patch', 'patches/flight/openfl-text-wrap.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
-  ['native/desktop-scene/bindgen-native-host-types.patch', 'patches/flight/bindgen-native-host-types.patch'],
 ];
 
 export const nativeOverlayPatches = [
   'native/desktop-bitmap/wgpu-bitmap-upload.patch',
   'native/desktop-text/short-text-runs.patch',
   'native/compression/flight-zlib-stream.patch',
-  'shared/native/process/flight-shell-process.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
-  'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-display/sdl-allow-screensaver.patch',
-  'native/desktop-window/window-controls.patch',
-  'native/desktop-window/winit-relative-mouse.patch',
   'native/desktop-window/winit-x11-notices.patch',
-  'native/desktop-window/winit-presented-readback.patch',
-  'native/desktop-window/sdl-context-loss.patch',
   'native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch',
   'native/desktop-filters/wgpu-convolution-alpha.patch',
   'native/desktop-filters/wgpu-convolution-kernel-texture.patch',
