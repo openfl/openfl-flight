@@ -1,17 +1,29 @@
 diff --git a/crates/flight-host-sdl/src/native_power.rs b/crates/flight-host-sdl/src/native_power.rs
-index 2bdb2f21b..a88638895 100644
+index 2bdb2f21b..96d41bc94 100644
 --- a/crates/flight-host-sdl/src/native_power.rs
 +++ b/crates/flight-host-sdl/src/native_power.rs
-@@ -147,6 +147,15 @@ pub(crate) fn acquire_sdl_keep_awake(state: &mut SdlKeepAwakeState) -> PowerKeep
+@@ -147,6 +147,27 @@ pub(crate) fn acquire_sdl_keep_awake(state: &mut SdlKeepAwakeState) -> PowerKeep
      );
  }
  
-+/// Lets SDL video leave the screen saver alone unless the application already chose, so the
-+/// display sleeps normally until an owner holds keep-awake. SDL otherwise disables the screen
-+/// saver when video starts, which no hold recorded, and the last release could not restore it.
-+pub(crate) fn allow_sdl_screen_saver_by_default() {
-+    if sdl3::hint::get("SDL_VIDEO_ALLOW_SCREENSAVER").is_none() {
-+        let _ = sdl3::hint::set("SDL_VIDEO_ALLOW_SCREENSAVER", "1");
++/// Whether SDL video, once started, should hand the screen saver back to the system. SDL disables
++/// the screen saver when video starts, which no hold recorded, so the last release could not
++/// restore it. Only the caller that starts video re-enables it, and only when the application
++/// has not chosen through SDL_VIDEO_ALLOW_SCREENSAVER, so a live hold is never undone.
++pub(crate) fn sdl_screen_saver_restore_pending() -> bool {
++    let video_running = unsafe { sdl3::sys::init::SDL_WasInit(sdl3::sys::init::SDL_INIT_VIDEO) }
++        .0
++        & sdl3::sys::init::SDL_INIT_VIDEO.0
++        != 0;
++    return !video_running && sdl3::hint::get("SDL_VIDEO_ALLOW_SCREENSAVER").is_none();
++}
++
++/// Lets the display sleep normally until an owner holds keep-awake. SDL video starts with the
++/// screen saver suspended; windowless X11 video also needs that start for its first clipboard
++/// read, so the screen saver is enabled after video starts rather than through the hint.
++pub(crate) fn restore_sdl_screen_saver(video: &sdl3::VideoSubsystem, pending: bool) {
++    if pending {
++        let _ = video.enable_screen_saver();
 +    }
 +}
 +
@@ -19,26 +31,43 @@ index 2bdb2f21b..a88638895 100644
      state: &mut SdlKeepAwakeState,
      command: SdlKeepAwakeCommand,
 diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
-index fc19eeb2a..f161f394a 100644
+index a3f422770..71ca9d3d6 100644
 --- a/crates/flight-host-sdl/src/native_services.rs
 +++ b/crates/flight-host-sdl/src/native_services.rs
-@@ -666,6 +666,7 @@ pub fn create_sdl_service_host(
+@@ -666,6 +666,8 @@ pub fn create_sdl_service_host(
      options: &SdlServiceHostOptions,
  ) -> Result<SdlServiceHost, SdlServiceFailure> {
      validate_service_options(options)?;
-+    crate::native_power::allow_sdl_screen_saver_by_default();
++    #[cfg(any(feature = "clipboard", feature = "dialogs", feature = "power"))]
++    let screen_saver_pending = crate::native_power::sdl_screen_saver_restore_pending();
      #[cfg(all(unix, any(feature = "filesystem", feature = "preferences")))]
      let storage = open_service_storage(&options.storage_root)
          .map_err(|error| service_failure(SdlServiceFailureKind::StorageRoot, error))?;
+@@ -679,6 +681,10 @@ pub fn create_sdl_service_host(
+     // Windowless video serves the clipboard, dialogs, and the process screen-saver switch.
+     #[cfg(any(feature = "clipboard", feature = "dialogs", feature = "power"))]
+     let video = sdl.video().ok();
++    #[cfg(any(feature = "clipboard", feature = "dialogs", feature = "power"))]
++    if let Some(video) = &video {
++        crate::native_power::restore_sdl_screen_saver(video, screen_saver_pending);
++    }
+     let provider: ProviderRef = Arc::new(ServiceProviderIdentity);
+     #[cfg(feature = "gamepad")]
+     let gamepad_source_handle: Arc<dyn Any + Send + Sync> = Arc::new(ServiceGamepadSourceIdentity);
 diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
-index 259df7a6b..91ba407bf 100644
+index 37f0bdf39..dba0dd081 100644
 --- a/crates/flight-host-sdl/src/sdl_host.rs
 +++ b/crates/flight-host-sdl/src/sdl_host.rs
-@@ -1120,6 +1120,7 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
+@@ -1161,10 +1161,12 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
  }
  
  fn create_sdl_event_loop_claimed() -> Result<SdlEventLoopShared, SdlHostFailure> {
-+    crate::native_power::allow_sdl_screen_saver_by_default();
++    let screen_saver_pending = crate::native_power::sdl_screen_saver_restore_pending();
      let sdl = sdl3::init().map_err(|error| failure(SdlHostFailureKind::Sdl, error))?;
      let video = sdl
          .video()
+         .map_err(|error| failure(SdlHostFailureKind::Video, error))?;
++    crate::native_power::restore_sdl_screen_saver(&video, screen_saver_pending);
+     let gamepad = sdl
+         .gamepad()
+         .map_err(|error| failure(SdlHostFailureKind::Gamepad, error))?;
