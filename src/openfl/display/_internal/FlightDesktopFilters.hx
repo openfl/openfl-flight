@@ -3,7 +3,7 @@ package openfl.display._internal;
 #if (openfl_flight_desktop_filters && (hl || cpp))
 import flight.FlightNode;
 import flight.GlRenderState;
-import flight.SdlHostGlScene2DRenderProxies;
+import openfl.display._internal.FlightGlScene2DProxies;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.events.RenderEvent;
@@ -59,7 +59,7 @@ class FlightDesktopFilters
 
 	public function new() {}
 
-	public function prepareGl(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies, root:DisplayObject, renderEvents:Bool):Bool
+	public function prepareGl(state:GlRenderState, proxies:FlightGlScene2DProxies, root:DisplayObject, renderEvents:Bool):Bool
 	{
 		collect(root, false, renderEvents);
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
@@ -350,7 +350,7 @@ private extern class FilterAbi
 	static function addBitmap(filters:FilterHandle, bitmap:BitmapHandle):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_gl") #else @:native("openfl_desktop_filters_prepare_gl") #end
-	static function prepareGl(filters:FilterHandle, state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies):Bool;
+	static function prepareGl(filters:FilterHandle, state:GlRenderState, proxies:FlightGlScene2DProxies):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_prepare_wgpu") #else @:native("openfl_desktop_filters_prepare_wgpu") #end
 	static function prepareWgpu(filters:FilterHandle, state:WgpuRenderState, proxies:FilterHandle):Bool;

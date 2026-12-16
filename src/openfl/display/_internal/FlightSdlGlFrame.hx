@@ -2,22 +2,22 @@ package openfl.display._internal;
 
 #if (openfl_flight_native_host && (hl || cpp))
 import flight.FlightNode;
-import flight.HostSdl.beginGlRenderPass;
-import flight.HostSdl.createGlRenderState;
-import flight.HostSdl.createGlScene2dRenderProxies;
-import flight.HostSdl.createGlScreenRenderTarget;
-import flight.HostSdl.endGlRenderPass;
-import flight.HostSdl.freeGlRenderPass;
-import flight.HostSdl.freeGlScene2dRenderProxies;
-import flight.HostSdl.freeGlScreenRenderTarget;
+import flight.HostGl.beginGlRenderPass;
+import flight.HostGl.createGlRenderState;
+import flight.HostGl.createGlScene2dRenderProxies;
+import flight.HostGl.createGlScreenRenderTarget;
+import flight.HostGl.endGlRenderPass;
+import flight.HostGl.freeGlRenderPass;
+import flight.HostGl.freeGlScene2dRenderProxies;
+import flight.HostGl.freeGlScreenRenderTarget;
 import flight.HostSdl.makeSdlHostGlContextCurrent;
-import flight.HostSdl.prepareGlScene2dRender;
+import flight.HostGl.prepareGlScene2dRender;
 import flight.GlContext;
 import flight.SdlGlHost;
 import flight.GlRenderPass;
 import flight.GlRenderState;
 import flight.GlRenderStateOptions;
-import flight.SdlHostGlScene2DRenderProxies;
+import openfl.display._internal.FlightGlScene2DProxies;
 import flight.GlScreenRenderTarget;
 
 /** Owns SDL's GL frame resources for the desktop host. **/
@@ -28,7 +28,7 @@ class FlightSdlGlFrame
 	private var host:GlContext;
 	private var target:GlScreenRenderTarget;
 	private var state:GlRenderState;
-	private var proxies:SdlHostGlScene2DRenderProxies;
+	private var proxies:FlightGlScene2DProxies;
 	#if openfl_flight_desktop_render_events
 	private final customDraw = new FlightDesktopRenderEvents();
 	#end
@@ -172,11 +172,11 @@ private extern class SdlGlFrameAbi
 	static function freeOptions(options:GlRenderStateOptions):Void;
 
 	#if hl @:hlNative("flight", "flight_render_gl_scene2d") #else @:native("flight_render_gl_scene2d") #end
-	static function drawScene(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies, pass:GlRenderPass, root:FlightNode,
+	static function drawScene(state:GlRenderState, proxies:FlightGlScene2DProxies, pass:GlRenderPass, root:FlightNode,
 		transform:flight.Matrix):Void;
 
 	#if hl @:hlNative("flight", "flight_destroy_gl_render_state") #else @:native("flight_destroy_gl_render_state") #end
-	static function destroyState(state:GlRenderState, proxies:SdlHostGlScene2DRenderProxies):Void;
+	static function destroyState(state:GlRenderState, proxies:FlightGlScene2DProxies):Void;
 
 	#if hl @:hlNative("flight", "flight_free_gl_render_state") #else @:native("flight_free_gl_render_state") #end
 	static function freeState(state:GlRenderState):Void;
