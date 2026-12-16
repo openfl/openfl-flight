@@ -27,14 +27,22 @@ class LimeOpenALEchoProbe
 		final device = ALC.getContextsDevice(context);
 		check(ALC.getIntegerv(device, 0x20003, 1)[0] == 2, "querying the auxiliary send count");
 		final stereo = Sys.args().contains("--stereo");
-		final first = stereo ? createEcho(0.020017, 0.030018, 0, 0.5, 1, 0.6) : createEcho(0.02, 0.03, 0.5, 0.5, 0.5, 0.6);
-		final second = stereo ? null : createEcho(0.01, 0.03, 0, 0, -1, 0.25);
+		// Setting the same echo again during the tail must keep the slot's delay line, so the capture is unchanged.
+		final reconfigure = Sys.args().contains("--reconfigure");
+		final firstSettings = stereo ? [0.020017, 0.030018, 0, 0.5, 1, 0.6] : [0.02, 0.03, 0.5, 0.5, 0.5, 0.6];
+		final first = createEcho(firstSettings);
+		final second = stereo ? null : createEcho([0.01, 0.03, 0, 0, -1, 0.25]);
 		final buffer = impulse(stereo);
 		final wetSource = createSource(buffer, first, second);
 		AL.source3i(wetSource, AL.AUXILIARY_SEND_FILTER, first, 2, AL.FILTER_NULL);
 		check(AL.getError() == AL.INVALID_VALUE, "rejecting a send index outside the device limit");
 		#if harness_capture
 		playReference(wetSource);
+		if (reconfigure)
+		{
+			Sys.sleep(0.015);
+			configureEcho(first, firstSettings);
+		}
 		Sys.sleep(0.75);
 		playReference(drySource(buffer, first, second));
 		Sys.sleep(0.25);
@@ -42,24 +50,35 @@ class LimeOpenALEchoProbe
 		AudioManager.shutdown();
 		#else
 		final deadline = Timer.delay(() -> throw "OpenAL echo playback timed out.", 8000);
-		play(wetSource, () -> Timer.delay(() -> {
-			play(drySource(buffer, first, second), () -> Timer.delay(() -> {
-				deadline.stop();
-				AL.deleteBuffer(buffer);
-				AudioManager.shutdown();
-				window.close();
-			}, 250));
-		}, 750));
+		play(wetSource, () -> {
+			if (reconfigure) Timer.delay(() -> configureEcho(first, firstSettings), 15);
+			Timer.delay(() -> {
+				play(drySource(buffer, first, second), () -> Timer.delay(() -> {
+					deadline.stop();
+					AL.deleteBuffer(buffer);
+					AudioManager.shutdown();
+					window.close();
+				}, 250));
+			}, 750);
+		});
 		check(app.exec() == 0, "running the audio host");
 		#end
 		Sys.println("PASS Lime OpenAL echo effect, slot snapshots and send routing");
 	}
 
-	private static function createEcho(delay:Float, lrDelay:Float, damping:Float, feedback:Float, spread:Float, gain:Float):ALAuxiliaryEffectSlot
+	private static function createEcho(settings:Array<Float>):ALAuxiliaryEffectSlot
 	{
-		final effect = AL.createEffect();
 		final slot = AL.createAux();
-		check(AL.isEffect(effect) && AL.isAux(slot), "creating the effect and slot");
+		check(AL.isAux(slot), "creating the slot");
+		configureEcho(slot, settings);
+		return slot;
+	}
+
+	private static function configureEcho(slot:ALAuxiliaryEffectSlot, settings:Array<Float>):Void
+	{
+		final delay = settings[0], lrDelay = settings[1], damping = settings[2], feedback = settings[3], spread = settings[4], gain = settings[5];
+		final effect = AL.createEffect();
+		check(AL.isEffect(effect), "creating the effect");
 		AL.effectf(effect, AL.ECHO_DELAY, delay);
 		check(AL.getError() == AL.INVALID_ENUM, "rejecting an echo parameter on a null effect");
 		AL.effectiv(effect, AL.EFFECT_TYPE, [AL.EFFECT_ECHO]);
@@ -77,7 +96,6 @@ class LimeOpenALEchoProbe
 		check(AL.getError() == AL.NO_ERROR, "configuring the auxiliary slot");
 		AL.effecti(effect, AL.EFFECT_TYPE, AL.EFFECT_NULL);
 		check(AL.getError() == AL.NO_ERROR, "changing the effect after copying its settings");
-		return slot;
 	}
 
 	private static function impulse(stereo:Bool):ALBuffer
