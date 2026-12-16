@@ -229,6 +229,9 @@ class FlightDesktopWindowGeometry
 			enable: () -> {
 				if (geometry != null) DesktopWindowAbi.enablePresentationCapture(geometry);
 			},
+			enableCopy: () -> {
+				if (geometry != null) DesktopWindowAbi.enableScreenCopy(geometry);
+			},
 			size: () -> {
 				if (geometry == null) return null;
 				final data:RecordPointer = #if hl record.getData() #else cpp.Pointer.arrayElem(record.getData(), 0).ptr #end;
@@ -345,6 +348,8 @@ private extern class DesktopWindowAbi
 	#if openfl_flight_desktop_window_capture
 	#if hl @:hlNative("flight", "openfl_desktop_window_enable_presentation_capture") #else @:native("openfl_desktop_window_enable_presentation_capture") #end
 	static function enablePresentationCapture(geometry:GeometryHandle):Bool;
+	#if hl @:hlNative("flight", "openfl_desktop_window_enable_screen_copy") #else @:native("openfl_desktop_window_enable_screen_copy") #end
+	static function enableScreenCopy(geometry:GeometryHandle):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_presentation_size") #else @:native("openfl_desktop_window_presentation_size") #end
 	static function presentationSize(geometry:GeometryHandle, output:RecordPointer):Bool;

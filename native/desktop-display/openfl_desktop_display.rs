@@ -419,7 +419,7 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
         let Some(screen) = winit_current_screen(geometry) else { return false };
         let selected = with_window_host(geometry.native_window, true, |_| None, |host| {
             #[cfg(target_os = "linux")]
-            if host.x11_window_id().is_none() { return None; }
+            if super::openfl_desktop_window::winit_x11_window_id(host).is_none() { return None; }
             let refresh = if refresh_rate > 0 {
                 (refresh_rate as u32).saturating_mul(1000)
             } else {

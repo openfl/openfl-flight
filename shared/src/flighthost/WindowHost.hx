@@ -110,6 +110,7 @@ typedef WindowTouch =
 typedef WindowFrameCapture =
 {
 	final enable:Void->Void;
+	final enableCopy:Void->Void;
 	final size:Void->{width:Int, height:Int};
 	final read:(Int, Int, Int, Int, haxe.io.Bytes)->Bool;
 }

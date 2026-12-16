@@ -86,6 +86,11 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_enable_presentation_capture)(const vb
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_enable_presentation_capture, _BYTES);
 
+HL_PRIM bool HL_NAME(openfl_desktop_window_enable_screen_copy)(const vbyte *geometry) {
+    return openfl_desktop_window_enable_screen_copy((const DesktopWindowGeometry *)geometry);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_enable_screen_copy, _BYTES);
+
 HL_PRIM bool HL_NAME(openfl_desktop_window_presentation_size)(const vbyte *geometry, vbyte *output) {
     return openfl_desktop_window_presentation_size((const DesktopWindowGeometry *)geometry, output);
 }

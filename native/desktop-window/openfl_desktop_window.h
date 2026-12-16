@@ -39,6 +39,7 @@ void openfl_desktop_window_text_input_rect(const DesktopWindowGeometry *geometry
 bool openfl_desktop_window_title(const DesktopWindowGeometry *geometry, const uint8_t *title, uint32_t length);
 /* Capture the most recently presented Winit frame as premultiplied RGBA bytes. */
 bool openfl_desktop_window_enable_presentation_capture(const DesktopWindowGeometry *geometry);
+bool openfl_desktop_window_enable_screen_copy(const DesktopWindowGeometry *geometry);
 bool openfl_desktop_window_presentation_size(const DesktopWindowGeometry *geometry, uint8_t *output);
 bool openfl_desktop_window_read_presentation_pixels(const DesktopWindowGeometry *geometry, int32_t x, int32_t y,
     int32_t width, int32_t height, uint8_t *output, int32_t length);

@@ -73,13 +73,13 @@ class FlightDesktopFilters
 	{
 		collect(root, true);
 		#if openfl_flight_desktop_window_capture
-		// Backdrop blends copy the frame under them, which the Winit swap chain allows only once its
-		// presented-frame capture is on. Turn it on the first time a backdrop blend appears.
+		// Backdrop blends copy the frame under them, which the Winit swap chain allows only once
+		// screen copies are on. Turn them on the first time a backdrop blend appears.
 		if (backdropSeen && !backdropCopyRequested)
 		{
 			backdropCopyRequested = true;
 			final capture = root.stage?.window?.__desktopHost?.captureOperations();
-			if (capture != null) capture.enable();
+			if (capture != null) capture.enableCopy();
 		}
 		#end
 		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
