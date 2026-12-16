@@ -40,7 +40,6 @@ unsafe extern "C" {
     fn SDL_WarpMouseInWindow(window: *mut c_void, x: f32, y: f32);
     fn SDL_SetTextInputArea(window: *mut c_void, rect: *const TextInputBounds, cursor: i32) -> bool;
     fn SDL_ShowSimpleMessageBox(flags: u32, title: *const c_char, message: *const c_char, window: *mut c_void) -> bool;
-    fn SDL_GetWindowFlags(window: *mut c_void) -> u64;
 }
 
 // Finds the SDL window behind the native handle Flight lends, by SDL's per-window platform
@@ -57,9 +56,10 @@ fn sdl_window_from_handle(handle: raw_window_handle::RawWindowHandle) -> Option<
     let matches = |window: *mut c_void| -> bool {
         let props = unsafe { SDL_GetWindowProperties(window) };
         let pointer = |name: &CStr| unsafe { SDL_GetPointerProperty(props, name.as_ptr(), std::ptr::null_mut()) };
+        let x11_window = || unsafe { SDL_GetNumberProperty(props, c"SDL.window.x11.window".as_ptr(), 0) } as u64;
         match handle {
-            RawWindowHandle::Xlib(xlib) => unsafe { SDL_GetNumberProperty(props, c"SDL.window.x11.window".as_ptr(), 0) } as u64 == xlib.window as u64,
-            RawWindowHandle::Xcb(xcb) => unsafe { SDL_GetNumberProperty(props, c"SDL.window.x11.window".as_ptr(), 0) } as u64 == u64::from(xcb.window.get()),
+            RawWindowHandle::Xlib(xlib) => x11_window() == xlib.window as u64,
+            RawWindowHandle::Xcb(xcb) => x11_window() == u64::from(xcb.window.get()),
             RawWindowHandle::Wayland(wayland) => pointer(c"SDL.window.wayland.surface") == wayland.surface.as_ptr(),
             RawWindowHandle::Win32(win32) => pointer(c"SDL.window.win32.hwnd") as isize == win32.hwnd.get(),
             #[cfg(target_os = "macos")]
