@@ -1,7 +1,15 @@
+use std::collections::BTreeMap;
 use std::ffi::c_void;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use flight_sdk::{AudioDeviceHandle, AudioPlayOptions, AudioResource, HostAudioDeviceCapability, Ref};
+
+/// Each open device's sample rate by (host, device), for streams created on it.
+static DEVICE_RATES: Mutex<BTreeMap<(usize, i32), f32>> = Mutex::new(BTreeMap::new());
+
+pub(crate) fn device_sample_rate(host: *mut crate::FfiSdlServiceHostHandle, device: AudioDeviceHandle) -> Option<f32> {
+    DEVICE_RATES.lock().ok()?.get(&(host.addr(), device.0)).copied()
+}
 
 fn backend(host: *mut crate::FfiSdlServiceHostHandle) -> Option<HostAudioDeviceCapability> {
     let token = unsafe { crate::flight_get_sdl_service_host_audio_device(host) };
@@ -20,6 +28,7 @@ pub extern "C" fn openfl_desktop_audio_open(
             return None;
         }
         (backend.resume_device)(device);
+        DEVICE_RATES.lock().ok()?.insert((host.addr(), device.0), sample_rate);
         Some(device.0)
     })
     .unwrap_or(0)
@@ -33,6 +42,7 @@ pub extern "C" fn openfl_desktop_audio_close(
     let _ = crate::ffi_sdl_service_operation(|| {
         let backend = backend(host)?;
         (backend.destroy_device)(AudioDeviceHandle(device));
+        DEVICE_RATES.lock().ok()?.remove(&(host.addr(), device));
         Some(())
     });
 }
@@ -46,11 +56,18 @@ pub extern "C" fn openfl_desktop_audio_set_suspended(
     crate::ffi_sdl_service_operation(|| {
         let entry = crate::ffi_find_sdl_service_host(host.addr())?;
         let owner = entry.host.try_borrow().ok()?;
-        Some(flight_host_sdl::set_sdl_service_audio_device_mixing_suspended(
-            owner.as_ref()?,
-            AudioDeviceHandle(device),
-            suspended,
-        ))
+        let owner = owner.as_ref()?;
+        let device = AudioDeviceHandle(device);
+        if flight_host_sdl::get_sdl_service_audio_device_status(owner, device) == flight_host_sdl::SdlAudioDeviceStatus::Invalid {
+            return Some(false);
+        }
+        let backend = flight_host_sdl::get_sdl_service_audio_capabilities(owner).device.clone()?;
+        if suspended {
+            (backend.suspend_device.as_ref()?)(device);
+        } else {
+            (backend.resume_device)(device);
+        }
+        Some(true)
     })
     .unwrap_or(false)
 }

@@ -1,667 +1,917 @@
 diff --git a/crates/flight-ffi/host_seam.rs b/crates/flight-ffi/host_seam.rs
-index 7ed7cca5b..6790296df 100644
+index da60f5b8..5509a343 100644
 --- a/crates/flight-ffi/host_seam.rs
 +++ b/crates/flight-ffi/host_seam.rs
-@@ -716,6 +716,21 @@ const SDL_WINDOW_SURFACE: &[&str] = &[
+@@ -723,6 +723,26 @@ const SDL_WINDOW_SURFACE: &[&str] = &[
  ];
  
  const SDL_HOST_EXCLUDED: &[(&str, &str)] = &[
-+    ("close_sdl_service_audio_auxiliary_slot", SDL_RUST_SERVICE_CAPABILITY),
-+    ("close_sdl_service_audio_sample_stream", SDL_RUST_SERVICE_CAPABILITY),
-+    ("configure_sdl_service_audio_echo", SDL_RUST_SERVICE_CAPABILITY),
-+    ("create_sdl_service_audio_auxiliary_slot", SDL_RUST_SERVICE_CAPABILITY),
-+    ("create_sdl_service_audio_sample_stream", SDL_RUST_SERVICE_CAPABILITY),
-+    ("finish_sdl_service_audio_sample_stream", SDL_RUST_SERVICE_CAPABILITY),
-+    ("get_sdl_service_audio_sample_stream_pending", SDL_RUST_SERVICE_CAPABILITY),
-+    ("get_sdl_service_audio_sample_stream_position", SDL_RUST_SERVICE_CAPABILITY),
-+    ("queue_sdl_service_audio_samples", SDL_RUST_SERVICE_CAPABILITY),
-+    ("set_sdl_service_audio_device_mixing_suspended", SDL_RUST_SERVICE_CAPABILITY),
-+    ("set_sdl_service_audio_sample_stream_auxiliary_gain", SDL_RUST_SERVICE_CAPABILITY),
-+    ("set_sdl_service_audio_sample_stream_auxiliary_send", SDL_RUST_SERVICE_CAPABILITY),
-+    ("set_sdl_service_audio_sample_stream_direct_filter", SDL_RUST_SERVICE_CAPABILITY),
-+    ("set_sdl_service_audio_sample_stream_sends", SDL_RUST_SERVICE_CAPABILITY),
-+    ("set_sdl_service_audio_sample_stream_transform", SDL_RUST_SERVICE_CAPABILITY),
++    (
++        "close_sdl_service_audio_auxiliary_slot",
++        SDL_RUST_SERVICE_CAPABILITY,
++    ),
++    (
++        "configure_sdl_service_audio_echo",
++        SDL_RUST_SERVICE_CAPABILITY,
++    ),
++    (
++        "create_sdl_service_audio_auxiliary_slot",
++        SDL_RUST_SERVICE_CAPABILITY,
++    ),
++    (
++        "set_sdl_service_audio_source_auxiliary_gain",
++        SDL_RUST_SERVICE_CAPABILITY,
++    ),
++    (
++        "set_sdl_service_audio_source_auxiliary_send",
++        SDL_RUST_SERVICE_CAPABILITY,
++    ),
      ("capture_sdl_service_audio", SDL_RUST_SERVICE_CAPABILITY),
      ("create_sdl_service_host", SDL_RUST_SERVICE_CAPABILITY),
      (
 diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
-index 1084a1c07..5f0bf4ffd 100644
+index fc19eeb2..4ea5b2cd 100644
 --- a/crates/flight-host-sdl/src/native_services.rs
 +++ b/crates/flight-host-sdl/src/native_services.rs
-@@ -1110,6 +1110,105 @@ pub fn get_sdl_service_audio_capabilities(host: &SdlServiceHost) -> &HostAudioCa
-     return &host.audio_capabilities;
+@@ -42,10 +42,10 @@ use std::time::Instant;
+ #[cfg(feature = "timers")]
+ use std::time::{Duration, SystemTime, UNIX_EPOCH};
+ 
+-#[cfg(feature = "audio")]
+-use flight_host::AudioDeviceHandle;
+ #[cfg(feature = "gamepad")]
+ use flight_host::InputIngressSource;
++#[cfg(feature = "audio")]
++use flight_host::{AudioDeviceHandle, AudioSourceHandle};
+ use flight_host::{HostSpawnCapability, ProviderRef};
+ #[cfg(feature = "timers")]
+ use flight_host::{HostTimerCapability, TimerHandle};
+@@ -321,6 +321,28 @@ pub struct SdlServiceHost {
+     _not_send: PhantomData<Rc<()>>,
  }
  
 +#[cfg(feature = "audio")]
-+pub fn create_sdl_service_audio_sample_stream(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
-+    flight_media_mixer::contract::create_software_audio_sample_stream(&host.state.audio, device)
++/// Closes an auxiliary echo slot made by [`create_sdl_service_audio_auxiliary_slot`].
++pub fn close_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, slot: i32) {
++    flight_media_mixer::contract::close_software_audio_auxiliary_slot(&host.state.audio, slot);
 +}
 +
 +#[cfg(feature = "audio")]
-+pub fn create_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, device: AudioDeviceHandle) -> i32 {
-+    flight_media_mixer::contract::create_software_audio_auxiliary_slot(&host.state.audio, device)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn close_sdl_service_audio_auxiliary_slot(host: &SdlServiceHost, id: i32) {
-+    flight_media_mixer::contract::close_software_audio_auxiliary_slot(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
++/// Sets or removes a slot's two-tap echo; see `configure_software_audio_echo`.
 +pub fn configure_sdl_service_audio_echo(
 +    host: &SdlServiceHost,
-+    id: i32,
++    slot: i32,
 +    gain: f32,
 +    parameters: Option<[f32; 5]>,
-+) {
-+    flight_media_mixer::contract::configure_software_audio_echo(&host.state.audio, id, gain, parameters)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_sends(host: &SdlServiceHost, stream: i32, sends: [i32; 2], gain: f32) {
-+    flight_media_mixer::contract::set_software_audio_sample_stream_sends(&host.state.audio, stream, sends, gain)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_auxiliary_gain(host: &SdlServiceHost, id: i32, gain: f32) {
-+    flight_media_mixer::contract::set_software_audio_sample_stream_auxiliary_gain(&host.state.audio, id, gain)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_auxiliary_send(
-+    host: &SdlServiceHost,
-+    id: i32,
-+    index: i32,
-+    slot: i32,
-+    gains: [f32; 3],
-+) {
-+    flight_media_mixer::contract::set_software_audio_sample_stream_auxiliary_send(&host.state.audio, id, index, slot, gains)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn queue_sdl_service_audio_samples(host: &SdlServiceHost, id: i32, samples: &[f32]) -> bool {
-+    flight_media_mixer::contract::queue_software_audio_samples(&host.state.audio, id, samples)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn finish_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
-+    flight_media_mixer::contract::finish_software_audio_sample_stream(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn close_sdl_service_audio_sample_stream(host: &SdlServiceHost, id: i32) {
-+    flight_media_mixer::contract::close_software_audio_sample_stream(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn get_sdl_service_audio_sample_stream_pending(host: &SdlServiceHost, id: i32) -> i32 {
-+    flight_media_mixer::contract::get_software_audio_sample_stream_pending(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn get_sdl_service_audio_sample_stream_position(host: &SdlServiceHost, id: i32) -> f64 {
-+    flight_media_mixer::contract::get_software_audio_sample_stream_position(&host.state.audio, id)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_transform(host: &SdlServiceHost, id: i32, gain: f32, pan: f32) {
-+    flight_media_mixer::contract::set_software_audio_sample_stream_transform(&host.state.audio, id, gain, pan)
-+}
-+
-+#[cfg(feature = "audio")]
-+pub fn set_sdl_service_audio_sample_stream_direct_filter(
-+    host: &SdlServiceHost,
-+    id: i32,
-+    gain: f32,
-+    gain_lf: f32,
-+    gain_hf: f32,
-+) {
-+    flight_media_mixer::contract::set_software_audio_sample_stream_direct_filter(&host.state.audio, id, gain, gain_lf, gain_hf)
-+}
-+
-+#[cfg(feature = "audio")]
-+/// Freezes the mixer clock while keeping the SDL stream active.
-+pub fn set_sdl_service_audio_device_mixing_suspended(
-+    host: &SdlServiceHost,
-+    device: AudioDeviceHandle,
-+    suspended: bool,
 +) -> bool {
-+    return flight_media_mixer::contract::set_software_audio_device_mixing_suspended(
-+        &host.state.audio, device, suspended,
++    return flight_media_mixer::contract::configure_software_audio_echo(
++        &host.state.audio,
++        slot,
++        gain,
++        parameters,
 +    );
 +}
 +
- #[cfg(feature = "audio")]
- /// Returns native readiness without exposing SDL stream types.
- pub fn get_sdl_service_audio_device_status(
+ #[cfg(feature = "gamepad")]
+ fn create_gamepad_input(
+     state: &Arc<ServiceState>,
+@@ -418,6 +440,18 @@ fn create_gamepad_rumble_capability(state: &Arc<ServiceState>) -> HostInputGamep
+     };
+ }
+ 
++#[cfg(feature = "audio")]
++/// An auxiliary slot on `device` that sources can send into, or 0.
++pub fn create_sdl_service_audio_auxiliary_slot(
++    host: &SdlServiceHost,
++    device: AudioDeviceHandle,
++) -> i32 {
++    return flight_media_mixer::contract::create_software_audio_auxiliary_slot(
++        &host.state.audio,
++        device,
++    );
++}
++
+ #[cfg(feature = "gamepad")]
+ fn gamepad_sinks(state: &ServiceState) -> Vec<InputIngressSink> {
+     return state
+@@ -1625,6 +1659,38 @@ fn set_preference(
+     return StorageMutationOutcome::Ok;
+ }
+ 
++#[cfg(feature = "audio")]
++/// Scales every auxiliary send of `source`; see `set_software_audio_source_auxiliary_gain`.
++pub fn set_sdl_service_audio_source_auxiliary_gain(
++    host: &SdlServiceHost,
++    source: AudioSourceHandle,
++    gain: f32,
++) -> bool {
++    return flight_media_mixer::contract::set_software_audio_source_auxiliary_gain(
++        &host.state.audio,
++        source,
++        gain,
++    );
++}
++
++#[cfg(feature = "audio")]
++/// Sets or removes one auxiliary send of `source`; see `set_software_audio_source_auxiliary_send`.
++pub fn set_sdl_service_audio_source_auxiliary_send(
++    host: &SdlServiceHost,
++    source: AudioSourceHandle,
++    index: i32,
++    slot: i32,
++    gains: [f32; 3],
++) -> bool {
++    return flight_media_mixer::contract::set_software_audio_source_auxiliary_send(
++        &host.state.audio,
++        source,
++        index,
++        slot,
++        gains,
++    );
++}
++
+ #[cfg(all(unix, feature = "filesystem"))]
+ fn stat_sandboxed(state: &ServiceState, path: &str) -> Result<Option<FileStat>, FlightError> {
+     let path = resolve_sandbox_path(state, path)?;
+diff --git a/crates/flight-host-sdl/tests/native_services_test.rs b/crates/flight-host-sdl/tests/native_services_test.rs
+index c6315dc9..d89e392c 100644
+--- a/crates/flight-host-sdl/tests/native_services_test.rs
++++ b/crates/flight-host-sdl/tests/native_services_test.rs
+@@ -918,6 +918,24 @@ mod capture_sdl_service_audio {
+     fn is_exercised_on_the_main_thread() {}
+ }
+ 
++#[cfg(unix)]
++mod close_sdl_service_audio_auxiliary_slot {
++    #[test]
++    fn is_exercised_on_the_main_thread() {}
++}
++
++#[cfg(unix)]
++mod configure_sdl_service_audio_echo {
++    #[test]
++    fn is_exercised_on_the_main_thread() {}
++}
++
++#[cfg(unix)]
++mod create_sdl_service_audio_auxiliary_slot {
++    #[test]
++    fn is_exercised_on_the_main_thread() {}
++}
++
+ #[cfg(unix)]
+ mod create_sdl_service_host {
+     #[test]
+@@ -1007,3 +1025,15 @@ mod pump_sdl_service_host {
+     #[test]
+     fn is_exercised_on_the_main_thread() {}
+ }
++
++#[cfg(unix)]
++mod set_sdl_service_audio_source_auxiliary_gain {
++    #[test]
++    fn is_exercised_on_the_main_thread() {}
++}
++
++#[cfg(unix)]
++mod set_sdl_service_audio_source_auxiliary_send {
++    #[test]
++    fn is_exercised_on_the_main_thread() {}
++}
+diff --git a/crates/flight-media-mixer/src/lib.rs b/crates/flight-media-mixer/src/lib.rs
+index 4dfaaed4..aa00d7ec 100644
+--- a/crates/flight-media-mixer/src/lib.rs
++++ b/crates/flight-media-mixer/src/lib.rs
+@@ -11,6 +11,9 @@ pub use contract::SoftwareAudioDeviceStatus;
+ pub use contract::SoftwareAudioEffectProcessor;
+ pub use contract::SoftwareAudioEffectProcessorFactory;
+ pub use contract::SoftwareAudioMixer;
++pub use contract::close_software_audio_auxiliary_slot;
++pub use contract::configure_software_audio_echo;
++pub use contract::create_software_audio_auxiliary_slot;
+ pub use contract::create_software_audio_delay_effect_processor;
+ pub use contract::create_software_audio_filter_effect_processor;
+ pub use contract::create_software_audio_mixer;
+@@ -23,4 +26,6 @@ pub use contract::mix_software_audio_frames;
+ pub use contract::register_software_audio_effect_processor;
+ pub use contract::set_software_audio_device_sample_rate;
+ pub use contract::set_software_audio_device_status;
++pub use contract::set_software_audio_source_auxiliary_gain;
++pub use contract::set_software_audio_source_auxiliary_send;
+ pub use contract::take_software_audio_mixer_commands;
 diff --git a/crates/flight-media-mixer/src/software_audio_mixer.rs b/crates/flight-media-mixer/src/software_audio_mixer.rs
-index bfd6c1380..1f851f1eb 100644
+index 49ab013d..369e041d 100644
 --- a/crates/flight-media-mixer/src/software_audio_mixer.rs
 +++ b/crates/flight-media-mixer/src/software_audio_mixer.rs
-@@ -68,8 +68,176 @@ struct AudioDeviceState {
+@@ -68,8 +68,57 @@ struct AudioDeviceState {
      suspended: bool,
  }
  
-+struct AudioSampleStream {
-+    device: AudioDeviceHandle,
-+    frames: VecDeque<[f32; 2]>,
-+    rendered_frames: u64,
-+    gain: f32,
-+    pan: f32,
-+    ended: bool,
-+    direct_filter: Option<AudioSampleFilter>,
-+    auxiliary_sends: BTreeMap<i32, AudioSampleSend>,
-+    auxiliary_gain: f32,
-+}
-+
-+struct AudioSampleSend {
-+    slot: i32,
-+    filter: Option<AudioSampleFilter>,
-+}
-+
++/// An auxiliary effect slot: the mono sum of every send into it this mix, run through its echo
++/// and added to the device output at `gain`. A slot without an echo passes nothing.
 +struct AudioAuxiliarySlot {
 +    device: AudioDeviceHandle,
++    echo: Option<AudioEcho>,
 +    gain: f32,
 +    input: Vec<f32>,
-+    echo: Option<AudioEcho>,
 +}
 +
++/// A two-tap stereo echo: the second tap feeds back through an optional high-frequency damping
++/// shelf, and the taps are spread across the speakers.
 +struct AudioEcho {
-+    delay_line: Vec<f32>,
 +    cursor: usize,
-+    taps: [usize; 2],
++    damping: Option<AudioShelfFilter>,
++    delay_line: Vec<f32>,
 +    feedback: f32,
-+    damping: Option<AudioSampleShelf>,
 +    left_gain: [f32; 2],
 +    right_gain: [f32; 2],
++    taps: [usize; 2],
 +}
 +
-+impl AudioEcho {
-+    fn new(rate: f32) -> Self {
-+        let length = ((rate * (0.207 + 0.404)).ceil() as usize + 2).next_power_of_two();
-+        Self {
-+            delay_line: vec![0.0; length],
-+            cursor: 0,
-+            taps: [1; 2],
-+            feedback: 0.0,
-+            damping: None,
-+            left_gain: [0.0; 2],
-+            right_gain: [0.0; 2],
-+        }
-+    }
-+
-+    fn configure(&mut self, rate: f32, [delay, lr_delay, damping, feedback, spread]: [f32; 5]) {
-+        let first = ((delay * rate).round() as usize).max(1);
-+        self.taps = [first, first + (lr_delay * rate).round() as usize];
-+        self.feedback = feedback;
-+        self.damping = AudioSampleShelf::new(1.0 - damping, 5000.0, rate, true, self.damping.take());
-+        // The stereo decoder distributes the front component to both speakers.
-+        let center = 0.5 + 0.095_662_12 * (1.0 - spread * spread).sqrt();
-+        let side = spread * 0.5;
-+        self.left_gain = [center + side, center - side];
-+        self.right_gain = [center - side, center + side];
-+    }
-+
-+    fn mix(&mut self, input: &[f32], output: &mut [f32], gain: f32) {
-+        let mask = self.delay_line.len() - 1;
-+        for (input, output) in input.iter().zip(output.chunks_exact_mut(2)) {
-+            let [first, second] = self.taps.map(|delay| self.delay_line[self.cursor.wrapping_sub(delay) & mask]);
-+            let mut feedback = second * self.feedback;
-+            if let Some(damping) = &mut self.damping {
-+                let mut frame = [f64::from(feedback), 0.0];
-+                damping.process(&mut frame);
-+                feedback = frame[0] as f32;
-+            }
-+            self.delay_line[self.cursor] = *input + feedback;
-+            self.cursor = (self.cursor + 1) & mask;
-+            output[0] += (first * self.left_gain[0] + second * self.left_gain[1]) * gain;
-+            output[1] += (first * self.right_gain[0] + second * self.right_gain[1]) * gain;
-+        }
-+    }
-+}
-+
-+// flight-lint: allow(f64) Shelf coefficients and delay state retain precision near DC.
-+struct AudioSampleShelf {
-+    feedforward: [f64; 3],
-+    feedback: [f64; 2],
++/// A second-order shelf in f64, so its state keeps precision near DC.
++struct AudioShelfFilter {
 +    delay: [[f64; 2]; 2],
++    feedback: [f64; 2],
++    feedforward: [f64; 3],
 +}
 +
-+impl AudioSampleShelf {
-+    fn new(
-+        gain: f32,
-+        frequency: f64,
-+        sample_rate: f32,
-+        high: bool,
-+        previous: Option<Self>,
-+    ) -> Option<Self> {
-+        if gain == 1.0 {
-+            return None;
-+        }
-+        // EFX shelf controls give the square root of the shelf's amplitude gain.
-+        let a = f64::from(gain.max(0.0001));
-+        let angle = std::f64::consts::TAU * (frequency / f64::from(sample_rate)).min(0.49);
-+        let (sine, cosine) = angle.sin_cos();
-+        let sign = if high { 1.0 } else { -1.0 };
-+        let sum = a + 1.0;
-+        let difference = a - 1.0;
-+        let offset = sign * difference * cosine;
-+        let slope = sine * (2.0 * a).sqrt();
-+        let a0 = sum - offset + slope;
-+        let b = sum + offset;
-+
-+        Some(Self {
-+            feedforward: [
-+                a * (b + slope) / a0,
-+                -2.0 * sign * a * (difference + sign * sum * cosine) / a0,
-+                a * (b - slope) / a0,
-+            ],
-+            feedback: [
-+                2.0 * sign * (difference - sign * sum * cosine) / a0,
-+                (sum - offset - slope) / a0,
-+            ],
-+            delay: previous.map_or([[0.0; 2]; 2], |filter| filter.delay),
-+        })
-+    }
-+
-+    fn process(&mut self, frame: &mut [f64; 2]) {
-+        let [b0, b1, b2] = self.feedforward;
-+        let [a1, a2] = self.feedback;
-+        for (sample, [z1, z2]) in frame.iter_mut().zip(self.delay.iter_mut()) {
-+            let input = *sample;
-+            let output = input * b0 + *z1;
-+            *z1 = input * b1 - output * a1 + *z2;
-+            *z2 = input * b2 - output * a2;
-+            *sample = output;
-+        }
-+    }
++/// A filtered copy of a source's frames into an auxiliary slot.
++struct AudioSourceSend {
++    filter: Option<AudioSendFilter>,
++    slot: i32,
 +}
 +
-+struct AudioSampleFilter {
++/// A source's sends by index, all scaled by `gain` before their own filters.
++struct AudioSourceSends {
 +    gain: f32,
-+    low: Option<AudioSampleShelf>,
-+    high: Option<AudioSampleShelf>,
++    sends: BTreeMap<i32, AudioSourceSend>,
 +}
 +
-+impl AudioSampleFilter {
-+    fn configured([gain, gain_lf, gain_hf]: [f32; 3], rate: f32, previous: Option<Self>) -> Option<Self> {
-+        if gain == 1.0 && gain_lf == 1.0 && gain_hf == 1.0 {
-+            return None;
-+        }
-+        let (low, high) = previous.map_or((None, None), |filter| (filter.low, filter.high));
-+        Some(Self {
-+            gain,
-+            low: AudioSampleShelf::new(gain_lf, 250.0, rate, false, low),
-+            high: AudioSampleShelf::new(gain_hf, 5000.0, rate, true, high),
-+        })
-+    }
-+
-+    fn process(&mut self, input: [f32; 2]) -> [f32; 2] {
-+        let mut frame = input.map(f64::from);
-+        if let Some(low) = &mut self.low {
-+            low.process(&mut frame);
-+        }
-+        if let Some(high) = &mut self.high {
-+            high.process(&mut frame);
-+        }
-+        frame.map(|value| value as f32)
-+    }
++/// A send's gain with its low (250 Hz) and high (5 kHz) shelves.
++struct AudioSendFilter {
++    gain: f32,
++    high: Option<AudioShelfFilter>,
++    low: Option<AudioShelfFilter>,
 +}
 +
  #[derive(Default)]
  struct AudioGraphState {
++    /// Echo slots that sources send into, by handle.
 +    auxiliary_slots: BTreeMap<i32, AudioAuxiliarySlot>,
-+    sample_streams: BTreeMap<i32, AudioSampleStream>,
      buffers: BTreeMap<i32, AudioBufferState>,
      buses: BTreeMap<i32, (AudioMixerGraphHandle, AudioBusState)>,
      commands: Vec<SoftwareAudioCommand>,
-@@ -447,7 +615,7 @@ pub fn create_software_audio_mixer_capabilities(
-                 }
+@@ -78,6 +127,8 @@ struct AudioGraphState {
+     /// Each graph's listener, once it has been given one.
+     listeners: BTreeMap<i32, AudioListenerPlacement>,
+     pending_callbacks: Vec<(i32, Arc<dyn Fn() + Send + Sync>)>,
++    /// Each source's auxiliary sends, by source handle.
++    source_sends: BTreeMap<i32, AudioSourceSends>,
+     sources: BTreeMap<i32, AudioSourceState>,
+ }
+ 
+@@ -260,6 +311,19 @@ fn create_audio_device(state: &SoftwareAudioMixer, sample_rate: f32) -> AudioDev
+     return handle;
+ }
+ 
++fn create_audio_echo(rate: f32) -> AudioEcho {
++    let length = ((rate * (0.207 + 0.404)).ceil() as usize + 2).next_power_of_two();
++    return AudioEcho {
++        cursor: 0,
++        damping: None,
++        delay_line: vec![0.0; length],
++        feedback: 0.0,
++        left_gain: [0.0; 2],
++        right_gain: [0.0; 2],
++        taps: [1; 2],
++    };
++}
++
+ fn create_audio_graph(
+     state: &SoftwareAudioMixer,
+     device: AudioDeviceHandle,
+@@ -274,6 +338,58 @@ fn create_audio_graph(
+     return handle;
+ }
+ 
++fn create_audio_send_filter(
++    [gain, low_gain, high_gain]: [f32; 3],
++    rate: f32,
++    previous: Option<AudioSendFilter>,
++) -> Option<AudioSendFilter> {
++    if gain == 1.0 && low_gain == 1.0 && high_gain == 1.0 {
++        return None;
++    }
++    let (low, high) = previous.map_or((None, None), |filter| (filter.low, filter.high));
++    return Some(AudioSendFilter {
++        gain,
++        high: create_audio_shelf_filter(high_gain, 5000.0, rate, true, high),
++        low: create_audio_shelf_filter(low_gain, 250.0, rate, false, low),
++    });
++}
++
++// The standard second-order shelf with a slope of 1, where `gain` is the square root of the shelf's
++// amplitude gain. A previous filter's state carries over so a change does not click.
++fn create_audio_shelf_filter(
++    gain: f32,
++    frequency: f64,
++    sample_rate: f32,
++    high: bool,
++    previous: Option<AudioShelfFilter>,
++) -> Option<AudioShelfFilter> {
++    if gain == 1.0 {
++        return None;
++    }
++    let a = f64::from(gain.max(0.0001));
++    let angle = std::f64::consts::TAU * (frequency / f64::from(sample_rate)).min(0.49);
++    let (sine, cosine) = angle.sin_cos();
++    let sign = if high { 1.0 } else { -1.0 };
++    let sum = a + 1.0;
++    let difference = a - 1.0;
++    let offset = sign * difference * cosine;
++    let slope = sine * (2.0 * a).sqrt();
++    let a0 = sum - offset + slope;
++    let b = sum + offset;
++    return Some(AudioShelfFilter {
++        delay: previous.map_or([[0.0; 2]; 2], |filter| filter.delay),
++        feedback: [
++            2.0 * sign * (difference - sign * sum * cosine) / a0,
++            (sum - offset - slope) / a0,
++        ],
++        feedforward: [
++            a * (b + slope) / a0,
++            -2.0 * sign * a * (difference + sign * sum * cosine) / a0,
++            a * (b - slope) / a0,
++        ],
++    });
++}
++
+ fn create_audio_source(
+     state: &SoftwareAudioMixer,
+     device: AudioDeviceHandle,
+@@ -352,6 +468,28 @@ fn create_audio_stream_source(
+     return handle;
+ }
+ 
++/// An auxiliary slot on `device` with no effect, or 0 for an unknown device.
++pub fn create_software_audio_auxiliary_slot(
++    state: &SoftwareAudioMixer,
++    device: AudioDeviceHandle,
++) -> i32 {
++    let handle = allocate_audio_handle(state);
++    let mut audio = state.graph.lock().unwrap();
++    if handle == 0 || !audio.devices.contains_key(&device.0) {
++        return 0;
++    }
++    audio.auxiliary_slots.insert(
++        handle,
++        AudioAuxiliarySlot {
++            device,
++            echo: None,
++            gain: 1.0,
++            input: Vec::new(),
++        },
++    );
++    return handle;
++}
++
+ /// Creates a live mixer whose capabilities carry the host's provider identity.
+ /// Creates a mixer that processes the built-in delay and filter effects: it registers
+ /// [`create_software_audio_delay_effect_processor`] and
+@@ -456,6 +594,7 @@ pub fn create_software_audio_mixer_capabilities(
+             destroy_source: Arc::new(move |source| {
+                 let mut audio = destroy_source_state.graph.lock().unwrap();
+                 audio.sources.remove(&source.0);
++                audio.source_sends.remove(&source.0);
+                 audio.pending_callbacks.retain(|(id, _)| *id != source.0);
              }),
-             resume_device: Arc::new(move |device| {
--                set_audio_device_suspended(&resume_state, device, false);
-+                set_audio_device_suspended(&resume_state, device, false, true);
-             }),
-             set_source_gain: Arc::new(move |source, gain| {
-                 if let Some(source) = gain_state.graph.lock().unwrap().sources.get_mut(&source.0) {
-@@ -473,7 +641,7 @@ pub fn create_software_audio_mixer_capabilities(
-                 }
-             }),
-             suspend_device: Some(Arc::new(move |device| {
--                set_audio_device_suspended(&suspend_state, device, true);
-+                set_audio_device_suspended(&suspend_state, device, true, true);
-             })),
-             set_source_effects: Some(Arc::new(move |source, effects| {
-                 return set_audio_source_effects(&source_effects_state, source, effects);
-@@ -650,6 +818,8 @@ fn destroy_audio_device(state: &SoftwareAudioMixer, device: AudioDeviceHandle) {
+             fade_source_gain: None,
+@@ -670,6 +809,74 @@ fn build_software_audio_effect_chain(
+         .collect();
+ }
+ 
++/// Closes an auxiliary slot; sends into it stay set and carry nothing until a slot reuses the handle.
++pub fn close_software_audio_auxiliary_slot(state: &SoftwareAudioMixer, slot: i32) {
++    state.graph.lock().unwrap().auxiliary_slots.remove(&slot);
++}
++
++fn configure_audio_echo(
++    echo: &mut AudioEcho,
++    rate: f32,
++    [delay, tap_delay, damping, feedback, spread]: [f32; 5],
++) {
++    let first = ((delay * rate).round() as usize).max(1);
++    echo.taps = [first, first + (tap_delay * rate).round() as usize];
++    echo.feedback = feedback;
++    echo.damping =
++        create_audio_shelf_filter(1.0 - damping, 5000.0, rate, true, echo.damping.take());
++    // A stereo decode gives both speakers the front component of each tap.
++    let center = 0.5 + 0.095_662_12 * (1.0 - spread * spread).sqrt();
++    let side = spread * 0.5;
++    echo.left_gain = [center + side, center - side];
++    echo.right_gain = [center - side, center + side];
++}
++
++/// Gives `slot` a two-tap echo, or removes it with `None`, and sets the slot's output gain. The
++/// parameters are `[delay, tap_delay, damping, feedback, spread]`: the first tap's delay (0 to 0.207
++/// s), the second tap's further delay (0 to 0.404 s), the high-frequency damping of the feedback (0
++/// to 0.99), the second tap's feedback (0 to 1) and the stereo spread of the taps (-1 to 1). Returns
++/// false, changing nothing, for an unknown slot or an out-of-range value.
++pub fn configure_software_audio_echo(
++    state: &SoftwareAudioMixer,
++    slot: i32,
++    gain: f32,
++    parameters: Option<[f32; 5]>,
++) -> bool {
++    if !(0.0..=1.0).contains(&gain) {
++        return false;
++    }
++    if let Some([delay, tap_delay, damping, feedback, spread]) = parameters
++        && (!(0.0..=0.207).contains(&delay)
++            || !(0.0..=0.404).contains(&tap_delay)
++            || !(0.0..=0.99).contains(&damping)
++            || !(0.0..=1.0).contains(&feedback)
++            || !(-1.0..=1.0).contains(&spread))
++    {
++        return false;
++    }
++    let mut audio = state.graph.lock().unwrap();
++    let AudioGraphState {
++        auxiliary_slots,
++        devices,
++        ..
++    } = &mut *audio;
++    let Some(slot) = auxiliary_slots.get_mut(&slot) else {
++        return false;
++    };
++    let Some(rate) = devices.get(&slot.device.0).map(|device| device.sample_rate) else {
++        return false;
++    };
++    match parameters {
++        Some(parameters) => {
++            let echo = slot.echo.get_or_insert_with(|| create_audio_echo(rate));
++            configure_audio_echo(echo, rate, parameters);
++        }
++        None => slot.echo = None,
++    }
++    slot.gain = gain;
++    return true;
++}
++
+ fn destroy_audio_bus(
+     state: &SoftwareAudioMixer,
+     graph: AudioMixerGraphHandle,
+@@ -704,6 +911,15 @@ fn destroy_audio_device(state: &SoftwareAudioMixer, device: AudioDeviceHandle) {
      }
      audio.buffers.retain(|_, buffer| buffer.device != device);
      audio.sources.retain(|_, source| source.device != device);
-+    audio.sample_streams.retain(|_, stream| stream.device != device);
-+    audio.auxiliary_slots.retain(|_, slot| slot.device != device);
++    audio
++        .auxiliary_slots
++        .retain(|_, slot| slot.device != device);
++    let AudioGraphState {
++        source_sends,
++        sources,
++        ..
++    } = &mut *audio;
++    source_sends.retain(|source, _| sources.contains_key(source));
      let graphs: Vec<i32> = audio
          .graphs
          .iter()
-@@ -1078,6 +1248,47 @@ pub fn mix_software_audio_frames(
+@@ -967,6 +1183,53 @@ fn mix_audio_buses(
+     }
+ }
+ 
++fn mix_audio_echo(echo: &mut AudioEcho, input: &[f32], output: &mut [f32], gain: f32) {
++    let mask = echo.delay_line.len() - 1;
++    for (input, output) in input.iter().zip(output.chunks_exact_mut(2)) {
++        let [first, second] = echo
++            .taps
++            .map(|delay| echo.delay_line[echo.cursor.wrapping_sub(delay) & mask]);
++        let mut feedback = second * echo.feedback;
++        if let Some(damping) = echo.damping.as_mut() {
++            let mut frame = [f64::from(feedback), 0.0];
++            process_audio_shelf_filter(damping, &mut frame);
++            feedback = frame[0] as f32;
++        }
++        echo.delay_line[echo.cursor] = *input + feedback;
++        echo.cursor = (echo.cursor + 1) & mask;
++        output[0] += (first * echo.left_gain[0] + second * echo.left_gain[1]) * gain;
++        output[1] += (first * echo.right_gain[0] + second * echo.right_gain[1]) * gain;
++    }
++}
++
++fn mix_audio_source_sends(
++    sends: &mut AudioSourceSends,
++    slots: &mut BTreeMap<i32, AudioAuxiliarySlot>,
++    frames: &[f32],
++) {
++    for send in sends.sends.values_mut() {
++        let Some(slot) = slots.get_mut(&send.slot).filter(|slot| slot.echo.is_some()) else {
++            continue;
++        };
++        for (pair, input) in frames.chunks_exact(2).zip(slot.input.iter_mut()) {
++            let wet = (pair[0] + pair[1]) * 0.5 * sends.gain;
++            *input += match send.filter.as_mut() {
++                Some(filter) => {
++                    let mut frame = [f64::from(wet), 0.0];
++                    if let Some(low) = filter.low.as_mut() {
++                        process_audio_shelf_filter(low, &mut frame);
++                    }
++                    if let Some(high) = filter.high.as_mut() {
++                        process_audio_shelf_filter(high, &mut frame);
++                    }
++                    frame[0] as f32 * filter.gain
++                }
++                None => wet,
++            };
++        }
++    }
++}
++
+ pub fn mix_software_audio_frames(
+     out: &mut [f32],
+     state: &SoftwareAudioMixer,
+@@ -997,6 +1260,12 @@ pub fn mix_software_audio_frames(
+         let mut bus_buffers: BTreeMap<i32, Vec<f32>> = BTreeMap::new();
+         let mut master_buffers: BTreeMap<i32, Vec<f32>> = BTreeMap::new();
+         let mut silent = vec![0.0; frame_count * 2];
++        for slot in audio.auxiliary_slots.values_mut() {
++            if slot.device == device && slot.echo.is_some() {
++                slot.input.clear();
++                slot.input.resize(frame_count, 0.0);
++            }
++        }
+         for source_id in source_ids {
+             let Some(mut source) = audio.sources.remove(&source_id) else {
+                 continue;
+@@ -1087,6 +1356,15 @@ pub fn mix_software_audio_frames(
+                     None => source.position += step,
+                 }
+             }
++            // Sends copy the source's own frames, before its chain, gain and pan.
++            let AudioGraphState {
++                auxiliary_slots,
++                source_sends,
++                ..
++            } = &mut *audio;
++            if let Some(sends) = source_sends.get_mut(&source_id) {
++                mix_audio_source_sends(sends, auxiliary_slots, &frames);
++            }
+             for effect in &mut source.effects {
+                 effect.process(&mut frames);
+             }
+@@ -1137,6 +1415,13 @@ pub fn mix_software_audio_frames(
                  *sample += master * gain;
              }
          }
-+        let AudioGraphState { auxiliary_slots, sample_streams, .. } = &mut *audio;
-+        for slot in auxiliary_slots.values_mut().filter(|slot| slot.device == device && slot.echo.is_some()) {
-+            slot.input.clear();
-+            slot.input.resize(frame_count, 0.0);
-+        }
-+        for stream in sample_streams.values_mut().filter(|stream| stream.device == device) {
-+            let gain = stream.gain * stream.direct_filter.as_ref().map_or(1.0, |filter| filter.gain);
-+            let left_gain = gain * (1.0 - stream.pan.max(0.0));
-+            let right_gain = gain * (1.0 + stream.pan.min(0.0));
-+            for (index, frame) in out.chunks_exact_mut(2).enumerate() {
-+                let Some(input) = stream.frames.pop_front() else {
-+                    break;
-+                };
-+                if !stream.auxiliary_sends.is_empty() {
-+                    let wet = (input[0] + input[1]) * 0.5 * stream.auxiliary_gain;
-+                    for send in stream.auxiliary_sends.values_mut() {
-+                        if let Some(slot) = auxiliary_slots.get_mut(&send.slot)
-+                            && slot.echo.is_some()
-+                        {
-+                            let wet = match &mut send.filter {
-+                                Some(filter) => filter.process([wet, 0.0])[0] * filter.gain,
-+                                None => wet,
-+                            };
-+                            slot.input[index] += wet;
-+                        }
-+                    }
-+                }
-+                let [left, right] = match &mut stream.direct_filter {
-+                    Some(filter) => filter.process(input),
-+                    None => input,
-+                };
-+                frame[0] += left * left_gain;
-+                frame[1] += right * right_gain;
-+                stream.rendered_frames += 1;
-+            }
-+        }
-+        for slot in auxiliary_slots.values_mut().filter(|slot| slot.device == device) {
-+            if let Some(echo) = &mut slot.echo {
-+                echo.mix(&slot.input, out, slot.gain);
++        for slot in audio.auxiliary_slots.values_mut() {
++            if slot.device == device
++                && let Some(echo) = slot.echo.as_mut()
++            {
++                mix_audio_echo(echo, &slot.input, out, slot.gain);
 +            }
 +        }
          for sample in out.iter_mut() {
              *sample = sample.clamp(-1.0, 1.0);
          }
-@@ -1103,6 +1314,228 @@ pub fn mix_software_audio_frames(
+@@ -1162,6 +1447,18 @@ pub fn mix_software_audio_frames(
      }
  }
  
-+pub fn create_software_audio_sample_stream(mixer: &SoftwareAudioMixer, device: AudioDeviceHandle) -> i32 {
-+    let mut audio = mixer.graph.lock().unwrap();
-+    if !audio.devices.contains_key(&device.0) {
-+        return 0;
++fn process_audio_shelf_filter(filter: &mut AudioShelfFilter, frame: &mut [f64; 2]) {
++    let [b0, b1, b2] = filter.feedforward;
++    let [a1, a2] = filter.feedback;
++    for (sample, [z1, z2]) in frame.iter_mut().zip(filter.delay.iter_mut()) {
++        let input = *sample;
++        let output = input * b0 + *z1;
++        *z1 = input * b1 - output * a1 + *z2;
++        *z2 = input * b2 - output * a2;
++        *sample = output;
 +    }
-+    let id = allocate_audio_handle(mixer);
-+    if id == 0 {
-+        return 0;
-+    }
-+    audio.sample_streams.insert(
-+        id,
-+        AudioSampleStream {
-+            device,
-+            frames: VecDeque::new(),
-+            rendered_frames: 0,
-+            gain: 1.0,
-+            pan: 0.0,
-+            ended: false,
-+            direct_filter: None,
-+            auxiliary_sends: BTreeMap::new(),
-+            auxiliary_gain: 1.0,
-+        },
-+    );
-+    return id;
-+}
-+
-+pub fn create_software_audio_auxiliary_slot(mixer: &SoftwareAudioMixer, device: AudioDeviceHandle) -> i32 {
-+    let mut audio = mixer.graph.lock().unwrap();
-+    if !audio.devices.contains_key(&device.0) {
-+        return 0;
-+    }
-+    let id = allocate_audio_handle(mixer);
-+    audio.auxiliary_slots.insert(id, AudioAuxiliarySlot {
-+        device,
-+        gain: 1.0,
-+        input: Vec::new(),
-+        echo: None,
-+    });
-+    id
-+}
-+
-+pub fn close_software_audio_auxiliary_slot(mixer: &SoftwareAudioMixer, id: i32) {
-+    mixer.graph.lock().unwrap().auxiliary_slots.remove(&id);
-+}
-+
-+pub fn configure_software_audio_echo(
-+    mixer: &SoftwareAudioMixer,
-+    id: i32,
-+    gain: f32,
-+    parameters: Option<[f32; 5]>,
-+) {
-+    if !(0.0..=1.0).contains(&gain) {
-+        return;
-+    }
-+    let mut audio = mixer.graph.lock().unwrap();
-+    let Some(rate) = audio.auxiliary_slots.get(&id)
-+        .and_then(|slot| audio.devices.get(&slot.device.0))
-+        .map(|device| device.sample_rate)
-+    else {
-+        return;
-+    };
-+    let Some(slot) = audio.auxiliary_slots.get_mut(&id) else {
-+        return;
-+    };
-+    if let Some(params @ [delay, lr_delay, damping, feedback, spread]) = parameters {
-+        if !(0.0..=0.207).contains(&delay) || !(0.0..=0.404).contains(&lr_delay)
-+            || !(0.0..=0.99).contains(&damping) || !(0.0..=1.0).contains(&feedback)
-+            || !(-1.0..=1.0).contains(&spread)
-+        {
-+            return;
-+        }
-+        let echo = slot.echo.get_or_insert_with(|| AudioEcho::new(rate));
-+        echo.configure(rate, params);
-+    } else {
-+        slot.echo = None;
-+    }
-+    slot.gain = gain;
-+}
-+
-+pub fn set_software_audio_sample_stream_sends(mixer: &SoftwareAudioMixer, stream: i32, sends: [i32; 2], gain: f32) {
-+    if !gain.is_finite() || gain < 0.0 {
-+        return;
-+    }
-+    let mut audio = mixer.graph.lock().unwrap();
-+    let Some(device) = audio.sample_streams.get(&stream).map(|stream| stream.device) else {
-+        return;
-+    };
-+    let routes = sends.map(|id| audio.auxiliary_slots.get(&id).filter(|slot| slot.device == device).map_or(0, |_| id));
-+    if let Some(stream) = audio.sample_streams.get_mut(&stream) {
-+        for (index, slot) in routes.into_iter().enumerate() {
-+            let index = index as i32;
-+            if slot == 0 {
-+                stream.auxiliary_sends.remove(&index);
-+            } else {
-+                stream.auxiliary_sends.insert(index, AudioSampleSend { slot, filter: None });
-+            }
-+        }
-+        stream.auxiliary_gain = gain;
-+    }
-+}
-+
-+pub fn set_software_audio_sample_stream_auxiliary_gain(mixer: &SoftwareAudioMixer, id: i32, gain: f32) {
-+    if gain.is_finite() && gain >= 0.0
-+        && let Some(stream) = mixer.graph.lock().unwrap().sample_streams.get_mut(&id)
-+    {
-+        stream.auxiliary_gain = gain;
-+    }
-+}
-+
-+pub fn set_software_audio_sample_stream_auxiliary_send(
-+    mixer: &SoftwareAudioMixer,
-+    id: i32,
-+    index: i32,
-+    slot: i32,
-+    gains: [f32; 3],
-+) {
-+    if !(0..16).contains(&index) || !gains.iter().all(|gain| (0.0..=1.0).contains(gain)) {
-+        return;
-+    }
-+    let mut audio = mixer.graph.lock().unwrap();
-+    if slot == 0 {
-+        if let Some(stream) = audio.sample_streams.get_mut(&id) {
-+            stream.auxiliary_sends.remove(&index);
-+        }
-+        return;
-+    }
-+    let Some(device) = audio.auxiliary_slots.get(&slot).map(|slot| slot.device) else {
-+        return;
-+    };
-+    let Some(rate) = audio.devices.get(&device.0).map(|device| device.sample_rate) else {
-+        return;
-+    };
-+    let Some(stream) = audio.sample_streams.get_mut(&id).filter(|stream| stream.device == device) else {
-+        return;
-+    };
-+    let previous = stream.auxiliary_sends.remove(&index).and_then(|send| send.filter);
-+    let filter = AudioSampleFilter::configured(gains, rate, previous);
-+    stream.auxiliary_sends.insert(index, AudioSampleSend { slot, filter });
-+}
-+
-+pub fn queue_software_audio_samples(mixer: &SoftwareAudioMixer, id: i32, samples: &[f32]) -> bool {
-+    let mut audio = mixer.graph.lock().unwrap();
-+    let Some(stream) = audio.sample_streams.get_mut(&id) else {
-+        return false;
-+    };
-+    if stream.ended || samples.len() % 2 != 0 || stream.frames.len() + samples.len() / 2 > 16384 {
-+        return false;
-+    }
-+    stream.frames.extend(samples.chunks_exact(2).map(|pair| {
-+        let finite = |sample: f32| if sample.is_finite() { sample } else { 0.0 };
-+        [finite(pair[0]), finite(pair[1])]
-+    }));
-+    return true;
-+}
-+
-+pub fn finish_software_audio_sample_stream(mixer: &SoftwareAudioMixer, id: i32) {
-+    if let Some(stream) = mixer.graph.lock().unwrap().sample_streams.get_mut(&id) {
-+        stream.ended = true;
-+    }
-+}
-+
-+pub fn close_software_audio_sample_stream(mixer: &SoftwareAudioMixer, id: i32) {
-+    mixer.graph.lock().unwrap().sample_streams.remove(&id);
-+}
-+
-+pub fn get_software_audio_sample_stream_pending(mixer: &SoftwareAudioMixer, id: i32) -> i32 {
-+    let audio = mixer.graph.lock().unwrap();
-+    let Some(stream) = audio.sample_streams.get(&id) else {
-+        return -2;
-+    };
-+    if audio.devices.get(&stream.device.0).is_none_or(|device| {
-+        matches!(device.status, SoftwareAudioDeviceStatus::Failed(_) | SoftwareAudioDeviceStatus::Invalid)
-+    }) {
-+        return -2;
-+    }
-+    if stream.ended && stream.frames.is_empty() {
-+        return -1;
-+    }
-+    return stream.frames.len() as i32;
-+}
-+
-+pub fn get_software_audio_sample_stream_position(mixer: &SoftwareAudioMixer, id: i32) -> f64 {
-+    let audio = mixer.graph.lock().unwrap();
-+    let Some(stream) = audio.sample_streams.get(&id) else {
-+        return 0.0;
-+    };
-+    let Some(device) = audio.devices.get(&stream.device.0) else {
-+        return 0.0;
-+    };
-+    return stream.rendered_frames as f64 * 1000.0 / f64::from(device.sample_rate);
-+}
-+
-+pub fn set_software_audio_sample_stream_transform(mixer: &SoftwareAudioMixer, id: i32, gain: f32, pan: f32) {
-+    if let Some(stream) = mixer.graph.lock().unwrap().sample_streams.get_mut(&id) {
-+        stream.gain = if gain.is_finite() { gain } else { 0.0 };
-+        stream.pan = if pan.is_finite() { pan.clamp(-1.0, 1.0) } else { 0.0 };
-+    }
-+}
-+
-+pub fn set_software_audio_sample_stream_direct_filter(
-+    mixer: &SoftwareAudioMixer,
-+    id: i32,
-+    gain: f32,
-+    gain_lf: f32,
-+    gain_hf: f32,
-+) {
-+    if ![gain, gain_lf, gain_hf].iter().all(|gain| (0.0..=1.0).contains(gain)) {
-+        return;
-+    }
-+    let mut audio = mixer.graph.lock().unwrap();
-+    let Some(rate) = audio.sample_streams.get(&id)
-+        .and_then(|stream| audio.devices.get(&stream.device.0))
-+        .map(|device| device.sample_rate)
-+    else {
-+        return;
-+    };
-+    let Some(stream) = audio.sample_streams.get_mut(&id) else {
-+        return;
-+    };
-+    stream.direct_filter = AudioSampleFilter::configured([gain, gain_lf, gain_hf], rate, stream.direct_filter.take());
 +}
 +
  fn queue_audio_stream_samples(
      state: &SoftwareAudioMixer,
      source: AudioSourceHandle,
-@@ -1246,24 +1679,37 @@ fn set_audio_bus_send(
-     return true;
+@@ -1462,6 +1759,82 @@ pub fn set_software_audio_device_status(
+     }
  }
  
-+/// Pauses the mixer clock and queues while leaving the output running with silence.
-+pub fn set_software_audio_device_mixing_suspended(
++/// Scales every send of `source` by `gain`. Returns false for an unknown source or a negative or
++/// non-finite gain.
++pub fn set_software_audio_source_auxiliary_gain(
 +    state: &SoftwareAudioMixer,
-+    device: AudioDeviceHandle,
-+    suspended: bool,
++    source: AudioSourceHandle,
++    gain: f32,
 +) -> bool {
-+    return set_audio_device_suspended(state, device, suspended, false);
++    if !gain.is_finite() || gain < 0.0 {
++        return false;
++    }
++    let mut audio = state.graph.lock().unwrap();
++    if !audio.sources.contains_key(&source.0) {
++        return false;
++    }
++    audio
++        .source_sends
++        .entry(source.0)
++        .or_insert_with(|| AudioSourceSends {
++            gain: 1.0,
++            sends: BTreeMap::new(),
++        })
++        .gain = gain;
++    return true;
 +}
 +
- fn set_audio_device_suspended(
-     state: &SoftwareAudioMixer,
-     device: AudioDeviceHandle,
-     suspended: bool,
--) {
-+    adjust_output: bool,
++/// Sends the mono sum of `source`'s frames, before its effects, gain and pan, into `slot` as send
++/// `index` (0 to 15), through `[gain, low_gain, high_gain]` (each 0 to 1; the shelves are at 250 Hz
++/// and 5 kHz). A `slot` of 0 removes the send. Returns false, changing nothing, for an unknown
++/// source, a slot on another device, or an out-of-range value.
++pub fn set_software_audio_source_auxiliary_send(
++    state: &SoftwareAudioMixer,
++    source: AudioSourceHandle,
++    index: i32,
++    slot: i32,
++    gains: [f32; 3],
 +) -> bool {
-     let mut audio = state.graph.lock().unwrap();
-     if !state.alive.load(Ordering::Acquire) {
--        return;
++    if !(0..16).contains(&index) || !gains.iter().all(|gain| (0.0..=1.0).contains(gain)) {
 +        return false;
-     }
-     let Some(device_state) = audio.devices.get_mut(&device.0) else {
--        return;
-+        return false;
-     };
-     device_state.suspended = suspended;
--    audio.commands.push(if suspended {
--        SoftwareAudioCommand::Suspend(device)
--    } else {
--        SoftwareAudioCommand::Resume(device)
--    });
-+    if adjust_output {
-+        audio.commands.push(if suspended {
-+            SoftwareAudioCommand::Suspend(device)
-+        } else {
-+            SoftwareAudioCommand::Resume(device)
-+        });
 +    }
++    let mut audio = state.graph.lock().unwrap();
++    let Some(device) = audio.sources.get(&source.0).map(|source| source.device) else {
++        return false;
++    };
++    if slot == 0 {
++        if let Some(sends) = audio.source_sends.get_mut(&source.0) {
++            sends.sends.remove(&index);
++        }
++        return true;
++    }
++    if audio
++        .auxiliary_slots
++        .get(&slot)
++        .is_none_or(|slot| slot.device != device)
++    {
++        return false;
++    }
++    let Some(rate) = audio
++        .devices
++        .get(&device.0)
++        .map(|device| device.sample_rate)
++    else {
++        return false;
++    };
++    let sends = audio
++        .source_sends
++        .entry(source.0)
++        .or_insert_with(|| AudioSourceSends {
++            gain: 1.0,
++            sends: BTreeMap::new(),
++        });
++    let previous = sends.sends.remove(&index).and_then(|send| send.filter);
++    let filter = create_audio_send_filter(gains, rate, previous);
++    sends.sends.insert(index, AudioSourceSend { filter, slot });
 +    return true;
++}
++
+ fn start_audio_source(
+     state: &SoftwareAudioMixer,
+     source: AudioSourceHandle,
+diff --git a/crates/flight-media-mixer/tests/software_audio_mixer_test.rs b/crates/flight-media-mixer/tests/software_audio_mixer_test.rs
+index a6a63a36..6e973cc8 100644
+--- a/crates/flight-media-mixer/tests/software_audio_mixer_test.rs
++++ b/crates/flight-media-mixer/tests/software_audio_mixer_test.rs
+@@ -105,6 +105,27 @@ fn vendor_effect(kind: &str) -> AudioEffectRef {
+     return Arc::new(RwLock::new(vendor));
  }
  
- fn set_audio_graph_listener(
++// A slot whose echo repeats its input two frames later on both taps, centred, with no feedback.
++fn echo_slot(rig: &Rig) -> i32 {
++    let slot = create_software_audio_auxiliary_slot(&rig.state, rig.handle);
++    assert!(configure_software_audio_echo(
++        &rig.state,
++        slot,
++        1.0,
++        Some([2.0 / RATE, 0.0, 0.0, 0.0, 0.0])
++    ));
++    return slot;
++}
++
++// A started buffer source heard only through its sends.
++fn send_only_source(rig: &Rig) -> AudioSourceHandle {
++    let source = start(rig);
++    (rig.device.set_source_gain)(source, 0.0);
++    return source;
++}
++
++const ECHO_CENTER: f32 = 2.0 * (0.5 + 0.095_662_12);
++
+ fn mix(rig: &Rig, frames: usize) -> Vec<f32> {
+     let mut out = vec![9.0; frames * 2];
+     mix_software_audio_frames(&mut out, &rig.state, rig.handle);
+@@ -121,6 +142,91 @@ fn assert_samples(actual: &[f32], expected: &[f32]) {
+     }
+ }
+ 
++mod close_software_audio_auxiliary_slot {
++    use super::*;
++
++    #[test]
++    fn silences_sends_into_the_slot() {
++        let rig = rig();
++        let slot = echo_slot(&rig);
++        let source = send_only_source(&rig);
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 0, slot, [1.0; 3]
++        ));
++        close_software_audio_auxiliary_slot(&rig.state, slot);
++        assert_samples(&mix(&rig, 4), &[0.0; 8]);
++    }
++}
++
++mod configure_software_audio_echo {
++    use super::*;
++
++    #[test]
++    fn rejects_an_unknown_slot_or_an_out_of_range_value() {
++        let rig = rig();
++        let slot = create_software_audio_auxiliary_slot(&rig.state, rig.handle);
++        assert!(!configure_software_audio_echo(&rig.state, 99, 1.0, None));
++        assert!(!configure_software_audio_echo(&rig.state, slot, 1.5, None));
++        assert!(!configure_software_audio_echo(
++            &rig.state,
++            slot,
++            1.0,
++            Some([0.3, 0.0, 0.0, 0.0, 0.0])
++        ));
++    }
++
++    #[test]
++    fn repeats_the_mono_send_after_the_delay_at_the_slot_gain() {
++        let rig = rig();
++        let slot = create_software_audio_auxiliary_slot(&rig.state, rig.handle);
++        assert!(configure_software_audio_echo(
++            &rig.state,
++            slot,
++            0.5,
++            Some([2.0 / RATE, 0.0, 0.0, 0.0, 0.0])
++        ));
++        let source = send_only_source(&rig);
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 0, slot, [1.0; 3]
++        ));
++        let first = 0.3 * ECHO_CENTER * 0.5;
++        let second = 0.4 * ECHO_CENTER * 0.5;
++        assert_samples(
++            &mix(&rig, 4),
++            &[0.0, 0.0, 0.0, 0.0, first, first, second, second],
++        );
++    }
++
++    #[test]
++    fn stops_echoing_once_the_echo_is_removed() {
++        let rig = rig();
++        let slot = echo_slot(&rig);
++        let source = send_only_source(&rig);
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 0, slot, [1.0; 3]
++        ));
++        assert!(configure_software_audio_echo(&rig.state, slot, 1.0, None));
++        assert_samples(&mix(&rig, 4), &[0.0; 8]);
++    }
++}
++
++mod create_software_audio_auxiliary_slot {
++    use super::*;
++
++    #[test]
++    fn returns_zero_for_an_unknown_device() {
++        let rig = rig();
++        assert_eq!(
++            create_software_audio_auxiliary_slot(&rig.state, AudioDeviceHandle(99)),
++            0
++        );
++        assert_ne!(
++            create_software_audio_auxiliary_slot(&rig.state, rig.handle),
++            0
++        );
++    }
++}
++
+ mod create_software_audio_mixer {
+     use super::*;
+ 
+@@ -888,6 +994,114 @@ mod set_software_audio_device_status {
+     }
+ }
+ 
++mod set_software_audio_source_auxiliary_gain {
++    use super::*;
++
++    #[test]
++    fn scales_every_send_and_rejects_an_unknown_source_or_bad_gain() {
++        let rig = rig();
++        let slot = echo_slot(&rig);
++        let source = send_only_source(&rig);
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 0, slot, [1.0; 3]
++        ));
++        assert!(set_software_audio_source_auxiliary_gain(
++            &rig.state, source, 0.25
++        ));
++        assert!(!set_software_audio_source_auxiliary_gain(
++            &rig.state,
++            AudioSourceHandle(99),
++            1.0
++        ));
++        assert!(!set_software_audio_source_auxiliary_gain(
++            &rig.state, source, -1.0
++        ));
++        let first = 0.3 * ECHO_CENTER * 0.25;
++        assert_samples(&mix(&rig, 3), &[0.0, 0.0, 0.0, 0.0, first, first]);
++    }
++}
++
++mod set_software_audio_source_auxiliary_send {
++    use super::*;
++
++    #[test]
++    fn copies_the_frames_before_the_source_effects() {
++        let rig = rig();
++        let slot = echo_slot(&rig);
++        let source = send_only_source(&rig);
++        let filter = create_audio_filter_effect();
++        filter.write().unwrap().filter_type = AudioFilterType::LowPass;
++        filter.write().unwrap().frequency = 1.0;
++        let effects: Vec<AudioEffectRef> = vec![filter];
++        assert!((rig.device.set_source_effects.clone().unwrap())(
++            source, &effects
++        ));
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 0, slot, [1.0; 3]
++        ));
++        let first = 0.3 * ECHO_CENTER;
++        assert_samples(&mix(&rig, 3), &[0.0, 0.0, 0.0, 0.0, first, first]);
++    }
++
++    #[test]
++    fn removes_the_send_for_slot_zero() {
++        let rig = rig();
++        let slot = echo_slot(&rig);
++        let source = send_only_source(&rig);
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 3, slot, [1.0; 3]
++        ));
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state, source, 3, 0, [1.0; 3]
++        ));
++        assert_samples(&mix(&rig, 4), &[0.0; 8]);
++    }
++
++    #[test]
++    fn rejects_a_slot_on_another_device_or_out_of_range_values() {
++        let rig = rig();
++        let other = (rig.device.create_device)(RATE);
++        let foreign = create_software_audio_auxiliary_slot(&rig.state, other);
++        let source = send_only_source(&rig);
++        assert!(!set_software_audio_source_auxiliary_send(
++            &rig.state, source, 0, foreign, [1.0; 3]
++        ));
++        assert!(!set_software_audio_source_auxiliary_send(
++            &rig.state, source, 16, 0, [1.0; 3]
++        ));
++        assert!(!set_software_audio_source_auxiliary_send(
++            &rig.state,
++            source,
++            0,
++            0,
++            [1.0, 2.0, 1.0]
++        ));
++        assert!(!set_software_audio_source_auxiliary_send(
++            &rig.state,
++            AudioSourceHandle(99),
++            0,
++            0,
++            [1.0; 3]
++        ));
++    }
++
++    #[test]
++    fn scales_the_send_by_its_gain() {
++        let rig = rig();
++        let slot = echo_slot(&rig);
++        let source = send_only_source(&rig);
++        assert!(set_software_audio_source_auxiliary_send(
++            &rig.state,
++            source,
++            0,
++            slot,
++            [0.5, 1.0, 1.0]
++        ));
++        let first = 0.3 * ECHO_CENTER * 0.5;
++        assert_samples(&mix(&rig, 3), &[0.0, 0.0, 0.0, 0.0, first, first]);
++    }
++}
++
+ mod take_software_audio_mixer_commands {
+     use super::*;
+ 

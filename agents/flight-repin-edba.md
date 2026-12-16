@@ -46,8 +46,8 @@ The 16 that apply unchanged are `flight-text-{group,canvas,wgpu}-spacing-web`, `
 The per-patch outcomes and their checks are in the Status column of
 `flight-upstream-review-edba.md`. In short:
 - **Deleted, with their checks passing:** both cache-clip patches, `gl-cache-color`, `flight-atlas-quad-raster-web`, `packed-region-rows`, `wgpu-mipmap-layers`, `wgpu-compressed-copy-extent`, and the three web text patches (canvas spacing, WebGPU spacing, sampling).
-- **Reduced:** zlib (Rust and web), `scale9-shape-raster`, `flight-wrap` (Rust and web), `wgpu-backdrop-pass`.
-- **Still open:** `flight-sample-streams`, `flight-text-group-spacing-web`, `flight-canvas`, `wgpu-bitmap-upload`, `wgpu-frame-prefix`.
+- **Reduced:** zlib (Rust and web), `scale9-shape-raster`, `flight-wrap` (Rust and web), `wgpu-backdrop-pass`, `flight-sample-streams` (2026-12-16: echo slots and per-source sends only; the sound capture gate and the Lime OpenAL echo, filter, filtered-send, gain-clamp, queue and suspend captures pass on SDL and Winit).
+- **Still open:** `flight-text-group-spacing-web`, `flight-canvas`, `wgpu-bitmap-upload`, `wgpu-frame-prefix`.
 
 Verification at edba4918:
 - every remaining patch applies;
