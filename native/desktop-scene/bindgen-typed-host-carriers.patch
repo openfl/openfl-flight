@@ -1,8 +1,19 @@
 diff --git a/crates/flight-bindgen/src/haxe_host.rs b/crates/flight-bindgen/src/haxe_host.rs
-index f44782376..a1703fa88 100644
+index f44782376..dbdcb213c 100644
 --- a/crates/flight-bindgen/src/haxe_host.rs
 +++ b/crates/flight-bindgen/src/haxe_host.rs
-@@ -430,7 +430,10 @@ fn return_host_type(
+@@ -267,6 +267,10 @@ fn existing_haxe_type(rust_type: &str) -> Option<String> {
+ 
+ fn native_abstract_name(rust_type: &str) -> Option<String> {
+     let name = last_type_name(rust_type)?;
++    // The HashLink shim lends a native window as _ABSTRACT(FlightNativeWindow), not as bytes.
++    if name == "FfiNativeWindowHandle" {
++        return Some("FlightNativeWindow".to_string());
++    }
+     let suffix = name.strip_prefix("FfiBuiltin")?;
+     return Some(format!("FlightBuiltin{suffix}"));
+ }
+@@ -430,7 +434,10 @@ fn return_host_type(
          return HostType::Existing("Bitmap".to_string());
      }
      let feature = get_host_section_feature(guard);
@@ -14,7 +25,7 @@ index f44782376..a1703fa88 100644
          && name.contains(&feature)
      {
          let name = name
-@@ -1029,6 +1032,38 @@ fn remove_marked_host_files(dir: &Path) {
+@@ -1029,6 +1036,38 @@ fn remove_marked_host_files(dir: &Path) {
      }
  }
  
@@ -53,7 +64,7 @@ index f44782376..a1703fa88 100644
  // An `Existing` type names a Rust-derived carrier the typed generators were expected to write. One they
  // did not write (a type bindgen's own parse does not model) would be an unresolved Haxe reference, so
  // it becomes an opaque carrier of this host section instead.
-@@ -1171,11 +1206,21 @@ pub fn generate(
+@@ -1171,11 +1210,21 @@ pub fn generate(
          };
          return (!emit_hl || written("_hl")) && (!emit_cpp || written("_cpp"));
      };
@@ -75,7 +86,7 @@ index f44782376..a1703fa88 100644
          demote_unwritten_existing_types(&mut profile, &is_written);
          facades.extend(write_profile(out_dir, &profile, emit_hl, emit_cpp));
      }
-@@ -1724,6 +1769,15 @@ mod tests {
+@@ -1724,6 +1773,15 @@ mod tests {
              ),
              HostType::Opaque("SdlHostGlScene2DRenderProxies".to_string())
          );
