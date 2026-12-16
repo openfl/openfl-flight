@@ -1,0 +1,65 @@
+diff --git a/crates/flight-bindgen/src/haxe_host.rs b/crates/flight-bindgen/src/haxe_host.rs
+index f44782376..2cdbb7dc4 100644
+--- a/crates/flight-bindgen/src/haxe_host.rs
++++ b/crates/flight-bindgen/src/haxe_host.rs
+@@ -1029,6 +1029,38 @@ fn remove_marked_host_files(dir: &Path) {
+     }
+ }
+ 
++// An opaque type that the typed generators wrote becomes `Existing`, so this section reuses its
++// typed module instead of overwriting it with an opaque carrier.
++fn promote_typed_opaque_types(profile: &mut HostProfile, is_typed: &dyn Fn(&str) -> bool) {
++    let promoted: BTreeSet<String> = profile
++        .opaque_types
++        .keys()
++        .filter(|name| is_typed(name))
++        .cloned()
++        .collect();
++    if promoted.is_empty() {
++        return;
++    }
++    for function in &mut profile.functions {
++        let values = function
++            .params
++            .iter_mut()
++            .map(|(_, value)| value)
++            .chain(std::iter::once(&mut function.ret));
++        for value in values {
++            if let HostType::Opaque(name) = &value.ty
++                && promoted.contains(name)
++            {
++                value.ty = HostType::Existing(name.clone());
++            }
++        }
++    }
++    for name in &promoted {
++        profile.opaque_types.remove(name);
++        profile.cpp_native_pointers.remove(name);
++    }
++}
++
+ // An `Existing` type names a Rust-derived carrier the typed generators were expected to write. One they
+ // did not write (a type bindgen's own parse does not model) would be an unresolved Haxe reference, so
+ // it becomes an opaque carrier of this host section instead.
+@@ -1171,11 +1203,21 @@ pub fn generate(
+         };
+         return (!emit_hl || written("_hl")) && (!emit_cpp || written("_cpp"));
+     };
++    // A type the typed generators already wrote (not a host-marked carrier) keeps its typed module,
++    // so the fields generated into it are not replaced by an opaque host carrier.
++    let is_typed = |name: &str| {
++        let typed = |backend: &str| {
++            fs::read_to_string(flight_dir.join(backend).join(format!("{name}.hx")))
++                .is_ok_and(|content| !content.starts_with(GENERATED_MARKER))
++        };
++        return (!emit_hl || typed("_hl")) && (!emit_cpp || typed("_cpp"));
++    };
+     for (guard, section) in &surface.host_sections {
+         if section.c.is_empty() && section.hl.is_empty() {
+             continue;
+         }
+         let mut profile = build_profile(guard, section);
++        promote_typed_opaque_types(&mut profile, &is_typed);
+         demote_unwritten_existing_types(&mut profile, &is_written);
+         facades.extend(write_profile(out_dir, &profile, emit_hl, emit_cpp));
+     }

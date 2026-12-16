@@ -5,6 +5,7 @@ export const webSourcePatches = [
 ];
 
 export const nativeManifestPatches = [
+  ['native/desktop-scene/bindgen-typed-host-carriers.patch', 'patches/flight/bindgen-typed-host-carriers.patch'],
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
 ];
 
