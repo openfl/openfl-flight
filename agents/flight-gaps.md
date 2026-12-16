@@ -841,11 +841,15 @@ bridge reads SDL metadata from those handles and applies Lime's mappings.
   the effect configuration on assignment. The
   [sample-stream overlay](../native/desktop-audio-samples/openfl_desktop_audio_samples.rs)
   registers the EFX echo as an effect on Flight's mixer: each slot is a bus
-  carrying it, so the tail keeps playing after the source ends. Reconfiguring
-  a slot's echo rebuilds the effect, so its delay line restarts. The
+  carrying it, so the tail keeps playing after the source ends. Since Flight
+  5e53e78e2, setting an echo again on a slot updates the running processor
+  in place, so the delay line and damping history carry on, as in OpenAL
+  Soft. Clearing the slot first still rebuilds it. The
   [echo probe](../test/harness/probes/LimeOpenALEchoProbe.hx) checks effect
   and slot state, two sends and their removal, and tap timing and damping
   with mono and stereo input against the [guarded Lime recording](../test/fixtures/media/openal-echo.json).
+  With `--reconfigure` it sets the same echo again during the tail, and the
+  capture must still match.
 - [x] Native OpenAL filtered auxiliary sends. The send count defaults to two
   and the updated desktop SDK supports up to 16 per source. Numeric slot
   names are scoped to a context. Numeric filter names are retained until
