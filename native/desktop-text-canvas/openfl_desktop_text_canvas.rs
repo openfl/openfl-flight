@@ -1,4 +1,5 @@
-use std::sync::{Arc, Mutex};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, Weak};
 
 use flight_sdk::host::{Canvas2DContext, Canvas2DGradient, CanvasGradient, CanvasPattern, CanvasRenderingContext2D, CanvasTextMetrics, CanvasTransform, HostImageSource, NativeSurfaceHandle, ProviderRef};
 use flight_sdk::image::{HostImageCapability, ImageResource};
@@ -7,7 +8,7 @@ use flight_sdk::render_wgpu::contract::{WgpuExternalCopyError, WgpuExternalImage
 use flight_sdk::scene2d_gl::contract::{draw_gl_text_input_overlay, draw_rich_text_to_canvas, layout_rich_text};
 use flight_sdk::surface::contract::{CanvasSurface, HostCanvasCapability, SurfaceRef, allocate_surface, get_surface_handle};
 use flight_sdk::text::contract::{RichText, compute_rich_text_content, get_rich_text_content, get_rich_text_password_character, get_rich_text_runtime};
-use flight_sdk::{GlyphOutlineSource, PathCommand, PathWinding, Ref, ShapedRun, TextDirection, TextFormat, compute_rgba_css_string};
+use flight_sdk::{PathCommand, PathWinding, Ref, ShapedRun, TextDirection, TextFormat, compute_rgba_css_string};
 use tiny_skia::{BlendMode, Color, FillRule, Mask, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform};
 
 #[derive(Clone)]
@@ -52,6 +53,18 @@ struct TextCanvas {
     state: Mutex<CanvasState>,
 }
 
+// Canvas contexts this provider made, by address, so the shape rasterizer can reach a context's
+// pixels without Flight's Canvas trait carrying `Any`.
+static CANVASES: Mutex<BTreeMap<usize, Weak<TextCanvas>>> = Mutex::new(BTreeMap::new());
+
+impl Drop for TextCanvas {
+    fn drop(&mut self) {
+        if let Ok(mut canvases) = CANVASES.lock() {
+            canvases.remove(&(self as *const Self as usize));
+        }
+    }
+}
+
 fn css_color(value: &str) -> Option<Color> {
     if let Some(hex) = value.strip_prefix('#') {
         let channels = u32::from_str_radix(hex, 16).ok()?;
@@ -91,10 +104,12 @@ impl TextCanvas {
         if width.checked_mul(height)? > 16 * 1024 * 1024 {
             return None;
         }
-        Some(Arc::new(Self {
+        let canvas = Arc::new(Self {
             host, width, height,
             state: Mutex::new(CanvasState { pixmap: Pixmap::new(width, height)?, path: PathBuilder::new(), style: CanvasStyle::default(), stack: Vec::new() }),
-        }))
+        });
+        CANVASES.lock().ok()?.insert(Arc::as_ptr(&canvas) as usize, Arc::downgrade(&canvas));
+        Some(canvas)
     }
 
     fn shape(&self, text: &str, format: &TextFormat) -> Option<Ref<ShapedRun>> {
@@ -120,10 +135,19 @@ impl TextCanvas {
     }
 }
 
-fn glyph_path(outlines: &GlyphOutlineSource, glyph: i32) -> Option<Path> {
-    let mut source = flight_sdk::create_path(Some(PathWinding::NonZero));
-    if !(outlines.get_glyph_outline)(&mut source, glyph) { return None }
-    canvas_path(&source)
+/// The run's glyph outlines from the face `format` selects, in font units, with the face's units per
+/// em, ascent and descent.
+fn glyph_paths(host: usize, format: &TextFormat, run: &ShapedRun) -> Option<(Vec<Option<Path>>, f32, f32, f32)> {
+    let host = std::ptr::with_exposed_provenance_mut(host);
+    crate::ffi_with_text_host(host, |entry| {
+        let metrics = flight_host_text::measure_font_with_text_host(&entry.host, format)?;
+        let paths = run.glyphs.iter().take(run.glyph_count).map(|glyph| {
+            let mut source = flight_sdk::create_path(Some(PathWinding::NonZero));
+            if !flight_host_text::get_glyph_outline_with_text_host(&entry.host, &mut source, format, glyph.glyph_id) { return None }
+            canvas_path(&source)
+        }).collect();
+        Some((paths, metrics.units_per_em, metrics.ascent, metrics.descent))
+    }).flatten()
 }
 
 pub(super) fn canvas_path(source: &flight_sdk::Path) -> Option<Path> {
@@ -155,7 +179,8 @@ pub(super) fn with_canvas_pixels<R>(
     context: &CanvasRenderingContext2D,
     draw: impl FnOnce(&mut Pixmap, Transform, Option<&Mask>) -> R,
 ) -> Option<R> {
-    let canvas = (&*context.handle as &dyn std::any::Any).downcast_ref::<TextCanvas>()?;
+    let address = Arc::as_ptr(&context.handle) as *const () as usize;
+    let canvas = CANVASES.lock().ok()?.get(&address)?.upgrade()?;
     let mut state = canvas.state.lock().ok()?;
     let CanvasState { pixmap, style, .. } = &mut *state;
     Some(draw(pixmap, style.transform, style.clip.as_ref()))
@@ -337,11 +362,9 @@ impl Canvas2DContext for TextCanvas {
         if style.font.font.is_none() { return }
         let Some(run) = self.shape(text, &style.font) else { return };
         let run = run.read().unwrap();
-        let face = run.font.as_ref().and_then(|font| font.read().unwrap().face.clone());
-        let Some(outlines) = face.as_ref().and_then(flight_host_text::contract::get_text_host_font_outlines) else { return };
-        let metrics = (outlines.get_glyph_outline_metrics)();
-        if metrics.units_per_em <= 0.0 { return }
-        let scale = style.font.size.unwrap_or(12.0) / metrics.units_per_em;
+        let Some((paths, units_per_em, ascent, descent)) = glyph_paths(self.host, &style.font, &run) else { return };
+        if units_per_em <= 0.0 { return }
+        let scale = style.font.size.unwrap_or(12.0) / units_per_em;
         let shift_x = match style.align.as_str() {
             "left" => 0.0,
             "right" => run.advance_width,
@@ -351,17 +374,17 @@ impl Canvas2DContext for TextCanvas {
             _ => 0.0,
         };
         let shift_y = match style.baseline.as_str() {
-            "top" | "hanging" => metrics.ascent * scale,
-            "middle" => (metrics.ascent - metrics.descent) * scale * 0.5,
-            "bottom" | "ideographic" => -metrics.descent * scale,
+            "top" | "hanging" => ascent * scale,
+            "middle" => (ascent - descent) * scale * 0.5,
+            "bottom" | "ideographic" => -descent * scale,
             _ => 0.0,
         };
         let mut pen_x = x as f32 - shift_x;
         let mut pen_y = y as f32 + shift_y;
         let mut paint = paint(style.fill, style.alpha);
         paint.anti_alias = style.monochrome_scale.is_none();
-        for glyph in run.glyphs.iter().take(run.glyph_count) {
-            if let Some(path) = glyph_path(&outlines, glyph.glyph_id) {
+        for (glyph, path) in run.glyphs.iter().take(run.glyph_count).zip(&paths) {
+            if let Some(path) = path {
                 let mut x = pen_x + glyph.x_offset;
                 let mut y = pen_y + glyph.y_offset;
                 if let Some(ratio) = style.monochrome_scale {
@@ -370,7 +393,7 @@ impl Canvas2DContext for TextCanvas {
                     y = ((y * ratio + 0.5).floor() + 0.5) / ratio;
                 }
                 let transform = style.transform.pre_translate(x, y).pre_scale(scale, scale);
-                pixmap.fill_path(&path, &paint, FillRule::Winding, transform, style.clip.as_ref());
+                pixmap.fill_path(path, &paint, FillRule::Winding, transform, style.clip.as_ref());
             }
             pen_x += glyph.x_advance;
             pen_y += glyph.y_advance;

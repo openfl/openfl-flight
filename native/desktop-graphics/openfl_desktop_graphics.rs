@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use flight_sdk::{
     Bitmap, ClipRegion, Matrix, NodeRef, PathWinding, Rectangle, Ref, Texture, append_path_polygon,
     append_path_rectangle, as_node2d_ref, create_clip_region_from_contours, create_matrix,
-    create_path, create_rectangle, equals_clip_region, flatten_path, get_node_children,
+    create_path, equals_clip_region, flatten_path, get_node_children,
     get_node_local_bounds_rectangle, get_node_world_matrix, get_path_bounds, intersect_paths, inverse_matrix,
     martinez_path_boolean_kernel, multiply_matrix, set_node2d_clip, transform_path,
 };

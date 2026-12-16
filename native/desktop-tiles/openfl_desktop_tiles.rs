@@ -15,7 +15,7 @@ use flight_sdk::render_wgpu::{
 };
 use flight_sdk::render_wgpu::contract::{
     WgpuBlendFactor, WgpuBlendOperation, create_wgpu_blend_realization,
-    get_wgpu_render_state_native_device, register_wgpu_blend_mode,
+    register_wgpu_blend_mode,
 };
 use flight_sdk::scene2d::Sprite;
 use flight_sdk::scene2d_gl::contract::*;
@@ -400,8 +400,8 @@ struct BitmapUpload {
     context: usize,
     id: u64,
     version: u32,
-    width: i32,
-    height: i32,
+    width: u32,
+    height: u32,
     alpha_type: flight_sdk::texture::AlphaType,
     pixels: Vec<u8>,
 }
@@ -418,7 +418,7 @@ fn sprite_bitmap(proxy: &RenderProxy2D<WgpuRenderState>) -> Option<flight_sdk::t
 }
 
 fn with_bitmap_upload_entries(state: &WgpuRenderState, id: u64, mut visit: impl FnMut(&mut flight_sdk::render_wgpu::WgpuTextureEntry)) {
-    let context = state.runtime.context.read().unwrap();
+    let context = get_wgpu_render_state_runtime(state).context.read().unwrap();
     for cache in [
         &context.texture_source_premultiplied_texture_cache, &context.texture_source_premultiplied_srgb_texture_cache,
         &context.texture_source_straight_texture_cache, &context.texture_source_straight_srgb_texture_cache,
@@ -430,7 +430,7 @@ fn with_bitmap_upload_entries(state: &WgpuRenderState, id: u64, mut visit: impl 
 fn keep_unchanged_bitmap_upload(state: &WgpuRenderState, source: &flight_sdk::texture::TextureSourceRef) {
     let source = source.read().unwrap();
     let Some(bitmap) = (&*source as &dyn std::any::Any).downcast_ref::<flight_sdk::Bitmap>() else { return };
-    let context = Arc::as_ptr(&state.runtime.context) as *const () as usize;
+    let context = Arc::as_ptr(&get_wgpu_render_state_runtime(state).context) as *const () as usize;
     let id = flight_sdk::get_entity_id(bitmap);
     let mut uploads = BITMAP_UPLOADS.lock().unwrap();
     let Some(upload) = uploads.iter_mut().flatten().find(|upload| upload.context == context && upload.id == id) else { return };
@@ -451,7 +451,7 @@ fn remember_bitmap_upload(state: &WgpuRenderState, source: &flight_sdk::texture:
     let Some(bitmap) = (&*source as &dyn std::any::Any).downcast_ref::<flight_sdk::Bitmap>() else { return };
     // Small uploads are cheap to repeat; very large ones are not worth a second copy in memory.
     if !(64 * 1024..=8 * 1024 * 1024).contains(&bitmap.data.len()) { return; }
-    let context = Arc::as_ptr(&state.runtime.context) as *const () as usize;
+    let context = Arc::as_ptr(&get_wgpu_render_state_runtime(state).context) as *const () as usize;
     let id = flight_sdk::get_entity_id(bitmap);
     let mut uploads = BITMAP_UPLOADS.lock().unwrap();
     let index = uploads.iter().position(|slot| slot.as_ref().is_some_and(|upload| upload.context == context && upload.id == id));

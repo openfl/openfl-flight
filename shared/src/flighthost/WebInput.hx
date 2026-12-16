@@ -5,7 +5,7 @@ import flight.esm.HostWeb;
 import flight.esm.Input;
 import flight.esm.Signals;
 import flight.esm.types.host.Types.InputIngressSource;
-import flight.esm.types.input.Types.InputManagerRaw;
+import flight.esm.types.input.Types.InputManager;
 import flight.esm.types.input.Types.InputPointerData;
 import flighthost.WindowHost.WindowMouseAction;
 import flighthost.WindowHost.WindowTouchAction;
@@ -30,7 +30,7 @@ class WebInput
 
 	public final events = new WindowEvents();
 	public var window:WindowHost;
-	public final manager:InputManagerRaw;
+	public final manager:InputManager;
 	public final canvas:CanvasElement;
 	private final eventElement:Element;
 	private final source:InputIngressSource;

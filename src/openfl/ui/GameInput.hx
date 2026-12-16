@@ -7,7 +7,7 @@ import flight.esm.signals.Contract as FlightSignals;
 import flight.esm.types.input.Types.InputGamepadAxisData as FlightGamepadAxisData;
 import flight.esm.types.input.Types.InputGamepadButtonData as FlightGamepadButtonData;
 import flight.esm.types.input.Types.InputGamepadConnectData as FlightGamepadConnectData;
-import flight.esm.types.input.Types.InputManagerRaw as FlightInputManager;
+import flight.esm.types.input.Types.InputManager as FlightInputManager;
 import flighthost.BrowserGamepadInput;
 import js.Browser;
 #elseif !(flight >= "0.6.0" && (hl || cpp))

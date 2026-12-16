@@ -40,3 +40,19 @@ Same method as edba4918. Each web patch is applied alone to clean source; native
 | `native/desktop-window/winit-presented-readback.patch` | OK | declined; drop | — | review |
 | `native/desktop-display/sdl-allow-screensaver.patch` | OK | keep (reported) | — | review |
 | `native/desktop-window/winit-x11-notices.patch` | conflict | keep (reported); rebase | — | review |
+
+## Builder slice
+
+Compile stage (2026-12-16). Every builder row is out of the manifest. Runtime checks still need the SDK build; results go here when they run.
+
+- **Convolution (all five).** Web: no patch; the WebGL path takes 15x15 upstream and the web build registers no WGPU convolution. Native filters register `register_wgpu_convolution_effect_large_kernel` in place of the 7x7 runner.
+- **zlib (Rust and web).** `CompressionBuffers` and `openfl_compression.rs` call `decodeDeflateMember` / `decode_deflate_member` in place of the patched inspect function.
+- **Sample streams.** No Flight patch. Each stream's source plays dry at unity into its own direct bus (shelf filters, gain, pan). Auxiliary sends use `set_source_send` into a per-send bus that holds the EFX send filter and feeds the slot's bus. The slot's bus carries the echo. The echo and the send filter are OpenFL effect kinds (`openfl.echo`, `openfl.auxiliarySend`) registered through `get_sdl_service_software_audio_mixer` and `register_software_audio_effect_processor`, with the previous processors' math. Behavior change: reconfiguring an echo rebuilds its processor, so its delay line restarts.
+- **scale9-shape-raster.** The tiles overlay sets `RasterScaleMode::Screen` on non-scale9 raster shapes and `Display` on scale9 targets, then calls `draw_*_raster_shape`. Our retained layout (OpenFL world-times-display axis scale, device-pixel origin snap, 1.25x backing growth) is gone; Flight's Screen mode uses the transform's axis lengths and does not snap the origin.
+- **wgpu-backdrop-pass.** `FlightDesktopFilters` enables Winit presented-frame capture the first time a backdrop blend appears, which gives the swap chain `COPY_SRC`. Cost: each later present also copies the frame to the capture buffer.
+- **flight-wrap (Rust and web).** TextField sets `setRichTextWrappedTrailingWhitespace` per node: `Preserve` when any run is justified, else `Hang`. The per-format flag is gone, and Flight's tracking after a trailing space is accepted.
+- **group spacing (web).** Dropped.
+- **short-text-runs.** Dropped; budget numbers pending.
+- **wgpu-bitmap-upload.** The tiles overlay keeps a copy of the last two mid-sized sprite bitmap uploads (64 KiB to 8 MiB). When a sprite's bitmap has a new version but the same bytes, size and alpha type, it moves Flight's cached texture entry to the new version instead of uploading.
+- **wgpu-frame-prefix.** Stage3D's batch is submitted on its own before the frame that composites it. `frameBatches` in the Stage3D stats now reads 0.
+- **flight-canvas.** Reduced to the `tiny-skia` dependency and making `draw_rich_text_to_canvas` and `layout_rich_text` public. Outlines come from `measure_font_with_text_host` and `get_glyph_outline_with_text_host`. The shape rasterizer finds its canvas through an address registry, so `Canvas2DContext` keeps no `Any` bound. Still needed: our tiny-skia canvas provider (OpenFL's monochrome glyph placement and the pixmap shared with the shape rasterizer), and the two GL rich-text internals for `BitmapData.draw` of a TextField into caller pixels. Moving onto Flight's native canvas host (`create_native_canvas_host`, the canvas scene renderer and `read_native_canvas_surface_pixels`) needs a pixel comparison against the PublicDesktopTextProbe captures first.
