@@ -603,6 +603,23 @@ impl SoftwareAudioEffectProcessor for SendProcessor {
             pair[1] = wet;
         }
     }
+
+    fn update(&mut self, effect: &dyn AudioEffect, sample_rate: f32) {
+        let any: &dyn std::any::Any = effect;
+        let Some(send) = any.downcast_ref::<AuxiliarySendEffect>() else { return };
+        let [gain, low, high] = send.filter;
+        self.gain = gain;
+        update_shelf_filter(&mut self.high, create_shelf_filter(high, 5000.0, sample_rate, true));
+        update_shelf_filter(&mut self.low, create_shelf_filter(low, 250.0, sample_rate, false));
+    }
+}
+
+// Takes new shelf coefficients and keeps the running filter's history.
+fn update_shelf_filter(filter: &mut Option<ShelfFilter>, next: Option<ShelfFilter>) {
+    *filter = match (filter.take(), next) {
+        (Some(current), Some(next)) => Some(ShelfFilter { delay: current.delay, ..next }),
+        (_, next) => next,
+    };
 }
 
 fn create_send_processor(effect: &dyn AudioEffect, sample_rate: f32) -> Option<Box<dyn SoftwareAudioEffectProcessor>> {
@@ -643,23 +660,40 @@ impl SoftwareAudioEffectProcessor for EchoProcessor {
             pair[1] = first * self.right_gain[0] + second * self.right_gain[1];
         }
     }
+
+    // The delay line is sized for the longest taps, so new parameters keep the echoes in flight.
+    fn update(&mut self, effect: &dyn AudioEffect, sample_rate: f32) {
+        let any: &dyn std::any::Any = effect;
+        let Some(echo) = any.downcast_ref::<EchoEffect>() else { return };
+        let damping = self.damping.take();
+        let next = configure_echo_processor(echo, sample_rate, std::mem::take(&mut self.delay_line), self.cursor);
+        *self = next;
+        let next_damping = self.damping.take();
+        self.damping = damping;
+        update_shelf_filter(&mut self.damping, next_damping);
+    }
 }
 
-fn create_echo_processor(effect: &dyn AudioEffect, sample_rate: f32) -> Option<Box<dyn SoftwareAudioEffectProcessor>> {
-    let any: &dyn std::any::Any = effect;
-    let [delay, tap_delay, damping, feedback, spread] = any.downcast_ref::<EchoEffect>()?.parameters;
-    let length = ((sample_rate * (0.207 + 0.404)).ceil() as usize + 2).next_power_of_two();
+fn configure_echo_processor(echo: &EchoEffect, sample_rate: f32, delay_line: Vec<f32>, cursor: usize) -> EchoProcessor {
+    let [delay, tap_delay, damping, feedback, spread] = echo.parameters;
     let first = ((delay * sample_rate).round() as usize).max(1);
     // A stereo decode gives both speakers the front component of each tap.
     let center = 0.5 + 0.095_662_12 * (1.0 - spread * spread).sqrt();
     let side = spread * 0.5;
-    Some(Box::new(EchoProcessor {
-        cursor: 0,
+    EchoProcessor {
+        cursor,
         damping: create_shelf_filter(1.0 - damping, 5000.0, sample_rate, true),
-        delay_line: vec![0.0; length],
+        delay_line,
         feedback,
         left_gain: [center + side, center - side],
         right_gain: [center - side, center + side],
         taps: [first, first + (tap_delay * sample_rate).round() as usize],
-    }))
+    }
+}
+
+fn create_echo_processor(effect: &dyn AudioEffect, sample_rate: f32) -> Option<Box<dyn SoftwareAudioEffectProcessor>> {
+    let any: &dyn std::any::Any = effect;
+    let echo = any.downcast_ref::<EchoEffect>()?;
+    let length = ((sample_rate * (0.207 + 0.404)).ceil() as usize + 2).next_power_of_two();
+    Some(Box::new(configure_echo_processor(echo, sample_rate, vec![0.0; length], 0)))
 }
