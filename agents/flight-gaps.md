@@ -581,30 +581,20 @@ it would take to remove the whole patch.
 
 | Manifest patch | Class | Behavior and disposition |
 | --- | --- | --- |
-| `scripts/flight-wrap-web.patch` | C | Keeps a per-format flag that retains the trailing space at an automatic wrap (justified text), and drops tracking after a line's trailing space. Flight edba4918 skips zero-length groups itself and offers only a layout-wide `wrappedTrailingWhitespace` that nodes cannot reach. |
-| `scripts/flight-text-group-spacing-web.patch` | A | Shares Canvas text group painting with positioned fallback for tracking, kerning, and tabs. Layout already supplies group positions and formats. |
 | `scripts/flight-scale9-path-web.patch` | B | Remaps linear and radial gradient paints and bitmap stroke matrices on nine-slice copies. Use `registerScale9ShapeCommand` with Flight's existing geometry remapper. |
 | `scripts/flight-gradient-spread-web.patch` | B | Preserves Flash phase and fill translation for mapped repeat and reflect gradients. Generate the mapped paint from expanded stops and a matrix in the registered nine-slice paint remapper. Flight already tiles ordinary spread gradients. |
 | `scripts/flight-shape-triangle-bounds-web.patch` | B | Includes authored vertices outside the indexed triangle list in bounds. Use `registerShapeBoundsCommand` and `expandPoint`. Flight's optional triangle handler already exists and bounds the surviving triangles. |
 | `scripts/flight-canvas-triangles-web.patch` | B | Draws Flash triangle texture windows, the adapter's atlas-quad command, and transformed bitmap strokes. Install adapter commands with `registerCanvasShapeCommands` using Flight's Canvas shape state and texture resolvers. |
 | `scripts/flight-shader-filter-inputs-web.patch` | B | Binds arbitrary named WebGL textures and overrides output blend factors. Stock bitmap inputs already exist. Use an adapter `registerGlEffect` runner with `drawGlFullscreenPass` for the extra bindings and blend. |
-| `scripts/flight-zlib-stream-web.patch` | C | Since edba4918, only `inspectDeflateMember`: the bytes written before a member stopped, the input read, and the reason. ByteArray and Lime decode through Flight's `decompressDeflateMember`. CompressionBuffers maps Lime's zlib messages from the reason, reading header fields from the bytes; other data errors get a generic message (zlib-failure fixture unchanged). |
 | `native/cargo-dev-profile.toml` | A | Not a source patch. `scripts/build-flight-desktop.mjs` copies it to `.cargo/config.toml` above the temporary Flight checkout, and Cargo merges it with Flight's profiles. It sets dev `opt-level` 3 for nanomp3, nanomp3-core, the native text host, text layout, rustybuzz, ttf-parser, tiny-skia, flight-bitmap and serde_json, and 2 for flight-ffi. It replaced the three dev-profile patches (mp3, text, bitmap) at d1878d01. Flight can adopt the same `profile.dev.package` settings. |
-| `native/desktop-bitmap/wgpu-bitmap-upload.patch` | A | Neutral Flight renderer optimization. Reuses a WGPU bitmap upload when the dimensions, alpha encoding and bytes match a recent mutable upload. Actual pixel changes take the existing replacement path. GamepadTest reduced full camera uploads from 50 to four per runtime with pixel-identical controller artwork. |
-| `native/desktop-audio-samples/flight-sample-streams.patch` | C | Since edba4918, only auxiliary echo slots (two taps, damped feedback, stereo spread) and per-source filtered sends in the software mixer, with their SDL wrappers. Queued PCM, gain, pan, suspension and the direct filter use Flight's stream and device capabilities (`AudioFilterEffect` shelves at 250 Hz and 5 kHz). |
-| `native/desktop-filters/wgpu-backdrop-pass.patch` | C | Since edba4918, only `COPY_SRC` on the Winit surface and the skipped-frame texture, so backdrop blends can copy the presented frame. Flight now resumes passes with their stencil and scissor. |
-| `native/desktop-text/flight-wrap.patch` | C | Native form of the wrap patch: the per-format retain flag and no tracking after a trailing space. |
-| `native/desktop-text/short-text-runs.patch` | A | Caches short default shaping results per loaded OpenType face. Upstream the bounded cache in the font backend so repeated text can reuse shaping while callers receive independent glyph runs. |
-| `native/desktop-text-canvas/flight-canvas.patch` | A | Exposes glyph outlines from the face selected by shaping, GL rich-text helpers and a writable native raster surface. |
+| `native/desktop-text-canvas/flight-canvas.patch` | C | Since afc19e5d, only the `tiny-skia` dependency for `host-winit` and public `draw_rich_text_to_canvas` and `layout_rich_text`. Outlines come from `measure_font_with_text_host` and `get_glyph_outline_with_text_host`. Our tiny-skia canvas keeps OpenFL monochrome glyph placement and the pixmap the shape rasterizer shares; Flight's native canvas host (`host-canvas`, not in the desktop SDK) would replace it after a PublicDesktopTextProbe pixel comparison. |
 | `native/desktop-window/fullscreen-state.patch` | A | Reads actual SDL and Winit fullscreen state. The pinned fullscreen capability already sets it and lacks a corresponding getter. |
 | `native/desktop-window/winit-system-cursor.patch` | B | Maps Lime's SDL-style cursor IDs onto Winit cursor shapes and visibility. Translate IDs in the adapter and call `get_winit_host_cursor_backend` and `CursorBackend::set_cursor` through the existing bridge. |
 | `native/desktop-window/text-input-rect.patch` | A | Supplies a native IME candidate rectangle in logical window coordinates on both hosts. |
 | `native/desktop-input/host-pointer-leave.patch` | A | Exposes native cursor enter and leave subscriptions for a particular window. |
 | `native/desktop-stage3d-wgpu/indexed-draw.patch` | C | Provides a private WGPU FFI helper for one indexed draw in an adapter-owned pass. |
 | `native/desktop-stage3d-wgpu/pass-borrow.patch` | C | Lends the active WGPU pass to a native adapter while validating its ownership claim and lifetime. |
-| `native/desktop-filters/wgpu-convolution-alpha.patch` | B | Restores only the center alpha while retaining Flash's convolved RGB. Route the adapter's convolution descriptor through a registered WGPU effect, using the existing custom shader path for its pass. Verify the convolution capture on Winit HashLink and hxcpp and the stage graphics catalog. |
-| `native/compression/flight-zlib-stream.patch` | C | Since edba4918, only `inspect_deflate_member` (partial output, input read and reason), with tests. The overlay decodes members through `decompress_deflate_member` and keeps Lime's partial output on failure. |
-| `native/desktop-graphics/scale9-shape-raster.patch` | C | Since edba4918, only `draw_*_raster_shape_with_layout` with a layout resolver (per-axis scale, texture limit, retained backing), plus a raster cache slot. With no resolver it runs Flight's `RasterScaleMode` path, which now aligns every raster. The tiles overlay keeps scale9 targets off the mesh path. |
+
 | `native/desktop-window/winit-reuse-event-loop.patch` | A | Reuses the creator-thread Winit event loop across sequential window lifetimes. |
 | `native/desktop-window/multiple-native-windows.patch` | A | Multiplexes SDL and Winit window events by native ID and isolates per-window lifetime, rendering, and decorations. |
 | `native/desktop-keyboard/ime-ranges.patch` | A | Exposes platform preedit text and character selection ranges alongside committed text. |
@@ -615,7 +605,6 @@ it would take to remove the whole patch.
 | `native/desktop-display/sdl-allow-screensaver.patch` | A | Replaces video-subsystem-lease at edba4918. SDL video init sets `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` unless the application or environment already set it, so the screen saver is left alone until an owner holds keep-awake. Without the hint, SDL disables the screen saver when video starts. The first hold then records it as disabled, so the last release never enables it again. Lime's `allowScreenTimeout` is a display keep-awake hold on the shared SDL service host (`DesktopScreenTimeout`). A Lime window or the Application attaches the host with Lime's default hold. With no live host, the setting reads as allowed. Without Lime, SDL now leaves the screen saver to `NativeApplication.systemIdleMode`, as Winit already did and as Flash's NORMAL mode specifies. |
 | `native/desktop-window/winit-x11-notices.patch` | A | Delivers X11 exposure, visibility, and placement notifications without reporting transient reparent events as visibility changes. It also carries `WinitHost::x11_window_id`, which its notice source and the window adapter use. |
 | `native/desktop-filters/wgpu-glsl.patch` | A | Enables wgpu `glsl` and `naga-ir` in flight-ffi so overlays can submit naga IR from GLSL with its uniform layout intact. |
-| `native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch` | C | Queues finished command buffers before an active native WGPU frame's encoder in the same submission. OpenFL uses it to place Stage3D writes before composition. |
 
 ### Re-pin history and verification routes
 
@@ -667,32 +656,28 @@ patches land to determine whether those four need changes.
   bindings and blend overrides alongside Flight's bitmap inputs.
 - The SDL touch overlay remains active. Flight edba4918 took over the native cache color and cache clip patches.
   Their rebases keep Flight's render-target depth enum and cursor imports.
-- The [sample-stream mixer patch](../native/desktop-audio-samples/flight-sample-streams.patch)
-  carries only echo slots and per-source filtered sends into the shared
-  software mixer since edba4918. Sample queues, suspension and direct
-  filtering use Flight's stream and device capabilities. The SDL wrappers
-  keep their FFI exclusions for the OpenFL bridge.
+- The [sample-stream overlay](../native/desktop-audio-samples/openfl_desktop_audio_samples.rs)
+  needs no Flight patch since afc19e5d. Each stream source plays dry into
+  its own direct bus (shelf filters, gain, pan). Sends tap the dry source
+  with `set_source_send` into a bus holding the EFX send filter, which feeds
+  the slot's echo bus. The echo and the send filter are OpenFL effect kinds
+  registered on Flight's SDL mixer through
+  `get_sdl_service_software_audio_mixer`.
 
 | Patch | Flight crate or package and file | OpenFL behavior | Flight pin | Verifying test |
 | --- | --- | --- | --- | --- |
-| [flight-wrap-web.patch](../scripts/flight-wrap-web.patch) | `textlayout/src/textLayout.ts` | Wrap overwide formatted words at glyph boundaries and retain source indices | `db412ead` | `PublicTextWebSmoke`, `ConsumerWrapSmoke` on Chromium |
 | [FlightWebScale9Paint](../src/openfl/display/_internal/FlightWebScale9Paint.hx) | Flight `registerScale9ShapeCommand` | Remap gradient paints and bitmap stroke matrices on a nine-sliced shape | `156f4dca` | `PublicStageWebSmoke`, `StageScale9TriangleFixture`, `StageScale9GradientStrokeProbe`, `StageScale9BitmapStrokeProbe` |
 | [FlightWebCanvasCommands](../src/openfl/display/_internal/FlightWebCanvasCommands.hx) | Flight Canvas shape commands and `createGradientPattern` | Preserve OpenFL’s mapped repeat and reflect gradient phase and fill pattern translation | `156f4dca` | `PublicStageAppearanceWebSmoke`, `PublicAlternateRenderEventWebSmoke`, `StageScale9GradientStrokeProbe` |
 | [Graphics](../src/openfl/display/Graphics.hx) | Flight `registerShapeBoundsCommand` | Preserve authored triangle bounds | `156f4dca` | `StageScale9TriangleOverlapProbe`, `StageScale9ShaderQuadProbe`, `StageScale9BitmapStrokeProbe` |
 | [FlightWebCanvasCommands](../src/openfl/display/_internal/FlightWebCanvasCommands.hx) | Flight Canvas shape command table | Draw triangle texture windows, atlas quads, and transformed bitmap strokes | `156f4dca` | `StageScale9TriangleOverlapProbe`, `StageScale9ShaderQuadProbe`, `StageScale9BitmapStrokeProbe` |
 | [FlightWebShaderFilterInputs](../src/openfl/display/_internal/FlightWebShaderFilterInputs.hx) | Flight `drawGlFullscreenPass` | Bind the named bitmap inputs and apply per-pass blend overrides supplied by a ShaderFilter | `156f4dca` | `PublicStageWebSmoke` on Chromium |
 | [FlightDesktopFilters](../src/openfl/display/_internal/FlightDesktopFilters.hx) | Flight fullscreen WGPU custom shader pipeline | Apply the OpenFL convolution alpha rule | `156f4dca` | `ConvolutionPreserveAlphaProbe`, `PublicDesktopStageProbe` |
-| [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-media-mixer/src/software_audio_mixer.rs`, `flight-host-sdl/src/native_services.rs`, `flight-ffi/host_seam.rs` | Echo slots and per-source filtered sends beside Flight stream sources | `edba4918` | `NativeSoundPlaybackProbe` capture, Lime OpenAL echo, filtered-send and gain-clamp captures on SDL and Winit |
-| [flight-wrap.patch](../native/desktop-text/flight-wrap.patch) | `flight-textlayout/src/text_layout.rs` | Match the measured desktop wrapping behavior | `db412ead` | `PublicDesktopTextProbe`, `ConsumerWrapSmoke` on HashLink and hxcpp |
-| [wgpu-backdrop-pass.patch](../native/desktop-filters/wgpu-backdrop-pass.patch) | `flight-render-wgpu`, `flight-host-winit` | Preserve stencil and scissor across pass suspension, capture color storage and replace the clipped destination with the effect result | `156f4dca` | `PublicDesktopStageProbe` |
-| [scale9-shape-raster.patch](../native/desktop-graphics/scale9-shape-raster.patch) | `flight-shape/src/{shape.rs,types.rs}`, `flight-scene2d-{gl,wgpu}/src/*_shape_renderer.rs` | Rasterize mapped scale9 copies at a device pixel origin to preserve fractional edge coverage | `db412ead` | `StageScale9ShaderQuadProbe` on SDL GLX/EGL and Winit |
-| [flight-sample-streams.patch](../native/desktop-audio-samples/flight-sample-streams.patch) | `flight-media-mixer/src/software_audio_mixer.rs`, `flight-host-sdl/src/native_services.rs` | Mix generated stereo SampleData through a Flight stream source alongside decoded Sound clips | `edba4918` | `NativeSoundPlaybackProbe` and the SDL disk audio capture |
 | [OpenFL WGPU tile installer](../native/desktop-tiles/openfl_desktop_tiles.rs) | Flight WGPU blend registry | Register reverse subtraction of the premultiplied color channels with destination alpha preserved | `27d25647` | `NativeTileRenderingSmoke`, `PublicDesktopStageProbe` |
 | [multiple-native-windows.patch](../native/desktop-window/multiple-native-windows.patch) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Share the native event pump per backend, route window events by native ID, and apply window chrome | `156f4dca` | `NativeSecondaryWindowsProbe` on SDL GLX/EGL and Winit |
 | `fullscreen-state.patch` (removed in the [27d25647 migration](flight-repin-27d2.md)) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Report fullscreen from the native window before changing public Stage state | `156f4dca` | `PublicStageFullscreenDesktopProbe` on SDL GLX/EGL and Winit |
 | [Desktop window adapter](../native/desktop-window/openfl_desktop_window.rs) | Flight Winit `CursorBackend`, `HostInputPointerLockCapability`, `HostInputFocusCapability` | Map SDL-style system cursor requests on Winit. Keep Lime's Winit mouse-lock request across focus loss: release the grab on blur and request it again on focus | `d1878d01` | `PublicStageTouchProbe`, `LimeMouseLockProbe` on Winit with `--focus-change` |
 | [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `156f4dca` | `LimeX11WindowNotificationsProbe` on X11 |
-| [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/{Cargo.toml,text_host_section.rs}`, `flight-host-text/src/{opentype_backend.rs,text_host.rs}`, `flight-host/src/platform_handles.rs`, `flight-scene2d-gl/src/gl_rich_text.rs` | Keep glyph outlines, rich-text measurement and drawing, and the writable surface shared with the OpenFL shape rasterizer. Live GL images use Flight's upstream external image capability. | `156f4dca` | `PublicDesktopTextProbe` on SDL and Winit |
+| [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml`, `flight-scene2d-gl/src/gl_rich_text.rs` | Build the overlay's tiny-skia canvas and draw rich text into caller pixels for BitmapData.draw | `afc19e5d` | `PublicDesktopTextProbe` on SDL and Winit |
 
 When landing or re-pinning a producer patch, update the register and
 [`scripts/flight-source-patches.mjs`](../scripts/flight-source-patches.mjs),
@@ -845,8 +830,8 @@ bridge reads SDL metadata from those handles and applies Lime's mappings.
   context isolation and closure, Doppler, and listener-muted Vorbis.
 - [x] Native OpenAL EFX direct filters. The device owns null, low-pass,
   high-pass and band-pass filter handles. Attaching a filter copies its
-  settings to the source. The [desktop mixer extension](../native/desktop-audio-samples/flight-sample-streams.patch)
-  applies the gain and shelves as PCM is consumed. [LimeOpenALFilterProbe](../test/harness/probes/LimeOpenALFilterProbe.hx)
+  settings to the source. The [sample-stream overlay](../native/desktop-audio-samples/openfl_desktop_audio_samples.rs)
+  puts the shelves on the stream's direct bus and folds the gain into it. [LimeOpenALFilterProbe](../test/harness/probes/LimeOpenALFilterProbe.hx)
   checks filter state against guarded Lime, measures the two-tone frequency
   response, and checks that reattaching and removing a filter during playback
   keeps all queued frames in order. The guarded HashLink reference can read a
@@ -854,9 +839,10 @@ bridge reads SDL metadata from those handles and applies Lime's mappings.
   `isFilter` there. Flight recognizes the device's filter in both contexts.
 - [x] Native OpenAL EFX echo. Contexts own the auxiliary slots, which copy
   the effect configuration on assignment. The
-  [desktop mixer extension](../native/desktop-audio-samples/flight-sample-streams.patch)
-  sums the two sends, applies the delay and feedback filter, and continues
-  processing the tail after the source ends. The
+  [sample-stream overlay](../native/desktop-audio-samples/openfl_desktop_audio_samples.rs)
+  registers the EFX echo as an effect on Flight's mixer: each slot is a bus
+  carrying it, so the tail keeps playing after the source ends. Reconfiguring
+  a slot's echo rebuilds the effect, so its delay line restarts. The
   [echo probe](../test/harness/probes/LimeOpenALEchoProbe.hx) checks effect
   and slot state, two sends and their removal, and tap timing and damping
   with mono and stereo input against the [guarded Lime recording](../test/fixtures/media/openal-echo.json).
@@ -2475,9 +2461,9 @@ adapter does not add a new method for it.
 
 - **Dynamic PCM sample streaming**. OpenFL requests stereo sample blocks on
   the desktop application thread. The
-  [sample-stream patch](../native/desktop-audio-samples/flight-sample-streams.patch)
-  feeds a bounded queue that Flight's SDL audio callback mixes alongside
-  regular channels before clipping. It exposes consumed frames, queued
+  [sample-stream overlay](../native/desktop-audio-samples/openfl_desktop_audio_samples.rs)
+  feeds a bounded queue on a Flight stream source that the SDL audio
+  callback mixes alongside regular channels before clipping. It exposes consumed frames, queued
   frames, stream end and channel transforms to the desktop wrapper.
   In the browser, OpenFL uses a script processor on Flight's Web Audio
   context and disposes the node when the channel stops or runs out of data.

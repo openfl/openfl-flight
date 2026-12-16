@@ -105,7 +105,6 @@ ideas below specify upstream assertions and inputs.
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Group text spacing](../scripts/flight-text-group-spacing-web.patch) · `textlayout` | Canvas native text painting can ignore tracking, kerning or positioned tabs. Share a group painter that uses Canvas state when supported and uses layout positions for runs that need them. | Feed the painter a recording context with and without spacing support. Check the draw coordinates for a kerned pair, tracked text, and a tab. Verify that caller state survives. | Splitting a run can change ligatures or combining marks. Verify complex text before widening the fallback. |
 
 ### Web render proxies and GL passes
 
@@ -116,24 +115,22 @@ ideas below specify upstream assertions and inputs.
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Short shaping cache](../native/desktop-text/short-text-runs.patch) · `flight-host-text` | Repeated short default OpenType shaping repeats the same work. Cache eligible results per face and return a new shaped-run object to each caller. | Draw a short run twice and check one shape computation. Mutate one result, change shaping inputs, and check isolation, misses and eviction. | Cache keys must include every supported shaping input. Keep size and eligible options bounded. |
 | [Layout applies tracking once](../native/desktop-text/letter-spacing.patch) · `flight-textlayout` | Shaper-provided tracking can also be added by layout. Count it once and remove only the final tracking advance on each actual line. | Extend the patch's shaping test with wrapped runs, differing format spans and negative tracking. Compare glyph positions and line width with an independently counted advance. | Wrapping boundaries and format transitions change when an advance is removed. |
 | [Font vertical metrics](../native/desktop-text/font-vertical-metrics.patch) · `flight-textlayout`, `flight-text` | Fixed ascent and descent estimates clip fonts whose actual metrics differ. Allow the host to supply vertical metrics and propagate them to labels and native raster sizing. | Supply fonts or a provider with notably different ascent and descent. Check line baseline, wrap height, and a descender pixel at the raster edge. Run the same sample without a provider. | A baseline shift can alter layout everywhere a provider becomes active. Validate units and fallback for missing metrics. |
 | [Native tracked text rendering](../native/desktop-text/render-letter-spacing.patch) · `flight-scene2d-canvas`, `flight-scene2d-gl`, `flight-scene2d-wgpu` | Native renderer draws can diverge from layout when Canvas lacks tracking support. Set and reset supported text state or use positioned drawing where needed. | Render negative and positive tracking plus a plain following run through the three renderers. Compare nonempty columns and verify spacing reset. | Per-glyph fallback can change ligatures and draw cost. Check kerning and revision invalidation. |
-| [Native Canvas text and outlines](../native/desktop-text-canvas/flight-canvas.patch) · `flight-host-text`, `flight-host`, `flight-ffi`, `flight-scene2d-gl` | Native consumers cannot get a loaded face's outlines or paint rich text to a writable Canvas surface through the producer. Expose the outline source and Canvas painting path and use the external image capability for GL. | Load a font and draw text with known outlines to writable pixels. Exercise face drop order, buffer stride, and consecutive GL uploads of the updated image. | The Canvas trait and FFI alter ownership boundaries. Check cross-thread use, backend capabilities, and source release order. |
+| [Native Canvas text](../native/desktop-text-canvas/flight-canvas.patch) · `flight-ffi`, `flight-scene2d-gl` | Since afc19e5d, only two things: flight-ffi depends on `tiny-skia` under `host-winit` for the overlay's Canvas provider, and `draw_rich_text_to_canvas` and `layout_rich_text` are public so the overlay can draw a TextField into caller pixels. Outlines use the text host's outline functions. | A public way to draw one rich-text node into a caller canvas without a scene render pass, and a desktop SDK built with `host-canvas` so the overlay can use `create_native_canvas_host`. | The native canvas host must reproduce OpenFL's monochrome glyph placement before it can replace the overlay. |
 
 ### Native bitmap, shapes, GL and WGPU rendering
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Unchanged bitmap upload reuse](../native/desktop-bitmap/wgpu-bitmap-upload.patch) · `flight-render-wgpu` | Mutable bitmap revisions can trigger repeated uploads of identical content. Reuse a recent compatible entry when size, alpha encoding and bytes match. | Count queue uploads for repeated mutations with identical bytes, then a changed pixel and changed encoding. Verify the rendered colors and cached entry lifetime. | Comparing and retaining pixel copies costs time and memory. Test caching limits and invalidation across recreated devices. |
 | [WGPU Subtract coverage](../native/desktop-tiles/wgpu-subtract-coverage.patch) · `flight-render-wgpu` | Subtract can remove destination coverage along with color. Subtract premultiplied RGB while retaining backdrop alpha. | Read back opaque, partial-alpha and zero-alpha source and destination combinations with Subtract. Check all four channels and an unchanged Normal control. | It changes an existing blend mode across clients. The alpha assertion should pin the intended Flight contract. |
 
 ### SDL controller service and audio
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Echo slots and source sends](../native/desktop-audio-samples/flight-sample-streams.patch) · `flight-media-mixer`, `flight-host-sdl`, `flight-ffi` | Since edba4918 streams, gain, pan, suspension and the direct filter use Flight's stream and device capabilities. What remains: a source cannot send a copy of its frames into an effect slot, and the delay effect has no second tap, damped feedback or stereo spread. Add auxiliary slots with a two-tap damped echo and per-source filtered sends, tapped before the source's chain. | The mixer tests in the patch: echo timing and slot gain, removal, send gain, slot 0 removal, sends tapped before source effects, and rejection of foreign or out-of-range values. | Sends add work per source in the audio callback. Keep slot inputs preallocated per mix and stale slot handles harmless. |
+
 | [Developer build profile](../native/cargo-dev-profile.toml) · Cargo dev profile, a config file, not a source patch | Unoptimized MP3 decoding (nanomp3), text shaping and rasterizing, bitmap compositing and the bitmap bridge's JSON decoding slow developer builds. Apply scoped `profile.dev.package` optimization to those packages in Flight's `Cargo.toml`. | Run a fixed MP3 decode in dev and release, assert matching PCM, and record cold decode time and dev build cost. | Longer local builds and less convenient debugger stepping inside the decoder. |
 | [Auxiliary echo ownership](../native/desktop-audio-samples/flight-aux-echo.patch) · `flight-ffi` | Auxiliary slot setup and send selection use Rust-owned mixer handles that the generated binding cannot represent. Put the slot lifecycle and send configuration on the Rust seam. | Verify exclusions for slot create, close, echo configure and sends. Send an impulse to the slot, then close it and confirm the next block is dry and the handle retires. | Slot deletion and queued audio can race. Keep the ownership check alongside a teardown test. |
 | [Filtered-send ownership](../native/desktop-audio-samples/flight-filtered-sends.patch) · `flight-ffi` | Per-stream auxiliary gain and send setters also take mixer-owned handles. Route those calls through the Rust seam. | Check symbol generation and compare two streams using the same effect with different send gain and filter. | Updating a send must avoid mutating the shared effect or another stream's route. |
@@ -880,15 +877,21 @@ the tiles overlay), `flight-atlas-quad-raster-web` (`computeRasterRectangle` and
 `computeRasterOrigin`), `packed-region-rows`, `wgpu-mipmap-layers`, `wgpu-compressed-copy-extent`,
 and the canvas spacing, WebGPU spacing and sampling web text patches.
 
-What Flight would need to absorb each remaining reduced patch:
+The five patches reduced here were all removed at afc19e5d; see the next section.
 
-| Patch | What remains | What Flight would need |
-| --- | --- | --- |
-| [Deflate member inspection](../native/compression/flight-zlib-stream.patch), [web](../scripts/flight-zlib-stream-web.patch) · `compression` | `inspect_deflate_member` / `inspectDeflateMember`: the bytes written before a member stopped, the input read and the reason. | A decode result that keeps partial output on failure. Lime's stream decoder returns what inflate produced before an error. Our adapter maps zlib's header messages from the bytes; other data errors get a generic message because the six reasons do not separate them. |
-| [Shape raster layout](../native/desktop-graphics/scale9-shape-raster.patch) · `scene2d-gl`, `scene2d-wgpu`, `shape` | `draw_*_raster_shape_with_layout` with a resolver (local rectangle, per-axis scale, retained backing size). | A per-axis raster scale mode with a texture-size limit and retained backing growth. OpenFL rasterizes scaled vector graphics at the world and display scale of each axis. |
-| [Wrapped trailing space](../native/desktop-text/flight-wrap.patch), [web](../scripts/flight-wrap-web.patch) · `textformat`, `textlayout` | A per-format retain flag (justified paragraphs) and no tracking after a line's trailing space. | Node access to `wrappedTrailingWhitespace` per paragraph format, and a tracking rule that treats a trailing space as ink-free. |
-| [Backdrop copy usage](../native/desktop-filters/wgpu-backdrop-pass.patch) · `host-winit`, `render-wgpu` | `COPY_SRC` on the winit surface and the skipped-frame texture. | A surface usage option, so a renderer that copies the presented frame for backdrop blends can ask for it without presented capture. |
-| [Echo slots and source sends](../native/desktop-audio-samples/flight-sample-streams.patch) · `media-mixer`, `host-sdl` | `create/close_software_audio_auxiliary_slot`, `configure_software_audio_echo` (two taps, damped feedback, spread) and `set_software_audio_source_auxiliary_send/gain`. The overlay keeps end-of-input and the 16384-frame queue bound itself. | Source sends into effect slots (an aux bus per source, tapped before the source's chain), and an echo effect with a second tap, feedback damping and spread. |
+## Flight afc19e5d builder patch removals
+
+Flight afc19e5d covers, or OpenFL now implements without a patch:
+
+- Convolution, all five patches: `24ae9ad22` (WGPU preserveAlpha as GL), `287dd8481` (GL 15x15), `5da16330b` and `01b1f4f87` (WGPU large-kernel runner, registered by the filters overlay).
+- Deflate member inspection, Rust and web: `9a21823c2` (`decode_deflate_member` / `decodeDeflateMember` keep the prefix and bytes consumed on failure).
+- Echo slots and source sends: `5fc26b86c`, `2108125fa`, `25adeac8e`, `c533535fc`. The overlay builds buses and sends on Flight's mixer and registers its EFX echo and send filter as OpenFL effect kinds through the service mixer registry.
+- Shape raster layout: `40df0e52b`, `20ec5692f` (`RasterScaleMode::Screen`).
+- Backdrop copy usage: `7110907c9`; the filters overlay turns on Winit presented-frame capture when a backdrop blend first appears.
+- Wrapped trailing space, Rust and web: `1e6830878`, `9a4f168b5` (per-node `wrappedTrailingWhitespace`; TextField keeps the space when a run is justified).
+- Group text spacing (web): `3c73a2ca2`.
+- Short shaping cache: the edba4918 per-layout memo.
+- Unchanged bitmap upload reuse and the WGPU frame prefix: Flight declined both. The tiles overlay carries the upload reuse, and Stage3D submits its batch on its own before the frame.
 
 ## Flight 27d25647 text and audio patch removals
 
@@ -908,20 +911,4 @@ What Flight would need to absorb each remaining reduced patch:
 
 See the [text, audio and compression disposition](flight-repin-27d2-text-audio.md)
 for the remaining patches and their probe coverage.
-
-### WGPU convolution preserveAlpha
-
-[Web patch](../scripts/flight-wgpu-convolution-alpha-web.patch) · [native patch](../native/desktop-filters/wgpu-convolution-alpha.patch) · `effects-wgpu`, `flight-effects-wgpu`
-
-| Problem and behavior change | Flight test to add | Risk |
-| --- | --- | --- |
-| With `preserveAlpha`, the WGPU pass divides the convolved color by the convolved alpha, bias included, before restoring the source alpha. The GL pass only restores the source alpha. A bias-128 edge detect over an opaque image therefore gives 199 on WGPU and 100 on GL (Flash gives 100). The patch makes WGPU restore the source alpha and keep the convolved color, as GL does. | The crate's convolution tests record uniforms without reading pixels. Add a readback test that convolves an opaque texture with `[0,-1,0,-1,4,-1,0,-1,0]`, bias 128 and `preserveAlpha`, and expects the GL value. | Translucent sources now keep premultiplied color under the source alpha instead of the straightened color. That matches GL; Flash leaves it undocumented. |
-
-### GPU convolution kernels up to 15x15
-
-[GL web](../scripts/flight-gl-convolution-size-web.patch) · [GL native](../native/desktop-filters/gl-convolution-size.patch) · [WGPU web](../scripts/flight-wgpu-convolution-web.patch) · [WGPU native](../native/desktop-filters/wgpu-convolution-kernel-texture.patch)
-
-| Problem and behavior change | Flight test to add | Risk |
-| --- | --- | --- |
-| `ConvolutionEffect` throws above 7x7 on GL and WGPU, while Flash allows 15x15. GL now packs up to 225 weights as `uniform vec4[57]`, within WebGL2's guaranteed 224 fragment vectors, and uses `highp`. The `mediump` sum was off by a level on a 9x9. WGPU keeps kernels of up to 49 weights in the uniform slot. Larger kernels read their weights by `textureLoad` from one row of a 225x64 r32float texture; each apply takes the next row, so passes encoded before one submit keep their own weights. | The TS GL test mock needs `uniform4fv`; that change is outside the web patch, which may only touch source files. Pixel readback tests for 9x9 and 15x15 kernels on both backends. The Rust WGPU test added here checks only that successive applies take successive rows. | The GL program now always uploads 57 vectors. The WGPU texture path adds one pipeline and one 57 KB texture per render state. |
 
