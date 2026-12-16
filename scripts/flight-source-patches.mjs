@@ -9,4 +9,6 @@ export const nativeManifestPatches = [
 ];
 
 export const nativeOverlayPatches = [
+  'native/desktop-display/sdl-allow-screensaver.patch',
+  'native/desktop-window/winit-x11-notices.patch',
 ];
