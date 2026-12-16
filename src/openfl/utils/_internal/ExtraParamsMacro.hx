@@ -70,7 +70,7 @@ class ExtraParamsMacro
 		final provenance:Dynamic = haxe.Json.parse(sys.io.File.getContent(Path.join([root, "generated/externs/provenance.json"])));
 		final patches:Array<Dynamic> = provenance.source.patches;
 		final patchNames = [for (patch in patches) patch.path];
-		if (!patchNames.contains("patches/flight/openfl-text-wrap.patch") || !patchNames.contains("patches/flight/openfl-desktop.patch"))
+		if (!patchNames.contains("patches/flight/openfl-desktop.patch"))
 			Context.fatalError("Register the patched OpenFL desktop Flight package with haxelib dev flight. See README.md.", Context.currentPos());
 
 		Compiler.define("openfl", "9.5.2");
