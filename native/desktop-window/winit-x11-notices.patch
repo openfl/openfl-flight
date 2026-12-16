@@ -11,7 +11,7 @@ index 108eece2d..716d3ddab 100644
  ]
  
 diff --git a/crates/flight-host-winit/Cargo.toml b/crates/flight-host-winit/Cargo.toml
-index 92e33fb56..802173b5c 100644
+index d7e5b382e..0429bbb8b 100644
 --- a/crates/flight-host-winit/Cargo.toml
 +++ b/crates/flight-host-winit/Cargo.toml
 @@ -27,6 +27,7 @@ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"]
@@ -23,10 +23,10 @@ index 92e33fb56..802173b5c 100644
  
  [target.'cfg(target_os = "android")'.dependencies]
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 5a114e4ae..74479b3fa 100644
+index d9b9bbf8b..c8088f1c4 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -233,6 +233,9 @@ struct ProviderState {
+@@ -234,6 +234,9 @@ struct ProviderState {
      // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
      // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
@@ -36,7 +36,7 @@ index 5a114e4ae..74479b3fa 100644
      pointer_locked: AtomicBool,
      // Set while the lock is the X11 confine fallback, under which the X server delivers each raw
      // motion twice; `last_raw_motion` holds the first copy so its twin can be dropped.
-@@ -387,6 +390,36 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
+@@ -395,6 +398,36 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
      };
  }
  
@@ -73,7 +73,7 @@ index 5a114e4ae..74479b3fa 100644
  fn create_element_fullscreen_capability(
      state: &Arc<ProviderState>,
      target: &Ref<FullscreenTargetHandle>,
-@@ -1300,6 +1333,9 @@ fn create_host_for_window(
+@@ -1311,6 +1344,9 @@ fn create_host_for_window(
              pointer_buttons: AtomicU32::new(0),
              fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
@@ -83,7 +83,7 @@ index 5a114e4ae..74479b3fa 100644
              pointer_locked: AtomicBool::new(false),
              pointer_motion_doubled: AtomicBool::new(false),
              last_raw_motion: Mutex::new(None),
-@@ -1900,6 +1936,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+@@ -1926,6 +1962,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
          return Ok(WinitPumpStatus::Unavailable);
      };
      host.application.frame_fired = false;
@@ -100,7 +100,7 @@ index 5a114e4ae..74479b3fa 100644
      // Both copies of a confined raw motion arrive in one batch; an unmatched copy left from an
      // earlier batch must not swallow this batch's first fresh movement.
      *host.application.state.last_raw_motion.lock().unwrap() = None;
-@@ -2037,6 +2083,168 @@ fn unavailable_input() -> InputIngressAttach {
+@@ -2067,6 +2113,168 @@ fn unavailable_input() -> InputIngressAttach {
  
  // Display modes are physical pixels, as the display is switched; refresh rates are reported in
  // millihertz.
@@ -269,7 +269,7 @@ index 5a114e4ae..74479b3fa 100644
  fn video_mode_to_screen_mode(mode: &winit::monitor::VideoModeHandle) -> ScreenMode {
      let mut out = create_screen_mode();
      let size = mode.size();
-@@ -2458,6 +2666,8 @@ impl ProviderState {
+@@ -2488,6 +2696,8 @@ impl ProviderState {
      fn release_native(&self) {
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
@@ -278,7 +278,7 @@ index 5a114e4ae..74479b3fa 100644
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
-@@ -2533,10 +2743,24 @@ impl ProviderState {
+@@ -2563,10 +2773,24 @@ impl ProviderState {
          }
      }
  
@@ -301,5 +301,5 @@ index 5a114e4ae..74479b3fa 100644
 +            notices.request_visible(shown);
 +        }
          window.set_visible(shown);
-         self.shown.store(shown, Ordering::Release);
-         self.refresh_visibility();
+         // The WM can acknowledge a rapid hide/show in separate pumps. Publish the
+         // actual mapping transitions once, without first echoing both requests.
