@@ -1,6 +1,6 @@
 export const flightPackageVersion = '0.8.0-alpha.1';
-export const flightHxCommit = '1c0a5ae0fc1c39899fc8d2ed688e2146cf915347';
-export const flightSourceCommit = 'edba4918294319709a8d6307ba14663227490ab4';
+export const flightHxCommit = 'da77c07e6565b17f327c451716366c66999bc5ba';
+export const flightSourceCommit = 'afc19e5d9be897251a0e9109de7099e564c1a611';
 export const webSourcePatches = [
   [['packages/textlayout/src/textLayout.ts', 'packages/textformat/src/textFormat.ts'], 'scripts/flight-wrap-web.patch'],
   [['packages/textlayout/src/textLayoutGroup.ts', 'packages/textlayout/src/contract.ts'], 'scripts/flight-text-group-spacing-web.patch'],
