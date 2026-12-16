@@ -23,7 +23,7 @@ index b878136f9..467148db4 100644
  
  [dev-dependencies]
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 135bf1bf4..64a51d81c 100644
+index 135bf1bf4..08bec5a06 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
 @@ -231,6 +231,8 @@ struct ProviderState {
@@ -131,46 +131,43 @@ index 135bf1bf4..64a51d81c 100644
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
          drop(self.surface.write().unwrap().take());
-@@ -2740,6 +2787,25 @@ impl ApplicationHandler for WinitApplication {
+@@ -2740,18 +2787,23 @@ impl ApplicationHandler for WinitApplication {
  impl WinitApplication {
      fn handle_device_event(&self, event: DeviceEvent) {
          if let DeviceEvent::MouseMotion { delta } = event {
+-            let mut data = build_winit_pointer_data(
+-                delta.0,
+-                delta.1,
+-                self.state.pointer_buttons.load(Ordering::Acquire),
+-                *self.state.modifiers.lock().unwrap(),
+-                self.state.now(),
+-            );
+-            data.delta_x = delta.0;
+-            data.delta_y = delta.1;
+-            for sink in self.state.input_sinks(InputAttachmentKind::RelativePointer) {
+-                (sink.pointer_move_relative)(&data);
+-            }
 +            self.dispatch_relative_motion(delta);
 +        }
 +    }
 +
-+    // A locked pointer moves by the relative deltas, clamped to the window's client area, because
-+    // the platform cursor no longer reports its position.
++    // Reports raw device deltas, from Winit or from the private X11 connection of a confined grab.
 +    fn dispatch_relative_motion(&self, delta: (f64, f64)) {
-+        if self.state.pointer_locked.load(Ordering::Acquire)
-+            && let Some(window) = self.state.window()
-+        {
-+            let (x, y) = *self.state.pointer_position.lock().unwrap();
-+            let scale = window.scale_factor();
-+            let size = window.inner_size();
-+            self.dispatch_pointer_move(PhysicalPosition::new(
-+                (x * scale + delta.0).clamp(0.0, f64::from(size.width.saturating_sub(1))),
-+                (y * scale + delta.1).clamp(0.0, f64::from(size.height.saturating_sub(1))),
-+            ));
-+        }
-+        {
-             let mut data = build_winit_pointer_data(
-                 delta.0,
-                 delta.1,
-@@ -2788,7 +2854,11 @@ impl WinitApplication {
-             WindowEvent::ModifiersChanged(modifiers) => {
-                 *self.state.modifiers.lock().unwrap() = modifiers.state();
-             }
--            WindowEvent::CursorMoved { position, .. } => self.dispatch_pointer_move(position),
-+            WindowEvent::CursorMoved { position, .. } => {
-+                if !self.state.pointer_locked.load(Ordering::Acquire) {
-+                    self.dispatch_pointer_move(position);
-+                }
-+            }
-             WindowEvent::CursorEntered { .. } => self.dispatch_pointer_crossing(true),
-             WindowEvent::CursorLeft { .. } => self.dispatch_pointer_crossing(false),
-             WindowEvent::MouseInput { state, button, .. } => {
-@@ -2858,6 +2928,99 @@ impl HasWindowHandle for WinitHost {
++        let mut data = build_winit_pointer_data(
++            delta.0,
++            delta.1,
++            self.state.pointer_buttons.load(Ordering::Acquire),
++            *self.state.modifiers.lock().unwrap(),
++            self.state.now(),
++        );
++        data.delta_x = delta.0;
++        data.delta_y = delta.1;
++        for sink in self.state.input_sinks(InputAttachmentKind::RelativePointer) {
++            (sink.pointer_move_relative)(&data);
+         }
+     }
+ 
+@@ -2858,6 +2910,99 @@ impl HasWindowHandle for WinitHost {
      }
  }
  

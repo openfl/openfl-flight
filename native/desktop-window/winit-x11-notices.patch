@@ -1,5 +1,5 @@
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index 64a51d81c..4a37051d1 100644
+index 08bec5a06..0a8df1d70 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
 @@ -232,6 +232,9 @@ struct ProviderState {

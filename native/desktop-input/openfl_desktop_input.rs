@@ -1,5 +1,7 @@
-use std::collections::VecDeque;
+use std::cell::RefCell;
+use std::collections::{HashMap, VecDeque};
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use flight_sdk::{
@@ -44,9 +46,11 @@ fn pointer_slot(
     pending: &PointerQueue,
     action: PointerAction,
     touch_mouse: Option<&TouchMouse>,
+    locked: Option<&LockedPointer>,
 ) -> Arc<dyn Fn(&InputPointerData) + Sync + Send> {
     let pending = Arc::clone(pending);
     let touch_mouse = touch_mouse.cloned();
+    let locked = locked.cloned();
     return Arc::new(move |event| {
         if matches!(event.pointer_type, PointerType::Mouse | PointerType::Touch)
             && let Ok(mut queue) = pending.lock()
@@ -56,9 +60,67 @@ fn pointer_slot(
             {
                 synthesize_touch_mouse(touch_mouse, &mut queue, action, event);
             }
+            if let Some(locked) = &locked
+                && event.pointer_type == PointerType::Mouse
+            {
+                locked.track(&mut queue, action, event);
+                return;
+            }
             queue.push_back((action, event.clone()));
         }
     });
+}
+
+// Where Winit can only confine the cursor, a locked pointer still behaves like a lock: the
+// reported position moves by the relative deltas, clamped to the window, and buttons and wheel
+// report that position. The confined cursor's own moves are not reported meanwhile.
+#[derive(Clone)]
+struct LockedPointer {
+    grab: Arc<AtomicBool>,
+    // The window's scale factor and physical client size, while the window lives.
+    window: Arc<dyn Fn() -> Option<(f64, u32, u32)> + Send + Sync>,
+    position: Arc<Mutex<(f64, f64)>>,
+}
+
+impl LockedPointer {
+    fn track(&self, queue: &mut VecDeque<(PointerAction, InputPointerData)>, action: PointerAction, event: &InputPointerData) {
+        let Ok(mut position) = self.position.lock() else { return };
+        let window = (self.window)();
+        let locked = self.grab.load(Ordering::Acquire) && window.is_some();
+        let mut event = event.clone();
+        match action {
+            PointerAction::Move if locked => return,
+            PointerAction::RelativeMove if locked => {
+                let (scale, width, height) = window.unwrap();
+                *position = (
+                    (position.0 * scale + event.delta_x).clamp(0.0, f64::from(width.saturating_sub(1))) / scale,
+                    (position.1 * scale + event.delta_y).clamp(0.0, f64::from(height.saturating_sub(1))) / scale,
+                );
+                let mut moved = event.clone();
+                moved.x = position.0;
+                moved.y = position.1;
+                moved.delta_x = 0.0;
+                moved.delta_y = 0.0;
+                queue.push_back((PointerAction::Move, moved));
+            }
+            PointerAction::Down | PointerAction::Up | PointerAction::Wheel | PointerAction::Cancel if locked => {
+                event.x = position.0;
+                event.y = position.1;
+            }
+            PointerAction::Move | PointerAction::Down | PointerAction::Up => *position = (event.x, event.y),
+            _ => {}
+        }
+        queue.push_back((action, event));
+    }
+}
+
+thread_local! {
+    // Whether Flight holds the pointer grab of each Winit window, keyed by its native window.
+    static WINIT_POINTER_GRABS: RefCell<HashMap<usize, Arc<AtomicBool>>> = RefCell::new(HashMap::new());
+}
+
+pub(super) fn winit_pointer_grab(window: *const c_void) -> Arc<AtomicBool> {
+    WINIT_POINTER_GRABS.with(|grabs| Arc::clone(grabs.borrow_mut().entry(window.addr()).or_default()))
 }
 
 // The first finger down drives a mouse until it lifts, in SDL's order: the mouse
@@ -111,10 +173,12 @@ impl DesktopPointerInput {
         ingress: &HostInputIngressCapability,
         source: &InputIngressSource,
         touch_mouse: bool,
+        locked: Option<LockedPointer>,
     ) -> Self {
         let pending = PointerQueue::default();
         let touch_mouse = touch_mouse.then(TouchMouse::default);
         let touch_mouse = touch_mouse.as_ref();
+        let locked = locked.as_ref();
         let sink = InputIngressSink {
             gamepad_axis_move: ignore(),
             gamepad_button_down: ignore(),
@@ -124,16 +188,16 @@ impl DesktopPointerInput {
             is_enabled: Arc::new(|| true),
             key_down: ignore(),
             key_up: ignore(),
-            pointer_cancel: pointer_slot(&pending, PointerAction::Cancel, touch_mouse),
-            pointer_down: pointer_slot(&pending, PointerAction::Down, touch_mouse),
+            pointer_cancel: pointer_slot(&pending, PointerAction::Cancel, touch_mouse, locked),
+            pointer_down: pointer_slot(&pending, PointerAction::Down, touch_mouse, locked),
             pointer_enter: crossing_slot(&pending, PointerAction::Enter),
             pointer_leave: crossing_slot(&pending, PointerAction::Leave),
-            pointer_move: pointer_slot(&pending, PointerAction::Move, touch_mouse),
-            pointer_move_relative: pointer_slot(&pending, PointerAction::RelativeMove, None),
-            pointer_up: pointer_slot(&pending, PointerAction::Up, touch_mouse),
+            pointer_move: pointer_slot(&pending, PointerAction::Move, touch_mouse, locked),
+            pointer_move_relative: pointer_slot(&pending, PointerAction::RelativeMove, None, locked),
+            pointer_up: pointer_slot(&pending, PointerAction::Up, touch_mouse, locked),
             text_edit: ignore(),
             text_input: ignore(),
-            wheel: pointer_slot(&pending, PointerAction::Wheel, None),
+            wheel: pointer_slot(&pending, PointerAction::Wheel, None, locked),
         };
         let releases = [
             (ingress.attach_pointer)(source, sink.clone(), None),
@@ -193,11 +257,24 @@ pub extern "C" fn openfl_attach_desktop_pointer(
                 flight_host_sdl::get_sdl_host_input_ingress_capability(host),
                 flight_host_sdl::get_sdl_host_input_source(host),
                 true,
+                None,
             ),
             |host| DesktopPointerInput::new(
                 flight_host_winit::get_winit_host_input_ingress_capability(host),
                 flight_host_winit::get_winit_host_input_source(host),
                 false,
+                Some(LockedPointer {
+                    grab: winit_pointer_grab(window),
+                    window: {
+                        let window = host.platform_window().as_ref().map(Arc::downgrade);
+                        Arc::new(move || {
+                            let window = window.as_ref()?.upgrade()?;
+                            let size = window.inner_size();
+                            Some((window.scale_factor(), size.width, size.height))
+                        })
+                    },
+                    position: Arc::default(),
+                }),
             ),
         ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     })

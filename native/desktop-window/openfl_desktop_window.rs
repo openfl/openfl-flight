@@ -10,7 +10,7 @@ use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_s
     enable_wgpu_device_signals, get_wgpu_native_device_lost};
 use futures::FutureExt;
 
-use super::openfl_desktop_input::{with_sdl_host_mut, with_window_host};
+use super::openfl_desktop_input::{winit_pointer_grab, with_sdl_host_mut, with_window_host};
 use super::openfl_desktop_display::x11;
 
 #[unsafe(no_mangle)]
@@ -119,7 +119,8 @@ impl DesktopWindowGeometry {
         with_window_host(self.native_window, true, |_| false, |host| {
             let Some(window) = host.platform_window() else { return false };
             if self.mouse_lock_requested.load(Ordering::Acquire) == enabled { return true; }
-            if (!enabled || window.has_focus()) && !apply_winit_pointer_lock(host, enabled) { return false; }
+            if (!enabled || window.has_focus())
+                && !apply_winit_pointer_lock(host, &winit_pointer_grab(self.native_window), enabled) { return false; }
             self.mouse_lock_requested.store(enabled, Ordering::Release);
             true
         }).unwrap_or(false)
@@ -453,34 +454,45 @@ fn subscribe_window(
 }
 
 // The pointer-lock capability completes synchronously on Winit, so its future is ready at once.
-fn apply_winit_pointer_lock(host: &flight_host_winit::WinitHost, locked: bool) -> bool {
+// `grab` tells the pointer adapter whether Flight holds the grab.
+fn apply_winit_pointer_lock(host: &flight_host_winit::WinitHost, grab: &AtomicBool, locked: bool) -> bool {
     let lock = flight_host_winit::get_winit_host_input_pointer_lock_capability(host);
-    if !locked {
-        return (lock.exit)().now_or_never()
-            .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockExitReason::Ok);
-    }
-    let target = flight_host_winit::get_winit_host_input_target(host).read().unwrap();
-    (lock.request)(&target).now_or_never()
-        .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockRequestReason::Ok)
+    let applied = if !locked {
+        (lock.exit)().now_or_never()
+            .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockExitReason::Ok)
+    } else {
+        let target = flight_host_winit::get_winit_host_input_target(host).read().unwrap();
+        (lock.request)(&target).now_or_never()
+            .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockRequestReason::Ok)
+    };
+    if applied { grab.store(locked, Ordering::Release); }
+    applied
 }
 
 // Releases the grab on focus loss and takes it again on focus gain while a lock is requested.
-fn subscribe_winit_mouse_relock(host: &flight_host_winit::WinitHost, requested: Arc<AtomicBool>) -> AppUnsubscribe {
+fn subscribe_winit_mouse_relock(host: &flight_host_winit::WinitHost, requested: Arc<AtomicBool>, grab: Arc<AtomicBool>) -> AppUnsubscribe {
     let focus = flight_host_winit::get_winit_host_input_focus_capability(host);
     let lock = flight_host_winit::get_winit_host_input_pointer_lock_capability(host);
     let target = Arc::clone(flight_host_winit::get_winit_host_input_target(host));
     let (request, exit) = (Arc::clone(&lock.request), Arc::clone(&lock.exit));
     let lock_target = Arc::clone(&target);
     let focus_requested = Arc::clone(&requested);
+    let focus_grab = Arc::clone(&grab);
     let release = (focus.subscribe)(&target.read().unwrap(),
         Arc::new(move || {
-            if focus_requested.load(Ordering::Acquire) {
-                let _ = request(&lock_target.read().unwrap()).now_or_never();
+            if focus_requested.load(Ordering::Acquire)
+                && request(&lock_target.read().unwrap()).now_or_never()
+                    .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockRequestReason::Ok)
+            {
+                focus_grab.store(true, Ordering::Release);
             }
         }),
         Arc::new(move || {
-            if requested.load(Ordering::Acquire) {
-                let _ = exit().now_or_never();
+            if requested.load(Ordering::Acquire)
+                && exit().now_or_never()
+                    .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockExitReason::Ok)
+            {
+                grab.store(false, Ordering::Release);
             }
         }),
     );
@@ -509,7 +521,9 @@ fn find_window(
         },
         |host| {
             let capabilities = flight_host_winit::get_winit_host_window_capabilities(host);
-            let relock = subscribe_winit_mouse_relock(host, Arc::clone(mouse_lock_requested));
+            let grab = winit_pointer_grab(window);
+            grab.store(false, Ordering::Release);
+            let relock = subscribe_winit_mouse_relock(host, Arc::clone(mouse_lock_requested), grab);
             let [drop_file, notices] = subscribe_window(capabilities,
                 flight_host_winit::get_winit_host_input_drop_file_capability(host),
                 flight_host_winit::get_winit_host_input_focus_capability(host),
