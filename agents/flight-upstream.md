@@ -55,6 +55,18 @@ inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
 with a small bias against ties
 ([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
 
+## 2026-12-16 Flight bc25c07a host results and asks
+
+At bc25c07a (flight-hx e6e8aedb) every host probe passes on SDL and Winit (hxcpp, plus HashLink secondary windows) with two Flight patches kept. `bindgen-typed-host-carriers` is deleted: the desktop SDK generates with the GL section on and HashLink windows load.
+
+- **Scene2D GL proxies still typed as the render state · `flight-bindgen`.** The second afc19e5d generator failure remains: `createGlScene2dRenderProxies` returns `Null<GlRenderState>` and `prepareGlScene2dRender` takes `GlHostPointer`. OpenFL now names the proxies `GlRenderState` and casts at prepare. Ask: a distinct `GlScene2DRenderProxies` carrier, taken by `prepareGlScene2dRender`.
+- **X11 window state sequence · `flight-host-winit`.** With `subscribe_state`, `subscribe_visibility` and `subscribe_expose` on X11 and our notice source off, `LimeX11WindowNotificationsProbe` receives `hide / expose,show / expose / maximize,expose / restore,expose / hide,minimize / restore,expose,show / hide,show,expose,hide,show,expose,hide,show` for unmap, map, expose, maximize, normalize, minimize, restore, reparent. Lime (SDL2) expects `hide,minimize / restore,show,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / expose,expose`. The differences: an unmapped window is not reported minimized and its map not restored; expose is reported before show; a transient reparent is reported as three hide/show pairs instead of only its exposes. `winit-x11-notices` stays.
+- **Screen saver default through the hint · `flight-host-sdl`.** a6857bca9 sets `SDL_VIDEO_ALLOW_SCREENSAVER` before video starts. In a Winit process the SDL service host runs windowless X11 video, and with that hint its first clipboard read times out and SDL then owns the selection empty (`PublicClipboardProbe` on Winit: "Unexpected clipboard format count"). [`sdl-allow-screensaver`](../native/desktop-display/sdl-allow-screensaver.patch) is reworked onto `initialize_sdl_video`: read whether the application or environment set the hint and whether video already runs, start video, then `enable_screen_saver()`. Flight's `sdl_services_test` and `sdl_host_test` pass with it.
+- **Winit screen copies.** Backdrop blends now call `enable_winit_host_screen_copy`; presented-frame capture is armed only for readback. The desktop stage probe's backdrop pixels pass on Winit.
+- **Mixer `update`.** The echo and send processors implement `update`, keeping the delay line, cursor and shelf history; reconfiguring an echo mid-tail matches the fixture.
+
+The other afc19e5d asks below are unchanged at bc25c07a.
+
 ## 2026-12-16 Flight afc19e5d host results and asks
 
 Flight's patch review answered the edba4918 asks. At afc19e5d these host patches are deleted, with every host probe passing on SDL and Winit (hxcpp, plus HashLink secondary windows): `bindgen-native-host-types`, `flight-shell-process`, `sdl-touch-pointer`, `window-controls`, `winit-relative-mouse`, `winit-presented-readback`, `sdl-context-loss` and `flight-service-event-pump`. `sdl-allow-screensaver` and `winit-x11-notices` stay, as reported. One new patch is needed:
