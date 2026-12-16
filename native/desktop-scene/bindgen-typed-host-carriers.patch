@@ -1,8 +1,20 @@
 diff --git a/crates/flight-bindgen/src/haxe_host.rs b/crates/flight-bindgen/src/haxe_host.rs
-index f44782376..2cdbb7dc4 100644
+index f44782376..a1703fa88 100644
 --- a/crates/flight-bindgen/src/haxe_host.rs
 +++ b/crates/flight-bindgen/src/haxe_host.rs
-@@ -1029,6 +1029,38 @@ fn remove_marked_host_files(dir: &Path) {
+@@ -430,7 +430,10 @@ fn return_host_type(
+         return HostType::Existing("Bitmap".to_string());
+     }
+     let feature = get_host_section_feature(guard);
+-    if let Some(name) = last_type_name(ownership_type)
++    // A generic ownership type names its argument last (`RenderProxies2D<GlRenderState>`), which is
++    // not the returned handle's own type, so only a plain type names the opaque carrier.
++    if !ownership_type.contains('<')
++        && let Some(name) = last_type_name(ownership_type)
+         && name.contains(&feature)
+     {
+         let name = name
+@@ -1029,6 +1032,38 @@ fn remove_marked_host_files(dir: &Path) {
      }
  }
  
@@ -41,7 +53,7 @@ index f44782376..2cdbb7dc4 100644
  // An `Existing` type names a Rust-derived carrier the typed generators were expected to write. One they
  // did not write (a type bindgen's own parse does not model) would be an unresolved Haxe reference, so
  // it becomes an opaque carrier of this host section instead.
-@@ -1171,11 +1203,21 @@ pub fn generate(
+@@ -1171,11 +1206,21 @@ pub fn generate(
          };
          return (!emit_hl || written("_hl")) && (!emit_cpp || written("_cpp"));
      };
@@ -63,3 +75,19 @@ index f44782376..2cdbb7dc4 100644
          demote_unwritten_existing_types(&mut profile, &is_written);
          facades.extend(write_profile(out_dir, &profile, emit_hl, emit_cpp));
      }
+@@ -1724,6 +1769,15 @@ mod tests {
+             ),
+             HostType::Opaque("SdlHostGlScene2DRenderProxies".to_string())
+         );
++        assert_eq!(
++            return_host_type(
++                "FLIGHT_GL",
++                "flight_create_gl_scene_2d_render_proxies",
++                "void *",
++                &specialized,
++            ),
++            HostType::Opaque("GlScene2DRenderProxies".to_string())
++        );
+     }
+ 
+     #[test]
