@@ -43,7 +43,7 @@ Same method as edba4918. Each web patch is applied alone to clean source; native
 
 ## Builder slice
 
-Compile stage (2026-12-16). Every builder row is out of the manifest. Runtime checks still need the SDK build; results go here when they run.
+Every builder row is out of the manifest except the reduced `flight-canvas`. Checks below ran on the desktop SDK built from this tree (both slices, with review's bindgen-typed-host-carriers) on 2026-12-16.
 
 - **Convolution (all five).** Web: no patch; the WebGL path takes 15x15 upstream and the web build registers no WGPU convolution. Native filters register `register_wgpu_convolution_effect_large_kernel` in place of the 7x7 runner.
 - **zlib (Rust and web).** `CompressionBuffers` and `openfl_compression.rs` call `decodeDeflateMember` / `decode_deflate_member` in place of the patched inspect function.
@@ -75,3 +75,15 @@ All eight review rows are deleted. Every host probe passes on SDL and Winit with
 | `sdl-allow-screensaver` | Kept, unchanged |
 
 The process smoke needs a working directory argument; it was run with one.
+
+### Builder checks
+
+- Sound capture, HashLink and hxcpp, SDL and Winit: PASS, identical PCM counts to edba4918 (1764 mixed, 14112 looped, 3528 pending, 12288 streamed frames).
+- Lime OpenAL captures, HashLink, SDL and Winit: echo, direct filter (32768 continuous frames), filtered sends, gain clamp, queue (8192/6144/4096 ordered frames; the gapless loop count is timing-dependent and only bounded below), source routing and device suspend (16384 decoded, 8192 queued frames preserved): all PASS.
+- ConvolutionFlashProbe on screen (1015 pixels) and ConvolutionPreserveAlphaProbe, SDL and Winit: PASS.
+- NativeStage3DWgpu Composition, Context, Resources and Indexed probes, SDL and Winit: PASS (separate-submit Stage3D batch).
+- Six scale9/atlas native probes, SDL and Winit (atlas on SDL): PASS with `RasterScaleMode::Screen`.
+- Gate native section: PublicDesktopStageProbe (backdrop pixels) and PublicDesktopTextProbe, SDL and Winit; tile rendering; graphics consumption; Stage3D SDL host and commands (GLX and EGL); Lime native GL (both EGL settings); consumer wrap native: PASS. Failures unrelated to these rows: NativeImageCodecSmoke does not compile and NativeBitmapOperationsSmoke reports BevelFilter pixels, both already failing at edba4918; the npm, Royale and AS3 steps need Royale and the npm reference.
+- Web: the gate's web section passes except three Stage3D DOM/zoom checks and the scale9 shader-quad pixel check, which fail identically on edba4918 builds in this Chromium setup ("Failed to get WebGL2 context"). Consumer wrap web and web package, PublicTextWebSmoke and the ESM `byte-array-compression` scenario pass.
+- New failure outside builder rows: PublicClipboardProbe on Winit (HashLink and hxcpp) throws "Unexpected clipboard format count"; SDL passes. Reported to review.
+- Not measured: the GamepadTest first-attachment budget (short-text-runs) and its camera upload count (wgpu-bitmap-upload). Both need the paired GamepadTest protocol with the guarded Cairo build. The budget already failed with the patch at earlier pins.
