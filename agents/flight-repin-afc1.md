@@ -56,3 +56,22 @@ Compile stage (2026-12-16). Every builder row is out of the manifest. Runtime ch
 - **wgpu-bitmap-upload.** The tiles overlay keeps a copy of the last two mid-sized sprite bitmap uploads (64 KiB to 8 MiB). When a sprite's bitmap has a new version but the same bytes, size and alpha type, it moves Flight's cached texture entry to the new version instead of uploading.
 - **wgpu-frame-prefix.** Stage3D's batch is submitted on its own before the frame that composites it. `frameBatches` in the Stage3D stats now reads 0.
 - **flight-canvas.** Reduced to the `tiny-skia` dependency and making `draw_rich_text_to_canvas` and `layout_rich_text` public. Outlines come from `measure_font_with_text_host` and `get_glyph_outline_with_text_host`. The shape rasterizer finds its canvas through an address registry, so `Canvas2DContext` keeps no `Any` bound. Still needed: our tiny-skia canvas provider (OpenFL's monochrome glyph placement and the pixmap shared with the shape rasterizer), and the two GL rich-text internals for `BitmapData.draw` of a TextField into caller pixels. Moving onto Flight's native canvas host (`create_native_canvas_host`, the canvas scene renderer and `read_native_canvas_surface_pixels`) needs a pixel comparison against the PublicDesktopTextProbe captures first.
+
+## Review outcomes (2026-12-16)
+
+All eight review rows are deleted. Every host probe passes on SDL and Winit with the afc19e5d desktop SDK (hxcpp): window close, secondary windows (also HashLink), GLSL, sound (1764 mixed, 14112 looped, 3528 pending, 12288 streamed), gamepad, mouse lock and mouse lock across a focus change, Winit WGPU loss, context loss (SDL create,lost,create,restored; Winit unavailable,lost), X11 notices, Lime screen timeout, `PublicStageTouchProbe`, `LimeWgpuReadbackProbe` (Winit), `NativeProcessSmoke`, `LimeFullscreenProbe`, `LimeWindowPlacementProbe` and `PublicStageFullscreenDesktopProbe`.
+
+| Patch | Replacement |
+|---|---|
+| `bindgen-native-host-types` | Flight's guard table (78bc1f08e), plus the new `bindgen-typed-host-carriers.patch` for three generator failures under the `FLIGHT_GL` facade (see `flight-upstream.md`) |
+| `sdl-context-loss` | Flight's EGL reset handling (352fb1863); no overlay change |
+| `flight-shell-process` | `flight_spawn_native_shell_process` with its refusal reason (`out_error`) |
+| `flight-service-event-pump` | Gamepad overlay on `get_sdl_service_gamepad_connection` and the rumble capability; it keeps its own SDL event watch (see the upstream ask). Rumble now plays at the next service pump; a gamepad with no SDL name reports Flight's fallback name |
+| `sdl-touch-pointer` | Flight ignores mouse-synthesized fingers (79144d016) |
+| `winit-relative-mouse` | Flight reports each confined motion once (39e0eb7b3, 42b2542cf) |
+| `window-controls` | `get_window_focus_state`, `get_window_fullscreen_state`, `get_window_screen_id`, the Winit screen query and display-mode capabilities, window bounds for the locked-pointer clamp, and the lent raw handle to find the SDL window |
+| `winit-presented-readback` | `read_winit_host_presented_frame` for size and pixels; the in-submission capture is dropped as Flight declined it |
+| `winit-x11-notices` | Kept and rebased; it now adds `x11-dl` itself, because Flight moved to `x11rb` |
+| `sdl-allow-screensaver` | Kept, unchanged |
+
+The process smoke needs a working directory argument; it was run with one.
