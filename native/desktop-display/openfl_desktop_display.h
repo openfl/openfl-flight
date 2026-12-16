@@ -13,11 +13,10 @@ DisplayOrientationEvents *openfl_desktop_display_watch_orientation(void);
 bool openfl_desktop_display_take_orientation(const DisplayOrientationEvents *pending, uint8_t *destination);
 void openfl_desktop_display_unwatch_orientation(DisplayOrientationEvents *pending);
 
-/* Retain and release video on the main thread when a client uses display services without a window. */
-bool openfl_desktop_display_retain_video(void);
-void openfl_desktop_display_release_video(void);
-bool openfl_desktop_display_get_screen_timeout(void);
-void openfl_desktop_display_set_screen_timeout(bool allowed);
+typedef struct FlightSdlServiceHost FlightSdlServiceHost;
+/* Screen timeout through the service host's display keep-awake hold. A null host reports it allowed. */
+bool openfl_desktop_display_get_screen_timeout(FlightSdlServiceHost *host);
+bool openfl_desktop_display_set_screen_timeout(FlightSdlServiceHost *host, bool allowed);
 
 int32_t openfl_desktop_display_count(const DesktopWindowGeometry *geometry);
 /* A null window queries system displays. Index -1 selects the given window's display. */

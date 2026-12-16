@@ -93,7 +93,7 @@ class Application extends Module
 	private var displayOrientation:flighthost.DesktopDisplayOrientation;
 	#end
 	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
-	private var retainedScreenTimeoutVideo = false;
+	private var screenTimeoutServices:flighthost.DesktopServices;
 	private var screenTimeoutVideoClosed = false;
 	#end
 	private var touchCallbacksAttached = false;
@@ -143,10 +143,11 @@ class Application extends Module
 			#end
 			#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
 			screenTimeoutVideoClosed = true;
-			if (retainedScreenTimeoutVideo)
+			if (screenTimeoutServices != null)
 			{
-				retainedScreenTimeoutVideo = false;
-				flighthost.DesktopScreenTimeout.releaseVideo();
+				final services = screenTimeoutServices;
+				screenTimeoutServices = null;
+				services.release();
 			}
 			#end
 			detachTouchCallbacks();
@@ -421,8 +422,10 @@ class Application extends Module
 	@:allow(lime.system.System)
 	private function __retainScreenTimeoutVideo():Void
 	{
-		if (!screenTimeoutVideoClosed && !retainedScreenTimeoutVideo)
-			retainedScreenTimeoutVideo = flighthost.DesktopScreenTimeout.retainVideo();
+		if (screenTimeoutVideoClosed || screenTimeoutServices != null) return;
+		final storage = flighthost.SystemPaths.applicationStorageDirectory(meta);
+		screenTimeoutServices = flighthost.DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
+		flighthost.DesktopScreenTimeout.attach(screenTimeoutServices);
 	}
 	#end
 

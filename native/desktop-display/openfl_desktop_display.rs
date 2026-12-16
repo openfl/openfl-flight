@@ -128,9 +128,6 @@ unsafe extern "C" {
     fn SDL_SetWindowFullscreenMode(window: *mut c_void, mode: *const SdlDisplayMode) -> bool;
     fn SDL_AddEventWatch(watch: SdlEventWatch, data: *mut c_void) -> bool;
     fn SDL_RemoveEventWatch(watch: SdlEventWatch, data: *mut c_void);
-    fn SDL_ScreenSaverEnabled() -> bool;
-    fn SDL_EnableScreenSaver() -> bool;
-    fn SDL_DisableScreenSaver() -> bool;
 }
 
 unsafe extern "C" fn watch_orientation(data: *mut c_void, event: *const u32) -> bool {
@@ -193,30 +190,21 @@ impl Drop for TemporaryVideo {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn openfl_desktop_display_retain_video() -> bool {
-    flight_host_sdl::retain_screen_timeout_video()
+fn service_keep_awake(host: *mut crate::FfiSdlServiceHostHandle) -> Option<flight_sdk::HostPowerKeepAwakeCapability> {
+    if host.is_null() { return None; }
+    crate::ffi_resolve_sdl_service_power_keep_awake(unsafe { crate::flight_get_sdl_service_host_power_keep_awake(host) })
 }
 
+/// Lime reports the screen timeout as allowed while no SDL owner holds the display awake.
 #[unsafe(no_mangle)]
-pub extern "C" fn openfl_desktop_display_release_video() {
-    flight_host_sdl::release_screen_timeout_video();
+pub unsafe extern "C" fn openfl_desktop_display_get_screen_timeout(host: *mut crate::FfiSdlServiceHostHandle) -> bool {
+    service_keep_awake(host).is_none_or(|capability| !flight_sdk::is_power_keep_awake_active(&capability))
 }
 
+/// Holds or releases the service host's display keep-awake on its creator thread.
 #[unsafe(no_mangle)]
-pub extern "C" fn openfl_desktop_display_get_screen_timeout() -> bool {
-    unsafe { SDL_ScreenSaverEnabled() }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn openfl_desktop_display_set_screen_timeout(allowed: bool) {
-    unsafe {
-        if allowed {
-            SDL_EnableScreenSaver();
-        } else {
-            SDL_DisableScreenSaver();
-        }
-    }
+pub unsafe extern "C" fn openfl_desktop_display_set_screen_timeout(host: *mut crate::FfiSdlServiceHostHandle, allowed: bool) -> bool {
+    service_keep_awake(host).is_some_and(|capability| crate::async_callback::set_ffi_native_display_keep_awake(&capability, !allowed))
 }
 
 fn with_sdl_video<T>(read: impl FnOnce() -> T) -> Option<T> {

@@ -1,0 +1,44 @@
+diff --git a/crates/flight-host-sdl/src/native_power.rs b/crates/flight-host-sdl/src/native_power.rs
+index 2bdb2f21b..a88638895 100644
+--- a/crates/flight-host-sdl/src/native_power.rs
++++ b/crates/flight-host-sdl/src/native_power.rs
+@@ -147,6 +147,15 @@ pub(crate) fn acquire_sdl_keep_awake(state: &mut SdlKeepAwakeState) -> PowerKeep
+     );
+ }
+ 
++/// Lets SDL video leave the screen saver alone unless the application already chose, so the
++/// display sleeps normally until an owner holds keep-awake. SDL otherwise disables the screen
++/// saver when video starts, which no hold recorded, and the last release could not restore it.
++pub(crate) fn allow_sdl_screen_saver_by_default() {
++    if sdl3::hint::get("SDL_VIDEO_ALLOW_SCREENSAVER").is_none() {
++        let _ = sdl3::hint::set("SDL_VIDEO_ALLOW_SCREENSAVER", "1");
++    }
++}
++
+ pub(crate) fn apply_sdl_keep_awake_command(
+     state: &mut SdlKeepAwakeState,
+     command: SdlKeepAwakeCommand,
+diff --git a/crates/flight-host-sdl/src/native_services.rs b/crates/flight-host-sdl/src/native_services.rs
+index fc19eeb2a..f161f394a 100644
+--- a/crates/flight-host-sdl/src/native_services.rs
++++ b/crates/flight-host-sdl/src/native_services.rs
+@@ -666,6 +666,7 @@ pub fn create_sdl_service_host(
+     options: &SdlServiceHostOptions,
+ ) -> Result<SdlServiceHost, SdlServiceFailure> {
+     validate_service_options(options)?;
++    crate::native_power::allow_sdl_screen_saver_by_default();
+     #[cfg(all(unix, any(feature = "filesystem", feature = "preferences")))]
+     let storage = open_service_storage(&options.storage_root)
+         .map_err(|error| service_failure(SdlServiceFailureKind::StorageRoot, error))?;
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 259df7a6b..91ba407bf 100644
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -1120,6 +1120,7 @@ pub fn create_sdl_host(options: &SdlHostOptions) -> Result<SdlHost, SdlHostFailu
+ }
+ 
+ fn create_sdl_event_loop_claimed() -> Result<SdlEventLoopShared, SdlHostFailure> {
++    crate::native_power::allow_sdl_screen_saver_by_default();
+     let sdl = sdl3::init().map_err(|error| failure(SdlHostFailureKind::Sdl, error))?;
+     let video = sdl
+         .video()

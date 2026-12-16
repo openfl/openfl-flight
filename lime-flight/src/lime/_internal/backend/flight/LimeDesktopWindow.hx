@@ -39,6 +39,9 @@ class LimeDesktopWindow
 		frameRate = attributes.frameRate ?? 60.0;
 		final storage = SystemPaths.applicationStorageDirectory(meta);
 		services = DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
+		#if openfl_flight_desktop_screen_timeout
+		flighthost.DesktopScreenTimeout.attach(services);
+		#end
 		try
 		{
 			desktop = new DesktopWindow(title, attributes.width ?? 800, attributes.height ?? 600, visible);

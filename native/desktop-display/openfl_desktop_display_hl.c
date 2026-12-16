@@ -15,25 +15,15 @@ HL_PRIM void HL_NAME(openfl_desktop_display_unwatch_orientation)(vbyte *pending)
 }
 DEFINE_PRIM(_VOID, openfl_desktop_display_unwatch_orientation, _BYTES);
 
-HL_PRIM bool HL_NAME(openfl_desktop_display_retain_video)(void) {
-    return openfl_desktop_display_retain_video();
+HL_PRIM bool HL_NAME(openfl_desktop_display_get_screen_timeout)(vbyte *host) {
+    return openfl_desktop_display_get_screen_timeout((FlightSdlServiceHost *)host);
 }
-DEFINE_PRIM(_BOOL, openfl_desktop_display_retain_video, _NO_ARG);
+DEFINE_PRIM(_BOOL, openfl_desktop_display_get_screen_timeout, _BYTES);
 
-HL_PRIM void HL_NAME(openfl_desktop_display_release_video)(void) {
-    openfl_desktop_display_release_video();
+HL_PRIM bool HL_NAME(openfl_desktop_display_set_screen_timeout)(vbyte *host, bool allowed) {
+    return openfl_desktop_display_set_screen_timeout((FlightSdlServiceHost *)host, allowed);
 }
-DEFINE_PRIM(_VOID, openfl_desktop_display_release_video, _NO_ARG);
-
-HL_PRIM bool HL_NAME(openfl_desktop_display_get_screen_timeout)(void) {
-    return openfl_desktop_display_get_screen_timeout();
-}
-DEFINE_PRIM(_BOOL, openfl_desktop_display_get_screen_timeout, _NO_ARG);
-
-HL_PRIM void HL_NAME(openfl_desktop_display_set_screen_timeout)(bool allowed) {
-    openfl_desktop_display_set_screen_timeout(allowed);
-}
-DEFINE_PRIM(_VOID, openfl_desktop_display_set_screen_timeout, _BOOL);
+DEFINE_PRIM(_BOOL, openfl_desktop_display_set_screen_timeout, _BYTES _BOOL);
 
 HL_PRIM int HL_NAME(openfl_desktop_display_count)(const vbyte *geometry) {
     return openfl_desktop_display_count((const DesktopWindowGeometry *)geometry);

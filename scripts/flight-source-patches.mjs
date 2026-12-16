@@ -26,7 +26,7 @@ export const nativeOverlayPatches = [
   'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
   'native/desktop-input/lime-touch-metadata.patch',
-  'native/desktop-display/video-subsystem-lease.patch',
+  'native/desktop-display/sdl-allow-screensaver.patch',
   'native/desktop-window/window-controls.patch',
   'native/desktop-window/winit-relative-mouse.patch',
   'native/desktop-window/winit-x11-notices.patch',
