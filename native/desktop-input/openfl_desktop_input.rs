@@ -43,15 +43,63 @@ fn crossing_slot(
 fn pointer_slot(
     pending: &PointerQueue,
     action: PointerAction,
+    touch_mouse: Option<&TouchMouse>,
 ) -> Arc<dyn Fn(&InputPointerData) + Sync + Send> {
     let pending = Arc::clone(pending);
+    let touch_mouse = touch_mouse.cloned();
     return Arc::new(move |event| {
         if matches!(event.pointer_type, PointerType::Mouse | PointerType::Touch)
             && let Ok(mut queue) = pending.lock()
         {
+            if let Some(touch_mouse) = &touch_mouse
+                && event.pointer_type == PointerType::Touch
+            {
+                synthesize_touch_mouse(touch_mouse, &mut queue, action, event);
+            }
             queue.push_back((action, event.clone()));
         }
     });
+}
+
+// The first finger down drives a mouse until it lifts, in SDL's order: the mouse
+// events precede the touch event. Later fingers never take over, as in SDL.
+type TouchMouse = Arc<Mutex<Option<(i32, i32)>>>;
+
+fn synthesize_touch_mouse(
+    touch_mouse: &TouchMouse,
+    queue: &mut VecDeque<(PointerAction, InputPointerData)>,
+    action: PointerAction,
+    event: &InputPointerData,
+) {
+    let Ok(mut tracked) = touch_mouse.lock() else { return };
+    let contact = (event.device_id, event.pointer_id);
+    let mouse = |button_action: PointerAction, buttons: u32| {
+        let mut data = InputPointerData::default();
+        data.pointer_type = PointerType::Mouse;
+        data.is_primary = false;
+        data.x = event.x;
+        data.y = event.y;
+        data.buttons = buttons;
+        data.time_stamp = event.time_stamp;
+        data.ctrl_key = event.ctrl_key;
+        data.alt_key = event.alt_key;
+        data.shift_key = event.shift_key;
+        data.meta_key = event.meta_key;
+        (button_action, data)
+    };
+    match action {
+        PointerAction::Down if tracked.is_none() => {
+            *tracked = Some(contact);
+            queue.push_back(mouse(PointerAction::Move, 0));
+            queue.push_back(mouse(PointerAction::Down, 1));
+        }
+        PointerAction::Move if *tracked == Some(contact) => queue.push_back(mouse(PointerAction::Move, 1)),
+        PointerAction::Up | PointerAction::Cancel if *tracked == Some(contact) => {
+            *tracked = None;
+            queue.push_back(mouse(PointerAction::Up, 0));
+        }
+        _ => {}
+    }
 }
 
 fn ignore<T>() -> Arc<dyn Fn(&T) + Sync + Send> {
@@ -62,8 +110,11 @@ impl DesktopPointerInput {
     fn new(
         ingress: &HostInputIngressCapability,
         source: &InputIngressSource,
+        touch_mouse: bool,
     ) -> Self {
         let pending = PointerQueue::default();
+        let touch_mouse = touch_mouse.then(TouchMouse::default);
+        let touch_mouse = touch_mouse.as_ref();
         let sink = InputIngressSink {
             gamepad_axis_move: ignore(),
             gamepad_button_down: ignore(),
@@ -73,16 +124,16 @@ impl DesktopPointerInput {
             is_enabled: Arc::new(|| true),
             key_down: ignore(),
             key_up: ignore(),
-            pointer_cancel: pointer_slot(&pending, PointerAction::Cancel),
-            pointer_down: pointer_slot(&pending, PointerAction::Down),
+            pointer_cancel: pointer_slot(&pending, PointerAction::Cancel, touch_mouse),
+            pointer_down: pointer_slot(&pending, PointerAction::Down, touch_mouse),
             pointer_enter: crossing_slot(&pending, PointerAction::Enter),
             pointer_leave: crossing_slot(&pending, PointerAction::Leave),
-            pointer_move: pointer_slot(&pending, PointerAction::Move),
-            pointer_move_relative: pointer_slot(&pending, PointerAction::RelativeMove),
-            pointer_up: pointer_slot(&pending, PointerAction::Up),
+            pointer_move: pointer_slot(&pending, PointerAction::Move, touch_mouse),
+            pointer_move_relative: pointer_slot(&pending, PointerAction::RelativeMove, None),
+            pointer_up: pointer_slot(&pending, PointerAction::Up, touch_mouse),
             text_edit: ignore(),
             text_input: ignore(),
-            wheel: pointer_slot(&pending, PointerAction::Wheel),
+            wheel: pointer_slot(&pending, PointerAction::Wheel, None),
         };
         let releases = [
             (ingress.attach_pointer)(source, sink.clone(), None),
@@ -141,10 +192,12 @@ pub extern "C" fn openfl_attach_desktop_pointer(
             |host| DesktopPointerInput::new(
                 flight_host_sdl::get_sdl_host_input_ingress_capability(host),
                 flight_host_sdl::get_sdl_host_input_source(host),
+                true,
             ),
             |host| DesktopPointerInput::new(
                 flight_host_winit::get_winit_host_input_ingress_capability(host),
                 flight_host_winit::get_winit_host_input_source(host),
+                false,
             ),
         ).map_or(std::ptr::null_mut(), |input| Box::into_raw(Box::new(input)))
     })
@@ -193,10 +246,9 @@ unsafe fn read_desktop_pointer(input: *mut DesktopPointerInput, destination: *mu
         bytes[40..44].copy_from_slice(&event.pressure.to_le_bytes());
         bytes[44..48].fill(0);
         if length == 72 {
-            let finger = event.touch_finger_id.unwrap_or(0) as i32;
-            let device = event.touch_device_id.unwrap_or(0) as i32;
-            bytes[48..52].copy_from_slice(&finger.to_le_bytes());
-            bytes[52..56].copy_from_slice(&device.to_le_bytes());
+            // Lime numbers a contact by finger and device; Flight's stable ids serve as both.
+            bytes[48..52].copy_from_slice(&event.pointer_id.to_le_bytes());
+            bytes[52..56].copy_from_slice(&event.device_id.to_le_bytes());
             bytes[56..64].copy_from_slice(&event.delta_x.to_le_bytes());
             bytes[64..72].copy_from_slice(&event.delta_y.to_le_bytes());
         }

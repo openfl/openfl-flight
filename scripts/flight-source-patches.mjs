@@ -25,7 +25,6 @@ export const nativeOverlayPatches = [
   'shared/native/process/flight-shell-process.patch',
   'native/desktop-graphics/scale9-shape-raster.patch',
   'native/desktop-input/sdl-touch-pointer.patch',
-  'native/desktop-input/lime-touch-metadata.patch',
   'native/desktop-display/sdl-allow-screensaver.patch',
   'native/desktop-window/window-controls.patch',
   'native/desktop-window/winit-relative-mouse.patch',
