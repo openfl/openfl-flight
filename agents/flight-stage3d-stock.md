@@ -115,6 +115,71 @@ shown as Stage3D CPU ms (clear, draws, present) / frame interval ms.
   (`cpp.Star<…>`), so the lane needs a typed adapter for hxcpp. Not cheap
   enough for this round.
 
+## Where the 1000-draw frame goes (review-880a79ed)
+
+The stock lane times each stage with `-D openfl_flight_stage3d_wgpu_stock_timing`.
+`OPENFL_STAGE3D_STOCK_SYNC=1` reads one pixel back after each flush, so the
+GPU finishing the pass is timed too. The bench's `sync` option (fifth argument)
+does the same for either lane, through `drawToBitmapData`. Figures are ms per
+frame at 1000 draws, Winit, `static` constants. They were taken before the
+dedupe below, with the per-draw state set every draw.
+
+| Stage | ms |
+|---|---|
+| Haxe recording (`submit`: register copy, std140 encode, keys) | 4.2–4.3 |
+| Arena write, bind groups, pass and custom-draw open | 0.5 |
+| Per-draw raw extern calls (about 6 per draw) into Flight's recorder | 1.6–1.7 |
+| `flight_end_wgpu_custom_draw` (Flight encodes the recorded commands) | 0.8 |
+| `flight_end_wgpu_render_pass` (encode and submit) | 6.4 |
+| GPU finishing the pass (sync) | 24.5 |
+
+- **The HL call itself** costs 4–5 ns (`extern_call_ns`, a NULL free). The
+  ~270 ns per recorded command is Flight's per-command checking, not
+  HashLink.
+- **The same scene with sync on both lanes:** overlay 8.6 ms, stock 40.4 ms.
+  The GPU part is about 1 ms on the overlay and 24.5 ms on the stock lane.
+- **Experiments:**
+  - Skipping repeated pipeline, vertex, index and scissor sets moved CPU
+    between Haxe and Flight but left the GPU wait at 25 ms.
+  - Reusing an equal uniform slot alone changed nothing.
+  - Not re-setting the bind group when group and offsets repeat took the
+    synced frame from 42.7 to 11.7 ms.
+- **So the cost is the per-draw bind-group rebind with dynamic offsets,**
+  about 21 µs per draw on lavapipe, the software Vulkan driver in this
+  environment. On a hardware Vulkan driver a dynamic-offset rebind is
+  normally cheap. This number is lavapipe's and not measured on real GPUs
+  here.
+
+With the dedupe now committed (equal uniform bytes share a slot, and repeated
+state is not re-recorded), both modes at 1000 draws, Winit, Stage3D CPU ms /
+frame ms:
+
+| | `static` | `static` + sync | varying | varying + sync |
+|---|---|---|---|---|
+| overlay | 7.8–7.9 / 17.0 | 8.6 / 17.1 | 185–188 / 188–192 | 185.6 / 187.6 |
+| stock (dedupe) | 9.4 / 17.0 | 11.1 / 17.1 | 17.8 / 45.4 | 41.5 / 45.1 |
+
+**What closes the remaining gap.**
+- **Static content** is at parity within about 1.5 ms of CPU.
+- **Varying content** pays one dynamic-offset rebind per draw on lavapipe.
+  Three options, none of them native code:
+  - **Haxe batching.** Bind each program's uniforms once per flush as a
+    storage array and index it by `@builtin(instance_index)`, passing
+    `firstInstance` per draw and a flat varying to the fragment stage. This
+    removes the per-draw rebind entirely. It needs a WGSL rewrite of the
+    translated entry points. Not built yet.
+  - **A general Flight ask:** per-draw immediate data (push constants) for
+    custom draws. Flight's custom pipelines are created with
+    `immediate_size: 0`.
+  - **A general Flight bulk-command call,** recording N draws with their
+    offsets in one call. It would save the ~270 ns-per-command checking:
+    about 1.6–5 ms of CPU at 1000 draws. It does not touch the GPU cost.
+- **Native code would not change the GPU number.** An overlay given the same
+  arena (not cheap: its per-draw cache, bundles and validation scopes would
+  all change) would pay the same per-draw rebind on lavapipe. For varying
+  constants both lanes then converge on that cost. Today's overlay varying
+  number is its CPU path (185 ms), not its GPU.
+
 ## Stage3D features with no stock path at 97fe0b0f
 
 | Feature | Stock Flight | What the Haxe lane does meanwhile |
