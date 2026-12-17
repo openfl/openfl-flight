@@ -164,6 +164,12 @@
     "archive": "https://codeload.github.com/AdamAtomic/Mode/tar.gz/cb6bdaeaf8d5ad921b0b08bdfbd9c45057316839",
     "sha256": "44806a1a0d338f2a5dea82f522d1ff98d37b59448dee16ce105278289c32ceb3"
   },
+  "openfl-samples": {
+    "repository": "https://github.com/openfl/openfl-samples",
+    "commit": "56422354da339e13dea1be35de42113deda7bb05",
+    "archive": "https://codeload.github.com/openfl/openfl-samples/tar.gz/56422354da339e13dea1be35de42113deda7bb05",
+    "sha256": "6a7f7adfa65dc5c41d28faeaa8ebb0caa5d11e52ea11aa5d00830367582a85f7"
+  },
   "openfl-samples-as3": {
     "repository": "https://github.com/openfl/openfl-samples-as3",
     "commit": "4e8ce1f89699379009ad6f6e49fb9b5394aca12c",
