@@ -1315,6 +1315,57 @@ class BitmapData implements IBitmapDrawable
 		result.image = image;
 		return result;
 	}
+	#elseif (openfljs && js)
+	// The Lime-free npm package declares fromImage(image: any) like the published openfl package.
+	// It reads a Lime Image by shape: width, height, offsetX/offsetY and an ImageBuffer with data,
+	// width, format (RGBA32 0, ARGB32 1, BGRA32 2) and premultiplied.
+	public static function fromImage(image:Dynamic, transparent:Bool = true):BitmapData
+	{
+		if (image == null || image.buffer == null) return null;
+		final width:Int = image.width;
+		final height:Int = image.height;
+		final buffer:Dynamic = image.buffer;
+		final data:Dynamic = buffer.data;
+		if (width <= 0 || height <= 0 || data == null) return null;
+		final stride:Int = buffer.width != null ? buffer.width : width;
+		final offsetX:Int = image.offsetX != null ? image.offsetX : 0;
+		final offsetY:Int = image.offsetY != null ? image.offsetY : 0;
+		final format:Int = buffer.format != null ? buffer.format : 0;
+		final premultiplied = buffer.premultiplied == true;
+		final straightPixels = new FlightUInt8ClampedArray(width * height * 4);
+		for (y in 0...height)
+			for (x in 0...width)
+			{
+				final source = ((y + offsetY) * stride + x + offsetX) * 4;
+				var r:Int, g:Int, b:Int, a:Int;
+				switch (format)
+				{
+					case 1:
+						a = data[source]; r = data[source + 1]; g = data[source + 2]; b = data[source + 3];
+					case 2:
+						b = data[source]; g = data[source + 1]; r = data[source + 2]; a = data[source + 3];
+					default:
+						r = data[source]; g = data[source + 1]; b = data[source + 2]; a = data[source + 3];
+				}
+				if (premultiplied && a > 0 && a < 0xFF)
+				{
+					r = Std.int(Math.min(0xFF, Math.round(r * 0xFF / a)));
+					g = Std.int(Math.min(0xFF, Math.round(g * 0xFF / a)));
+					b = Std.int(Math.min(0xFF, Math.round(b * 0xFF / a)));
+				}
+				final target = (y * width + x) * 4;
+				straightPixels[target] = r;
+				straightPixels[target + 1] = g;
+				straightPixels[target + 2] = b;
+				straightPixels[target + 3] = transparent ? a : 0xFF;
+			}
+		final result = new BitmapData(width, height, transparent, 0);
+		final pixels = new FlightUInt8ClampedArray(straightPixels.length);
+		FlightBitmap.premultiplyBitmapPixels(pixels, straightPixels, straightPixels.length);
+		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), pixels);
+		result.image = image;
+		return result;
+	}
 	#end
 
 	public static function fromTexture(texture:TextureBase):BitmapData
