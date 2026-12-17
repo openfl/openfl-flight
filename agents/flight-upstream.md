@@ -102,6 +102,15 @@ native Haxe target
    for "Haxe over Flight's C functions" therefore needs its own adapter per target. A typed facade
    per function, as the generated `flight.*` modules already give for much of the API, would let
    one source compile for both.
+   On hxcpp the raw externs are also not callable as generated for most of these functions. They
+   declare every pointer parameter as `cpp.Star<cpp.Void>`, but the C prototypes take typed
+   pointers (`FlightWgpuBuffer *`, `const uint32_t *`, `FlightNode *`). C++ will not convert
+   `void *` to those implicitly, and hxcpp types its argument temporaries from the extern, so a
+   Haxe-side cast does not help. openfl-flight's adapter (`FlightRaw`) works around this by
+   calling the C function through `__cpp__` with casts taken from `flight_ffi.h`. Also, a raw
+   `void *` cannot live in hxcpp's `Array`, `Map`, anonymous objects or reflective constructors,
+   so the adapter boxes handles on hxcpp. A typed facade would need an equivalent boxed handle
+   type.
 2. **HL/C-callable prim names in the hdlls.** `flight.hdll` exports its prims as
    `flight_hl_<name>` (plus the `hlp_<name>` lookup table), while HashLink/C-generated code calls
    `flight_<name>`. The OpenFL codec hdlls export only `hlp_` tables. Building an HL/C app against
