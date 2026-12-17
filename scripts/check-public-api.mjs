@@ -12,6 +12,9 @@ const snapshot = path.join(repo, 'test/fixtures/openfl-9.5.2-public-api.json');
 const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
+// OpenFL 9.6 API is additive: a declaration absent from 9.5.2 passes only when it matches the pinned 9.6.0-dev snapshot.
+const openfl96Snapshot = path.join(repo, 'test/fixtures/openfl-9.6.0-dev-public-api.json');
+const openfl96 = existsSync(openfl96Snapshot) ? JSON.parse(readFileSync(openfl96Snapshot, 'utf8')) : null;
 const limeRoute = ['--lime-reference', '--lime-api'].includes(process.argv[2]) ? process.argv[2] : null;
 const openfl96Reference = process.argv[2] === '--openfl-96-reference';
 const args = process.argv.slice(limeRoute || openfl96Reference ? 3 : 2);
@@ -562,6 +565,8 @@ function compare(profile, expected, actual, incomplete = false) {
     if (internal.has(name) || internal.has(owner)) advisory.push(entry + ' [internal]');
     else if (isAllowed(profile, name, kind, reference[name], flight[name])) {
       advisory.push(entry + ` [${allowList[name].reason}]`);
+    } else if (kind === 'ADDED' && isOpenfl96Addition(profile, name, flight[name])) {
+      advisory.push(entry + ` [OpenFL ${openfl96.version} ${openfl96.commit.slice(0, 7)} additive API]`);
     } else differences.push(entry);
   }
 
@@ -581,6 +586,11 @@ function compare(profile, expected, actual, incomplete = false) {
       report('ADDED', name, `: ${signatures.join(' | ')}`);
     }
   }
+}
+
+function isOpenfl96Addition(profile, name, actual) {
+  const declared = openfl96?.profiles?.[profile]?.declarations?.[name];
+  return Boolean(declared) && JSON.stringify(comparable(declared)) === JSON.stringify(comparable(actual));
 }
 
 function isAllowed(profile, name, kind, expected, actual) {

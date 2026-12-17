@@ -1106,6 +1106,24 @@ and fractional texture LOD on SDL. The hxcpp audit advances to 1,761 of
   [ActionScript Stage color reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/Stage.html#color),
   [ActionScript GraphicsPath data reference](https://airsdk.dev/reference/actionscript/3.0/flash/display/GraphicsPath.html#data)
 
+## Carried OpenFL 9.6 XML and E4X
+
+- `openfl.xml` (`XML`, `XMLList`, `XMLDocument`, `XMLNode`, `XMLNodeType`
+  and the five `_internal` E4X modules) is carried unchanged from the pinned
+  9.6.0-dev `ca023f9` source. It is pure Haxe with its own parser,
+  so Flight has no counterpart and none is needed.
+  [Pinned XML source](https://github.com/openfl/openfl/tree/ca023f9ed94f6d69f93ebb4fb5d18502e255b554/src/openfl/xml)
+- The carried code needs three 9.6 additions outside the package:
+  `Namespace.toString`/`valueOf`, `QName.toString`/`valueOf` and
+  `Lib.delete`. They are copied from the same pin.
+- One local change: 9.6 adds an `id` argument to the `TypeError`
+  constructor. The 9.5.2 gate and Flash keep `TypeError(message)`, so the E4X
+  modules set `errorID` through a private helper in `E4XParser` instead.
+  Error ids and messages are unchanged.
+  [ActionScript TypeError reference](https://airsdk.dev/reference/actionscript/3.0/TypeError.html)
+- The public API check accepts a declaration absent from 9.5.2 only when it
+  matches the pinned 9.6.0-dev snapshot on the same profile.
+
 ## Carried Stage mouse behavior
 
 - `Stage` carries the OpenFL 9.5.2 per-button down targets, click and
