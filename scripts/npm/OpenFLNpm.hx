@@ -12,6 +12,7 @@ import openfl.display.BlendMode;
 import openfl.display.ShaderParameterType;
 import openfl.display.Window;
 import openfl.geom.ColorTransform;
+import openfl.geom.Transform;
 import openfl.display.BitmapData;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
@@ -168,7 +169,7 @@ class OpenFLNpm {
 		api = {
 			Lib: Lib,
 			desktop: {Clipboard: Clipboard},
-			geom: {ColorTransform: ColorTransform},
+			geom: {ColorTransform: ColorTransform, Transform: Transform},
 			media: {Video: Video},
 			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
@@ -206,7 +207,7 @@ class OpenFLNpm {
 			#if npm_esm_core
 			geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D},
 			#else
-			geom: {ColorTransform: ColorTransform, Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Utils3D: Utils3D, Vector3D: Vector3D},
+			geom: {ColorTransform: ColorTransform, Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Transform: Transform, Utils3D: Utils3D, Vector3D: Vector3D},
 			#end
 			events: {
 				AsyncErrorEvent: AsyncErrorEvent,
@@ -514,6 +515,7 @@ class OpenFLNpm {
 		NpmProperties.expose(openfl.net.NetStream);
 		NpmProperties.expose(openfl.media.Video);
 		NpmProperties.expose(openfl.geom.ColorTransform);
+		NpmProperties.expose(openfl.geom.Transform);
 		NpmProperties.expose(openfl.display.DisplayObject);
 		NpmProperties.expose(openfl.display.InteractiveObject);
 		NpmProperties.expose(openfl.display.DisplayObjectContainer);

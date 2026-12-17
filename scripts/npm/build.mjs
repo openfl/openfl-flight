@@ -252,7 +252,7 @@ const packages = {
   'display3D.textures': ['CubeTexture', 'RectangleTexture', 'Texture', 'TextureBase', 'VideoTexture'],
   filters: ['BevelFilter', 'BitmapFilter', 'BitmapFilterType', 'BlurFilter', 'ColorMatrixFilter', 'ConvolutionFilter', 'DisplacementMapFilter', 'DisplacementMapFilterMode', 'DropShadowFilter', 'GlowFilter', 'ShaderFilter'],
   globalization: globalizationEnums,
-  geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Utils3D', 'Vector3D'],
+  geom: ['ColorTransform', 'Matrix', 'Matrix3D', 'Point', 'Rectangle', 'Transform', 'Utils3D', 'Vector3D'],
   events: ['AsyncErrorEvent', 'NetStatusEvent', 'ErrorEvent', 'Event', 'EventDispatcher', 'EventPhase', 'FocusEvent', 'GameInputEvent', 'IOErrorEvent', 'KeyboardEvent', 'MouseEvent', 'ProgressEvent', 'RenderEvent', 'TextEvent', 'TimerEvent', 'UncaughtErrorEvent', 'UncaughtErrorEvents'],
   media: ['ID3Info', 'Sound', 'SoundChannel', 'SoundLoaderContext', 'SoundMixer', 'SoundTransform', 'Video'],
   net: ['NetConnection', 'NetStream', 'ObjectEncoding', 'URLRequest', 'URLRequestHeader'],
@@ -276,10 +276,12 @@ const displayInput = new Set(['Mouse', 'MouseCursor']);
 const displayText = new Set(['TextField', 'TextFormat', 'TextFormatAlign']);
 const displayMedia = new Set(['Video', 'NetConnection', 'NetStream']);
 const displayUtilities = new Set(['AGALMiniAssembler', 'Assets', 'AssetLibrary', 'getTimer']);
+// Display objects construct these, so their public module must be the display runtime's own class.
+const displayGeometry = new Set(['ColorTransform', 'Transform']);
 const displayTypes = types.filter(type => {
   const name = type.split('.').at(-1);
   return type.startsWith('openfl.display.') || type.startsWith('openfl.display3D.') || type.startsWith('openfl.filters.') ||
-    name === 'Clipboard' || name === 'ColorTransform' || displayEvents.has(name) || displayText.has(name) ||
+    name === 'Clipboard' || displayGeometry.has(name) || displayEvents.has(name) || displayText.has(name) ||
     displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name);
 });
 const mediaTypes = types.filter(type => type.startsWith('openfl.media.') && !displayMedia.has(type.split('.').at(-1)));
@@ -448,7 +450,7 @@ exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name
         : extraPaths.has(subpath) ? 'public_extras'
         : compatibilityEnums.has(name) ? 'compat-enums'
         : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || name === 'ColorTransform' || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
+        : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || displayGeometry.has(name) || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "${up}../../${runtimeModule}.js";
 export default api.${group}.${name};
