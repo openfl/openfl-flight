@@ -64,6 +64,25 @@ needs to rescale a bitmap paint.
 Workaround: two helpers in `native/desktop-graphics`
 ([triage](flight-adapter-triage.md#scale9-desktop-paint-remap-moved-to-haxe-review-b8b6c57d-step-2)).
 
+## Text measure provider callable from native Haxe, and per-glyph access on a shaped run
+
+**open.** OpenFL's desktop layout rounds each glyph advance to whole pixels and adds tracking
+after (`round_desktop_text_advances` in `native/desktop-text`). Moving that rule into Haxe needs
+two things the 97fe0b0f C surface lacks:
+1. `flight_create_text_measure_function` takes a C function pointer. flight-hx bridges some
+   callbacks to native Haxe (the SDL mixer processors, 43ec5b34) but not this one, so a HashLink
+   caller cannot install a measure provider without native glue.
+2. A `ShapedRun` exposes its glyph count and total advance from C, but no getter or setter for
+   glyph *i*. Per-glyph `ShapedGlyph` getters exist with no way to reach a run's glyphs, so a
+   caller cannot round individual advances.
+
+The ask: bridge the measure-function callback for native Haxe the way the mixer processors are,
+and add indexed glyph access on a shaped run (get and set `x_advance` / `y_advance` of glyph *i*),
+from Rust, TS and C. Until then the 13-line Rust rule stays in `native/desktop-text`. The
+measured effect of not rounding is in
+[the triage](flight-adapter-triage.md#measurements-review-880a79ed): every textWidth changes,
+by up to 6.63 px.
+
 ## Portable CPU vector rasterization
 
 **open.** Flight rasterizes shapes through Cairo on the desktop and through

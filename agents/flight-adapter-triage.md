@@ -179,6 +179,14 @@ Results:
 The Haxe path is the default. `-D openfl_flight_desktop_scale9_native` selects the Rust remap,
 which is kept until the user decides whether the 5× cost per scale change is acceptable.
 
+## Whole-pixel advances: blocked on two C gaps (review-b8b6c57d step 3)
+
+Not moved. The Haxe measure provider the step asks for needs a C callback that flight-hx does not
+bridge for HashLink, and per-glyph access on a `ShapedRun` that C does not expose. Both are now
+asks in [flight-upstream](flight-upstream.md). A Haxe version today would need native glue (an HL
+closure trampoline plus a glyph accessor) at least as large as the 13-line Rust rule it would
+replace, so the rule stays in `native/desktop-text`. No layout CPU comparison was possible.
+
 ## Measurements (review-880a79ed)
 
 All five ran at 97fe0b0f in this environment (xvfb, lavapipe). Captures and the scratch scenes are in
