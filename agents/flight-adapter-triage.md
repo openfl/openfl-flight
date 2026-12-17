@@ -175,6 +175,11 @@ Results:
   about 280 to about 275 µs.
 - **When it costs.** Mapping runs only when the grid, scale or content changes (`__syncScale9`
   caches by grid and scale), so this is a cost per scale change, not per steady frame.
+- **Worst case: a tweened scale9 object remaps every frame.** At the measured cost per 40-command
+  shape, 100 such objects cost about 28 ms per frame in Haxe against about 5.6 ms in Rust. That
+  is why the Rust remap stays (`-D openfl_flight_desktop_scale9_native`) while Haxe is the default.
+  The cost is the C token granularity, so the asks below (a flat command buffer and a value-based
+  mapper) would close most of it.
 
 The Haxe path is the default. `-D openfl_flight_desktop_scale9_native` selects the Rust remap,
 which is kept until the user decides whether the 5× cost per scale change is acceptable.

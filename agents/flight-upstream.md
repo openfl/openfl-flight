@@ -61,6 +61,12 @@ Rust, TS and C.
 Separately, C has no getter for a `Texture`'s source size (width and height), which a caller
 needs to rescale a bitmap paint.
 
+Also needed, for cost rather than capability: read and write a whole shape command list as
+one flat buffer (tags plus a packed number area) instead of one C call per token. The Haxe scale9
+paint remap spends most of its 273–283 µs per 40-command shape on per-token reads, the rebuilt
+token list and its re-clone, against 55–57 µs for the same rule in Rust. A tweened scale9 object
+remaps every frame, so 100 of them cost about 28 ms per frame in Haxe against 5.6 ms in Rust.
+
 Workaround: two helpers in `native/desktop-graphics`
 ([triage](flight-adapter-triage.md#scale9-desktop-paint-remap-moved-to-haxe-review-b8b6c57d-step-2)).
 
