@@ -50,6 +50,20 @@ class Stage3DWgpuStock
 	public static var blendFallbacks = 0;
 	public static var ignoredStates = 0;
 
+	#if openfl_flight_stage3d_wgpu_stock_timing
+	/** Seconds per stage: submit, arena write, bind groups, pass open, command recording, custom draw end, pass end, composite, GPU wait. **/
+	public static final stages = [for (_ in 0...9) 0.0];
+	public static final STAGE_NAMES = ["submit", "arena", "bindgroups", "open", "record", "enddraw", "endpass", "composite", "gpuwait"];
+	public static var syncAfterFlush = Sys.getEnv("OPENFL_STAGE3D_STOCK_SYNC") == "1";
+
+	public static inline function mark(stage:Int, start:Float):Float
+	{
+		final now = haxe.Timer.stamp();
+		stages[stage] += now - start;
+		return now;
+	}
+	#end
+
 	public static inline function state(value:WgpuRenderState):hl.Bytes return cast value;
 
 	public static function cString(value:String):hl.Bytes return @:privateAccess value.toUtf8();
@@ -407,9 +421,13 @@ class StockBuffer
 	public final device:hl.Bytes;
 	public final buffer:Buffer;
 	public final capacity:Int;
+	public final id:Int;
+
+	private static var nextId = 0;
 
 	public function new(device:hl.Bytes, capacity:Int, index:Bool)
 	{
+		id = nextId++;
 		this.device = device;
 		this.capacity = capacity;
 		buffer = Stage3DWgpuStock.createBuffer(device, capacity, index ? 2 : 1);
@@ -646,6 +664,14 @@ class StockLayer
 	private var arenaBuffer:Buffer;
 	private var arenaCapacity = 0;
 	private static final offsets = Bytes.alloc(8);
+	private final recentSlots = new Array<{offset:Int, length:Int}>();
+	// What the open custom draw already has bound, so repeated state is not recorded again.
+	private var boundPipeline:Pipeline;
+	private var boundVertices:String;
+	private var boundIndex:Buffer;
+	private var boundScissor:String;
+	private var boundGroup:BindGroup;
+	private var boundGroupKey:String;
 
 	private static var clearModule:ShaderModule;
 	private static var clearLayout:BindGroupLayout;
@@ -694,6 +720,10 @@ class StockLayer
 
 	private function reserve(bytes:Bytes):Int
 	{
+		// Equal values reuse a recent slot, so consecutive draws keep the same dynamic offset and bind group.
+		for (slot in recentSlots)
+			if (slot.length == bytes.length && slot.offset + slot.length <= arenaLength && arena.sub(slot.offset, slot.length).compare(bytes) == 0)
+				return slot.offset;
 		// minUniformBufferOffsetAlignment is 256 on every WebGPU device.
 		final offset = (arenaLength + 255) & ~255;
 		if (offset + bytes.length > arena.length)
@@ -704,6 +734,8 @@ class StockLayer
 		}
 		arena.blit(offset, bytes, 0, bytes.length);
 		arenaLength = offset + bytes.length;
+		recentSlots.push({offset: offset, length: bytes.length});
+		if (recentSlots.length > 2) recentSlots.shift();
 		return offset;
 	}
 
@@ -729,6 +761,17 @@ class StockLayer
 	public function submit(program:StockProgram, draw:StockDraw, vertex:hl.Bytes, vertexLength:Int, fragment:hl.Bytes, fragmentLength:Int,
 			source:Int, destination:Int):Bool
 	{
+		#if openfl_flight_stage3d_wgpu_stock_timing
+		final start = haxe.Timer.stamp();
+		final submitted = submitTimed(program, draw, vertex, vertexLength, fragment, fragmentLength, source, destination);
+		Stage3DWgpuStock.mark(0, start);
+		return submitted;
+	}
+
+	private function submitTimed(program:StockProgram, draw:StockDraw, vertex:hl.Bytes, vertexLength:Int, fragment:hl.Bytes,
+			fragmentLength:Int, source:Int, destination:Int):Bool
+	{
+		#end
 		Stage3DWgpuStock.draws++;
 		if (draw.cull == 2) return true;
 		if (draw.textures.length < program.textures.length) return false;
@@ -786,6 +829,10 @@ class StockLayer
 		pending.resize(0);
 		final length = arenaLength;
 		arenaLength = 0;
+		recentSlots.resize(0);
+		#if openfl_flight_stage3d_wgpu_stock_timing
+		var time = haxe.Timer.stamp();
+		#end
 		if (length > arenaCapacity)
 		{
 			if (arenaBuffer != null) RawF.freeWgpuBuffer(arenaBuffer);
@@ -793,6 +840,9 @@ class StockLayer
 			arenaBuffer = Stage3DWgpuStock.createBuffer(device, arenaCapacity, 4);
 		}
 		if (!Stage3DWgpuStock.writeBuffer(device, arenaBuffer, Stage3DWgpuStock.bytesPointer(arena), length)) return false;
+		#if openfl_flight_stage3d_wgpu_stock_timing
+		time = Stage3DWgpuStock.mark(1, time);
+		#end
 		final groups = new Map<String, BindGroup>();
 		for (command in commands)
 			switch (command)
@@ -806,6 +856,9 @@ class StockLayer
 					if (program.fragmentUniforms.size > 0) entries.push(UniformBuffer(1, arenaBuffer, program.fragmentUniforms.size));
 					groups[textureKey] = Stage3DWgpuStock.bindGroup(device, program.layout, entries.concat(textures));
 			}
+		#if openfl_flight_stage3d_wgpu_stock_timing
+		time = Stage3DWgpuStock.mark(2, time);
+		#end
 		final pass = RawB.beginWgpuRenderPass(device, renderTarget, null);
 		if (pass == null)
 		{
@@ -818,6 +871,14 @@ class StockLayer
 		if (recorded)
 		{
 			Stage3DWgpuStock.customDraws++;
+			#if openfl_flight_stage3d_wgpu_stock_timing
+			time = Stage3DWgpuStock.mark(3, time);
+			#end
+			boundPipeline = null;
+			boundVertices = null;
+			boundIndex = null;
+			boundScissor = null;
+			boundGroup = null;
 			for (command in commands)
 			{
 				recorded = switch (command)
@@ -828,11 +889,26 @@ class StockLayer
 				}
 				if (!recorded) break;
 			}
+			#if openfl_flight_stage3d_wgpu_stock_timing
+			time = Stage3DWgpuStock.mark(4, time);
+			#end
 			recorded = RawE.endWgpuCustomDraw(draw) && recorded;
 			RawF.freeWgpuCustomDraw(draw);
+			#if openfl_flight_stage3d_wgpu_stock_timing
+			time = Stage3DWgpuStock.mark(5, time);
+			#end
 		}
 		final ended = RawE.endWgpuRenderPass(pass);
 		RawF.freeWgpuRenderPassHandle(pass);
+		#if openfl_flight_stage3d_wgpu_stock_timing
+		time = Stage3DWgpuStock.mark(6, time);
+		if (Stage3DWgpuStock.syncAfterFlush)
+		{
+			final pixel = Bytes.alloc(4);
+			StockNative.readTexture(device, texture, 0, 0, 1, 1, Stage3DWgpuStock.bytesPointer(pixel), 4);
+			time = Stage3DWgpuStock.mark(8, time);
+		}
+		#end
 		// Recorded commands own clones of what they use, so the bind groups can go now.
 		for (group in groups) RawF.freeWgpuBindGroup(group);
 		return recorded && ended;
@@ -862,6 +938,9 @@ class StockLayer
 			Stage3DWgpuStock.pipelines++;
 			clearPipelines[mode] = pipeline;
 		}
+		boundPipeline = null;
+		boundScissor = null;
+		boundGroup = null;
 		return RawS1.setWgpuCustomDrawPipeline(draw, pipeline) && bindGroupAt(draw, group, offset, -1)
 			&& RawS1.setWgpuCustomDrawScissorRect(draw, 0, 0, width, height) && RawD.drawWgpuCustom(draw, 3, 1, 0, 0);
 	}
@@ -896,25 +975,56 @@ class StockLayer
 			Stage3DWgpuStock.pipelines++;
 			program.pipelines[key] = pipeline;
 		}
-		if (!RawS1.setWgpuCustomDrawPipeline(draw, pipeline) || !bindGroupAt(draw, group, vertexOffset, fragmentOffset)) return false;
-		var slot = 0;
+		if (pipeline != boundPipeline)
+		{
+			if (!RawS1.setWgpuCustomDrawPipeline(draw, pipeline)) return false;
+			boundPipeline = pipeline;
+		}
+		final groupKey = '${program.id}/$vertexOffset/$fragmentOffset';
+		if (group != boundGroup || groupKey != boundGroupKey)
+		{
+			if (!bindGroupAt(draw, group, vertexOffset, fragmentOffset)) return false;
+			boundGroup = group;
+			boundGroupKey = groupKey;
+		}
+		final vertices = new StringBuf();
 		for (location in program.locations)
 		{
 			final input = stage.vertices[location];
-			if (!RawS1.setWgpuCustomDrawVertexBuffer(draw, slot++, input.buffer.buffer, Int64.ofInt(input.offset))) return false;
+			vertices.add('${input.buffer.id}:${input.offset}/');
 		}
-		if (!RawS1.setWgpuCustomDrawIndexBuffer(draw, stage.index.buffer, 0, Int64.ofInt(0))) return false;
+		final vertexKey = vertices.toString();
+		if (vertexKey != boundVertices)
+		{
+			var slot = 0;
+			for (location in program.locations)
+			{
+				final input = stage.vertices[location];
+				if (!RawS1.setWgpuCustomDrawVertexBuffer(draw, slot++, input.buffer.buffer, Int64.ofInt(input.offset))) return false;
+			}
+			boundVertices = vertexKey;
+		}
+		if (stage.index.buffer != boundIndex)
+		{
+			if (!RawS1.setWgpuCustomDrawIndexBuffer(draw, stage.index.buffer, 0, Int64.ofInt(0))) return false;
+			boundIndex = stage.index.buffer;
+		}
+		var x = 0, y = 0, right = width, bottom = height;
 		final scissor = stage.scissor;
 		if (scissor != null)
 		{
-			final x = Std.int(Math.max(0, Math.min(width, scissor[0])));
-			final y = Std.int(Math.max(0, Math.min(height, scissor[1])));
-			final right = Std.int(Math.max(x, Math.min(width, scissor[0] + scissor[2])));
-			final bottom = Std.int(Math.max(y, Math.min(height, scissor[1] + scissor[3])));
+			x = Std.int(Math.max(0, Math.min(width, scissor[0])));
+			y = Std.int(Math.max(0, Math.min(height, scissor[1])));
+			right = Std.int(Math.max(x, Math.min(width, scissor[0] + scissor[2])));
+			bottom = Std.int(Math.max(y, Math.min(height, scissor[1] + scissor[3])));
 			if (right == x || bottom == y) return true;
-			if (!RawS1.setWgpuCustomDrawScissorRect(draw, x, y, right - x, bottom - y)) return false;
 		}
-		else if (!RawS1.setWgpuCustomDrawScissorRect(draw, 0, 0, width, height)) return false;
+		final scissorKey = '$x,$y,$right,$bottom';
+		if (scissorKey != boundScissor)
+		{
+			if (!RawS1.setWgpuCustomDrawScissorRect(draw, x, y, right - x, bottom - y)) return false;
+			boundScissor = scissorKey;
+		}
 		return RawD.drawWgpuCustomIndexed(draw, stage.count, 1, stage.first, 0, 0);
 	}
 
@@ -943,6 +1053,16 @@ class StockLayer
 	public function composite(pass:FlightDesktopRenderPassHandle, x:Int, y:Int, compositeWidth:Int, compositeHeight:Int):Bool
 	{
 		if (compositeWidth <= 0 || compositeHeight <= 0) return true;
+		#if openfl_flight_stage3d_wgpu_stock_timing
+		final start = haxe.Timer.stamp();
+		final drawn = compositeTimed(pass, x, y, compositeWidth, compositeHeight);
+		Stage3DWgpuStock.mark(7, start);
+		return drawn;
+	}
+
+	private function compositeTimed(pass:FlightDesktopRenderPassHandle, x:Int, y:Int, compositeWidth:Int, compositeHeight:Int):Bool
+	{
+		#end
 		final draw = RawB.beginWgpuCustomDraw(pass);
 		if (draw == null) return false;
 		var drawn = false;
