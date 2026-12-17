@@ -1,6 +1,6 @@
 export const flightPackageVersion = '0.8.0-alpha.1';
-export const flightHxCommit = '1c06696f5de177851a3d356de94ec27479f9687b';
-export const flightSourceCommit = '97fe0b0fb3a5c20f167745b4a29a28e272dda1c9';
+export const flightHxCommit = 'a735a08d34ae062243ee2d3973ea16606d97aebd';
+export const flightSourceCommit = '6b9d68927289955e5e23ca2e0dafbd9d71c75587';
 export const webSourcePatches = [
 ];
 
@@ -9,5 +9,4 @@ export const nativeManifestPatches = [
 ];
 
 export const nativeOverlayPatches = [
-  'native/desktop-window/winit-x11-notices.patch',
 ];
