@@ -133,7 +133,8 @@ fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
 			final list:Array<Float> = Std.isOfType(value, Array) ? value : [value];
 			for (component in 0...uniform.count)
 				values.setFloat(component * 4, component < list.length ? list[component] : 0);
-			EffectAbi.setUniformNumbers(entry.effect, uniform.name, FlightRaw.bytes(values), uniform.count);
+			final name:String = uniform.name;
+			EffectAbi.setUniformNumbers(entry.effect, name, FlightRaw.bytes(values), uniform.count);
 		}
 		return entry.ref;
 	}
@@ -167,8 +168,12 @@ fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
 		{
 			final bindings = EffectAbi.createBindings(source.size);
 			for (uniform in source.uniforms)
-				EffectAbi.setUniformBinding(bindings, uniform.name, uniform.offset, uniform.count, 4);
-			final registered = EffectAbi.registerWgpuSource(wgpu, key, source.wgsl, bindings);
+			{
+				final name:String = uniform.name;
+				EffectAbi.setUniformBinding(bindings, name, uniform.offset, uniform.count, 4);
+			}
+			final wgsl:String = source.wgsl;
+			final registered = EffectAbi.registerWgpuSource(wgpu, key, wgsl, bindings);
 			EffectAbi.freeBindings(bindings);
 			// A refused source keeps the runner's shader pass for this key.
 			wgpuKeys.set(key, registered);

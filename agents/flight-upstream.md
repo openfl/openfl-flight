@@ -118,6 +118,46 @@ native Haxe target
    Exporting `<lib>_<name>` as HashLink's own C build expects would make HL/C a supported target.
    HL/C is worth supporting: there, Haxe pixel loops ran at native speed.
 
+## Multi-pass filter chains on custom shader effects
+
+**open.** OpenFL's Stage filters run as passes over a baked copy of a display object. The
+single-input passes now run as Flight custom shader effects
+(`-D openfl_flight_desktop_filter_effects`; see
+[the triage](flight-adapter-triage.md#stage-filter-passes-on-flight-custom-shader-effects-review-beb0f814)).
+These are the blur, the alpha blur of glow and shadow, and the inner-glow alpha inversion.
+Four pieces of the desktop-filters pass runner have no stock path yet. Each ask is general,
+not OpenFL-specific.
+
+1. **An effect input that names the chain's original input.** The glow, shadow and bevel
+   combines sample both the blurred result and the unfiltered object. They need knockout,
+   inner and hideObject. A custom shader effect sees only the previous pass (`u_texture0`, or
+   group 1 binding 0) and caller `Bitmap`s. The ask: a reserved bitmap-input name, or a
+   bindings flag, that binds the chain's source target, and optionally a named earlier step's
+   output. It would cover GL and WGPU, and both `apply_*_effects_to_render_texture` and node
+   effect chains.
+2. **A blend mode per effect pass.** `ShaderFilter.blendMode` composites a pass onto its target
+   with add, multiply, screen, subtract, darken or lighten. Flight's custom shader effect
+   always replaces (WGPU) or draws without blend state (GL). The ask: an optional blend preset
+   on `CustomShaderEffect`, applied to the pass's output target.
+3. **Sampler state per input.** `ShaderFilter` inputs choose nearest or linear filtering and
+   repeat or clamp per axis. Flight binds every custom effect input with the effect pass's
+   linear, clamp-to-edge sampler. The ask: per-input filter and address modes in the bindings
+   (WGPU) and on the effect (GL).
+4. **A node filter cache.** The runner bakes a node into a padded target with the node's
+   matrix and runs the chain with ping-pong targets. It keeps the input when a filter asks for
+   it, caches the result by content and parameter revisions, and composites the cached result
+   in place of the node. Flight has the pieces: render caches, render textures and
+   `apply_{gl,wgpu}_effects_to_render_texture`. It has no node-level filter that ties them
+   together with padding, matrix and cache invalidation. The ask: a node effect list whose
+   chain runs over a padded cache of the node and is reused until the node or an effect
+   changes.
+
+Also, in passing: the WGPU custom shader effect creates a uniform buffer and a bind group on
+every draw. The other WGPU effect passes use a uniform ring
+(`EFFECT_UNIFORM_SLOTS`). Reusing that ring would save two allocations per pass. On Winit
+with hxcpp, the effect lane is about 10% slower than the runner's own passes. The cause is not
+isolated; these allocations are one candidate (see the triage).
+
 ## Portable CPU vector rasterization
 
 **open.** Flight rasterizes shapes through Cairo on the desktop and through

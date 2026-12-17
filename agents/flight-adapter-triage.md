@@ -294,6 +294,68 @@ Changes made under this parcel:
 - threshold is unchanged: the shipped Haxe one is the Flash-exact one. The overlay's threshold
   disagrees with it on 893,616 of 1,048,576 pixels in the bench scene.
 
+## Stage filter passes on Flight custom shader effects (review-beb0f814)
+
+Row 1, Stage side. Behind the dev define `-D openfl_flight_desktop_filter_effects`, the
+single-input Stage passes run as Flight `CustomShaderEffect`s on GL and WGPU, driven from Haxe
+(`FlightDesktopFilterEffects`). These are `BlurFilter`'s blur (also the bevel's blur passes), the
+alpha blur of glow and shadow, and the inner-glow alpha inversion.
+- **Haxe side.** It registers each shader once per render state. GL gets the same GLSL the
+  runner compiled. WGPU gets hand-written WGSL that mirrors it expression for expression. Haxe
+  also keeps a per-frame pool of effects that carry the pass uniforms.
+- **Runner side.** The runner takes the effects as handles (`openfl_desktop_filters_effect`) and
+  runs them through Flight's registered effect runner, like its other `Effect` passes.
+- **What stays on the runner.** The bake, the ping-pong targets, the cache and composite, and
+  the passes that read the filter's original input. Those are the glow, shadow and bevel
+  combines, which carry knockout, inner and hideObject.
+- **Asks.** The four missing stock pieces are general
+  [Flight asks](flight-upstream.md#multi-pass-filter-chains-on-custom-shader-effects).
+
+Exactness, runner against effect lane:
+- **Still scene, whole frame.** 18 variants: blur q1–3, glow outer/inner/knockout, shadow
+  inner/hideObject/knockout, bevel inner/outer/full/knockout, and chained filters. 0 differing
+  pixels on SDL and Winit, on HashLink and hxcpp. The hxcpp frames equal the HashLink frames.
+- **The lane really runs.** Changing one blur weight in the registered sources only changed
+  19,189–19,190 pixels on both backends.
+- **`PublicDesktopStageProbe`.** PASS on both lanes, SDL and Winit, HashLink and hxcpp. Its
+  whole frames are identical between lanes, 0 pixels, in all four combinations. Its own check
+  allows 8 levels per channel, so the frame comparison is the exact one.
+- **`FilterPixelCapture`.** All 72 `FILTER FRAME` rows, across three phases of live edits
+  (quality changes, a glow colour change, filter removal), are identical between lanes on SDL
+  and Winit, and its Stage checks pass on both.
+  - It currently stops at startup on a CPU `applyFilter` displacement check ("CPU displacement
+    wrap at 2,0 produced FFFFFF00"). That failure is the same with this tree's runner lane, and
+    with `BitmapData` and `NativeBitmapOperations` from before 8bbb8b65. It is pre-existing and
+    unrelated to the Stage.
+  - The comparison ran a scratch copy with that one throw turned into a trace.
+
+Frame cost, `StageFilterBench`. N sprites, each with one quality-3 filter in turn (blur, glow,
+drop shadow, bevel), every sprite's content rotating each frame. ms per frame, 2 runs, lavapipe
+for WGPU and llvmpipe GL:
+
+| 50 sprites | runner | effects |
+|---|---|---|
+| SDL GL, HashLink | 174–179 | 97 |
+| SDL GL, hxcpp | 126–127 | 89–90 |
+| Winit WGPU, HashLink | 512–516 | 484–489 |
+| Winit WGPU, hxcpp | 435 | 479–482 |
+
+At 10 sprites the ratios are the same: SDL 33–35 → 20 ms on HashLink and 26 → 19–20 ms on
+hxcpp; Winit 89–91 → 88–89 ms on HashLink and 79 → 92–94 ms on hxcpp.
+
+Reading:
+- **On GL the effect lane is 29–46% cheaper.** Flight's GL custom effect caches its programs and
+  uniform locations. The runner's shader pass walks every active uniform on every draw and looks
+  each one up. On hxcpp the gap is smaller, so part of the runner's GL cost is HashLink-side.
+- **On WGPU the frame is dominated by lavapipe's GPU work.** The lanes are within about 10%:
+  about 5% better on HashLink, about 10% worse on hxcpp. One candidate for the hxcpp loss is the
+  custom effect's per-draw uniform buffer and bind group; it is not isolated yet.
+- **The default is not changed.** Pixels match exactly, but the WGPU hxcpp loss is a reason to
+  decide that deliberately. Turning the define on by default is a one-line change in
+  `ExtraParamsMacro` and `build-flight-app.mjs`.
+
+Logs: `evidence/97fe-targets/stage-filter-bench.txt`.
+
 ## Measurements (review-880a79ed)
 
 All five ran at 97fe0b0f in this environment (xvfb, lavapipe). Captures and the scratch scenes are in
