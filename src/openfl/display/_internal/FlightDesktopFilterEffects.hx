@@ -157,6 +157,11 @@ fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
 			}
 			return true;
 		}
+		// WGPU keeps the runner's passes until Flight's custom shader effect reuses its uniform ring
+		// (measured about 10% slower on hxcpp); openfl_flight_desktop_filter_effects_wgpu opts in.
+		#if !openfl_flight_desktop_filter_effects_wgpu
+		return false;
+		#end
 		if (wgpu == null) return false;
 		if (wgpu != wgpuState)
 		{

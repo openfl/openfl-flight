@@ -77,8 +77,15 @@ try {
     }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_dialog.h')))
       args.push('-D', 'openfl_flight_desktop_dialog');
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_filters.h')))
+    const filtersHeader = path.join(flight, 'native/include/openfl_desktop_filters.h');
+    if (existsSync(filtersHeader)) {
       args.push('-D', 'openfl_flight_desktop_filters');
+      // Stage filter passes run as Flight custom shader effects (GL; WGPU opts in with
+      // openfl_flight_desktop_filter_effects_wgpu). openfl_flight_desktop_filters_runner keeps the runner's passes.
+      if (readFileSync(filtersHeader, 'utf8').includes('openfl_desktop_filters_effect(')
+          && !(projectHxml && existsSync(projectHxml) && readFileSync(projectHxml, 'utf8').includes('openfl_flight_desktop_filters_runner')))
+        args.push('-D', 'openfl_flight_desktop_filter_effects');
+    }
     const compressionHeader = path.join(flight, 'native/include/openfl_compression.h');
     if (existsSync(compressionHeader)) {
       args.push('-D', 'openfl_flight_desktop_compression');

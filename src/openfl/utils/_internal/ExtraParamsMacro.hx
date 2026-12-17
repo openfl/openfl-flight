@@ -149,6 +149,11 @@ class ExtraParamsMacro
 				if (gamepadApi.indexOf("openfl_attach_desktop_gamepad(FlightSdlServiceHost") != -1)
 					Compiler.define("openfl_flight_desktop_gamepad_service");
 			}
+			// Stage filter passes run as Flight custom shader effects (GL; WGPU opts in with
+			// openfl_flight_desktop_filter_effects_wgpu). openfl_flight_desktop_filters_runner keeps the runner's own passes.
+			if (feature == "filters" && !Context.defined("openfl_flight_desktop_filters_runner")
+				&& sys.io.File.getContent(header).indexOf("openfl_desktop_filters_effect(") != -1)
+				Compiler.define("openfl_flight_desktop_filter_effects");
 			if (feature == "locale" && sys.io.File.getContent(header).indexOf("openfl_read_desktop_user_folder(") != -1)
 				Compiler.define("openfl_flight_desktop_user_folders");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_rasterize(") != -1)
