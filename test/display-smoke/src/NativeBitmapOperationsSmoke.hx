@@ -20,7 +20,6 @@ class NativeBitmapOperationsSmoke
 	{
 		final source = BitmapStorage.create(2, 2, 0x203040FF);
 		final dest = BitmapStorage.create(2, 2, 0);
-		final map = BitmapStorage.create(2, 2, 0x808080FF);
 		BitmapStorage.write(source, 1, 0, 0x805040FF);
 
 		final input = Operations.createBitmapRegion(source);
@@ -49,8 +48,9 @@ class NativeBitmapOperationsSmoke
 		if (Operations.applyBitmapThreshold(output, input, "==", 0x805040FF, 0x010203FF, 0xFFFFFFFF, false) != 1
 			|| BitmapStorage.read(dest, 1, 0) != 0x010203FF) throw "The threshold did not replace exactly one pixel.";
 
-		Operations.displaceBitmap(output, input, Operations.createBitmapRegion(map), 0, 1, 0, 0, "wrap", 0);
-		if (!Operations.equalBitmaps(source, dest)) throw "A zero-scale displacement changed the source pixels.";
+		// The composite below starts from the source pixels (the removed displacement op used to restore them).
+		Operations.copyBitmapPixels(output, input, false);
+		if (!Operations.equalBitmaps(source, dest)) throw "The copy did not restore the source pixels.";
 
 		Operations.compositeBitmapRegion(output, input, "Add");
 		if (BitmapStorage.read(dest, 0, 0) != 0x406080FF) throw "The additive composite produced the wrong color.";
@@ -66,7 +66,6 @@ class NativeBitmapOperationsSmoke
 
 		BitmapStorage.dispose(source);
 		BitmapStorage.dispose(dest);
-		BitmapStorage.dispose(map);
 		checkBitmapDrawBlend();
 		checkTranslatedBitmapDraw();
 		checkScaledBitmapDraw();

@@ -67,30 +67,6 @@ fn threshold(value: &Value) -> Option<ThresholdOperation> {
     })
 }
 
-fn displace(dest: &mut BitmapRegion, source: &BitmapRegion, map: BitmapRegion, args: &Value) -> Option<()> {
-    let size = (source.width as usize).checked_mul(source.height as usize)?.checked_mul(4)?;
-    let mut pixels = vec![0; size];
-    let mode = match args[4].as_str() {
-        Some("clamp") => DisplacementMode::Clamp,
-        Some("ignore") => DisplacementMode::Ignore,
-        Some("color") => DisplacementMode::Color,
-        _ => DisplacementMode::Wrap,
-    };
-    let options = BitmapDisplacementMapOptions {
-        map,
-        component_x: args[0].as_u64().map(|n| n as u32),
-        component_y: args[1].as_u64().map(|n| n as u32),
-        scale_x: args[2].as_f64().map(|n| n as f32),
-        scale_y: args[3].as_f64().map(|n| n as f32),
-        edge_mode: None,
-        mode: Some(mode),
-        fill_color: args[5].as_i64().map(|n| n as u32),
-    };
-    displace_bitmap(&mut pixels, source, &options);
-    write_bitmap_pixels(dest, &pixels);
-    Some(())
-}
-
 fn pixel_rows(bitmap: &Bitmap, region: &BitmapRegion, columns: usize, rows: usize) -> Option<(usize, usize, usize)> {
     let x = usize::try_from(region.x).ok()?;
     let y = usize::try_from(region.y).ok()?;
@@ -539,10 +515,6 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
             let Some(operation) = threshold(&args[0]) else { return -1; };
             return apply_bitmap_threshold(&mut dest, &source, operation, integer(1), integer(2), integer(3),
                 args[4].as_bool().unwrap_or(false)) as i32;
-        }
-        Some("displace") => {
-            let Some(map) = (unsafe { map.as_ref() }) else { return -1; };
-            if displace(&mut dest, &source, region(map, &request["map"]), args).is_none() { return -1; }
         }
         _ => return -1,
     }

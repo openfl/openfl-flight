@@ -103,10 +103,6 @@ class NativeBitmapOperations
 			copySource:Bool):Int
 		return run("threshold", source, dest, [operation, threshold, color, mask, copySource]);
 
-	public static function displaceBitmap(dest:BitmapRegion, source:BitmapRegion, map:BitmapRegion, channelX:Int, channelY:Int, scaleX:Float,
-			scaleY:Float, mode:String, fill:Int):Void
-		run("displace", source, dest, [channelX, channelY, scaleX, scaleY, mode, fill], map);
-
 	public static function getBitmapColorBoundsRectangle(source:BitmapRegion, mask:Int, color:Int, findColor:Bool):Rectangle
 	{
 		final output = Bytes.alloc(16);
