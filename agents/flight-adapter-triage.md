@@ -1,0 +1,157 @@
+# Flash-exact render pieces: adapter triage
+
+Records only (review-7de30cf5 step 3, Flight 97fe0b0f / flight-hx 1c06696f).
+
+The owner ruled that Flight is not Flash-exact; Flash numerics belong in the
+OpenFL layer. Each piece below is triaged under the user's rule:
+- **ADAPT in Haxe** anything the public API returns: properties,
+  `getPixel`/`getPixels`, `BitmapData.draw`, `applyFilter`, text metrics,
+  `hitTest`, events.
+- **ACCEPT** a difference that only shows on screen, recording its measured
+  size, unless it visibly changes Flash content. Then **ADAPT** it, preferably
+  as shaders written from Haxe through Flight custom effects or materials, not
+  per-pixel Haxe loops.
+- **ASK** Flight only for general capabilities.
+
+The eight pieces are the "Missing in Flight" items of
+[flight-native-inventory-bc25.md](flight-native-inventory-bc25.md) (rows
+filters, graphics, shape rasterizer, bitmap, text, text canvas). Nothing here
+changes code. Where a cell says "not measured", the next step is that
+measurement, not a change.
+
+The Flight C functions named below are in the 97fe0b0f header. Those for the
+filter pieces:
+- `flight_create_{blur,drop_shadow,outer_glow,inner_glow,inner_shadow,bevel}_effect`,
+  with `flight_set_*_effect_{quality,source_mode,strength,...}`. Source modes
+  are Draw, Hide and Knockout, and inner effects take Draw or Hide.
+  `BlurEffect` is a Gaussian with only `blur_x` and `blur_y`; it has no
+  quality.
+- Custom shader effects:
+  - `flight_create_custom_shader_effect`,
+    `flight_set_custom_shader_effect_{shader_key,bitmap_input,uniform_number,uniform_numbers}`;
+  - `flight_register_gl_custom_shader_source`,
+    `flight_register_wgpu_custom_shader_source`,
+    `flight_register_wgpu_custom_shader_glsl_source`;
+  - `flight_register_{gl,wgpu}_custom_shader_effect`.
+
+| # | Piece | Public API? | Verdict | Measured difference | ADAPT through |
+|---|---|---|---|---|---|
+| 1 | Blur kernel and quality passes | Yes: `applyFilter`, `draw` of filtered objects. Stage: no. | API: ADAPT (kept). Stage: ADAPT, already as Haxe shaders. | API kernel = Lime 8.3.2 StackBlur, matches all 21 guarded 9.5.2 captures. Against Flash's documented box: odd sizes match; one pixel keeps 251/250 of 255 at quality 2/3; even sizes use a box 1 px wider. Stage passes within 1 level of 9.5.2. Flight's Gaussian against Flash's box: not measured. | Haxe kernel, unchanged. Stage: custom shader effects with per-pass uniforms in place of the desktop-filters pass runner. |
+| 2 | Knockout and hideObject | Yes: `applyFilter`, `draw`. Stage: no. | API: ADAPT (kept). Stage: ACCEPT candidate. | API: six seeded Flash cases differ from 9.5.2, which collapses the modes. Stage: Flight's mode effects against the carried GlowPasses: not measured. | Stage: the stock effects with `flight_set_*_effect_source_mode`. |
+| 3 | Colour rounding | Yes: `draw`, `applyFilter`, `getPixel32`. | API: ADAPT (kept). Stage: ACCEPT the 1-level rounding. alphaOffset order on the Cairo Stage: ADAPT. | One level on translucent pixels between WebGL Stage and draw paths: 21, 21 and 24 px. alphaOffset: Flash order 173, 9.5.2 order 153 (20 levels) on the native Cairo Stage only. | Haxe tables (unchanged). Stage colour transforms: `flight_create_color_matrix_adjustment` or a custom shader effect, if the 1 level is ever adapted. |
+| 4 | Scale9 paint mapping | Stage: no. Cairo `draw(scale9)`: yes. | ADAPT: the mapping places gradients and bitmaps, which is visible content. ACCEPT the residual edge deltas. | Cairo draw matches all 480 px. Stage against guarded 9.5.2, max channel delta (browser/desktop): gradient strokes 1/2, bitmap strokes 0/6, shader fills 0/5, shader quads 1/6, triangle paint –/8. Edge antialiasing at bevels differs. | Browser: already Haxe via `registerScale9ShapeCommand`. Desktop: move the matrix remap from the Rust overlay to Haxe, which maps paints and hands the commands to Flight. |
+| 5 | Cairo-matching coverage (desktop shape rasterizer) | No; native `draw` uses Cairo. | ACCEPT candidate. | Against Flight's own canvas shape rasterizer: not measured; it is the missing number. Against Cairo/9.5.2: the desktop scale9 deltas above (max 8). | If it must stay: Haxe triangle and texture-window commands through Flight quad batches. |
+| 6 | BitmapData rounding | Yes: `getPixel32`, `getPixels`, `setPixel32`, `fillRect`, `copyPixels`, `draw`. | ADAPT in Haxe. | `fillRect(0x8060A0E0)` then `getPixel32` reads `0x80609FE1` (Lime reference rounding). Flight's straight/premultiplied round trip against this: not measured. Transformed Bitmap resampling: up to 1 level against Cairo. | `flight_copy_bitmap_pixels`, `flight_merge_bitmap` and the bitmap byte functions. |
+| 7 | Hinted whole-pixel advances | Yes: `textWidth`, `getCharBoundaries`, `getLineMetrics`, autosize. | ADAPT in Haxe. | No textWidth delta against Flight's unrounded shaper recorded. Pixel effect: 262 px in the text box with Flight's unrounded pens, 105 px with `fractional_positioning=false`. Metric probes assert tracked widths within 0.01. | `flight_create_text_measure_function` and `flight_set_text_layout_measure_provider`, with a Haxe callback over `flight_shape_text_run*` and `flight_get_shaped_run_*`. |
+| 8 | flight-canvas text raster | Stage text: no. `draw(TextField)`: yes. | `draw`: ADAPT (kept). Stage: ASK. | Flight native canvas against ours, 200x120 frame: 262 px (105 px with `fractional_positioning=false`), all in the 35x13 text box, max 119/255. Causes: hinted bitmaps against outline fill; pens 1 px off for g and t. Monochrome draw raster: 10,880 of 10,880 px of the Lime FlxInvaders crop. | Stage: `flight_set_rich_text_fractional_positioning`. |
+
+## Notes per piece
+
+1. **Blur kernel and quality passes.**
+   - **API side.** `BitmapFilterBlur` (Haxe) serves `applyFilter`,
+     `DisplayFilterChain`, `FlightCairoGlowShadow` and `FlightCairoBevel`. The
+     browser `FlightWebReferenceFilter` runs the same kernel. It stays.
+   - **On screen.** The desktop display list runs OpenFL 9.5.2's 7-tap
+     `OpenFLBlurShader` passes, `round(blur*quality/4)+1` per axis, through
+     the desktop-filters overlay. These are already Haxe-authored shaders.
+   - **What remains is the carrier.** It should become Flight custom shader
+     effects, not the overlay's pass runner.
+   - **Flight's stock `BlurEffect`.** It is a Gaussian without quality, which
+     is a different shape from Flash's documented box passes. Its difference
+     needs a measurement before it could be accepted.
+   - **Not an ASK.** The records class the kernel as OpenFL's reference, not a
+     general blur ([flight-gaps](flight-gaps.md), browser Stage section).
+   - **Undecided.** The even-size box and the truncation wait on a Flash
+     capture.
+2. **Knockout and hideObject.**
+   - **API side.** `FlightCairoGlowShadow` (Haxe) stays: `applyFilter` must
+     give Flash's composition.
+   - **On screen.** The display lists run OpenFL's GL `GlowPasses`. Flight
+     0.6 effects already carry Draw, Hide and Knockout on drop shadow and
+     outer glow, and Draw and Hide on inner glow and inner shadow.
+     `GlowFilter.hx` and `DropShadowFilter.hx` build those effects only on the
+     pre-0.6 branch today.
+   - **Next.** Measure Flight's mode effects against GlowPasses on the
+     `CpuFilterEdgeProbe` scenes. Accept them if they are within a level, and
+     record the size.
+3. **Colour rounding.**
+   - **API side.** Lime's truncating premultiply and `PixelAlpha` stay in
+     Haxe (`DisplayFilterChain`, `BitmapData`).
+   - **On screen.** The 1-level rounding on translucent pixels is ACCEPT;
+     Flash's tie rounding is undocumented.
+   - **alphaOffset order.** The native Cairo Stage adds alphaOffset before
+     the multiplier (9.5.2), a 20-level difference on screen. That visibly
+     changes Flash content, so it is ADAPT. It is recorded as kept only
+     because that Stage's checks compare 9.5.2 captures.
+4. **Scale9 paint mapping.**
+   - **Browser.** Already Haxe over Flight (`FlightWebScale9Paint`,
+     `registerScale9ShapeCommand`).
+   - **Desktop.** The same mapping lives in `openfl_desktop_graphics.rs`
+     (`map_scale9_*`).
+   - **Haxe-only shape.** The C surface has the shape-side mapping:
+     `flight_create_shape_scale9_mapper` (with Haxe callbacks),
+     `flight_map_scale9_shape_commands`, `flight_get_scale9_shape_commands`
+     and `flight_set_scale9_shape_commands`. Haxe can remap the paint
+     matrices itself and set the mapped commands.
+   - **Stale ledger row.** `scripts/flight-scale9-path-web.patch`
+     ([flight-gaps](flight-gaps.md) ledger) names a patch no longer in the
+     manifest.
+5. **Cairo-matching coverage.**
+   - **Today.** The tiny-skia rasterizer (`openfl_desktop_shape_rasterizer.rs`)
+     gives Cairo's pixel-centre triangle coverage and 16.16 texel rounding.
+   - **Missing measurement.** A frame diff against Flight's stock
+     `flight_create_{gl,wgpu}_shape_rasterizer` on the scale9, triangle and
+     stage scenes, as was done for the text canvas.
+   - **If edges only differ:** ACCEPT and drop the overlay.
+   - **If OpenFL's triangle texture windows, bitmap fills or bitmap strokes
+     render differently:** that is content, so ADAPT them as Haxe-built quad
+     batches with materials. Quad batches already carry per-instance
+     attributes and materials (`flight_append_quad_batch_instance`,
+     `flight_get_quad_batch_material_data`).
+   - **The tiny-skia dependency.** It is the reason for the `tiny-skia` hunk
+     of `flight-canvas.patch`; only Flight can remove that.
+6. **BitmapData rounding.**
+   - **Today.** Haxe (`BitmapData`, `PixelAlpha`) and the desktop-bitmap
+     overlay (`straight_channel`, `composite_pixel`, `div_ceil(255)`).
+   - **Why ADAPT.** Every value is returned by the public API.
+   - **Haxe-only shape.** Keep the rounding in Haxe and use Flight's bitmap
+     functions for storage and copies. Fold the overlay's arithmetic into
+     Haxe where Flight's stock round trip differs. That difference is not
+     measured yet: run the bitmap-data fixture and `NativeBitmapOperationsSmoke`
+     on the stock functions.
+7. **Hinted whole-pixel advances.**
+   - **Today.** `round_desktop_text_advances` (desktop-text overlay) rounds
+     each advance and adds tracking after. It is installed as the layout's
+     measure function.
+   - **Why ADAPT.** It drives every metric the public API returns.
+   - **Haxe-only shape.** Flight's C surface already lets a caller install
+     a measure provider (`flight_create_text_measure_function`,
+     `flight_set_text_layout_measure_provider`). The callback can shape
+     through `flight_shape_text_run*` and round in Haxe.
+   - **Missing number.** The textWidth delta against Flight's unrounded
+     shaper on the metric probes' strings.
+8. **flight-canvas text raster.**
+   - **`draw(TextField)`.** It stays exact: monochrome Cairo-style placement,
+     and the Lime crop matches byte for byte.
+   - **Stage text: why not ACCEPT.** The 105 px residual left by
+     `fractional_positioning=false` is not just coverage. Glyph pens sit 1 px
+     away from the positions `getCharBoundaries` reports. That contradicts the
+     adapted metrics of piece 7, so accepting it would contradict the API.
+   - **The ASK** ([flight-upstream](flight-upstream.md) canvas row): a
+     general capability to draw a laid-out run at the layout's own glyph
+     positions instead of re-shaping, and to fill outlines rather than
+     composite hinted bitmaps.
+   - **Hinted-bitmap coverage alone** (up to 119/255 on edges) would be
+     ACCEPT once pens agree.
+
+## Order of measurements this triage asks for
+
+1. Flight canvas shape rasterizer against ours: frame diffs on the scale9,
+   triangle and stage probes (piece 5).
+2. Flight Draw, Hide and Knockout effects against GlowPasses on the
+   `CpuFilterEdgeProbe` scenes (piece 2).
+3. Flight Gaussian `BlurEffect` against the Stage's box passes on the
+   `FilterPixelCapture` scenes (piece 1).
+4. textWidth and charBoundaries deltas between the rounded and unrounded
+   shaper (piece 7).
+5. Stock bitmap round trips against the bitmap-data fixture (piece 6).
