@@ -213,6 +213,22 @@ as static ones. The Haxe-only lane is within about 1.2–3 ms of CPU of the over
 native code. The Flight asks for immediates and bulk recording remain useful but are no longer
 needed to reach parity. (lavapipe only; see the GPU caveat above.)
 
+## Storage arrays by default (review-b8b6c57d)
+
+Storage arrays are now the lane's default.
+- **Probe.** Flight exposes no vertex-stage storage capability, so
+  `Stage3DWgpuStock.vertexStorage` probes once per device. Outside any pass, it opens a pass on a
+  1x1 texture render target and tries a pipeline that reads a read-only storage array in the
+  vertex stage and passes the flat instance varying.
+- **Fallback.** Programs created after a failed probe use the dynamic-offset uniform path.
+  `-D openfl_flight_stage3d_wgpu_stock_dynamic_offsets` forces that fallback, for testing.
+- **Checks.** The four probes PASS on SDL and Winit in both modes, with hashes identical to the
+  overlay.
+- **Bench**, Winit, 1000 varying draws, synced: default 10.5 / 17.1 ms, forced fallback 43.0 /
+  46.6 ms. The probe chooses storage here.
+- **Still dev-only.** The lane stays behind `-D openfl_flight_stage3d_wgpu_stock` until the
+  queued Flight features below exist.
+
 ## Stage3D features with no stock path at 97fe0b0f
 
 | Feature | Stock Flight | What the Haxe lane does meanwhile |
