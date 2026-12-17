@@ -170,7 +170,7 @@ class Stage3DWgpuStock
 		{
 			final appended = switch (entry)
 			{
-				case UniformBuffer(binding, buffer): RawA.appendWgpuBindGroupBuffer(descriptor, binding, buffer, Int64.ofInt(0), Int64.ofInt(0));
+				case UniformBuffer(binding, buffer, size): RawA.appendWgpuBindGroupBuffer(descriptor, binding, buffer, Int64.ofInt(0), Int64.ofInt(size));
 				case View(binding, view): RawA.appendWgpuBindGroupTextureView(descriptor, binding, view);
 				case Filter(binding, value): RawA.appendWgpuBindGroupSampler(descriptor, binding, value);
 			}
@@ -235,7 +235,7 @@ struct OpenFLPlaced { @builtin(position) position: vec4<f32>, @location(0) @inte
 
 enum StockBinding
 {
-	UniformBuffer(binding:Int, buffer:Buffer);
+	UniformBuffer(binding:Int, buffer:Buffer, size:Int);
 	View(binding:Int, view:TextureView);
 	Filter(binding:Int, sampler:Sampler);
 }
@@ -376,8 +376,8 @@ class StockProgram
 		textures.sort((a, b) -> a.binding - b.binding);
 		final descriptor = RawC1.createWgpuBindGroupLayoutDescriptor();
 		var appended = true;
-		if (vertexUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 0, 3, false, false);
-		if (fragmentUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 1, 3, false, false);
+		if (vertexUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 0, 3, false, true);
+		if (fragmentUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 1, 3, false, true);
 		for (texture in textures)
 		{
 			appended = appended && RawA.appendWgpuBindGroupLayoutTexture(descriptor, texture.binding, 3, texture.cube ? 2 : 0);
@@ -427,9 +427,13 @@ class StockTexture
 	public final height:Int;
 	public final cube:Bool;
 	public final levels:Int;
+	public final id:Int;
+
+	private static var nextId = 0;
 
 	public function new(device:hl.Bytes, width:Int, height:Int, cube:Bool, mipmaps:Bool)
 	{
+		id = nextId++;
 		this.device = device;
 		this.width = width;
 		this.height = height;
@@ -617,9 +621,11 @@ class StockDraw
 
 private enum StockCommand
 {
-	Clear(group:BindGroup, uniforms:Buffer, mode:Int);
-	Draw(program:StockProgram, key:String, draw:StockDraw, group:BindGroup, uniforms:Array<Buffer>, blend:Int);
+	Clear(offset:Int, mode:Int);
+	Draw(program:StockProgram, key:String, draw:StockDraw, textures:Array<StockBinding>, textureKey:String, vertexOffset:Int,
+		fragmentOffset:Int, blend:Int);
 }
+
 
 @:noCompletion
 class StockLayer
@@ -634,6 +640,12 @@ class StockLayer
 	private var view:TextureView;
 	private var compositeGroup:BindGroup;
 	private final pending = new Array<StockCommand>();
+	// Uniform values for the pending commands, bound with dynamic offsets from one buffer per flush.
+	private var arena = Bytes.alloc(4096);
+	private var arenaLength = 0;
+	private var arenaBuffer:Buffer;
+	private var arenaCapacity = 0;
+	private static final offsets = Bytes.alloc(8);
 
 	private static var clearModule:ShaderModule;
 	private static var clearLayout:BindGroupLayout;
@@ -669,7 +681,7 @@ class StockLayer
 		compositePipeline = null;
 		clearModule = Stage3DWgpuStock.module(device, Stage3DWgpuStock.CLEAR);
 		var descriptor = RawC1.createWgpuBindGroupLayoutDescriptor();
-		RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 0, 3, false, false);
+		RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 0, 3, false, true);
 		clearLayout = RawC1.createWgpuBindGroupLayout(device, descriptor);
 		RawF.freeWgpuBindGroupLayoutDescriptor(descriptor);
 		compositeModule = Stage3DWgpuStock.module(device, Stage3DWgpuStock.COMPOSITE);
@@ -678,6 +690,21 @@ class StockLayer
 		RawA.appendWgpuBindGroupLayoutSampler(descriptor, 1, 2, true);
 		compositeLayout = RawC1.createWgpuBindGroupLayout(device, descriptor);
 		RawF.freeWgpuBindGroupLayoutDescriptor(descriptor);
+	}
+
+	private function reserve(bytes:Bytes):Int
+	{
+		// minUniformBufferOffsetAlignment is 256 on every WebGPU device.
+		final offset = (arenaLength + 255) & ~255;
+		if (offset + bytes.length > arena.length)
+		{
+			final grown = Bytes.alloc(Std.int(Math.max(arena.length * 2, offset + bytes.length)));
+			grown.blit(0, arena, 0, arenaLength);
+			arena = grown;
+		}
+		arena.blit(offset, bytes, 0, bytes.length);
+		arenaLength = offset + bytes.length;
+		return offset;
 	}
 
 	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, mask:Int):Bool
@@ -695,10 +722,7 @@ class StockLayer
 			values.setFloat(12, alpha);
 		}
 		values.setFloat(16, depth);
-		final uniforms = Stage3DWgpuStock.createBuffer(device, 32, 4);
-		if (!Stage3DWgpuStock.writeBuffer(device, uniforms, Stage3DWgpuStock.bytesPointer(values), 32)) return false;
-		final group = Stage3DWgpuStock.bindGroup(device, clearLayout, [UniformBuffer(0, uniforms)]);
-		pending.push(Clear(group, uniforms, (color ? 1 : 0) | (clearDepth ? 2 : 0)));
+		pending.push(Clear(reserve(values), (color ? 1 : 0) | (clearDepth ? 2 : 0)));
 		return true;
 	}
 
@@ -707,27 +731,20 @@ class StockLayer
 	{
 		Stage3DWgpuStock.draws++;
 		if (draw.cull == 2) return true;
-		final entries = new Array<StockBinding>();
-		final uniforms = new Array<Buffer>();
-		for (stage in 0...2)
-		{
-			final block = stage == 0 ? program.vertexUniforms : program.fragmentUniforms;
-			if (block.size == 0) continue;
-			final encoded = stage == 0 ? block.encode(vertex, vertexLength) : block.encode(fragment, fragmentLength);
-			final buffer = Stage3DWgpuStock.createBuffer(device, encoded.length, 4);
-			Stage3DWgpuStock.writeBuffer(device, buffer, Stage3DWgpuStock.bytesPointer(encoded), encoded.length);
-			uniforms.push(buffer);
-			entries.push(UniformBuffer(stage, buffer));
-		}
 		if (draw.textures.length < program.textures.length) return false;
+		final vertexOffset = program.vertexUniforms.size > 0 ? reserve(program.vertexUniforms.encode(vertex, vertexLength)) : -1;
+		final fragmentOffset = program.fragmentUniforms.size > 0 ? reserve(program.fragmentUniforms.encode(fragment, fragmentLength)) : -1;
+		final textures = new Array<StockBinding>();
+		final textureKey = new StringBuf();
+		textureKey.add(program.id);
 		for (index in 0...program.textures.length)
 		{
 			final sampled = draw.textures[index];
 			final binding = program.textures[index].binding;
-			entries.push(View(binding, sampled.mip == 0 ? sampled.texture.baseView : sampled.texture.view));
-			entries.push(Filter(binding + 1, Stage3DWgpuStock.sampler(device, sampled.linear, sampled.mip, sampled.repeat)));
+			textures.push(View(binding, sampled.mip == 0 ? sampled.texture.baseView : sampled.texture.view));
+			textures.push(Filter(binding + 1, Stage3DWgpuStock.sampler(device, sampled.linear, sampled.mip, sampled.repeat)));
+			textureKey.add('/${sampled.texture.id}:${sampled.mip}:${sampled.linear}:${sampled.repeat}');
 		}
-		final group = Stage3DWgpuStock.bindGroup(device, program.layout, entries);
 		final blend = blendPreset(source, destination);
 		final key = new StringBuf();
 		key.add(blend);
@@ -739,7 +756,7 @@ class StockLayer
 			if (input == null) return false;
 			key.add('/$location:${input.stride}:${input.format}');
 		}
-		pending.push(Draw(program, key.toString(), draw, group, uniforms, blend));
+		pending.push(Draw(program, key.toString(), draw, textures, textureKey.toString(), vertexOffset, fragmentOffset, blend));
 		return true;
 	}
 
@@ -757,16 +774,42 @@ class StockLayer
 		return destination == zero ? 0 : source == one ? 1 : 2;
 	}
 
-	/** Records the pending clears and draws into one Flight pass on this target. **/
+	/**
+		Uploads the pending uniforms as one buffer, makes one bind group per program and texture set,
+		then records the pending clears and draws into one Flight pass on this target. Buffers and
+		bind groups must exist before the pass opens: Flight refuses them while a pass borrows state.
+	**/
 	public function flush():Bool
 	{
 		if (pending.length == 0) return true;
 		final commands = pending.copy();
 		pending.resize(0);
+		final length = arenaLength;
+		arenaLength = 0;
+		if (length > arenaCapacity)
+		{
+			if (arenaBuffer != null) RawF.freeWgpuBuffer(arenaBuffer);
+			arenaCapacity = Std.int(Math.max(length, arenaCapacity * 2));
+			arenaBuffer = Stage3DWgpuStock.createBuffer(device, arenaCapacity, 4);
+		}
+		if (!Stage3DWgpuStock.writeBuffer(device, arenaBuffer, Stage3DWgpuStock.bytesPointer(arena), length)) return false;
+		final groups = new Map<String, BindGroup>();
+		for (command in commands)
+			switch (command)
+			{
+				case Clear(_, _):
+					if (!groups.exists("clear")) groups["clear"] = Stage3DWgpuStock.bindGroup(device, clearLayout, [UniformBuffer(0, arenaBuffer, 32)]);
+				case Draw(program, _, _, textures, textureKey, _, _, _):
+					if (groups.exists(textureKey)) continue;
+					final entries = new Array<StockBinding>();
+					if (program.vertexUniforms.size > 0) entries.push(UniformBuffer(0, arenaBuffer, program.vertexUniforms.size));
+					if (program.fragmentUniforms.size > 0) entries.push(UniformBuffer(1, arenaBuffer, program.fragmentUniforms.size));
+					groups[textureKey] = Stage3DWgpuStock.bindGroup(device, program.layout, entries.concat(textures));
+			}
 		final pass = RawB.beginWgpuRenderPass(device, renderTarget, null);
 		if (pass == null)
 		{
-			release(commands);
+			for (group in groups) RawF.freeWgpuBindGroup(group);
 			return false;
 		}
 		Stage3DWgpuStock.passes++;
@@ -779,8 +822,9 @@ class StockLayer
 			{
 				recorded = switch (command)
 				{
-					case Clear(group, _, mode): recordClear(draw, group, mode);
-					case Draw(program, key, stage, group, _, blend): recordDraw(draw, program, key, stage, group, blend);
+					case Clear(offset, mode): recordClear(draw, groups["clear"], offset, mode);
+					case Draw(program, key, stage, _, textureKey, vertexOffset, fragmentOffset, blend):
+						recordDraw(draw, program, key, stage, groups[textureKey], vertexOffset, fragmentOffset, blend);
 				}
 				if (!recorded) break;
 			}
@@ -789,11 +833,20 @@ class StockLayer
 		}
 		final ended = RawE.endWgpuRenderPass(pass);
 		RawF.freeWgpuRenderPassHandle(pass);
-		release(commands);
+		// Recorded commands own clones of what they use, so the bind groups can go now.
+		for (group in groups) RawF.freeWgpuBindGroup(group);
 		return recorded && ended;
 	}
 
-	private function recordClear(draw:CustomDraw, group:BindGroup, mode:Int):Bool
+	private static function bindGroupAt(draw:CustomDraw, group:BindGroup, first:Int, second:Int):Bool
+	{
+		var count = 0;
+		if (first >= 0) offsets.setInt32(4 * count++, first);
+		if (second >= 0) offsets.setInt32(4 * count++, second);
+		return RawS1.setWgpuCustomDrawBindGroup(draw, 0, group, Stage3DWgpuStock.bytesPointer(offsets), count);
+	}
+
+	private function recordClear(draw:CustomDraw, group:BindGroup, offset:Int, mode:Int):Bool
 	{
 		var pipeline = clearPipelines[mode];
 		if (pipeline == null)
@@ -809,11 +862,12 @@ class StockLayer
 			Stage3DWgpuStock.pipelines++;
 			clearPipelines[mode] = pipeline;
 		}
-		return RawS1.setWgpuCustomDrawPipeline(draw, pipeline) && RawS1.setWgpuCustomDrawBindGroup(draw, 0, group, null, 0)
-			&& RawD.drawWgpuCustom(draw, 3, 1, 0, 0);
+		return RawS1.setWgpuCustomDrawPipeline(draw, pipeline) && bindGroupAt(draw, group, offset, -1)
+			&& RawS1.setWgpuCustomDrawScissorRect(draw, 0, 0, width, height) && RawD.drawWgpuCustom(draw, 3, 1, 0, 0);
 	}
 
-	private function recordDraw(draw:CustomDraw, program:StockProgram, key:String, stage:StockDraw, group:BindGroup, blend:Int):Bool
+	private function recordDraw(draw:CustomDraw, program:StockProgram, key:String, stage:StockDraw, group:BindGroup, vertexOffset:Int,
+			fragmentOffset:Int, blend:Int):Bool
 	{
 		var pipeline = program.pipelines[key];
 		if (pipeline == null)
@@ -842,7 +896,7 @@ class StockLayer
 			Stage3DWgpuStock.pipelines++;
 			program.pipelines[key] = pipeline;
 		}
-		if (!RawS1.setWgpuCustomDrawPipeline(draw, pipeline) || !RawS1.setWgpuCustomDrawBindGroup(draw, 0, group, null, 0)) return false;
+		if (!RawS1.setWgpuCustomDrawPipeline(draw, pipeline) || !bindGroupAt(draw, group, vertexOffset, fragmentOffset)) return false;
 		var slot = 0;
 		for (location in program.locations)
 		{
@@ -881,21 +935,6 @@ class StockLayer
 		};
 	}
 
-	private static function release(commands:Array<StockCommand>):Void
-	{
-		// Recorded commands own clones of what they use, so per-draw resources can go now.
-		for (command in commands)
-			switch (command)
-			{
-				case Clear(group, uniforms, _):
-					RawF.freeWgpuBindGroup(group);
-					RawF.freeWgpuBuffer(uniforms);
-				case Draw(_, _, _, group, uniforms, _):
-					RawF.freeWgpuBindGroup(group);
-					for (buffer in uniforms) RawF.freeWgpuBuffer(buffer);
-			}
-	}
-
 	public function read(x:Int, y:Int, readWidth:Int, readHeight:Int, output:hl.Bytes, length:Int):Bool
 	{
 		return flush() && StockNative.readTexture(device, texture, x, y, readWidth, readHeight, output, length);
@@ -927,8 +966,9 @@ class StockLayer
 
 	public function close():Void
 	{
-		release(pending);
 		pending.resize(0);
+		if (arenaBuffer != null) RawF.freeWgpuBuffer(arenaBuffer);
+		arenaBuffer = null;
 		RawF.freeWgpuBindGroup(compositeGroup);
 		RawF.freeWgpuTextureView(view);
 		RawF.freeWgpuTextureHandle(texture);
