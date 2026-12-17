@@ -77,6 +77,7 @@ private typedef GraphicsBitmapPaint =
 @:access(openfl.display.BitmapData)
 @:access(openfl.display.GraphicsPath)
 @:access(openfl.display.Shader)
+@:access(openfl.geom.Matrix)
 @:final class Graphics
 {
 	#if !openfl_flight_native_host
@@ -1632,9 +1633,13 @@ private typedef GraphicsBitmapPaint =
 			return false;
 		}
 		#elseif openfl_flight_native_host
+		// As OpenFL 9.5.2 Graphics.__hitTest: test the point in local space, excluding the left and top edges.
 		final bounds = new Rectangle();
-		__getBounds(bounds, __owner.__getRenderTransform());
-		return bounds.contains(x, y);
+		__getBounds(bounds, new Matrix());
+		final transform = __owner.__getRenderTransform();
+		final px = transform.__transformInverseX(x, y);
+		final py = transform.__transformInverseY(x, y);
+		return px > bounds.x && py > bounds.y && bounds.contains(px, py);
 		#end
 		#if !openfl_flight_native_host
 		return FlightInteraction.hitTestNodeRegion(__flightShape, x, y, #if ((js && html5) || lime_cffi) shapeFlag #else false #end);
