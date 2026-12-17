@@ -35,8 +35,6 @@ unsafe extern "C" {
     fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool;
     fn SDL_ShowCursor() -> bool;
     fn SDL_HideCursor() -> bool;
-    fn SDL_GetWindowOpacity(window: *mut c_void) -> f32;
-    fn SDL_SetWindowOpacity(window: *mut c_void, opacity: f32) -> bool;
     fn SDL_WarpMouseInWindow(window: *mut c_void, x: f32, y: f32);
     fn SDL_SetTextInputArea(window: *mut c_void, rect: *const TextInputBounds, cursor: i32) -> bool;
     fn SDL_ShowSimpleMessageBox(flags: u32, title: *const c_char, message: *const c_char, window: *mut c_void) -> bool;
@@ -160,10 +158,6 @@ impl DesktopWindowGeometry {
 
     pub(super) fn host_capabilities(&self) -> &HostWindowCapabilities {
         &self.host
-    }
-
-    fn winit_x11_window(&self) -> Option<u64> {
-        with_window_host(self.native_window, true, |_| None, winit_x11_window_id).flatten()
     }
 
     fn winit_mouse_lock(&self) -> bool {
@@ -370,22 +364,6 @@ pub unsafe extern "C" fn openfl_desktop_window_set_mouse_lock(
     }
     let Some(window) = geometry.sdl_window() else { return false };
     unsafe { SDL_SetWindowRelativeMouseMode(window, enabled) }
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_desktop_window_opacity(geometry: *const DesktopWindowGeometry) -> f32 {
-    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return 1.0 };
-    if geometry.winit { return geometry.winit_x11_window().and_then(x11::window_opacity).unwrap_or(1.0); }
-    let Some(window) = geometry.sdl_window() else { return 1.0 };
-    unsafe { SDL_GetWindowOpacity(window) }
-}
-
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_desktop_window_set_opacity(geometry: *const DesktopWindowGeometry, opacity: f32) -> bool {
-    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
-    if geometry.winit { return geometry.winit_x11_window().and_then(|window| x11::set_window_opacity(window, opacity)).is_some(); }
-    let Some(window) = geometry.sdl_window() else { return false };
-    unsafe { SDL_SetWindowOpacity(window, opacity) }
 }
 
 #[unsafe(no_mangle)]

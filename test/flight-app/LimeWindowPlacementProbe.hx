@@ -29,12 +29,11 @@ class LimeWindowPlacementProbe extends Application
 		});
 		final textBounds = new lime.math.Rectangle(3, 5, 12, 20);
 		if (window.setTextInputRect(textBounds) != textBounds) throw "Lime did not return the text input bounds.";
-		if (Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") != "winit")
-		{
-			window.opacity = 0.625;
-			if (Math.abs(window.opacity - 0.625) > 0.005) throw 'SDL window opacity was ${window.opacity}.';
-			window.opacity = 1;
-		}
+		window.opacity = 0.625;
+		if (Math.abs(window.opacity - 0.625) > 0.005) throw 'Window opacity was ${window.opacity}.';
+		window.opacity = 1.5;
+		if (window.opacity != 1) throw 'Window opacity above one read back as ${window.opacity}.';
+		window.opacity = 1;
 		#end
 		window.onMove.add((x, y) -> {
 			if (x == 37 && y == 53) windowMoved = true;

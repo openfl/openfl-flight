@@ -63,6 +63,10 @@ class FlightDesktopWindowGeometry
 {
 	private final record = Bytes.alloc(16);
 	private var geometry:GeometryHandle;
+	private var sdlHost:flight.SdlGlHost;
+	private var winitHost:flight.WinitHost;
+	// Flight's window record; the appearance capability stores the requested opacity here.
+	private var appWindow:flight.AppWindow;
 
 	private function new() {}
 
@@ -85,6 +89,9 @@ class FlightDesktopWindowGeometry
 		var window:WindowHandle = winit == null ? cast sdl : cast winit;
 		binding.geometry = DesktopWindowAbi.attach(window, winit != null);
 		if (binding.geometry == null) throw new haxe.Exception("Flight could not provide desktop window geometry.");
+		binding.sdlHost = sdl;
+		binding.winitHost = winit;
+		binding.appWindow = cast flight.App.createAppWindow();
 		return binding;
 	}
 
@@ -260,8 +267,26 @@ class FlightDesktopWindowGeometry
 		DesktopWindowAbi.alert(geometry, data, text.length);
 	}
 
-	private inline function getOpacity():Float return DesktopWindowAbi.opacity(geometry);
-	private inline function setOpacity(value:Float):Void DesktopWindowAbi.setOpacity(geometry, value);
+	// Lime reads back the opacity the window accepted: clamped to [0, 1], or 1 where the backend has none.
+	private function getOpacity():Float
+		return appWindow == null || !hasOpacity() ? 1.0 : appWindow.opacity;
+
+	private function setOpacity(value:Float):Void
+	{
+		if (appWindow == null || !hasOpacity()) return;
+		final opacity = Math.isNaN(value) ? 1.0 : Math.min(1.0, Math.max(0.0, value));
+		if (winitHost != null) flight.App.setWindowOpacity(flight.HostWinit.getWinitHostWindowAppearanceCapability(winitHost), appWindow, opacity);
+		else flight.App.setWindowOpacity(flight.HostSdl.getSdlHostWindowAppearanceCapability(sdlHost), appWindow, opacity);
+	}
+
+	// Flight's Winit host fills the opacity slot only on X11, and the slot cannot be queried from C, so
+	// this follows Winit's own backend choice: X11 on Linux unless a Wayland display is offered.
+	private function hasOpacity():Bool
+	{
+		if (winitHost == null) return sdlHost != null;
+		if (Sys.systemName() != "Linux") return false;
+		return Sys.getEnv("WAYLAND_DISPLAY") == null && Sys.getEnv("WAYLAND_SOCKET") == null && Sys.getEnv("DISPLAY") != null;
+	}
 
 	private function setTextInputRect(bounds:TextInputRectangle):Void
 	{
@@ -277,6 +302,10 @@ class FlightDesktopWindowGeometry
 	{
 		DesktopWindowAbi.free(geometry);
 		geometry = null;
+		if (appWindow != null) flight.App.freeAppWindowRef(appWindow);
+		appWindow = null;
+		sdlHost = null;
+		winitHost = null;
 	}
 }
 
@@ -367,11 +396,7 @@ private extern class DesktopWindowAbi
 	#end
 
 	#if openfl_flight_desktop_window_controls
-	#if hl @:hlNative("flight", "openfl_desktop_window_opacity") #else @:native("openfl_desktop_window_opacity") #end
-	static function opacity(geometry:GeometryHandle):Single;
 
-	#if hl @:hlNative("flight", "openfl_desktop_window_set_opacity") #else @:native("openfl_desktop_window_set_opacity") #end
-	static function setOpacity(geometry:GeometryHandle, opacity:Single):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_text_input_area") #else @:native("openfl_desktop_window_text_input_area") #end
 	static function textInputArea(geometry:GeometryHandle, x:Int, y:Int, width:Int, height:Int):Bool;

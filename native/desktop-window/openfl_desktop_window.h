@@ -47,8 +47,6 @@ bool openfl_desktop_window_read_presentation_pixels(const DesktopWindowGeometry 
 bool openfl_desktop_window_set_icon(const DesktopWindowGeometry *geometry, const uint8_t *pixels, int32_t length, int32_t width, int32_t height);
 bool openfl_desktop_window_mouse_lock(const DesktopWindowGeometry *geometry);
 bool openfl_desktop_window_set_mouse_lock(const DesktopWindowGeometry *geometry, bool enabled);
-float openfl_desktop_window_opacity(const DesktopWindowGeometry *geometry);
-bool openfl_desktop_window_set_opacity(const DesktopWindowGeometry *geometry, float opacity);
 bool openfl_desktop_window_text_input_area(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);
 bool openfl_desktop_window_alert(const DesktopWindowGeometry *geometry, const uint8_t *text, int32_t length);
 bool openfl_desktop_window_command(const DesktopWindowGeometry *geometry, uint32_t command, int32_t first, int32_t second);

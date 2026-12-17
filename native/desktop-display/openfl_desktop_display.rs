@@ -472,7 +472,7 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
 #[cfg(target_os = "linux")]
 pub(super) mod x11 {
     use super::*;
-    use std::ffi::{c_int, c_long, c_ulong};
+    use std::ffi::c_int;
 
     unsafe extern "C" {
         fn SDL_LoadObject(path: *const c_char) -> *mut c_void;
@@ -508,12 +508,6 @@ pub(super) mod x11 {
         fn symbol(&self, name: &CStr) -> Option<unsafe extern "C" fn()> {
             unsafe { SDL_LoadFunction(self.library.0, name.as_ptr()) }
         }
-
-        fn opacity_atom(&self) -> Option<c_ulong> {
-            let intern: unsafe extern "C" fn(*mut c_void, *const c_char, c_int) -> c_ulong
-                = unsafe { std::mem::transmute(self.symbol(c"XInternAtom")?) };
-            Some(unsafe { intern(self.display, c"_NET_WM_WINDOW_OPACITY".as_ptr(), 0) })
-        }
     }
 
     impl Drop for Connection {
@@ -534,59 +528,9 @@ pub(super) mod x11 {
         (width_mm > 0.0 && height_mm > 0.0)
             .then(|| f64::from((25.4 * width.hypot(height) / width_mm.hypot(height_mm)) as f32))
     }
-
-    const XA_CARDINAL: c_ulong = 6;
-
-    pub fn window_opacity(window: u64) -> Option<f32> {
-        let connection = Connection::open()?;
-        let atom = connection.opacity_atom()?;
-        let get: unsafe extern "C" fn(
-            *mut c_void, c_ulong, c_ulong, c_long, c_long, c_int, c_ulong, *mut c_ulong, *mut c_int,
-            *mut c_ulong, *mut c_ulong, *mut *mut u8,
-        ) -> c_int = unsafe { std::mem::transmute(connection.symbol(c"XGetWindowProperty")?) };
-        let free: unsafe extern "C" fn(*mut c_void) -> c_int
-            = unsafe { std::mem::transmute(connection.symbol(c"XFree")?) };
-        let (mut kind, mut format, mut count, mut remaining) = (0, 0, 0, 0);
-        let mut data = std::ptr::null_mut();
-        let result = unsafe {
-            get(connection.display, window as c_ulong, atom, 0, 1, 0, XA_CARDINAL,
-                &mut kind, &mut format, &mut count, &mut remaining, &mut data)
-        };
-        let opacity = if result == 0 && kind == XA_CARDINAL && format == 32 && count == 1 && !data.is_null() {
-            let value = unsafe { *data.cast::<c_ulong>() } as u32;
-            (f64::from(value) / f64::from(u32::MAX)) as f32
-        } else {
-            1.0
-        };
-        if !data.is_null() { unsafe { free(data.cast()) }; }
-        (result == 0).then_some(opacity)
-    }
-
-    pub fn set_window_opacity(window: u64, opacity: f32) -> Option<()> {
-        if !opacity.is_finite() { return None; }
-        let connection = Connection::open()?;
-        let atom = connection.opacity_atom()?;
-        let sync: unsafe extern "C" fn(*mut c_void, c_int) -> c_int
-            = unsafe { std::mem::transmute(connection.symbol(c"XSync")?) };
-        let window = window as c_ulong;
-        if opacity >= 1.0 {
-            let delete: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong) -> c_int
-                = unsafe { std::mem::transmute(connection.symbol(c"XDeleteProperty")?) };
-            unsafe { delete(connection.display, window, atom) };
-        } else {
-            let change: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong, c_ulong, c_int, c_int, *const u8, c_int) -> c_int
-                = unsafe { std::mem::transmute(connection.symbol(c"XChangeProperty")?) };
-            let value = (f64::from(opacity.max(0.0)) * f64::from(u32::MAX)) as c_ulong;
-            unsafe { change(connection.display, window, atom, XA_CARDINAL, 32, 0, std::ptr::from_ref(&value).cast(), 1) };
-        }
-        unsafe { sync(connection.display, 0) };
-        Some(())
-    }
 }
 
 #[cfg(not(target_os = "linux"))]
 pub(super) mod x11 {
     pub fn display_dpi() -> Option<f64> { None }
-    pub fn window_opacity(_: u64) -> Option<f32> { None }
-    pub fn set_window_opacity(_: u64, _: f32) -> Option<()> { None }
 }

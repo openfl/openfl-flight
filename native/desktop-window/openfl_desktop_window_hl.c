@@ -118,16 +118,6 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_set_mouse_lock)(const vbyte *geometry
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_set_mouse_lock, _BYTES _BOOL);
 
-HL_PRIM float HL_NAME(openfl_desktop_window_opacity)(const vbyte *geometry) {
-    return openfl_desktop_window_opacity((const DesktopWindowGeometry *)geometry);
-}
-DEFINE_PRIM(_F32, openfl_desktop_window_opacity, _BYTES);
-
-HL_PRIM bool HL_NAME(openfl_desktop_window_set_opacity)(const vbyte *geometry, float opacity) {
-    return openfl_desktop_window_set_opacity((const DesktopWindowGeometry *)geometry, opacity);
-}
-DEFINE_PRIM(_BOOL, openfl_desktop_window_set_opacity, _BYTES _F32);
-
 HL_PRIM bool HL_NAME(openfl_desktop_window_text_input_area)(const vbyte *geometry, int x, int y, int width, int height) {
     return openfl_desktop_window_text_input_area((const DesktopWindowGeometry *)geometry, x, y, width, height);
 }
