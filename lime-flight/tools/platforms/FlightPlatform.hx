@@ -185,7 +185,8 @@ class FlightPlatform extends PlatformTarget
 		else
 		{
 			final binary = executable + ".bin";
-			File.copy(Path.combine(output, "ApplicationMain"), binary);
+			// hxcpp names a Haxe -debug executable ApplicationMain-debug.
+			File.copy(Path.combine(output, "ApplicationMain" + (project.debug ? "-debug" : "")), binary);
 			final chmod = Sys.command("chmod", ["+x", binary]);
 			if (chmod != 0) Sys.exit(chmod);
 			File.copy(Path.combine(root, "tools/templates/launch-hxcpp.sh"), executable);
@@ -238,6 +239,9 @@ class FlightPlatform extends PlatformTarget
 			final flag = "-D " + define;
 			if (!result.contains(flag)) result.push(flag);
 		}
+		// Stock Lime's debug.hxml templates pass -debug; on hxcpp that enables HXCPP_CHECK_POINTER,
+		// so a null access throws instead of terminating the process.
+		if (build && project.debug && !result.contains("-debug")) result.push("-debug");
 		return result.join("\n");
 	}
 

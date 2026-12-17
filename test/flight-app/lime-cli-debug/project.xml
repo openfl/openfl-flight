@@ -1,0 +1,7 @@
+<project>
+	<meta title="Lime CLI debug build" package="test.flight.limedebug" version="1.0.0" company="Flight" />
+	<app main="LimeCliDebugNullProbe" file="LimeCliDebug" path="export" />
+	<source path=".." />
+	<haxelib name="lime" />
+	<window width="64" height="64" fps="30" />
+</project>
