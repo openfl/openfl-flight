@@ -2117,6 +2117,8 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 		// a bare Array object is passed in
 
 		// return cast this.concat (cast a);
+		// An omitted argument must not reach Array.prototype.concat, which would append null.
+		if (a == null) return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call")(this));
 		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call")(this, a));
 	}
 
