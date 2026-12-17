@@ -121,7 +121,7 @@ and runtime, with documented Flash divergences reported separately.
 | 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | 17/17 | 17/17 |
 | 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | 25/25 | 24/25 first, 25/25 after stage setup |
 | 9.5.2 | `filters` | Pending | Pending | Pending | 34/34 | 34/34 | Pending |
-| 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix | Build blocked by npm extern gap |
+| 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 | 145/147 | 144/145 first, 145/145 after the Matrix3D fix | Build blocked first, 141/145 first runtime, 145/145 final |
 | 9.5.2 | `graphics` | Pending | Pending | Pending | 60/65 | 60/60 | Pending |
 | 9.5.2 | `renderer-dom` | Pending | Pending | Pending | Build blocked first, 1/1 on clean retry | 1/1 | Pending |
 | 9.5.2 | `shader` | Pending | Pending | Pending | 23/25 | 23/23 | Pending |
@@ -129,7 +129,7 @@ and runtime, with documented Flash divergences reported separately.
 | 9.5.2 | `stage3d` | Pending | Pending | Pending | 14/69 | 14/14 | Pending |
 | 9.5.2 | `tilemap` | Pending | Pending | Pending | 31/31 | 31/31 | Pending |
 | 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | 145/147 | 145/145 | Pending |
-| 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | 216/216 | 0/216, build blocked | Pending |
+| 9.6.0-dev | `xml` | 216/216 | 0/216 build blocked first, 216/216 final | 216/216 | 216/216 | 0/216 build blocked first, 216/216 final | Pending |
 
 ### Full upstream matrix at `3e3deb12`
 
@@ -222,12 +222,31 @@ binaries for that target.
 The first 9.5.2 Flight HashLink launch could not locate `hl`. The rerun
 selected the runtime explicitly. The first 9.6-dev stock HashLink run
 resolved the Lime 8.3.2 `libhl.so` and failed on `hl_setup`. The rerun
-selected the Lime 8.4 library. The 9.6-dev XML candidate cannot resolve the
-new `openfl.xml` classes. [9.6 API plan](openfl-9.6.md#xml-and-e4x)
+selected the Lime 8.4 library. The first 9.6-dev XML candidate could not
+resolve the new `openfl.xml` classes. The carried 9.6 package passes every
+stock case on the first run of each route. [9.6 API plan](openfl-9.6.md#xml-and-e4x)
+In this container, Flight Chromium needs ANGLE over Mesa GL. The runner's
+SwiftShader flags failed to create a WebGL2 context, so the XML and `geom`
+Chromium reruns used a local wrapper that drops them. Stock Chromium does not
+need WebGL2.
 
 The npm ESM runner uses the public `Application.createWindow` startup before
-running tests that use `Lib.current`. The `geom` project needs a constant that
-is absent from the published Haxe extern. [OpenFL test proposal](openfl-upstream.md#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+running tests that use `Lib.current`. The `geom` project needed a constant
+that the published Haxe extern comments out. The npm package now ships the
+published Haxe externs with that constant restored, and the route compiles
+against them. [OpenFL test proposal](openfl-upstream.md#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+The first runtime then failed four cases. A `Vector.concat()` call without an
+argument appended `null`, so `Matrix3D.clone` saw 17 values. `Transform` was
+compiled in both the display and the extras ESM runtimes. Display objects
+built the display copy, whose unused accessors were removed. `Transform` is
+now built only in the display runtime.
+
+Forty-nine public modules still resolve to the extras runtime while the
+display runtime compiles its own copy of the same class or interface. When
+the display runtime creates the instance, `is` and `instanceof` against the
+imported class disagree. Examples are the error classes, the `Graphics*`
+data classes, `LoaderContext`, `ApplicationDomain` and `URLLoader`. Moving each such class into
+the runtime that constructs it, as with `Transform`, is pending.
 
 `bitmapdata` has one expected-divergent case on each measured Flight route.
 New Flight bitmaps return `null` for the Lime `image` field as documented
@@ -243,6 +262,7 @@ cases now pass on SDL and Winit HashLink and Chromium.
 | --- | --- | ---: | ---: | ---: |
 | 9.5.2 | `errors` | 17/17 | 17/17 | 17/17 |
 | 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 |
+| 9.6.0-dev | `xml` | 216/216 | 216/216 | 216/216 |
 
 The first stock hxcpp `geom` launcher exhausted the system temporary
 filesystem. The retry ran with workspace scratch storage.

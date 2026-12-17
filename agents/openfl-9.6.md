@@ -29,6 +29,12 @@ settings, comments, processing instructions and serialization. Run the
 unchanged `tests/xml` project against the paired 9.6 stock runs on native
 and Chromium. [Pinned XML source](https://github.com/openfl/openfl/tree/ca023f9ed94f6d69f93ebb4fb5d18502e255b554/src/openfl/xml)
 
+Status: the package and its `Namespace`, `QName` and `Lib.delete` additions
+are carried from the pin. The unchanged `tests/xml` project passes all 216
+stock cases on Flight HashLink and hxcpp (SDL and Winit) and Chromium. The
+9.5.2 API check accepts declarations absent from 9.5.2 only when they match
+this pin's snapshot. [Carried XML record](flight-gaps.md#carried-openfl-96-xml-and-e4x)
+
 Use the existing Royale E4X emitter and `XMLJS.swc` work to check AS3
 syntax, type identity, and `for each` over XML and XMLList. Exercise the
 published module and SWC paths before mapping the Flash names to one
