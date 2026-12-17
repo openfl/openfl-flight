@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 108eece2..284039a8 100644
+index d9df0407..c64791ba 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1217,6 +1217,7 @@ dependencies = [
+@@ -1219,6 +1219,7 @@ dependencies = [
   "rustls",
   "serde_json",
   "syn 2.0.119",
@@ -11,15 +11,15 @@ index 108eece2..284039a8 100644
  ]
  
 diff --git a/crates/flight-ffi/Cargo.toml b/crates/flight-ffi/Cargo.toml
-index adc89e90..4c1a74c1 100644
+index 5a94d05a..e49ab0d1 100644
 --- a/crates/flight-ffi/Cargo.toml
 +++ b/crates/flight-ffi/Cargo.toml
-@@ -153,9 +153,10 @@ host-sdl-services = ["dep:flight-host-sdl", "dep:flight-media-mixer", "flight-ho
+@@ -150,9 +150,10 @@ host-sdl-services = ["dep:flight-host-sdl", "dep:flight-media-mixer", "flight-ho
  # Links and scans flight-host-text: an opaque native text host and the shaper and font-loading
  # capabilities it lends to the SDK's text consumers, in the header's FLIGHT_HOST_TEXT section.
  host-text = ["dep:flight-host-text"]
--host-winit = ["dep:flight-host-winit", "native-loop"]
-+host-winit = ["dep:flight-host-winit", "native-loop", "dep:tiny-skia"]
+-host-winit = ["dep:flight-host-winit", "flight-host-native-loop/winit", "native-loop"]
++host-winit = ["dep:flight-host-winit", "flight-host-native-loop/winit", "native-loop", "dep:tiny-skia"]
  
  [dependencies]
 +tiny-skia = { version = "0.11.4", default-features = false, features = ["std"], optional = true }
