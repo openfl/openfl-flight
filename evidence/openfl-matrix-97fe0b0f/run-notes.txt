@@ -1,0 +1,27 @@
+The upstream suite uses product code from 3e3deb12 with Flight 97fe0b0f and
+Flight-hx 1c06696f. Vendored suite projects retain their tracked content.
+The runner scratch copy used the isolated Haxelib registry recorded by the
+December 17 proof, plus cleanup of each disposable project output after
+its case record was written.
+
+Run this command for each 9.5.2 and 9.6.0-dev edition, with each route
+flight-sdl-hl, flight-winit-hl, flight-sdl-cpp, flight-winit-cpp and
+flight-chromium.
+
+bash build-cache/proof-3e3deb12/full-matrix.sh EDITION ROUTE
+
+The 9.5.2 native run reuses the 12 projects per route measured in the
+December 17 proof and runs the remaining projects. The 9.5.2 npm ESM
+route reuses the completed 32-project proof run. The stock references
+come from the complete December 15 stock runs, updated with the
+stock reference rows repeated during the December 17 proof. The 9.6
+stock routes use their original Lime 8.4 RC reference pair.
+
+The 9.5.2 matrix invocations used two compiler threads. The 9.6 invocations
+used four threads, with the same compilation options and pinned inputs.
+
+Stock case totals include all reported cases. Flight totals use passing
+stock cases for the paired edition and runtime. An npm project that
+fails to compile has no paired result. Case and exit details appear in
+the per-route JSON files. The separate stock-OpenFL-over-lime-flight
+browser gate is recorded under evidence/lime-browser-97fe0b0f.

@@ -1,0 +1,21 @@
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+OPENFL_SUITE_RESULT [{"assertions":12,"details":[],"id":"NativeWindowTest.test_new","status":"pass"},{"assertions":9,"details":[],"id":"NativeWindowTest.test_closing","status":"pass"},{"assertions":6,"details":[],"id":"NativeWindowTest.test_close","status":"pass"},{"assertions":3,"details":[],"id":"NativeWindowTest.test_activate","status":"pass"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 30
+successes: 30
+errors: 0
+failures: 0
+warnings: 0
+execution time: 1.907
+
+results: ALL TESTS OK (success: true)
+NativeWindowTest
+  test_activate: OK ...
+  test_close: OK ......
+  test_closing: OK .........
+  test_new: OK ............
+

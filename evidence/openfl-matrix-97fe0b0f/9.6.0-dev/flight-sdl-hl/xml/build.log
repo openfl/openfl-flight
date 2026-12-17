@@ -1,0 +1,333 @@
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/lime-flight/src/lime/app/Application.hx
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/src/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/utest/src/utest/Runner.hx
+(node:3093856) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3093873) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+src/XMLNodeTest.hx:4: characters 8-30 : Type not found : openfl.xml.XMLDocument
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLNodeTest.hx:5: characters 8-26 : Type not found : openfl.xml.XMLNode
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLNodeTest.hx:6: characters 8-30 : Type not found : openfl.xml.XMLNodeType
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+src/XMLDocumentTest.hx:4: characters 8-30 : Type not found : openfl.xml.XMLDocument
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLDocumentTest.hx:5: characters 8-26 : Type not found : openfl.xml.XMLNode
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLDocumentTest.hx:6: characters 8-30 : Type not found : openfl.xml.XMLNodeType
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLDeleteTest.hx:5: characters 8-22 : Type not found : openfl.xml.XML
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLDeleteTest.hx:6: characters 8-26 : Type not found : openfl.xml.XMLList
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLTest.hx:6: characters 8-22 : Type not found : openfl.xml.XML
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLTest.hx:7: characters 8-26 : Type not found : openfl.xml.XMLList
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLTest.hx:1293: characters 51-54 : Type not found : XML
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLListTest.hx:6: characters 8-22 : Type not found : openfl.xml.XML
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLListTest.hx:7: characters 8-26 : Type not found : openfl.xml.XMLList
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-3e3deb12/tmp/openfl-suite-mevc_rr8/openfl/tests/xml/suite-export/hl/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+src/XMLListTest.hx:18: characters 3-6 : Type not found : XML
+src/XMLListTest.hx:19: characters 3-6 : Type not found : XML
+src/XMLListTest.hx:24: characters 3-6 : Type not found : XML
+src/XMLListTest.hx:31: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:40: characters 24-31 : Type not found : XMLList
+src/XMLListTest.hx:45: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:57: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:65: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:66: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:68: characters 27-30 : Type not found : XML
+src/XMLListTest.hx:74: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:75: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:85: characters 8-15 : Type not found : XMLList
+src/XMLListTest.hx:93: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:103: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:112: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:115: characters 22-25 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:115: characters 22-25 : ... For function argument 'value'
+src/XMLListTest.hx:116: characters 22-25 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:116: characters 22-25 : ... For function argument 'value'
+src/XMLListTest.hx:124: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:127: characters 23-33 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:127: characters 23-33 : ... For function argument 'value'
+src/XMLListTest.hx:128: characters 25-35 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:128: characters 25-35 : ... For function argument 'value'
+src/XMLListTest.hx:133: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:136: characters 22-26 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:136: characters 22-26 : ... For function argument 'value'
+src/XMLListTest.hx:137: characters 22-26 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:137: characters 22-26 : ... For function argument 'value'
+src/XMLListTest.hx:144: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:147: characters 29-34 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:147: characters 29-34 : ... For function argument 'value'
+src/XMLListTest.hx:148: characters 29-34 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:148: characters 29-34 : ... For function argument 'value'
+src/XMLListTest.hx:154: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:157: characters 24-32 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:157: characters 24-32 : ... For function argument 'value'
+src/XMLListTest.hx:158: characters 25-33 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:158: characters 25-33 : ... For function argument 'value'
+src/XMLListTest.hx:163: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:171: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:180: characters 3-6 : Type not found : XML
+src/XMLListTest.hx:181: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:188: characters 3-6 : Type not found : XML
+src/XMLListTest.hx:189: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:196: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:199: characters 22-26 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:199: characters 22-26 : ... For function argument 'value'
+src/XMLListTest.hx:200: characters 22-26 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:200: characters 22-26 : ... For function argument 'value'
+src/XMLListTest.hx:207: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:209: characters 35-38 : Type not found : XML
+src/XMLListTest.hx:210: characters 36-39 : Type not found : XML
+src/XMLListTest.hx:216: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:219: characters 17-21 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:219: characters 17-21 : ... For function argument 'value'
+src/XMLListTest.hx:220: characters 3-7 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:221: characters 33-37 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:221: characters 33-37 : ... For function argument 'value'
+src/XMLListTest.hx:227: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:233: characters 21-28 : Type not found : XMLList
+src/XMLListTest.hx:234: characters 22-29 : Type not found : XMLList
+src/XMLListTest.hx:248: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:254: characters 21-28 : Type not found : XMLList
+src/XMLListTest.hx:259: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:267: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:274: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:282: characters 3-6 : Type not found : XML
+src/XMLListTest.hx:283: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:289: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:295: characters 32-39 : Type not found : XMLList
+src/XMLListTest.hx:300: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:315: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:316: characters 39-46 : Type not found : XMLList
+src/XMLListTest.hx:317: characters 40-47 : Type not found : XMLList
+src/XMLListTest.hx:318: characters 40-47 : Type not found : XMLList
+src/XMLListTest.hx:319: characters 40-47 : Type not found : XMLList
+src/XMLListTest.hx:321: characters 21-28 : Type not found : XMLList
+src/XMLListTest.hx:326: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:327: characters 12-19 : Type not found : XMLList
+src/XMLListTest.hx:338: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:344: characters 44-47 : Too many arguments
+src/XMLListTest.hx:353: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:355: characters 24-27 : Type not found : XML
+src/XMLListTest.hx:356: characters 25-28 : Type not found : XML
+src/XMLListTest.hx:359: characters 49-52 : Type not found : XML
+src/XMLListTest.hx:360: characters 50-53 : Type not found : XML
+src/XMLListTest.hx:363: characters 25-28 : Type not found : XML
+src/XMLListTest.hx:366: characters 24-27 : Type not found : XML
+src/XMLListTest.hx:387: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:406: characters 25-28 : Type not found : XML
+src/XMLListTest.hx:420: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:427: characters 25-28 : Type not found : XML
+src/XMLListTest.hx:435: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:437: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:440: characters 20-31 : Int cannot be called
+src/XMLListTest.hx:440: characters 20-31 : ... For function argument 'value'
+src/XMLListTest.hx:445: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:447: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:449: characters 20-31 : Int cannot be called
+src/XMLListTest.hx:449: characters 20-31 : ... For function argument 'value'
+src/XMLListTest.hx:456: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:461: characters 3-7 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:466: characters 13-16 : Type not found : XML
+src/XMLListTest.hx:471: characters 3-7 : Array access is not allowed on Unknown<0> : { length : () -> Unknown<1> }
+src/XMLListTest.hx:478: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:479: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:480: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:489: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:491: characters 16-30 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/XMLListTest.hx:497: characters 16-33 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/XMLListTest.hx:505: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:514: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:523: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:531: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:539: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:548: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:556: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:566: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:578: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:579: characters 39-42 : Type not found : XML
+src/XMLListTest.hx:580: characters 21-24 : Type not found : XML
+src/XMLListTest.hx:581: characters 40-43 : Type not found : XML
+src/XMLListTest.hx:586: characters 17-20 : Type not found : XML
+src/XMLListTest.hx:592: characters 37-38 : Int should be String
+src/XMLListTest.hx:592: characters 37-38 : ... For function argument ''
+src/XMLListTest.hx:593: characters 38-39 : Int should be String
+src/XMLListTest.hx:593: characters 38-39 : ... For function argument ''
+src/XMLListTest.hx:598: characters 18-25 : Type not found : XMLList
+src/XMLListTest.hx:607: characters 27-30 : Type not found : XML
+src/XMLDeleteTest.hx:16: characters 3-6 : Type not found : XML
+src/XMLDeleteTest.hx:17: characters 3-6 : Type not found : XML
+src/XMLDeleteTest.hx:22: characters 3-6 : Type not found : XML
+src/XMLDeleteTest.hx:27: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:28: characters 21-27 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:30: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:32: characters 21-27 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:38: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:39: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:40: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:46: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:47: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:49: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:51: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:53: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:60: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:61: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:67: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:68: characters 12-19 : Type not found : XMLList
+src/XMLDeleteTest.hx:69: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:74: characters 18-25 : Type not found : XMLList
+src/XMLDeleteTest.hx:75: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:78: characters 16-23 : Type not found : XMLList
+src/XMLDeleteTest.hx:79: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:81: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:87: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:88: characters 12-19 : Type not found : XMLList
+src/XMLDeleteTest.hx:89: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDeleteTest.hx:95: characters 17-20 : Type not found : XML
+src/XMLDeleteTest.hx:96: characters 12-15 : Type not found : XML
+src/XMLDeleteTest.hx:97: characters 18-25 : Type not found : XMLList
+src/XMLDeleteTest.hx:98: characters 7-13 : Class<openfl.Lib> has no field delete
+src/XMLDocumentTest.hx:17: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:18: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:18: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:39: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:40: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:40: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:58: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:58: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:79: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:80: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:80: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:98: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:98: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:119: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:120: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:120: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:138: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:138: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:161: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:162: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:162: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:180: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLDocumentTest.hx:180: characters 17-26 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:201: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:202: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:202: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:220: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLDocumentTest.hx:220: characters 17-26 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:241: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:254: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:258: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:258: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:282: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:286: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLDocumentTest.hx:286: characters 17-26 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:310: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:321: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:324: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:324: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:342: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLDocumentTest.hx:342: characters 17-29 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:363: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:372: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:382: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLDocumentTest.hx:382: characters 17-26 : ... For function argument 'expected'
+src/XMLDocumentTest.hx:401: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:411: characters 25-36 : Type not found : XMLDocument
+src/XMLDocumentTest.hx:421: characters 25-36 : Type not found : XMLDocument
+src/XMLNodeTest.hx:17: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:18: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:18: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:37: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:38: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:38: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:57: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:58: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:58: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:77: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:78: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLNodeTest.hx:78: characters 17-26 : ... For function argument 'expected'
+src/XMLNodeTest.hx:97: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:98: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLNodeTest.hx:98: characters 17-26 : ... For function argument 'expected'
+src/XMLNodeTest.hx:118: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:138: characters 32-39 : Type not found : XMLNode
+src/XMLNodeTest.hx:139: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:150: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:167: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:189: characters 32-39 : Type not found : XMLNode
+src/XMLNodeTest.hx:219: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:220: characters 27-34 : Type not found : XMLNode
+src/XMLNodeTest.hx:233: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:251: characters 32-39 : Type not found : XMLNode
+src/XMLNodeTest.hx:252: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:263: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:280: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:302: characters 32-39 : Type not found : XMLNode
+src/XMLNodeTest.hx:303: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:335: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:336: characters 27-34 : Type not found : XMLNode
+src/XMLNodeTest.hx:349: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:367: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:368: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:371: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:374: characters 28-35 : Type not found : XMLNode
+src/XMLNodeTest.hx:412: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:413: characters 27-34 : Type not found : XMLNode
+src/XMLNodeTest.hx:419: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLNodeTest.hx:419: characters 17-26 : ... For function argument 'expected'
+src/XMLNodeTest.hx:439: characters 17-26 : Unknown identifier : TEXT_NODE
+src/XMLNodeTest.hx:439: characters 17-26 : ... For function argument 'expected'
+src/XMLNodeTest.hx:458: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:459: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:463: characters 32-39 : Type not found : XMLNode
+src/XMLNodeTest.hx:469: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:469: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:494: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:494: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:521: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:523: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:523: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:546: characters 21-28 : Type not found : XMLNode
+src/XMLNodeTest.hx:548: characters 17-29 : Unknown identifier : ELEMENT_NODE
+src/XMLNodeTest.hx:548: characters 17-29 : ... For function argument 'expected'
+src/XMLNodeTest.hx:571: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:574: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:598: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:601: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:617: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:618: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:633: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:634: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:649: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:650: characters 30-37 : Type not found : XMLNode
+src/XMLNodeTest.hx:665: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:666: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:668: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:688: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:689: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:691: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:711: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:712: characters 31-38 : Type not found : XMLNode
+src/XMLNodeTest.hx:725: characters 31-38 : Type not found : XMLNode
+file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/scripts/build-flight-app.mjs:214
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                 ^
+
+Error: haxe failed (1)
+    at run (file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/scripts/build-flight-app.mjs:214:34)
+    at file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/scripts/build-flight-app.mjs:204:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.0

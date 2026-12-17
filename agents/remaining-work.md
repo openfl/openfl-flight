@@ -92,6 +92,21 @@ and runtime, with documented Flash divergences reported separately.
 | 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | 145/147 | 145/145 | Pending |
 | 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | 216/216 | 0/216, build blocked | Pending |
 
+### Full upstream matrix at `3e3deb12`
+
+The OpenFL 9.5.2 and 9.6.0-dev matrix records 528 project-route outcomes
+plus 32 npm ESM outcomes, using Flight `97fe0b0f` and Flight-hx `1c06696f`.
+
+- [Totals by edition and route](../evidence/openfl-matrix-97fe0b0f/summary.tsv)
+- [Per-project results](../evidence/openfl-matrix-97fe0b0f/matrix.tsv)
+- [Case failures and log paths](../evidence/openfl-matrix-97fe0b0f/failures.tsv)
+- [Commands and stock reference provenance](../evidence/openfl-matrix-97fe0b0f/run-notes.txt)
+
+The separate stock OpenFL over lime-flight Chromium gate built 30 of 32
+upstream projects and passed 922 of 964 paired cases. All 43 HaxeFlixel
+demos failed to build with a missing `lime._internal.macros.AssetsMacro`.
+[Browser gate results](../evidence/lime-browser-97fe0b0f/summary.txt)
+
 ### OpenFL 9.5.2 proof pass at `3e3deb12`
 
 Flight is pinned to `97fe0b0f` and Flight-hx to `1c06696f`.
