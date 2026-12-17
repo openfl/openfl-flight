@@ -15,6 +15,11 @@ offline dependency ZIPs with the same option and its verified release ZIP
 with `--lime84`. The Flight native route uses an extracted desktop SDK.
 Flight Chromium uses the matching Flight package and a clean `--flight-hx`
 checkout. Set `--chromium` to the configured Chromium executable or wrapper.
+Flight web routes need WebGL2. Where SwiftShader cannot start, as in the
+project containers, pass [chromium-flight.sh](../chromium-flight.sh) as
+`--chromium` (or as `CHROMIUM` for the other browser checks) and set
+`CHROMIUM_BINARY` to the real Chromium. It drops the SwiftShader flags and
+uses ANGLE over the system GL under Xvfb. Stock routes do not need WebGL2.
 Set `TMPDIR` to a directory on a filesystem with space for the compiler and
 browser outputs when the system temporary directory is small.
 
@@ -38,6 +43,11 @@ are `stock-chromium` and `flight-chromium`. The `9.6.0-dev` edition selects
 `ca023f9` with its own stock pair. The 9.5.2 API gate and behavior fixtures
 stay in their established locations. Separate output directories preserve
 first attempts and retries.
+
+`flight-lime-chromium` builds the unchanged OpenFL 9.5.2 source archive over
+lime-flight and the Flight web package, the stock-OpenFL-over-lime-flight
+parity gate. [lime-browser.sh](lime-browser.sh) runs it and the paired
+HaxeFlixel demos with repository-relative inputs.
 
 `flight-npm-esm` compiles against the Haxe externs shipped in the built
 Flight npm package and resolves the test's OpenFL imports from its `lib-esm`.
