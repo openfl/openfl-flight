@@ -144,6 +144,41 @@ filter pieces:
    - **Hinted-bitmap coverage alone** (up to 119/255 on edges) would be
      ACCEPT once pens agree.
 
+## Scale9 desktop paint remap moved to Haxe (review-b8b6c57d step 2)
+
+`FlightDesktopScale9Paint` (HL) now remaps desktop scale9 paints over Flight's C shape command
+tokens. It covers the same cases as the Rust overlay:
+- gradient padding and mapped linear and radial matrices with the remapped focus;
+- the texture phase and scale of bitmap fills and strokes, with the stroke origin;
+- shader-fill fallback bitmaps;
+- triangle UV scaling;
+- shader quads;
+- the nonrepeating edge flag.
+
+Fill bounds and stroke endpoints use Flight's own path functions (`append_shape_geometry_command`,
+`get_path_bounds`, `get_path_commands` and `get_path_data`).
+
+Two native helpers remain in `native/desktop-graphics`, each backing a general Flight ask:
+- `openfl_desktop_graphics_map_scale9_geometry`: Flight's C scale9 mapper takes its axis
+  functions as C callbacks, which HashLink cannot supply. Ask: a scale9 mapper built from values
+  (grid, bounds, scale).
+- `openfl_desktop_graphics_texture_token_size`: C has no way to read a texture's size. Ask: a
+  texture source size getter.
+
+Results:
+- **Checks.** The six scale9/atlas probes pass on SDL and Winit (atlas on SDL only), and so does
+  `PublicDesktopStageProbe`. Every scale9 frame is pixel-identical to the Rust remap's.
+- **CPU per mapping** (HashLink, Winit, a 40-command shape with gradients, a radial stroke, bitmap
+  fills and textured triangles): Haxe 273–283 µs, Rust 55–57 µs, about 5×.
+- **Where the time goes.** Two token-vector snapshots, a C call per token read, the rebuilt and
+  re-cloned command list, and Flight path bounds. Caching each token read moved it only from
+  about 280 to about 275 µs.
+- **When it costs.** Mapping runs only when the grid, scale or content changes (`__syncScale9`
+  caches by grid and scale), so this is a cost per scale change, not per steady frame.
+
+The Haxe path is the default. `-D openfl_flight_desktop_scale9_native` selects the Rust remap,
+which is kept until the user decides whether the 5× cost per scale change is acceptable.
+
 ## Measurements (review-880a79ed)
 
 All five ran at 97fe0b0f in this environment (xvfb, lavapipe). Captures and the scratch scenes are in

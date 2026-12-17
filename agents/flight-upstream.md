@@ -50,6 +50,20 @@ index range, base vertex, first instance and dynamic offsets. A caller could the
 frame's draws with one crossing. This saves CPU only; it does not change the GPU cost
 above.
 
+## Scale9 mapper from values, and texture size from C
+
+**open.** `flight_create_shape_scale9_mapper` takes its x and y axis functions as C callbacks.
+A HashLink or other managed caller cannot pass a closure as a C function pointer, so it cannot use
+Flight's scale9 geometry mapping without native glue. The ask is a mapper built from values (the
+grid rectangle, the target bounds and the axis scales, using the standard nine-slice rule), from
+Rust, TS and C.
+
+Separately, C has no getter for a `Texture`'s source size (width and height), which a caller
+needs to rescale a bitmap paint.
+
+Workaround: two helpers in `native/desktop-graphics`
+([triage](flight-adapter-triage.md#scale9-desktop-paint-remap-moved-to-haxe-review-b8b6c57d-step-2)).
+
 ## Portable CPU vector rasterization
 
 **open.** Flight rasterizes shapes through Cairo on the desktop and through
