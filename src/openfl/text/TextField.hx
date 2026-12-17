@@ -1697,15 +1697,28 @@ class TextField extends InteractiveObject
 		__resolveAutoSize();
 		if (__text == "" && __type != TextFieldType.INPUT) return 0;
 		#if openfl_flight_desktop_text
-		final result = getRichTextTextHeight(__flightText);
+		final result = getRichTextTextHeight(__flightText) + __trailingLinesHeight();
 		if (__text == "" || numLines != 1) return result;
 		return result + Math.max(0, getLineMetrics(0).leading);
 		#else
 		var layout = __createTextLayout();
-		var result = FlightTextMetrics.computeRichTextTextHeight(layout);
-		if (layout.numLines == 1 && layout.lineLeadings.length > 0 && layout.lineLeadings[0] > 0) result += layout.lineLeadings[0];
+		var result = FlightTextMetrics.computeRichTextTextHeight(layout) + __trailingLinesHeight();
+		if (__queryLineCount(Std.int(layout.numLines)) == 1 && layout.lineLeadings.length > 0 && layout.lineLeadings[0] > 0) result += layout.lineLeadings[0];
 		return result;
 		#end
+	}
+
+	// The measured layout drops the lines after a final break that numLines still counts:
+	// every one for an input field, all but the last otherwise.
+	@:noCompletion private function __trailingLinesHeight():Float
+	{
+		return __withFlightLayout(layout -> {
+			final measured = __measuredLineCount(layout);
+			var height = 0.0;
+			for (index in measured...__queryLineCount(measured))
+				height += __layoutLineMetrics(layout, index).height;
+			height;
+		});
 	}
 	@:noCompletion private function get_textWidth():Float
 	{
