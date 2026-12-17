@@ -17,7 +17,6 @@ import flight.SdlGlHost;
 import flight.GlRenderPass;
 import flight.GlRenderState;
 import flight.GlRenderStateOptions;
-import openfl.display._internal.FlightGlScene2DProxies;
 import flight.GlScreenRenderTarget;
 
 /** Owns SDL's GL frame resources for the desktop host. **/
@@ -28,7 +27,7 @@ class FlightSdlGlFrame
 	private var host:GlContext;
 	private var target:GlScreenRenderTarget;
 	private var state:GlRenderState;
-	private var proxies:FlightGlScene2DProxies;
+	private var proxies:flight.GlScene2DRenderProxies;
 	#if openfl_flight_desktop_render_events
 	private final customDraw = new FlightDesktopRenderEvents();
 	#end
@@ -172,11 +171,11 @@ private extern class SdlGlFrameAbi
 	static function freeOptions(options:GlRenderStateOptions):Void;
 
 	#if hl @:hlNative("flight", "flight_render_gl_scene2d") #else @:native("flight_render_gl_scene2d") #end
-	static function drawScene(state:GlRenderState, proxies:FlightGlScene2DProxies, pass:GlRenderPass, root:FlightNode,
+	static function drawScene(state:GlRenderState, proxies:flight.GlScene2DRenderProxies, pass:GlRenderPass, root:FlightNode,
 		transform:flight.Matrix):Void;
 
 	#if hl @:hlNative("flight", "flight_destroy_gl_render_state") #else @:native("flight_destroy_gl_render_state") #end
-	static function destroyState(state:GlRenderState, proxies:FlightGlScene2DProxies):Void;
+	static function destroyState(state:GlRenderState, proxies:flight.GlScene2DRenderProxies):Void;
 
 	#if hl @:hlNative("flight", "flight_free_gl_render_state") #else @:native("flight_free_gl_render_state") #end
 	static function freeState(state:GlRenderState):Void;

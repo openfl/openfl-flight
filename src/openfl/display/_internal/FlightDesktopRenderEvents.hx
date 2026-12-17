@@ -4,7 +4,6 @@ package openfl.display._internal;
 import flight.FlightNode;
 import flight.GlRenderPass;
 import flight.GlRenderState;
-import openfl.display._internal.FlightGlScene2DProxies;
 import haxe.ds.IntMap;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
@@ -90,7 +89,7 @@ class FlightDesktopRenderEvents
 		if (!DesktopRenderEventAbi.install(state)) throw new haxe.Exception("Flight could not install the SDL render event renderer.");
 	}
 
-	public function draw(state:GlRenderState, proxies:FlightGlScene2DProxies, pass:GlRenderPass,
+	public function draw(state:GlRenderState, proxies:flight.GlScene2DRenderProxies, pass:GlRenderPass,
 			root:FlightNode, transform:flight.Matrix, stage:Stage, targets:IntMap<DisplayObject>
 			#if openfl_flight_desktop_cached_render_events , filters:DesktopRenderCacheHandle #end):Bool
 	{
@@ -225,12 +224,12 @@ private extern class DesktopRenderEventAbi
 	static function install(state:GlRenderState):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_render_event_draw") #else @:native("openfl_desktop_render_event_draw") #end
-	static function draw(state:GlRenderState, proxies:FlightGlScene2DProxies, pass:GlRenderPass, root:FlightNode,
+	static function draw(state:GlRenderState, proxies:flight.GlScene2DRenderProxies, pass:GlRenderPass, root:FlightNode,
 		transform:flight.Matrix, #if hl callback:(Int, MatrixRecord)->Void #else callback:Callback, context:cpp.RawPointer<cpp.Void> #end):Void;
 
 	#if openfl_flight_desktop_cached_render_events
 	#if hl @:hlNative("flight", "openfl_desktop_render_event_draw_cached") #else @:native("openfl_desktop_render_event_draw_cached") #end
-	static function drawCached(filters:DesktopRenderCacheHandle, state:GlRenderState, proxies:FlightGlScene2DProxies,
+	static function drawCached(filters:DesktopRenderCacheHandle, state:GlRenderState, proxies:flight.GlScene2DRenderProxies,
 		pass:GlRenderPass, root:FlightNode, transform:flight.Matrix,
 		#if hl callback:(Int, MatrixRecord)->Bool #else callback:CachedCallback, context:cpp.RawPointer<cpp.Void> #end):Bool;
 	#end
