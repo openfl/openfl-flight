@@ -55,6 +55,14 @@ inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
 with a small bias against ties
 ([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
 
+## 2026-12-17 Flight 97fe0b0f host results and asks
+
+- **Screen saver default: retired.** b7767e04a applies the default after the first video startup. `sdl-allow-screensaver.patch` is deleted; clipboard and screen timeout probes pass on SDL and Winit.
+- **GL Scene2D proxies typing: retired.** The generator now types them `GlScene2DRenderProxies`; the local typedef is gone.
+- **X11 notices: still open.** With Flight's observers only, `LimeX11WindowNotificationsProbe` (Winit on X11, xvfb, no window manager) receives `hide / show,expose,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / hide,show,expose,expose` for unmap, map, expose, maximize, normalize, minimize, restore, reparent. Expected `hide,minimize / restore,show,expose,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / expose,expose,expose`. Ask, stated generally: (1) report an unmapped (withdrawn) window as minimized through the state observer, and restored when mapped again, as SDL does; (2) a reparent with no visibility change should report no hide/show even without a window manager. The patch stays in the dev lane.
+- **Overlay API moves absorbed:** the native window owner now lends the SDL host through `flight_host_native_loop::borrow_sdl_native_window_mut`; open-file dialog options gained `title` and `starting_directory`.
+- **flight-hx bindings missing for C symbols that exist** (needed by a Haxe-only Stage3D): render pass begin/end, custom draw begin/end, the custom draw set/draw commands, and `flight_translate_glsl_to_wgsl` (also behind the opt-in `glsl-to-wgsl` feature).
+
 ## 2026-12-16 Flight bc25c07a host results and asks
 
 At bc25c07a (flight-hx e6e8aedb) every host probe passes on SDL and Winit (hxcpp, plus HashLink secondary windows) with two Flight patches kept. `bindgen-typed-host-carriers` is deleted: the desktop SDK generates with the GL section on and HashLink windows load.
