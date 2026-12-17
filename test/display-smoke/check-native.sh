@@ -113,7 +113,11 @@ for _ in $(seq 1 30); do
     convolution=$(convert "$work/frame.png" -format '%[hex:p{185,107}]:%[hex:p{193,107}]' info:)
     if ! desktop_pixels_match "$convolution" 2020FF 2F2F2F; then sleep 0.05; continue; fi
     displacement=$(convert "$work/frame.png" -format '%[hex:p{47,6}]:%[hex:p{59,6}]:%[hex:p{71,6}]:%[hex:p{83,6}]:%[hex:p{95,6}]:%[hex:p{107,6}]:%[hex:p{47,10}]:%[hex:p{48,6}]:%[hex:p{118,7}]:%[hex:p{121,7}]' info:)
-    if ! desktop_pixels_match "$displacement" 880000 880000 880000 880000 000088 000088 008305 880000 008800 008800; then
+    # Guarded OpenFL 9.5.2 clamps every mode: 880000 880000 880000 880000 000088 000088 for the six mode cells (CLAMP,
+    # COLOR, IGNORE, WRAP, COLOR then swap, swap then COLOR). That stays the stock record. Flash's edge modes are
+    # asserted: CLAMP repeats the edge, COLOR substitutes A04480 (8044A0 once swapped), IGNORE keeps the undisplaced
+    # 008800 and WRAP wraps onto it (agents/flight-gaps.md, Flash displacement edge modes).
+    if ! desktop_pixels_match "$displacement" 880000 A04480 008800 008800 8044A0 A04480 008305 880000 008800 008800; then
       sleep 0.05
       continue
     fi
