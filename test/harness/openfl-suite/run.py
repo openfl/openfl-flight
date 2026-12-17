@@ -23,7 +23,7 @@ REPO = HERE.parents[2]
 PINS = json.loads((HERE.parent / "vendored-sources.json").read_text())
 EDITIONS = {"9.5.2": "openfl-9.5.2", "9.6.0-dev": "openfl-9.6.0-dev-ca023f9"}
 ROUTES = ("stock-hl", "stock-cpp", "stock-chromium", "flight-sdl-hl", "flight-sdl-cpp",
-          "flight-winit-hl", "flight-winit-cpp", "flight-chromium", "flight-npm-esm")
+          "flight-winit-hl", "flight-winit-cpp", "flight-chromium", "flight-npm-esm", "flight-lime-chromium")
 MARKER = "OPENFL_SUITE_RESULT "
 
 
@@ -95,11 +95,12 @@ def prepare(options, work):
     lime83 = options.lime83.resolve()
     lime83_check(lime83)
     lime = lime83 if stock else REPO / "lime-flight"
-    if stock:
+    # flight-lime-chromium is stock OpenFL from the pinned archive over lime-flight and the Flight web package.
+    if stock or options.route == "flight-lime-chromium":
         archive_check(options.openfl_archive, PINS[EDITIONS[options.edition]]["sha256"])
         with tarfile.open(options.openfl_archive) as source:
             source.extractall(root, members=(entry for entry in source if entry.name.split("/")[0] != "tests"), filter="data")
-        if options.edition == "9.6.0-dev":
+        if stock and options.edition == "9.6.0-dev":
             archive_check(options.lime84, PINS["OpenFL suite Lime 8.4 release"]["sha256"])
             lime = extract_zip(options.lime84, work / "lime84")
     elif npm:
