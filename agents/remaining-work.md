@@ -271,6 +271,26 @@ cases now pass on SDL and Winit HashLink and Chromium.
 The first stock hxcpp `geom` launcher exhausted the system temporary
 filesystem. The retry ran with workspace scratch storage.
 
+Three 9.5.2 projects were build-blocked on Flight and now run:
+
+| Project | Flight SDL HashLink | Flight SDL hxcpp | Flight Chromium |
+| --- | ---: | ---: | ---: |
+| `sharedobject` | 8/8 | 8/8 | Not run |
+| `utils` | 79/79 | 79/79 | 80/80 |
+| `textfield` | 101/102 first, 102/102 final | 101/102 first, 102/102 final | 98/102 first, 99/102 final |
+
+`sharedobject` named a flight-hx raw extern class whose contents shift with
+the generated surface. [Untyped Flight C functions](flight-gaps.md#untyped-flight-c-functions)
+`utils` needed the stock conversion from a Lime byte order to `Endian`; it
+matches the constructor names, so openfl-flight does not import lime-flight.
+`textfield` needed `openfl.text._internal.TextEngine`, which now filters
+through the same restrict path as TextField input. Once it ran,
+`test_autoSizeHeightWithFinalNewLine` showed that `textHeight` omitted the
+lines after a final break that `numLines` counts. Chromium still fails three
+TextField mouse selection cases, the same area as the stock-over-lime-flight
+mouse failures. The hxcpp harness `text` package has three fixture
+differences both before and after these changes.
+
 The first hxcpp `bitmapdata` runs ended with a segmentation fault in
 `test_colorTransform`, which sets `premultiplied` on the null Lime image.
 `lime build -debug` through lime-flight did not compile with Haxe `-debug`,
@@ -283,8 +303,10 @@ and excludes the left and top edges.
 
 On npm ESM, `BitmapData` pixel methods returned a `ByteArray` compiled inside
 the display runtime without its length setter. The display runtime now uses
-the core `ByteArray`. `BitmapDataFileIOTest.test_BitmapData_fromImage` still
-fails because the Lime-free npm package has no `BitmapData.fromImage`.
+the core `ByteArray`. The published package declares
+`BitmapData.fromImage(image: any)`, so the Lime-free npm route now reads a Lime
+`Image` by shape and `test_BitmapData_fromImage` passes (56/58 with one
+expected divergence).
 `test_fromImage` and `test_image` compile without assertions there, because
 the npm route does not define `lime`. `displayobject` does not compile against
 the published externs, which lack `lime.ui.Touch`. [Extern gaps](openfl-upstream.md#tests-that-the-published-npm-haxe-externs-cannot-compile)
