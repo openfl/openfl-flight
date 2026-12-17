@@ -1,0 +1,11 @@
+Run bash build-cache/proof-3e3deb12/lime-browser.sh upstream and
+bash build-cache/proof-3e3deb12/lime-browser.sh demos.
+
+The upstream runner scratch copy adds the flight-lime-chromium route and
+uses the original OpenFL 9.5.2 source archive with lime-flight. The
+reference denominator comes from the completed 3e3deb12 stock Chromium
+suite. The selected Flight-hx checkout is 1c06696f, with Flight 97fe0b0f.
+
+The demo runner uses the 43 existing artwork profiles and the preserved
+stock Chromium captures. First-attempt compiler errors are in demos.tsv
+and the corresponding gate-build.log files.

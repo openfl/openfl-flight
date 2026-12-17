@@ -1,0 +1,33 @@
+Project	Build exit	Runtime exit	Paired passes	Stock-passing cases	Availability
+application	0	0	18	18	
+assets	0	0	0	0	
+bitmapdata	0	0	59	59	
+displayobject	0	0	80	113	
+errors	0	0	17	17	
+eventdispatcher	0	0	25	25	
+externalinterface	1		0	4	
+filesystem	0	0	3	3	
+filters	0	0	34	34	
+functional	1				Stock produced no usable utest report
+geom	0	0	145	145	
+globalization	0	0	19	19	
+graphics	0	0	60	60	
+input	0	0	45	45	
+loader	0	0	25	25	
+movieclip	0	0	27	27	
+nativewindow	0	1			Stock produced no usable utest report
+renderer-dom	0	0	1	1	
+security	0	0	7	7	
+sensors	0	0	9	9	
+shader	0	0	23	23	
+sharedobject	0	0	8	8	
+socket	0	0	2	2	
+sound	0	0	38	38	
+stage	0	0	21	23	
+stage3d	0	0	14	14	
+system	0	0	7	7	
+textfield	0	0	99	102	
+tilemap	0	0	31	31	
+urlloader	0	0	8	8	
+urlrequest	0	0	17	17	
+utils	0	0	80	80	
