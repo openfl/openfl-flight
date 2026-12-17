@@ -1094,6 +1094,18 @@ class TextField extends InteractiveObject
 		#end
 	}
 
+	// The restrict filter typed and pasted input passes through, applied to text replacing nothing.
+	@:noCompletion private function __restrictText(value:String):String
+	{
+		#if openfl_flight_desktop_text
+		return FlightDesktopText.filter(__flightText, value ?? "", 0);
+		#elseif js
+		return applyTextInputRestriction(__flightText, value ?? "", 0);
+		#else
+		return flight.Textinput.applyTextInputRestriction(__flightText, value ?? "", 0);
+		#end
+	}
+
 	@:noCompletion private function __scrollYOffset(layout:FlightTextLayoutResult):Float
 	{
 		var result = 0.0;
