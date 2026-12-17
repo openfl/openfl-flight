@@ -397,7 +397,8 @@ try {
       events: ['Event', 'EventDispatcher', 'AsyncErrorEvent', 'ErrorEvent', 'IOErrorEvent', 'NetStatusEvent', 'ProgressEvent', 'TextEvent'],
       geom: ['Matrix3D', 'Utils3D', 'Vector3D'],
       net: ['URLRequest', 'URLRequestHeader'],
-      utils: ['AssetManifest'],
+      // BitmapData returns ByteArrays; they must be core's class with its full length accessors.
+      utils: ['AssetManifest', 'ByteArray'],
     },
     'geometry-2d': { geom: [...geometry2D] },
     font: { text: ['Font'] },
