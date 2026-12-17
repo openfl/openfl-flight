@@ -89,6 +89,26 @@ measured effect of not rounding is in
 [the triage](flight-adapter-triage.md#measurements-review-880a79ed): every textWidth changes,
 by up to 6.63 px.
 
+## flight-hx: typed facades identical across hl and cpp, and HL/C-callable prim names
+
+**open.** Two packaging asks for flight-hx, found while running the Haxe-only lanes on every
+native Haxe target
+([triage](flight-adapter-triage.md#per-pixel-haxe-on-hxcpp-and-hashlinkc-review-6a552b0d)):
+1. **Typed facades identical across HashLink and hxcpp.** The caller WGPU resources (buffers,
+   textures, views, samplers, bind groups, shader modules, pipeline descriptors), render pass
+   begin and end, custom draw begin, end and commands, and shape command tokens are generated
+   only as raw externs (`flight._hl.raw.*`, `flight._cpp.raw.*`). Their parameter types differ:
+   `hl.Bytes` and `hl.Abstract<"…">` on one side, `cpp.Star<…>` on the other. Code written once
+   for "Haxe over Flight's C functions" therefore needs its own adapter per target. A typed facade
+   per function, as the generated `flight.*` modules already give for much of the API, would let
+   one source compile for both.
+2. **HL/C-callable prim names in the hdlls.** `flight.hdll` exports its prims as
+   `flight_hl_<name>` (plus the `hlp_<name>` lookup table), while HashLink/C-generated code calls
+   `flight_<name>`. The OpenFL codec hdlls export only `hlp_` tables. Building an HL/C app against
+   the SDK therefore needs symbol renaming at link time (`objcopy --redefine-syms`) and stubs.
+   Exporting `<lib>_<name>` as HashLink's own C build expects would make HL/C a supported target.
+   HL/C is worth supporting: there, Haxe pixel loops ran at native speed.
+
 ## Portable CPU vector rasterization
 
 **open.** Flight rasterizes shapes through Cairo on the desktop and through
