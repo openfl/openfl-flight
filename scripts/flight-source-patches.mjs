@@ -9,4 +9,5 @@ export const nativeManifestPatches = [
 ];
 
 export const nativeOverlayPatches = [
+  'native/desktop-window/winit-x11-notices.patch',
 ];

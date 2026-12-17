@@ -482,6 +482,7 @@ fn subscribe_window(
     file_dropped: Arc<dyn Fn(&str) + Send + Sync>,
     notification: Arc<dyn Fn(&'static str) + Send + Sync>,
     app_notices: AppUnsubscribe,
+    native_placement: bool,
 ) -> [AppUnsubscribe; 2] {
     let target = target.read().unwrap();
     let drop_file = (drop_file.subscribe)(&target, file_dropped);
@@ -490,14 +491,16 @@ fn subscribe_window(
     let mut releases = vec![app_notices, (focus.subscribe)(&target,
         Arc::new(move || focused("focusIn")), Arc::new(move || blurred("focusOut")),
     )];
-    if let Some(subscribe) = host.visibility.as_ref().and_then(|visibility| visibility.subscribe_visibility.as_ref()) {
-        let notify = Arc::clone(&notification);
-        releases.push(subscribe(Arc::new(move |visible| notify(if visible { "show" } else { "hide" }))));
-    }
-    if let Some(subscribe) = host.state.as_ref().and_then(|state| state.subscribe_state.as_ref()) {
-        releases.push(subscribe(Arc::new(move |minimized, maximized| {
-            notification(if minimized { "minimize" } else if maximized { "maximize" } else { "restore" });
-        })));
+    if !native_placement {
+        if let Some(subscribe) = host.visibility.as_ref().and_then(|visibility| visibility.subscribe_visibility.as_ref()) {
+            let notify = Arc::clone(&notification);
+            releases.push(subscribe(Arc::new(move |visible| notify(if visible { "show" } else { "hide" }))));
+        }
+        if let Some(subscribe) = host.state.as_ref().and_then(|state| state.subscribe_state.as_ref()) {
+            releases.push(subscribe(Arc::new(move |minimized, maximized| {
+                notification(if minimized { "minimize" } else if maximized { "maximize" } else { "restore" });
+            })));
+        }
     }
     [drop_file, Arc::new(move || { for release in &releases { release(); } })]
 }
@@ -564,7 +567,8 @@ fn find_window(
                 flight_host_sdl::get_sdl_host_pointer_lock_target(host), Arc::clone(&file_dropped),
                 Arc::clone(&notification),
                 subscribe_app_notices(capabilities, flight_host_sdl::get_sdl_host_lifecycle_capability(host), true,
-                    Arc::clone(&notification)));
+                    Arc::clone(&notification)),
+                false);
             (capabilities.clone(), releases)
         },
         |host| {
@@ -577,8 +581,16 @@ fn find_window(
                 flight_host_winit::get_winit_host_input_focus_capability(host),
                 flight_host_winit::get_winit_host_input_target(host), Arc::clone(&file_dropped),
                 Arc::clone(&notification),
-                subscribe_app_notices(capabilities, flight_host_winit::get_winit_host_lifecycle_capability(host), true,
-                    Arc::clone(&notification)));
+                {
+                    // On X11 the private notice source reports exposure, visibility and placement in
+                    // Lime's order, which Flight's X11 window state observer does not yet match.
+                    let x11 = winit_x11_window_id(host).is_some();
+                    let app = subscribe_app_notices(capabilities, flight_host_winit::get_winit_host_lifecycle_capability(host),
+                        !x11, Arc::clone(&notification));
+                    let native = host.on_x11_window_notice(Arc::clone(&notification));
+                    Arc::new(move || { app(); native(); })
+                },
+                winit_x11_window_id(host).is_some());
             (capabilities.clone(), [drop_file, Arc::new(move || { relock(); notices(); })])
         },
     )
