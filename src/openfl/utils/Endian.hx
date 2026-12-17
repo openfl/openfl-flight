@@ -71,6 +71,19 @@ import lime.system.Endian as LimeEndian;
 	}
 	#end
 
+	// Stock OpenFL converts lime.system.Endian, so `var e:Endian = System.endianness` compiles. That
+	// conversion is matched here by constructor name, so openfl-flight never imports lime-flight.
+	@:from private static function fromByteOrderEnum(value:EnumValue):Endian
+	{
+		if (value == null) return null;
+		return switch (Type.enumConstructor(value))
+		{
+			case "BIG_ENDIAN": BIG_ENDIAN;
+			case "LITTLE_ENDIAN": LITTLE_ENDIAN;
+			default: throw new openfl.errors.ArgumentError("Endian cannot represent " + Type.enumConstructor(value));
+		}
+	}
+
 	@:from private static function fromString(value:String):Endian
 	{
 		return switch (value)
