@@ -1,0 +1,155 @@
+import haxe.io.Bytes;
+import openfl.display.Application;
+import openfl.display.BitmapData;
+import openfl.display._internal.BitmapStorage;
+import openfl.display._internal.NativeBitmapOperations;
+import openfl.geom.ColorTransform;
+import openfl.geom.Point;
+import openfl.geom.Rectangle;
+import openfl.utils.ByteArray;
+
+/**
+	Per-pixel BitmapData operations on 1024x1024, HashLink: the shipped path (overlay or existing Haxe)
+	against the other implementation of the same rule, plus how many pixels the two disagree on.
+**/
+@:access(openfl.display.BitmapData)
+class NativeBitmapOpsBench
+{
+	static inline var SIZE = 1024;
+
+	static function main():Void
+	{
+		final app = new Application();
+		final window = app.createWindow({width: 16, height: 16, title: "Bitmap ops bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final rect = new Rectangle(0, 0, SIZE, SIZE);
+		final pattern = new ByteArray();
+		for (y in 0...SIZE) for (x in 0...SIZE) pattern.writeUnsignedInt((((x * 7 + y) & 0xFF) << 24) | ((x & 0xFF) << 16) | ((y & 0xFF) << 8) | ((x ^ y) & 0xFF));
+		final fresh = () -> { final b = new BitmapData(SIZE, SIZE, true, 0); pattern.position = 0; b.setPixels(rect, pattern); b; };
+		final ct = new ColorTransform(0.8, 1.1, 0.5, 0.9, 12, -20, 40, 5);
+
+		row("fillRect", () -> fresh(), b -> b.fillRect(rect, 0x8060A0E0), b -> {
+			final straight = BitmapData.__argbToFlight(0x8060A0E0, false);
+			final stored = BitmapStorage.isPremultiplied(b.__bitmap) ? BitmapData.__premultiplyNativePixel(straight) : straight;
+			final bytes = Bytes.alloc(SIZE * SIZE * 4);
+			final word = ((stored & 0xFF) << 24) | (((stored >>> 8) & 0xFF) << 16) | (((stored >>> 16) & 0xFF) << 8) | ((stored >>> 24) & 0xFF);
+			for (i in 0...SIZE * SIZE) bytes.setInt32(i * 4, word);
+			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
+		}, "Flight fill (no overlay)", "Haxe loop + write");
+
+		final source = fresh();
+		row("copyPixels", () -> new BitmapData(SIZE, SIZE, true, 0), b -> b.copyPixels(source, rect, new Point()),
+			b -> BitmapStorage.writeRegion(b.__bitmap, rect, BitmapStorage.readRegion(source.__bitmap, 0, 0, SIZE, SIZE)),
+			"overlay copy_region", "Flight read + write");
+
+		row("colorTransform", () -> fresh(), b -> b.colorTransform(rect, ct), b -> {
+			final bytes = BitmapStorage.readRegion(b.__bitmap, 0, 0, SIZE, SIZE);
+			final m = [ct.redMultiplier, ct.greenMultiplier, ct.blueMultiplier, ct.alphaMultiplier];
+			final o = [ct.redOffset, ct.greenOffset, ct.blueOffset, ct.alphaOffset];
+			for (i in 0...SIZE * SIZE)
+			{
+				final at = i * 4;
+				final a = bytes.get(at + 3);
+				final na = clamp(Math.round(a * m[3] + o[3]));
+				for (c in 0...3)
+				{
+					final straight = a == 0 ? 0 : a == 255 ? bytes.get(at + c) : BitmapData.__unpremultiplyComponent(bytes.get(at + c), a);
+					final value = clamp(Math.round(straight * m[c] + o[c]));
+					bytes.set(at + c, BitmapData.__premultiplyComponent(value, na));
+				}
+				bytes.set(at + 3, na);
+			}
+			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
+		}, "overlay scale-bias", "Haxe loop");
+
+		row("threshold", () -> new BitmapData(SIZE, SIZE, true, 0), b -> b.threshold(source, rect, new Point(), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true),
+			b -> NativeBitmapOperations.applyBitmapThreshold(NativeBitmapOperations.createBitmapRegion(b.__bitmap),
+				NativeBitmapOperations.createBitmapRegion(source.__bitmap), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true),
+			"Haxe (shipped)", "overlay threshold");
+
+		var got:ByteArray = null;
+		time("getPixels", "Haxe getPixel32 loop (shipped)", () -> got = source.getPixels(rect));
+		var bulk:Bytes = null;
+		time("getPixels", "Flight read + Haxe convert", () -> {
+			final bytes = BitmapStorage.readRegion(source.__bitmap, 0, 0, SIZE, SIZE);
+			final premultiplied = BitmapStorage.isPremultiplied(source.__bitmap);
+			bulk = Bytes.alloc(SIZE * SIZE * 4);
+			for (i in 0...SIZE * SIZE)
+			{
+				final at = i * 4;
+				final argb = BitmapData.__flightToArgb((bytes.get(at) << 24) | (bytes.get(at + 1) << 16) | (bytes.get(at + 2) << 8) | bytes.get(at + 3), premultiplied);
+				bulk.set(at, argb >>> 24); bulk.set(at + 1, (argb >>> 16) & 0xFF); bulk.set(at + 2, (argb >>> 8) & 0xFF); bulk.set(at + 3, argb & 0xFF);
+			}
+		});
+		var differ = 0;
+		for (i in 0...SIZE * SIZE * 4) if (got[i] != bulk.get(i)) differ++;
+		Sys.println('getPixels mismatched bytes $differ');
+
+		final a = new BitmapData(SIZE, SIZE, true, 0), b = new BitmapData(SIZE, SIZE, true, 0);
+		time("setPixels", "Haxe setPixel32 loop (shipped)", () -> { pattern.position = 0; a.setPixels(rect, pattern); });
+		time("setPixels", "Haxe convert + Flight write", () -> {
+			final premultiplied = BitmapStorage.isPremultiplied(b.__bitmap);
+			final bytes = Bytes.alloc(SIZE * SIZE * 4);
+			pattern.position = 0;
+			for (i in 0...SIZE * SIZE)
+			{
+				final at = i * 4;
+				final argb = pattern.readUnsignedInt();
+				final stored = BitmapData.__argbToFlight(argb, premultiplied);
+				bytes.set(at, stored >>> 24); bytes.set(at + 1, (stored >>> 16) & 0xFF); bytes.set(at + 2, (stored >>> 8) & 0xFF); bytes.set(at + 3, stored & 0xFF);
+			}
+			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
+		});
+		Sys.println('setPixels mismatched pixels ${mismatch(a, b)}');
+		Sys.println("PASS bitmap ops bench");
+		window.close();
+	}
+
+	static function row(name:String, create:Void->BitmapData, shipped:BitmapData->Void, other:BitmapData->Void, shippedLabel:String, otherLabel:String):Void
+	{
+		timeFresh(name, shippedLabel, create, shipped);
+		timeFresh(name, otherLabel, create, other);
+		final x = create(), y = create();
+		shipped(x);
+		other(y);
+		Sys.println('$name mismatched pixels ${mismatch(x, y)}');
+	}
+
+	static function time(name:String, label:String, work:Void->Void):Void
+	{
+		work();
+		final samples = [];
+		for (_ in 0...5)
+		{
+			final start = haxe.Timer.stamp();
+			work();
+			samples.push((haxe.Timer.stamp() - start) * 1000);
+		}
+		samples.sort(Reflect.compare);
+		Sys.println('$name | $label | median ${Math.round(samples[2] * 100) / 100} ms');
+	}
+
+	static function timeFresh(name:String, label:String, create:Void->BitmapData, work:BitmapData->Void):Void
+	{
+		final samples = [];
+		for (_ in 0...6)
+		{
+			final target = create();
+			final start = haxe.Timer.stamp();
+			work(target);
+			samples.push((haxe.Timer.stamp() - start) * 1000);
+		}
+		samples.shift();
+		samples.sort(Reflect.compare);
+		Sys.println('$name | $label | median ${Math.round(samples[2] * 100) / 100} ms');
+	}
+
+	static function mismatch(a:BitmapData, b:BitmapData):Int
+	{
+		final x = BitmapStorage.readRegion(a.__bitmap, 0, 0, SIZE, SIZE), y = BitmapStorage.readRegion(b.__bitmap, 0, 0, SIZE, SIZE);
+		var count = 0;
+		for (i in 0...SIZE * SIZE) if (x.getInt32(i * 4) != y.getInt32(i * 4)) { if (count == 0) Sys.println('  first difference at ' + i + ': ' + StringTools.hex(x.getInt32(i * 4), 8) + ' vs ' + StringTools.hex(y.getInt32(i * 4), 8)); count++; }
+		return count;
+	}
+
+	static inline function clamp(value:Float):Int return Std.int(value < 0 ? 0 : value > 255 ? 255 : value);
+}

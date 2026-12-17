@@ -192,6 +192,42 @@ asks in [flight-upstream](flight-upstream.md). A Haxe version today would need n
 closure trampoline plus a glyph accessor) at least as large as the 13-line Rust rule it would
 replace, so the rule stays in `native/desktop-text`. No layout CPU comparison was possible.
 
+## BitmapData per-pixel operations: Haxe against the overlay (review-b8b6c57d step 4)
+
+`test/display-smoke/src/NativeBitmapOpsBench.hx` times each operation on a 1024×1024 transparent
+BitmapData on HashLink (Winit, median of 5). It compares the shipped path with the other
+implementation of the same rule, written in Haxe over Flight's bulk pixel read and write
+(`extract_bitmap_pixels` and `write_bitmap_pixels`). It also counts the pixels where the two
+disagree. Two runs:
+
+| Operation | Shipped path | ms | Other path | ms | Differing pixels |
+|---|---|---|---|---|---|
+| fillRect | Flight fill (no overlay) | 0.6 | Haxe loop + Flight write | 7.0–7.3 | 0 |
+| copyPixels | overlay `copy_region` | 2.0–2.2 | Flight read + write, no Haxe pixel loop | 2.7–2.8 | 0 |
+| colorTransform | overlay scale-bias | 22–26 | Haxe loop (Lime rounding) | 133–174 | 0 |
+| threshold | Haxe per pixel (shipped) | 87–88 | overlay threshold | 8.1–8.3 | 893,616 |
+| getPixels | Haxe `getPixel32` loop (shipped) | 118–124 | Flight read + Haxe convert | 87–95 | 0 |
+| setPixels | Haxe `setPixel32` loop (shipped) | 79–80 | Haxe convert + Flight write | 52–54 (93 with `readUnsignedInt`) | 0 |
+
+Reading:
+- **A HashLink pixel loop costs about 70–170 ns per pixel** here. Every operation done per pixel
+  in Haxe is materially slower than the native path: colorTransform about 6×, threshold about
+  10×, fillRect about 12×, though fillRect stays under 8 ms.
+- **The overlay stays,** per the rule: its colorTransform and copy remain native.
+- **copyPixels is the exception.** Flight's own read and write, with no Haxe pixel loop, comes
+  within 1.3× of the overlay with identical pixels, so it is a candidate to move.
+- **threshold is already Haxe and 10× slower** than the overlay's version. That version disagrees
+  with the shipped Flash rule on 893,616 of 1,048,576 pixels (first difference at pixel 7:
+  `31000000` against `31010001`), so it cannot simply be switched on. A fast Flash-exact
+  threshold needs either a corrected native one or a Flight function.
+- **getPixels and setPixels are already Haxe.** A bulk Flight read or write with a Haxe
+  conversion loop is 25–35% faster than the per-pixel `getPixel32`/`setPixel32` loops, with
+  identical bytes. That is a Haxe-only improvement available now; it is not made here.
+
+This is the user's evidence for "Haxe versus our own binary": operations that must loop over every
+pixel are 6–12× slower in HashLink than in native code. Operations that delegate a whole region to
+one Flight call are at parity. hxcpp was not measured.
+
 ## Measurements (review-880a79ed)
 
 All five ran at 97fe0b0f in this environment (xvfb, lavapipe). Captures and the scratch scenes are in
