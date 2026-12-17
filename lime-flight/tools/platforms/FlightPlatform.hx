@@ -34,6 +34,7 @@ class FlightPlatform extends PlatformTarget
 		super(command, project, flags);
 		root = FileSystem.fullPath(Sys.getEnv("LIME_FLIGHT_ROOT"));
 		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
+		if (runtime == "web") applyWebWindowDefaults();
 		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
 		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path ?? "bin"), outputTarget);
 		haxeDirectory = Path.combine(targetDirectory, "haxe");
@@ -47,6 +48,25 @@ class FlightPlatform extends PlatformTarget
 			final marker = "openfl/_internal/Html5Esm.hx";
 			!FileSystem.exists(Path.combine(library, marker)) && !FileSystem.exists(Path.combine(library, "src/" + marker));
 		};
+	}
+
+	// Lime 8.3.2's HTML5Platform fills unset window fields from these defaults; a zero size fills the
+	// page. Stock OpenFL's Stage takes its logical size from them, so a missing size breaks stageWidth.
+	function applyWebWindowDefaults():Void
+	{
+		// The title and parameters keep their existing fallbacks (meta.title, host parameters).
+		final defaults:Dynamic = {
+			width: 0, height: 0, background: 0xFFFFFF, fps: 60, hardware: true, resizable: true, borderless: false,
+			vsync: false, fullscreen: false, allowHighDPI: true, alwaysOnTop: false, antialiasing: 0, depthBuffer: true,
+			stencilBuffer: true, colorDepth: 32, maximized: false, minimized: false, hidden: false
+		};
+		for (window in project.windows)
+		{
+			for (field in Reflect.fields(defaults))
+			{
+				if (Reflect.field(window, field) == null) Reflect.setField(window, field, Reflect.field(defaults, field));
+			}
+		}
 	}
 
 	override function update():Void
