@@ -51,9 +51,13 @@ for (const file of [candidateManifest.classPath, 'include.xml', 'extraParams.hxm
   if (file && existsSync(path.join(repo, file))) symlinkSync(path.join(repo, file), path.join(openfl, file));
 }
 
+// HAXEFLIXEL_CANDIDATE=stock-openfl pairs the unchanged OpenFL 9.5.2 reference with lime-flight, the
+// stock-OpenFL-over-lime-flight parity gate; the default candidate is openfl-flight.
+const candidateMode = process.env.HAXEFLIXEL_CANDIDATE ?? 'openfl-flight';
+if (!['openfl-flight', 'stock-openfl'].includes(candidateMode)) throw new Error(`Unknown HAXEFLIXEL_CANDIDATE ${candidateMode}`);
 const profiles = {
   reference: { lime: limeReference, openfl: openflReference, flixel },
-  candidate: { lime: path.join(repo, 'lime-flight'), openfl, flixel, flight },
+  candidate: { lime: path.join(repo, 'lime-flight'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight },
 };
 const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
 const nativeRuntime = targets.includes('linux') ? stageNativeSdkRuntime(desktopPackage) : null;
