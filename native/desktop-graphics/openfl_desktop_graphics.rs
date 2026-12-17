@@ -579,6 +579,47 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
     }
 }
 
+/// Maps only the geometry of a scale9 render copy through Flight's mapper; Haxe remaps the paints.
+/// Flight's C mapper takes the axis functions as callbacks, which HashLink cannot supply.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9_geometry(
+    out: *const crate::FlightNode, source: *const crate::FlightNode, grid: *const Rectangle, bounds: *const Rectangle, scale_x: f64, scale_y: f64,
+) -> bool {
+    let Some(out) = (unsafe { crate::ffi_node_handle(out) }) else { return false; };
+    let Some(source) = (unsafe { crate::ffi_node_handle(source) }) else { return false; };
+    let Some(target) = crate::ffi_node_concrete::<Shape>(out) else { return false; };
+    let Some(source) = crate::ffi_node_concrete::<Shape>(source) else { return false; };
+    let Some(grid) = (unsafe { grid.as_ref() }) else { return false; };
+    let Some(bounds) = (unsafe { bounds.as_ref() }) else { return false; };
+    if Arc::ptr_eq(&target, &source) { return false; }
+    let mapper = ShapeScale9Mapper {
+        map_x: Arc::new(scale9_axis(grid.x, grid.width, bounds.width, scale_x)),
+        map_y: Arc::new(scale9_axis(grid.y, grid.height, bounds.height, scale_y)),
+    };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        {
+            let source = source.read().unwrap();
+            let mut target = target.write().unwrap();
+            map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper, Some(&source.data.bounds_state));
+        }
+        SCALE9_RASTERS.lock().unwrap().get_or_insert_with(HashSet::new).insert(flight_sdk::get_entity_id(&*target.read().unwrap()));
+        flight_sdk::node::contract::invalidate_content(&out.node);
+    })).is_ok()
+}
+
+/// Writes the width and height of a Texture command token's bitmap into out[0..2] and returns true.
+/// Flight's C surface has no texture size getter.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_texture_token_size(token: *const ShapeCommandToken, out: *mut f64) -> bool {
+    let (Some(token), false) = (unsafe { token.as_ref() }, out.is_null()) else { return false; };
+    let Some((width, height)) = texture_size(token) else { return false; };
+    unsafe {
+        *out = width;
+        *out.add(1) = height;
+    }
+    true
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
     out: *const crate::FlightNode, source: *const crate::FlightNode, grid: *const Rectangle, bounds: *const Rectangle, scale_x: f64, scale_y: f64,

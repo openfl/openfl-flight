@@ -188,6 +188,8 @@ try {
       args.push('-D', 'openfl_flight_desktop_graphics');
       if (readFileSync(graphicsHeader, 'utf8').includes('openfl_desktop_graphics_rasterize('))
         args.push('-D', 'openfl_flight_desktop_graphics_raster');
+      if (readFileSync(graphicsHeader, 'utf8').includes('openfl_desktop_graphics_map_scale9_geometry('))
+        args.push('-D', 'openfl_flight_desktop_scale9_geometry');
     }
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     const env = {
