@@ -435,6 +435,15 @@ splash tween reads and writes inherited `DisplayObject.alpha` through those
 tables. The npm package exposes these properties through its native JavaScript
 property descriptors.
 
+## Carried Lime asset embedding macros
+
+`lime._internal.macros.AssetsMacro` is carried unchanged from Lime 8.3.2.
+Stock OpenFL's `ByteArray` names it in `@:autoBuild`, and HaxeFlixel's
+`FlxAssets` embeds through it, so stock OpenFL over lime-flight cannot compile
+those classes without it. It calls the existing lime-flight `Image`, `Font`
+and `ImageBuffer` loaders and `lime._internal.format.Base64`.
+[Lime 8.3.2 source](https://github.com/openfl/lime/blob/8.3.2/src/lime/_internal/macros/AssetsMacro.hx)
+
 ## Lime tools and text declarations
 
 Lime registers the HTML5 accelerometer at application startup. Its dispatcher
