@@ -182,6 +182,37 @@ frame ms:
   constants both lanes then converge on that cost. Today's overlay varying
   number is its CPU path (185 ms), not its GPU.
 
+## Storage-array prototype (review-8df67ac5)
+
+`-D openfl_flight_stage3d_wgpu_stock_storage`, on top of the stock lane's define.
+- **Data layout.** Each program's uniform values for a flush are packed into two read-only
+  storage arrays, vertex and fragment, at 256-aligned regions of the layer's arena. Element
+  stride is the struct size rounded to its largest member alignment.
+- **Binding.** One bind group per program and texture set is bound once. Each draw passes its
+  element index as `firstInstance`, so there are no dynamic offsets and no per-draw rebinds.
+- **Shader rewrite.** The translated WGSL reads `global_vs_all[instance_index]` in the vertex
+  entry point. The index reaches the fragment stage as a flat `u32` varying at location 8, after
+  Stage3D's v0 to v7. Location 15 was refused by the Winit host's downlevel limits.
+- **Checks:** the four probes PASS on SDL and Winit. The indexed and resources hashes are
+  identical to the overlay's.
+- **Stays behind the sub-define.** A device without storage buffers in the vertex stage would need
+  the dynamic-offset path, so that path stays the lane's default.
+
+Winit, Stage3D CPU ms / frame ms, one run each:
+
+| | static 1000 | static 1000 + sync | varying 1000 | varying 1000 + sync |
+|---|---|---|---|---|
+| overlay | 7.9 / 17.1 | 7.9 / 17.0 | 182.5 / 186.2 | 184.7 / 186.7 |
+| stock, dynamic offsets (default) | 9.5 / 17.0 | 11.0 / 17.1 | 16.4 / 42.7 | 39.8 / 43.5 |
+| stock, storage arrays | 9.1 / 17.2 | 10.4 / 17.1 | 8.7 / 17.1 | 11.0 / 17.1 |
+
+At 100 draws all three stock and storage cells are 2.1–3.0 ms with 17.1 ms frames; the overlay
+takes 1.0–1.7 static and 16.7–19.2 varying. With storage arrays, varying constants cost the same
+as static ones. The Haxe-only lane is within about 1.2–3 ms of CPU of the overlay's best case at
+1000 draws and holds a 17 ms frame in every mode measured here. This closes the varying gap without
+native code. The Flight asks for immediates and bulk recording remain useful but are no longer
+needed to reach parity. (lavapipe only; see the GPU caveat above.)
+
 ## Stage3D features with no stock path at 97fe0b0f
 
 | Feature | Stock Flight | What the Haxe lane does meanwhile |
