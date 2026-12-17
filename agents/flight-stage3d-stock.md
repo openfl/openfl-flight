@@ -1,0 +1,140 @@
+# Stage3D on WGPU through stock Flight (Haxe-only lane)
+
+First Haxe-only experiment for the product-shape decision (user direction via
+review-7de30cf5, 2026-12-17). It measures whether Stage3D can run as Haxe over
+Flight's C functions instead of the `native/desktop-stage3d-wgpu` Rust overlay.
+Flight pin: 97fe0b0f (flight-hx 1c06696f).
+
+## Lane
+
+- **Dev define:** `-D openfl_flight_stage3d_wgpu_stock`, HashLink only, beside
+  `-D openfl_flight_stage3d_wgpu_preview`. Without the define nothing changes:
+  the overlay lane builds and passes as before.
+- **SDK:** build with `OPENFL_FLIGHT_STAGE3D_STOCK=1 node scripts/build-flight-desktop.mjs …`.
+  It adds two things:
+  - Flight's stock `glsl-to-wgsl` cargo feature. flight-hx then generates
+    `flight.GlslToWgsl` itself, so translation needs no glue.
+  - `native/desktop-stage3d-stock`: 89 lines of Rust and 22 lines of HL glue.
+    It holds the three C capabilities stock Flight lacks (see the asks below).
+- **Haxe:** `src/openfl/display3D/_internal/Stage3DWgpuStock.hx`, about 1,150 lines.
+  It implements the same handle API the overlay exports. `Stage3DWgpuLayer`,
+  `Buffer`, `Texture`, `Draw` and `Program` swap their externs for it under the
+  define.
+- **Shader path:**
+  1. AGAL is converted to GLSL by the carried `AGALConverter`, with bindings
+     made explicit by `FlightWgpuShaderSource`.
+  2. Each stage becomes WGSL through `flight_translate_glsl_to_wgsl`.
+  3. Both stages are joined into one WGSL module, because Flight's pipeline
+     descriptor takes one module. Every module-scope name gets a `_vs` or `_fs`
+     suffix; struct field names and member accesses are left alone.
+  4. The std140 uniform layout is read from the GLSL block.
+- **Drawing:**
+  1. A Stage3D back buffer is a Flight texture render target.
+  2. Clears and draws are recorded in Haxe.
+  3. At `present()`, before an upload, or on readback, the lane uploads all
+     pending uniforms as one buffer and makes one bind group per program and
+     texture set. Each draw binds that group with dynamic offsets.
+  4. It then opens one Flight pass on the target, with one custom draw holding
+     every draw, and closes it.
+  5. Everything outside a pass goes first because Flight's C functions refuse
+     resource creation and writes while a pass borrows the render state.
+- **Compositing:** the front buffer is drawn into Flight's frame pass by one
+  custom draw. The layer rectangle travels packed in the draw's `firstVertex`
+  and `firstInstance`, and the fragment shader clips with `@builtin(position)`.
+  This is needed because no uniform can be written inside the pass, and C
+  exposes neither the target's size nor the pass viewport.
+
+Flight C functions used: 60 through flight-hx's generated raw externs
+(`flight._hl.raw.*`), 2 through the generated `GlslToWgsl`, plus
+`flight_free_string`. Hand-declared: only the 4 functions of
+`native/desktop-stage3d-stock`.
+
+## Results (HashLink, xvfb, lavapipe)
+
+- **The four Stage3D WGPU probes** (composition, context, resources, indexed):
+  PASS on SDL and Winit in every run: 3 runs of the first cut and 2 of the committed arena build.
+- **Pixels:** the indexed probe's solid and textured hashes and the resources
+  probe's image hash are identical to the overlay lane's on both backends.
+- **Backend coverage:** under the SDL label, the indexed and resources probes,
+  and the bench, run Stage3D through SDL GL. That path is the same code on both
+  lanes. The composition and context probes create Winit windows themselves.
+  So the Winit rows are the WGPU comparison.
+
+`NativeStage3DWgpuBenchProbe` draws N indexed quads per frame with per-draw
+vertex and fragment constants for 120 frames after 10 warm-up frames. Means are
+shown as Stage3D CPU ms (clear, draws, present) / frame interval ms.
+
+| Winit, WGPU | 1 draw | 100 draws | 1000 draws |
+|---|---|---|---|
+| overlay, 2 runs | 0.02 / 17.2 | 16.6–17.0 / 20.1–20.7 | 187–188 / 191–192 |
+| stock, first cut (per-draw uniform buffer and bind group) | 0.90–0.95 / 17.1–17.2 | 17.1–17.5 / 21.1–21.4 | 196–212 / 246–263 |
+| stock, uniform arena with dynamic offsets (committed) | 0.82–0.88 / 17.2 | 2.9–3.1 / 17.2 | 17.0–17.4 / 44.6–47.9 |
+
+- **Draws per frame (stock):** 1 Flight pass, 2 Flight custom draws (the
+  Stage3D pass plus the composite), and N Stage3D draws recorded in one token.
+  3 pipelines are made once, then none.
+- **The 1-draw row:** the overlay defers its batch into the frame pass, so its
+  Stage3D time excludes the GPU submit, which the stock lane pays at
+  `present()`. Frame intervals are equal.
+- **Reading:** the Haxe-only path is not slower than the overlay. With the
+  arena it is about 5× faster at 100 draws and 4× faster at 1000 on Winit,
+  which points at the overlay's per-draw validation scopes and bundles. SDL GL
+  reference for the same bench: 1.9–3.3 ms at 100 draws, 14–15 ms at 1000, on
+  both lanes.
+- **hxcpp:** not measured. The raw cpp externs use different pointer types
+  (`cpp.Star<…>`), so the lane needs a typed adapter for hxcpp. Not cheap
+  enough for this round.
+
+## Stage3D features with no stock path at 97fe0b0f
+
+| Feature | Stock Flight | What the Haxe lane does meanwhile |
+|---|---|---|
+| Blend factors | Presets only: replace, premultiplied, straight | Maps (ONE, ZERO), (ONE, 1−SRC_ALPHA) and (SRC_ALPHA, 1−SRC_ALPHA) exactly. Any other pair uses the nearest preset and is counted (`blendFallbacks`). |
+| Stencil test and ops, stencil clear | Pipelines test only Flight's clip stencil | Ignored and counted (`ignoredStates`). |
+| Colour mask | None for WGPU custom pipelines (GL ones have it) | A fully masked draw is skipped. A partial mask writes all channels and is counted. |
+| Per-axis wrap | One address mode per sampler | Uses U's mode. A mismatch is counted. |
+| Anisotropy | No sampler field | Ignored and counted. |
+| BC formats | No BC caller formats | BC1 and BC3 decoded on the CPU in Haxe and uploaded as RGBA8. The cube ATF check passes. |
+| Back buffer | Texture render targets exist, but C cannot open a pass on one | `openfl_desktop_stage3d_stock_render_target` wraps the shared target as a `WgpuRenderTarget`. |
+| Sampling a render target (composite) | No WGPU texture handle for a render target from C (GL has `flight_get_gl_texture_render_target_texture`) | `openfl_desktop_stage3d_stock_render_target_texture` issues one. |
+| Readback | No WGPU texture readback from C | `openfl_desktop_stage3d_stock_read_texture`. |
+| Depth clear value | `RenderTargetClear` from C is colour only | A full-target triangle through a custom pipeline. For colour and depth: replace blend with depth write. For depth only: premultiplied blend with a zero colour. |
+| Antialiasing | Flight's texture targets antialias by 2×2 supersampling | One sample. Counted. |
+| Render to texture | Needs a pass into a caller texture or a sampleable target | Unsupported. `createTexture` returns null, so `setRenderToTexture` reports the existing error. None of the four probes uses it. |
+| Authored GLSL programs | Translation exists; reflection of uniform names does not | `glsl` feature off in this lane. |
+| Max texture size | No C query on the render state | The constant 8192 (WebGPU default limit). |
+
+## Asks this produces (neutral, for review to file)
+
+1. **Flight C:**
+   - a constructor for `WgpuRenderTarget::Texture` from a shared texture render
+     target, so `flight_begin_wgpu_render_pass` can draw offscreen;
+   - a sampleable texture handle for a WGPU texture render target (the GL twin
+     exists);
+   - WGPU texture readback;
+   - depth and stencil clear values on `RenderTargetClear`;
+   - the custom-draw target size, or the pass viewport, readable from a token.
+2. **Flight custom pipelines:** blend factors and operations, colour write mask
+   and stencil state for WGPU, as the GL caller pipelines already have for
+   blend and mask. Also a per-axis sampler address mode and anisotropy, and BC
+   caller formats.
+3. **flight-hx:**
+   - enable `glsl-to-wgsl` in the desktop host profile;
+   - typed facades for the caller-resource, render-pass and custom-draw
+     functions. They are generated only as raw externs today, and the cpp raw
+     types differ from the hl ones, which is what blocks hxcpp.
+
+## Can 4c03803c replace the Stage3D C GL executor?
+
+Not as a whole. `native/stage3d/openfl_stage3d.c` is the raw GL command layer
+behind `flighthost.NativeGLCommands`, about 560 commands. It serves Stage3D on
+SDL GL, and also lime-flight's `lime.graphics.opengl.GL` and
+`OpenGLRenderContext`, plus OpenFL's GL render events and shaders. That raw GL
+contract (`glGet*`, transform feedback, program binaries, queries, framebuffer
+objects, `readPixels`) is outside what caller GL draw objects model.
+
+What 4c03803c can carry is Stage3D's draw path on SDL GL, the same way this
+lane carries it on WGPU. Its caller GL pipelines already take full blend
+factors and a colour write mask. GL also has a texture render target pass and
+framebuffer readback (a72aedbc) from C. Stencil is still missing. That GL lane
+is not built or measured here.
