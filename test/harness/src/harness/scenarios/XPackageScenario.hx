@@ -9,10 +9,8 @@ import openfl.display.Sprite;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
-#if (flight >= "0.6.0" && hl)
-import flight._hl.raw.RawG2 as NativeScene;
-#elseif (flight >= "0.6.0" && cpp)
-import flight._cpp.raw.RawG1 as NativeScene;
+#if (flight >= "0.6.0" && (hl || cpp))
+import flighthost.FlightC as NativeScene;
 #end
 
 @:access(openfl.display.Bitmap)

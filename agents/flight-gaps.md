@@ -613,6 +613,21 @@ Status at 97fe0b0f: of the files below, only `native/cargo-dev-profile.toml`, `n
 | `native/desktop-window/winit-x11-notices.patch` | A | Delivers X11 exposure, visibility, and placement notifications in Lime's order, without reporting transient reparent events as visibility changes. Since bc25c07a the window and display adapters read the X11 id from the lent raw handle; only the notice source uses the patch's `WinitHost::x11_window_id`. Kept at bc25c07a: with Flight's own X11 state observer (cf6482753, 9ada4f7b0) wired instead, `LimeX11WindowNotificationsProbe` receives `hide / expose,show / expose / maximize,expose / restore,expose / hide,minimize / restore,expose,show / hide,show,expose,hide,show,expose,hide,show` for the actions unmap, map, expose, maximize, normalize, minimize, restore, reparent; Lime expects `hide,minimize / restore,show,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / expose,expose`. Kept at 97fe0b0f: Flight's X11 ordering fix (8fb346a03, 91c086fff) still gives `hide / show,expose,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / hide,show,expose,expose`, so unmap and map report no minimize/restore and reparent still reports hide/show. |
 | `native/desktop-filters/wgpu-glsl.patch` | A | Enables wgpu `glsl` and `naga-ir` in flight-ffi so overlays can submit naga IR from GLSL with its uniform layout intact. |
 
+### Untyped Flight C functions
+
+flight-hx puts each C function without a typed extern into a generated raw
+class, and splits those classes by size (`RawG1`, `RawG2`, ...). The class
+holding a function changes when the generated surface changes, including
+between SDK builds with different options such as the Stage3D WGPU lane. A
+`SharedObject` build broke this way at 97fe. Repository code now calls these
+functions through `flighthost.FlightC`, which
+[a generator](../scripts/generate-flight-c-externs.py) binds by C symbol name
+from a desktop SDK's externs. The generator rejects any source that names a
+raw class. [check-shared-host-compile.sh](../test/flight-app/check-shared-host-compile.sh)
+checks that `FlightC` matches the SDK, then type-checks all of
+`shared/src/flighthost` and the raw adapter on HashLink and hxcpp. Run both
+after a re-pin.
+
 ### Re-pin history and verification routes
 
 The adapter now implements the seven scoped class B patches through Flight's
