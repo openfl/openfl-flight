@@ -1,0 +1,36 @@
+{
+  "edition": "9.5.2",
+  "route": "flight-sdl-cpp",
+  "projects": {
+    "application": {
+      "buildExit": 1,
+      "cases": [],
+      "comparison": {
+        "passed": 0,
+        "total": 18,
+        "failures": {
+          "ClipboardFormatsTest.spec": "missing",
+          "ClipboardRTFTest.test_getData": "missing",
+          "ClipboardTest.test_clear": "missing",
+          "ClipboardTest.test_clearData": "missing",
+          "ClipboardTest.test_formats": "missing",
+          "ClipboardTest.test_generalClipboard": "missing",
+          "ClipboardTest.test_getData": "missing",
+          "ClipboardTest.test_hasFormat": "missing",
+          "ClipboardTest.test_setData": "missing",
+          "ClipboardTest.test_setDataHandler": "missing",
+          "ClipboardTransferModeTest.test_test": "missing",
+          "FPSTest.test_new_": "missing",
+          "LibTest.test_decodeURIComponent": "missing",
+          "LibTest.test_encodeURIComponent": "missing",
+          "LibTest.test_getDefinitionByName": "missing",
+          "LibTest.test_getQualifiedClassName": "missing",
+          "LibTest.test_getQualifiedSuperclassName": "missing",
+          "PreloaderTest.test_new_": "missing"
+        },
+        "expectedDivergent": {},
+        "targetOnly": []
+      }
+    }
+  }
+}

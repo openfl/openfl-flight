@@ -1,0 +1,55 @@
+Flight 6b9d6892 via Flight-hx a735a08d. Both source trees were verified
+against the parcel pins. Source tree IDs and product proof tree IDs are
+included next to this file.
+
+The first isolated product checkout applies review-02c92611 to 4a8ce400.
+It supplies the web and HashLink product results and the HTML5 sample
+results. The second isolated product checkout applies review-3253dc22
+to the same base, adding the supplied C++ header fix 191bf735. It supplies
+the final hxcpp product and native sample results. The patch's product
+changes add C++-guarded Flight C declarations. The main checkout's landed
+code was not altered for the proof.
+
+Original 9.5.2 hxcpp route logs are in before-header-fix/. The first
+SDL application build encountered a working-directory error. The focused
+shorter-path retry reached C++ compilation and reported undeclared symbols.
+The 9.6.0-dev pre-fix hxcpp routes were still waiting on the fresh stock
+baseline when the header fix arrived. The reported 9.6.0-dev hxcpp results
+start with the corrected checkout.
+
+Flight Chromium uses the exact launcher delivered as builder-c4ad8290,
+under Xvfb with the existing Chrome for Testing binary. That launcher
+uses ANGLE over Mesa GL. The previous proof used SwiftShader, so web
+deltas also reflect that renderer change. The common case comparison uses
+the intersection of stock-passing case IDs in projects paired in both runs and excludes divergences
+documented on either run. The 9.6.0-dev Chromium stock rerun recovered 84
+passing utils cases and one loader case.
+
+The sample sweep uses the pinned 56422354 archive. The `neko` label
+in the conformance script invokes hxcpp through lime-flight. The stock
+OpenFL over lime-flight HaxeFlixel demo rerun is pending the landed B-7
+AssetsMacro change, as instructed. The upstream browser case run uses
+the review tree and the supplied Chromium launcher.
+
+In the pre-header-fix checkout, the entry points were:
+
+bash build-cache/proof-6b9d6892/build-sdks.sh desktop
+bash build-cache/proof-6b9d6892/build-sdks.sh npm
+bash build-cache/proof-6b9d6892/full-matrix.sh EDITION ROUTE
+CHROMIUM_BINARY=/tmp/integration-chromium xvfb-run -a bash build-cache/proof-6b9d6892/full-matrix.sh EDITION ROUTE
+bash build-cache/proof-6b9d6892/samples.sh html5 "$PWD/build-cache/proof-6b9d6892/Flight-hx"
+bash build-cache/proof-6b9d6892/cpp-retry.sh 9.5.2 flight-sdl-cpp application
+
+In the header-fix checkout, the native entry points were:
+
+bash build-cache/proof-6b9d6892/full-matrix.sh EDITION ROUTE
+bash build-cache/proof-6b9d6892/samples.sh 'neko cpp' "$PWD/build-cache/proof-6b9d6892/desktop-sdk"
+
+The stock rerun used stock-rerun/suite.sh EDITION ROUTE for each supported
+edition and runtime. The copied launchers and the scratch runner diff
+include the command arguments and dependency paths.
+
+Two Winit route launchers initially raced an SDL launcher while copying
+the same stock reference JSON. Both stopped before executing any project.
+Their replacement launcher atomically installed the same reference JSON
+and launched the suite. No case result was lost.

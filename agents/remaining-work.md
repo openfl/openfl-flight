@@ -68,6 +68,45 @@ Use the pinned archive and the command in the
 
 ## Upstream OpenFL test projects
 
+### Flight `6b9d6892` proof pass
+
+The full rerun records 560 project-route outcomes using Flight `6b9d6892`
+and Flight-hx `a735a08d`. Web and HashLink used the supplied review
+tree. Final hxcpp and native sample runs include header fix `191bf735`.
+Both trees were tested in isolated checkouts over `4a8ce400`.
+
+| Edition | Flight route | `97fe0b0f` paired | `6b9d6892` paired |
+| --- | --- | ---: | ---: |
+| 9.5.2 | SDL HashLink | 796/986 | 984/985 |
+| 9.5.2 | Winit HashLink | 795/986 | 983/985 |
+| 9.5.2 | SDL hxcpp | 742/988 | 985/986 |
+| 9.5.2 | Winit hxcpp | 741/988 | 984/986 |
+| 9.5.2 | Chromium | 780/963 | 959/962 |
+| 9.5.2 | npm ESM | 415/428 | 570/572 |
+| 9.6.0-dev | SDL HashLink | 668/1293 | 1075/1293 |
+| 9.6.0-dev | Winit HashLink | 667/1293 | 1074/1293 |
+| 9.6.0-dev | SDL hxcpp | 614/1297 | 1078/1297 |
+| 9.6.0-dev | Winit hxcpp | 613/1297 | 1077/1297 |
+| 9.6.0-dev | Chromium | 683/1178 | 1081/1263 |
+
+The 9.6.0-dev XML project passed 216/216 on all five Flight routes.
+The new Chromium run uses ANGLE over Mesa. The fresh 9.6.0-dev
+Chromium stock baseline gained 85 passing cases. See the
+[common-stock comparison](../evidence/openfl-matrix-6b9d6892/common-stock-cases.tsv)
+for deltas on matching stock-passing cases.
+
+Stock OpenFL over lime-flight Chromium remained at 922/964 paired
+cases. The 43 HaxeFlixel demos are pending the landed B-7 AssetsMacro
+change. The pinned sample sweep repeated 25/32 passes, two expected
+failures and five skips per target. The `neko` target uses hxcpp
+through the Flight CLI.
+
+- [Full route results](../evidence/openfl-matrix-6b9d6892/summary.tsv)
+- [Project deltas](../evidence/openfl-matrix-6b9d6892/project-delta.tsv)
+- [Failures and logs](../evidence/openfl-matrix-6b9d6892/failures.tsv)
+- [Run notes and tree provenance](../evidence/openfl-matrix-6b9d6892/run-notes.txt)
+- [Sample results](../evidence/openfl-matrix-6b9d6892/samples.tsv)
+
 Earlier runs are recorded first. See the [current-pin proof pass](#openfl-952-proof-pass-at-3e3deb12) for the December 17 verification.
 
 The [suite runner](../test/harness/openfl-suite/README.md) uses the unchanged
