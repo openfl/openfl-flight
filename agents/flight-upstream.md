@@ -194,6 +194,12 @@ inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
 with a small bias against ties
 ([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
 
+## 2026-12-17 Flight 6b9d6892 host results and asks
+
+At 6b9d6892 (flight-hx a735a08d) every host probe passes on SDL and Winit (hxcpp, plus HashLink secondary windows), the generated `FlightC` externs match the SDK, and shared host code compiles on HashLink and hxcpp. The Flight functions this pin removes (`bevelBitmap`, `convolveBitmap`, `freeShapeScale9Mapper`, the bevel and convolution option constructors, `applyCustomShaderEffectToGl`) had no callers here. `flight-canvas` needed only its `crates/flight-ffi/Cargo.toml` hunk rebased.
+
+- **X11 window state sequence · `flight-host-winit`.** ecb58d7e0 orders occlusion with reparent mapping, and the sequence is now almost Lime's. With the overlay on Flight's observers and `winit-x11-notices` off, `LimeX11WindowNotificationsProbe` receives `hide,show,expose,expose,maximize,expose,restore,expose,hide,minimize,restore,show,expose,expose,expose`. Lime (SDL2) expects `hide,minimize,restore,show,expose,expose,maximize,expose,restore,expose,hide,minimize,restore,show,expose,expose,expose`. The only difference: the first unmap and map, before any iconify, are not reported as minimize and restore. The later identical unmap and map are. Ask: report an unmapped window as minimized and its map as restored from the first transition. `winit-x11-notices` stays until then.
+
 ## 2026-12-17 Flight 97fe0b0f host results and asks
 
 - **Screen saver default: retired.** b7767e04a applies the default after the first video startup. `sdl-allow-screensaver.patch` is deleted; clipboard and screen timeout probes pass on SDL and Winit.
