@@ -521,6 +521,9 @@ class BitmapData implements IBitmapDrawable
 		final yRed = filter.componentY == BitmapDataChannel.RED ? scaleY : 0.0;
 		final yGreen = filter.componentY == BitmapDataChannel.GREEN ? scaleY : 0.0;
 		final premultiplied = BitmapStorage.isPremultiplied(destination.__bitmap);
+		final edgeMode = @:privateAccess DisplacementMapFilter.__edgeMode(filter.mode);
+		final edgeAlpha = Math.isNaN(filter.alpha) ? 0.0 : Math.max(0, Math.min(1, filter.alpha));
+		final edgeColor = (Math.round(edgeAlpha * 255) << 24) | (filter.color & 0xFFFFFF);
 		// The full-bitmap region at the origin is the guarded 9.5.2 case and reads the source in place.
 		final region = left == 0 && top == 0 && width == source.width && height == source.height ? source : __displacementRegion(source, left, top,
 			width, height);
@@ -537,15 +540,52 @@ class BitmapData implements IBitmapDrawable
 				final dy = (red * xGreen + green * yGreen) * height;
 				final wholeX = Math.floor(dx);
 				final wholeY = Math.floor(dy);
-				final index = (y + wholeY) * width + x + wholeX;
-				final sample = __sampleDisplacement(region, index, width, dx - wholeX, dy - wholeY, smooth);
+				// Flash's edge modes apply where the displaced position leaves the filtered image.
+				final sample = __sampleDisplacementSource(region, width, height, x, y, Std.int(wholeX), Std.int(wholeY), dx - wholeX,
+					dy - wholeY, smooth, edgeMode, edgeColor);
 				BitmapStorage.write(destination.__bitmap, targetX + x, targetY + y, __argbToFlight(sample, premultiplied));
 			}
 		}
 		if (region != source) region.dispose();
 	}
 
-	/** The source region as its own bitmap, so the kernel's linear addressing stays inside the filtered image. **/
+	/**
+		A displaced source sample with Flash's edge modes (WRAP 0, CLAMP 1, IGNORE 2, COLOR 3). WRAP and CLAMP address every
+		tap that way. IGNORE keeps the undisplaced pixel and COLOR substitutes color and alpha when the displaced position is
+		outside the image; a smooth neighbour tap past the edge then repeats the edge.
+	**/
+	@:noCompletion private static function __sampleDisplacementSource(bitmap:BitmapData, width:Int, height:Int, x:Int, y:Int, offsetX:Int,
+			offsetY:Int, fractionX:Float, fractionY:Float, smooth:Bool, mode:Int, color:Int):Int
+	{
+		final sourceX = x + offsetX;
+		final sourceY = y + offsetY;
+		if (sourceX < 0 || sourceY < 0 || sourceX >= width || sourceY >= height)
+		{
+			if (mode == 2) return bitmap.getPixel32(x, y);
+			if (mode == 3) return color;
+		}
+		inline function tap(column:Int, row:Int):Int
+		{
+			if (mode == 0)
+			{
+				column = (column % width + width) % width;
+				row = (row % height + height) % height;
+			}
+			else
+			{
+				column = column < 0 ? 0 : column >= width ? width - 1 : column;
+				row = row < 0 ? 0 : row >= height ? height - 1 : row;
+			}
+			return bitmap.getPixel32(column, row);
+		}
+		final first = tap(sourceX, sourceY);
+		if (!smooth || (fractionX == 0 && fractionY == 0)) return first;
+		final top = __lerpDisplacementPixel(first, tap(sourceX + 1, sourceY), fractionX);
+		final bottom = __lerpDisplacementPixel(tap(sourceX, sourceY + 1), tap(sourceX + 1, sourceY + 1), fractionX);
+		return __lerpDisplacementPixel(top, bottom, fractionY);
+	}
+
+	/** The source region as its own bitmap, so the kernel's addressing stays inside the filtered image. **/
 	@:noCompletion private static function __displacementRegion(source:BitmapData, left:Int, top:Int, width:Int, height:Int):BitmapData
 	{
 		final region = new BitmapData(width, height, true, 0);

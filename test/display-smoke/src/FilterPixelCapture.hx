@@ -226,7 +226,20 @@ class FilterPixelCapture
 			}
 			for (cell in 2...6)
 			{
-				checkPixel("Displacement leading edge", pixel(cell * CELL_WIDTH + 22, 2 * CELL_HEIGHT + 15), 0x786048);
+				// Guarded OpenFL 9.5.2 clamps every mode, so its leading edge is 0x786048 in all four cells. That stays the
+				// stock record; Flash's edge modes are asserted instead (flight-gaps.md, Flash displacement edge modes).
+				final stockLeadingEdge = 0x786048;
+				switch (cell)
+				{
+					case 2: // WRAP takes the left edge's samples from the right side's half-alpha 0x8060A0E0 block.
+						checkPixel("Displacement WRAP leading edge", pixel(cell * CELL_WIDTH + 20, 2 * CELL_HEIGHT + 15), 0x406890);
+					case 3: // CLAMP repeats the edge column, which is also the stock result.
+						checkPixel("Displacement CLAMP leading edge", pixel(cell * CELL_WIDTH + 22, 2 * CELL_HEIGHT + 15), stockLeadingEdge);
+					case 4: // IGNORE keeps the undisplaced 0xFFA06030 pixel.
+						checkPixel("Displacement IGNORE leading edge", pixel(cell * CELL_WIDTH + 22, 2 * CELL_HEIGHT + 15), 0xA06030);
+					default: // COLOR substitutes the filter's color at alpha 1.
+						checkPixel("Displacement COLOR leading edge", pixel(cell * CELL_WIDTH + 22, 2 * CELL_HEIGHT + 15), 0xE020D0);
+				}
 				checkPixel("Displacement offset", pixel(cell * CELL_WIDTH + 26, 2 * CELL_HEIGHT + 15), cell == 5 ? 0x956037 : 0x406890);
 			}
 			trace('FILTER FLAGS $phase ${nested.cacheAsBitmap} ${masked.cacheAsBitmap} ${ordered.cacheAsBitmap}');

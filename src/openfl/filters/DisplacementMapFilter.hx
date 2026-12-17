@@ -77,8 +77,11 @@ import openfl.geom.Point;
 		final scaleY = __scaleY / bitmap.height;
 		final channelX = __mapChannel(__componentX);
 		final channelY = __mapChannel(__componentY);
+		final edgeMode = __edgeMode(__mode);
+		final edgeAlpha = Math.isNaN(__alpha) ? 0.0 : Math.max(0, Math.min(1, __alpha));
 		if (__flightMap == bitmap && __flightValues[0] == offsetX && __flightValues[1] == offsetY
-			&& __flightValues[2] == scaleX && __flightValues[3] == scaleY && __flightValues[4] == channelX && __flightValues[5] == channelY)
+			&& __flightValues[2] == scaleX && __flightValues[3] == scaleY && __flightValues[4] == channelX && __flightValues[5] == channelY
+			&& __flightValues[6] == edgeMode && __flightValues[7] == __color && __flightValues[8] == edgeAlpha)
 			return __flightPasses;
 
 		final horizontal = [0.0, 0, 0, 0];
@@ -92,9 +95,25 @@ import openfl.geom.Point;
 		data.mapOffset.value = [offsetX, offsetY];
 		data.horizontal.value = horizontal;
 		data.vertical.value = vertical;
+		// Flash's edge modes for a displaced position outside the filtered image.
+		data.edgeMode.value = [edgeMode];
+		data.edgeColor.value = [(__color >>> 16 & 255) / 255 * edgeAlpha, (__color >>> 8 & 255) / 255 * edgeAlpha, (__color & 255) / 255 * edgeAlpha,
+			edgeAlpha];
 		__flightMap = bitmap;
-		__flightValues = [offsetX, offsetY, scaleX, scaleY, channelX, channelY];
+		__flightValues = [offsetX, offsetY, scaleX, scaleY, channelX, channelY, edgeMode, __color, edgeAlpha];
 		return __flightPasses = [new ShaderFilter(shader)];
+	}
+
+	/** WRAP 0, CLAMP 1, IGNORE 2, COLOR 3, as the displacement shader and the CPU kernel read them. **/
+	@:noCompletion private static function __edgeMode(mode:DisplacementMapFilterMode):Int
+	{
+		return switch (mode)
+		{
+			case CLAMP: 1;
+			case IGNORE: 2;
+			case COLOR: 3;
+			default: 0;
+		};
 	}
 
 	@:noCompletion private static function __mapChannel(channel:Int):Int
@@ -150,13 +169,23 @@ private class OpenFLDisplacementShader extends BitmapFilterShader
 		uniform vec2 mapOffset;
 		uniform vec4 horizontal;
 		uniform vec4 vertical;
+		uniform float edgeMode;
+		uniform vec4 edgeColor;
 		void main() {
 			vec2 uv = openfl_TextureCoordv;
 			// The reference shader applies its vertical offset in render-target coordinates.
 			vec4 mapColor = texture2D(mapTexture, uv - vec2(mapOffset.x, -mapOffset.y));
 			vec4 channels = (mapColor - vec4(0.5, 0.5, 0.0, 0.0)) * vec4(mapColor.aa, 1.0, 1.0);
 			vec2 shift = vec2(dot(channels, horizontal), -dot(channels, vertical));
-			gl_FragColor = texture2D(openfl_Texture, uv + shift);
+			vec2 sampleUV = uv + shift;
+			// Flash's modes for a displaced position outside the image: wrap to the other side, clamp to the edge
+			// (the edge-clamped sampler), keep the undisplaced pixel, or substitute color and alpha.
+			if (sampleUV.x < 0.0 || sampleUV.y < 0.0 || sampleUV.x > 1.0 || sampleUV.y > 1.0) {
+				if (edgeMode < 0.5) sampleUV = fract(sampleUV);
+				else if (edgeMode > 2.5) { gl_FragColor = edgeColor; return; }
+				else if (edgeMode > 1.5) sampleUV = uv;
+			}
+			gl_FragColor = texture2D(openfl_Texture, sampleUV);
 		}")
 	public function new()
 	{

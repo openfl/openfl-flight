@@ -743,11 +743,17 @@ class PublicStageWebSmoke
 		root.addChild(shape);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		final nextModes = [DisplacementMapFilterMode.COLOR, DisplacementMapFilterMode.IGNORE, DisplacementMapFilterMode.WRAP];
+		// The map shifts every column by exactly the image width, outside the image in every mode.
+		// Guarded OpenFL 9.5.2 clamps every mode: colors[0] for each mode, then the background 0x111111 once the map
+		// shifts right. That stays the stock record; Flash's edge modes are asserted instead (flight-gaps.md, Flash
+		// displacement edge modes): CLAMP repeats the edge column, COLOR substitutes color and alpha, and IGNORE
+		// and a whole-width WRAP both show the undisplaced columns.
+		final stock = [colors[0], colors[0], colors[0], colors[0], 0x111111];
+		final flash:Array<Array<Int>> = [[for (_ in colors) colors[0]], [for (_ in colors) 0x884488], colors, colors, colors];
 		var step = 0;
 		Signals.connectSignalTracked(cast window.onRender, _ -> {
 			if (step > nextModes.length + 1) return;
-			final expected = step <= nextModes.length ? colors[0] : 0x111111;
-			for (x in 147...151) checkCachePixel(gl, x, 83, expected);
+			for (x in 147...151) checkCachePixel(gl, x, 83, flash[step][x - 147]);
 			if (step < nextModes.length)
 			{
 				filter.mode = nextModes[step];

@@ -168,7 +168,7 @@ Guarded stock hashes stay in the probe. The six seeded cases that change are mar
 - A full-bitmap rectangle at the origin is the guarded 9.5.2 case, and its pixels are unchanged.
 - `FilterPixelCapture` keeps its four guarded 9.5.2 colors as the stock record and asserts the Flash region rule over every pixel in all four modes.
 - `filters/properties` now diverges from 9.5.2 only at `displacementIgnoresArguments[18]`, the destination pixel. It is recorded for HashLink, hxcpp and Chromium.
-- Flash's edge modes are still the open displacement divergence above. Inside the region, an out-of-range tap reads transparent black in every mode, where Flash's CLAMP would repeat the edge. The `filters/properties` paths that change on HashLink, hxcpp and Chromium are recorded in `test/fixtures/target-differences/flash-divergences.json`.
+- Flash's edge modes now apply on this path too (see "Flash displacement edge modes"). The `filters/properties` paths that change on HashLink, hxcpp and Chromium are recorded in `test/fixtures/target-differences/flash-divergences.json`.
 
 [AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter()) · [BevelFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/BevelFilter.html) · [GlowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/GlowFilter.html) · [DropShadowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DropShadowFilter.html) · [ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
 
@@ -1340,11 +1340,33 @@ checks that the default paints the tint and explicit `ADD` remains additive.
   padding after a type-only change, shadow pass counts after an inner or
   quality change, and glow pass counts after setters calculate from the old
   values. The guarded `filters/properties` fixture captures those sequences.
-- The guarded displacement display capture returns the same leading edge for all
-  four modes. The Flash displacement contract defines four different modes. The
-  WebGL, SDL and Winit hardware passes follow the guarded shader and match its
-  mode-independent sampling. The Cairo compatibility path still implements the
-  documented edge modes. [Flash DisplacementMapFilter mode](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DisplacementMapFilter.html#mode)
+- **Flash displacement edge modes (review-77cb5449).** Guarded OpenFL 9.5.2 is
+  mode-independent. Its display shader clamps every mode, and its CPU kernel
+  reads transparent black past the image. Flash defines four modes for a
+  displaced position outside the image:
+  - `WRAP` wraps to the other side;
+  - `CLAMP` repeats the edge;
+  - `IGNORE` keeps the undisplaced pixel;
+  - `COLOR` substitutes `color` and `alpha`.
+  openfl-flight follows Flash on every path, and the guarded offsets and map
+  sampling are unchanged:
+  - **Stage.** The one displacement shader serves WebGL and the desktop runner's
+    SDL GL and Winit WGPU passes. It applies the mode when the displaced UV
+    leaves the filtered image.
+  - **CPU (`BitmapData.applyFilter`).** Source taps use 2D addressing in the
+    filtered region. `WRAP` and `CLAMP` address every tap. `IGNORE` and `COLOR`
+    apply when the displaced position leaves the region, and a smooth neighbour
+    past the edge repeats the edge.
+  - **Cairo.** The compatibility path already implemented the modes.
+  The guarded 9.5.2 values stay in the checks as the stock record:
+  - `FilterPixelCapture`'s leading edge, 0x786048 in all four Stage cells;
+  - `PublicStageWebSmoke`'s per-mode colors.
+  Those checks now assert Flash's per-mode pixels. `DisplacementModesProbe`
+  asserts each mode on every pixel of a full region and an offset subregion,
+  horizontally and vertically, nearest and smooth, on HashLink and hxcpp. It
+  fails on the 9.5.2 kernel. No guarded harness fixture changes: `filters` and
+  `display` pass on HashLink, and `filters` on hxcpp and Chromium.
+  [Flash DisplacementMapFilter mode](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DisplacementMapFilter.html#mode)
 
 ## Carried native window geometry binding
 
