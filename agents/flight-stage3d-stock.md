@@ -76,11 +76,41 @@ shown as Stage3D CPU ms (clear, draws, present) / frame interval ms.
 - **The 1-draw row:** the overlay defers its batch into the frame pass, so its
   Stage3D time excludes the GPU submit, which the stock lane pays at
   `present()`. Frame intervals are equal.
-- **Reading:** the Haxe-only path is not slower than the overlay. With the
-  arena it is about 5× faster at 100 draws and 4× faster at 1000 on Winit,
-  which points at the overlay's per-draw validation scopes and bundles. SDL GL
+- **Reading:** when constants change every draw, the arena lane is about
+  5× faster than today's overlay at 100 draws and 4× faster at 1000 on Winit.
+  That comes from the overlay's per-draw resources and validation waits, not
+  from Haxe (see the fairness check below). SDL GL
   reference for the same bench: 1.9–3.3 ms at 100 draws, 14–15 ms at 1000, on
   both lanes.
+- **Fairness check: is the overlay's cost inherent?** No. When a draw's
+  constants differ from the last one, `submit_stage_draw` misses its cache. It
+  then makes two uniform buffers and a bind group, encodes and finishes a
+  render bundle, and waits synchronously (`block_on`) on a validation scope,
+  all per draw. That is the same per-draw resource cost the stock first cut
+  had, plus the wait. The bench's default mode changes constants every draw,
+  so it measures that path. Its `static` mode (fourth argument) keeps the
+  constants equal, so the overlay reuses its cached bundle:
+
+  | Winit, `static` | 1 draw | 100 draws | 1000 draws |
+  |---|---|---|---|
+  | overlay, 2 runs | 0.02 / 17.1–17.2 | 1.0–1.4 / 17.1–17.2 | 7.8–7.9 / 17.0 |
+  | stock arena, 2 runs | 0.73–0.91 / 17.1–17.2 | 2.6–3.1 / 17.1–17.2 | 16.4–17.5 / 44.1–45.4 |
+
+  With its per-draw resources reused, the overlay is about 2× cheaper on the
+  CPU and keeps a 17 ms frame at 1000 draws, where the stock lane takes
+  44–45 ms. An overlay that packed varying uniforms into one buffer with
+  dynamic offsets, as the stock lane does, would likely beat the stock lane
+  at both sizes. So the varying-constant table above shows a design gap in
+  today's overlay, not a cost of Haxe. Why the stock lane's 1000-draw frame
+  takes 44–45 ms is not yet measured. Candidates are Flight's per-command
+  checks when ending the custom draw, and the per-draw scissor and bind-group
+  commands.
+- **Fairness check: what the bench scene uses.** It uses the defaults: blend
+  (ONE, ZERO), the replace preset matched exactly; no stencil test or ops; no
+  colour mask; no scissor; no culling; depth test and write, which the stock
+  lane implements. The only ignored state is the stencil bit of
+  `Context3D.clear`'s default mask; nothing reads stencil. The stock lane's
+  preset and stencil gaps therefore do not lighten its side of the bench.
 - **hxcpp:** not measured. The raw cpp externs use different pointer types
   (`cpp.Star<…>`), so the lane needs a typed adapter for hxcpp. Not cheap
   enough for this round.

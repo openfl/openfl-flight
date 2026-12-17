@@ -17,7 +17,7 @@ import openfl.display3D._internal.Stage3DWgpuStock as Stock;
 	Stage3D WGPU cost: N indexed draws per frame with per-draw constants, on whichever lane the
 	build selects (overlay, or `-D openfl_flight_stage3d_wgpu_stock`). Prints the mean Stage3D CPU
 	time (clear, draws, present) and the mean frame interval for each N, after warm-up frames.
-	Usage: app <storage> [draws,...] [frames]
+	Usage: app <storage> [draws,...] [frames] [static]
 **/
 class NativeStage3DWgpuBenchProbe
 {
@@ -29,6 +29,8 @@ class NativeStage3DWgpuBenchProbe
 		final args = Sys.args();
 		final counts = (args.length > 1 ? args[1] : "1,100,1000").split(",").map(Std.parseInt);
 		final frames = args.length > 2 ? Std.parseInt(args[2]) : 120;
+		// "static" keeps every draw's constants equal, so a lane that caches per-draw resources reuses them.
+		final varying = args.length <= 3 || args[3] != "static";
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
 		final window = app.createWindow({width: SIZE, height: SIZE, title: "Stage3D WGPU bench", storageRoot: args[0], flightBackend: backend});
@@ -62,6 +64,7 @@ class NativeStage3DWgpuBenchProbe
 				context.setVertexBufferAt(0, vertices, 0, Context3DVertexBufferFormat.FLOAT_2);
 				for (index in 0...draws)
 				{
+					final index = varying ? index : 0;
 					offset[0] = (index % 40) / 20 - 0.975;
 					offset[1] = Std.int(index / 40) % 40 / 20 - 0.975;
 					color[0] = (index & 7) / 7;
@@ -81,7 +84,7 @@ class NativeStage3DWgpuBenchProbe
 					final settle = new BitmapData(1, 1, true, 0);
 					context.drawToBitmapData(settle);
 					settle.dispose();
-					final line = 'draws $draws stage3d_ms ${round3(stage3D * 1000 / frames)} frame_ms ${round3(intervals * 1000 / (frames - 1))}'
+					final line = '${varying ? "" : "static "}draws $draws stage3d_ms ${round3(stage3D * 1000 / frames)} frame_ms ${round3(intervals * 1000 / (frames - 1))}'
 						+ counters(frames);
 					Sys.println(line);
 					results.push(line);
