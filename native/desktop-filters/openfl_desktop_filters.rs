@@ -9,23 +9,18 @@ use crate::openfl_desktop_wgpu_filter::ShaderPipeline;
 use crate::openfl_desktop_scene::{dispatch_cached_render_event, render_event_failed, with_render_event_bake};
 use flight_sdk::adjustments::create_color_scale_bias_adjustment;
 use flight_sdk::effects::{COMPOSITE_OPERATOR_DESTINATION_IN, COMPOSITE_OPERATOR_DESTINATION_OUT, EffectRef, EffectValue,
-    create_bevel_effect, create_blend_effect, create_composite_effect, create_convolution_effect,
-    create_drop_shadow_effect, create_inner_glow_effect, create_inner_shadow_effect,
-    create_outer_glow_effect};
+    create_blend_effect, create_composite_effect, create_convolution_effect};
 use flight_sdk::effects_gl::contract::{GlEffectContext, GlGaussianBlurOptions,
     apply_blend_effect_to_gl, apply_color_matrix_pass_to_gl, apply_composite_effect_to_gl, apply_gaussian_blur_to_gl, get_gl_effect_program, get_gl_effect_runner,
     get_gl_effect_uniform_location,
-    register_gl_bevel_effect, register_gl_convolution_effect, register_gl_drop_shadow_effect,
-    register_gl_inner_glow_effect, register_gl_inner_shadow_effect, register_gl_outer_glow_effect,
+    register_gl_convolution_effect,
     register_gl_blend_effect_backdrop, unregister_gl_blend_effect_backdrop};
 use flight_sdk::effects_wgpu::contract::{WgpuGaussianBlurOptions, apply_color_matrix_pass_to_wgpu, apply_gaussian_blur_to_wgpu};
 use flight_sdk::effects_wgpu::contract::{WgpuEffectBlendMode, WgpuDualSourceEffectPipeline, WgpuEffectPipeline,
     apply_blend_effect_to_wgpu, apply_composite_effect_to_wgpu, register_wgpu_blend_effect_backdrop, unregister_wgpu_blend_effect_backdrop,
     clear_wgpu_effect_target, create_wgpu_dual_source_effect_pipeline, create_wgpu_effect_pipeline, draw_wgpu_dual_source_effect_pass,
     get_wgpu_effect_pass_state,
-    get_wgpu_effect_runner, register_wgpu_bevel_effect, register_wgpu_convolution_effect_large_kernel,
-    register_wgpu_drop_shadow_effect, register_wgpu_inner_glow_effect,
-    register_wgpu_inner_shadow_effect, register_wgpu_outer_glow_effect};
+    get_wgpu_effect_runner, register_wgpu_convolution_effect_large_kernel};
 use flight_sdk::materials::contract::{ColorScaleBias, create_color_scale_bias};
 use flight_sdk::node::contract::AdjustmentRef;
 use flight_sdk::render::contract::{RenderTargetDepth, create_render_proxy_2d, dispose_render_proxy,
@@ -505,12 +500,7 @@ fn parse_pass(value: &Value, bitmaps: &[Option<Ref<Bitmap>>], effects: &[Option<
 
 fn parse_effect(kind: &str, value: &Value) -> Option<EffectRef> {
     let effect: EffectRef = match kind {
-        "BevelEffect" => create_bevel_effect(),
         "ConvolutionEffect" => create_convolution_effect(),
-        "DropShadowEffect" => create_drop_shadow_effect(),
-        "InnerGlowEffect" => create_inner_glow_effect(),
-        "InnerShadowEffect" => create_inner_shadow_effect(),
-        "OuterGlowEffect" => create_outer_glow_effect(),
         _ => return None,
     };
     {
@@ -1278,12 +1268,7 @@ fn prepare_gl(
         register_gl_blend_mode(state, "openflBackdrop".into(), GlBlendRealization {
             src: GlBlendFactor::One, dst: GlBlendFactor::Zero, equation: None,
         });
-        register_gl_bevel_effect(state);
         register_gl_convolution_effect(state);
-        register_gl_drop_shadow_effect(state);
-        register_gl_inner_glow_effect(state);
-        register_gl_inner_shadow_effect(state);
-        register_gl_outer_glow_effect(state);
     }
     let pool = filters.gl_pool.get_or_insert_with(create_gl_texture_render_target_pool);
     reclaim_gl_groups(filters.entries.keys(), pool);
@@ -1468,12 +1453,7 @@ fn prepare_wgpu(filters: &mut Filters, state: &mut WgpuRenderState, proxies: &mu
                 WgpuBlendFactor::One, WgpuBlendFactor::Zero, WgpuBlendOperation::Add,
             ),
         );
-        register_wgpu_bevel_effect(state);
         register_wgpu_convolution_effect_large_kernel(state);
-        register_wgpu_drop_shadow_effect(state);
-        register_wgpu_inner_glow_effect(state);
-        register_wgpu_inner_shadow_effect(state);
-        register_wgpu_outer_glow_effect(state);
     }
     let pool = filters.wgpu_pool.get_or_insert_with(create_wgpu_render_target_pool);
     reclaim_wgpu_groups(filters.entries.keys(), pool);

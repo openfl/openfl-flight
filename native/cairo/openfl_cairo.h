@@ -20,7 +20,6 @@ void openfl_cairo_close(void *context);
 void openfl_cairo_flush(void *context);
 void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags);
 /* destination must have space for seven 32-bit integers. */
-bool openfl_cairo_read_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, unsigned char *destination);
 bool openfl_cairo_read_sized_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *destination);
 /* bounds must have space for width, height, left and top as 32-bit integers. */
 void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *bounds);

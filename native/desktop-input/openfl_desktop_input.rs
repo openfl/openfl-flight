@@ -291,15 +291,6 @@ pub extern "C" fn openfl_attach_desktop_pointer(
     .unwrap_or(std::ptr::null_mut())
 }
 
-/// Copies one event into a caller-owned 48-byte little-endian record.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_read_desktop_pointer(
-    input: *mut DesktopPointerInput,
-    destination: *mut u8,
-) -> bool {
-    unsafe { read_desktop_pointer(input, destination, 48) }
-}
-
 /// Copies one event and its native touch metadata into a 72-byte record.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_read_desktop_pointer_with_touch(

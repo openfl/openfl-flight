@@ -99,10 +99,6 @@ class NativeBitmapOperations
 	public static function mergeBitmap(dest:BitmapRegion, source:BitmapRegion, r:Float, g:Float, b:Float, a:Float):Void
 		run("merge", source, dest, [r, g, b, a]);
 
-	public static function applyBitmapThreshold(dest:BitmapRegion, source:BitmapRegion, operation:String, threshold:Int, color:Int, mask:Int,
-			copySource:Bool):Int
-		return run("threshold", source, dest, [operation, threshold, color, mask, copySource]);
-
 	public static function getBitmapColorBoundsRectangle(source:BitmapRegion, mask:Int, color:Int, findColor:Bool):Rectangle
 	{
 		final output = Bytes.alloc(16);

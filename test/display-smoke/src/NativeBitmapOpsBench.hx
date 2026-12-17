@@ -98,10 +98,9 @@ class NativeBitmapOpsBench
 			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
 		}, "overlay scale-bias (again)", "Haxe tables (tuned)");
 
-		row("threshold", () -> new BitmapData(SIZE, SIZE, true, 0), b -> b.threshold(source, rect, new Point(), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true),
-			b -> NativeBitmapOperations.applyBitmapThreshold(NativeBitmapOperations.createBitmapRegion(b.__bitmap),
-				NativeBitmapOperations.createBitmapRegion(source.__bitmap), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true),
-			"Haxe (shipped)", "overlay threshold");
+		// The overlay threshold (not Flash-exact) was deleted; its recorded timings stay in flight-adapter-triage.md.
+		timeFresh("threshold", "Haxe (shipped)", () -> new BitmapData(SIZE, SIZE, true, 0),
+			b -> b.threshold(source, rect, new Point(), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true));
 
 		var got:ByteArray = null;
 		time("getPixels", "shipped (bulk Flight read + Haxe convert)", () -> got = source.getPixels(rect));

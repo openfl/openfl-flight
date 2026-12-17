@@ -6,11 +6,6 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_pointer_attach)(vbyte *window, bool winit)
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_pointer_attach, _BYTES _BOOL);
 
-HL_PRIM bool HL_NAME(openfl_desktop_pointer_read)(vbyte *input, vbyte *destination) {
-    return openfl_read_desktop_pointer((OpenflDesktopPointerInput *)input, destination);
-}
-DEFINE_PRIM(_BOOL, openfl_desktop_pointer_read, _BYTES _BYTES);
-
 HL_PRIM bool HL_NAME(openfl_desktop_pointer_read_with_touch)(vbyte *input, vbyte *destination) {
     return openfl_read_desktop_pointer_with_touch((OpenflDesktopPointerInput *)input, destination);
 }

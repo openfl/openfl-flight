@@ -293,6 +293,8 @@ Changes made under this parcel:
   HashLink.
 - threshold is unchanged: the shipped Haxe one is the Flash-exact one. The overlay's threshold
   disagrees with it on 893,616 of 1,048,576 pixels in the bench scene.
+- The overlay threshold has since been deleted (review-57ca93bd), so the bench now times only the shipped
+  Haxe threshold. The overlay figures above are kept as history.
 
 ## Stage filter passes on Flight custom shader effects (review-beb0f814)
 

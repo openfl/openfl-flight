@@ -45,9 +45,6 @@ class NativeBitmapOperationsSmoke
 		});
 		if (BitmapStorage.read(dest, 0, 0) != 0x303040FF) throw "The color transform did not apply its offset.";
 
-		if (Operations.applyBitmapThreshold(output, input, "==", 0x805040FF, 0x010203FF, 0xFFFFFFFF, false) != 1
-			|| BitmapStorage.read(dest, 1, 0) != 0x010203FF) throw "The threshold did not replace exactly one pixel.";
-
 		// The composite below starts from the source pixels (the removed displacement op used to restore them).
 		Operations.copyBitmapPixels(output, input, false);
 		if (!Operations.equalBitmaps(source, dest)) throw "The copy did not restore the source pixels.";

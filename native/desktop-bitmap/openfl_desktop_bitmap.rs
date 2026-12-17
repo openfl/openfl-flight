@@ -55,18 +55,6 @@ fn blend(value: &Value) -> BitmapCompositeMode {
     }
 }
 
-fn threshold(value: &Value) -> Option<ThresholdOperation> {
-    Some(match value.as_str()? {
-        "<" => ThresholdOperation::LessThan,
-        "<=" => ThresholdOperation::LessThanOrEqual,
-        ">" => ThresholdOperation::GreaterThan,
-        ">=" => ThresholdOperation::GreaterThanOrEqual,
-        "==" => ThresholdOperation::Equal,
-        "!=" => ThresholdOperation::NotEqual,
-        _ => return None,
-    })
-}
-
 fn pixel_rows(bitmap: &Bitmap, region: &BitmapRegion, columns: usize, rows: usize) -> Option<(usize, usize, usize)> {
     let x = usize::try_from(region.x).ok()?;
     let y = usize::try_from(region.y).ok()?;
@@ -511,11 +499,6 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
         }
         Some("composite") => composite_bitmap_region(&mut dest, &source, blend(&args[0])),
         Some("merge") => merge_bitmap(&mut dest, &source, real(0) as f32, real(1) as f32, real(2) as f32, real(3) as f32),
-        Some("threshold") => {
-            let Some(operation) = threshold(&args[0]) else { return -1; };
-            return apply_bitmap_threshold(&mut dest, &source, operation, integer(1), integer(2), integer(3),
-                args[4].as_bool().unwrap_or(false)) as i32;
-        }
         _ => return -1,
     }
     0

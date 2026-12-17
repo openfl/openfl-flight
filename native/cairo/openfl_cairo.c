@@ -470,11 +470,6 @@ bool openfl_cairo_read_sized_ft_glyph_metrics(const unsigned char *bytes, int le
     return glyph_slot != NULL;
 }
 
-bool openfl_cairo_read_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, unsigned char *destination)
-{
-    return openfl_cairo_read_sized_ft_glyph_metrics(bytes, length, glyph, -1, destination);
-}
-
 typedef struct {
     int length;
     unsigned char rgba[];
@@ -1368,7 +1363,6 @@ DEFINE_PRIM(_I32, surface_stride, _BYTES);
 DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
 DEFINE_PRIM(_BYTES, create_ft_font_face, _BYTES _I32 _I32);
-DEFINE_PRIM(_BOOL, read_ft_glyph_metrics, _BYTES _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, read_sized_ft_glyph_metrics, _BYTES _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_BYTES, render_ft_glyph, _BYTES _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, copy_ft_glyph, _BYTES _BYTES _I32);
