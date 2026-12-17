@@ -253,11 +253,7 @@ pub(super) fn with_sdl_host_mut<T>(
     let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
     let pointer = crate::ffi_native_window_pointer(crate::ffi_sdl_gl_compat_window(token)?)?;
     let owner = unsafe { pointer.as_ref() }?;
-    let backend = owner.backend.try_borrow().ok()?;
-    let Some(crate::FfiNativeWindowBackend::Sdl(host)) = backend.as_ref() else {
-        return None;
-    };
-    let mut host = host.try_borrow_mut().ok()?;
+    let mut host = flight_host_native_loop::borrow_sdl_native_window_mut(&owner.window)?;
     return Some(call(&mut host));
 }
 

@@ -177,6 +177,7 @@ fn open_dialog(
                 filters: Some(filters),
                 multiple: Some(multiple),
                 signal: None,
+                ..Default::default()
             };
             let future = show_open_file_dialog(capabilities.file_open.as_ref()?, &options);
             Some(Box::pin(async move {
