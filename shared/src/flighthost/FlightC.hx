@@ -195,6 +195,7 @@ extern class FlightC
 }
 #else
 @:noCompletion
+@:include("flight_ffi.h")
 extern class FlightC
 {
 	@:native("flight_append_shape_geometry_command")

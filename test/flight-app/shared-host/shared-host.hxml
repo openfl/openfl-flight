@@ -1,2 +1,4 @@
 --macro include("flighthost", true)
 --macro include("openfl.display._internal.FlightRaw")
+--macro keep("flighthost")
+--macro keep("openfl.display._internal.FlightRaw")

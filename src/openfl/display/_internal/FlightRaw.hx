@@ -121,6 +121,7 @@ class FlightScratch
 @:noCompletion
 #if cpp
 @:include("flight_ffi.h")
+@:cppInclude("flight_ffi.h")
 @:cppInclude("string.h")
 #end
 class FlightRaw

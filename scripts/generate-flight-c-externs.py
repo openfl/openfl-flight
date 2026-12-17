@@ -51,7 +51,9 @@ def generate(externs):
         "#if (hl || cpp)",
     ]
     for runtime, guard in (("hl", "#if hl"), ("cpp", "#else")):
-        out += [guard, "@:noCompletion", "extern class FlightC", "{"]
+        # hxcpp emits @:include into each file that calls FlightC, so every caller sees the C declarations.
+        include = ['@:include("flight_ffi.h")'] if runtime == "cpp" else []
+        out += [guard, "@:noCompletion"] + include + ["extern class FlightC", "{"]
         for name in sorted(declarations[runtime]):
             meta, signature = declarations[runtime][name]
             out += ["\t" + meta, "\t" + signature]
