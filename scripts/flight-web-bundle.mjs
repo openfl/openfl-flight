@@ -89,7 +89,11 @@ export async function createOpenflFlightBundler(flightHx) {
       entryPoints: [entry], outfile, bundle: true, format: 'esm', platform,
       treeShaking: true, metafile: true, logLevel: 'silent', plugins: [resolver],
     });
-    if (result.warnings.length) throw new Error(result.warnings.map(warning => warning.text).join('\n'));
+    // Stock OpenFL 9.5.2 ExternalInterface.call resolves the callee with js.Lib.eval(functionName), a
+    // direct eval in the page's scope, as in Flash. That one site is expected; any other warning fails.
+    const warnings = result.warnings.filter(warning => !(warning.id === 'direct-eval'
+      && /\beval\(functionName\)/.test(warning.location?.lineText ?? '')));
+    if (warnings.length) throw new Error(warnings.map(warning => warning.text).join('\n'));
     return result.metafile;
   };
 }
