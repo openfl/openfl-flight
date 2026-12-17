@@ -1016,12 +1016,8 @@ class BitmapData implements IBitmapDrawable
 		inverse.invert();
 		inverse.tx += inverse.a * raster.x + inverse.c * raster.y;
 		inverse.ty += inverse.b * raster.x + inverse.d * raster.y;
-		// BitmapData.draw maps pixel rectangles. Flight's nearest sampler uses pixel indices.
-		if (!smoothing)
-		{
-			inverse.tx += (inverse.a + inverse.c - 1) * 0.5;
-			inverse.ty += (inverse.b + inverse.d - 1) * 0.5;
-		}
+		// BitmapData.draw maps pixel rectangles; Flight's affine samplers take destination pixel centres
+		// (Flight 1fef0c29b), as Flash does, so the inverse matrix needs no index correction.
 		final rasterWidth = Std.int(raster.width);
 		final rasterHeight = Std.int(raster.height);
 		#if (flight >= "0.6.0" && openfl_flight_native_host && (hl || cpp))
