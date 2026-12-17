@@ -1,6 +1,6 @@
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -211,7 +211,15 @@ public class ImageDecodingPolicy {
 export default openfl.system.ImageDecodingPolicy;
 `],
 ]);
-for (const [filename, overrides] of [...as3Overrides, ...declarationOverrides]) {
+// Haxe externs ship as published. The PerspectiveProjection constant is public in the 9.5.2 Haxe API
+// but commented out of the published extern; an inline value needs no runtime field.
+const haxeOverrides = new Map([
+  ['geom/PerspectiveProjection', [[
+    '\t// public static inline var TO_RADIAN:Float = 0.01745329251994329577; // Math.PI / 180',
+    '\t@:noCompletion public static inline var TO_RADIAN:Float = 0.01745329251994329577; // Math.PI / 180',
+  ]]],
+].map(([name, overrides]) => [`lib/openfl/${name}.hx`, overrides]));
+for (const [filename, overrides] of [...as3Overrides, ...declarationOverrides, ...haxeOverrides]) {
   const source = readFileSync(path.join(reference, filename), 'utf8');
   for (const [expected] of overrides) {
     if (source.split(expected).length !== 2) {
@@ -507,6 +515,9 @@ module.exports = function() {
   rootExports.push('export { default as Vector } from "./Vector";');
   put('lib/openfl/index.js', "module.exports = require('../../dist/openfl.min.js');\n");
   put('lib/openfl/index.d.ts', rootExports.join('\n') + '\n');
+  for (const filename of haxeExterns(path.join(reference, 'lib/openfl'))) {
+    put(filename, readDeclaration(filename, haxeOverrides));
+  }
   copy('LICENSE.md');
   copy('bin/openfl.js');
   copy('bin/tools.js');
@@ -628,6 +639,14 @@ function relativeDeclaration(filename, specifier) {
   const barrel = path.normalize(path.join(directory, stem, 'index.d.ts'));
   if (existsSync(path.join(reference, barrel))) return { file: barrel, specifier: stem + '/index.js' };
   return null;
+}
+
+function haxeExterns(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) return haxeExterns(file);
+    return entry.name.endsWith('.hx') ? [path.relative(reference, file)] : [];
+  }).sort();
 }
 
 function hasDeclaration(filename) {

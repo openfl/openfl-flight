@@ -117,6 +117,18 @@ Each substitution requires the original declaration to occur exactly once.
   existing vector type. Royale copies an OpenFL-created vector when an AS3
   caller assigns it to a typed `Vector.<Number>` variable.
 
+## Haxe extern compatibility
+
+The package ships the Haxe externs from `lib/` of the published openfl 9.5.2
+package, so Haxe projects built with `-D openfljs` compile against it. One
+substitution applies, and it must match exactly once:
+
+- `PerspectiveProjection.TO_RADIAN` is restored as a `@:noCompletion` inline
+  constant. It is public in the 9.5.2 Haxe API, and the upstream `geom` tests
+  read it, but the published extern comments it out. The value is inlined at
+  compile time, so the runtime module needs no field.
+  [OpenFL test proposal](../../agents/openfl-upstream.md#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+
 ## SWF asset exporter
 
 ```sh

@@ -104,8 +104,6 @@ def prepare(options, work):
             lime = extract_zip(options.lime84, work / "lime84")
     elif npm:
         archive_check(options.npm_reference, PINS["OpenFL suite npm reference"]["sha256"])
-        with tarfile.open(options.npm_reference) as source:
-            source.extractall(work, members=(entry for entry in source if entry.name.endswith((".hx", "/package.json"))), filter="data")
         if not options.npm_package or not options.flight_hx:
             raise ValueError("Pass --npm-package and --flight-hx for Flight npm ESM")
     else:
@@ -163,7 +161,10 @@ def prepare(options, work):
         env["FLIGHT_DESKTOP_HAXELIB"] = str(sdk)
         if options.flight_hx:
             env["FLIGHT_HX_ROOT"] = str(options.flight_hx.resolve())
-    roots = (work / "package/lib", utest / "src") if npm else (root / "src", lime / "src", utest / "src")
+    if npm and not (options.npm_package / "lib/openfl/Lib.hx").is_file():
+        raise ValueError("The npm package has no Haxe externs; rebuild it with scripts/npm/build.mjs")
+    # The npm route compiles against the Haxe externs the built package ships, derived from the checked archive.
+    roots = (options.npm_package.resolve() / "lib", utest / "src") if npm else (root / "src", lime / "src", utest / "src")
     return root, roots, env
 
 

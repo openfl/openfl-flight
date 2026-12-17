@@ -39,10 +39,12 @@ are `stock-chromium` and `flight-chromium`. The `9.6.0-dev` edition selects
 stay in their established locations. Separate output directories preserve
 first attempts and retries.
 
-`flight-npm-esm` uses the checked Haxe externs from the published OpenFL
-9.5.2 npm archive and resolves the test's OpenFL imports from the installed
-Flight package's `lib-esm`. The Chromium result provides the same edition's
-paired stock baseline. Published extern gaps are recorded in `build.log`.
+`flight-npm-esm` compiles against the Haxe externs shipped in the built
+Flight npm package and resolves the test's OpenFL imports from its `lib-esm`.
+The package build copies those externs from the checked OpenFL 9.5.2 npm
+archive, with the substitutions listed in the [npm guide](../../../scripts/npm/README.md#haxe-extern-compatibility).
+The runner still checks the archive hash. The Chromium result provides the
+same edition's paired stock baseline. Extern gaps are recorded in `build.log`.
 
 ```sh
 python3 "$suite" 9.5.2 flight-npm-esm build/openfl-suite/errors-npm errors \
