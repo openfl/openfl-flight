@@ -135,6 +135,8 @@ class ShaderFilter extends BitmapFilter
 	#end
 	#if openfl_flight_desktop_filters
 	private var __desktopUniforms:Dynamic;
+	// Names an OpenFL Stage pass that runs as a Flight custom shader effect (openfl_flight_desktop_filter_effects).
+	private var __flightEffectKey:String;
 	#end
 
 	/**

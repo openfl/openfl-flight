@@ -39,7 +39,7 @@ class GlowPasses
 			final blurPass = pass - (parameters.inner ? 1 : 0);
 			if (blurPass < 0)
 			{
-				filters.push(new ShaderFilter(new InvertAlphaShader()));
+				filters.push(stageEffect(new ShaderFilter(new InvertAlphaShader()), "openfl.invertAlpha"));
 			}
 			else if (blurPass < blurCount)
 			{
@@ -51,7 +51,7 @@ class GlowPasses
 				shader.data.shade.value = shade;
 				shader.data.strength.value = [blurPass == blurCount - 1 ? parameters.strength : 1.0];
 				shader.data.openfl_Texture.filter = Context3DTextureFilter.LINEAR;
-				filters.push(new ShaderFilter(shader));
+				filters.push(stageEffect(new ShaderFilter(shader), "openfl.blurAlpha"));
 			}
 			else
 			{
@@ -67,6 +67,15 @@ class GlowPasses
 			}
 		}
 		return filters;
+	}
+
+	/** Marks a single-input pass that can run as a Flight custom shader effect on the desktop Stage. **/
+	private static inline function stageEffect(filter:ShaderFilter, key:String):ShaderFilter
+	{
+		#if openfl_flight_desktop_filters
+		filter.__flightEffectKey = key;
+		#end
+		return filter;
 	}
 }
 

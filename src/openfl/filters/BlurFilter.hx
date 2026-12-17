@@ -72,12 +72,17 @@ import flight.Effects as FlightEffects;
 	}
 
 	@:allow(openfl.filters.BevelFilter)
+	@:access(openfl.filters.ShaderFilter)
 	private static function __blurPass(x:Float, y:Float):ShaderFilter
 	{
 		final shader = new OpenFLBlurShader();
 		shader.data.openfl_Texture.filter = openfl.display3D.Context3DTextureFilter.LINEAR;
 		shader.data.radius.value = [x, y];
-		return new ShaderFilter(shader);
+		final filter = new ShaderFilter(shader);
+		#if openfl_flight_desktop_filters
+		filter.__flightEffectKey = "openfl.blur";
+		#end
+		return filter;
 	}
 	#end
 

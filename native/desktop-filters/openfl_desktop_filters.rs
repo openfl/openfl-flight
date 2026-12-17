@@ -119,6 +119,7 @@ struct Entry {
 struct Filters {
     pending: Vec<Request>,
     bitmaps: Vec<Option<Ref<Bitmap>>>,
+    effects: Vec<Option<EffectRef>>,
     pending_mask: Option<(NodeRef, Node2DRef, bool)>,
     entries: HashMap<u64, Entry>,
     gl_scratch: [Option<GlTextureRenderTarget>; 4],
@@ -679,8 +680,10 @@ fn number(value: &Value) -> f64 {
     value.as_f64().unwrap_or_default()
 }
 
-fn parse_pass(value: &Value, bitmaps: &[Option<Ref<Bitmap>>]) -> Option<FilterPass> {
+fn parse_pass(value: &Value, bitmaps: &[Option<Ref<Bitmap>>], effects: &[Option<EffectRef>]) -> Option<FilterPass> {
     match value["kind"].as_str()? {
+        // A Flight effect built by the caller, such as a CustomShaderEffect; `effect` indexes the effects added for this request.
+        "effect" => value["effect"].as_u64().and_then(|index| effects.get(index as usize)).cloned().flatten().map(FilterPass::Effect),
         "blur" => Some(FilterPass::Blur { x: number(&value["x"]) as f32, y: number(&value["y"]) as f32 }),
         "matrix" => {
             let values = value["matrix"].as_array()?;
@@ -735,6 +738,13 @@ pub unsafe extern "C" fn openfl_desktop_filters_bitmap(filters: *mut c_void, bit
     filters.bitmaps.push(unsafe { bitmap.as_ref() }.cloned());
 }
 
+/// Adds a Flight effect for the next request's `{"kind": "effect", "effect": index}` passes. The caller keeps its handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_filters_effect(filters: *mut c_void, effect: *const EffectRef) {
+    let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
+    filters.effects.push(unsafe { effect.as_ref() }.cloned());
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_filters_mask(filters: *mut c_void, node: *const crate::FlightNode, detached: bool) {
     let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
@@ -749,6 +759,7 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
 ) {
     let Some(filters) = (unsafe { filters.cast::<Filters>().as_mut() }) else { return };
     let bitmaps = std::mem::take(&mut filters.bitmaps);
+    let effects = std::mem::take(&mut filters.effects);
     let alpha_mask = filters.pending_mask.take().map(|(node, appearance, detached)| AlphaMask { node, appearance, detached, cache: None });
     let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
     let Some(appearance) = &node.node2d else { return };
@@ -756,7 +767,7 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
     let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return };
     let passes: Vec<_> = value["passes"].as_array().into_iter().flatten()
-        .filter_map(|value| parse_pass(value, &bitmaps).map(|pass| FilterStep {
+        .filter_map(|value| parse_pass(value, &bitmaps, &effects).map(|pass| FilterStep {
             pass, preserve_input: value["preserveInput"].as_bool(),
         })).collect();
     let first_blend = match passes.last().map(|step| &step.pass) {

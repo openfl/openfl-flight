@@ -53,13 +53,24 @@ class FlightDesktopFilters
 {
 	private var handle:FilterHandle;
 	private var bitmapCount = 0;
+	private var effectCount = 0;
 	private var backdropSeen = false;
 	private var backdropCopyRequested = false;
+	#if openfl_flight_desktop_filter_effects
+	private final effects = new FlightDesktopFilterEffects();
+	private var frameGl:GlRenderState;
+	private var frameWgpu:WgpuRenderState;
+	#end
 
 	public function new() {}
 
 	public function prepareGl(state:GlRenderState, proxies:flight.GlScene2DRenderProxies, root:DisplayObject, renderEvents:Bool):Bool
 	{
+		#if openfl_flight_desktop_filter_effects
+		effects.begin();
+		frameGl = state;
+		frameWgpu = null;
+		#end
 		collect(root, false, renderEvents);
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
 	}
@@ -70,6 +81,11 @@ class FlightDesktopFilters
 
 	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
 	{
+		#if openfl_flight_desktop_filter_effects
+		effects.begin();
+		frameGl = null;
+		frameWgpu = state;
+		#end
 		collect(root, true);
 		#if openfl_flight_desktop_window_capture
 		// Backdrop blends copy the frame under them, which the Winit swap chain allows only once
@@ -192,7 +208,7 @@ class FlightDesktopFilters
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
 			cacheRevision: cacheRevision,
-			presentationRevision: lastPass?.kind == "shader" || maskedBlend != null ? source.__desktopCacheRevision : null,
+			presentationRevision: lastPass?.kind == "shader" || lastPass?.kind == "effect" || maskedBlend != null ? source.__desktopCacheRevision : null,
 			maskedBlend: maskedBlend,
 			filterTargetSwapped: filterTargetSwapped,
 			cacheOperation: !group && source.cacheAsBitmap ? operation : null,
@@ -206,6 +222,9 @@ class FlightDesktopFilters
 			#end
 		});
 		bitmapCount = 0;
+		#if openfl_flight_desktop_filter_effects
+		effectCount = 0;
+		#end
 		return containsEvents;
 	}
 
@@ -309,6 +328,15 @@ class FlightDesktopFilters
 	private function describeShader(filter:ShaderFilter, wgpu:Bool):Dynamic
 	{
 		if (filter.__flightFragmentSource == null) return null;
+		#if openfl_flight_desktop_filter_effects
+		final effect = effects.effect(filter, frameGl, frameWgpu);
+		if (effect != null)
+		{
+			if (handle == null) handle = FilterAbi.create();
+			FilterAbi.addEffect(handle, #if hl effect #else FlightRaw.star(effect) #end);
+			return {kind: "effect", effect: effectCount++};
+		}
+		#end
 		final bindings = wgpu ? FlightWgpuShaderSource.filter(filter.__flightFragmentSource) : null;
 		final fragment = bindings == null ? FlightWebShaderSource.desktopFilterFragment(filter.__flightFragmentSource) : bindings.fragment;
 		final samplers = [];
@@ -344,6 +372,11 @@ private extern class FilterAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_mask") #else @:native("openfl_desktop_filters_mask") #end
 	static function setAlphaMask(filters:FilterHandle, node:FlightNode, detached:Bool):Void;
+
+	#if openfl_flight_desktop_filter_effects
+	#if hl @:hlNative("flight", "openfl_desktop_filters_effect") #else @:native("openfl_desktop_filters_effect") #end
+	static function addEffect(filters:FilterHandle, effect:#if hl hl.Bytes #else cpp.Star<cpp.Void> #end):Void;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_filters_bitmap") #else @:native("openfl_desktop_filters_bitmap") #end
 	static function addBitmap(filters:FilterHandle, bitmap:BitmapHandle):Void;
