@@ -67,6 +67,10 @@ class Stage3DWgpuContext
 		#if openfl_flight_desktop_stage3d_wgpu_batch
 		batch.flush();
 		#end
+		#if (openfl_flight_stage3d_wgpu_stock && hl)
+		// Uploads reach the GPU queue at once, so draws recorded before them must be submitted first.
+		if (drawing?.back != null && !drawing.back.flush()) throw new openfl.errors.Error("Unable to draw the Stage3D color target.");
+		#end
 	}
 
 	#if openfl_flight_desktop_stage3d_wgpu_batch

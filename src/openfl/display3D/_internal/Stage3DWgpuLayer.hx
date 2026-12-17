@@ -8,10 +8,14 @@ import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPassHandle;
 import openfl.display3D.Context3DClearMask;
 
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef LayerHandle = openfl.display3D._internal.Stage3DWgpuStock.StockLayer;
+#else
 #if hl
 private typedef LayerHandle = hl.Bytes;
 #else
 private typedef LayerHandle = cpp.Star<cpp.Void>;
+#end
 #end
 
 /** Owns a color target and lends its texture to the desktop composition pass. **/
@@ -100,6 +104,10 @@ class Stage3DWgpuLayer
 		return layer == null || (pass.owner == frame && pass.handle != null && Stage3DWgpuLayerAbi.composite(pass.handle, layer, x, y, width, height));
 	}
 
+	#if (openfl_flight_stage3d_wgpu_stock && hl)
+	public function flush():Bool return layer == null || layer.flush();
+	#end
+
 	public function close():Void
 	{
 		if (layer == null) return;
@@ -108,6 +116,9 @@ class Stage3DWgpuLayer
 	}
 }
 
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef Stage3DWgpuLayerAbi = openfl.display3D._internal.Stage3DWgpuStock.StockLayerAbi;
+#else
 #if cpp
 @:include("openfl_desktop_stage3d_wgpu.h")
 #end
@@ -159,4 +170,5 @@ private extern class Stage3DWgpuLayerAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_layer_composite") #else @:native("openfl_desktop_stage3d_wgpu_layer_composite") #end
 	static function composite(pass:FlightDesktopRenderPassHandle, layer:LayerHandle, x:Int, y:Int, width:Int, height:Int):Bool;
 }
+#end
 #end

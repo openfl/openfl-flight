@@ -43,6 +43,10 @@ class Stage3DWgpuBuffers
 		if (back == null) return;
 		if (!colorCleared) back.clear(0, 0, 0, 0
 			#if (openfl_flight_desktop_stage3d_wgpu_batch && openfl_flight_stage3d_wgpu_preview) , 1, 0, Context3DClearMask.COLOR, batch #end);
+		#if (openfl_flight_stage3d_wgpu_stock && hl)
+		// The stock path records into a Flight pass only here: C cannot open one inside the frame pass.
+		if (!back.flush()) throw new openfl.errors.Error("Unable to draw the Stage3D color target.");
+		#end
 		front = back;
 		back = spare;
 		spare = front;

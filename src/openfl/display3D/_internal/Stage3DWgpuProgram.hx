@@ -110,10 +110,16 @@ class Stage3DWgpuProgram
 }
 
 #if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef StageProgramHandle = openfl.display3D._internal.Stage3DWgpuStock.StockProgram;
+private typedef Stage3DWgpuProgramAbi = openfl.display3D._internal.Stage3DWgpuStock.StockProgramAbi;
+#else
 #if hl
 private typedef StageProgramHandle = hl.Bytes;
 #else
 private typedef StageProgramHandle = cpp.Star<cpp.Void>;
+#end
+private typedef Stage3DWgpuProgramAbi = Stage3DWgpuAbi;
 #end
 
 /** Owns the two compiled modules for an uploaded Stage3D program. **/
@@ -157,7 +163,7 @@ class Stage3DWgpuLinkedProgram
 			handle = Stage3DWgpuAbi.createGLSLProgram(frame.state, vertexPointer, vertex.length, fragmentPointer, fragment.length);
 		else
 		#end
-			handle = Stage3DWgpuAbi.createProgram(frame.state, vertexPointer, vertex.length, fragmentPointer, fragment.length);
+			handle = Stage3DWgpuProgramAbi.createProgram(frame.state, vertexPointer, vertex.length, fragmentPointer, fragment.length);
 		if (handle == null) throw new openfl.errors.IllegalOperationError("Unable to link the WGPU Stage3D program.");
 		#if openfl_flight_desktop_stage3d_wgpu_glsl
 		var locations = source.attributes;
@@ -209,7 +215,7 @@ class Stage3DWgpuLinkedProgram
 	public function close():Void
 	{
 		if (handle == null) return;
-		Stage3DWgpuAbi.destroyProgram(handle);
+		Stage3DWgpuProgramAbi.destroyProgram(handle);
 		handle = null;
 	}
 }
@@ -221,7 +227,7 @@ class Stage3DWgpuLinkedProgram
 #end
 private extern class Stage3DWgpuAbi
 {
-	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview && !(openfl_flight_stage3d_wgpu_stock && hl))
 	#if hl
 	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_program_create")
 	static function createProgram(state:WgpuRenderState, vertex:hl.Bytes, vertexLength:Int, fragment:hl.Bytes, fragmentLength:Int):StageProgramHandle;

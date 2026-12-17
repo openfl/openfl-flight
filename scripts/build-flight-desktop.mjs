@@ -13,7 +13,11 @@ const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
 const root = path.resolve(import.meta.dirname, '..');
-const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-stage3d-wgpu', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-video', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window'].map(directory => ({
+const stockStage3D = process.env.OPENFL_FLIGHT_STAGE3D_STOCK === '1';
+const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-locale', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-stage3d-wgpu', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-video', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window',
+  // Development lane: OPENFL_FLIGHT_STAGE3D_STOCK=1 adds the Haxe-only Stage3D path's remaining C
+  // needs and Flight's stock GLSL-to-WGSL translation (dev define openfl_flight_stage3d_wgpu_stock).
+  ...(stockStage3D ? ['desktop-stage3d-stock'] : [])].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
   hasBindings: !['desktop-shape-rasterizer', 'desktop-wgpu-display', 'desktop-wgpu-filter'].includes(directory),
@@ -45,7 +49,8 @@ try {
   if (!profile.includes(extraFeatures) || !profile.includes(extraDefines))
     throw new Error('The pinned Flight-hx desktop host profile changed');
   writeFileSync(profilePath, profile
-    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit', 'wgpu/glsl', 'wgpu/naga-ir'")
+    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit', 'wgpu/glsl', 'wgpu/naga-ir'"
+      + (stockStage3D ? ", 'glsl-to-wgsl'" : ''))
     .replace(extraDefines, "'FLIGHT_HOST_SHELL', 'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
 
   const patchName = 'patches/flight/openfl-desktop.patch';

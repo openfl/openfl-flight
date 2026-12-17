@@ -14,12 +14,17 @@ import openfl.display3D.Context3DStencilAction;
 import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 import openfl.errors.IllegalOperationError;
 
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef DrawHandle = openfl.display3D._internal.Stage3DWgpuStock.StockDraw;
+private typedef RegisterBytes = hl.Bytes;
+#else
 #if hl
 private typedef DrawHandle = hl.Bytes;
 private typedef RegisterBytes = hl.Bytes;
 #else
 private typedef DrawHandle = cpp.Star<cpp.Void>;
 private typedef RegisterBytes = cpp.RawConstPointer<cpp.UInt8>;
+#end
 #end
 
 @:noCompletion
@@ -147,6 +152,9 @@ class Stage3DWgpuDraw
 	}
 }
 
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef Stage3DWgpuDrawAbi = openfl.display3D._internal.Stage3DWgpuStock.StockDrawAbi;
+#else
 #if cpp
 @:include("openfl_desktop_stage3d_wgpu.h")
 #end
@@ -188,4 +196,5 @@ private extern class Stage3DWgpuDrawAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_destroy") #else @:native("openfl_desktop_stage3d_wgpu_draw_destroy") #end
 	static function destroy(draw:DrawHandle):Void;
 }
+#end
 #end

@@ -200,6 +200,7 @@ class ExtraParamsMacro
 			{name: "frame_batch", symbol: "batch_prepend"}
 		])
 		{
+			if (Context.defined("openfl_flight_stage3d_wgpu_stock") && ["glsl", "batch", "frame_batch"].contains(feature.name)) continue;
 			if (api.indexOf('openfl_desktop_stage3d_wgpu_${feature.symbol}(') != -1)
 				Compiler.define('openfl_flight_desktop_stage3d_wgpu_${feature.name}');
 		}

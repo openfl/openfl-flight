@@ -16,12 +16,17 @@ import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
 #end
 
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef TextureHandle = openfl.display3D._internal.Stage3DWgpuStock.StockTexture;
+private typedef PixelPointer = hl.Bytes;
+#else
 #if hl
 private typedef TextureHandle = hl.Bytes;
 private typedef PixelPointer = hl.Bytes;
 #else
 private typedef TextureHandle = cpp.Star<cpp.Void>;
 private typedef PixelPointer = cpp.RawConstPointer<cpp.UInt8>;
+#end
 #end
 
 @:noCompletion
@@ -221,6 +226,9 @@ class Stage3DWgpuTexture
 	}
 }
 
+#if (openfl_flight_stage3d_wgpu_stock && hl)
+private typedef Stage3DWgpuTextureAbi = openfl.display3D._internal.Stage3DWgpuStock.StockTextureAbi;
+#else
 #if cpp
 @:include("openfl_desktop_stage3d_wgpu.h")
 #end
@@ -252,4 +260,5 @@ private extern class Stage3DWgpuTextureAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_texture_destroy") #else @:native("openfl_desktop_stage3d_wgpu_texture_destroy") #end
 	static function destroy(texture:TextureHandle):Void;
 }
+#end
 #end
