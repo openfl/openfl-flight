@@ -62,6 +62,12 @@ with a small bias against ties
 - **X11 notices: still open.** With Flight's observers only, `LimeX11WindowNotificationsProbe` (Winit on X11, xvfb, no window manager) receives `hide / show,expose,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / hide,show,expose,expose` for unmap, map, expose, maximize, normalize, minimize, restore, reparent. Expected `hide,minimize / restore,show,expose,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / expose,expose,expose`. Ask, stated generally: (1) report an unmapped (withdrawn) window as minimized through the state observer, and restored when mapped again, as SDL does; (2) a reparent with no visibility change should report no hide/show even without a window manager. The patch stays in the dev lane.
 - **Overlay API moves absorbed:** the native window owner now lends the SDL host through `flight_host_native_loop::borrow_sdl_native_window_mut`; open-file dialog options gained `title` and `starting_directory`.
 - **flight-hx bindings missing for C symbols that exist** (needed by a Haxe-only Stage3D): render pass begin/end, custom draw begin/end, the custom draw set/draw commands, and `flight_translate_glsl_to_wgsl` (also behind the opt-in `glsl-to-wgsl` feature).
+- **Host pieces moving to Haxe (asks, stated generally).** See [flight-native-inventory-97fe.md](flight-native-inventory-97fe.md).
+  - A C query (or a non-aborting setter) for an empty capability slot. `flight_set_window_opacity` panics through `extern "C"` and aborts when the host has no opacity slot (Winit off X11), so a C or Haxe caller must guess from the environment.
+  - Preferred locales and user directories without a window host: from the SDL service host or a host-free call. Applications read them before any window exists.
+  - Haxe bindings for the callback-taking dialog calls (`flight_show_open_file_dialog`, `flight_show_save_file_dialog`, `flight_show_open_directory_dialog`), or a poll-style variant like the pointer-lock request/poll pair.
+  - Pointer lock: a synchronous outcome where the backend applies it at once (SDL relative mode), or a readable current state, so a caller can report it immediately.
+  - Screen info: physical-mm DPI, safe area and orientation, which desktop callers still read from SDL video.
 
 ## 2026-12-16 Flight bc25c07a host results and asks
 
