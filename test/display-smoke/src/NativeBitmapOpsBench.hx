@@ -39,7 +39,7 @@ class NativeBitmapOpsBench
 		final source = fresh();
 		row("copyPixels", () -> new BitmapData(SIZE, SIZE, true, 0), b -> b.copyPixels(source, rect, new Point()),
 			b -> BitmapStorage.writeRegion(b.__bitmap, rect, BitmapStorage.readRegion(source.__bitmap, 0, 0, SIZE, SIZE)),
-			"overlay copy_region", "Flight read + write");
+			"shipped (Flight read + write)", "Flight read + write");
 
 		row("colorTransform", () -> fresh(), b -> b.colorTransform(rect, ct), b -> {
 			final bytes = BitmapStorage.readRegion(b.__bitmap, 0, 0, SIZE, SIZE);
@@ -61,13 +61,50 @@ class NativeBitmapOpsBench
 			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
 		}, "overlay scale-bias", "Haxe loop");
 
+		row("colorTransform", () -> fresh(), b -> b.colorTransform(rect, ct), b -> {
+			// The same rule through tables: one per straight channel, one for unpremultiplying.
+			final bytes = BitmapStorage.readRegion(b.__bitmap, 0, 0, SIZE, SIZE);
+			final tables = [for (c in 0...4) { final m = [ct.redMultiplier, ct.greenMultiplier, ct.blueMultiplier, ct.alphaMultiplier][c];
+				final o = [ct.redOffset, ct.greenOffset, ct.blueOffset, ct.alphaOffset][c];
+				final t = Bytes.alloc(256); for (v in 0...256) t.set(v, clamp(Math.round(v * m + o))); t; }];
+			final red = tables[0], green = tables[1], blue = tables[2], alpha = tables[3];
+			final unpremultiply = Bytes.alloc(65536);
+			for (a in 1...255) for (v in 0...256) unpremultiply.set((a << 8) | v, BitmapData.__unpremultiplyComponent(v, a));
+			for (v in 0...256) unpremultiply.set((255 << 8) | v, v);
+			var at = 0;
+			final end = SIZE * SIZE * 4;
+			while (at < end)
+			{
+				final a = bytes.get(at + 3);
+				final row = a << 8;
+				final na = alpha.get(a);
+				var r = red.get(unpremultiply.get(row | bytes.get(at)));
+				var g = green.get(unpremultiply.get(row | bytes.get(at + 1)));
+				var bl = blue.get(unpremultiply.get(row | bytes.get(at + 2)));
+				if (na == 0) r = g = bl = 0;
+				else if (na != 255)
+				{
+					final k = flighthost.PixelAlpha.multiplier16(na);
+					r = (r * k) >> 16;
+					g = (g * k) >> 16;
+					bl = (bl * k) >> 16;
+				}
+				bytes.set(at, r);
+				bytes.set(at + 1, g);
+				bytes.set(at + 2, bl);
+				bytes.set(at + 3, na);
+				at += 4;
+			}
+			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
+		}, "overlay scale-bias (again)", "Haxe tables (tuned)");
+
 		row("threshold", () -> new BitmapData(SIZE, SIZE, true, 0), b -> b.threshold(source, rect, new Point(), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true),
 			b -> NativeBitmapOperations.applyBitmapThreshold(NativeBitmapOperations.createBitmapRegion(b.__bitmap),
 				NativeBitmapOperations.createBitmapRegion(source.__bitmap), ">", 0x80000000, 0xFF00FF00, 0xFF000000, true),
 			"Haxe (shipped)", "overlay threshold");
 
 		var got:ByteArray = null;
-		time("getPixels", "Haxe getPixel32 loop (shipped)", () -> got = source.getPixels(rect));
+		time("getPixels", "shipped (bulk Flight read + Haxe convert)", () -> got = source.getPixels(rect));
 		var bulk:Bytes = null;
 		time("getPixels", "Flight read + Haxe convert", () -> {
 			final bytes = BitmapStorage.readRegion(source.__bitmap, 0, 0, SIZE, SIZE);
@@ -85,7 +122,7 @@ class NativeBitmapOpsBench
 		Sys.println('getPixels mismatched bytes $differ');
 
 		final a = new BitmapData(SIZE, SIZE, true, 0), b = new BitmapData(SIZE, SIZE, true, 0);
-		time("setPixels", "Haxe setPixel32 loop (shipped)", () -> { pattern.position = 0; a.setPixels(rect, pattern); });
+		time("setPixels", "shipped (Haxe convert + bulk Flight write)", () -> { pattern.position = 0; a.setPixels(rect, pattern); });
 		time("setPixels", "Haxe convert + Flight write", () -> {
 			final premultiplied = BitmapStorage.isPremultiplied(b.__bitmap);
 			final bytes = Bytes.alloc(SIZE * SIZE * 4);

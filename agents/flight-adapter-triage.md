@@ -228,6 +228,67 @@ This is the user's evidence for "Haxe versus our own binary": operations that mu
 pixel are 6–12× slower in HashLink than in native code. Operations that delegate a whole region to
 one Flight call are at parity. hxcpp was not measured.
 
+## Per-pixel Haxe on hxcpp and HashLink/C (review-6a552b0d)
+
+The same `NativeBitmapOpsBench` and the scale9 mapping bench, built three ways from the same tree
+and SDK (Winit, xvfb):
+- **HL JIT:** `hl app.hl`.
+- **hxcpp:** `build-flight-app.mjs cpp`, release.
+- **HashLink/C:** `HAXE_COMMAND` rewritten to `-hl c/main.c`, then `gcc -O2`, linked against
+  `libhl` and the SDK's hdlls. The hdlls export prims as `flight_hl_<name>` while HL/C calls
+  `flight_<name>`, so `objcopy --redefine-syms` maps them. The codec hdlls export only `hlp_`
+  tables, and their 22 unused symbols are stubbed. Recipe and logs are in
+  `evidence/97fe-targets/`.
+
+The bench gained a tuned colorTransform: the same rule through 256-entry channel tables and a
+64K unpremultiply table, 0 pixels different. ns per pixel on 1024×1024, median of 5:
+
+| Operation | Native | HL JIT | hxcpp | HL/C |
+|---|---|---|---|---|
+| colorTransform, overlay (native) | 17–27 | | | |
+| colorTransform, Haxe tuned | | 46–47 | 9.4–9.5 | 9.6 |
+| colorTransform, Haxe naive | | 127–173 | 51–53 | 44 |
+| fillRect, Flight fill (native) | 0.6 | | | |
+| fillRect, Haxe loop + Flight write | | 6.6–6.9 | 6.5–10 | 2.2 |
+| threshold, overlay (not Flash-exact) | 7.7–8.0 | | | |
+| threshold, shipped Haxe | | 82–84 | 41–43 | 37 |
+| getPixels, Haxe per-pixel loop | | 113–118 | 33 | 66–68 |
+| getPixels, bulk Flight read + Haxe | | 83–91 | 28–29 | 27–30 |
+| setPixels, Haxe per-pixel loop | | 76–78 | 25–26 | 55–58 |
+| setPixels, Haxe + bulk Flight write | | 50–52 | 23 | 52–55 |
+
+Scale9 mapping per call (40-command shape):
+
+| | HL JIT | HL/C |
+|---|---|---|
+| Haxe | 273–283 µs | 265–305 µs |
+| Rust | 55–57 µs | 56 µs |
+
+hxcpp was not run for scale9: the Haxe remap uses HashLink raw externs, so it needs the typed
+adapter.
+
+Reading:
+- **On hxcpp and HL/C, Haxe pixel loops reach native speed.** The tuned colorTransform runs at
+  9.4–9.6 ns per pixel, faster than the Rust overlay's 17–27 ns per pixel, with identical pixels.
+- **HL JIT** is 4–5× slower than either.
+- **The scale9 cost does not move between targets,** so it is the per-token C-call granularity,
+  not Haxe code speed. The flat-buffer ask stands.
+- **Haxe-only pixel work is viable on hxcpp and HL/C,** provided loops are written for them
+  (tables, no per-channel allocation). HL JIT remains the slow target.
+
+Changes made under this parcel:
+- `BitmapData.getPixels` and `setPixels` use one Flight read or write plus a Haxe conversion
+  pass when the rectangle is integral and inside the bitmap. Other rectangles keep the
+  per-pixel loop.
+- `copyPixels` region copies go through Flight's read and write. The overlay's
+  `openfl_desktop_bitmap_copy_region` is deleted.
+- Native gate: 133 pass and 16 fail, the same set with the same reasons as the 97fe baseline.
+  `NativeBitmapOperationsSmoke`'s copyPixels checks run before its existing BevelFilter failure.
+  The `display/bitmap-data` and `display/shape-bitmap` harness scenarios pass in compare mode on
+  HashLink.
+- threshold is unchanged: the shipped Haxe one is the Flash-exact one. The overlay's threshold
+  disagrees with it on 893,616 of 1,048,576 pixels in the bench scene.
+
 ## Measurements (review-880a79ed)
 
 All five ran at 97fe0b0f in this environment (xvfb, lavapipe). Captures and the scratch scenes are in
