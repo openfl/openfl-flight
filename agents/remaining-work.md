@@ -116,7 +116,7 @@ and runtime, with documented Flash divergences reported separately.
 
 | Edition | Project | Stock HashLink | Flight SDL HashLink | Flight Winit HashLink | Stock Chromium | Flight Chromium | Flight npm ESM |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 9.5.2 | `bitmapdata` | 55/60 | 52/55 first runtime, 53/54 final | 53/54 | 59/60 | Build blocked first, 56/59 first runtime, 57/58 final | Pending |
+| 9.5.2 | `bitmapdata` | 55/60 | 52/55 first runtime, 53/54 final, 53/53 with the second divergence | 53/54 | 59/60 | Build blocked first, 56/59 first runtime, 57/58 final | 46/59 first, 55/58 final |
 | 9.5.2 | `displayobject` | 113/116 | 79/113 first, 113/113 final | 113/113 | 113/116 | Build blocked first, 77/113 first runtime, 113/113 final | Pending |
 | 9.5.2 | `errors` | Pending | Pending | Pending | 17/17 | 17/17 | 17/17 |
 | 9.5.2 | `eventdispatcher` | Pending | Pending | Pending | 25/25 | 25/25 | 24/25 first, 25/25 after stage setup |
@@ -228,7 +228,9 @@ stock case on the first run of each route. [9.6 API plan](openfl-9.6.md#xml-and-
 In this container, Flight Chromium needs ANGLE over Mesa GL. The runner's
 SwiftShader flags failed to create a WebGL2 context, so the XML and `geom`
 Chromium reruns used a local wrapper that drops them. Stock Chromium does not
-need WebGL2.
+need WebGL2. Integration uses the same approach: pass `--chromium` a wrapper
+that calls `toolchain/bin/chromium` without `--use-gl=angle`,
+`--use-angle=swiftshader` and `--enable-unsafe-swiftshader`.
 
 The npm ESM runner uses the public `Application.createWindow` startup before
 running tests that use `Lib.current`. The `geom` project needed a constant
@@ -262,10 +264,30 @@ cases now pass on SDL and Winit HashLink and Chromium.
 | --- | --- | ---: | ---: | ---: |
 | 9.5.2 | `errors` | 17/17 | 17/17 | 17/17 |
 | 9.5.2 | `geom` | 145/147 | 145/145 | 145/145 |
+| 9.5.2 | `bitmapdata` | 55/60 | Crashed first, 53/53 with 2 expected-divergent final | Crashed first, 53/53 with 2 expected-divergent final |
+| 9.5.2 | `displayobject` | 114/117 | 113/114 first, 114/114 final | 113/114 first, 114/114 final |
 | 9.6.0-dev | `xml` | 216/216 | 216/216 | 216/216 |
 
 The first stock hxcpp `geom` launcher exhausted the system temporary
 filesystem. The retry ran with workspace scratch storage.
+
+The first hxcpp `bitmapdata` runs ended with a segmentation fault in
+`test_colorTransform`, which sets `premultiplied` on the null Lime image.
+`lime build -debug` through lime-flight did not compile with Haxe `-debug`,
+so hxcpp had no null pointer checks. It now does, as stock Lime does, and the
+case fails like on HashLink. [check-lime-cli-debug.sh](../test/flight-app/check-lime-cli-debug.sh)
+guards the build flag. The case is now an expected Flash divergence on every
+Flight route, beside `test_image`. `getObjectsUnderPoint` runs only on hxcpp.
+The native Graphics hit test now matches 9.5.2, which tests in local space
+and excludes the left and top edges.
+
+On npm ESM, `BitmapData` pixel methods returned a `ByteArray` compiled inside
+the display runtime without its length setter. The display runtime now uses
+the core `ByteArray`. `BitmapDataFileIOTest.test_BitmapData_fromImage` still
+fails because the Lime-free npm package has no `BitmapData.fromImage`.
+`test_fromImage` and `test_image` compile without assertions there, because
+the npm route does not define `lime`. `displayobject` does not compile against
+the published externs, which lack `lime.ui.Touch`. [Extern gaps](openfl-upstream.md#tests-that-the-published-npm-haxe-externs-cannot-compile)
 
 ## Lime 8.3.2 public API
 

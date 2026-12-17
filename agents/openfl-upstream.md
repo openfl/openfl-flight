@@ -22,6 +22,31 @@ project fails to compile as a package consumer. Use `(Math.PI / 180.0)` in the
 expected calculation. Keeping the same multiplication order preserves the
 existing exact-value assertions. [9.5.2 PerspectiveProjection test](https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/tests/geom/src/PerspectiveProjectionTest.hx)
 
+## Tests that the published npm Haxe externs cannot compile
+
+These 9.5.2 test projects do not compile against the Haxe externs in the
+published `openfl@9.5.2` npm package, so they fail for stock as well as
+for openfl-flight on that route. Each is either missing from the externs or
+depends on Lime, which the npm package does not provide.
+
+| Project | Declaration the test uses | Extern state |
+| --- | --- | --- |
+| `application` | `Lib.encodeURIComponent`, `Lib.decodeURIComponent` | Absent |
+| `displayobject` | `lime.ui.Touch` in `InteractiveObjectTest` | Lime type |
+| `filesystem` | `openfl.events.FileListEvent` | Absent |
+| `globalization` | `DateTimeFormatter`, `DateTimeNameContext`, `DateTimeNameStyle` | Absent |
+| `nativewindow` | `lime.system.System` in `Tests.hx` | Lime type |
+| `socket` | `DatagramSocket`, `DatagramSocketDataEvent` | Absent |
+| `stage`, `textfield` | `Stage.application`, `Stage.window` | Absent |
+| `textfield` | `openfl.text._internal.TextEngine` | Internal type |
+| `tilemap` | the eight-argument `Tile` constructor | Fewer arguments |
+| `utils` | `openfl.utils.QName`, `openfl.utils.Namespace` | Absent |
+
+Proposal: guard Lime and internal uses with `#if lime` or `#if !openfljs`,
+and regenerate the npm externs from the Haxe sources so the declarations
+match. `PerspectiveProjection.TO_RADIAN` is the one case openfl-flight
+restores in its own package externs. [PerspectiveProjection](#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+
 ## BitmapData image depends on the pixel storage provider
 
 `BitmapDataTest.test_image` expects a Lime image on every non-Flash route
