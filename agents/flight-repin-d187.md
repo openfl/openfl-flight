@@ -94,7 +94,7 @@ The raster-control watch item is resolved: the native OpenFL text canvas sets `s
 | `native/desktop-text/flight-text-dev-profile.patch`, `native/desktop-bitmap/flight-bitmap-dev-profile.patch` | Replaced after this audit, with the MP3 one, by `native/cargo-dev-profile.toml` (see the review slice). The settings were still needed. Upstream's `Cargo.toml` changes add crates (media-openal, media-mixer rename, audio-effects) but no `profile.dev.package` settings. At 27d2, shaping ran 2,305 ms with the dev profile against 41 ms with ours. |
 | `native/desktop-text/short-text-runs.patch` | Still needed. The hinting rewrite (7457f78ec, 42b98d92f) adds no shaping cache. `opentype_backend.rs` still shapes every run. |
 | `native/desktop-bitmap/wgpu-bitmap-upload.patch` | Still needed. Upstream's edits to these files (f518856e7, 989286fec) add WGSL post-process state, not unchanged-bitmap reuse. |
-| `native/desktop-graphics/scale9-shape-raster.patch` | Still needed. The only upstream touch (34d9f7eb2) adds a text-label `last_raster` field. |
+| `native/desktop-graphics/scale9-shape-raster.patch` | Still needed at d1878d01. The only upstream touch (34d9f7eb2) adds a text-label `last_raster` field. Later: reduced at edba4918, deleted at afc19e5d (`5ef13ebb`) for Flight's `RasterScaleMode` ([afc1 notes](flight-repin-afc1.md)). |
 | `native/desktop-bitmap/packed-region-rows.patch`, `native/desktop-filters/cache-clip.patch`, `scripts/flight-cache-clip-web.patch`, `scripts/flight-atlas-quad-raster-web.patch` | Still needed. None of 27d25647..d1878d01 touches their files. |
 
 

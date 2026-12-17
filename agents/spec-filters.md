@@ -154,10 +154,12 @@ Filters have three separately observable layers: their value objects, `BitmapDat
   change on the stored filter. Knockout, hideObject, color, alpha, and strength dirty rendering.
 - [x] Internal extensions are `ceil(blur + max(±truncatedOffset,0))` per side. The hardware
   cache consumes those extensions, including negative values.
-- [x] Bitmap application blurs at the destination point plus the directional offset and tints
-  the entire result. The bitmap path gives the same treatment to inner and knockout settings.
-  Chromium and the native smoke verify the original drawn over the tint. The interpreter records
-  the tinted result alone.
+- [x] Bitmap application (`applyFilter`) follows Flash, not 9.5.2's collapsed modes: it reads
+  `sourceBitmapData` and blurs at the destination point plus the directional offset. Inner,
+  knockout and `hideObject` each compose differently through `FlightCairoGlowShadow`, as
+  [Flash BitmapData filter sampling and modes](flight-gaps.md#flash-bitmapdata-filter-sampling-and-modes)
+  records. Guarded 9.5.2 gives the plain shadow for inner, knockout and `hideObject`; those
+  cases are recorded Flash divergences. `CpuFilterEdgeProbe` checks the documented composition.
 
 ## `GlowFilter`
 
@@ -173,9 +175,11 @@ Filters have three separately observable layers: their value objects, `BitmapDat
 - [x] Blur setters recompute size and passes. Inner, knockout, and quality recalculate passes
   before assigning the requested value. Color, alpha, and strength dirty rendering.
   The gallery checks that the first live quality change retains the previous output.
-- [x] Glow bitmap application blurs and tints the result, with the same treatment for inner and
-  knockout settings. Chromium and the native smoke verify the original drawn over the tint.
-  The interpreter records the tinted result alone.
+- [x] Glow bitmap application (`applyFilter`) follows Flash: inner, outer and knockout compose
+  differently through `FlightCairoGlowShadow`, as
+  [Flash BitmapData filter sampling and modes](flight-gaps.md#flash-bitmapdata-filter-sampling-and-modes)
+  records. Guarded 9.5.2 gives identical pixels for the three; those cases are recorded Flash
+  divergences. `CpuFilterEdgeProbe` checks the documented composition.
 
 ## `GradientBevelFilter` and `GradientGlowFilter`
 
