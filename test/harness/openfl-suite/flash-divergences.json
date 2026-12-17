@@ -3,10 +3,40 @@
     "edition": "9.5.2",
     "project": "bitmapdata",
     "case": "BitmapDataTest.test_image",
-    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-chromium"],
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium"],
     "details": ["expected not null"],
     "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
     "reason": "A new Flight bitmap reports null for the Lime image field, matching the documented Flash value and the test's Flash branch.",
     "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "bitmapdata",
+    "case": "BitmapDataTest.test_colorTransform",
+    "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
+    "reason": "The case sets premultiplied on the Lime image field, which a new Flight bitmap reports as null, matching the documented Flash value. The public colorTransform pixel assertions before that line pass.",
+    "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider",
+    "routes": ["flight-sdl-hl", "flight-winit-hl"],
+    "details": ["Null access"]
+  },
+  {
+    "edition": "9.5.2",
+    "project": "bitmapdata",
+    "case": "BitmapDataTest.test_colorTransform",
+    "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
+    "reason": "The case sets premultiplied on the Lime image field, which a new Flight bitmap reports as null, matching the documented Flash value. The public colorTransform pixel assertions before that line pass.",
+    "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider",
+    "routes": ["flight-sdl-cpp", "flight-winit-cpp"],
+    "details": ["Null Object Reference"]
+  },
+  {
+    "edition": "9.5.2",
+    "project": "bitmapdata",
+    "case": "BitmapDataTest.test_colorTransform",
+    "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
+    "reason": "The case sets premultiplied on the Lime image field, which a new Flight bitmap reports as null, matching the documented Flash value. The public colorTransform pixel assertions before that line pass.",
+    "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider",
+    "routes": ["flight-chromium", "flight-npm-esm"],
+    "details": ["TypeError: Cannot set properties of null (setting 'premultiplied')"]
   }
 ]
