@@ -264,8 +264,13 @@ Scale9 mapping per call (40-command shape):
 | Haxe | 273–283 µs | 265–305 µs |
 | Rust | 55–57 µs | 56 µs |
 
-hxcpp was not run for scale9: the Haxe remap uses HashLink raw externs, so it needs the typed
-adapter.
+hxcpp, added under review-1f3dd7f9 through the `FlightRaw` adapter, 2 runs: Haxe 158–161 µs,
+Rust 54–55 µs, about 3× (HashLink in the same session: 269–272 against 56–57 µs). Compiled Haxe
+nearly halves the remap, but each token is still a separate C call, so the flat-buffer ask still
+stands. The six scale9/atlas probes PASS on hxcpp, SDL and Winit, pixel-identical to the fixtures.
+hxcpp needed 8-byte-aligned scratch memory (`FlightScratch`) for Flight's `double` and `size_t`
+out-parameters. Its GC byte arrays are only 4-byte aligned, and Flight's Rust panics on a misaligned
+`f64` read.
 
 Reading:
 - **On hxcpp and HL/C, Haxe pixel loops reach native speed.** The tuned colorTransform runs at

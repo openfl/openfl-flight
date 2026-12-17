@@ -113,9 +113,7 @@ shown as Stage3D CPU ms (clear, draws, present) / frame interval ms.
   lane implements. The only ignored state is the stencil bit of
   `Context3D.clear`'s default mask; nothing reads stencil. The stock lane's
   preset and stencil gaps therefore do not lighten its side of the bench.
-- **hxcpp:** not measured. The raw cpp externs use different pointer types
-  (`cpp.Star<…>`), so the lane needs a typed adapter for hxcpp. Not cheap
-  enough for this round.
+- **hxcpp:** measured later; see [hxcpp](#hxcpp-review-1f3dd7f9).
 
 ## Where the 1000-draw frame goes (review-880a79ed)
 
@@ -228,6 +226,46 @@ Storage arrays are now the lane's default.
   46.6 ms. The probe chooses storage here.
 - **Still dev-only.** The lane stays behind `-D openfl_flight_stage3d_wgpu_stock` until the
   queued Flight features below exist.
+
+## hxcpp (review-1f3dd7f9)
+
+The stock lane now runs on hxcpp. It calls Flight through `openfl.display._internal.FlightRaw`, a
+typed adapter with one signature per function on both HashLink and hxcpp; see the
+[flight-hx ask](flight-upstream.md#flight-hx-typed-facades-identical-across-hl-and-cpp-and-hlc-callable-prim-names).
+- **On hxcpp, handles are boxed.** A raw `void *` cannot live in hxcpp's `Array`, `Map`, anonymous
+  objects or reflective constructors, so `FlightRaw.Handle` holds the address as a boxed integer.
+  Equality compares addresses.
+- **C calls go through `__cpp__`.** flight-hx's raw cpp externs declare typed C pointers as
+  `void *`, which C++ will not convert. So the adapter calls each C function directly, with the
+  casts from `flight_ffi.h`.
+- **Reflection limit.** Functions with more than 5 parameters are `@:unreflective` on hxcpp.
+  hxcpp's reflective wrappers stop at 5 arguments.
+- **Register bytes.** The stock `submit` now takes the register `Bytes` directly, on both targets.
+
+Checks: the four probes PASS on SDL and Winit on hxcpp, and still on HashLink.
+
+Bench, Winit, ms per frame, Stage3D CPU / frame interval, 2 runs per target:
+
+| 1000 draws | HL overlay | HL stock | hxcpp overlay | hxcpp stock |
+|---|---|---|---|---|
+| varying, synced | 188–189 / 190–191 | 10.3 / 17.0 | 186–187 / 187–189 | 9.7–10.0 / 17.0 |
+| static, synced | 7.9–8.1 / 17.0 | 10.5–10.6 / 17.0 | 7.7–8.0 / 16.9 | 8.9–9.7 / 17.0 |
+| varying, not synced | 184–186 / 188–189 | 8.7–8.8 / 17.0 | 185–186 / 189–190 | 5.9–6.5 / 17.0 |
+
+| 100 draws | HL overlay | HL stock | hxcpp overlay | hxcpp stock |
+|---|---|---|---|---|
+| varying, synced | 18.8–19.0 / 20.2–20.4 | 3.5 / 17.2 | 18.2–18.5 / 19.4–19.8 | 2.2 / 17.0 |
+| static, synced | 1.8 / 17.1 | 3.1–3.2 / 17.1 | 1.8–1.9 / 17.0 | 2.6–2.8 / 17.0 |
+| varying, not synced | 16.2–16.6 / 19.6–20.0 | 2.2–2.4 / 17.1 | 16.5–16.7 / 20.0–20.2 | 1.8 / 17.0 |
+
+Reading:
+- **Without the GPU wait, hxcpp's stock lane is about 30% cheaper than HashLink's**: 5.9–6.5 ms
+  against 8.7–8.8 ms at 1000 varying draws. The Haxe recording and encoding is what gets faster.
+- **Synced,** both targets sit near 10 ms at 1000 draws. Most of that is the GPU finishing the
+  pass on lavapipe, which is the same on both.
+- **Against the overlay,** hxcpp's stock lane is about 19× cheaper when constants vary. With
+  constants static, the overlay's cached bundle keeps it ahead: 7.7–8.0 against 8.9–9.7 ms synced.
+  Every row holds a 17 ms frame on both lanes, except the overlay's varying rows.
 
 ## Stage3D features with no stock path at 97fe0b0f
 
