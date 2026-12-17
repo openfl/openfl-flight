@@ -228,9 +228,20 @@ stock case on the first run of each route. [9.6 API plan](openfl-9.6.md#xml-and-
 In this container, Flight Chromium needs ANGLE over Mesa GL. The runner's
 SwiftShader flags failed to create a WebGL2 context, so the XML and `geom`
 Chromium reruns used a local wrapper that drops them. Stock Chromium does not
-need WebGL2. Integration uses the same approach: pass `--chromium` a wrapper
-that calls `toolchain/bin/chromium` without `--use-gl=angle`,
-`--use-angle=swiftshader` and `--enable-unsafe-swiftshader`.
+need WebGL2. [chromium-flight.sh](../test/harness/chromium-flight.sh) is that
+wrapper; pass it as `--chromium` with `CHROMIUM_BINARY` naming the real
+browser.
+
+Stock OpenFL 9.5.2 over lime-flight in Chromium (`flight-lime-chromium`)
+passed 922/964 at 3e3deb12 and passes 964/964 across all 30 projects now.
+Unset web window sizes reached stock Stage as null logical sizes, so
+`stageWidth` stayed null and synthetic mouse input missed every object;
+lime-flight now fills them with Lime 8.3.2's HTML5 defaults. Stock
+`ExternalInterface` uses a direct `eval` that the web bundler had rejected.
+The HaxeFlixel demos stopped at the missing Lime `AssetsMacro`, now carried;
+they were not rerun here because the pinned HaxeFlixel archives are not in
+this workspace. [lime-browser.sh](../test/harness/openfl-suite/lime-browser.sh)
+runs both parts.
 
 The npm ESM runner uses the public `Application.createWindow` startup before
 running tests that use `Lib.current`. The `geom` project needed a constant
