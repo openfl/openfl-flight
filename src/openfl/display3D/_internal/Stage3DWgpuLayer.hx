@@ -8,7 +8,7 @@ import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPassHandle;
 import openfl.display3D.Context3DClearMask;
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef LayerHandle = openfl.display3D._internal.Stage3DWgpuStock.StockLayer;
 #else
 #if hl
@@ -104,7 +104,7 @@ class Stage3DWgpuLayer
 		return layer == null || (pass.owner == frame && pass.handle != null && Stage3DWgpuLayerAbi.composite(pass.handle, layer, x, y, width, height));
 	}
 
-	#if (openfl_flight_stage3d_wgpu_stock && hl)
+	#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 	public function flush():Bool return layer == null || layer.flush();
 	#end
 
@@ -116,7 +116,7 @@ class Stage3DWgpuLayer
 	}
 }
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef Stage3DWgpuLayerAbi = openfl.display3D._internal.Stage3DWgpuStock.StockLayerAbi;
 #else
 #if cpp

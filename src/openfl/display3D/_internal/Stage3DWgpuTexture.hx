@@ -16,9 +16,9 @@ import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
 #end
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef TextureHandle = openfl.display3D._internal.Stage3DWgpuStock.StockTexture;
-private typedef PixelPointer = hl.Bytes;
+private typedef PixelPointer = openfl.display._internal.FlightRaw.ConstData;
 #else
 #if hl
 private typedef TextureHandle = hl.Bytes;
@@ -226,7 +226,7 @@ class Stage3DWgpuTexture
 	}
 }
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef Stage3DWgpuTextureAbi = openfl.display3D._internal.Stage3DWgpuStock.StockTextureAbi;
 #else
 #if cpp

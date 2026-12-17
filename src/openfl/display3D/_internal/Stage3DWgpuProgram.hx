@@ -110,7 +110,7 @@ class Stage3DWgpuProgram
 }
 
 #if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef StageProgramHandle = openfl.display3D._internal.Stage3DWgpuStock.StockProgram;
 private typedef Stage3DWgpuProgramAbi = openfl.display3D._internal.Stage3DWgpuStock.StockProgramAbi;
 #else
@@ -227,7 +227,7 @@ class Stage3DWgpuLinkedProgram
 #end
 private extern class Stage3DWgpuAbi
 {
-	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview && !(openfl_flight_stage3d_wgpu_stock && hl))
+	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview && !(openfl_flight_stage3d_wgpu_stock && (hl || cpp)))
 	#if hl
 	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_program_create")
 	static function createProgram(state:WgpuRenderState, vertex:hl.Bytes, vertexLength:Int, fragment:hl.Bytes, fragmentLength:Int):StageProgramHandle;

@@ -8,7 +8,7 @@ import openfl.display3D._internal.Stage3DGL.NativeArrayBufferView;
 import openfl.errors.Error;
 import openfl.utils._internal.ArrayBufferView;
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef BufferHandle = openfl.display3D._internal.Stage3DWgpuStock.StockBuffer;
 #else
 #if hl
@@ -58,7 +58,7 @@ class Stage3DWgpuBuffer
 	}
 }
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef Stage3DWgpuBufferAbi = openfl.display3D._internal.Stage3DWgpuStock.StockBufferAbi;
 #else
 #if cpp

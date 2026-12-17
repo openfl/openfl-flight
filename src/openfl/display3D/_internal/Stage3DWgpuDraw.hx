@@ -14,9 +14,8 @@ import openfl.display3D.Context3DStencilAction;
 import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 import openfl.errors.IllegalOperationError;
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef DrawHandle = openfl.display3D._internal.Stage3DWgpuStock.StockDraw;
-private typedef RegisterBytes = hl.Bytes;
 #else
 #if hl
 private typedef DrawHandle = hl.Bytes;
@@ -117,6 +116,11 @@ class Stage3DWgpuDraw
 		#end
 		final vertexRegisters = registerBytes(vertex);
 		final fragmentRegisters = vertex == fragment ? vertexRegisters : registerBytes(fragment);
+		#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
+		// The Haxe-only lane reads the register Bytes directly.
+		final vertexPointer = vertexRegisters;
+		final fragmentPointer = fragmentRegisters;
+		#else
 		final vertexData = vertexRegisters.getData();
 		final fragmentData = fragmentRegisters.getData();
 		#if hl
@@ -125,6 +129,7 @@ class Stage3DWgpuDraw
 		#else
 		final vertexPointer = cpp.Pointer.arrayElem(vertexData, 0).constRaw;
 		final fragmentPointer = cpp.Pointer.arrayElem(fragmentData, 0).constRaw;
+		#end
 		#end
 		final submitted = #if openfl_flight_desktop_stage3d_wgpu_batch
 			Stage3DWgpuDrawAbi.batchDraw(frame.state, batch.handle, target.layer, program.handle, handle, vertexPointer, vertexRegisters.length,
@@ -152,7 +157,7 @@ class Stage3DWgpuDraw
 	}
 }
 
-#if (openfl_flight_stage3d_wgpu_stock && hl)
+#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef Stage3DWgpuDrawAbi = openfl.display3D._internal.Stage3DWgpuStock.StockDrawAbi;
 #else
 #if cpp

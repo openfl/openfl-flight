@@ -1,14 +1,9 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && hl && openfl_flight_desktop_scale9_geometry)
-import flight._hl.NativeStringFfi;
-import flight._hl.raw.RawA;
-import flight._hl.raw.RawC1;
-import flight._hl.raw.RawF;
-import flight._hl.raw.RawG1;
-import flight._hl.raw.RawG2;
-import flight._hl.raw.RawS1;
-import flight._hl.raw.RawV;
+#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_scale9_geometry)
+import openfl.display._internal.FlightRaw;
+import openfl.display._internal.FlightRaw.Ptr;
+import openfl.display._internal.FlightRaw.FlightScratch;
 import haxe.io.Bytes;
 
 /**
@@ -18,6 +13,7 @@ import haxe.io.Bytes;
 	browser applies through `FlightWebScale9Paint`, here over Flight's C shape command tokens.
 **/
 @:noCompletion
+#if cpp @:cppInclude("flight_ffi.h") #end
 class FlightDesktopScale9Paint
 {
 	private static inline var GRADIENT_HALF = 819.2;
@@ -33,10 +29,10 @@ class FlightDesktopScale9Paint
 			strokeX:Float, strokeY:Float):Bool
 	{
 		if (!Scale9GeometryAbi.map(target, source, grid, bounds, scaleX, scaleY)) return false;
-		final gridX = RawG2.getRectangleX(cast grid), gridWidth = RawG2.getRectangleWidth(cast grid);
-		final gridY = RawG2.getRectangleY(cast grid), gridHeight = RawG2.getRectangleHeight(cast grid);
-		final width = RawG2.getRectangleWidth(cast bounds), height = RawG2.getRectangleHeight(cast bounds);
-		final remap = new FlightDesktopScale9Paint(RawG2.getShapeCommands(cast source), RawG2.getShapeCommands(cast target),
+		final gridX = grid.x, gridWidth = grid.width;
+		final gridY = grid.y, gridHeight = grid.height;
+		final width = bounds.width, height = bounds.height;
+		final remap = new FlightDesktopScale9Paint(FlightRaw.getShapeCommands(cast source), FlightRaw.getShapeCommands(cast target),
 			axis(gridX, gridWidth, width, scaleX), axis(gridY, gridHeight, height, scaleY), width, height, strokeX, strokeY);
 		final changed = remap.run();
 		if (changed) remap.store(target);
@@ -55,17 +51,19 @@ class FlightDesktopScale9Paint
 			else start + room * (position - start) / center;
 	}
 
-	private final source:hl.Bytes;
-	private final mapped:hl.Bytes;
+	private final source:Ptr;
+	private final mapped:Ptr;
 	private final mapX:Float->Float;
 	private final mapY:Float->Float;
 	private final width:Float;
 	private final height:Float;
 	private final strokeX:Float;
 	private final strokeY:Float;
-	private final out:Array<hl.Bytes> = [];
-	private final created:Array<hl.Bytes> = [];
-	private final scratch = Bytes.alloc(16);
+	private final out:Array<Ptr> = [];
+	private final created:Array<Ptr> = [];
+	// Small out-parameters, and arrays: Flight needs both 8-byte aligned.
+	private static final scratch = new FlightScratch();
+	private static final arrays = new FlightScratch();
 	private var changed = false;
 	// Each token is read from Flight once: variants, names and numbers per list, by index.
 	private final sourceVariants:Array<Int> = [];
@@ -75,7 +73,7 @@ class FlightDesktopScale9Paint
 	private final sourceValues:Array<Float> = [];
 	private final mappedValues:Array<Float> = [];
 
-	private function new(source:hl.Bytes, mapped:hl.Bytes, mapX:Float->Float, mapY:Float->Float, width:Float, height:Float, strokeX:Float,
+	private function new(source:Ptr, mapped:Ptr, mapX:Float->Float, mapY:Float->Float, width:Float, height:Float, strokeX:Float,
 			strokeY:Float)
 	{
 		this.source = source;
@@ -86,13 +84,13 @@ class FlightDesktopScale9Paint
 		this.height = height;
 		this.strokeX = strokeX;
 		this.strokeY = strokeY;
-		if (mapped != null) for (index in 0...RawV.vecShapeCommandTokenLen(mapped)) out.push(RawV.vecShapeCommandTokenGet(mapped, index));
+		if (mapped != null) for (index in 0...FlightRaw.vecShapeCommandTokenLen(mapped)) out.push(FlightRaw.vecShapeCommandTokenGet(mapped, index));
 	}
 
 	private function run():Bool
 	{
 		if (source == null || mapped == null) return false;
-		final length = RawV.vecShapeCommandTokenLen(source);
+		final length = FlightRaw.vecShapeCommandTokenLen(source);
 		var start = -1;
 		var shaderFill = false;
 		final fills = new Array<{begin:Int, end:Int, shader:Bool}>();
@@ -118,19 +116,19 @@ class FlightDesktopScale9Paint
 				// Shader fills use their captured first bitmap input on the software path.
 				if (variant(source, index + 4) == TEXTURE)
 				{
-					replace(index, RawC1.createShapeCommandTokenFromString(@:privateAccess "beginTextureFill".toUtf8()));
-					out[index + 2] = RawV.vecShapeCommandTokenGet(source, index + 4);
+					replace(index, FlightRaw.createShapeCommandTokenFromString("beginTextureFill"));
+					out[index + 2] = FlightRaw.vecShapeCommandTokenGet(source, index + 4);
 					changed = true;
-					replace(index + 3, RawC1.createShapeCommandTokenFromNull());
-					replace(index + 4, RawC1.createShapeCommandTokenFromBoolean(true));
+					replace(index + 3, FlightRaw.createShapeCommandTokenFromNull());
+					replace(index + 4, FlightRaw.createShapeCommandTokenFromBoolean(true));
 					start = index;
 					shaderFill = true;
 				}
 				else
 				{
-					replace(index + 2, RawC1.createShapeCommandTokenFromNumber(255));
+					replace(index + 2, FlightRaw.createShapeCommandTokenFromNumber(255));
 					final opaque = variant(source, index + 4) == BOOLEAN && boolean(source, index + 4);
-					replace(index + 3, RawC1.createShapeCommandTokenFromNumber(opaque ? 1 : 0));
+					replace(index + 3, FlightRaw.createShapeCommandTokenFromNumber(opaque ? 1 : 0));
 				}
 			}
 			if (name == "lineTextureStyle" && (count == 2 || count == 3))
@@ -140,13 +138,13 @@ class FlightDesktopScale9Paint
 				paint[4] += strokeX;
 				paint[5] += strokeY;
 				replace(index + 3, matrixToken(paint));
-				if (count == 3) replace(index + 4, RawC1.createShapeCommandTokenFromNull());
+				if (count == 3) replace(index + 4, FlightRaw.createShapeCommandTokenFromNull());
 			}
 			if (name == "drawPath" && count == 4 && start >= 0 && shaderFill) shaderQuad(index);
 			if ((name == "beginGradientFill" || name == "lineGradientStyle") && count == 8)
 			{
 				// OpenFL's Cairo shape renderer pads linear and radial gradients for scale9 fills and strokes.
-				replace(index + 7, RawC1.createShapeCommandTokenFromString(@:privateAccess "pad".toUtf8()));
+				replace(index + 7, FlightRaw.createShapeCommandTokenFromString("pad"));
 				final kind = variant(source, index + 2) == STRING ? string(source, index + 2) : null;
 				final gradient = variant(source, index + 6) == MATRIX ? matrix(source, index + 6) : [1.0, 0, 0, 1, 0, 0];
 				if (kind == "radial")
@@ -154,7 +152,7 @@ class FlightDesktopScale9Paint
 					final focal = variant(source, index + 9) == NUMBER ? number(source, index + 9) : 0.0;
 					final radial = mapRadial(gradient, focal);
 					replace(index + 6, matrixToken(radial.matrix));
-					replace(index + 9, RawC1.createShapeCommandTokenFromNumber(radial.focal));
+					replace(index + 9, FlightRaw.createShapeCommandTokenFromNumber(radial.focal));
 				}
 				else if (kind == "linear") replace(index + 6, matrixToken(mapLinear(gradient)));
 			}
@@ -173,10 +171,10 @@ class FlightDesktopScale9Paint
 			{
 				final paint = bitmapFill(fill.begin, fill.end);
 				if (paint == null) continue;
-				replace(fill.begin + 1, RawC1.createShapeCommandTokenFromNumber(3));
+				replace(fill.begin + 1, FlightRaw.createShapeCommandTokenFromNumber(3));
 				replace(fill.begin + 3, matrixToken(paint));
 				// The native reference extends a nonrepeating scale9 paint at the edge.
-				final extend = RawC1.createShapeCommandTokenFromBoolean(true);
+				final extend = FlightRaw.createShapeCommandTokenFromBoolean(true);
 				created.push(extend);
 				out.insert(fill.begin + 4, extend);
 				changed = true;
@@ -216,7 +214,7 @@ class FlightDesktopScale9Paint
 	{
 		// The reference tracks stroke endpoints when it measures the texture scale.
 		final path:flight.Path = flight.Path.createPath(-1);
-		final length = RawV.vecShapeCommandTokenLen(source);
+		final length = FlightRaw.vecShapeCommandTokenLen(source);
 		var index = commandsStart;
 		while (index + 1 < length && variant(source, index) == STRING && variant(source, index + 1) == NUMBER)
 		{
@@ -298,7 +296,7 @@ class FlightDesktopScale9Paint
 						uvt[at + 1] *= scaleV;
 						at += stride;
 					}
-					replace(index + 4, numbersToken(RawV.vecShapeCommandTokenGet(mapped, index + 4), uvt));
+					replace(index + 4, numbersToken(FlightRaw.vecShapeCommandTokenGet(mapped, index + 4), uvt));
 				}
 			}
 			index = end;
@@ -313,19 +311,19 @@ class FlightDesktopScale9Paint
 		final w = quad[2], h = quad[3], a = quad[4], b = quad[5], c = quad[6], d = quad[7];
 		final tx = quad[8] + mapX(quad[10]), ty = quad[9] + mapY(quad[11]);
 		final dx = a * w, dy = b * w, ex = c * h, ey = d * h;
-		replace(index + 3, numbersToken(RawV.vecShapeCommandTokenGet(mapped, index + 3),
+		replace(index + 3, numbersToken(FlightRaw.vecShapeCommandTokenGet(mapped, index + 3),
 			[tx, ty, tx + dx, ty + dy, tx + dx + ex, ty + dy + ey, tx + ex, ty + ey, tx, ty]));
 		if (variant(mapped, index + 5) == NUMBERS)
 		{
 			final values = numbers(mapped, index + 5);
 			values[8] = tx;
 			values[9] = ty;
-			replace(index + 5, numbersToken(RawV.vecShapeCommandTokenGet(mapped, index + 5), values.slice(0, 10)));
+			replace(index + 5, numbersToken(FlightRaw.vecShapeCommandTokenGet(mapped, index + 5), values.slice(0, 10)));
 		}
 	}
 
 	/** Bounds `[x, y, width, height]` of the geometry commands in `[from, to)`, through Flight's path bounds; null when empty. **/
-	private function fillBounds(list:hl.Bytes, from:Int, to:Int):Array<Float>
+	private function fillBounds(list:Ptr, from:Int, to:Int):Array<Float>
 	{
 		final path:flight.Path = flight.Path.createPath(-1);
 		var index = from;
@@ -342,18 +340,18 @@ class FlightDesktopScale9Paint
 		}
 		final rectangle = flight.Geometry.createRectangle(0, 0, 0, 0);
 		final found = flight.Path.getPathBounds(path, rectangle);
-		final bounds = [RawG2.getRectangleX(cast rectangle), RawG2.getRectangleY(cast rectangle), RawG2.getRectangleWidth(cast rectangle),
-			RawG2.getRectangleHeight(cast rectangle)];
+		final bounds = [rectangle.x, rectangle.y, rectangle.width,
+			rectangle.height];
 		flight.Geometry.freeRectangle(rectangle);
 		flight.Path.freePathRef(path);
 		return found && bounds[2] > 0 && bounds[3] > 0 ? bounds : null;
 	}
 
-	private function appendGeometry(path:flight.Path, list:hl.Bytes, name:String, index:Int):Void
+	private function appendGeometry(path:flight.Path, list:Ptr, name:String, index:Int):Void
 	{
 		if (name != "drawTriangles")
 		{
-			RawA.appendShapeGeometryCommand(cast path, @:privateAccess name.toUtf8(), list, index + 2);
+			FlightRaw.appendShapeGeometryCommand(FlightRaw.fromNative(path), name, list, index + 2);
 			return;
 		}
 		if (variant(list, index + 2) != NUMBERS) return;
@@ -366,7 +364,7 @@ class FlightDesktopScale9Paint
 			final vertex = indices == null ? slot : indices[slot];
 			vertex >= 0 && vertex == Math.ffloor(vertex) && vertex < vertexCount ? Std.int(vertex) * 2 : -1;
 		};
-		final polygon = Bytes.alloc(48);
+		final polygon = arrays.reserve(48);
 		var first = 0;
 		while (first + 2 < count)
 		{
@@ -379,37 +377,37 @@ class FlightDesktopScale9Paint
 			for (corner in 0...3)
 			{
 				final at = [a, b, c][corner];
-				polygon.setDouble(corner * 16, vertices[at]);
-				polygon.setDouble(corner * 16 + 8, vertices[at + 1]);
+				arrays.setDouble(corner * 16, vertices[at]);
+				arrays.setDouble(corner * 16 + 8, vertices[at + 1]);
 			}
-			flight.Path.appendPathPolygon(path, polygon.getData().bytes, 6);
+			flight.Path.appendPathPolygon(path, FlightRaw.toNative(polygon), 6);
 		}
 	}
 
 	private static function pathEndpoints(path:flight.Path):Array<Float>
 	{
-		final length = Bytes.alloc(8);
-		RawG1.getPathCommands(cast path, null, 0, length.getData().bytes);
-		final verbs = Bytes.alloc(Std.int(Math.max(1, length.getInt32(0))));
-		RawG1.getPathCommands(cast path, verbs.getData().bytes, verbs.length, length.getData().bytes);
-		RawG1.getPathData(cast path, null, 0, length.getData().bytes);
-		final dataLength = length.getInt32(0);
-		final data = Bytes.alloc(Std.int(Math.max(8, dataLength * 8)));
-		RawG1.getPathData(cast path, data.getData().bytes, dataLength, length.getData().bytes);
+		final length = scratch.reserve(16);
+		FlightRaw.getPathCommands(FlightRaw.fromNative(path), null, 0, length);
+		final verbs = Bytes.alloc(Std.int(Math.max(1, scratch.getInt32(0))));
+		FlightRaw.getPathCommands(FlightRaw.fromNative(path), FlightRaw.bytes(verbs), verbs.length, length);
+		FlightRaw.getPathData(FlightRaw.fromNative(path), null, 0, length);
+		final dataLength = scratch.getInt32(0);
+		final data = arrays.reserve(dataLength * 8);
+		FlightRaw.getPathData(FlightRaw.fromNative(path), data, dataLength, length);
 		final points = [];
 		var offset = 0;
 		for (verb in 0...verbs.length)
 		{
-			final count = RawG1.getPathCommandOperandCount(verbs.get(verb));
+			final count = FlightRaw.getPathCommandOperandCount(verbs.get(verb));
 			offset += count;
 			if (count == 0 || offset > dataLength) continue;
-			points.push(data.getDouble((offset - 2) * 8));
-			points.push(data.getDouble((offset - 1) * 8));
+			points.push(arrays.getDouble((offset - 2) * 8));
+			points.push(arrays.getDouble((offset - 1) * 8));
 		}
 		return points;
 	}
 
-	private function replace(index:Int, token:hl.Bytes):Void
+	private function replace(index:Int, token:Ptr):Void
 	{
 		if (token == null || index >= out.length) return;
 		created.push(token);
@@ -417,126 +415,129 @@ class FlightDesktopScale9Paint
 		changed = true;
 	}
 
-	private function matrixToken(values:Array<Float>):hl.Bytes
+	private function matrixToken(values:Array<Float>):Ptr
 	{
 		final matrix = flight.Geometry.createMatrix(values[0], values[1], values[2], values[3], values[4], values[5]);
-		final token = RawC1.createShapeCommandTokenFromMatrix(cast matrix);
+		final token = FlightRaw.createShapeCommandTokenFromMatrix(FlightRaw.fromNative(matrix));
 		flight.Geometry.freeMatrix(matrix);
 		return token;
 	}
 
-	private static function numbersToken(like:hl.Bytes, values:Array<Float>):hl.Bytes
+	private static function numbersToken(like:Ptr, values:Array<Float>):Ptr
 	{
-		final copy = RawG2.getShapeCommandTokenNumbers(like);
+		final copy = FlightRaw.getShapeCommandTokenNumbers(like);
 		if (copy == null) return null;
-		final data = Bytes.alloc(Std.int(Math.max(8, values.length * 8)));
-		for (index in 0...values.length) data.setDouble(index * 8, values[index]);
-		RawS1.setShapeCommandNumbersValues(copy, data.getData().bytes, values.length);
-		final token = RawC1.createShapeCommandTokenFromNumbers(copy);
-		RawF.freeShapeCommandNumbers(copy);
+		final data = arrays.reserve(values.length * 8);
+		for (index in 0...values.length) arrays.setDouble(index * 8, values[index]);
+		FlightRaw.setShapeCommandNumbersValues(copy, data, values.length);
+		final token = FlightRaw.createShapeCommandTokenFromNumbers(copy);
+		FlightRaw.freeShapeCommandNumbers(copy);
 		return token;
 	}
 
 	private function store(target:DisplayNode):Void
 	{
-		final list = RawV.vecShapeCommandTokenCreate();
-		for (token in out) RawV.vecShapeCommandTokenPush(list, token);
-		RawS1.setShapeCommands(cast target, list);
-		RawV.vecShapeCommandTokenFree(list);
+		final list = FlightRaw.vecShapeCommandTokenCreate();
+		for (token in out) FlightRaw.vecShapeCommandTokenPush(list, token);
+		FlightRaw.setShapeCommands(cast target, list);
+		FlightRaw.vecShapeCommandTokenFree(list);
 	}
 
 	private function close():Void
 	{
-		for (token in created) RawF.freeShapeCommandToken(token);
-		if (source != null) RawV.vecShapeCommandTokenFree(source);
-		if (mapped != null) RawV.vecShapeCommandTokenFree(mapped);
+		for (token in created) FlightRaw.freeShapeCommandToken(token);
+		if (source != null) FlightRaw.vecShapeCommandTokenFree(source);
+		if (mapped != null) FlightRaw.vecShapeCommandTokenFree(mapped);
 	}
 
-	private function variant(list:hl.Bytes, index:Int):Int
+	private function variant(list:Ptr, index:Int):Int
 	{
 		final cache = list == source ? sourceVariants : mappedVariants;
 		while (cache.length <= index) cache.push(-2);
 		var value = cache[index];
 		if (value == -2)
 		{
-			value = RawG2.getShapeCommandTokenVariant(RawV.vecShapeCommandTokenGet(list, index));
+			value = FlightRaw.getShapeCommandTokenVariant(FlightRaw.vecShapeCommandTokenGet(list, index));
 			cache[index] = value;
 		}
 		return value;
 	}
 
-	private function number(list:hl.Bytes, index:Int):Float
+	private function number(list:Ptr, index:Int):Float
 	{
 		final cache = list == source ? sourceValues : mappedValues;
 		while (cache.length <= index) cache.push(Math.NaN);
 		var value = cache[index];
 		if (Math.isNaN(value))
 		{
-			RawG2.getShapeCommandTokenNumber(RawV.vecShapeCommandTokenGet(list, index), scratch.getData().bytes);
+			FlightRaw.getShapeCommandTokenNumber(FlightRaw.vecShapeCommandTokenGet(list, index), scratch.reserve(16));
 			value = scratch.getDouble(0);
 			cache[index] = value;
 		}
 		return value;
 	}
 
-	private function boolean(list:hl.Bytes, index:Int):Bool
+	private function boolean(list:Ptr, index:Int):Bool
 	{
-		scratch.set(0, 0);
-		RawG2.getShapeCommandTokenBoolean(RawV.vecShapeCommandTokenGet(list, index), scratch.getData().bytes);
-		return scratch.get(0) != 0;
+		final out = scratch.reserve(16);
+		scratch.setDouble(0, 0);
+		FlightRaw.getShapeCommandTokenBoolean(FlightRaw.vecShapeCommandTokenGet(list, index), out);
+		return scratch.getInt32(0) & 0xFF != 0;
 	}
 
-	private function string(list:hl.Bytes, index:Int):String
+	private function string(list:Ptr, index:Int):String
 	{
 		final cache = list == source ? sourceStrings : mappedStrings;
 		while (cache.length <= index) cache.push(null);
 		if (cache[index] != null) return cache[index];
-		final value = RawG2.getShapeCommandTokenString(RawV.vecShapeCommandTokenGet(list, index));
-		final text = value == null ? "" : @:privateAccess String.fromUTF8(value);
-		if (value != null) NativeStringFfi.freeString(value);
-		cache[index] = text;
-		return value == null ? null : text;
+		final value = FlightRaw.getShapeCommandTokenString(FlightRaw.vecShapeCommandTokenGet(list, index));
+		cache[index] = value ?? "";
+		return value;
 	}
 
-	private function numbers(list:hl.Bytes, index:Int):Array<Float>
+	private function numbers(list:Ptr, index:Int):Array<Float>
 	{
-		final copy = RawG2.getShapeCommandTokenNumbers(RawV.vecShapeCommandTokenGet(list, index));
+		final copy = FlightRaw.getShapeCommandTokenNumbers(FlightRaw.vecShapeCommandTokenGet(list, index));
 		if (copy == null) return [];
-		RawG2.getShapeCommandNumbersValues(copy, null, 0, scratch.getData().bytes);
+		FlightRaw.getShapeCommandNumbersValues(copy, null, 0, scratch.reserve(16));
 		final length = scratch.getInt32(0);
-		final data = Bytes.alloc(Std.int(Math.max(8, length * 8)));
-		RawG2.getShapeCommandNumbersValues(copy, data.getData().bytes, length, scratch.getData().bytes);
-		RawF.freeShapeCommandNumbers(copy);
-		return [for (at in 0...length) data.getDouble(at * 8)];
+		final data = arrays.reserve(length * 8);
+		FlightRaw.getShapeCommandNumbersValues(copy, data, length, scratch.reserve(16));
+		FlightRaw.freeShapeCommandNumbers(copy);
+		return [for (at in 0...length) arrays.getDouble(at * 8)];
 	}
 
-	private static function matrix(list:hl.Bytes, index:Int):Array<Float>
+	private static function matrix(list:Ptr, index:Int):Array<Float>
 	{
-		final value = RawG2.getShapeCommandTokenMatrix(RawV.vecShapeCommandTokenGet(list, index));
+		final value = FlightRaw.getShapeCommandTokenMatrix(FlightRaw.vecShapeCommandTokenGet(list, index));
 		if (value == null) return [1, 0, 0, 1, 0, 0];
-		final m:flight.Matrix = cast value;
-		final values = [RawG1.getMatrixA(value), RawG1.getMatrixB(value), RawG1.getMatrixC(value), RawG1.getMatrixD(value), RawG1.getMatrixTx(value),
-			RawG1.getMatrixTy(value)];
-		flight.Geometry.freeMatrix(m);
+		final matrix:flight.Matrix = FlightRaw.toNative(value);
+		final values = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty];
+		flight.Geometry.freeMatrix(matrix);
 		return values;
 	}
 
-	private function textureSize(list:hl.Bytes, index:Int):Array<Float>
+	private function textureSize(list:Ptr, index:Int):Array<Float>
 	{
-		final size = Bytes.alloc(16);
-		if (!Scale9GeometryAbi.textureSize(RawV.vecShapeCommandTokenGet(list, index), size.getData().bytes)) return null;
-		return [size.getDouble(0), size.getDouble(8)];
+		final size = scratch.reserve(16);
+		#if cpp final base = FlightRaw.star(size); #end
+		final out = #if hl size #else untyped __cpp__("(double *)({0})", base) #end;
+		if (!Scale9GeometryAbi.textureSize(#if hl FlightRaw.vecShapeCommandTokenGet(list, index) #else FlightRaw.star(FlightRaw.vecShapeCommandTokenGet(list, index)) #end, out)) return null;
+		return [scratch.getDouble(0), scratch.getDouble(8)];
 	}
 
 	private static inline function hypot(x:Float, y:Float):Float return Math.sqrt(x * x + y * y);
 }
 
+#if cpp
+@:include("openfl_desktop_graphics.h")
+#end
 private extern class Scale9GeometryAbi
 {
-	@:hlNative("flight", "openfl_desktop_graphics_map_scale9_geometry")
+	#if hl @:hlNative("flight", "openfl_desktop_graphics_map_scale9_geometry") #else @:native("openfl_desktop_graphics_map_scale9_geometry") #end
 	static function map(target:DisplayNode, source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float):Bool;
 
-	@:hlNative("flight", "openfl_desktop_graphics_texture_token_size")
-	static function textureSize(token:hl.Bytes, out:hl.Bytes):Bool;
+	#if hl @:hlNative("flight", "openfl_desktop_graphics_texture_token_size") #else @:native("openfl_desktop_graphics_texture_token_size") #end
+	static function textureSize(token:#if hl hl.Bytes #else cpp.Star<cpp.Void> #end, out:#if hl hl.Bytes #else cpp.RawPointer<cpp.Float64> #end):Bool;
 }
 #end
