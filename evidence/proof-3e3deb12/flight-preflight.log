@@ -1,0 +1,4 @@
+Base 3e3deb12 requires Flight 97fe0b0fb3a5c20f167745b4a29a28e272dda1c9 and Flight-hx 1c06696f5de177851a3d356de94ec27479f9687b.
+Flight SDL HashLink, Winit HashLink, SDL hxcpp, Winit hxcpp: matching desktop SDK unavailable in the integration workspace.
+Flight npm ESM: matching web SDK and Flight-hx checkout unavailable in the integration workspace. A current-pin package is required before building the test consumers.
+Route preflight stopped before running any project or case. Review received the input request.

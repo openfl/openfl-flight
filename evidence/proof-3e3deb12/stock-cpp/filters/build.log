@@ -1,0 +1,55 @@
+OPENFL_SUITE_SOURCE /tmp/integration-flight-hx/.haxelib/lime/8,3,2/src/lime/app/Application.hx
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/proof-3e3deb12/tmp/openfl-suite-hl81equr/openfl/src/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/proof-3e3deb12/tmp/openfl-suite-hl81equr/utest/src/utest/Runner.hx
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/proof-3e3deb12/tmp/openfl-suite-hl81equr/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+
+Compiling group: haxe
+g++ -Iinclude -c -fvisibility=hidden -g -fpic -fPIC -Wno-overflow -DHX_LINUX -DHXCPP_DEBUG -DHXCPP_M64 -DHXCPP_VISIT_ALLOCS(haxe) -DHX_SMART_STRINGS(haxe) -DHXCPP_API_LEVEL=430(haxe) -m64 -DHXCPP_M64 -I/home/agent/haxe/haxe_libraries/hxcpp/4.3.0/github/27210f2160c1138cfde433ff2f384383928afa0d/include ... tags=[haxe,static]
+ - src/openfl/display/_internal/Context3DTilemap.cpp  [haxe,release]
+ - src/__boot__.cpp 
+ - src/openfl/filters/ShaderFilter.cpp  [haxe,release]
+ - src/ShaderFilterTest.cpp 
+ - src/openfl/display/DisplayObjectRenderer.cpp  [haxe,release]
+ - src/openfl/display/GraphicsShaderFill.cpp  [haxe,release]
+ - src/openfl/filters/_DropShadowFilter/HideShader.cpp  [haxe,release]
+ - src/openfl/display/OpenGLRenderer.cpp  [haxe,release]
+ - src/openfl/display/GraphicsShader.cpp  [haxe,release]
+ - src/openfl/display/Tile.cpp  [haxe,release]
+ - src/openfl/filters/BlurFilter.cpp  [haxe,release]
+ - src/ColorMatrixFilterTest.cpp 
+ - src/openfl/display/DisplayObjectShader.cpp  [haxe,release]
+ - src/openfl/display/_internal/Context3DGraphics.cpp  [haxe,release]
+ - src/openfl/filters/_GlowFilter/CombineKnockoutShader.cpp  [haxe,release]
+ - src/openfl/filters/GlowFilter.cpp  [haxe,release]
+ - src/openfl/filters/_GlowFilter/InvertAlphaShader.cpp  [haxe,release]
+ - src/GlowFilterTest.cpp 
+ - src/DropShadowFilterTest.cpp 
+ - src/lime/utils/AssetCache.cpp  [haxe,release]
+ - src/openfl/display3D/Context3D.cpp  [haxe,release]
+ - src/openfl/filters/_GlowFilter/CombineShader.cpp  [haxe,release]
+ - src/openfl/filters/_GlowFilter/InnerCombineKnockoutShader.cpp  [haxe,release]
+ - src/openfl/filters/_BlurFilter/BlurShader.cpp  [haxe,release]
+ - src/openfl/display/Shader.cpp  [haxe,release]
+ - src/openfl/display/_internal/Context3DBitmapData.cpp  [haxe,release]
+ - src/openfl/filters/BitmapFilterShader.cpp  [haxe,release]
+ - src/BitmapFilterTest.cpp 
+ - src/Tests.cpp 
+ - src/BitmapFilterTypeTest.cpp 
+ - src/BlurFilterTest.cpp 
+ - src/openfl/display3D/_internal/Context3DState.cpp 
+ - src/openfl/filters/_GlowFilter/BlurAlphaShader.cpp  [haxe,release]
+ - src/openfl/display/Graphics.cpp  [haxe,release]
+ - src/openfl/filters/_GlowFilter/InnerCombineShader.cpp  [haxe,release]
+ - src/openfl/display/_internal/Context3DShape.cpp  [haxe,release]
+ - src/BitmapFilterQualityTest.cpp 
+ - src/openfl/display/DisplayObject.cpp  [haxe,release]
+ - src/openfl/filters/DropShadowFilter.cpp  [haxe,release]
+ - src/openfl/filters/ColorMatrixFilter.cpp  [haxe,release]
+ - src/openfl/display/_internal/ShaderBuffer.cpp  [haxe,release]
+ - src/openfl/filters/BitmapFilter.cpp  [haxe,release]
+ - src/openfl/display/_internal/Context3DMaskShader.cpp  [haxe,release]
+ - src/openfl/filters/_BitmapFilterType/BitmapFilterType_Impl_.cpp 
+ - src/openfl/filters/_ColorMatrixFilter/ColorMatrixShader.cpp  [haxe,release]
+ - src/openfl/display/_internal/Context3DBitmap.cpp  [haxe,release]
+ - src/ApplicationMain.cpp 
+Link: ApplicationMain-debug

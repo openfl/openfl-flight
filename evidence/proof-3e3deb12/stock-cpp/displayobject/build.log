@@ -1,0 +1,26 @@
+OPENFL_SUITE_SOURCE /tmp/integration-flight-hx/.haxelib/lime/8,3,2/src/lime/app/Application.hx
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/proof-3e3deb12/tmp/openfl-suite-hl81equr/openfl/src/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/proof-3e3deb12/tmp/openfl-suite-hl81equr/utest/src/utest/Runner.hx
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/proof-3e3deb12/tmp/openfl-suite-hl81equr/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+
+Compiling group: haxe
+g++ -Iinclude -c -fvisibility=hidden -g -fpic -fPIC -Wno-overflow -DHX_LINUX -DHXCPP_DEBUG -DHXCPP_M64 -DHXCPP_VISIT_ALLOCS(haxe) -DHX_SMART_STRINGS(haxe) -DHXCPP_API_LEVEL=430(haxe) -m64 -DHXCPP_M64 -I/home/agent/haxe/haxe_libraries/hxcpp/4.3.0/github/27210f2160c1138cfde433ff2f384383928afa0d/include ... tags=[haxe,static]
+ - src/BlendModeTest.cpp 
+ - src/ShapeTest.cpp 
+ - src/__boot__.cpp 
+ - src/BitmapTest.cpp 
+ - src/openfl/filters/_DropShadowFilter/HideShader.cpp  [haxe,release]
+ - src/DisplayObjectContainerTest.cpp 
+ - src/lime/app/Application.cpp  [haxe,release]
+ - src/lime/utils/AssetCache.cpp  [haxe,release]
+ - src/InteractiveObjectTest.cpp 
+ - src/Tests.cpp 
+ - src/lime/utils/Preloader.cpp  [haxe,release]
+ - src/FocusEventTest.cpp 
+ - src/PixelSnappingTest.cpp 
+ - src/lime/utils/Assets.cpp  [haxe,release]
+ - src/DisplayObjectTest.cpp 
+ - src/openfl/filters/DropShadowFilter.cpp  [haxe,release]
+ - src/SpriteTest.cpp 
+ - src/ApplicationMain.cpp 
+Link: ApplicationMain-debug

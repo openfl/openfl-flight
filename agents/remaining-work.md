@@ -68,6 +68,8 @@ Use the pinned archive and the command in the
 
 ## Upstream OpenFL test projects
 
+Earlier runs are recorded first. See the [current-pin proof pass](#openfl-952-proof-pass-at-3e3deb12) for the December 17 verification.
+
 The [suite runner](../test/harness/openfl-suite/README.md) uses the unchanged
 9.5.2 and 9.6.0-dev `ca023f9` projects. Stock totals include all reported
 cases. Each Flight total contains passing stock cases for the same edition
@@ -89,6 +91,79 @@ and runtime, with documented Flash divergences reported separately.
 | 9.5.2 | `tilemap` | Pending | Pending | Pending | 31/31 | 31/31 | Pending |
 | 9.6.0-dev | `geom` | 145/147 | 145/145 | Pending | 145/147 | 145/145 | Pending |
 | 9.6.0-dev | `xml` | 216/216 | 0/216, build blocked | Pending | 216/216 | 0/216, build blocked | Pending |
+
+### OpenFL 9.5.2 proof pass at `3e3deb12`
+
+Flight is pinned to `97fe0b0f` and Flight-hx to `1c06696f`.
+Stock totals count all reported cases. Flight totals use the corresponding
+stock-passing cases. [Verified Git trees](../evidence/proof-3e3deb12/flight-trees.txt)
+
+| Project | Stock HashLink | Stock hxcpp | Flight SDL HashLink | Flight Winit HashLink | Flight SDL hxcpp | Flight Winit hxcpp |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| `bitmapdata` | 55/60 | 55/60 | 53/54 (1 divergent) | 53/54 (1 divergent) | 0/55 | 0/55 |
+| `displayobject` | 113/116 | 114/117 | 113/113 | 113/113 | 113/114 | 113/114 |
+| `errors` | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 | 17/17 |
+| `eventdispatcher` | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
+| `filters` | 34/34 | 34/34 | 34/34 | 34/34 | 34/34 | 34/34 |
+| `geom` | 145/147 | 145/147 | 145/145 | 145/145 | 145/145 | 145/145 |
+| `graphics` | 60/65 | 60/65 | 60/60 | 60/60 | 60/60 | 60/60 |
+| `renderer-dom` | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 |
+| `shader` | 23/25 | 23/25 | 23/23 | 23/23 | 23/23 | 23/23 |
+| `stage` | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 | 23/23 |
+| `stage3d` | 14/69 | 14/69 | 14/14 | 14/14 | 14/14 | 14/14 |
+| `tilemap` | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 | 31/31 |
+
+| Project | Stock Chromium | Flight npm ESM |
+| --- | ---: | --- |
+| `application` | 18/18 | Build failed |
+| `assets` | 0/1 | 0/0 |
+| `bitmapdata` | 59/60 | 46/59 |
+| `displayobject` | 113/116 | Build failed |
+| `errors` | 17/17 | 17/17 |
+| `eventdispatcher` | 25/25 | 25/25 |
+| `externalinterface` | 4/4 | 4/4 |
+| `filesystem` | 3/3 | Build failed |
+| `filters` | 34/34 | 34/34 |
+| `functional` | Build failed | Build failed |
+| `geom` | 145/147 | Build failed |
+| `globalization` | 19/19 | Build failed |
+| `graphics` | 60/65 | 60/60 |
+| `input` | 45/46 | 45/45 |
+| `loader` | 25/34 | 25/25 |
+| `movieclip` | 27/27 | 27/27 |
+| `nativewindow` | Unavailable | Build failed |
+| `renderer-dom` | 1/1 | 1/1 |
+| `security` | 7/7 | 7/7 |
+| `sensors` | 9/9 | 9/9 |
+| `shader` | 23/25 | 23/23 |
+| `sharedobject` | 8/8 | 8/8 |
+| `socket` | 2/2 | Build failed |
+| `sound` | 38/39 | 38/38 |
+| `stage` | 23/23 | Build failed |
+| `stage3d` | 14/69 | 14/14 |
+| `system` | 7/7 | 7/7 |
+| `textfield` | 102/103 | Build failed |
+| `tilemap` | 31/31 | Build failed |
+| `urlloader` | 8/8 | 8/8 |
+| `urlrequest` | 17/19 | 17/17 |
+| `utils` | 80/84 | Build failed |
+
+The [commands](../evidence/proof-3e3deb12/commands.txt) and
+[failure rows](../evidence/proof-3e3deb12/failures.tsv) link the
+observations to build and runtime logs.
+
+### OpenFL samples conformance
+
+The build sweep uses OpenFL samples at `56422354`. The total includes
+expected failures and skipped samples. The `neko` row is the script's
+requested target label. The Flight CLI invoked hxcpp and staged Linux
+binaries for that target.
+
+| Target | Pass/total | Fail | Expected fail | Skip |
+| --- | ---: | ---: | ---: | ---: |
+| `neko` | 25/32 | 0 | 2 | 5 |
+| `cpp` | 25/32 | 0 | 2 | 5 |
+| `html5` | 25/32 | 0 | 2 | 5 |
 
 The first 9.5.2 Flight HashLink launch could not locate `hl`. The rerun
 selected the runtime explicitly. The first 9.6-dev stock HashLink run

@@ -1,0 +1,111 @@
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5732:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default
+OPENFL_SUITE_RESULT [{"assertions":0,"details":[""],"id":"TextureBaseTest.test_dispose","status":"skip"},{"assertions":0,"details":[""],"id":"CubeTextureTest.test_uploadFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"CubeTextureTest.test_uploadFromBitmapData","status":"skip"},{"assertions":0,"details":[""],"id":"CubeTextureTest.test_uploadCompressedTextureFromByteArray","status":"skip"},{"assertions":1,"details":[],"id":"Context3DStencilActionTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DProgramTypeTest.test_test","status":"pass"},{"assertions":0,"details":[""],"id":"TextureTest.test_uploadFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"TextureTest.test_uploadFromBitmapData","status":"skip"},{"assertions":0,"details":[""],"id":"TextureTest.test_uploadCompressedTextureFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"IndexBuffer3DTest.test_uploadFromVector","status":"skip"},{"assertions":0,"details":[""],"id":"IndexBuffer3DTest.test_uploadFromTypedArray","status":"skip"},{"assertions":0,"details":[""],"id":"IndexBuffer3DTest.test_uploadFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"IndexBuffer3DTest.test_dispose","status":"skip"},{"assertions":1,"details":[],"id":"Context3DRenderModeTest.test_test","status":"pass"},{"assertions":0,"details":[""],"id":"VertexBuffer3DTest.test_uploadFromVector","status":"skip"},{"assertions":0,"details":[""],"id":"VertexBuffer3DTest.test_uploadFromTypedArray","status":"skip"},{"assertions":0,"details":[""],"id":"VertexBuffer3DTest.test_uploadFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"VertexBuffer3DTest.test_dispose","status":"skip"},{"assertions":1,"details":[],"id":"Context3DVertexBufferFormatTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DTriangleFaceTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DTextureFormatTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DProfileTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DMipFilterTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DClearMaskTest.test_test","status":"pass"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_y","status":"skip"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_x","status":"skip"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_visible","status":"skip"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_requestContext3DMatchingProfiles","status":"skip"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_requestContext3D","status":"skip"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_new_","status":"skip"},{"assertions":0,"details":[""],"id":"Stage3DTest.test_context3D","status":"skip"},{"assertions":1,"details":[],"id":"Context3DCompareModeTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DBlendFactorTest.test_test","status":"pass"},{"assertions":0,"details":[""],"id":"Program3DTest.test_upload","status":"skip"},{"assertions":0,"details":[""],"id":"Program3DTest.test_dispose","status":"skip"},{"assertions":1,"details":[],"id":"Context3DWrapModeTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DTextureFilterTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"Context3DBufferUsageTest.test_test","status":"pass"},{"assertions":0,"details":[""],"id":"RectangleTextureTest.test_uploadFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"RectangleTextureTest.test_uploadFromBitmapData","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setVertexBufferAt","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setTextureAt","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setStencilReferenceValue","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setScissorRectangle","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setSamplerStateAt","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setRenderToTexture","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setRenderToBackBuffer","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setProgramConstantsFromVector","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setProgramConstantsFromMatrix","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setProgramConstantsFromByteArray","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setProgram","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setDepthTest","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setCulling","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setColorMask","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_setBlendFactors","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_present","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_enableErrorChecking","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_driverInfo","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_drawTriangles","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_drawToBitmapData","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_dispose","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_createVertexBuffer","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_createTexture","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_createRectangleTexture","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_createProgram","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_createIndexBuffer","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_createCubeTexture","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_configureBackBuffer","status":"skip"},{"assertions":0,"details":[""],"id":"Context3DTest.test_clear","status":"skip"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 69
+successes: 14
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.005
+
+results: ALL TESTS OK (success: true)
+Context3DBlendFactorTest
+  test_test: OK .
+Context3DBufferUsageTest
+  test_test: OK .
+Context3DClearMaskTest
+  test_test: OK .
+Context3DCompareModeTest
+  test_test: OK .
+Context3DMipFilterTest
+  test_test: OK .
+Context3DProfileTest
+  test_test: OK .
+Context3DProgramTypeTest
+  test_test: OK .
+Context3DRenderModeTest
+  test_test: OK .
+Context3DStencilActionTest
+  test_test: OK .
+Context3DTest
+  test_clear: OK I
+  test_configureBackBuffer: OK I
+  test_createCubeTexture: OK I
+  test_createIndexBuffer: OK I
+  test_createProgram: OK I
+  test_createRectangleTexture: OK I
+  test_createTexture: OK I
+  test_createVertexBuffer: OK I
+  test_dispose: OK I
+  test_drawToBitmapData: OK I
+  test_drawTriangles: OK I
+  test_driverInfo: OK I
+  test_enableErrorChecking: OK I
+  test_present: OK I
+  test_setBlendFactors: OK I
+  test_setColorMask: OK I
+  test_setCulling: OK I
+  test_setDepthTest: OK I
+  test_setProgram: OK I
+  test_setProgramConstantsFromByteArray: OK I
+  test_setProgramConstantsFromMatrix: OK I
+  test_setProgramConstantsFromVector: OK I
+  test_setRenderToBackBuffer: OK I
+  test_setRenderToTexture: OK I
+  test_setSamplerStateAt: OK I
+  test_setScissorRectangle: OK I
+  test_setStencilReferenceValue: OK I
+  test_setTextureAt: OK I
+  test_setVertexBufferAt: OK I
+Context3DTextureFilterTest
+  test_test: OK .
+Context3DTextureFormatTest
+  test_test: OK .
+Context3DTriangleFaceTest
+  test_test: OK .
+Context3DVertexBufferFormatTest
+  test_test: OK .
+Context3DWrapModeTest
+  test_test: OK .
+CubeTextureTest
+  test_uploadCompressedTextureFromByteArray: OK I
+  test_uploadFromBitmapData: OK I
+  test_uploadFromByteArray: OK I
+IndexBuffer3DTest
+  test_dispose: OK I
+  test_uploadFromByteArray: OK I
+  test_uploadFromTypedArray: OK I
+  test_uploadFromVector: OK I
+Program3DTest
+  test_dispose: OK I
+  test_upload: OK I
+RectangleTextureTest
+  test_uploadFromBitmapData: OK I
+  test_uploadFromByteArray: OK I
+Stage3DTest
+  test_context3D: OK I
+  test_new_: OK I
+  test_requestContext3D: OK I
+  test_requestContext3DMatchingProfiles: OK I
+  test_visible: OK I
+  test_x: OK I
+  test_y: OK I
+TextureBaseTest
+  test_dispose: OK I
+TextureTest
+  test_uploadCompressedTextureFromByteArray: OK I
+  test_uploadFromBitmapData: OK I
+  test_uploadFromByteArray: OK I
+VertexBuffer3DTest
+  test_dispose: OK I
+  test_uploadFromByteArray: OK I
+  test_uploadFromTypedArray: OK I
+  test_uploadFromVector: OK I
+

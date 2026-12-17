@@ -1,0 +1,40 @@
+OPENFL_SUITE_RESULT [{"assertions":1,"details":[],"id":"StageScaleModeTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_window","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_stageWidth","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_stageHeight","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_stageFocusRect","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_stage3Ds","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_scaleMode","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_quality","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_invalidate","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_frameRate","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_focus","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_displayState","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_color","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_application","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_allowsFullScreenInteractive","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_allowsFullScreen","status":"pass"},{"assertions":1,"details":[],"id":"StageTest.test_align","status":"pass"},{"assertions":1,"details":[],"id":"StageQualityTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"StageDisplayStateTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"FullScreenEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"FullScreenEventTest.test_interactive","status":"pass"},{"assertions":1,"details":[],"id":"FullScreenEventTest.test_fullscreen","status":"pass"},{"assertions":1,"details":[],"id":"StageAlignTest.test_test","status":"pass"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 23
+successes: 23
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0
+
+results: ALL TESTS OK (success: true)
+FullScreenEventTest
+  test_fullscreen: OK .
+  test_interactive: OK .
+  test_new_: OK .
+StageAlignTest
+  test_test: OK .
+StageDisplayStateTest
+  test_test: OK .
+StageQualityTest
+  test_test: OK .
+StageScaleModeTest
+  test_test: OK .
+StageTest
+  test_align: OK .
+  test_allowsFullScreen: OK .
+  test_allowsFullScreenInteractive: OK .
+  test_application: OK .
+  test_color: OK .
+  test_displayState: OK .
+  test_focus: OK .
+  test_frameRate: OK .
+  test_invalidate: OK .
+  test_quality: OK .
+  test_scaleMode: OK .
+  test_stage3Ds: OK .
+  test_stageFocusRect: OK .
+  test_stageHeight: OK .
+  test_stageWidth: OK .
+  test_window: OK .
+
