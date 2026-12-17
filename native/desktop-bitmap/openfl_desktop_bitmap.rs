@@ -343,18 +343,6 @@ fn copy_packed_region(dest: &BitmapRegion, source: &BitmapRegion, transfer: Bitm
     Some(())
 }
 
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_desktop_bitmap_copy_region(
-    source: *const Ref<Bitmap>, dest: *const Ref<Bitmap>,
-    source_x: i32, source_y: i32, dest_x: i32, dest_y: i32, width: i32, height: i32,
-) -> bool {
-    let Some(source) = (unsafe { source.as_ref() }) else { return false; };
-    let Some(dest) = (unsafe { dest.as_ref() }) else { return false; };
-    let source = create_bitmap_region(source, source_x, source_y, width, height);
-    let dest = create_bitmap_region(dest, dest_x, dest_y, width, height);
-    copy_packed_region(&dest, &source, BitmapTransfer::Raw).is_some()
-}
-
 #[inline]
 fn round_byte(value: f32) -> u8 {
     // Add the half in f64 so a value just below a half-integer cannot round up early.

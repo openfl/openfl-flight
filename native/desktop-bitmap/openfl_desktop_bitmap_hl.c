@@ -5,12 +5,6 @@ HL_PRIM int HL_NAME(openfl_desktop_bitmap_version)(const vbyte *bitmap) {
 }
 DEFINE_PRIM(_I32, openfl_desktop_bitmap_version, _BYTES);
 
-HL_PRIM bool HL_NAME(openfl_desktop_bitmap_copy_region)(const vbyte *source, const vbyte *dest,
-    int source_x, int source_y, int dest_x, int dest_y, int width, int height) {
-    return openfl_desktop_bitmap_copy_region(source, dest, source_x, source_y, dest_x, dest_y, width, height);
-}
-DEFINE_PRIM(_BOOL, openfl_desktop_bitmap_copy_region, _BYTES _BYTES _I32 _I32 _I32 _I32 _I32 _I32);
-
 HL_PRIM void HL_NAME(openfl_desktop_bitmap_texture_smoothing)(const vbyte *texture, bool smoothing) {
     openfl_desktop_bitmap_texture_smoothing(texture, smoothing);
 }

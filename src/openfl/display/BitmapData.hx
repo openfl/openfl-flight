@@ -1412,6 +1412,29 @@ class BitmapData implements IBitmapDrawable
 		var bottom = top + Std.int(Math.max(0, rect.height));
 		var result = new ByteArray();
 		result.endian = Endian.BIG_ENDIAN;
+		#if (openfl_flight_native_host && flight >= "0.6.0" && (hl || cpp))
+		if (__wholeRegion(rect, left, top, right - left, bottom - top))
+		{
+			// One Flight read and one conversion pass give the same bytes as the getPixel32 loop.
+			final premultiplied = BitmapStorage.isPremultiplied(__bitmap);
+			final pixels = BitmapStorage.readRegion(__bitmap, left, top, right - left, bottom - top);
+			final out = haxe.io.Bytes.alloc(pixels.length);
+			var at = 0;
+			while (at < pixels.length)
+			{
+				final argb = __flightToArgb((pixels.get(at) << 24) | (pixels.get(at + 1) << 16) | (pixels.get(at + 2) << 8) | pixels.get(at + 3),
+					premultiplied);
+				out.set(at, argb >>> 24);
+				out.set(at + 1, (argb >>> 16) & 0xFF);
+				out.set(at + 2, (argb >>> 8) & 0xFF);
+				out.set(at + 3, argb & 0xFF);
+				at += 4;
+			}
+			result.writeBytes(ByteArray.fromBytes(out), 0, out.length);
+			result.position = 0;
+			return result;
+		}
+		#end
 		for (y in top...bottom)
 			for (x in left...right)
 				result.writeUnsignedInt(getPixel32(x, y));
@@ -1718,6 +1741,30 @@ class BitmapData implements IBitmapDrawable
 		var left = Std.int(rect.x);
 		var top = Std.int(rect.y);
 		var position = byteArray.position;
+		#if (openfl_flight_native_host && flight >= "0.6.0" && (hl || cpp))
+		if (__wholeRegion(rect, left, top, regionWidth, regionHeight))
+		{
+			// One conversion pass and one Flight write give the same pixels as the setPixel32 loop.
+			final premultiplied = BitmapStorage.isPremultiplied(__bitmap);
+			final big = byteArray.endian == Endian.BIG_ENDIAN;
+			final pixels = haxe.io.Bytes.alloc(length);
+			var at = 0;
+			while (at < length)
+			{
+				final p = position + at;
+				final argb = big ? (byteArray[p] << 24) | (byteArray[p + 1] << 16) | (byteArray[p + 2] << 8) | byteArray[p + 3]
+					: (byteArray[p + 3] << 24) | (byteArray[p + 2] << 16) | (byteArray[p + 1] << 8) | byteArray[p];
+				final stored = __argbToFlight(transparent ? argb : 0xFF000000 | (argb & 0xFFFFFF), premultiplied);
+				pixels.set(at, stored >>> 24);
+				pixels.set(at + 1, (stored >>> 16) & 0xFF);
+				pixels.set(at + 2, (stored >>> 8) & 0xFF);
+				pixels.set(at + 3, stored & 0xFF);
+				at += 4;
+			}
+			BitmapStorage.writeRegion(__bitmap, new Rectangle(left, top, regionWidth, regionHeight), pixels);
+			return;
+		}
+		#end
 		for (y in top...top + regionHeight)
 			for (x in left...left + regionWidth)
 				setPixel32(x, y, byteArray.readUnsignedInt());
@@ -2265,6 +2312,12 @@ class BitmapData implements IBitmapDrawable
 		#else
 		return Std.int(Math.min(255, Math.round(component * 255 / alpha)));
 		#end
+	}
+
+	@:noCompletion private function __wholeRegion(rect:Rectangle, left:Int, top:Int, regionWidth:Int, regionHeight:Int):Bool
+	{
+		return rect.x == left && rect.y == top && rect.width == regionWidth && rect.height == regionHeight && left >= 0 && top >= 0
+			&& regionWidth > 0 && regionHeight > 0 && left + regionWidth <= width && top + regionHeight <= height;
 	}
 
 	@:noCompletion private function __getBounds(rect:Rectangle, matrix:Matrix):Void {}

@@ -105,8 +105,6 @@ class ExtraParamsMacro
 			final bitmapApi = sys.io.File.getContent(bitmapHeader);
 			if (bitmapApi.indexOf("openfl_desktop_bitmap_version(") != -1)
 				Compiler.define("openfl_flight_desktop_bitmap_version");
-			if (bitmapApi.indexOf("openfl_desktop_bitmap_copy_region(") != -1)
-				Compiler.define("openfl_flight_desktop_bitmap_copy_region");
 		}
 		final displayHeader = Path.join([root, "native/include/openfl_desktop_display.h"]);
 		if (sys.FileSystem.exists(displayHeader))
