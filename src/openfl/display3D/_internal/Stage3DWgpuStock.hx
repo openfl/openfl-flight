@@ -136,6 +136,37 @@ class Stage3DWgpuStock
 		return output.toString();
 	}
 
+	#if openfl_flight_stage3d_wgpu_stock_storage
+	/**
+		Reads one stage's uniforms from a storage array element chosen by the draw's first instance,
+		so a whole flush binds each program's values once. The vertex stage takes
+		`@builtin(instance_index)` and hands it to the fragment stage as a flat varying at location 8 (Stage3D varyings use 0 to 7; the downlevel limit refuses 15).
+	**/
+	public static function instanceStage(wgsl:String, suffix:String, vertex:Bool):String
+	{
+		final uniform = new EReg('var<uniform> global$suffix: (OpenFLUniforms$suffix);', "");
+		final hasUniforms = uniform.match(wgsl);
+		if (hasUniforms)
+			wgsl = uniform.replace(wgsl, 'var<storage, read> global${suffix}_all: array<$$1>;\nvar<private> global$suffix: $$1;');
+		final load = hasUniforms ? '\n    global$suffix = global${suffix}_all[openflInstance];' : "";
+		if (vertex)
+		{
+			wgsl = new EReg('fn main$suffix\\(', "").replace(wgsl, 'fn main$suffix(@builtin(instance_index) openflInstance: u32, ');
+			final output = new EReg('struct VertexOutput$suffix \\{\n', "");
+			if (output.match(wgsl))
+			{
+				final start = output.matchedPos().pos + output.matchedPos().len;
+				final end = wgsl.indexOf("\n}", start);
+				wgsl = wgsl.substr(0, end) + "\n    @location(8) @interpolate(flat) openflInstance: u32," + wgsl.substr(end);
+				wgsl = new EReg('return VertexOutput$suffix\\((.*)\\);', "").replace(wgsl, 'return VertexOutput$suffix($$1, openflInstance);');
+			}
+		}
+		else wgsl = new EReg('fn main$suffix\\(', "").replace(wgsl, 'fn main$suffix(@location(8) @interpolate(flat) openflInstance: u32, ');
+		final body = new EReg('(fn main$suffix\\([^{]*\\{)', "");
+		return body.replace(wgsl, '$$1$load');
+	}
+	#end
+
 	public static function bytesPointer(bytes:Bytes):hl.Bytes return bytes.getData().bytes;
 
 	public static function createBuffer(device:hl.Bytes, length:Int, usage:Int):Buffer
@@ -185,6 +216,7 @@ class Stage3DWgpuStock
 			final appended = switch (entry)
 			{
 				case UniformBuffer(binding, buffer, size): RawA.appendWgpuBindGroupBuffer(descriptor, binding, buffer, Int64.ofInt(0), Int64.ofInt(size));
+				case BufferRange(binding, buffer, offset, size): RawA.appendWgpuBindGroupBuffer(descriptor, binding, buffer, Int64.ofInt(offset), Int64.ofInt(size));
 				case View(binding, view): RawA.appendWgpuBindGroupTextureView(descriptor, binding, view);
 				case Filter(binding, value): RawA.appendWgpuBindGroupSampler(descriptor, binding, value);
 			}
@@ -250,6 +282,7 @@ struct OpenFLPlaced { @builtin(position) position: vec4<f32>, @location(0) @inte
 enum StockBinding
 {
 	UniformBuffer(binding:Int, buffer:Buffer, size:Int);
+	BufferRange(binding:Int, buffer:Buffer, offset:Int, size:Int);
 	View(binding:Int, view:TextureView);
 	Filter(binding:Int, sampler:Sampler);
 }
@@ -268,12 +301,15 @@ private typedef UniformMember =
 private class UniformBlock
 {
 	public final size:Int;
+	/** The WGSL array stride of the block's struct in a storage array: its size rounded to its largest member alignment. **/
+	public final elementStride:Int;
 	public final members:Array<UniformMember> = [];
 
 	public function new(glsl:String, binding:Int)
 	{
 		final block = new EReg('binding = $binding, std140\\) uniform OpenFLUniforms \\{([^}]*)\\}', "");
 		var offset = 0;
+		var largestAlign = 4;
 		if (block.match(glsl))
 		{
 			final member = ~/^\s*(\w+)\s+(\w+)\s*(?:\[(\d+)\])?\s*;/;
@@ -299,11 +335,13 @@ private class UniformBlock
 				final align = array ? 16 : shape.align;
 				final stride = array ? (shape.size + 15) & ~15 : shape.size;
 				offset = (offset + align - 1) & ~(align - 1);
+				if (align > largestAlign) largestAlign = align;
 				members.push({name: member.matched(2), offset: offset, floats: shape.floats, stride: stride, count: count, integer: shape.integer});
 				offset += stride * count;
 			}
 		}
 		size = (offset + 15) & ~15;
+		elementStride = offset == 0 ? 0 : (offset + largestAlign - 1) & ~(largestAlign - 1);
 	}
 
 	/** Encodes register values (`vcN`/`fcN` read four floats per register; `vcPositionScale` is 1). **/
@@ -357,8 +395,12 @@ class StockProgram
 	public function new(device:hl.Bytes, vertex:String, fragment:String)
 	{
 		id = nextId++;
-		final vertexWgsl = Stage3DWgpuStock.suffixStage(Stage3DWgpuStock.translate(vertex, false), "_vs");
-		final fragmentWgsl = Stage3DWgpuStock.suffixStage(Stage3DWgpuStock.translate(fragment, true), "_fs");
+		var vertexWgsl = Stage3DWgpuStock.suffixStage(Stage3DWgpuStock.translate(vertex, false), "_vs");
+		var fragmentWgsl = Stage3DWgpuStock.suffixStage(Stage3DWgpuStock.translate(fragment, true), "_fs");
+		#if openfl_flight_stage3d_wgpu_stock_storage
+		vertexWgsl = Stage3DWgpuStock.instanceStage(vertexWgsl, "_vs", true);
+		fragmentWgsl = Stage3DWgpuStock.instanceStage(fragmentWgsl, "_fs", false);
+		#end
 		#if openfl_flight_stage3d_wgpu_stock_dump
 		Sys.println("--- stock WGSL\n" + vertexWgsl + "\n" + fragmentWgsl);
 		#end
@@ -390,8 +432,13 @@ class StockProgram
 		textures.sort((a, b) -> a.binding - b.binding);
 		final descriptor = RawC1.createWgpuBindGroupLayoutDescriptor();
 		var appended = true;
+		#if openfl_flight_stage3d_wgpu_stock_storage
+		if (vertexUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 0, 3, true, false);
+		if (fragmentUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 1, 3, true, false);
+		#else
 		if (vertexUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 0, 3, false, true);
 		if (fragmentUniforms.size > 0) appended = appended && RawA.appendWgpuBindGroupLayoutBuffer(descriptor, 1, 3, false, true);
+		#end
 		for (texture in textures)
 		{
 			appended = appended && RawA.appendWgpuBindGroupLayoutTexture(descriptor, texture.binding, 3, texture.cube ? 2 : 0);
@@ -658,6 +705,11 @@ class StockLayer
 	private var view:TextureView;
 	private var compositeGroup:BindGroup;
 	private final pending = new Array<StockCommand>();
+	#if openfl_flight_stage3d_wgpu_stock_storage
+	// Each pending program's uniform values, one element per draw, packed into storage arrays at flush.
+	private final elements = new Map<Int, {program:StockProgram, vertex:Array<Bytes>, fragment:Array<Bytes>}>();
+	private final elementOrder = new Array<Int>();
+	#end
 	// Uniform values for the pending commands, bound with dynamic offsets from one buffer per flush.
 	private var arena = Bytes.alloc(4096);
 	private var arenaLength = 0;
@@ -775,8 +827,23 @@ class StockLayer
 		Stage3DWgpuStock.draws++;
 		if (draw.cull == 2) return true;
 		if (draw.textures.length < program.textures.length) return false;
+		#if openfl_flight_stage3d_wgpu_stock_storage
+		var list = elements[program.id];
+		if (list == null)
+		{
+			list = {program: program, vertex: [], fragment: []};
+			elements[program.id] = list;
+			elementOrder.push(program.id);
+		}
+		// The draw's instance index selects its element; fragmentOffset stays -1 so no dynamic offsets are bound.
+		final vertexOffset = list.vertex.length;
+		final fragmentOffset = -1;
+		list.vertex.push(program.vertexUniforms.size > 0 ? program.vertexUniforms.encode(vertex, vertexLength) : null);
+		list.fragment.push(program.fragmentUniforms.size > 0 ? program.fragmentUniforms.encode(fragment, fragmentLength) : null);
+		#else
 		final vertexOffset = program.vertexUniforms.size > 0 ? reserve(program.vertexUniforms.encode(vertex, vertexLength)) : -1;
 		final fragmentOffset = program.fragmentUniforms.size > 0 ? reserve(program.fragmentUniforms.encode(fragment, fragmentLength)) : -1;
+		#end
 		final textures = new Array<StockBinding>();
 		final textureKey = new StringBuf();
 		textureKey.add(program.id);
@@ -827,6 +894,29 @@ class StockLayer
 		if (pending.length == 0) return true;
 		final commands = pending.copy();
 		pending.resize(0);
+		#if openfl_flight_stage3d_wgpu_stock_storage
+		final regions = new Map<Int, {vertex:Int, fragment:Int}>();
+		for (id in elementOrder)
+		{
+			final list = elements[id];
+			final program = list.program;
+			var vertexStart = -1, fragmentStart = -1;
+			for (stage in 0...2)
+			{
+				final block = stage == 0 ? program.vertexUniforms : program.fragmentUniforms;
+				if (block.size == 0) continue;
+				final values = stage == 0 ? list.vertex : list.fragment;
+				final packed = Bytes.alloc(block.elementStride * values.length);
+				for (index in 0...values.length) packed.blit(index * block.elementStride, values[index], 0, block.elementStride);
+				final start = reserve(packed);
+				if (stage == 0) vertexStart = start;
+				else fragmentStart = start;
+			}
+			regions[id] = {vertex: vertexStart, fragment: fragmentStart};
+		}
+		elements.clear();
+		elementOrder.resize(0);
+		#end
 		final length = arenaLength;
 		arenaLength = 0;
 		recentSlots.resize(0);
@@ -837,7 +927,7 @@ class StockLayer
 		{
 			if (arenaBuffer != null) RawF.freeWgpuBuffer(arenaBuffer);
 			arenaCapacity = Std.int(Math.max(length, arenaCapacity * 2));
-			arenaBuffer = Stage3DWgpuStock.createBuffer(device, arenaCapacity, 4);
+			arenaBuffer = Stage3DWgpuStock.createBuffer(device, arenaCapacity, #if openfl_flight_stage3d_wgpu_stock_storage 4 | 8 #else 4 #end);
 		}
 		if (!Stage3DWgpuStock.writeBuffer(device, arenaBuffer, Stage3DWgpuStock.bytesPointer(arena), length)) return false;
 		#if openfl_flight_stage3d_wgpu_stock_timing
@@ -852,8 +942,15 @@ class StockLayer
 				case Draw(program, _, _, textures, textureKey, _, _, _):
 					if (groups.exists(textureKey)) continue;
 					final entries = new Array<StockBinding>();
+					#if openfl_flight_stage3d_wgpu_stock_storage
+					final region = regions[program.id];
+					final count = (cast commands.filter(command -> switch (command) { case Draw(other, _, _, _, _, _, _, _): other == program; default: false; }) : Array<StockCommand>).length;
+					if (program.vertexUniforms.size > 0) entries.push(BufferRange(0, arenaBuffer, region.vertex, program.vertexUniforms.elementStride * count));
+					if (program.fragmentUniforms.size > 0) entries.push(BufferRange(1, arenaBuffer, region.fragment, program.fragmentUniforms.elementStride * count));
+					#else
 					if (program.vertexUniforms.size > 0) entries.push(UniformBuffer(0, arenaBuffer, program.vertexUniforms.size));
 					if (program.fragmentUniforms.size > 0) entries.push(UniformBuffer(1, arenaBuffer, program.fragmentUniforms.size));
+					#end
 					groups[textureKey] = Stage3DWgpuStock.bindGroup(device, program.layout, entries.concat(textures));
 			}
 		#if openfl_flight_stage3d_wgpu_stock_timing
@@ -980,10 +1077,17 @@ class StockLayer
 			if (!RawS1.setWgpuCustomDrawPipeline(draw, pipeline)) return false;
 			boundPipeline = pipeline;
 		}
+		#if openfl_flight_stage3d_wgpu_stock_storage
+		// The group binds whole storage arrays; the draw's first instance picks its element.
+		final groupKey = '${program.id}';
+		final dynamicVertex = -1, dynamicFragment = -1;
+		#else
 		final groupKey = '${program.id}/$vertexOffset/$fragmentOffset';
+		final dynamicVertex = vertexOffset, dynamicFragment = fragmentOffset;
+		#end
 		if (group != boundGroup || groupKey != boundGroupKey)
 		{
-			if (!bindGroupAt(draw, group, vertexOffset, fragmentOffset)) return false;
+			if (!bindGroupAt(draw, group, dynamicVertex, dynamicFragment)) return false;
 			boundGroup = group;
 			boundGroupKey = groupKey;
 		}
@@ -1025,7 +1129,7 @@ class StockLayer
 			if (!RawS1.setWgpuCustomDrawScissorRect(draw, x, y, right - x, bottom - y)) return false;
 			boundScissor = scissorKey;
 		}
-		return RawD.drawWgpuCustomIndexed(draw, stage.count, 1, stage.first, 0, 0);
+		return RawD.drawWgpuCustomIndexed(draw, stage.count, 1, stage.first, 0, #if openfl_flight_stage3d_wgpu_stock_storage vertexOffset #else 0 #end);
 	}
 
 	private static function compareCode(mode:Int):Int
