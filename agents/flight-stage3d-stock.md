@@ -51,6 +51,8 @@ Flight C functions used: 60 through flight-hx's generated raw externs
 
 ## Results (HashLink, xvfb, lavapipe)
 
+**GPU caveat:** the only GPU in this environment is lavapipe, Mesa's software Vulkan driver. GPU-side numbers here, especially the per-draw bind-group rebind cost, are lavapipe's and are not representative of hardware drivers.
+
 - **The four Stage3D WGPU probes** (composition, context, resources, indexed):
   PASS on SDL and Winit in every run: 3 runs of the first cut and 2 of the committed arena build.
 - **Pixels:** the indexed probe's solid and textured hashes and the resources

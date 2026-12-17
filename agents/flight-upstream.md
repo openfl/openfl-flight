@@ -19,6 +19,37 @@ and allow applications to retry. Separate fields would let adapters
 reuse the message without parsing the formatted SDL explanation, and
 give the Winit route equivalent diagnostic information.
 
+## Per-draw immediate data for custom draws
+
+**open.** A custom draw can change per-draw values only by binding a different bind group
+or dynamic offset per draw. Flight's custom pipelines are created with
+`immediate_size: 0`, so a caller has no push-constant or immediate path. The Haxe-only
+Stage3D lane (`-D openfl_flight_stage3d_wgpu_stock`) gives each draw its own vertex and
+fragment constants and so rebinds one dynamic-offset bind group per draw.
+
+At 1000 varying draws that rebind costs about 21 µs each, a 45 ms frame. This was measured
+on lavapipe, the software Vulkan driver in this environment and its only GPU; hardware
+drivers normally make the rebind cheap, so the size is not representative
+([measurements](flight-stage3d-stock.md#where-the-1000-draw-frame-goes-review-880a79ed)).
+
+The ask: let a custom pipeline descriptor declare an immediate range, and add a recorder
+command that sets immediate bytes for the following draws, from Rust, TS and C. A caller
+could then pass small per-draw data without touching bind groups.
+
+## Bulk command recording for custom draws
+
+**open.** Each recorded custom-draw command is one C call that Flight checks against the
+draw's bound state. That check is correct and wanted. At about 270 ns per command it adds
+1.6 to 5 ms of CPU per frame at 1000 Stage3D draws; the HashLink call itself costs 4 to
+5 ns. The cost is Flight's validation, not the call boundary
+([measurements](flight-stage3d-stock.md#where-the-1000-draw-frame-goes-review-880a79ed)).
+
+The ask: a call that records N indexed draws from caller arrays in one call, checked once
+per batch where the bound state does not change between draws. Per draw it would take the
+index range, base vertex, first instance and dynamic offsets. A caller could then submit a
+frame's draws with one crossing. This saves CPU only; it does not change the GPU cost
+above.
+
 ## Portable CPU vector rasterization
 
 **open.** Flight rasterizes shapes through Cairo on the desktop and through
