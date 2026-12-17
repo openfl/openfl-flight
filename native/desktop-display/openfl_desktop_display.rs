@@ -291,8 +291,8 @@ fn winit_screens(host: &flight_host_winit::WinitHost) -> Vec<flight_sdk::ScreenI
     screens
 }
 
-// Flight's Winit screens leave the refresh rate unset, so the current rate is read from the
-// screen's display modes at its physical size.
+// Flight's Winit screens report -1 when the monitor gives no refresh rate, as Xvfb does; the
+// current rate is then read from the screen's display modes at its physical size.
 fn winit_screen_mode(host: &flight_host_winit::WinitHost, screen: &flight_sdk::ScreenInfo) -> DisplayMode {
     let (width, height) = (screen.physical_width as u32, screen.physical_height as u32);
     let refresh = if screen.refresh_rate > 0.0 {
@@ -425,12 +425,8 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
             } else {
                 winit_screen_mode(host, &winit_current_screen_info(geometry, host)?).refresh_rate as u32 * 1000
             };
-            let mode = winit_screen_modes(host, screen).into_iter().min_by_key(|mode| {
-                let size_error = u64::from((mode.width as u32).abs_diff(width as u32))
-                    + u64::from((mode.height as u32).abs_diff(height as u32));
-                let millihertz = (mode.refresh_rate * 1000.0).round() as u32;
-                (size_error, millihertz.abs_diff(refresh))
-            })?;
+            let mode = flight_sdk::get_screen_closest_display_mode(&winit_screen_modes(host, screen),
+                f64::from(width), f64::from(height), f64::from(refresh) / 1000.0)?;
             let fullscreen = geometry.host_capabilities().fullscreen.as_ref()
                 .and_then(|fullscreen| flight_sdk::get_window_fullscreen_state(fullscreen, &geometry.window));
             if fullscreen == Some(true) {
