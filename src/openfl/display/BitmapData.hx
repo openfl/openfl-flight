@@ -219,7 +219,9 @@ class BitmapData implements IBitmapDrawable
 			}
 			else if (Std.isOfType(filter, DisplacementMapFilter))
 			{
-				__applyDisplacement(filtered, sourceBitmapData, cast filter);
+				// Only the destination region changes, so the second bitmap starts as the receiver.
+				if (filtered != this) filtered.copyPixels(this, rect, new Point());
+				__applyDisplacement(filtered, sourceBitmapData, sourceRect, destPoint, cast filter);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, DropShadowFilter))
@@ -477,21 +479,40 @@ class BitmapData implements IBitmapDrawable
 		}
 	}
 
-	@:noCompletion private static function __applyDisplacement(destination:BitmapData, source:BitmapData, filter:DisplacementMapFilter):Void
+	@:noCompletion private static function __applyDisplacement(destination:BitmapData, source:BitmapData, sourceRect:Rectangle,
+			destPoint:Point, filter:DisplacementMapFilter):Void
 	{
 		final map = filter.mapBitmap;
 		final point = filter.mapPoint;
 		if (map == null || point == null) throw new Error("Displacement requires a map bitmap and map point.");
 		if (map.width <= 0 || map.height <= 0) return;
 
-		final width = source.width;
-		final height = source.height;
+		// Flash filters the source region and writes only the matching region at destPoint; OpenFL 9.5.2 filtered
+		// the whole receiver and ignored both. Each side is clipped to its bitmap, keeping the two regions aligned.
+		var left = Std.int(sourceRect.x);
+		var top = Std.int(sourceRect.y);
+		var targetX = Std.int(destPoint.x);
+		var targetY = Std.int(destPoint.y);
+		var right = Std.int(Math.min(source.width, left + Std.int(sourceRect.width)));
+		var bottom = Std.int(Math.min(source.height, top + Std.int(sourceRect.height)));
+		final clipLeft = Std.int(Math.max(Math.max(0, -left), -targetX));
+		final clipTop = Std.int(Math.max(Math.max(0, -top), -targetY));
+		left += clipLeft;
+		top += clipTop;
+		targetX += clipLeft;
+		targetY += clipTop;
+		right = Std.int(Math.min(right, left + destination.width - targetX));
+		bottom = Std.int(Math.min(bottom, top + destination.height - targetY));
+		final width = right - left;
+		final height = bottom - top;
+		if (width <= 0 || height <= 0) return;
+
 		final smooth = filter.__smooth;
 		final mapX = point.x / map.width;
 		final mapY = point.y / map.height;
 		final wholeMapX = Std.int(mapX);
 		final wholeMapY = Std.int(mapY);
-		// Lime's smooth path uses the receiver stride when it samples the map.
+		// Lime's smooth path samples the map with the filtered image's stride.
 		final mapStride = smooth ? width : map.width;
 		final scaleX = filter.scaleX / map.width;
 		final scaleY = filter.scaleY / map.height;
@@ -500,6 +521,9 @@ class BitmapData implements IBitmapDrawable
 		final yRed = filter.componentY == BitmapDataChannel.RED ? scaleY : 0.0;
 		final yGreen = filter.componentY == BitmapDataChannel.GREEN ? scaleY : 0.0;
 		final premultiplied = BitmapStorage.isPremultiplied(destination.__bitmap);
+		// The full-bitmap region at the origin is the guarded 9.5.2 case and reads the source in place.
+		final region = left == 0 && top == 0 && width == source.width && height == source.height ? source : __displacementRegion(source, left, top,
+			width, height);
 		for (y in 0...height)
 		{
 			for (x in 0...width)
@@ -514,10 +538,19 @@ class BitmapData implements IBitmapDrawable
 				final wholeX = Math.floor(dx);
 				final wholeY = Math.floor(dy);
 				final index = (y + wholeY) * width + x + wholeX;
-				final sample = __sampleDisplacement(source, index, width, dx - wholeX, dy - wholeY, smooth);
-				BitmapStorage.write(destination.__bitmap, x, y, __argbToFlight(sample, premultiplied));
+				final sample = __sampleDisplacement(region, index, width, dx - wholeX, dy - wholeY, smooth);
+				BitmapStorage.write(destination.__bitmap, targetX + x, targetY + y, __argbToFlight(sample, premultiplied));
 			}
 		}
+		if (region != source) region.dispose();
+	}
+
+	/** The source region as its own bitmap, so the kernel's linear addressing stays inside the filtered image. **/
+	@:noCompletion private static function __displacementRegion(source:BitmapData, left:Int, top:Int, width:Int, height:Int):BitmapData
+	{
+		final region = new BitmapData(width, height, true, 0);
+		region.copyPixels(source, new Rectangle(left, top, width, height), new Point());
+		return region;
 	}
 
 	@:noCompletion private static function __sampleDisplacement(bitmap:BitmapData, index:Int, stride:Int, x:Float, y:Float,

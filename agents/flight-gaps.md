@@ -161,7 +161,14 @@ Without Flash pixel references, `CpuFilterEdgeProbe` checks what the documented 
 - A fresh target receives the blurred source.
 - Mode variants differ.
 
-Guarded stock hashes stay in the probe. The six seeded cases that change are marked as Flash cases. The `filters/properties` paths that change on HashLink, hxcpp and Chromium are recorded in `test/fixtures/target-differences/flash-divergences.json`.
+Guarded stock hashes stay in the probe. The six seeded cases that change are marked as Flash cases.
+
+**Displacement regions (review-e5cc2593).** Flash writes only the `sourceRect`-sized region of the source at `destPoint`. 9.5.2's displacement ignored both and wrote the whole receiver. Once `applyFilter` read the source, that painted the full source over the receiver, and `FilterPixelCapture` aborted at startup from 2026-12-14 (d3588a19).
+- The CPU kernel is unchanged: Lime's normalized offsets and the receiver-stride smooth taps, mode-independent, with bounded reads returning transparent black. It now runs over the clipped source region and writes the matching receiver region; every other pixel keeps its value.
+- A full-bitmap rectangle at the origin is the guarded 9.5.2 case, and its pixels are unchanged.
+- `FilterPixelCapture` keeps its four guarded 9.5.2 colors as the stock record and asserts the Flash region rule over every pixel in all four modes.
+- `filters/properties` now diverges from 9.5.2 only at `displacementIgnoresArguments[18]`, the destination pixel. It is recorded for HashLink, hxcpp and Chromium.
+- Flash's edge modes are still the open displacement divergence above. Inside the region, an out-of-range tap reads transparent black in every mode, where Flash's CLAMP would repeat the edge. The `filters/properties` paths that change on HashLink, hxcpp and Chromium are recorded in `test/fixtures/target-differences/flash-divergences.json`.
 
 [AIR BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter()) · [BevelFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/BevelFilter.html) · [GlowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/GlowFilter.html) · [DropShadowFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/DropShadowFilter.html) · [ConvolutionFilter](https://airsdk.dev/reference/actionscript/3.0/flash/filters/ConvolutionFilter.html)
 
