@@ -1,0 +1,157 @@
+diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
+index e4600a60..8f27e42d 100644
+--- a/crates/flight-host-winit/src/winit_host.rs
++++ b/crates/flight-host-winit/src/winit_host.rs
+@@ -976,7 +976,17 @@ fn create_window_capabilities(state: &Arc<ProviderState>) -> HostWindowCapabilit
+             move |_win| Some(state.window()?.has_focus())
+         })),
+         provider: provider.clone(),
+-        focus: Arc::new(move |_win| focus_window(&|window| window.focus_window())),
++        focus: Arc::new({
++            let state = state.clone();
++            move |_win| {
++                #[cfg(target_os = "linux")]
++                if let Some(observer) = &state.x11 {
++                    observer.request_focus();
++                    return;
++                }
++                focus_window(&|window| window.focus_window())
++            }
++        }),
+     };
+ 
+     let fullscreen_state = state.clone();
+diff --git a/crates/flight-host-winit/src/winit_host/x11_window_state.rs b/crates/flight-host-winit/src/winit_host/x11_window_state.rs
+index bfeb828e..b8366ed6 100644
+--- a/crates/flight-host-winit/src/winit_host/x11_window_state.rs
++++ b/crates/flight-host-winit/src/winit_host/x11_window_state.rs
+@@ -1,13 +1,14 @@
+ //! flight-compiler: rust-only
+ 
+ use super::ProviderState;
+-use std::sync::atomic::Ordering;
++use std::sync::atomic::{AtomicBool, Ordering};
+ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+ use winit::window::Window;
+ use x11rb::connection::Connection;
+ use x11rb::protocol::Event;
+ use x11rb::protocol::xproto::{
+-    Atom, ChangeWindowAttributesAux, ConnectionExt, EventMask, Visibility,
++    Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConfigureWindowAux,
++    ConnectionExt, EventMask, InputFocus, MapState, StackMode, Visibility,
+ };
+ use x11rb::rust_connection::RustConnection;
+ use x11rb::wrapper::ConnectionExt as _;
+@@ -20,6 +21,12 @@ pub(super) struct X11WindowState {
+     opacity: Atom,
+     wm_state: Atom,
+     net_wm_state: Atom,
++    root: u32,
++    net_active_window: Atom,
++    net_supported: Atom,
++    // A focus request made before the window is mapped is applied by its MapNotify; the X server
++    // rejects input focus on an unmapped window and window managers ignore activation of one.
++    focus_pending: AtomicBool,
+ }
+ 
+ pub(super) fn observe_x11_window(window: &Window) -> Option<X11WindowState> {
+@@ -47,6 +54,19 @@ pub(super) fn observe_x11_window(window: &Window) -> Option<X11WindowState> {
+         .reply()
+         .ok()?
+         .atom;
++    let net_active_window = connection
++        .intern_atom(false, b"_NET_ACTIVE_WINDOW")
++        .ok()?
++        .reply()
++        .ok()?
++        .atom;
++    let net_supported = connection
++        .intern_atom(false, b"_NET_SUPPORTED")
++        .ok()?
++        .reply()
++        .ok()?
++        .atom;
++    let root = connection.get_geometry(id).ok()?.reply().ok()?.root;
+     let attributes = ChangeWindowAttributesAux::new().event_mask(
+         EventMask::STRUCTURE_NOTIFY
+             | EventMask::PROPERTY_CHANGE
+@@ -64,6 +84,10 @@ pub(super) fn observe_x11_window(window: &Window) -> Option<X11WindowState> {
+         opacity,
+         wm_state,
+         net_wm_state,
++        root,
++        net_active_window,
++        net_supported,
++        focus_pending: AtomicBool::new(false),
+     });
+ }
+ 
+@@ -130,6 +154,9 @@ pub(super) fn refresh_x11_window(observer: &X11WindowState, state: &ProviderStat
+             Event::MapNotify(_) => {
+                 report_mapping(state, true);
+                 changed = true;
++                if observer.focus_pending.swap(false, Ordering::AcqRel) {
++                    observer.activate();
++                }
+             }
+             Event::Expose(expose)
+                 if expose.count == 0 && state.visible_reported.load(Ordering::Acquire) =>
+@@ -166,6 +193,58 @@ fn report_mapping(state: &ProviderState, shown: bool) {
+ }
+ 
+ impl X11WindowState {
++    /// Activates the window, or holds the request until the window is mapped.
++    pub(super) fn request_focus(&self) {
++        let mapped = self
++            .connection
++            .get_window_attributes(self.id)
++            .ok()
++            .and_then(|cookie| cookie.reply().ok())
++            .is_some_and(|attributes| attributes.map_state != MapState::UNMAPPED);
++        if mapped {
++            self.focus_pending.store(false, Ordering::Release);
++            self.activate();
++        } else {
++            self.focus_pending.store(true, Ordering::Release);
++        }
++    }
++
++    // EWMH window managers own activation and are asked through _NET_ACTIVE_WINDOW. Without one,
++    // nothing answers that message, so the client takes input focus and raises itself.
++    fn activate(&self) {
++        if self.supports_active_window() {
++            let event = ClientMessageEvent::new(
++                32,
++                self.id,
++                self.net_active_window,
++                [1, x11rb::CURRENT_TIME, 0, 0, 0],
++            );
++            let _ = self.connection.send_event(
++                false,
++                self.root,
++                EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
++                event,
++            );
++        } else {
++            let _ = self
++                .connection
++                .configure_window(self.id, &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE));
++            let _ = self
++                .connection
++                .set_input_focus(InputFocus::PARENT, self.id, x11rb::CURRENT_TIME);
++        }
++        let _ = self.connection.flush();
++    }
++
++    fn supports_active_window(&self) -> bool {
++        self.connection
++            .get_property(false, self.root, self.net_supported, AtomEnum::ATOM, 0, u32::MAX / 4)
++            .ok()
++            .and_then(|cookie| cookie.reply().ok())
++            .and_then(|reply| reply.value32().map(|mut atoms| atoms.any(|atom| atom == self.net_active_window)))
++            .unwrap_or(false)
++    }
++
+     pub(super) fn set_opacity(&self, opacity: f32) {
+         use x11rb::protocol::xproto::{AtomEnum, PropMode};
+         let id = self.id;

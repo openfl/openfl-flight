@@ -201,6 +201,16 @@ At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with 
 - **Adapted.** `flight_create_wgpu_sampler` now takes a sampler descriptor in C as well as TS. Stage3D's WGPU samplers build one, set the filters and free it, and the old defaults are unchanged. `getShapeCommandTokenNumber/Boolean` now return through typed references on HashLink; scale9 painting reads them as values. The indexed and resources Stage3D WGPU probes pass on SDL and Winit in both the overlay lane and the stock lane, with identical pixel hashes. The scale9 triangle, gradient-stroke and bitmap-stroke smokes pass on HashLink and hxcpp, SDL and Winit.
 - **Patches.** Flight did not change `flight-host-winit` or `gl_rich_text.rs` between 6b9d6892 and 29972c0c. `winit-x11-notices`, `winit-surface-alpha` and `flight-canvas` stay as reported, and all three apply cleanly.
 - **Bulk command recording stays open for WGPU.** 87ec819b records many GL custom draws in one batch. The Stage3D lane that measured the per-command cost runs on WGPU, so the ask above stands for WGPU.
+- **Ask: Winit window focus on X11 (patch `native/desktop-window/winit-focus-request.patch`).** The Winit host's window focus capability calls winit's `Window::focus_window`. On X11 that sends a `_NET_ACTIVE_WINDOW` client message, and does nothing at all while winit still considers the window not yet visible. This causes two failures:
+  - Focusing a window in the same turn that shows it is dropped, because the window is not mapped yet.
+  - Without an EWMH window manager (for example a bare X server) nothing answers the message, so the window never receives focus.
+
+  SDL's X11 backend asks the window manager through `_NET_ACTIVE_WINDOW` when `_NET_SUPPORTED` lists it, and otherwise raises the window and calls `XSetInputFocus` itself. The patch does the same in `x11_window_state.rs`:
+  - a focus request on an unmapped window is held, and the observer's `MapNotify` applies it;
+  - activation sends `_NET_ACTIVE_WINDOW` when the window manager supports it, and otherwise raises the window and sets input focus;
+  - other window systems keep `focus_window`.
+
+  The patch carries no OpenFL names and can be taken as is.
 
 ## 2026-12-17 Flight 6b9d6892 host results and asks
 
