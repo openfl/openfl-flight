@@ -85,6 +85,21 @@ The npm smoke checks `WEB 32,0,0,0`. Starling uses `playerType` in the diagnosti
 for an unavailable hardware rendering context and `isDebugger` for additional
 validation. The existing values satisfy those paths.
 
+## Flash Error string and stack trace
+
+`Error.toString()` returns the error's name, then `": "` and the message when there is one
+(`Error: boom`, `ArgumentError: argument`, `Error` for an empty message), as Flash's avmplus
+`Error.prototype.toString` does and OpenFL 9.6.0-dev now asserts. OpenFL 9.5.2 returned the message
+alone. `getStackTrace()` starts with that line, as in the
+[ActionScript Error.getStackTrace reference](https://airsdk.dev/reference/actionscript/3.0/Error.html#getStackTrace())
+example (`TypeError: Error #1009: ...` followed by the frames).
+Strings built with `Std.string(error)` from a caught OpenFL error carry the prefix too.
+
+Recorded fixture divergences (every harness target): `errors/error` and `errors/subclasses`
+(`stringValue`, `stringMatchesMessage` for each error), and `display3d/core` at
+`fixture.context.resources.textures.videoCreationError`. Covered by the 9.6.0-dev
+`ErrorTest.test_toString` and `test_getStackTraceStartsWithError`.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and

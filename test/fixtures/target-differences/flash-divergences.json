@@ -29,6 +29,37 @@
       "fixture.bitmapApplications.colorMatrixSeparateSource[1]": {"interp": "FF806040", "expected": "FF332211"},
       "fixture.bitmapApplications.displacementIgnoresArguments[18]": {"interp": "FF102040", "expected": "FFFF0000"},
       "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null}
+    },
+    "errors/error": {
+      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
+      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
+      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
+    },
+    "errors/subclasses": {
+      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
+      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
+      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
+      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
+    },
+    "display3d/core": {
+      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
     }
   },
   "eval": {
@@ -37,6 +68,37 @@
     },
     "text/stage-text": {
       "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
+    },
+    "errors/error": {
+      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
+      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
+      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
+    },
+    "errors/subclasses": {
+      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
+      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
+      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
+      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
+    },
+    "display3d/core": {
+      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
     }
   },
   "hl": {
@@ -106,6 +168,37 @@
       "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "80FF9F50"},
       "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"},
       "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null}
+    },
+    "errors/error": {
+      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
+      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
+      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
+    },
+    "errors/subclasses": {
+      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
+      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
+      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
+      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
+    },
+    "display3d/core": {
+      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
     }
   },
   "cpp": {
@@ -175,6 +268,37 @@
       "fixture.bitmapApplications.convolutionNoop[6]": {"interp": "80402010", "expected": "80FF9F50"},
       "fixture.bitmapApplications.convolutionNoop[18]": {"interp": "FF102040", "expected": "FF50A0FF"},
       "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null}
+    },
+    "errors/error": {
+      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
+      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
+      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
+      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
+      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
+    },
+    "errors/subclasses": {
+      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
+      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
+      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
+      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
+      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
+      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
+      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
+      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
+    },
+    "display3d/core": {
+      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
     }
   }
 }

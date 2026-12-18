@@ -100,7 +100,9 @@ class Error #if (haxe_ver >= "4.1.0") extends haxe.Exception #elseif (openfl_dyn
 	**/
 	public function getStackTrace():String
 	{
-		return CallStack.toString(CallStack.exceptionStack());
+		// As in Flash, the first line is the error itself, then the call stack.
+		final stack = CallStack.toString(CallStack.exceptionStack());
+		return toString() + (stack.length == 0 || StringTools.startsWith(stack, "\n") ? stack : "\n" + stack);
 	}
 
 	// @:noCompletion @:dox(hide) public static function throwError (type:Class<Dynamic>, index:UInt, ?p1:Dynamic, ?p2:Dynamic, ?p3:Dynamic, ?p4:Dynamic, ?p5:Dynamic):Dynamic;
@@ -112,14 +114,10 @@ class Error #if (haxe_ver >= "4.1.0") extends haxe.Exception #elseif (openfl_dyn
 	**/
 	public #if (haxe_ver >= "4.1.0") override #end function toString():String
 	{
-		if (message != null)
-		{
-			return message;
-		}
-		else
-		{
-			return DEFAULT_TO_STRING;
-		}
+		// Flash (avmplus Error.prototype.toString): the name, then ": " and the message when there is one.
+		// OpenFL 9.5.2 returned only the message; recorded as a Flash divergence.
+		final label = name != null ? name : DEFAULT_TO_STRING;
+		return message != null && message != "" ? label + ": " + message : label;
 	}
 }
 #else
