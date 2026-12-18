@@ -1331,6 +1331,13 @@ and overrides and records the hook sequence with a test backend.
 - The Winit convolution shader restores the center pixel's alpha independently of the convolved
   color channels. The readback probe compares preserved and convolved alpha with an unfiltered
   control over an opaque background on SDL, Winit, and guarded and Flight Chromium.
+- On SDL GL, a node whose filters read their original input (glow, drop shadow and bevel
+  combines) runs all its passes as one Flight effect chain (`apply_gl_effects_to_render_texture`,
+  chain inputs and named steps, Flight 29972c0c); the runner keeps the bake, padding, matrix and
+  cache, and its own passes for everything Flight's custom shader effect cannot yet express
+  (bitmap inputs, blend modes beyond replace, axis-specific wrap, integer uniforms,
+  `openfl_TextureSize`). Winit keeps the runner's passes. Details and costs in
+  [flight-upstream.md](flight-upstream.md) (B-10).
 - `native/desktop-shape-rasterizer/` registers Flight's fallback for paths
   with bitmap or gradient paints. It uses Flight's fill and stroke paths and
   the shared desktop canvas surface. Flight still owns scene traversal,
