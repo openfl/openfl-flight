@@ -1245,6 +1245,15 @@ and overrides and records the hook sequence with a test backend.
   and the bounds of the complete drawing. The desktop bridge maps retained
   shape commands through the same Flight operation. The Stage probes check
   the fixed corner bands and scaled center using rectangle and path commands.
+- Desktop scale9 copies map geometry and paints in one Rust call
+  (`openfl_desktop_graphics_map_scale9`). The Haxe paint remap
+  (`FlightDesktopScale9Paint`), its geometry-only and texture-size helpers and
+  their FlightRaw token forwarders were removed at Flight 29972c0c: per 40-command
+  mapping the Rust path takes 55–57 µs against 257–308 µs (HashLink) and
+  158–238 µs (hxcpp) for the Haxe one. Flight's value-based mapper
+  (`flight_create_shape_scale9_mapper_from_grid`, 272497596) applies the same
+  axis rule, but `flight_map_scale9_shape_commands` passes no bounds state, so
+  the per-shape remaps registered for `drawTriangles` would not run through it.
 - Triangle commands preserve authored indices, UVs, and culling while the
   scale9 copy remaps vertex positions. WebGL sends explicit-UV bitmap fills
   through Flight's Canvas rasterizer. The native rasterizer derives the

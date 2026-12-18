@@ -47,76 +47,9 @@ typedef WgpuShaderModule = #if hl hl.Abstract<"FlightWgpuShaderModule"> #else Ha
 typedef WgpuTextureView = #if hl hl.Abstract<"FlightWgpuTextureView"> #else Handle #end;
 
 /**
-	Reusable scratch memory for native out-parameters and arrays, 8-byte aligned on every target.
-	hxcpp's GC byte arrays are only 4-byte aligned, which Flight rejects for `double` and `size_t`
-	data. It grows on demand and is never freed; keep one per call site that needs it.
-**/
-@:noCompletion
-class FlightScratch
-{
-	#if hl
-	private var data:Bytes;
-	#else
-	private var address:Handle;
-	#end
-	private var size = 0;
-
-	public function new() {}
-
-	/** At least `length` bytes; earlier contents are not kept. **/
-	public function reserve(length:Int):Ptr
-	{
-		if (length < 8) length = 8;
-		if (length > size)
-		{
-			size = length;
-			#if hl
-			data = Bytes.alloc(length);
-			#else
-			final old = FlightRaw.star(address);
-			if (old != null) untyped __cpp__("free({0})", old);
-			address = FlightRaw.handle(untyped __cpp__("calloc({0}, 1)", length));
-			#end
-		}
-		return #if hl FlightRaw.bytes(data) #else address #end;
-	}
-
-	public inline function getDouble(offset:Int):Float
-	{
-		#if hl
-		return data.getDouble(offset);
-		#else
-		final base = FlightRaw.star(address);
-		return untyped __cpp__("*(double *)((char *)({0}) + {1})", base, offset);
-		#end
-	}
-
-	public inline function setDouble(offset:Int, value:Float):Void
-	{
-		#if hl
-		data.setDouble(offset, value);
-		#else
-		final base = FlightRaw.star(address);
-		untyped __cpp__("*(double *)((char *)({0}) + {1}) = {2}", base, offset, value);
-		#end
-	}
-
-	/** The low 32 bits at `offset`, as `getInt32` on little-endian `Bytes` reads them. **/
-	public inline function getInt32(offset:Int):Int
-	{
-		#if hl
-		return data.getInt32(offset);
-		#else
-		final base = FlightRaw.star(address);
-		return untyped __cpp__("*(int *)((char *)({0}) + {1})", base, offset);
-		#end
-	}
-}
-
-/**
 	Typed forwarders over flight-hx's raw externs, identical on HashLink and hxcpp. flight-hx
 	generates these functions only as raw externs whose parameter types differ by target, so the
-	Haxe-only lanes (stock Stage3D, desktop scale9 paint) call them through here. C strings are
+	Haxe-only lanes (stock Stage3D) call them through here. C strings are
 	taken as `String`. Only the functions those lanes use are listed.
 **/
 @:noCompletion
@@ -162,26 +95,7 @@ class FlightRaw
 		return copy;
 	}
 
-	/** The text of a String shape command token, or null. Frees Flight's copy. **/
-	public static function getShapeCommandTokenString(token:Ptr):String
-	{
-		#if hl
-		final value = flighthost.FlightC.getShapeCommandTokenString(token);
-		if (value == null) return null;
-		final text = @:privateAccess String.fromUTF8(value);
-		flight._hl.NativeStringFfi.freeString(value);
-		return text;
-		#else
-		final value = flighthost.FlightC.getShapeCommandTokenString(star(token));
-		if (value == null) return null;
-		final text = cpp.NativeString.fromPointer(cast value);
-		untyped __cpp__("flight_free_string({0})", value);
-		return text;
-		#end
-	}
 
-	public static inline function appendShapeGeometryCommand(arg0:Ptr, arg1:String, arg2:Ptr, arg3:Int):Void
-		#if hl flighthost.FlightC.appendShapeGeometryCommand(arg0, @:privateAccess arg1.toUtf8(), arg2, arg3) #else untyped __cpp__("flight_append_shape_geometry_command((void *)({0}), (const char *)({1}), (void *)({2}), {3})", star(arg0), cpp.ConstCharStar.fromString(arg1), star(arg2), arg3) #end;
 	public static inline function appendWgpuBindGroupBuffer(arg0:WgpuBindGroupDescriptor, arg1:Int, arg2:WgpuBuffer, arg3:haxe.Int64, arg4:haxe.Int64):Bool
 		return #if hl flighthost.FlightC.appendWgpuBindGroupBuffer(arg0, arg1, arg2, arg3, arg4) #else (untyped __cpp__("flight_append_wgpu_bind_group_buffer((FlightWgpuBindGroupDescriptor *)({0}), {1}, (const FlightWgpuBuffer *)({2}), (uint64_t)({3}), (uint64_t)({4}))", star(arg0), arg1, star(arg2), arg3, arg4) : Bool) #end;
 	public static inline function appendWgpuBindGroupLayoutBuffer(arg0:WgpuBindGroupLayoutDescriptor, arg1:Int, arg2:Int, arg3:Bool, arg4:Bool):Bool
@@ -204,18 +118,6 @@ class FlightRaw
 		return #if hl flighthost.FlightC.beginWgpuCustomDraw(arg0) #else handle(untyped __cpp__("(void *)flight_begin_wgpu_custom_draw((FlightWgpuRenderPassHandle *)({0}))", star(arg0))) #end;
 	public static inline function beginWgpuRenderPass(arg0:Ptr, arg1:Ptr, arg2:Ptr):Ptr
 		return #if hl flighthost.FlightC.beginWgpuRenderPass(arg0, arg1, arg2) #else handle(untyped __cpp__("(void *)flight_begin_wgpu_render_pass((void *)({0}), (void *)({1}), (void *)({2}))", star(arg0), star(arg1), star(arg2))) #end;
-	public static inline function createShapeCommandTokenFromBoolean(arg0:Bool):Ptr
-		return #if hl flighthost.FlightC.createShapeCommandTokenFromBoolean(arg0) #else handle(untyped __cpp__("(void *)flight_create_shape_command_token_from_boolean({0})", arg0)) #end;
-	public static inline function createShapeCommandTokenFromMatrix(arg0:Ptr):Ptr
-		return #if hl flighthost.FlightC.createShapeCommandTokenFromMatrix(arg0) #else handle(untyped __cpp__("(void *)flight_create_shape_command_token_from_matrix((void *)({0}))", star(arg0))) #end;
-	public static inline function createShapeCommandTokenFromNull():Ptr
-		return #if hl flighthost.FlightC.createShapeCommandTokenFromNull() #else handle(untyped __cpp__("(void *)flight_create_shape_command_token_from_null()")) #end;
-	public static inline function createShapeCommandTokenFromNumber(arg0:Float):Ptr
-		return #if hl flighthost.FlightC.createShapeCommandTokenFromNumber(arg0) #else handle(untyped __cpp__("(void *)flight_create_shape_command_token_from_number({0})", arg0)) #end;
-	public static inline function createShapeCommandTokenFromNumbers(arg0:Ptr):Ptr
-		return #if hl flighthost.FlightC.createShapeCommandTokenFromNumbers(arg0) #else handle(untyped __cpp__("(void *)flight_create_shape_command_token_from_numbers((void *)({0}))", star(arg0))) #end;
-	public static inline function createShapeCommandTokenFromString(arg0:String):Ptr
-		return #if hl flighthost.FlightC.createShapeCommandTokenFromString(@:privateAccess arg0.toUtf8()) #else handle(untyped __cpp__("(void *)flight_create_shape_command_token_from_string((const char *)({0}))", cpp.ConstCharStar.fromString(arg0))) #end;
 	public static inline function createWgpuBindGroup(arg0:Ptr, arg1:WgpuBindGroupDescriptor):WgpuBindGroup
 		return #if hl flighthost.FlightC.createWgpuBindGroup(arg0, arg1) #else handle(untyped __cpp__("(void *)flight_create_wgpu_bind_group((void *)({0}), (const FlightWgpuBindGroupDescriptor *)({1}))", star(arg0), star(arg1))) #end;
 	public static inline function createWgpuBindGroupDescriptor(arg0:WgpuBindGroupLayout):WgpuBindGroupDescriptor
@@ -266,10 +168,6 @@ class FlightRaw
 		return #if hl flighthost.FlightC.endWgpuCustomDraw(arg0) #else (untyped __cpp__("flight_end_wgpu_custom_draw((FlightWgpuCustomDrawHandle *)({0}))", star(arg0)) : Bool) #end;
 	public static inline function endWgpuRenderPass(arg0:Ptr):Bool
 		return #if hl flighthost.FlightC.endWgpuRenderPass(arg0) #else (untyped __cpp__("flight_end_wgpu_render_pass((FlightWgpuRenderPassHandle *)({0}))", star(arg0)) : Bool) #end;
-	public static inline function freeShapeCommandNumbers(arg0:Ptr):Void
-		#if hl flighthost.FlightC.freeShapeCommandNumbers(arg0) #else untyped __cpp__("flight_free_shape_command_numbers((void *)({0}))", star(arg0)) #end;
-	public static inline function freeShapeCommandToken(arg0:Ptr):Void
-		#if hl flighthost.FlightC.freeShapeCommandToken(arg0) #else untyped __cpp__("flight_free_shape_command_token((void *)({0}))", star(arg0)) #end;
 	public static inline function freeWgpuBindGroup(arg0:WgpuBindGroup):Void
 		#if hl flighthost.FlightC.freeWgpuBindGroup(arg0) #else untyped __cpp__("flight_free_wgpu_bind_group((FlightWgpuBindGroup *)({0}))", star(arg0)) #end;
 	public static inline function freeWgpuBindGroupDescriptor(arg0:WgpuBindGroupDescriptor):Void
@@ -302,48 +200,6 @@ class FlightRaw
 		#if hl flighthost.FlightC.freeWgpuTextureView(arg0) #else untyped __cpp__("flight_free_wgpu_texture_view((FlightWgpuTextureView *)({0}))", star(arg0)) #end;
 	public static inline function generateWgpuTextureMipmaps(arg0:Ptr, arg1:Ptr):Bool
 		return #if hl flighthost.FlightC.generateWgpuTextureMipmaps(arg0, arg1) #else (untyped __cpp__("flight_generate_wgpu_texture_mipmaps((void *)({0}), (void *)({1}))", star(arg0), star(arg1)) : Bool) #end;
-	public static inline function getPathCommandOperandCount(arg0:Int):Int
-		return #if hl flighthost.FlightC.getPathCommandOperandCount(arg0) #else (untyped __cpp__("flight_get_path_command_operand_count({0})", arg0) : Int) #end;
-	public static inline function getPathCommands(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Ptr):Bool
-		return #if hl flighthost.FlightC.getPathCommands(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_path_commands((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
-	public static inline function getPathData(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Ptr):Bool
-		return #if hl flighthost.FlightC.getPathData(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_path_data((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
-	public static inline function getShapeCommandNumbersValues(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Ptr):Bool
-		return #if hl flighthost.FlightC.getShapeCommandNumbersValues(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_shape_command_numbers_values((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
-	/** The token's boolean, or false when it holds none. **/
-	public static function getShapeCommandTokenBoolean(arg0:Ptr):Bool
-	{
-		#if hl
-		var value = false;
-		flighthost.FlightC.getShapeCommandTokenBoolean(arg0, value);
-		return value;
-		#else
-		return (untyped __cpp__("[](void *token) { bool out = false; flight_get_shape_command_token_boolean(token, &out); return out; }({0})", star(arg0)) : Bool);
-		#end
-	}
-	public static inline function getShapeCommandTokenMatrix(arg0:Ptr):Ptr
-		return #if hl flighthost.FlightC.getShapeCommandTokenMatrix(arg0) #else handle(untyped __cpp__("(void *)flight_get_shape_command_token_matrix((void *)({0}))", star(arg0))) #end;
-	/** The token's number, or 0 when it holds none. **/
-	public static function getShapeCommandTokenNumber(arg0:Ptr):Float
-	{
-		#if hl
-		var value = 0.0;
-		flighthost.FlightC.getShapeCommandTokenNumber(arg0, value);
-		return value;
-		#else
-		return (untyped __cpp__("[](void *token) { double out = 0; flight_get_shape_command_token_number(token, &out); return out; }({0})", star(arg0)) : Float);
-		#end
-	}
-	public static inline function getShapeCommandTokenNumbers(arg0:Ptr):Ptr
-		return #if hl flighthost.FlightC.getShapeCommandTokenNumbers(arg0) #else handle(untyped __cpp__("(void *)flight_get_shape_command_token_numbers((void *)({0}))", star(arg0))) #end;
-	public static inline function getShapeCommandTokenVariant(arg0:Ptr):Int
-		return #if hl flighthost.FlightC.getShapeCommandTokenVariant(arg0) #else (untyped __cpp__("flight_get_shape_command_token_variant((void *)({0}))", star(arg0)) : Int) #end;
-	public static inline function getShapeCommands(arg0:flight.FlightNode):Ptr
-		return #if hl flighthost.FlightC.getShapeCommands(arg0) #else handle(untyped __cpp__("(void *)flight_get_shape_commands((const FlightNode *)({0}))", arg0)) #end;
-	public static inline function setShapeCommandNumbersValues(arg0:Ptr, arg1:Ptr, arg2:Int):Bool
-		return #if hl flighthost.FlightC.setShapeCommandNumbersValues(arg0, arg1, arg2) #else (untyped __cpp__("flight_set_shape_command_numbers_values((void *)({0}), (void *)({1}), {2})", star(arg0), star(arg1), arg2) : Bool) #end;
-	public static inline function setShapeCommands(arg0:flight.FlightNode, arg1:Ptr):Bool
-		return #if hl flighthost.FlightC.setShapeCommands(arg0, arg1) #else (untyped __cpp__("flight_set_shape_commands((FlightNode *)({0}), (void *)({1}))", arg0, star(arg1)) : Bool) #end;
 	public static inline function setWgpuCustomDrawBindGroup(arg0:WgpuCustomDrawHandle, arg1:Int, arg2:WgpuBindGroup, arg3:Ptr, arg4:Int):Bool
 		return #if hl flighthost.FlightC.setWgpuCustomDrawBindGroup(arg0, arg1, arg2, arg3, arg4) #else (untyped __cpp__("flight_set_wgpu_custom_draw_bind_group((FlightWgpuCustomDrawHandle *)({0}), {1}, (const FlightWgpuBindGroup *)({2}), (void *)({3}), {4})", star(arg0), arg1, star(arg2), star(arg3), arg4) : Bool) #end;
 	public static inline function setWgpuCustomDrawIndexBuffer(arg0:WgpuCustomDrawHandle, arg1:WgpuBuffer, arg2:Int, arg3:haxe.Int64):Bool
@@ -368,16 +224,6 @@ class FlightRaw
 		return #if hl flighthost.FlightC.setWgpuTextureDescriptorFormat(arg0, arg1) #else (untyped __cpp__("flight_set_wgpu_texture_descriptor_format((void *)({0}), {1})", star(arg0), arg1) : Bool) #end;
 	public static inline function setWgpuTextureDescriptorMipLevelCount(arg0:Ptr, arg1:Int):Bool
 		return #if hl flighthost.FlightC.setWgpuTextureDescriptorMipLevelCount(arg0, arg1) #else (untyped __cpp__("flight_set_wgpu_texture_descriptor_mip_level_count((void *)({0}), {1})", star(arg0), arg1) : Bool) #end;
-	public static inline function vecShapeCommandTokenCreate():Ptr
-		return #if hl flighthost.FlightC.vecShapeCommandTokenCreate() #else handle(untyped __cpp__("(void *)flight_vec_shape_command_token_create()")) #end;
-	public static inline function vecShapeCommandTokenFree(arg0:Ptr):Void
-		#if hl flighthost.FlightC.vecShapeCommandTokenFree(arg0) #else untyped __cpp__("flight_vec_shape_command_token_free((void *)({0}))", star(arg0)) #end;
-	public static inline function vecShapeCommandTokenGet(arg0:Ptr, arg1:Int):Ptr
-		return #if hl flighthost.FlightC.vecShapeCommandTokenGet(arg0, arg1) #else handle(untyped __cpp__("(void *)flight_vec_shape_command_token_get((void *)({0}), {1})", star(arg0), arg1)) #end;
-	public static inline function vecShapeCommandTokenLen(arg0:Ptr):Int
-		return #if hl flighthost.FlightC.vecShapeCommandTokenLen(arg0) #else (untyped __cpp__("flight_vec_shape_command_token_len((void *)({0}))", star(arg0)) : Int) #end;
-	public static inline function vecShapeCommandTokenPush(arg0:Ptr, arg1:Ptr):Bool
-		return #if hl flighthost.FlightC.vecShapeCommandTokenPush(arg0, arg1) #else (untyped __cpp__("flight_vec_shape_command_token_push((void *)({0}), (void *)({1}))", star(arg0), star(arg1)) : Bool) #end;
 	public static inline function wgpuTextureRenderTargetIntoRef(arg0:Ptr):Ptr
 		return #if hl flighthost.FlightC.wgpuTextureRenderTargetIntoRef(arg0) #else handle(untyped __cpp__("(void *)flight_wgpu_texture_render_target_into_ref((void *)({0}))", star(arg0))) #end;
 	public static inline function writeWgpuBuffer(arg0:Ptr, arg1:WgpuBuffer, arg2:haxe.Int64, arg3:Ptr, arg4:Int):Bool

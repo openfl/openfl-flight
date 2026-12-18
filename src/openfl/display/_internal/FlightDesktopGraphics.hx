@@ -62,12 +62,7 @@ class FlightDesktopGraphics
 	{
 		final nativeGrid = flight.Geometry.createRectangle(grid.x, grid.y, grid.width, grid.height);
 		final nativeBounds = flight.Geometry.createRectangle(bounds.x, bounds.y, bounds.width, bounds.height);
-		#if ((hl || cpp) && openfl_flight_desktop_scale9_geometry && !openfl_flight_desktop_scale9_native)
-		// Flight maps the geometry; the OpenFL paint rules run in Haxe over Flight's shape command tokens.
-		final mapped = FlightDesktopScale9Paint.map(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
-		#else
 		final mapped = GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
-		#end
 		flight.Geometry.freeRectangle(nativeBounds);
 		flight.Geometry.freeRectangle(nativeGrid);
 		return mapped;

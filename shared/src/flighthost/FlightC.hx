@@ -8,8 +8,6 @@ package flighthost;
 @:noCompletion
 extern class FlightC
 {
-	@:hlNative("flight", "flight_append_shape_geometry_command")
-	public static function appendShapeGeometryCommand(arg0:hl.Bytes, arg1:hl.Bytes, arg2:hl.Bytes, arg3:Int):Void;
 	@:hlNative("flight", "flight_append_wgpu_bind_group_buffer")
 	public static function appendWgpuBindGroupBuffer(arg0:hl.Abstract<"FlightWgpuBindGroupDescriptor">, arg1:Int, arg2:hl.Abstract<"FlightWgpuBuffer">, arg3:haxe.Int64, arg4:haxe.Int64):Bool;
 	@:hlNative("flight", "flight_append_wgpu_bind_group_layout_buffer")
@@ -34,18 +32,6 @@ extern class FlightC
 	public static function beginWgpuRenderPass(arg0:hl.Bytes, arg1:hl.Bytes, arg2:hl.Bytes):hl.Bytes;
 	@:hlNative("flight", "flight_create_json_value")
 	public static function createJsonValue(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_create_shape_command_token_from_boolean")
-	public static function createShapeCommandTokenFromBoolean(arg0:Bool):hl.Bytes;
-	@:hlNative("flight", "flight_create_shape_command_token_from_matrix")
-	public static function createShapeCommandTokenFromMatrix(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_create_shape_command_token_from_null")
-	public static function createShapeCommandTokenFromNull():hl.Bytes;
-	@:hlNative("flight", "flight_create_shape_command_token_from_number")
-	public static function createShapeCommandTokenFromNumber(arg0:Float):hl.Bytes;
-	@:hlNative("flight", "flight_create_shape_command_token_from_numbers")
-	public static function createShapeCommandTokenFromNumbers(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_create_shape_command_token_from_string")
-	public static function createShapeCommandTokenFromString(arg0:hl.Bytes):hl.Bytes;
 	@:hlNative("flight", "flight_create_wgpu_bind_group")
 	public static function createWgpuBindGroup(arg0:hl.Bytes, arg1:hl.Abstract<"FlightWgpuBindGroupDescriptor">):hl.Abstract<"FlightWgpuBindGroup">;
 	@:hlNative("flight", "flight_create_wgpu_bind_group_descriptor")
@@ -86,10 +72,6 @@ extern class FlightC
 	public static function endWgpuRenderPass(arg0:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_free_json_value")
 	public static function freeJsonValue(arg0:hl.Bytes):Void;
-	@:hlNative("flight", "flight_free_shape_command_numbers")
-	public static function freeShapeCommandNumbers(arg0:hl.Bytes):Void;
-	@:hlNative("flight", "flight_free_shape_command_token")
-	public static function freeShapeCommandToken(arg0:hl.Bytes):Void;
 	@:hlNative("flight", "flight_free_wgpu_bind_group")
 	public static function freeWgpuBindGroup(arg0:hl.Abstract<"FlightWgpuBindGroup">):Void;
 	@:hlNative("flight", "flight_free_wgpu_bind_group_descriptor")
@@ -126,34 +108,8 @@ extern class FlightC
 	public static function generateWgpuTextureMipmaps(arg0:hl.Bytes, arg1:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_get_json_value_text")
 	public static function getJsonValueText(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_get_path_command_operand_count")
-	public static function getPathCommandOperandCount(arg0:Int):Int;
-	@:hlNative("flight", "flight_get_path_commands")
-	public static function getPathCommands(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int, arg3:hl.Bytes):Bool;
-	@:hlNative("flight", "flight_get_path_data")
-	public static function getPathData(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int, arg3:hl.Bytes):Bool;
-	@:hlNative("flight", "flight_get_shape_command_numbers_values")
-	public static function getShapeCommandNumbersValues(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int, arg3:hl.Bytes):Bool;
-	@:hlNative("flight", "flight_get_shape_command_token_boolean")
-	public static function getShapeCommandTokenBoolean(arg0:hl.Bytes, arg1:hl.Ref<Bool>):Bool;
-	@:hlNative("flight", "flight_get_shape_command_token_matrix")
-	public static function getShapeCommandTokenMatrix(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_get_shape_command_token_number")
-	public static function getShapeCommandTokenNumber(arg0:hl.Bytes, arg1:hl.Ref<Float>):Bool;
-	@:hlNative("flight", "flight_get_shape_command_token_numbers")
-	public static function getShapeCommandTokenNumbers(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_get_shape_command_token_string")
-	public static function getShapeCommandTokenString(arg0:hl.Bytes):hl.Bytes;
-	@:hlNative("flight", "flight_get_shape_command_token_variant")
-	public static function getShapeCommandTokenVariant(arg0:hl.Bytes):Int;
-	@:hlNative("flight", "flight_get_shape_commands")
-	public static function getShapeCommands(arg0:flight._hl.FlightNode):hl.Bytes;
 	@:hlNative("flight", "flight_get_storage_json")
 	public static function getStorageJson(arg0:hl.Bytes, arg1:hl.Bytes, arg2:hl.Bytes, arg3:hl.Bytes):Int;
-	@:hlNative("flight", "flight_set_shape_command_numbers_values")
-	public static function setShapeCommandNumbersValues(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int):Bool;
-	@:hlNative("flight", "flight_set_shape_commands")
-	public static function setShapeCommands(arg0:flight._hl.FlightNode, arg1:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_set_storage_json")
 	public static function setStorageJson(arg0:hl.Bytes, arg1:hl.Bytes, arg2:hl.Bytes, arg3:hl.Bytes, arg4:hl.Bytes):Int;
 	@:hlNative("flight", "flight_set_wgpu_custom_draw_bind_group")
@@ -182,16 +138,6 @@ extern class FlightC
 	public static function setWgpuTextureDescriptorFormat(arg0:hl.Bytes, arg1:Int):Bool;
 	@:hlNative("flight", "flight_set_wgpu_texture_descriptor_mip_level_count")
 	public static function setWgpuTextureDescriptorMipLevelCount(arg0:hl.Bytes, arg1:Int):Bool;
-	@:hlNative("flight", "flight_vec_shape_command_token_create")
-	public static function vecShapeCommandTokenCreate():hl.Bytes;
-	@:hlNative("flight", "flight_vec_shape_command_token_free")
-	public static function vecShapeCommandTokenFree(arg0:hl.Bytes):Void;
-	@:hlNative("flight", "flight_vec_shape_command_token_get")
-	public static function vecShapeCommandTokenGet(arg0:hl.Bytes, arg1:Int):hl.Bytes;
-	@:hlNative("flight", "flight_vec_shape_command_token_len")
-	public static function vecShapeCommandTokenLen(arg0:hl.Bytes):Int;
-	@:hlNative("flight", "flight_vec_shape_command_token_push")
-	public static function vecShapeCommandTokenPush(arg0:hl.Bytes, arg1:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_wgpu_texture_render_target_into_ref")
 	public static function wgpuTextureRenderTargetIntoRef(arg0:hl.Bytes):hl.Bytes;
 	@:hlNative("flight", "flight_write_wgpu_buffer")
@@ -204,8 +150,6 @@ extern class FlightC
 @:include("flight_ffi.h")
 extern class FlightC
 {
-	@:native("flight_append_shape_geometry_command")
-	public static function appendShapeGeometryCommand(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.Star<cpp.Void>, arg3:Int):Void;
 	@:native("flight_append_wgpu_bind_group_buffer")
 	public static function appendWgpuBindGroupBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBuffer>, arg3:haxe.Int64, arg4:haxe.Int64):Bool;
 	@:native("flight_append_wgpu_bind_group_layout_buffer")
@@ -230,18 +174,6 @@ extern class FlightC
 	public static function beginWgpuRenderPass(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:cpp.Star<cpp.Void>):cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPassHandle>;
 	@:native("flight_create_json_value")
 	public static function createJsonValue(arg0:cpp.ConstCharStar):cpp.Star<cpp.Void>;
-	@:native("flight_create_shape_command_token_from_boolean")
-	public static function createShapeCommandTokenFromBoolean(arg0:Bool):cpp.Star<cpp.Void>;
-	@:native("flight_create_shape_command_token_from_matrix")
-	public static function createShapeCommandTokenFromMatrix(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
-	@:native("flight_create_shape_command_token_from_null")
-	public static function createShapeCommandTokenFromNull():cpp.Star<cpp.Void>;
-	@:native("flight_create_shape_command_token_from_number")
-	public static function createShapeCommandTokenFromNumber(arg0:Float):cpp.Star<cpp.Void>;
-	@:native("flight_create_shape_command_token_from_numbers")
-	public static function createShapeCommandTokenFromNumbers(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
-	@:native("flight_create_shape_command_token_from_string")
-	public static function createShapeCommandTokenFromString(arg0:cpp.ConstCharStar):cpp.Star<cpp.Void>;
 	@:native("flight_create_wgpu_bind_group")
 	public static function createWgpuBindGroup(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>):cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroup>;
 	@:native("flight_create_wgpu_bind_group_descriptor")
@@ -282,10 +214,6 @@ extern class FlightC
 	public static function endWgpuRenderPass(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPassHandle>):Bool;
 	@:native("flight_free_json_value")
 	public static function freeJsonValue(arg0:cpp.Star<cpp.Void>):Void;
-	@:native("flight_free_shape_command_numbers")
-	public static function freeShapeCommandNumbers(arg0:cpp.Star<cpp.Void>):Void;
-	@:native("flight_free_shape_command_token")
-	public static function freeShapeCommandToken(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_free_wgpu_bind_group")
 	public static function freeWgpuBindGroup(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroup>):Void;
 	@:native("flight_free_wgpu_bind_group_descriptor")
@@ -322,34 +250,8 @@ extern class FlightC
 	public static function generateWgpuTextureMipmaps(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_get_json_value_text")
 	public static function getJsonValueText(arg0:cpp.Star<cpp.Void>):cpp.RawPointer<cpp.Char>;
-	@:native("flight_get_path_command_operand_count")
-	public static function getPathCommandOperandCount(arg0:Int):Int;
-	@:native("flight_get_path_commands")
-	public static function getPathCommands(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:cpp.Star<cpp.Void>):Bool;
-	@:native("flight_get_path_data")
-	public static function getPathData(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:cpp.Star<cpp.Void>):Bool;
-	@:native("flight_get_shape_command_numbers_values")
-	public static function getShapeCommandNumbersValues(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:cpp.Star<cpp.Void>):Bool;
-	@:native("flight_get_shape_command_token_boolean")
-	public static function getShapeCommandTokenBoolean(arg0:cpp.Star<cpp.Void>, arg1:cpp.RawPointer<Bool>):Bool;
-	@:native("flight_get_shape_command_token_matrix")
-	public static function getShapeCommandTokenMatrix(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
-	@:native("flight_get_shape_command_token_number")
-	public static function getShapeCommandTokenNumber(arg0:cpp.Star<cpp.Void>, arg1:cpp.RawPointer<cpp.Float64>):Bool;
-	@:native("flight_get_shape_command_token_numbers")
-	public static function getShapeCommandTokenNumbers(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
-	@:native("flight_get_shape_command_token_string")
-	public static function getShapeCommandTokenString(arg0:cpp.Star<cpp.Void>):cpp.RawPointer<cpp.Char>;
-	@:native("flight_get_shape_command_token_variant")
-	public static function getShapeCommandTokenVariant(arg0:cpp.Star<cpp.Void>):Int;
-	@:native("flight_get_shape_commands")
-	public static function getShapeCommands(arg0:flight._cpp.FlightNode):cpp.Star<cpp.Void>;
 	@:native("flight_get_storage_json")
 	public static function getStorageJson(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.RawPointer<cpp.RawPointer<cpp.Void>>, arg3:cpp.Star<cpp.Void>):Int;
-	@:native("flight_set_shape_command_numbers_values")
-	public static function setShapeCommandNumbersValues(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int):Bool;
-	@:native("flight_set_shape_commands")
-	public static function setShapeCommands(arg0:flight._cpp.FlightNode, arg1:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_set_storage_json")
 	public static function setStorageJson(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.Star<cpp.Void>, arg3:cpp.Star<cpp.Void>, arg4:cpp.Star<cpp.Void>):Int;
 	@:native("flight_set_wgpu_custom_draw_bind_group")
@@ -378,16 +280,6 @@ extern class FlightC
 	public static function setWgpuTextureDescriptorFormat(arg0:cpp.Star<cpp.Void>, arg1:Int):Bool;
 	@:native("flight_set_wgpu_texture_descriptor_mip_level_count")
 	public static function setWgpuTextureDescriptorMipLevelCount(arg0:cpp.Star<cpp.Void>, arg1:Int):Bool;
-	@:native("flight_vec_shape_command_token_create")
-	public static function vecShapeCommandTokenCreate():cpp.Star<cpp.Void>;
-	@:native("flight_vec_shape_command_token_free")
-	public static function vecShapeCommandTokenFree(arg0:cpp.Star<cpp.Void>):Void;
-	@:native("flight_vec_shape_command_token_get")
-	public static function vecShapeCommandTokenGet(arg0:cpp.Star<cpp.Void>, arg1:Int):cpp.Star<cpp.Void>;
-	@:native("flight_vec_shape_command_token_len")
-	public static function vecShapeCommandTokenLen(arg0:cpp.Star<cpp.Void>):Int;
-	@:native("flight_vec_shape_command_token_push")
-	public static function vecShapeCommandTokenPush(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_wgpu_texture_render_target_into_ref")
 	public static function wgpuTextureRenderTargetIntoRef(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
 	@:native("flight_write_wgpu_buffer")

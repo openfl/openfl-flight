@@ -9,8 +9,8 @@ import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
 /**
-	Times FlightDesktopGraphics.mapScale9 on a shape with gradient, bitmap and triangle paints. The Haxe paint remap runs
-	by default; -D openfl_flight_desktop_scale9_native times the Rust remap instead.
+	Times FlightDesktopGraphics.mapScale9 (the overlay's Rust geometry and paint remap) on a shape with gradient, bitmap
+	and triangle paints.
 **/
 @:access(openfl.display.BitmapData)
 class Scale9MapBench

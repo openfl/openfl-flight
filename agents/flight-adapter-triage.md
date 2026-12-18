@@ -184,6 +184,11 @@ Results:
 The Haxe path is the default. `-D openfl_flight_desktop_scale9_native` selects the Rust remap,
 which is kept until the user decides whether the 5× cost per scale change is acceptable.
 
+**Reverted at Flight 29972c0c (B-10c, "keep the fastest").** The Rust remap is the only desktop
+path again and the Haxe remap is deleted. Per mapping: Rust 55–57 µs on HashLink and hxcpp, SDL and
+Winit; Haxe 257–308 µs (HashLink) and 158–238 µs (hxcpp). Flight's new value-based mapper would
+replace only the geometry step, which is already Rust, and its C map call passes no bounds state.
+
 ## Whole-pixel advances: blocked on two C gaps (review-b8b6c57d step 3)
 
 Not moved. The Haxe measure provider the step asks for needs a C callback that flight-hx does not
