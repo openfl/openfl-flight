@@ -1,0 +1,7 @@
+Check	Target	Exit	Outcome	Pass	Fail	Expected failure	Skip	Log
+npm build		0	PASS					npm-build-fixed.log
+Lime CLI debug	linux	1	FAIL					lime-cli-debug-linux-fixed.log
+Lime CLI debug	hl	1	FAIL					lime-cli-debug-hl-fixed.log
+samples	html5	0	PASS	25	0	2	5	samples-html5-fixed.log
+samples	neko	0	PASS	25	0	2	5	samples-native-fixed.log
+samples	cpp	0	PASS	25	0	2	5	samples-native-fixed.log

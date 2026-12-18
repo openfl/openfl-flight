@@ -1,0 +1,16 @@
+Mechanical invocation replay for review-63c4d3c6.
+Tested product tree 9bf9c188c9b13578caa12aaf9b071a402e15202d.
+The isolated checkout adds the supplied changes through d80a2e37 to
+the layout proof tree f68f2f4f5331290c8f6e37e9a8375269bb987ec0.
+The same Flight and Flight-hx source checkouts, desktop SDK, pinned
+sample sources, and toolchain inputs are used.
+
+The npm program, Lime CLI debug check, and conformance script run
+directly. Sample haxelib entries point at the relocated libraries.
+No Haxe or haxelib wrapper is used. The Linux and HashLink debug checks
+each exit 1 and report that the compiler cannot find hxp 1.3.1.
+
+The initial native sweep was interrupted when the host filesystem
+filled. Its log is preserved. The retry uses the same conformance
+command and local registry after older generated sample exports were
+removed. The retry log and exit status are the reported native result.
