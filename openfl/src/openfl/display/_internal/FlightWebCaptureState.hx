@@ -25,6 +25,7 @@ private typedef CaptureClip =
 @:access(openfl.display.Bitmap)
 @:access(openfl.display.DisplayObject)
 @:access(openfl.display.Graphics)
+@:access(openfl.text.TextField)
 class FlightWebCaptureState
 {
 	private final clips = new Array<CaptureClip>();
@@ -68,6 +69,7 @@ class FlightWebCaptureState
 			return;
 		}
 		source.__graphics?.__syncScale9();
+		if (source is openfl.text.TextField) (cast source : openfl.text.TextField).__syncFlightTextOffset();
 		if (source.__mask != null)
 		{
 			final replacement = createMaskClip(source);

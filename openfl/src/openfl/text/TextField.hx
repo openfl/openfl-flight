@@ -304,15 +304,24 @@ class TextField extends InteractiveObject
 		if (__desktopCaretActive && haxe.Timer.stamp() >= __desktopCaretDeadline)
 			__setDesktopCaretVisible(!__desktopCaretVisible);
 		#else
+		__syncFlightTextOffset();
+		#end
+		super.__enterFrame(deltaTime);
+	}
+
+	#if !openfl_flight_desktop_text
+	// Places the text node at the offset of SWF text. BitmapData.draw calls it too, since a draw can
+	// come before the next frame.
+	@:noCompletion private function __syncFlightTextOffset():Void
+	{
 		if (__flightText.x != __offsetX || __flightText.y != __offsetY)
 		{
 			__flightText.x = __offsetX;
 			__flightText.y = __offsetY;
 			invalidateNodeLocalTransform(cast __flightText);
 		}
-		#end
-		super.__enterFrame(deltaTime);
 	}
+	#end
 
 	public function appendText(text:String):Void
 	{
@@ -1465,7 +1474,8 @@ class TextField extends InteractiveObject
 	@:noCompletion private override function __getBounds(rect:Rectangle, matrix:Matrix):Void
 	{
 		__resolveAutoSize();
-		var bounds = new Rectangle(0, 0, __fieldWidth, __fieldHeight);
+		// SWF text keeps the offset of its text bounds, where it is drawn (as in OpenFL)
+		var bounds = new Rectangle(__offsetX, __offsetY, __fieldWidth, __fieldHeight);
 		bounds.__transform(bounds, matrix);
 		rect.copyFrom(bounds);
 	}
