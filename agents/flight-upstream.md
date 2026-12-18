@@ -21,7 +21,7 @@ give the Winit route equivalent diagnostic information.
 
 ## Per-draw immediate data for custom draws
 
-**open.** A custom draw can change per-draw values only by binding a different bind group
+**API landed at 29972c0c (4ee1e6188); unusable until a desktop host requests `wgpu::Features::IMMEDIATES`** (see B-10 below). Original ask: A custom draw can change per-draw values only by binding a different bind group
 or dynamic offset per draw. Flight's custom pipelines are created with
 `immediate_size: 0`, so a caller has no push-constant or immediate path. The Haxe-only
 Stage3D lane (`-D openfl_flight_stage3d_wgpu_stock`) gives each draw its own vertex and
@@ -52,7 +52,7 @@ above.
 
 ## Scale9 mapper from values, and texture size from C
 
-**open.** `flight_create_shape_scale9_mapper` takes its x and y axis functions as C callbacks.
+**answered at 29972c0c** (value mapper 272497596, flat command buffers 5dd82d689; see B-10 below). The desktop remap stays in Rust as the fastest path, so the texture size getter is no longer needed here. Original ask: `flight_create_shape_scale9_mapper` takes its x and y axis functions as C callbacks.
 A HashLink or other managed caller cannot pass a closure as a C function pointer, so it cannot use
 Flight's scale9 geometry mapping without native glue. The ask is a mapper built from values (the
 grid rectangle, the target bounds and the axis scales, using the standard nine-slice rule), from
@@ -211,6 +211,21 @@ At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with 
   - other window systems keep `focus_window`.
 
   The patch carries no OpenFL names and can be taken as is.
+
+### Adopting 29972c0c capabilities (B-10)
+
+Measured on Linux x64, xvfb, lavapipe (the only GPU here), HashLink and hxcpp, SDL and Winit.
+
+- **Pointer lock status (9f7c8fea6, then c48528bd5's pending read): not adopted.** On SDL a lock or release request is queued and settles at the next pump (Flight's `sdl_window_controls.c`: poll is -1 until `flight_pump_sdl_host`). Lime's `mouseLock` getter must report the new state at once, so the overlay keeps SDL relative mouse mode. Winit's capability completes synchronously and was already used. Ask stays open: apply SDL pointer lock synchronously on the creator thread, or expose the applied state.
+- **Windowless locale and user folders (c48528bd5): adopted; answers the ask above.** `NativeDesktopLocale` calls `getSdlServicePreferredLocale` / `getSdlServiceUserFolder` before any window exists; `native/desktop-locale` is deleted. `NativeLocaleSmoke` (zh-TW, pt-BR) and `NativeUserFoldersProbe` pass on HashLink and hxcpp. Generator note: the top-level `flight.HostSdlServices.getSdlServiceUserFolder` types its folder kind as `SdlServiceGamepadEventKind`; the `_fn` wrapper is typed `Int`.
+- **Nine-slice mapper from values (272497596): answered, not adopted.** It applies the same axis rule as the overlay, but `flight_map_scale9_shape_commands` passes no bounds state, so per-shape registered remaps (OpenFL's `drawTriangles`) do not run through it, and the overlay already maps geometry in Rust. "Keep the fastest" kept the Rust remap and deleted the Haxe one: per 40-command mapping, Rust 55–57 µs (HashLink SDL/Winit), 55–97 µs (hxcpp); Haxe 257–308 µs (HashLink), 158–238 µs (hxcpp).
+- **Flat shape command streams (5dd82d689): adopted.** Graphics commands reach the overlay in Flight's buffer format instead of JSON (see flight-gaps). `GraphicsCommandBench`, µs per public Graphics command: HashLink 6.6–7.4 → 3.9–4.5, hxcpp 2.8–3.2 → 1.7–2.1, on SDL and Winit.
+- **Shaped glyph read and reposition (5ddb77346): half the ask.** `getShapedRunGlyphInto` / `setShapedRunGlyphPosition` are bound, but the whole-pixel rounding runs inside the shaper's measure callback during layout, and `flight_create_text_measure_function` still has no native-Haxe binding. `round_desktop_text_advances` stays in Rust.
+- **Device limits and downlevel flags (de11e5bda, 223ce88bc): adopted; answers "WGPU device limits from C".** The stock Stage3D lane chooses storage arrays from `vertex_storage`, `max_storage_buffers_per_shader_stage` and `max_inter_stage_shader_variables` instead of building a probe pipeline. The reads take the host's device carrier, not the render state (passing the state crashed). Storage is chosen on Winit; 1000 varying draws: 10.8 ms Stage3D / 17.2 ms frame, as before.
+- **Immediates (4ee1e6188): not usable on desktop.** Neither desktop host requests `wgpu::Features::IMMEDIATES` (SDL requests no features, Winit only compression), so a pipeline with an immediate range is refused. Ask: request it when the adapter has it.
+- **Caller-owned targets, stencil, blend components, colour mask, readback (5bc7bbd4, 8e8e3b78, 11014a25, deaa56ac, 0e5db35a, 44096f66): adopted in the stock Stage3D lane;** `native/desktop-stage3d-stock` is deleted. See [flight-stage3d-stock.md](flight-stage3d-stock.md). The `native/desktop-stage3d-wgpu` overlay lane keeps its own wgpu targets: moving its stencil and render-to-texture onto Flight targets means replacing the overlay with the stock lane, which is the lane decision still open.
+- **GL custom-draw batching (87ec819b): not applicable.** Stage3D on SDL GL runs through the raw GL command layer (`native/stage3d`, `flighthost.NativeGLCommands`), not Flight's GL custom draws, so no GL path here records custom draws to batch. The WGPU bulk ask above stays open.
+- **Block-compressed textures (c88713d4): adopted with a patch.** Winit requests the adapter's compression features, SDL none, so the stock lane uploads BC1/BC3 directly on Winit and decodes on the CPU on SDL. Ask: the SDL host could request compression features as Winit does. Bug, patched neutrally (`wgpu-compressed-edge-blocks`): `write_wgpu_texture` passed a level-edge region's logical extent to wgpu, so mip levels under one block were refused.
 
 ## 2026-12-17 Flight 6b9d6892 host results and asks
 

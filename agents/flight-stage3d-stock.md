@@ -267,24 +267,36 @@ Reading:
   constants static, the overlay's cached bundle keeps it ahead: 7.7–8.0 against 8.9–9.7 ms synced.
   Every row holds a 17 ms frame on both lanes, except the overlay's varying rows.
 
-## Stage3D features with no stock path at 97fe0b0f
+## Stage3D features with no stock path at 97fe0b0f, and at 29972c0c
 
-| Feature | Stock Flight | What the Haxe lane does meanwhile |
+At 29972c0c (B-10) the lane draws into caller-owned Flight targets and the
+`native/desktop-stage3d-stock` overlay is deleted. `NativeStage3DWgpuStateProbe`
+checks blend factors, colour mask, stencil and render to texture through the
+public Context3D on Winit (this lane) and SDL (GL); both pass.
+
+Bench, Winit, synced, ms Stage3D CPU / frame interval, 2 runs: HashLink varying 3.6 / 17.2 (100 draws)
+and 10.6 / 17.2 (1000); static 3.1–3.2 / 17.2 and 10.2–10.8 / 17.0–17.2. hxcpp varying 1.9–2.2 / 17.0 and
+8.2–10.5 / 17.0–17.1; static 2.0–2.3 / 17.0 and 9.7–9.9 / 17.0. Within the 97fe0b0f ranges below: the
+caller-owned target costs no more than the wrapped texture render target.
+
+| Feature | 97fe0b0f | 29972c0c |
 |---|---|---|
-| Blend factors | Presets only: replace, premultiplied, straight | Maps (ONE, ZERO), (ONE, 1−SRC_ALPHA) and (SRC_ALPHA, 1−SRC_ALPHA) exactly. Any other pair uses the nearest preset and is counted (`blendFallbacks`). |
-| Stencil test and ops, stencil clear | Pipelines test only Flight's clip stencil | Ignored and counted (`ignoredStates`). |
-| Colour mask | None for WGPU custom pipelines (GL ones have it) | A fully masked draw is skipped. A partial mask writes all channels and is counted. |
-| Per-axis wrap | One address mode per sampler | Uses U's mode. A mismatch is counted. |
-| Anisotropy | No sampler field | Ignored and counted. |
-| BC formats | No BC caller formats | BC1 and BC3 decoded on the CPU in Haxe and uploaded as RGBA8. The cube ATF check passes. |
-| Back buffer | Texture render targets exist, but C cannot open a pass on one | `openfl_desktop_stage3d_stock_render_target` wraps the shared target as a `WgpuRenderTarget`. |
-| Sampling a render target (composite) | No WGPU texture handle for a render target from C (GL has `flight_get_gl_texture_render_target_texture`) | `openfl_desktop_stage3d_stock_render_target_texture` issues one. |
-| Readback | No WGPU texture readback from C | `openfl_desktop_stage3d_stock_read_texture`. |
-| Depth clear value | `RenderTargetClear` from C is colour only | A full-target triangle through a custom pipeline. For colour and depth: replace blend with depth write. For depth only: premultiplied blend with a zero colour. |
-| Antialiasing | Flight's texture targets antialias by 2×2 supersampling | One sample. Counted. |
-| Render to texture | Needs a pass into a caller texture or a sampleable target | Unsupported. `createTexture` returns null, so `setRenderToTexture` reports the existing error. None of the four probes uses it. |
-| Authored GLSL programs | Translation exists; reflection of uniform names does not | `glsl` feature off in this lane. |
-| Max texture size | No C query on the render state | The constant 8192 (WebGPU default limit). |
+| Blend factors | Presets only; other pairs used the nearest preset (`blendFallbacks`) | Every Context3D factor pair, colour and alpha components (`set_wgpu_render_pipeline_blend_components`) |
+| Stencil test and ops, stencil clear | Ignored and counted (`ignoredStates`) | Pipeline stencil faces and masks, draw stencil reference; stencil clear through the clear pipeline |
+| Colour mask | Fully masked draws skipped; partial masks wrote every channel | `set_wgpu_render_pipeline_color_write_mask` |
+| Per-axis wrap | U's mode for both axes, counted | Unchanged |
+| Anisotropy | Ignored and counted | Unchanged |
+| BC formats | BC1/BC3 decoded on the CPU into RGBA8 | Uploaded as BC textures where the device enables BC (Winit); CPU decode where it does not (SDL requests no compression features). Needs the `wgpu-compressed-edge-blocks` patch for mip levels smaller than a block |
+| Back buffer | Overlay wrapped a shared texture render target as a `WgpuRenderTarget` | A colour attachment texture and a Depth24PlusStencil8 attachment in a caller-owned target (`flight_create_wgpu_custom_render_target`) |
+| Sampling a render target (composite) | Overlay issued a texture handle | The colour attachment is a caller texture; composited through a view of it |
+| Readback | Overlay `openfl_desktop_stage3d_stock_read_texture` | `flight_read_wgpu_texture` |
+| Depth clear value | Full-target triangle with blend tricks | Full-target triangle; uncleared aspects kept by colour write mask 0, no depth write, stencil keep |
+| Antialiasing | One sample, counted | Unchanged (caller targets take 4 samples with a resolve; not wired) |
+| Render to texture | Unsupported (`createTexture` returned null) | 2D textures: the texture's storage is the target's colour attachment. Cube faces stay unsupported: a caller target attaches mip 0, layer 0 |
+| Submission order | One pass per layer at present or readback | Switching the recording layer submits the previous one first, so draws sampling a render texture see what was drawn into it |
+| Authored GLSL programs | `glsl` feature off | Unchanged |
+| Max texture size | Constant 8192 | Unchanged (limits are now readable from the device carrier) |
+| Vertex-stage storage choice | Probe pipeline on a 1x1 pass | Device downlevel flags and limits |
 
 ## Asks this produces (neutral, for review to file)
 

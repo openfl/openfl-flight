@@ -709,6 +709,7 @@ patches land to determine whether those four need changes.
 | [Desktop window adapter](../native/desktop-window/openfl_desktop_window.rs) | Flight Winit `CursorBackend`, `HostInputPointerLockCapability`, `HostInputFocusCapability` | Map SDL-style system cursor requests on Winit. Keep Lime's Winit mouse-lock request across focus loss: release the grab on blur and request it again on focus | `d1878d01` | `PublicStageTouchProbe`, `LimeMouseLockProbe` on Winit with `--focus-change` |
 | [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `156f4dca` | `LimeX11WindowNotificationsProbe` on X11 |
 | [winit-focus-request.patch](../native/desktop-window/winit-focus-request.patch) | `flight-host-winit/src/winit_host.rs`, `flight-host-winit/src/winit_host/x11_window_state.rs` | On X11, hold a focus request until the window is mapped, and activate through `_NET_ACTIVE_WINDOW` when the window manager supports it, otherwise by raising and `XSetInputFocus` (as SDL does) | `29972c0c` | `NativeWindowTest.test_activate` on Winit HL and cpp |
+| [wgpu-compressed-edge-blocks.patch](../native/desktop-stage3d-wgpu/wgpu-compressed-edge-blocks.patch) | `flight-render-wgpu/src/wgpu_custom_draw_resources.rs` | `write_wgpu_texture` accepts a block-compressed region that reaches the level's edge, then passes its logical extent to wgpu, which copies only whole blocks; every mip level smaller than a block (2x2, 1x1) was refused. Round such an extent up to whole blocks | `29972c0c` | `NativeStage3DWgpuResourcesProbe` mipmapped BC upload on Winit (stock Stage3D lane) |
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml`, `flight-scene2d-gl/src/gl_rich_text.rs` | Build the overlay's tiny-skia canvas and draw rich text into caller pixels for BitmapData.draw | `afc19e5d` | `PublicDesktopTextProbe` on SDL and Winit |
 
 When landing or re-pinning a producer patch, update the register and
@@ -1238,6 +1239,14 @@ and overrides and records the hook sequence with a test backend.
   commands to Flight's native Shape. A package patch exposes the number-array
   token payload for gradients, paths, and triangles. OpenFL can use the
   generated facade directly once it exposes the matching shape appenders.
+- Each drawing command crosses to the overlay in Flight's flat shape command
+  buffer format and is decoded by Flight's `read_shape_command_buffer`
+  (5dd82d689); the overlay's JSON wire format and token decoder are gone.
+  `GraphicsCommandBench`: 3.9–4.5 µs per command on HashLink and 1.7–2.1 µs
+  on hxcpp, against 6.6–7.4 and 2.8–3.2 µs with JSON, SDL and Winit alike.
+  The overlay still applies OpenFL's special commands (bounds and scale9
+  registration, bitmap stroke origins, elliptical arcs, per-corner radii) and
+  the triangle batch binding.
 - `Graphics` keeps the current stroke when a shader or blend change starts a
   new shape segment. The paint callback receives a retained node handle for
   the segment that the native renderer will draw.
