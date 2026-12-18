@@ -513,6 +513,24 @@ thread adapter. The guarded Lime 8.3.2 reference and Flight both hit a null
 work-output error when threaded jobs run on Haxe eval. The normal eval build
 uses the single-threaded scheduler.
 
+## Stock OpenFL 9.5.2 over lime-flight in the browser (HaxeFlixel parity)
+
+Found by the HaxeFlixel 43-demo Chromium gate in stock-OpenFL mode (B-12). Each item matches real Lime 8.3.2.
+
+- **`ImageDataUtil.displaceMap`** is carried verbatim from Lime 8.3.2 (with its bilinear helpers). Stock OpenFL's
+  `DisplacementMapFilter` calls it on every target; without it the FlxSpriteFilters demo did not compile.
+- **`Window.__backend`.** Frameworks reach Lime's private platform backend with `@:privateAccess`: flixel-ui 2.6.3
+  `FlxInputText` calls `window.__backend.setTextInputEnabled` in the browser. lime-flight has no platform
+  backend object, so `__backend` is a small `LimeWindowBackend` holding only the measured calls, each going through
+  the window's public behaviour. Nine demos that pull flixel-ui did not compile without it.
+- **Embedded web fonts.** Lime's HTML5 tools declare each embedded font with `@font-face` under the font's full
+  name and load it by that name. lime-flight's web manifest lists the font file, so `Font.loadFromName` given a
+  font file path (with Lime's cache-break query) fetches it and registers a `FontFace` under the full name from
+  its name table, the name Lime's tools would have declared, as lime-flight's native fonts are named. A failed
+  load completes, as in Lime. Without it stock OpenFL drew Flixel's text in the browser's serif font.
+- **Controller polling** starts from `Application.exec`, as Lime's main loop polls controllers. Stock OpenFL makes
+  its own windows, which do not pass through lime-flight's `bind`, so gamepads were never polled (GamepadTest).
+
 ## Lime CLI on Flight
 
 The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,
