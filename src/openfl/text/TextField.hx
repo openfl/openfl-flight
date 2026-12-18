@@ -19,7 +19,10 @@ import flight.esm.types.textformat.Types.TextFormat as FlightTextFormat;
 import flight.esm.types.textinput_contract.Types.HandleTextInputKeyboardOptions;
 import flight.esm.types.textlayout.Types.TextLayoutResult as FlightTextLayoutResult;
 import flight.esm.types.textshaper.Types.TextMeasureFunction;
+import openfl.display.Stage;
 import openfl.events.FocusEvent;
+import openfl.events.MouseEvent;
+import openfl.geom.Point;
 #elseif openfl_flight_desktop_text
 import flight.FlightNode as FlightRichText;
 import flight.Geometry.createRectangle;
@@ -195,8 +198,10 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __textFormat:TextFormat;
 	@:noCompletion private var __type:TextFieldType;
 	@:noCompletion private var __wordWrap:Bool;
+	#if (openfl_flight_desktop_text || (js && flight_esm))
+	@:noCompletion private var __selectionStage:Stage;
+	#end
 	#if openfl_flight_desktop_text
-	@:noCompletion private var __desktopSelectionStage:Stage;
 	@:noCompletion private var __desktopCaretActive:Bool = false;
 	@:noCompletion private var __desktopCaretVisible:Bool = false;
 	@:noCompletion private var __desktopCaretDeadline:Float = 0;
@@ -257,12 +262,12 @@ class TextField extends InteractiveObject
 		#if openfl_flight_desktop_text
 		__desktopTextOwner = FlightDesktopNodeOwner.adopt(FlightDesktopText.create());
 		addNodeChild(__flightNode, __flightText);
-		addEventListener(MouseEvent.MOUSE_DOWN, __desktopSelectText);
+		addEventListener(MouseEvent.MOUSE_DOWN, __selectTextAtMouse);
 		addEventListener(MouseEvent.MOUSE_UP, __desktopActivateTextLink);
 		addEventListener(MouseEvent.MOUSE_WHEEL, event -> {
 			if (__mouseWheelEnabled && !event.isDefaultPrevented()) scrollV -= event.delta;
 		});
-		addEventListener(Event.REMOVED_FROM_STAGE, _ -> __desktopStopSelectingText());
+		addEventListener(Event.REMOVED_FROM_STAGE, _ -> __stopSelectingText());
 		#else
 		__flightText = createRichText();
 		#if openfl_flight_web
@@ -284,6 +289,8 @@ class TextField extends InteractiveObject
 		FlightScene2DGl.enableGlTextInput();
 		addEventListener(FocusEvent.FOCUS_IN, _ -> __setFlightInputFocus(true));
 		addEventListener(FocusEvent.FOCUS_OUT, _ -> __setFlightInputFocus(false));
+		addEventListener(MouseEvent.MOUSE_DOWN, __selectTextAtMouse);
+		addEventListener(Event.REMOVED_FROM_STAGE, _ -> __stopSelectingText());
 		#end
 		__syncFlightText();
 	}
@@ -758,32 +765,6 @@ class TextField extends InteractiveObject
 		return mouseEnabled && (__selectable || __type == TextFieldType.INPUT);
 	}
 
-	@:noCompletion private function __desktopSelectText(event:MouseEvent):Void
-	{
-		if ((!__selectable && __type != TextFieldType.INPUT) || event.isDefaultPrevented()) return;
-		final index = __desktopTextIndex(event);
-		switch (event.clickCount)
-		{
-			case 2: selectWordAtTextInputIndex(__flightText, index);
-			case 3: selectLineAtTextInputIndex(__flightText, index);
-			default: setSelection(event.shiftKey ? __selectionIndex : index, index);
-		}
-		__syncDesktopEdit(__selectionIndex, __caretIndex);
-		__desktopStopSelectingText();
-		__desktopSelectionStage = stage;
-		if (__desktopSelectionStage != null)
-		{
-			__desktopSelectionStage.addEventListener(MouseEvent.MOUSE_MOVE, __desktopDragText);
-			__desktopSelectionStage.addEventListener(MouseEvent.MOUSE_UP, __desktopStopSelectingText);
-		}
-	}
-
-	@:noCompletion private function __desktopDragText(event:MouseEvent):Void
-	{
-		setSelection(__selectionIndex, __desktopTextIndex(event));
-		__setRenderDirty();
-	}
-
 	@:noCompletion private function __desktopActivateTextLink(event:MouseEvent):Void
 	{
 		if (event.target != this) return;
@@ -795,20 +776,6 @@ class TextField extends InteractiveObject
 			dispatchEvent(new TextEvent(TextEvent.LINK, true, false, url.substr(6)));
 		else
 			openfl.Lib.getURL(new openfl.net.URLRequest(url));
-	}
-
-	@:noCompletion private function __desktopStopSelectingText(?event:MouseEvent):Void
-	{
-		if (__desktopSelectionStage == null) return;
-		__desktopSelectionStage.removeEventListener(MouseEvent.MOUSE_MOVE, __desktopDragText);
-		__desktopSelectionStage.removeEventListener(MouseEvent.MOUSE_UP, __desktopStopSelectingText);
-		__desktopSelectionStage = null;
-	}
-
-	@:noCompletion private function __desktopTextIndex(event:MouseEvent):Int
-	{
-		final point = globalToLocal(new Point(event.stageX, event.stageY));
-		return __withFlightLayout(layout -> getTextInputCharacterIndexAtPoint(__flightText, layout, point.x + __scrollH, point.y + __scrollYOffset(layout)));
 	}
 
 	@:noCompletion private override function __insertDesktopText(value:String):Void
@@ -896,6 +863,55 @@ class TextField extends InteractiveObject
 		__scrollH = horizontal;
 		__scrollV = vertical;
 		dispatchEvent(new Event(Event.SCROLL));
+	}
+	#end
+
+	#if (openfl_flight_desktop_text || (js && flight_esm))
+	// Mouse selection follows OpenFL 9.5.2 TextField: mouse down places the caret (shift extends,
+	// double and triple clicks select a word or line) and stage mouse moves drag the caret until mouse up.
+	@:noCompletion private function __selectTextAtMouse(event:MouseEvent):Void
+	{
+		if ((!__selectable && __type != TextFieldType.INPUT) || event.isDefaultPrevented()) return;
+		final index = __textIndexAtMouse(event);
+		switch (event.clickCount)
+		{
+			case 2: selectWordAtTextInputIndex(__flightText, index);
+			case 3: selectLineAtTextInputIndex(__flightText, index);
+			default: setSelection(event.shiftKey ? __selectionIndex : index, index);
+		}
+		#if openfl_flight_desktop_text
+		__syncDesktopEdit(__selectionIndex, __caretIndex);
+		#else
+		if (event.clickCount == 2 || event.clickCount == 3) __syncFlightSelection();
+		__setRenderDirty();
+		#end
+		__stopSelectingText();
+		__selectionStage = stage;
+		if (__selectionStage != null)
+		{
+			__selectionStage.addEventListener(MouseEvent.MOUSE_MOVE, __dragTextSelection);
+			__selectionStage.addEventListener(MouseEvent.MOUSE_UP, __stopSelectingText);
+		}
+	}
+
+	@:noCompletion private function __dragTextSelection(event:MouseEvent):Void
+	{
+		setSelection(__selectionIndex, __textIndexAtMouse(event));
+		__setRenderDirty();
+	}
+
+	@:noCompletion private function __stopSelectingText(?event:MouseEvent):Void
+	{
+		if (__selectionStage == null) return;
+		__selectionStage.removeEventListener(MouseEvent.MOUSE_MOVE, __dragTextSelection);
+		__selectionStage.removeEventListener(MouseEvent.MOUSE_UP, __stopSelectingText);
+		__selectionStage = null;
+	}
+
+	@:noCompletion private function __textIndexAtMouse(event:MouseEvent):Int
+	{
+		final point = globalToLocal(new Point(event.stageX, event.stageY));
+		return Std.int(__withFlightLayout(layout -> getTextInputCharacterIndexAtPoint(__flightText, layout, point.x + __scrollH, point.y + __scrollYOffset(layout))));
 	}
 	#end
 
