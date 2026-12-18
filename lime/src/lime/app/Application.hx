@@ -212,6 +212,9 @@ class Application extends Module
 	public function exec():Int
 	{
 		current = this;
+		// Lime polls controllers from its main loop, however its windows were made: stock OpenFL makes
+		// its own, which do not pass through bind().
+		Gamepad.__start();
 		#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
 		if (__windows.length == 0 && __windowCreationError != null)
 		{
