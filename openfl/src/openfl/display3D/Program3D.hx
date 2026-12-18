@@ -111,10 +111,9 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		if (__format != AGAL || __context.gl == null) return;
-		var limitedProfile = __context.__limitedGLProfile;
+		@:privateAccess AGALConverter.limitedProfile = __context.__limitedGLProfile;
 		var samplerStates = [];
-		__link(AGALConverter.convertToGLSL(vertexProgram, null, limitedProfile),
-			AGALConverter.convertToGLSL(fragmentProgram, samplerStates, limitedProfile));
+		__link(AGALConverter.convertToGLSL(vertexProgram, null), AGALConverter.convertToGLSL(fragmentProgram, samplerStates));
 		__samplerStates = samplerStates;
 		#end
 	}

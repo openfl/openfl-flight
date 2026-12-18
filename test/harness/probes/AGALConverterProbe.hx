@@ -11,9 +11,11 @@ class AGALConverterProbe {
 		// "tex oc, v0, fs0 <2d,repeat,linear,miplinear>"
 		var fragment = ByteArray.fromBytes(Bytes.ofHex("a001000000a1012800000000000f03000000e4040000000000000005001012"));
 		var samplers:Array<SamplerState> = [];
-		var desktop = AGALConverter.convertToGLSL(vertex, null, false);
-		var webgl = AGALConverter.convertToGLSL(vertex, null, true);
-		var sampled = AGALConverter.convertToGLSL(fragment, samplers, true);
+		@:privateAccess AGALConverter.limitedProfile = false;
+		var desktop = AGALConverter.convertToGLSL(vertex, null);
+		@:privateAccess AGALConverter.limitedProfile = true;
+		var webgl = AGALConverter.convertToGLSL(vertex, null);
+		var sampled = AGALConverter.convertToGLSL(fragment, samplers);
 
 		expect(desktop, "#version 120");
 		expect(webgl, "#version 100");
@@ -26,7 +28,7 @@ class AGALConverterProbe {
 			throw "Incorrect AGAL sampler state";
 
 		try {
-			AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex("00")), null, true);
+			AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex("00")), null);
 			throw "Expected to reject invalid AGAL magic";
 		} catch (_:IllegalOperationError) {}
 		trace("AGAL desktop and WebGL shader profiles passed");

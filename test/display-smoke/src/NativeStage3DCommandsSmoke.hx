@@ -397,8 +397,9 @@ class NativeStage3DCommandsSmoke
 
 	private static function link(gl:GLContext, vertexBytecode:String, fragmentBytecode:String):GLProgram
 	{
-		final vertex = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(vertexBytecode)), null, false);
-		final fragment = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(fragmentBytecode)), null, false);
+		@:privateAccess AGALConverter.limitedProfile = false;
+		final vertex = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(vertexBytecode)), null);
+		final fragment = AGALConverter.convertToGLSL(ByteArray.fromBytes(Bytes.ofHex(fragmentBytecode)), null);
 		return Stage3DGL.linkProgram(gl, vertex, fragment, true);
 	}
 

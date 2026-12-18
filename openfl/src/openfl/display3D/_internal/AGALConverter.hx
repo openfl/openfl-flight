@@ -18,6 +18,10 @@ import openfl.utils.Endian;
 @SuppressWarnings("checkstyle:FieldDocComment")
 class AGALConverter
 {
+	// Whether GLSL targets GLSL ES 1.00 with default precision (OpenGL ES, WebGL) or desktop GLSL 1.20. OpenFL reads
+	// it from the GL version on first use; openfl-flight's callers set it from their context's profile.
+	@:noCompletion private static var limitedProfile:Null<Bool> #if !desktop = true #end;
+
 	public static function prefixFromType(regType:RegisterType, programType:ProgramType):String
 	{
 		switch (regType)
@@ -46,7 +50,9 @@ class AGALConverter
 		return Int64.make(high, low);
 	}
 
-	public static function convertToGLSL(agal:ByteArray, samplerState:Array<SamplerState>, limitedProfile:Bool):String
+	// With 'separateAlphaTextures', samplers flagged "dxt5" also read an optional alpha texture
+	// (for ETC1, which has no alpha channel), from an extra sampler '<name>_alpha'.
+	public static function convertToGLSL(agal:ByteArray, samplerState:Array<SamplerState>, separateAlphaTextures:Bool = true):String
 	{
 		agal.position = 0;
 		agal.endian = Endian.LITTLE_ENDIAN;
@@ -265,7 +271,10 @@ class AGALConverter
 
 					var existingUsage = map.getRegisterUsage(sr2);
 
-					if (existingUsage != RegisterUsage.VECTOR_4 && existingUsage != RegisterUsage.VECTOR_4_ARRAY)
+					// only a constant can be declared as a matrix: other registers are vec4s declared elsewhere
+					if (sr2.type == RegisterType.CONSTANT
+						&& existingUsage != RegisterUsage.VECTOR_4
+						&& existingUsage != RegisterUsage.VECTOR_4_ARRAY)
 					{
 						sb.add(dr.toGLSL() + " = " + sr1.toGLSL() + " * mat3(" + sr2.toGLSL(false) + "); // m33");
 						map.addDR(dr, RegisterUsage.VECTOR_4);
@@ -296,7 +305,10 @@ class AGALConverter
 
 					var existingUsage = map.getRegisterUsage(sr2);
 
-					if (existingUsage != RegisterUsage.VECTOR_4 && existingUsage != RegisterUsage.VECTOR_4_ARRAY)
+					// only a constant can be declared as a matrix: other registers are vec4s declared elsewhere
+					if (sr2.type == RegisterType.CONSTANT
+						&& existingUsage != RegisterUsage.VECTOR_4
+						&& existingUsage != RegisterUsage.VECTOR_4_ARRAY)
 					{
 						sb.add(dr.toGLSL() + " = " + sr1.toGLSL() + " * " + sr2.toGLSL(false) + "; // m44");
 						map.addDR(dr, RegisterUsage.VECTOR_4);
@@ -331,7 +343,10 @@ class AGALConverter
 
 					var existingUsage = map.getRegisterUsage(sr2);
 
-					if (existingUsage != RegisterUsage.VECTOR_4 && existingUsage != RegisterUsage.VECTOR_4_ARRAY)
+					// only a constant can be declared as a matrix: other registers are vec4s declared elsewhere
+					if (sr2.type == RegisterType.CONSTANT
+						&& existingUsage != RegisterUsage.VECTOR_4
+						&& existingUsage != RegisterUsage.VECTOR_4_ARRAY)
 					{
 						sb.add(dr.toGLSL() + " = " + sr1.toGLSL() + " * " + sr2.toGLSL(false) + "; // m34");
 						map.addDR(dr, RegisterUsage.VECTOR_4);
@@ -452,7 +467,7 @@ class AGALConverter
 					{
 						case 0: // 2d texture
 
-							if (sampler.t == 2)
+							if (sampler.t == 2 && separateAlphaTextures)
 							{ // dxt5, sampler alpha
 
 								sr1.sourceMask = 0x3;
@@ -473,7 +488,7 @@ class AGALConverter
 
 						case 1: // cube texture
 
-							if (sampler.t == 2)
+							if (sampler.t == 2 && separateAlphaTextures)
 							{ // dxt5, sampler alpha
 
 								sr1.sourceMask = 0x7;
@@ -548,7 +563,7 @@ class AGALConverter
 		var glsl = new StringBuf();
 		glsl.add("// AGAL " + ((programType == ProgramType.VERTEX) ? "vertex" : "fragment") + " shader\n");
 
-		if (limitedProfile)
+		if (limitedProfile == true)
 		{
 			glsl.add("#version 100\n");
 
@@ -950,8 +965,6 @@ private class SamplerRegister
 		var filter:Context3DTextureFilter;
 		var mipfilter:Context3DMipFilter;
 
-		// TODO: anisotropic support?
-
 		// translate texture filter
 		switch (f)
 		{
@@ -959,6 +972,14 @@ private class SamplerRegister
 				filter = NEAREST;
 			case 1:
 				filter = LINEAR;
+			case 2:
+				filter = ANISOTROPIC2X;
+			case 3:
+				filter = ANISOTROPIC4X;
+			case 4:
+				filter = ANISOTROPIC8X;
+			case 5:
+				filter = ANISOTROPIC16X;
 			default:
 				throw new IllegalOperationError();
 		}

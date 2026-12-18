@@ -4031,11 +4031,19 @@ OpenFL input dispatch still need their own integration.
 The [Winit Stage3D design](winit-stage3d.md) scopes the neutral WGPU host and
 render interfaces needed to run Stage3D alongside the Flight 2D scene.
 
-OpenFL 9.5.2's `display3D/_internal/AGALConverter.hx` and
+OpenFL's `display3D/_internal/AGALConverter.hx` and
 `display/_internal/SamplerState.hx` provide the shader translation and sampler
-metadata until Flight can execute AGAL programs. The adapter supplies the GLSL
-profile from the active graphics context. It avoids caching a process-wide
-profile so desktop GL and WebGL contexts can coexist. The converter also
+metadata until Flight can execute AGAL programs. The converter is carried from
+OpenFL 9.6.0-dev `ca023f9` (the `openfl-9.6.0-dev-ca023f9` pin in
+`test/harness/vendored-sources.json`): the static `limitedProfile`, the
+`separateAlphaTextures` parameter (dxt5 samplers read `<name>_alpha` only when
+set; `Program3D` passes the default `true`, OpenFL 9.5.2's output), matrices
+declared only for constant registers (a varying read by `m33`/`m34`/`m44` stays a
+`vec4` and is multiplied with `dot`, so the program links), and the anisotropic
+sampler filter codes. OpenFL detects the profile from Lime's GL version on first
+use; here each caller sets `limitedProfile` from its own context immediately
+before converting, so desktop GL and WebGL contexts still coexist without a
+cached process-wide profile. 9.6.0-dev `AGALConverterTest` covers it. The converter also
 carries OpenFL's `utils/_internal/Log.hx` dependency.
 The nullable Stage3D value types also carry OpenFL's `NullUtils` macro for
 their C# equality and inequality operators.

@@ -46,9 +46,11 @@ class Stage3DWgpuProgram
 {
 	public static function fromAGAL(vertex:ByteArray, fragment:ByteArray):Stage3DWgpuSource
 	{
-		final vertexSource = modernize(AGALConverter.convertToGLSL(vertex, null, false), true);
+		// Desktop GLSL, which modernize then rewrites for WGSL translation.
+		@:privateAccess AGALConverter.limitedProfile = false;
+		final vertexSource = modernize(AGALConverter.convertToGLSL(vertex, null), true);
 		final samplerStates = new Array<SamplerState>();
-		final fragmentSource = modernize(AGALConverter.convertToGLSL(fragment, samplerStates, false), false);
+		final fragmentSource = modernize(AGALConverter.convertToGLSL(fragment, samplerStates), false);
 		final attributes = new Array<Int>();
 		final translated = FlightWgpuShaderSource.display(vertexSource, fragmentSource, name -> {
 			final register = ~/^va([0-9]+)$/;
