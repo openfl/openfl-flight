@@ -116,6 +116,9 @@ class Window
 	public var opacity(get, set):Float;
 
 	private final host:WindowHost;
+	// Lime keeps its platform backend here, and frameworks reach it with @:privateAccess.
+	@:noCompletion private var __backend(get, never):lime._internal.backend.flight.LimeWindowBackend;
+	@:noCompletion private var __backendShim:lime._internal.backend.flight.LimeWindowBackend;
 	#if lime_stock_openfl
 	@:noCompletion private var clickCount:Int = 0;
 	#end
@@ -753,6 +756,12 @@ class Window
 	private inline function get_width():Int return host.operations.measure().width;
 	private inline function get_height():Int return host.operations.measure().height;
 	private inline function get_scale():Float return host.operations.measure().scale;
+	@:noCompletion private function get___backend():lime._internal.backend.flight.LimeWindowBackend
+	{
+		if (__backendShim == null) __backendShim = new lime._internal.backend.flight.LimeWindowBackend(this);
+		return __backendShim;
+	}
+
 	private inline function get_textInputEnabled():Bool return host.operations.textInputEnabled();
 	private inline function set_textInputEnabled(value:Bool):Bool return host.operations.setTextInputEnabled(value);
 
