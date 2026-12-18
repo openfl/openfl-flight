@@ -159,7 +159,7 @@ class NativeApplication extends EventDispatcher
 	#if openfljs
 	@:noCompletion private static function __init__()
 	{
-		untyped global.Object.defineProperty(NativeApplication, "nativeApplication", {
+		untyped globalThis.Object.defineProperty(NativeApplication, "nativeApplication", {
 			get: function()
 			{
 				return NativeApplication.get_nativeApplication();
