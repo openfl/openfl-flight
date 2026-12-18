@@ -1,0 +1,16 @@
+OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/product/lime/src/lime/app/Application.hx
+OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/product/openfl/src/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/tmp-tests/openfl-suite-lza2a0fe/utest/src/utest/Runner.hx
+(node:4111305) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4111321) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4112116) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4112127) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-openfl-b9/tmp-tests/openfl-suite-lza2a0fe/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+(node:4112308) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4112321) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

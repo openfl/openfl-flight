@@ -1,0 +1,140 @@
+[
+  {
+    "edition": "9.6.0-dev",
+    "project": "filters",
+    "file": "src/DropShadowFilterTest.hx",
+    "case": "DropShadowFilterTest.test_alphaAppliedOnTheLastBlurPass",
+    "member": "__initShader",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "filters",
+    "file": "src/GlowFilterTest.hx",
+    "case": "GlowFilterTest.test_alphaAppliedOnTheLastBlurPass",
+    "member": "__initShader",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_adjacentRectangles",
+    "member": "__hitTestFilledRects",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_otherGraphicsAreReplayed",
+    "member": "__hitTestFilledRects",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_rectangleWithoutFill",
+    "member": "__hitTestFilledRects",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsTest.hx",
+    "case": "GraphicsTest.testRenderStateIsLazy",
+    "member": "__renderTransform",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsTest.hx",
+    "case": "GraphicsTest.testUpdateInitializesRenderState",
+    "member": "__update",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage3d",
+    "file": "src/IndexBuffer3DTest.hx",
+    "case": "IndexBuffer3DTest.test_uploadFillsANewBuffer",
+    "member": "__bindGLElementArrayBuffer",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage3d",
+    "file": "src/Program3DTest.hx",
+    "case": "Program3DTest.test_alphaSamplerUnits",
+    "member": "__getAlphaSamplerUnits",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage3d",
+    "file": "src/VertexBuffer3DTest.hx",
+    "case": "VertexBuffer3DTest.test_uploadFillsANewBuffer",
+    "member": "__bindGLArrayBuffer",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_rectangleOverAnotherInOneFill",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_rectangleOverAnotherInTwoFills",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_changedGraphics",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_sameAnswersAsReplayingTheCommands",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.hitTest",
+    "kind": "shared",
+    "member": "__hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_missingFontNameIsNotLoadedAgain",
+    "member": "__missingFontFiles",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/SoftwareBitmapSurfaceTest.hx",
+    "case": "SoftwareBitmapSurfaceTest",
+    "kind": "requires-define",
+    "define": "lime_cairo",
+    "reason": "requires Lime (lime_cairo)"
+  }
+]

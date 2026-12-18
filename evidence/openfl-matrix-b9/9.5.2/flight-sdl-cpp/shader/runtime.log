@@ -1,0 +1,44 @@
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+OPENFL_SUITE_RESULT [{"details":[],"id":"ShaderParameterTypeTest.test_test","status":"pass","assertions":1},{"details":[],"id":"ShaderDataTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_width","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_target","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_start","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_shader","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_progress","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_height","status":"pass","assertions":1},{"details":[],"id":"ShaderJobTest.test_cancel","status":"pass","assertions":1},{"details":[],"id":"ShaderParameterTest.test_value","status":"pass","assertions":1},{"details":[],"id":"ShaderParameterTest.test_type","status":"pass","assertions":1},{"details":[],"id":"ShaderParameterTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"ShaderParameterTest.test_index","status":"pass","assertions":1},{"details":[],"id":"ShaderTest.test_precisionHint","status":"pass","assertions":2},{"details":[],"id":"ShaderTest.test_new_","status":"pass","assertions":1},{"details":[""],"id":"ShaderTest.test_data","status":"skip","assertions":0},{"details":[""],"id":"ShaderTest.test_byteCode","status":"skip","assertions":0},{"details":[],"id":"ShaderPrecisionTest.test_test","status":"pass","assertions":1},{"details":[],"id":"ShaderInputTest.test_width","status":"pass","assertions":1},{"details":[],"id":"ShaderInputTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"ShaderInputTest.test_input","status":"pass","assertions":1},{"details":[],"id":"ShaderInputTest.test_index","status":"pass","assertions":1},{"details":[],"id":"ShaderInputTest.test_height","status":"pass","assertions":1},{"details":[],"id":"ShaderInputTest.test_channels","status":"pass","assertions":1}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 26
+successes: 24
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0
+
+results: ALL TESTS OK (success: true)
+ShaderDataTest
+  test_new_: OK .
+ShaderInputTest
+  test_channels: OK .
+  test_height: OK .
+  test_index: OK .
+  test_input: OK .
+  test_new_: OK .
+  test_width: OK .
+ShaderJobTest
+  test_cancel: OK .
+  test_height: OK .
+  test_new_: OK .
+  test_progress: OK .
+  test_shader: OK .
+  test_start: OK .
+  test_target: OK .
+  test_width: OK .
+ShaderParameterTest
+  test_index: OK .
+  test_new_: OK .
+  test_type: OK .
+  test_value: OK .
+ShaderParameterTypeTest
+  test_test: OK .
+ShaderPrecisionTest
+  test_test: OK .
+ShaderTest
+  test_byteCode: OK I
+  test_data: OK I
+  test_new_: OK .
+  test_precisionHint: OK ..
+

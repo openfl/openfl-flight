@@ -1,0 +1,99 @@
+127.0.0.1 - - [18/Dec/2026 13:50:06] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:06] "GET /MyApplication.js HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:06] "GET /hello.rtf HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:06] "GET /favicon.png HTTP/1.1" 200 -
+9.5.2 stock-chromium application observed 18/18 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:50:13] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:13] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium assets observed 0/1 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:50:25] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:25] "GET /MyApplication.js HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:26] "GET /openfl-base64.txt?544414 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:28] "GET /openfl-base64.txt HTTP/1.1" 200 -
+9.5.2 stock-chromium bitmapdata observed 59/60 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:50:39] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:39] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium displayobject observed 113/116 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:50:49] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:49] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium errors observed 17/17 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:50:58] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:50:58] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium eventdispatcher observed 25/25 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:51:09] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:51:09] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium externalinterface observed 4/4 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:51:19] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:51:19] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium filesystem observed 3/3 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:51:27] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:51:27] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium filters observed 34/34 (build 0, run 0)
+9.5.2 stock-chromium functional observed 0/0 (build 1, run -)
+127.0.0.1 - - [18/Dec/2026 13:51:39] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:51:39] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium geom observed 145/147 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:51:47] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:51:47] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium globalization observed 19/19 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:51:55] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:51:55] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium graphics observed 60/65 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:52:05] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:52:05] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium input observed 45/46 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:52:14] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:52:14] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium loader observed 25/34 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:52:23] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:52:23] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium movieclip observed 27/27 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:52:32] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:52:32] "GET /MyApplication.js HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:52:32] "GET /favicon.png HTTP/1.1" 200 -
+9.5.2 stock-chromium nativewindow observed 0/0 (build 0, run 1)
+127.0.0.1 - - [18/Dec/2026 13:54:38] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:54:38] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium renderer-dom observed 1/1 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:54:44] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:54:44] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium security observed 7/7 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:54:52] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:54:52] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium sensors observed 9/9 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:00] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:00] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium shader observed 23/25 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:06] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:06] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium sharedobject observed 8/8 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:13] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:13] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium socket observed 2/2 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:17] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:17] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium sound observed 38/39 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:22] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:22] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium stage observed 23/23 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:28] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:29] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium stage3d observed 14/69 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:36] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:36] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium system observed 7/7 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:42] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium textfield observed 102/103 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:47] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:47] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium tilemap observed 31/31 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:51] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:51] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium urlloader observed 8/8 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:55:56] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:55:56] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium urlrequest observed 17/19 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 13:56:01] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 13:56:01] "GET /MyApplication.js HTTP/1.1" 200 -
+9.5.2 stock-chromium utils observed 80/84 (build 0, run 0)

@@ -1,0 +1,45 @@
+OPENFL_SUITE_RESULT [{"details":[],"id":"TileTest.test_y","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_x","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_visible","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_tileset","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_scaleY","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_scaleX","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_rotation","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_new_","status":"pass","assertions":9},{"details":[],"id":"TileTest.test_newDefault","status":"pass","assertions":9},{"details":[],"id":"TileTest.test_matrix","status":"pass","assertions":6},{"details":[],"id":"TileTest.test_id","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_data","status":"pass","assertions":2},{"details":[],"id":"TileTest.test_clone","status":"pass","assertions":23},{"details":[],"id":"TileTest.test_alpha","status":"pass","assertions":2},{"details":[],"id":"TilesetTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"TilesetTest.test_getRect","status":"pass","assertions":1},{"details":[],"id":"TilesetTest.test_bitmapData","status":"pass","assertions":1},{"details":[],"id":"TilesetTest.test_addRect","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_tileset","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_smoothing","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_removeTiles","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_removeTileAt","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_removeTile","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_numTiles","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_getTileIndex","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_getTileAt","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_contains","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_addTiles","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_addTileAt","status":"pass","assertions":1},{"details":[],"id":"TilemapTest.test_addTile","status":"pass","assertions":1}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 84
+successes: 84
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.001
+
+results: ALL TESTS OK (success: true)
+TileTest
+  test_alpha: OK ..
+  test_clone: OK .......................
+  test_data: OK ..
+  test_id: OK ..
+  test_matrix: OK ......
+  test_newDefault: OK .........
+  test_new_: OK .........
+  test_rotation: OK ..
+  test_scaleX: OK ..
+  test_scaleY: OK ..
+  test_tileset: OK ..
+  test_visible: OK ..
+  test_x: OK ..
+  test_y: OK ..
+TilemapTest
+  test_addTile: OK .
+  test_addTileAt: OK .
+  test_addTiles: OK .
+  test_contains: OK .
+  test_getTileAt: OK .
+  test_getTileIndex: OK .
+  test_new_: OK .
+  test_numTiles: OK .
+  test_removeTile: OK .
+  test_removeTileAt: OK .
+  test_removeTiles: OK .
+  test_smoothing: OK .
+  test_tileset: OK .
+TilesetTest
+  test_addRect: OK .
+  test_bitmapData: OK .
+  test_getRect: OK .
+  test_new_: OK .
+
