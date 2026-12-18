@@ -224,6 +224,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	**/
 	public var cacheAsBitmapMatrix(get, set):Matrix;
 	@:noCompletion private var clippingLayer(get, set):DisplayObject;
+	@:noCompletion private var __hasClippingLayer:Bool = false;
 	/**
 		An indexed array that contains each filter object currently associated
 		with the display object. The openfl.filters package contains several
@@ -1624,8 +1625,14 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		return null;
 	}
 
-	@:noCompletion private function get_clippingLayer():DisplayObject return __mask;
-	@:noCompletion private function set_clippingLayer(value:DisplayObject):DisplayObject return mask = value;
+	// A timeline clipping layer masks the object where it is placed, but is not its own mask: BitmapData.draw
+	// does not apply it (as in OpenFL 9.6, and Flash, which has no such property).
+	@:noCompletion private function get_clippingLayer():DisplayObject return __hasClippingLayer ? __mask : null;
+	@:noCompletion private function set_clippingLayer(value:DisplayObject):DisplayObject
+	{
+		__hasClippingLayer = value != null;
+		return mask = value;
+	}
 	@:noCompletion private function get_mask():DisplayObject return __mask;
 	@:noCompletion private function set_mask(value:DisplayObject):DisplayObject
 	{

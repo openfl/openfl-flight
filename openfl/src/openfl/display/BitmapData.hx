@@ -924,6 +924,34 @@ class BitmapData implements IBitmapDrawable
 			clipRect:Rectangle = null, smoothing:Bool = false):Void
 	{
 		if (!readable || __bitmap == null || source == null) return;
+		// A clipping layer from the parent's timeline belongs to the parent, which is not drawn.
+		var clippingLayer:DisplayObject = null;
+		var clipped:DisplayObject = Std.isOfType(source, DisplayObject) ? cast source : null;
+		if (clipped != null && clipped.__hasClippingLayer)
+		{
+			clippingLayer = clipped.__mask;
+			clipped.mask = null;
+		}
+		if (clippingLayer == null)
+		{
+			__drawSource(source, matrix, colorTransform, blendMode, clipRect, smoothing);
+			return;
+		}
+		try
+		{
+			__drawSource(source, matrix, colorTransform, blendMode, clipRect, smoothing);
+		}
+		catch (error:haxe.Exception)
+		{
+			clipped.mask = clippingLayer;
+			throw error;
+		}
+		clipped.mask = clippingLayer;
+	}
+
+	@:noCompletion private function __drawSource(source:IBitmapDrawable, matrix:Matrix, colorTransform:ColorTransform, blendMode:BlendMode,
+			clipRect:Rectangle, smoothing:Bool):Void
+	{
 		var sourceBitmapData:BitmapData;
 		var bitmapMatrix = matrix;
 		var ownsSourceBitmap = false;
@@ -2222,14 +2250,17 @@ class BitmapData implements IBitmapDrawable
 			if (__captureCanvas.height != height) __captureCanvas.height = height;
 			__captureFrame.setSmoothing(smoothing);
 		}
-		var transform = source.__transform.clone();
-		transform.invert();
-		if (matrix != null) transform.concat(matrix);
+		// As in Flash, draw the source in its own space: its node is placed at the identity (keeping its
+		// scrollRect) for the capture rather than through the inverse of its transform, so a source scaled
+		// to 0 still draws. restoreNode puts its transform back.
+		var transform = matrix == null ? new Matrix() : matrix.clone();
 		// Flight's visibility test treats two zero diagonal terms as zero scale.
 		// An invertible quarter-turn can have the same diagonal.
 		if (transform.a == 0 && transform.d == 0 && transform.b * transform.c != 0)
 			transform.a = transform.d = 2.220446049250313e-16;
 		var node = source.__flightNode;
+		final scrollRect = source.__scrollRect;
+		FlightNode.setNodeLocalMatrix(cast node, cast new Matrix(1, 0, 0, 1, scrollRect == null ? 0 : -scrollRect.x, scrollRect == null ? 0 : -scrollRect.y));
 		var adjustments = FlightNode.getNodeColorAdjustments(node);
 		var discardColor = __hasLocalColorTransform(source) && adjustments != null && adjustments.length > 0;
 		// DisplayObject installs its own color transform before filter adjustments.

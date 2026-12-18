@@ -328,9 +328,12 @@ class FlightCairoBitmapDraw
 		final worldColor = getWorldColor(source);
 		final compensation = invertColor(worldColor);
 		if (inspect(source, true, false, worldColor, compensation) != DRAW_CAIRO) return false;
-		final root = source.stage == null ? source.__transform.clone() : source.__getRenderTransform();
+		// As in Flash, draw the source in its own space: from an identity, not through the inverse of its
+		// place in the display list. A source scaled to 0 still draws, and its position cannot move its
+		// edges. Its scrollRect is part of its content and stays.
+		final root = new Matrix();
 		final scrollRect = source.__scrollRect;
-		if (source.stage == null) scrollTransform(root, scrollRect);
+		scrollTransform(root, scrollRect);
 		final transform = root.clone();
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
@@ -1163,7 +1166,20 @@ class FlightCairoBitmapDraw
 	private function getMaskMatrix(mask:DisplayObject):Matrix
 	{
 		if (mask == rootSource) return rootMatrix;
-		if (mask.stage != null) return mask.__getRenderTransform();
+		if (mask.stage != null && rootSource.stage != null && !isDescendant(mask, rootSource))
+		{
+			// a mask elsewhere on the stage keeps its place relative to the source
+			final sourceWorld = rootSource.__getRenderTransform().clone();
+			if (sourceWorld.a * sourceWorld.d - sourceWorld.b * sourceWorld.c != 0)
+			{
+				final matrix = mask.__getRenderTransform().clone();
+				sourceWorld.invert();
+				matrix.concat(sourceWorld);
+				matrix.concat(rootMatrix);
+				return matrix;
+			}
+		}
+		if (mask.stage != null && rootSource.stage == null) return mask.__getRenderTransform();
 
 		final local = mask.__transform.clone();
 		scrollTransform(local, mask.__scrollRect);
@@ -1182,6 +1198,17 @@ class FlightCairoBitmapDraw
 			ancestor = ancestor.parent;
 		}
 		return local;
+	}
+
+	private static function isDescendant(object:DisplayObject, ancestor:DisplayObject):Bool
+	{
+		var current = object.parent;
+		while (current != null)
+		{
+			if (current == ancestor) return true;
+			current = current.parent;
+		}
+		return false;
 	}
 
 	private static inline function setBackgroundColor(context:CairoImageContext, color:Int):Void
