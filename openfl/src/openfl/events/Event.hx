@@ -754,6 +754,8 @@ class Event
 	@:noCompletion private var __isCanceled:Bool;
 	@:noCompletion private var __isCanceledNow:Bool;
 	@:noCompletion private var __preventDefault:Bool;
+	// Set while the event is being dispatched: a listener that redispatches it gets a clone, as in Flash.
+	@:noCompletion private var __dispatching:Bool;
 
 	/**
 		Creates an Event object to pass as a parameter to event listeners.
@@ -772,6 +774,11 @@ class Event
 		this.bubbles = bubbles;
 		this.cancelable = cancelable;
 		eventPhase = EventPhase.AT_TARGET;
+		// JavaScript leaves an unassigned Bool null; the propagation state starts false on every target.
+		__isCanceled = false;
+		__isCanceledNow = false;
+		__preventDefault = false;
+		__dispatching = false;
 	}
 
 	/**

@@ -858,6 +858,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	public override function dispatchEvent(event:Event):Bool
 	{
 		if (event == null) throw "Parameter event must be non-null.";
+		if (event.__dispatching) event = event.clone();
+		event.__dispatching = true;
 		if ((event is MouseEvent))
 		{
 			var mouseEvent:MouseEvent = cast event;
@@ -874,7 +876,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		}
 
 		event.target = this;
-		return __dispatchWithCapture(event);
+		final result = __dispatchWithCapture(event);
+		event.__dispatching = false;
+		return result;
 	}
 
 
@@ -1088,13 +1092,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function __dispatch(event:Event):Bool
 	{
-		if (hasEventListener(event.type))
-		{
-			var result = super.__dispatchEvent(event);
-			if (event.__isCanceled) return true;
-			return result;
-		}
-		return true;
+		if (hasEventListener(event.type)) super.__dispatchEvent(event);
+		return !event.isDefaultPrevented();
 	}
 
 	@:noCompletion private function __dispatchChildren(event:Event):Void {}
@@ -1114,17 +1113,19 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	private inline function set___renderDirty(value:Bool):Bool return __renderPending = value;
 	#end
 
+	// As in Flash: stopping propagation ends the dispatch after the current node in any phase, and dispatchEvent
+	// returns false whenever a listener prevented the default of a cancelable event (OpenFL 9.5.2 returned true
+	// once propagation stopped, and kept dispatching at the target after a stop in the capturing phase).
 	@:noCompletion private override function __dispatchEvent(event:Event):Bool
 	{
 		var bubbleParent = event.bubbles ? parent : null;
-		var result = super.__dispatchEvent(event);
-		if (event.__isCanceled) return true;
-		if (bubbleParent != null && bubbleParent != this)
+		super.__dispatchEvent(event);
+		if (!event.__isCanceled && bubbleParent != null && bubbleParent != this)
 		{
 			event.eventPhase = EventPhase.BUBBLING_PHASE;
 			bubbleParent.__dispatchEvent(event);
 		}
-		return result;
+		return !event.isDefaultPrevented();
 	}
 
 	@:noCompletion private function __dispatchWithCapture(event:Event):Bool
@@ -1141,7 +1142,8 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 				current = current.parent;
 			}
 			var i = ancestors.length;
-			while (--i >= 0) ancestors[i].__dispatch(event);
+			while (--i >= 0 && !event.__isCanceled) ancestors[i].__dispatch(event);
+			if (event.__isCanceled) return !event.isDefaultPrevented();
 		}
 		event.eventPhase = EventPhase.AT_TARGET;
 		return __dispatchEvent(event);
@@ -1667,7 +1669,16 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 
 	@:noCompletion private function get_root():DisplayObject
 	{
-		return stage == null ? null : Lib.current;
+		// Flash: the main timeline for objects under it, and the Stage itself for the Stage and for objects
+		// added to it directly (OpenFL 9.5.2 returned the main timeline for both).
+		if (stage == null) return null;
+		var current:DisplayObject = this;
+		while (current != null)
+		{
+			if (current == Lib.current) return current;
+			current = current.parent;
+		}
+		return stage;
 	}
 
 	@:keep @:noCompletion private function get_rotation():Float return __rotation;

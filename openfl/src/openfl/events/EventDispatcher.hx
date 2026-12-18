@@ -247,6 +247,10 @@ class EventDispatcher implements IEventDispatcher
 	public function dispatchEvent(event:Event):Bool
 	{
 		if (event == null) throw "Parameter event must be non-null.";
+		// Redispatching from a listener sends a clone with its own state, so the remaining original
+		// listeners still see the event as it was (Flash; OpenFL 9.6).
+		if (event.__dispatching) event = event.clone();
+		event.__dispatching = true;
 		if (__targetDispatcher != null)
 		{
 			event.target = __targetDispatcher;
@@ -256,7 +260,9 @@ class EventDispatcher implements IEventDispatcher
 			event.target = this;
 		}
 
-		return __dispatchEvent(event);
+		final result = __dispatchEvent(event);
+		event.__dispatching = false;
+		return result;
 	}
 
 	/**
