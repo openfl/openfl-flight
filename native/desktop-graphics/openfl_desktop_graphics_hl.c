@@ -1,10 +1,10 @@
 
 #include "openfl_desktop_graphics.h"
 
-HL_PRIM bool HL_NAME(openfl_desktop_graphics_command)(vbyte *node, vbyte *bytes, int length, vbyte *bitmap) {
-    return openfl_desktop_graphics_command((const FlightNode *)node, bytes, length, bitmap);
+HL_PRIM bool HL_NAME(openfl_desktop_graphics_command)(vbyte *node, vbyte *bytes, int length, vbyte *bitmap, bool smooth, bool repeat) {
+    return openfl_desktop_graphics_command((const FlightNode *)node, bytes, length, bitmap, smooth, repeat);
 }
-DEFINE_PRIM(_BOOL, openfl_desktop_graphics_command, _BYTES _BYTES _I32 _BYTES);
+DEFINE_PRIM(_BOOL, openfl_desktop_graphics_command, _BYTES _BYTES _I32 _BYTES _BOOL _BOOL);
 
 HL_PRIM bool HL_NAME(openfl_desktop_graphics_copy)(vbyte *target, vbyte *source) {
     return openfl_desktop_graphics_copy((const FlightNode *)target, (const FlightNode *)source);

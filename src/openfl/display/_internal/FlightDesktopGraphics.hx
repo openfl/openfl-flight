@@ -125,21 +125,21 @@ class FlightDesktopGraphics
 	public static inline function appendShapeLineStyle(shape:DisplayNode, thickness:Null<Float>, color:Float, alpha:Float, hinting:Bool, scale:LineScaleMode,
 			caps:CapsStyle, joints:JointStyle, miter:Float):Void
 	{
-		final width:Dynamic = thickness == null || Math.isNaN(thickness) ? {nan: true} : thickness;
+		final width:Float = thickness == null ? Math.NaN : thickness;
 		command(shape, "lineStyle", [width, color, alpha, hinting, (scale : String), (caps : String), (joints : String), miter]);
 	}
 
 	public static inline function appendShapeBeginGradientFill(shape:DisplayNode, type:GradientType, colors:Array<Float>, alphas:Array<Float>, ratios:Array<Float>,
 			matrix:Matrix, spread:SpreadMethod, interpolation:InterpolationMethod, focal:Float):Void
-		command(shape, "beginGradientFill", [(type : String), colors, alphas, ratios, matrixToken(matrix), (spread : String), (interpolation : String), focal]);
+		command(shape, "beginGradientFill", [(type : String), colors, alphas, ratios, matrix, (spread : String), (interpolation : String), focal]);
 
 	public static inline function appendShapeLineGradientStyle(shape:DisplayNode, type:GradientType, colors:Array<Float>, alphas:Array<Float>, ratios:Array<Float>,
 			matrix:Matrix, spread:SpreadMethod, interpolation:InterpolationMethod, focal:Float):Void
-		command(shape, "lineGradientStyle", [(type : String), colors, alphas, ratios, matrixToken(matrix), (spread : String), (interpolation : String), focal]);
+		command(shape, "lineGradientStyle", [(type : String), colors, alphas, ratios, matrix, (spread : String), (interpolation : String), focal]);
 
 	public static inline function bitmapPaint(shape:DisplayNode, bitmap:flight.Bitmap, matrix:Matrix, repeat:Bool, smooth:Bool, line:Bool):Void
 	{
-		final arguments:Array<Dynamic> = [{texture: true}, matrixToken(matrix)];
+		final arguments:Array<Dynamic> = [TEXTURE, matrix];
 		if (line) arguments.push(null);
 		command(shape, line ? "lineTextureStyle" : "beginTextureFill", arguments, bitmap, smooth, repeat);
 	}
@@ -150,23 +150,91 @@ class FlightDesktopGraphics
 	public static function appendShapeShaderFill(shape:DisplayNode, color:Float, bitmap:BitmapData, repeat:Bool, smooth:Bool):Void
 	{
 		final pixels = bitmap != null && bitmap.readable ? @:privateAccess bitmap.__flightBitmap : null;
-		final fallback:Dynamic = if (pixels != null) {texture: true} else if (bitmap != null && !bitmap.readable) true else null;
+		final fallback:Dynamic = if (pixels != null) TEXTURE else if (bitmap != null && !bitmap.readable) true else null;
 		command(shape, "beginFill", [color, 0, fallback], pixels, smooth, repeat);
 	}
 
 	public static function appendShapeShaderQuad(shape:DisplayNode, points:Array<Float>, atlasQuad:Array<Float>):Void
-		command(shape, "drawPath", [[1, 2, 2, 2, 2], points, "evenOdd", atlasQuad]);
+		command(shape, "drawPath", [SHADER_QUAD_COMMANDS, points, "evenOdd", atlasQuad]);
 
-	private static inline function matrixToken(matrix:Matrix):Dynamic
-		return matrix == null ? null : {matrix: [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty]};
+	// Shape command tokens in Flight's flat command buffer format (`read_shape_command_buffer`): the token count,
+	// one tag per token, then each token's payload in order. Command names and enum strings travel as code points.
+	private static final TEXTURE = new TextureToken();
+	private static final SHADER_QUAD_COMMANDS:Array<Float> = [1, 2, 2, 2, 2];
+	private static final tags:Array<Int> = [];
+	private static final payload:Array<Float> = [];
+	private static var buffer = Bytes.alloc(1024);
 
 	private static function command(shape:DisplayNode, name:String, arguments:Array<Dynamic>, bitmap:flight.Bitmap = null, smooth:Bool = false,
 			repeat:Bool = false):Void
 	{
-		final bytes = Bytes.ofString(haxe.Json.stringify([name, arguments, smooth, repeat]));
-		final data:CommandBytes = #if hl bytes.getData() #else cpp.Pointer.arrayElem(bytes.getData(), 0).ptr #end;
-		if (!GraphicsAbi.command(shape, data, bytes.length, cast bitmap)) throw new haxe.Exception('Flight could not append the drawing command $name.');
+		tags.resize(0);
+		payload.resize(0);
+		encode(name);
+		encode(arguments.length);
+		for (argument in arguments) encode(argument);
+		final size = (1 + tags.length + payload.length) * 8;
+		if (buffer.length < size) buffer = Bytes.alloc(size * 2);
+		buffer.setDouble(0, tags.length);
+		var offset = 8;
+		for (tag in tags) { buffer.setDouble(offset, tag); offset += 8; }
+		for (value in payload) { buffer.setDouble(offset, value); offset += 8; }
+		final data:CommandBytes = #if hl buffer.getData() #else cpp.Pointer.arrayElem(buffer.getData(), 0).ptr #end;
+		if (!GraphicsAbi.command(shape, data, size, cast bitmap, smooth, repeat)) throw new haxe.Exception('Flight could not append the drawing command $name.');
 	}
+
+	private static function encode(value:Dynamic):Void
+	{
+		if (value == null) tags.push(0);
+		else if (value is Bool)
+		{
+			tags.push(1);
+			payload.push(value ? 1 : 0);
+		}
+		else if (value is Float)
+		{
+			tags.push(2);
+			payload.push(value);
+		}
+		else if (value is String)
+		{
+			tags.push(3);
+			final text:String = value;
+			final start = payload.length;
+			payload.push(0);
+			for (code in new haxe.iterators.StringIteratorUnicode(text)) payload.push(code);
+			payload[start] = payload.length - start - 1;
+		}
+		else if (value is Matrix)
+		{
+			final matrix:Matrix = value;
+			tags.push(5);
+			payload.push(matrix.a);
+			payload.push(matrix.b);
+			payload.push(matrix.c);
+			payload.push(matrix.d);
+			payload.push(matrix.tx);
+			payload.push(matrix.ty);
+		}
+		else if (value == TEXTURE)
+		{
+			// The texture made from the command's bitmap, the only entry in the texture list.
+			tags.push(6);
+			payload.push(0);
+		}
+		else
+		{
+			final values:Array<Float> = value;
+			tags.push(4);
+			payload.push(values.length);
+			for (number in values) payload.push(number);
+		}
+	}
+}
+
+private class TextureToken
+{
+	public function new() {}
 }
 
 #if cpp
@@ -175,7 +243,7 @@ class FlightDesktopGraphics
 private extern class GraphicsAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_command") #else @:native("openfl_desktop_graphics_command") #end
-	static function command(shape:DisplayNode, data:CommandBytes, size:Int, bitmap:BitmapPointer):Bool;
+	static function command(shape:DisplayNode, data:CommandBytes, size:Int, bitmap:BitmapPointer, smooth:Bool, repeat:Bool):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy") #else @:native("openfl_desktop_graphics_copy") #end
 	static function copy(shape:DisplayNode, source:DisplayNode):Bool;

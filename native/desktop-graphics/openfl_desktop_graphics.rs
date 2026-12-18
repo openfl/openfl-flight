@@ -12,13 +12,12 @@ use flight_sdk::{
 };
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
-    register_default_shape_bounds_commands};
+    read_shape_command_buffer, register_default_shape_bounds_commands};
 use flight_sdk::scene2d::RasterScaleMode;
 use flight_sdk::shape::contract::{ShapeBoundsCommand, append_shape_geometry_command, get_path_command_operand_count,
     map_scale9_shape_draw_triangles, register_scale9_shape_command, register_shape_bounds_command};
 use flight_sdk::texture::{TextureFilter, TextureUvTransform, TextureWrap, create_texture_2d, get_texture_source};
 use flight_sdk::trianglebatch::{create_triangle_batch, resize_triangle_batch};
-use serde_json::Value;
 
 use crate::openfl_desktop_shape_rasterizer::{append_mask_contours, for_each_shape_triangle, paint_shape_pixels};
 
@@ -158,26 +157,6 @@ pub unsafe extern "C" fn openfl_desktop_graphics_apply_mask(
     })).is_ok()
 }
 
-fn token(value: &Value, texture: Option<&Ref<Texture>>) -> Option<ShapeCommandToken> {
-    return Some(match value {
-        Value::Null => ShapeCommandToken::Null,
-        Value::Bool(value) => ShapeCommandToken::Boolean(*value),
-        Value::Number(value) => ShapeCommandToken::Number(value.as_f64()?),
-        Value::String(value) => ShapeCommandToken::String(value.clone()),
-        Value::Array(values) => ShapeCommandToken::Numbers(ShapeCommandNumbers {
-            values: values.iter().map(|value| value.as_f64().unwrap_or(f64::NAN)).collect(),
-        }),
-        Value::Object(value) if value.contains_key("texture") => ShapeCommandToken::Texture(texture?.clone()),
-        Value::Object(value) if value.contains_key("matrix") => {
-            let matrix = value.get("matrix")?.as_array()?;
-            let channel = |index: usize| matrix.get(index)?.as_f64();
-            ShapeCommandToken::Matrix(create_matrix(channel(0)?, channel(1)?, channel(2)?, channel(3)?, channel(4)?, channel(5)?))
-        }
-        Value::Object(value) if value.contains_key("nan") => ShapeCommandToken::Number(f64::NAN),
-        _ => return None,
-    });
-}
-
 fn bitmap_stroke_origin(mut commands: &mut [ShapeCommandToken], origin: [f64; 2]) -> bool {
     use ShapeCommandToken::{Null, Number, Numbers, String as Name};
     let mut changed = false;
@@ -197,15 +176,38 @@ fn bitmap_stroke_origin(mut commands: &mut [ShapeCommandToken], origin: [f64; 2]
 }
 
 #[unsafe(no_mangle)]
+/// Applies one drawing command given in Flight's flat shape command buffer format (`read_shape_command_buffer`):
+/// the command name, its argument count and the arguments. A texture token refers to `bitmap`, sampled with
+/// `smooth` and `repeat`. The bytes are little-endian f64 values and need not be aligned.
 pub unsafe extern "C" fn openfl_desktop_graphics_command(
-    node: *const crate::FlightNode, bytes: *const u8, length: u32, bitmap: *const c_void,
+    node: *const crate::FlightNode, bytes: *const u8, length: u32, bitmap: *const c_void, smooth: bool, repeat: bool,
 ) -> bool {
     let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return false };
     let Some(shape) = crate::ffi_node_concrete::<Shape>(node) else { return false };
-    if bytes.is_null() { return false; }
-    let Ok(record) = serde_json::from_slice::<Value>(unsafe { std::slice::from_raw_parts(bytes, length as usize) }) else { return false; };
-    let (Some(command), Some(arguments)) = (record[0].as_str(), record[1].as_array()) else { return false; };
+    if bytes.is_null() || length % 8 != 0 { return false; }
+    let values: Vec<f64> = unsafe { std::slice::from_raw_parts(bytes, length as usize) }
+        .chunks_exact(8).map(|chunk| f64::from_le_bytes(chunk.try_into().unwrap())).collect();
     let bitmap = unsafe { bitmap.cast::<Ref<Bitmap>>().as_ref() };
+    let textures: Vec<Ref<Texture>> = bitmap.map(|bitmap| {
+        let mut texture = create_texture_2d();
+        texture.source = Some(bitmap.clone());
+        let sampler = &mut texture.texture_fields_mut().sampler;
+        if !smooth {
+            sampler.mag_filter = TextureFilter::Nearest;
+            sampler.min_filter = TextureFilter::Nearest;
+        }
+        if repeat {
+            sampler.wrap_u = TextureWrap::Repeat;
+            sampler.wrap_v = TextureWrap::Repeat;
+        }
+        sampler.mipmaps = false;
+        Arc::new(RwLock::new(Texture::Texture2D(texture)))
+    }).into_iter().collect();
+    let mut record = Vec::new();
+    if !read_shape_command_buffer(&mut record, &values, &textures) { return false; }
+    let [ShapeCommandToken::String(command), ShapeCommandToken::Number(_), ..] = record.as_slice() else { return false; };
+    let command = command.clone();
+    let mut tokens = record.split_off(2);
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if command == "initialize" {
             let state = shape.read().unwrap().data.bounds_state.clone();
@@ -230,36 +232,20 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
                 flight_sdk::detach_entity_binding(&mut *shape);
             }
         } else if command == "bitmapStrokeOrigin" {
-            let [x, y] = arguments.as_slice() else { return false; };
-            let Some((x, y)) = x.as_f64().zip(y.as_f64()) else { return false; };
+            let [x, y] = tokens.as_slice() else { return false; };
+            let Some((x, y)) = x.as_number().zip(y.as_number()) else { return false; };
             let changed = bitmap_stroke_origin(&mut shape.write().unwrap().data.commands, [x, y]);
             if changed { flight_sdk::node::contract::invalidate_content(&node.node); }
         } else if command == "ellipticalArcTo" {
-            if arguments.len() != 7 { return false; }
-            let number = |index: usize| arguments[index].as_f64().unwrap_or(0.0);
-            append_shape_elliptical_arc_to(&shape, number(0), number(1), number(2),
-                arguments[3].as_bool().unwrap_or(false), arguments[4].as_bool().unwrap_or(false), number(5), number(6));
+            if tokens.len() != 7 { return false; }
+            let number = |index: usize| tokens[index].as_number().unwrap_or(0.0);
+            let flag = |index: usize| matches!(tokens[index], ShapeCommandToken::Boolean(true));
+            append_shape_elliptical_arc_to(&shape, number(0), number(1), number(2), flag(3), flag(4), number(5), number(6));
         } else if command == "roundedCorners" {
-            if arguments.len() != 8 { return false; }
-            let n = |index: usize| arguments[index].as_f64().unwrap_or(0.0);
+            if tokens.len() != 8 { return false; }
+            let n = |index: usize| tokens[index].as_number().unwrap_or(0.0);
             append_shape_rounded_rectangle_with_corner_radii(&shape, n(0), n(1), n(2), n(3), n(4), n(5), n(6), n(7));
         } else {
-            let texture = bitmap.map(|bitmap| {
-                let mut texture = create_texture_2d();
-                texture.source = Some(bitmap.clone());
-                let sampler = &mut texture.texture_fields_mut().sampler;
-                if record[2].as_bool() == Some(false) {
-                    sampler.mag_filter = TextureFilter::Nearest;
-                    sampler.min_filter = TextureFilter::Nearest;
-                }
-                if record[3].as_bool() == Some(true) {
-                    sampler.wrap_u = TextureWrap::Repeat;
-                    sampler.wrap_v = TextureWrap::Repeat;
-                }
-                sampler.mipmaps = false;
-                Arc::new(RwLock::new(Texture::Texture2D(texture)))
-            });
-            let Some(mut tokens) = arguments.iter().map(|value| token(value, texture.as_ref())).collect::<Option<Vec<_>>>() else { return false; };
             let batch = if command == "drawTriangles" && tokens.len() == 5 {
                 let batch = triangle_batch(&tokens);
                 tokens.pop();
@@ -269,7 +255,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_command(
             if let Some(batch) = batch {
                 flight_sdk::attach_entity_binding(&mut *shape, Box::new(batch));
             }
-            shape.data.commands.push(ShapeCommandToken::String(command.to_owned()));
+            shape.data.commands.push(ShapeCommandToken::String(command));
             shape.data.commands.push(ShapeCommandToken::Number(tokens.len() as f64));
             shape.data.commands.extend(tokens);
             drop(shape);
