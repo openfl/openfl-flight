@@ -265,6 +265,10 @@ const packages = {
 // in one compilation so ESM callers see the same Vector constructor.
 const geometry2D = new Set(['Matrix', 'Point', 'Rectangle']);
 const geometry2DTypes = [...geometry2D].map(name => `openfl.geom.${name}`);
+// 3D geometry has its own runtime, which shares core's Vector, so a consumer of core alone (ByteArray) does
+// not carry it.
+const geometry3D = new Set(['Matrix3D', 'Utils3D', 'Vector3D']);
+const geometry3DTypes = [...geometry3D].map(name => `openfl.geom.${name}`);
 const enumExports = new Set([
   ...displayEnums, ...display3DEnums, ...desktopEnums, ...globalizationEnums, ...securityEnums, 'TextFormatAlign', 'EventPhase', 'ObjectEncoding',
   'FontStyle', 'FontType', 'MultitouchInputMode', 'CompressionAlgorithm', 'Endian', 'MouseCursor', 'BitmapFilterType', 'DisplacementMapFilterMode',
@@ -364,7 +368,7 @@ try {
   put('lib-esm/_gen/compat-enums.js', readFileSync(runtime));
   await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d');
   put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
-  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type) && !displayTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
+  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && !geometry3DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type) && !displayTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
   put('lib-esm/_gen/core.js', readFileSync(runtime));
   await compile('esm-font', ['openfl.text.Font'], 'npm_esm_font');
   put('lib-esm/_gen/font.js', 'import core from "./core.js";\nconst $openflFontByteArray = core.utils.ByteArray;\n' + readFileSync(runtime, 'utf8'));
@@ -385,9 +389,10 @@ try {
         }
       }
     }
-    await compile(`esm-${module}`, keptTypes, `npm_esm_${module}`, externs);
+    await compile(`esm-${module}`, keptTypes, `npm_esm_${module.replaceAll('-', '_')}`, externs);
     put(`lib-esm/_gen/${module}.js`, [...imports, ...bindings, readFileSync(runtime, 'utf8')].join('\n'));
   }
+  await compileWithSharedRuntime('geometry-3d', geometry3DTypes, { core: { '': ['Vector'] } });
   await compileWithSharedRuntime('input', inputTypes, { core: { events: ['Event', 'EventDispatcher'] } });
   await compileWithSharedRuntime('media', mediaTypes, { core: {
     events: ['Event', 'EventDispatcher', 'IOErrorEvent', 'ProgressEvent'],
@@ -395,19 +400,20 @@ try {
   await compileWithSharedRuntime('display', displayTypes, {
     core: {
       events: ['Event', 'EventDispatcher', 'AsyncErrorEvent', 'ErrorEvent', 'IOErrorEvent', 'NetStatusEvent', 'ProgressEvent', 'TextEvent'],
-      geom: ['Matrix3D', 'Utils3D', 'Vector3D'],
       net: ['URLRequest', 'URLRequestHeader'],
       // BitmapData returns ByteArrays; they must be core's class with its full length accessors.
       utils: ['AssetManifest', 'ByteArray'],
     },
     'geometry-2d': { geom: [...geometry2D] },
+    'geometry-3d': { geom: [...geometry3D] },
     font: { text: ['Font'] },
     media: { media: ['Sound', 'SoundTransform'] },
   });
   await compileWithSharedRuntime('public_extras', classes, {
-    core: { '': ['Vector'], events: ['Event', 'EventDispatcher', 'IOErrorEvent'], geom: ['Matrix3D', 'Vector3D'],
+    core: { '': ['Vector'], events: ['Event', 'EventDispatcher', 'IOErrorEvent'],
       net: ['URLRequest'], utils: ['ByteArray'] },
     'geometry-2d': { geom: [...geometry2D] },
+    'geometry-3d': { geom: ['Matrix3D', 'Vector3D'] },
     display: { '': ['Lib'], display: ['BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Sprite', 'Stage', 'Window', 'Shader'] },
   });
   put('lib-esm/_gen/dictionary.js', dictionaryRuntime + '\nexport default { utils: { Dictionary: createDictionaryRuntime().Dictionary } };\n');
@@ -451,6 +457,7 @@ exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name
         : extraPaths.has(subpath) ? 'public_extras'
         : compatibilityEnums.has(name) ? 'compat-enums'
         : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
+        : group === 'geom' && geometry3D.has(name) ? 'geometry-3d'
         : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || displayGeometry.has(name) || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
         : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "${up}../../${runtimeModule}.js";
@@ -570,7 +577,7 @@ module.exports = function() {
 }
 
 function assertConsumer(name, usedRuntime) {
-  if (usedRuntime('display') || usedRuntime('font') || usedRuntime('display') || usedRuntime('media') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
+  if (usedRuntime('display') || usedRuntime('font') || usedRuntime('geometry-3d') || usedRuntime('media') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
     throw new Error(`Unexpected ESM runtime modules in the ${name} consumer`);
   }
 }

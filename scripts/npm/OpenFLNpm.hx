@@ -4,7 +4,7 @@ import openfl.globalization.LastOperationStatus;
 import openfl.security.CertificateStatus;
 
 #if !npm_esm_compat_enums
-#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 import openfl.Lib;
 import openfl.display.Application;
 import openfl.display.Bitmap;
@@ -69,7 +69,7 @@ import openfl.text.TextFormat;
 #end
 import openfl.desktop.Clipboard;
 import openfl.events.Event;
-#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 import openfl.events.GameInputEvent;
 #end
 import openfl.events.EventDispatcher;
@@ -85,7 +85,7 @@ import openfl.geom.Utils3D;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
-#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
 import openfl.media.ID3Info;
 import openfl.media.Sound;
 import openfl.media.SoundChannel;
@@ -99,7 +99,7 @@ import openfl.net.URLRequestHeader;
 import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
-#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 import openfl.ui.Keyboard;
 import openfl.ui.GameInput;
 import openfl.ui.GameInputControl;
@@ -114,7 +114,7 @@ import openfl.utils.Endian;
 import openfl.utils.Timer;
 import openfl.Vector.VectorData;
 
-#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 import openfl.display.BitmapDataChannel;
 import openfl.display.StageScaleMode;
 import openfl.text.TextFormatAlign;
@@ -159,6 +159,11 @@ class OpenFLNpm {
 		};
 		#elseif npm_geometry_2d
 		api = {geom: {Matrix: Matrix, Point: Point, Rectangle: Rectangle}};
+		#elseif npm_esm_geometry_3d
+		// Kept out of core so a consumer of core alone, such as ByteArray, does not carry 3D geometry. It shares
+		// core's Vector, which Matrix3D constructs.
+		exposeGeometry3D();
+		api = {geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D}};
 		#elseif npm_esm_font
 		api = {text: fontExports()};
 		#elseif npm_esm_input
@@ -182,11 +187,9 @@ class OpenFLNpm {
 			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary, AGALMiniAssembler: AGALMiniAssembler}
 		};
 		#else
-		NpmProperties.expose(openfl.geom.Matrix3D);
-		NpmProperties.expose(openfl.geom.Vector3D);
-		js.Syntax.code("Object.defineProperty({0}, 'X_AXIS', { get: {1} })", Vector3D, () -> Vector3D.X_AXIS);
-		js.Syntax.code("Object.defineProperty({0}, 'Y_AXIS', { get: {1} })", Vector3D, () -> Vector3D.Y_AXIS);
-		js.Syntax.code("Object.defineProperty({0}, 'Z_AXIS', { get: {1} })", Vector3D, () -> Vector3D.Z_AXIS);
+		#if !npm_esm_core
+		exposeGeometry3D();
+		#end
 
 		api = {
 			Vector: VectorData,
@@ -204,9 +207,7 @@ class OpenFLNpm {
 			},
 			Lib: Lib,
 			#end
-			#if npm_esm_core
-			geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D},
-			#else
+			#if !npm_esm_core
 			geom: {ColorTransform: ColorTransform, Matrix: Matrix, Matrix3D: Matrix3D, Point: Point, Rectangle: Rectangle, Transform: Transform, Utils3D: Utils3D, Vector3D: Vector3D},
 			#end
 			events: {
@@ -277,6 +278,17 @@ class OpenFLNpm {
 		#end
 		#end
 	}
+	#if (!npm_esm_compat_enums && !npm_geometry_2d && (npm_esm_geometry_3d || !npm_esm_core))
+	private static function exposeGeometry3D():Void
+	{
+		NpmProperties.expose(openfl.geom.Matrix3D);
+		NpmProperties.expose(openfl.geom.Vector3D);
+		js.Syntax.code("Object.defineProperty({0}, 'X_AXIS', { get: {1} })", Vector3D, () -> Vector3D.X_AXIS);
+		js.Syntax.code("Object.defineProperty({0}, 'Y_AXIS', { get: {1} })", Vector3D, () -> Vector3D.Y_AXIS);
+		js.Syntax.code("Object.defineProperty({0}, 'Z_AXIS', { get: {1} })", Vector3D, () -> Vector3D.Z_AXIS);
+	}
+	#end
+
 	private static function clipboardFormatsExports():Dynamic return {
 		HTML_FORMAT: ClipboardFormats.HTML_FORMAT,
 		RICH_TEXT_FORMAT: ClipboardFormats.RICH_TEXT_FORMAT,
@@ -323,7 +335,7 @@ class OpenFLNpm {
 	};
 
 	#if !npm_esm_compat_enums
-	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_input && !npm_esm_media && !npm_esm_display)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_input && !npm_esm_media && !npm_esm_display)
 	private static function fontExports():Dynamic {
 		return {
 				Font: Font,
@@ -337,7 +349,7 @@ class OpenFLNpm {
 
 	#end
 
-	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 	private static function inputExports():Dynamic {
 		return {
 				Keyboard: Keyboard,
@@ -354,7 +366,7 @@ class OpenFLNpm {
 			};
 	}
 	#end
-	#if (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
 	private static function mediaExports():Dynamic {
 		return {ID3Info: ID3Info, Sound: Sound, SoundChannel: SoundChannel, SoundLoaderContext: SoundLoaderContext,
 			SoundMixer: SoundMixer, SoundTransform: SoundTransform
@@ -363,7 +375,7 @@ class OpenFLNpm {
 	}
 	#end
 
-	#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
+	#if (npm_esm_display || (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_media))
 	private static function textAlignExports():Dynamic {
 		return {
 			CENTER: TextFormatAlign.CENTER,
