@@ -165,6 +165,18 @@ line's right margin; other fields keep Flight's single measurement. Upstream can
 without insets in Flight's `TextLayoutResult`. Covered by OpenFL 9.6
 `TextFieldTest.test_widthAndTextWidth_{leftMargin,rightMargin,indent,blockIndent}`.
 
+## Skewed linear gradients in the browser
+
+Flight's canvas replay (`scene2d-canvas` `createLinearGradient`, used by the WebGL raster fallback and
+the Canvas renderer) draws a padded linear gradient between the images of (-819.2, 0) and (819.2, 0), so
+its bands are always square to that axis. Flash places each point by the first coordinate of the inverse
+of the gradient matrix, so a skewed matrix (columns not perpendicular, as SWF exporters write) tilts the
+bands. In the browser, `Graphics` hands Flight an equivalent orthogonal matrix for a skewed linear
+gradient: the same origin and the same first row of the inverse, which gives every point the same place
+in the gradient. `readGraphicsData` keeps the original matrix. Upstream candidate: map points through
+the inverse in Flight's canvas gradient. Covered by OpenFL 9.6
+`GraphicsTest.test_beginGradientFillSkewedMatrix` (the native Cairo renderer already passed).
+
 ## Weak Dictionary keys on C++ (carried from OpenFL 9.6)
 
 `Dictionary(true)` holds its object keys weakly on C++ through `haxe.ds.WeakMap`, as Flash does and as
