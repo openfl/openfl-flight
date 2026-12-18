@@ -1,0 +1,18 @@
+diff --git a/crates/flight-render-wgpu/src/wgpu_custom_draw_resources.rs b/crates/flight-render-wgpu/src/wgpu_custom_draw_resources.rs
+index 2997baf8..0a490d3a 100644
+--- a/crates/flight-render-wgpu/src/wgpu_custom_draw_resources.rs
++++ b/crates/flight-render-wgpu/src/wgpu_custom_draw_resources.rs
+@@ -2490,6 +2490,13 @@ pub fn write_wgpu_texture(
+     if (bytes.len() as u64) < required {
+         return false;
+     }
++    // A region reaching the level's edge covers its partial block: wgpu copies whole blocks, so a
++    // level smaller than a block (or not a whole number of blocks) is written at its physical size.
++    let physical = |origin: u32, extent: u32, block: u32, limit: u32| {
++        if origin + extent == limit { extent.div_ceil(block) * block } else { extent }
++    };
++    let width = physical(x, width, block_width, level_width);
++    let height = physical(y, height, block_height, level_height);
+     let native = get_wgpu_render_state_native_device(state);
+     return validate_wgpu_device_call(&native.device, || {
+         native.queue.write_texture(
