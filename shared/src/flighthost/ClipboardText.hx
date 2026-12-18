@@ -112,6 +112,9 @@ class ClipboardText
 	public static function write(value:String):Bool
 	{
 		#if openfl_flight_desktop_text
+		// Desktop clipboards hold C strings, as Lime's SDL clipboard does: the text ends at its first NUL.
+		final terminator = value == null ? -1 : value.indexOf("\x00");
+		if (terminator >= 0) value = value.substr(0, terminator);
 		if (services != null)
 		{
 			final text = value == null ? "" : value;
