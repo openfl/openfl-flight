@@ -60,8 +60,20 @@ lime-flight splits off.
    probes, the native gate, and an integration matrix rerun that must match the
    29972c0c matrix case for case.
 
+## Direction for host/ (user, 2026-12-18)
+
+Parts A (native features Flight lacks) and B (generic Haxe binding plumbing) of
+`host/` are offered to flight-hx; the user may work with flight-hx to adopt them.
+They stay in `host/` until then and are refactored out when flight-hx ships
+them. Part C, the platform model both facades share, stays as its own small
+library so openfl-flight needs none of Lime's API. Inventory:
+[flight-hx-host-proposal.md](flight-hx-host-proposal.md).
+
 ## Open
 
+- **Publishing (user leaning, 2026-12-18): split.** Publish beside OpenFL and Lime as
+  `openfl-flight`, `lime-flight` and `flighthost`, with a reversible switch command
+  that registers them as `openfl` and `lime`. Not decided; no names change yet.
 - **Publish name for the OpenFL library.** It is `openfl-flight` today, and projects
   using `<haxelib name="openfl"/>` reach it through `haxelib dev openfl`. The move
   does not rename it; the user decides when to publish.
