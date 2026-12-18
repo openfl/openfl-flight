@@ -30,7 +30,9 @@ def generate(externs):
         text = open(path, encoding="utf-8").read()
         if raw.search(text):
             raise SystemExit(f"{os.path.relpath(path, repo)} names a flight-hx raw class; call flighthost.FlightC instead")
-        used.update(re.findall(r"\bFlightC\.(\w+)\b", text))
+        # Calls through the class name or through an import alias (`import flighthost.FlightC as Name`).
+        for name in ["FlightC", *re.findall(r"\bimport\s+flighthost\.FlightC\s+as\s+(\w+)\s*;", text)]:
+            used.update(re.findall(r"\b" + name + r"\.(\w+)\b", text))
     declarations = {"hl": {}, "cpp": {}}
     for runtime in declarations:
         for path in sorted(glob.glob(os.path.join(externs, f"_{runtime}/raw/*.hx"))):

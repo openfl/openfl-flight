@@ -122,6 +122,8 @@ extern class FlightC
 	public static function generateWgpuTextureMipmaps(arg0:hl.Bytes, arg1:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_get_json_value_text")
 	public static function getJsonValueText(arg0:hl.Bytes):hl.Bytes;
+	@:hlNative("flight", "flight_get_sprite_texture")
+	public static function getSpriteTexture(arg0:flight._hl.FlightNode):hl.Bytes;
 	@:hlNative("flight", "flight_get_storage_json")
 	public static function getStorageJson(arg0:hl.Bytes, arg1:hl.Bytes, arg2:hl.Bytes, arg3:hl.Bytes):Int;
 	@:hlNative("flight", "flight_get_wgpu_device_downlevel_flags")
@@ -300,6 +302,8 @@ extern class FlightC
 	public static function generateWgpuTextureMipmaps(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_get_json_value_text")
 	public static function getJsonValueText(arg0:cpp.Star<cpp.Void>):cpp.RawPointer<cpp.Char>;
+	@:native("flight_get_sprite_texture")
+	public static function getSpriteTexture(arg0:flight._cpp.FlightNode):cpp.Star<cpp.Void>;
 	@:native("flight_get_storage_json")
 	public static function getStorageJson(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.RawPointer<cpp.RawPointer<cpp.Void>>, arg3:cpp.Star<cpp.Void>):Int;
 	@:native("flight_get_wgpu_device_downlevel_flags")
