@@ -46,6 +46,8 @@ lime-flight splits off.
 
 ## Steps
 
+**Status, 2026-12-18:** steps 1 to 5 are done (`dd900e04` renames, `b7c06167` path fixes and the `flighthost` dependency). `run.n` needed no rebuild. `check-haxelib-wrap.sh web-package` installs `host/` and `openfl/` each alone from an archive of its directory. The shared host check passes, and the 32 host probes match the pre-move run. Pending: the integration matrix rerun, and an archive install check for `lime/` alone.
+
 1. Pure renames in one commit (`git mv` only), so peers' rebases follow them.
 2. Path fixes in scripts, tests, harness, workflows, README and agent docs.
    `evidence/` stays as recorded.
