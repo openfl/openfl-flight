@@ -133,7 +133,8 @@ private typedef GraphicsBitmapPaint =
 		__fillActive = false;
 		__dirty = true;
 		__transformDirty = true;
-		__strokePadding = 0;
+		// -1 until a stroke is set; a stroke whose padding rounds to 0 still bounds by its geometry.
+		__strokePadding = -1;
 		__commands = new DrawCommandBuffer();
 		#if (js && html5)
 		__commands.moveTo(0, 0);
@@ -211,6 +212,13 @@ private typedef GraphicsBitmapPaint =
 		}
 		if (alphas.length < colors.length || ratios.length < colors.length) return;
 		__commands.beginGradientFill(type, colors, alphas, ratios, matrix, spreadMethod, interpolationMethod, focalPointRatio);
+		final end = __gradientEnd(ratios, colors.length);
+		if (end < colors.length)
+		{
+			colors = colors.slice(0, end);
+			alphas = alphas.slice(0, end);
+			ratios = ratios.slice(0, end);
+		}
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__finishShaderFill();
 		#end
@@ -279,7 +287,8 @@ private typedef GraphicsBitmapPaint =
 		#end
 		__visible = false;
 		__strokeBounds = null;
-		__strokePadding = 0;
+		// -1 until a stroke is set; a stroke whose padding rounds to 0 still bounds by its geometry.
+		__strokePadding = -1;
 		#if !openfl_flight_native_host
 		__flightPath = FlightPath.createPath();
 		__pendingBoundsMove = true;
@@ -731,7 +740,7 @@ private typedef GraphicsBitmapPaint =
 
 	@:noCompletion private inline function __appendPathCurveTo(controlX:Float, controlY:Float, x:Float, y:Float):Void
 	{
-		if (__strokePadding > 0)
+		if (__strokePadding >= 0)
 		{
 			final curveX = __quadraticExtremum(__positionX, controlX, x);
 			final curveY = __quadraticExtremum(__positionY, controlY, y);
@@ -884,6 +893,13 @@ private typedef GraphicsBitmapPaint =
 		}
 		if (alphas.length < colors.length || ratios.length < colors.length) return;
 		__commands.lineGradientStyle(type, colors, alphas, ratios, matrix, spreadMethod, interpolationMethod, focalPointRatio);
+		final end = __gradientEnd(ratios, colors.length);
+		if (end < colors.length)
+		{
+			colors = colors.slice(0, end);
+			alphas = alphas.slice(0, end);
+			ratios = ratios.slice(0, end);
+		}
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightShape.appendShapeLineGradientStyle(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
 			cast matrix, cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
@@ -900,7 +916,11 @@ private typedef GraphicsBitmapPaint =
 		if (joints == null) joints = JointStyle.ROUND;
 		if (thickness != null)
 		{
-			var padding = joints == JointStyle.MITER ? Math.ceil(thickness) : Math.ceil(thickness / 2);
+			// Flash's bounds take half the thickness rounded to a whole pixel, half to even, whatever the joints
+			// (OpenFL 9.6 asserts it; 9.5.2 padded by ceil(thickness / 2), or ceil(thickness) for miter joints).
+			var rounded = Math.fround(thickness);
+			if (rounded - thickness == 0.5 && rounded % 2 != 0) rounded--;
+			var padding = rounded / 2;
 			if (padding > __strokePadding) __strokePadding = padding;
 		}
 		__commands.lineStyle(thickness, color, alpha, pixelHinting, scaleMode, caps, joints, miterLimit);
@@ -1676,7 +1696,7 @@ private typedef GraphicsBitmapPaint =
 
 	private function __expandRectStrokeBounds(x:Float, y:Float, width:Float, height:Float):Void
 	{
-		if (__strokePadding <= 0) return;
+		if (__strokePadding < 0) return;
 		final right = x + width;
 		final bottom = y + height;
 		__expandStrokeBounds(Math.min(x, right) - __strokePadding, Math.min(y, bottom) - __strokePadding);
@@ -1685,7 +1705,7 @@ private typedef GraphicsBitmapPaint =
 
 	private function __expandCubicStrokeBounds(controlX1:Float, controlY1:Float, controlX2:Float, controlY2:Float, x:Float, y:Float):Void
 	{
-		if (__strokePadding <= 0) return;
+		if (__strokePadding < 0) return;
 		final horizontal = __cubicExtrema(__positionX, controlX1, controlX2, x);
 		final vertical = __cubicExtrema(__positionY, controlY1, controlY2, y);
 		__expandStrokeBounds(horizontal.min - __strokePadding, vertical.min - __strokePadding);
@@ -1722,6 +1742,17 @@ private typedef GraphicsBitmapPaint =
 		return {min: min, max: max};
 	}
 
+	/**
+		The number of gradient records that paint: Flash ends a gradient at its first record with ratio 255, so the
+		records after it never show, not even where the gradient pads past its end.
+	**/
+	@:noCompletion private static function __gradientEnd(ratios:Array<Int>, count:Int):Int
+	{
+		for (index in 0...count)
+			if (ratios[index] >= 255) return index + 1;
+		return count;
+	}
+
 	private function __expandStrokeBounds(x:Float, y:Float):Void
 	{
 		if (__strokeBounds == null)
@@ -1744,13 +1775,13 @@ private typedef GraphicsBitmapPaint =
 		__appendBoundsMove();
 		FlightPath.appendPathLineTo(__flightPath, x, y);
 		#end
-		if (__strokePadding > 0)
+		if (__strokePadding >= 0)
 		{
-			// OpenFL pads the ending x coordinate by twice the stroke padding.
+			// Flash pads both ends evenly (OpenFL 9.5.2 padded the ending x by twice the stroke padding).
 			__expandStrokeBounds(__positionX - __strokePadding, __positionY - __strokePadding);
 			__expandStrokeBounds(__positionX + __strokePadding, __positionY + __strokePadding);
 			__expandStrokeBounds(x - __strokePadding, y - __strokePadding);
-			__expandStrokeBounds(x + __strokePadding * 2, y + __strokePadding);
+			__expandStrokeBounds(x + __strokePadding, y + __strokePadding);
 		}
 		__positionX = x;
 		__positionY = y;

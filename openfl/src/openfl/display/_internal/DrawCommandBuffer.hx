@@ -165,7 +165,8 @@ class DrawCommandBuffer
 
 		types.push(BEGIN_BITMAP_FILL);
 		o.push(bitmap);
-		o.push(matrix);
+		// A copy: a caller may reuse its matrix, which must not change this command (Flash; OpenFL 9.6).
+		o.push(matrix == null ? null : matrix.clone());
 		b.push(repeat);
 		b.push(smooth);
 	}
@@ -189,7 +190,8 @@ class DrawCommandBuffer
 		ii.push(colors);
 		ff.push(alphas);
 		ii.push(ratios);
-		o.push(matrix);
+		// A copy: a caller may reuse its matrix, which must not change this command (Flash; OpenFL 9.6).
+		o.push(matrix == null ? null : matrix.clone());
 		o.push(spreadMethod);
 		o.push(interpolationMethod);
 		f.push(focalPointRatio);
@@ -343,7 +345,8 @@ class DrawCommandBuffer
 
 		types.push(LINE_BITMAP_STYLE);
 		o.push(bitmap);
-		o.push(matrix);
+		// A copy: a caller may reuse its matrix, which must not change this command (Flash; OpenFL 9.6).
+		o.push(matrix == null ? null : matrix.clone());
 		b.push(repeat);
 		b.push(smooth);
 	}
@@ -358,7 +361,8 @@ class DrawCommandBuffer
 		ii.push(colors);
 		ff.push(alphas);
 		ii.push(ratios);
-		o.push(matrix);
+		// A copy: a caller may reuse its matrix, which must not change this command (Flash; OpenFL 9.6).
+		o.push(matrix == null ? null : matrix.clone());
 		o.push(spreadMethod);
 		o.push(interpolationMethod);
 		f.push(focalPointRatio);
