@@ -77,6 +77,13 @@ failure keeps its raw exit status and log. The runner writes a row for every
 requested project and exits nonzero on a paired defect or an unreported
 build/runtime failure.
 
+Some 9.6.0-dev tests read OpenFL's private implementation (`#if !flash` white-box tests). List
+each such test method in `internal-tests.json` with `edition`, `project`, `file`, `case`, the
+`member` it reads and `reason` ("tests OpenFL internals"). On Flight routes the runner removes the
+method from its temporary copy of the project, never from `vendor/`, and reports the case as
+`not-applicable` outside the paired denominator. It stops if a listed method no longer exists or no
+longer references its member, so the list cannot go stale. Stock routes run every method.
+
 For a measured Flash difference, add an entry to `flash-divergences.json`
 with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`
 and `proposal`. Use the observed failure details, a Flash reference, and a

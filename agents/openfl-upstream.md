@@ -1,5 +1,22 @@
 # OpenFL upstream proposals
 
+## Keep implementation tests behind a define
+
+9.6.0-dev (`ca023f9`) adds `#if !flash` tests that read OpenFL's private implementation:
+`Graphics.__renderTransform`, `__worldTransform`, `__update` and `__hitTestFilledRects`,
+`DisplayObject.__hitTest` with its six-argument signature, `GlowFilter`/`DropShadowFilter.__initShader`
+and the shader's `uColor`, `Context3D.__bindGLArrayBuffer`/`__bindGLElementArrayBuffer` with raw GL
+buffer queries, `Program3D.__getAlphaSamplerUnits` and the static `AGALConverter.limitedProfile`.
+`#if !flash` cannot tell a public-API test from an implementation test, so any other implementation
+of the OpenFL API (here openfl-flight) fails to compile the whole project, and every public-API case
+in graphics, filters and stage3d is lost with it.
+
+Proposal: put implementation tests behind a define (for example `#if openfl_internal_tests`, set by
+OpenFL's own test projects), or in a separate `tests/internal` project, so the public-API projects
+compile against any implementation. openfl-flight meanwhile removes the listed methods from its
+temporary copies (`test/harness/openfl-suite/internal-tests.json`) and reports them as not
+applicable.
+
 ## Soft keyboard event types and deactivation name
 
 OpenFL `9.6.0-dev` at `ca023f9` declares `SOFT_KEYBOARD_ACTIVATING` and

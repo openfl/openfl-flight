@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -290,6 +291,51 @@ def run_project(options, project, roots, env, output):
     return result
 
 
+def internal_tests(edition, route):
+    """Test methods that reach OpenFL's private implementation (`internal-tests.json`). Flight routes
+    remove them from their temporary project copy and report them as not applicable."""
+    if route.startswith("stock-"):
+        return {}
+    relevant = {}
+    for entry in json.loads((HERE / "internal-tests.json").read_text()):
+        if not all(entry.get(field) for field in ("edition", "project", "file", "case", "member", "reason")):
+            raise ValueError(f"Incomplete internal test entry for {entry.get('case')}")
+        if entry["edition"] != edition:
+            continue
+        key = (entry["project"], entry["case"])
+        if key in relevant:
+            raise ValueError(f"Duplicate internal test entry for {key}")
+        relevant[key] = entry
+    return relevant
+
+
+def strip_internal_tests(project, name, internals):
+    """Removes each listed method from the copied project. A listed method that no longer exists, or no
+    longer references the private member it is listed for, stops the run so the list cannot go stale."""
+    for (entry_project, case), entry in internals.items():
+        if entry_project != name:
+            continue
+        path = project / entry["file"]
+        text = path.read_text()
+        method = case.rsplit(".", 1)[-1]
+        if path.stem != case.rsplit(".", 1)[0]:
+            raise ValueError(f"Internal test {case} is not in {entry['file']}")
+        found = re.search(r"\bfunction\s+" + re.escape(method) + r"\s*\(", text)
+        if not found:
+            raise ValueError(f"Stale internal test entry: {case} no longer exists in {entry['file']}")
+        start = text.rfind("\n", 0, found.start()) + 1
+        index = text.index("{", found.end())
+        depth = 0
+        while True:
+            depth += {"{": 1, "}": -1}.get(text[index], 0)
+            index += 1
+            if depth == 0:
+                break
+        if not re.search(r"\." + re.escape(entry["member"]) + r"\b", text[found.start():index]):
+            raise ValueError(f"Stale internal test entry: {case} no longer references {entry['member']}")
+        path.write_text(text[:start] + text[index:])
+
+
 def flash_divergences(edition, route):
     entries = json.loads((HERE / "flash-divergences.json").read_text())
     relevant = {}
@@ -304,7 +350,7 @@ def flash_divergences(edition, route):
     return relevant
 
 
-def compared(stock, candidate, project, divergences):
+def compared(stock, candidate, project, divergences, internals):
     baseline = {case["id"] for case in stock["cases"] if case["status"] == "pass"}
     observed = {case["id"]: case for case in candidate["cases"]}
     stock_ids = {case["id"] for case in stock["cases"]}
@@ -313,7 +359,12 @@ def compared(stock, candidate, project, divergences):
     expected = {}
     failures = {}
     passed = 0
+    excluded = {}
     for case in sorted(baseline):
+        if (project, case) in internals:
+            entry = internals[(project, case)]
+            excluded[case] = {"status": "not-applicable", "reason": entry["reason"], "member": entry["member"]}
+            continue
         actual = observed.get(case, {})
         status = actual.get("status", "missing")
         if status == "pass":
@@ -325,8 +376,8 @@ def compared(stock, candidate, project, divergences):
                                   "reference": entry["reference"], "proposal": entry["proposal"]}
             else:
                 failures[case] = status
-    return {"passed": passed, "total": len(baseline) - len(expected), "failures": failures,
-            "expectedDivergent": expected, "targetOnly": sorted(observed.keys() - stock_ids)}
+    return {"passed": passed, "total": len(baseline) - len(expected) - len(excluded), "failures": failures,
+            "expectedDivergent": expected, "notApplicable": excluded, "targetOnly": sorted(observed.keys() - stock_ids)}
 
 
 def main():
@@ -340,17 +391,19 @@ def main():
             raise ValueError("Comparison requires the stock run for the same edition and runtime")
     summary = {"edition": options.edition, "route": options.route, "projects": {}}
     divergences = flash_divergences(options.edition, options.route) if paired else {}
+    internals = internal_tests(options.edition, options.route)
     failed = False
     with TemporaryDirectory(prefix="openfl-suite-") as scratch:
         root, roots, env = prepare(options, Path(scratch))
         for name in options.projects:
+            strip_internal_tests(root / "tests" / name, name, internals)
             result = run_project(options, root / "tests" / name, roots, env, output)
             if paired:
                 stock = paired["projects"][name]
                 if options.route == "flight-npm-esm" and result["buildExit"]:
                     result["comparisonUnavailable"] = "Project did not build against the npm ESM package"
                 elif stock.get("reported") and not stock.get("reportError"):
-                    result["comparison"] = compared(stock, result, name, divergences)
+                    result["comparison"] = compared(stock, result, name, divergences, internals)
                     failed |= bool(result["comparison"]["failures"])
                 else:
                     result["comparisonUnavailable"] = "Stock produced no usable utest report"
@@ -365,6 +418,8 @@ def main():
             score = f"paired {comparison['passed']}/{comparison['total']}" if comparison else f"observed {passed}/{len(result['cases'])}"
             if comparison and comparison["expectedDivergent"]:
                 score += f" with {len(comparison['expectedDivergent'])} expected-divergent"
+            if comparison and comparison["notApplicable"]:
+                score += f" and {len(comparison['notApplicable'])} not applicable (OpenFL internals)"
             if result.get("comparisonUnavailable"):
                 score = result["comparisonUnavailable"]
             print(f"{options.edition} {options.route} {name} {score} (build {result['buildExit']}, run {result.get('runtimeExit', '-')})", flush=True)
