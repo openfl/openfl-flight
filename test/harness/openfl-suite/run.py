@@ -381,7 +381,7 @@ def compared(stock, candidate, project, divergences, internals):
     for case in sorted(baseline):
         if (project, case) in internals:
             entry = internals[(project, case)]
-            excluded[case] = {"status": "not-applicable", "reason": entry["reason"], "member": entry["member"]}
+            excluded[case] = {"status": "not-applicable", "reason": entry["reason"], "member": entry.get("member") or entry["via"]}
             continue
         actual = observed.get(case, {})
         status = actual.get("status", "missing")
