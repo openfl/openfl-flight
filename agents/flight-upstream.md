@@ -194,6 +194,14 @@ inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
 with a small bias against ties
 ([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
 
+## 2026-12-18 Flight 29972c0c host results and asks
+
+At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with the same outcomes as 6b9d6892. The generated `FlightC` externs match the SDK, and shared host code compiles fully on HashLink and hxcpp.
+
+- **Adapted.** `flight_create_wgpu_sampler` now takes a sampler descriptor in C as well as TS. Stage3D's WGPU samplers build one, set the filters and free it, and the old defaults are unchanged. `getShapeCommandTokenNumber/Boolean` now return through typed references on HashLink; scale9 painting reads them as values. The indexed and resources Stage3D WGPU probes pass on SDL and Winit in both the overlay lane and the stock lane, with identical pixel hashes. The scale9 triangle, gradient-stroke and bitmap-stroke smokes pass on HashLink and hxcpp, SDL and Winit.
+- **Patches.** Flight did not change `flight-host-winit` or `gl_rich_text.rs` between 6b9d6892 and 29972c0c. `winit-x11-notices`, `winit-surface-alpha` and `flight-canvas` stay as reported, and all three apply cleanly.
+- **Bulk command recording stays open for WGPU.** 87ec819b records many GL custom draws in one batch. The Stage3D lane that measured the per-command cost runs on WGPU, so the ask above stands for WGPU.
+
 ## 2026-12-17 Flight 6b9d6892 host results and asks
 
 At 6b9d6892 (flight-hx a735a08d) every host probe passes on SDL and Winit (hxcpp, plus HashLink secondary windows), the generated `FlightC` externs match the SDK, and shared host code compiles on HashLink and hxcpp. The Flight functions this pin removes (`bevelBitmap`, `convolveBitmap`, `freeShapeScale9Mapper`, the bevel and convolution option constructors, `applyCustomShaderEffectToGl`) had no callers here. `flight-canvas` needed only its `crates/flight-ffi/Cargo.toml` hunk rebased.
