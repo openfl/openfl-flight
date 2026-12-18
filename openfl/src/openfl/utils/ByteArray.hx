@@ -1162,7 +1162,13 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		#else
 		if (value >= 0)
 		{
+			// Growing the length zero-fills the new bytes, as Flash documents and OpenFL 9.6 asserts, even
+			// where an earlier shrink left old bytes in the buffer.
+			var previous:Int = this.length;
 			this.__resize(value);
+			#if !openfljs
+			if (value > previous) this.fill(previous, value - previous, 0);
+			#end
 			if (value < this.position) this.position = value;
 		}
 
