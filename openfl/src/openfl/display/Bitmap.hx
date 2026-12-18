@@ -263,12 +263,15 @@ class Bitmap extends DisplayObject
 	{
 		__textureSmoothing = __shouldSmooth();
 		var bitmap = __bitmapData == null ? null : __bitmapData.__flightBitmap;
+		// A bitmap with no pixels (OpenFL allows a 0 width or height) draws nothing; the browser's canvas
+		// renderer cannot make an image of it.
+		if (bitmap != null && (__bitmapData.width <= 0 || __bitmapData.height <= 0)) bitmap = null;
 		#if (flight >= "0.6.0" && (hl || cpp))
 		BitmapSpriteTexture.assign(cast __flightNode, bitmap, __textureSmoothing);
 		#else
 		__flightTexture = BitmapSpriteTexture.assign(cast __flightNode, bitmap, __textureSmoothing);
 		#end
-		if (bitmap == null)
+		if (__bitmapData == null || __bitmapData.__flightBitmap == null)
 		{
 			__setLocalBounds(null);
 		}
