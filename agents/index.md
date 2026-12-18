@@ -10,6 +10,7 @@ each file declares its own state.
 - [Intentions](intentions.md) — why this project exists and what success looks like
 - [Architecture](architecture.md) — the adapter pattern, the three adaptation layers, package structure
 - [Roadmap](roadmap.md) — phased implementation plan from leaf packages to display core
+- [Repository layout](repo-layout.md) — openfl/, lime/ and host/ as separate haxelibs in one repository, and the move plan
 
 ## Flight upstream
 
