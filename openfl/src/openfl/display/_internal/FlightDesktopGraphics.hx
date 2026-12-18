@@ -159,11 +159,22 @@ class FlightDesktopGraphics
 
 	// Shape command tokens in Flight's flat command buffer format (`read_shape_command_buffer`): the token count,
 	// one tag per token, then each token's payload in order. Command names and enum strings travel as code points.
-	private static final TEXTURE = new TextureToken();
-	private static final SHADER_QUAD_COMMANDS:Array<Float> = [1, 2, 2, 2, 2];
-	private static final tags:Array<Int> = [];
-	private static final payload:Array<Float> = [];
-	private static var buffer = Bytes.alloc(1024);
+	// Made on first use: another class's static initializer can draw before this class's statics are set, as
+	// Flixel's FlxSpriteUtil does when it makes its drawing Sprite.
+	private static var TEXTURE(get, never):TextureToken;
+	private static var SHADER_QUAD_COMMANDS(get, never):Array<Float>;
+	private static var tags(get, never):Array<Int>;
+	private static var payload(get, never):Array<Float>;
+	private static var texture:TextureToken;
+	private static var shaderQuadCommands:Array<Float>;
+	private static var tagList:Array<Int>;
+	private static var payloadList:Array<Float>;
+	private static var buffer:Bytes;
+
+	private static function get_TEXTURE():TextureToken return texture ?? (texture = new TextureToken());
+	private static function get_SHADER_QUAD_COMMANDS():Array<Float> return shaderQuadCommands ?? (shaderQuadCommands = [1, 2, 2, 2, 2]);
+	private static function get_tags():Array<Int> return tagList ?? (tagList = []);
+	private static function get_payload():Array<Float> return payloadList ?? (payloadList = []);
 
 	private static function command(shape:DisplayNode, name:String, arguments:Array<Dynamic>, bitmap:flight.Bitmap = null, smooth:Bool = false,
 			repeat:Bool = false):Void
@@ -174,7 +185,7 @@ class FlightDesktopGraphics
 		encode(arguments.length);
 		for (argument in arguments) encode(argument);
 		final size = (1 + tags.length + payload.length) * 8;
-		if (buffer.length < size) buffer = Bytes.alloc(size * 2);
+		if (buffer == null || buffer.length < size) buffer = Bytes.alloc(Std.int(Math.max(1024, size * 2)));
 		buffer.setDouble(0, tags.length);
 		var offset = 8;
 		for (tag in tags) { buffer.setDouble(offset, tag); offset += 8; }
