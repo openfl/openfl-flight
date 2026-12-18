@@ -153,6 +153,18 @@ offset (`__offsetX`, `__offsetY`) where the text is drawn, as in OpenFL, so a fi
 cached around its text. Covered by OpenFL 9.6 `BitmapDataTest.test_drawInOwnSpace` and
 `test_drawFilteredTextFieldWithTextOffset`.
 
+## TextField width with paragraph insets
+
+Flight's text layout reports `textWidth` as the right edge of the widest line, so a paragraph's
+`leftMargin`, `blockIndent` and first-line `indent` are part of it, and an auto-sized field never
+includes `rightMargin`. In Flash, and in OpenFL's TextEngine, `textWidth` is the widest line without
+those insets, and an auto-sized field is as wide as its widest line with both insets and the right margin,
+plus the 4-pixel gutter. When any format sets an inset, `TextField` measures each line from Flight's
+line metrics (the same source as `getLineMetrics`, whose `width` already leaves the inset out) and adds the
+line's right margin; other fields keep Flight's single measurement. Upstream candidate: a content width
+without insets in Flight's `TextLayoutResult`. Covered by OpenFL 9.6
+`TextFieldTest.test_widthAndTextWidth_{leftMargin,rightMargin,indent,blockIndent}`.
+
 ## Weak Dictionary keys on C++ (carried from OpenFL 9.6)
 
 `Dictionary(true)` holds its object keys weakly on C++ through `haxe.ds.WeakMap`, as Flash does and as
