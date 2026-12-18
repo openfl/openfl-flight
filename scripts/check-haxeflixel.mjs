@@ -98,9 +98,19 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
     env.LIME_TOOLS_SUPPORT = path.join(limeReference, 'src');
     for (const library of ['hxp', 'format']) {
       const archive = process.env[library.toUpperCase() + '_HAXELIB_ARCHIVE'];
+      const installed = process.env[library.toUpperCase() + '_HAXELIB'];
       if (archive) {
         verifyArchive(archive, library);
         runSetup('haxelib', ['install', path.resolve(archive), '--quiet'], root, env);
+      } else if (installed) {
+        // An already installed copy of the pinned release (a registry version directory), placed as
+        // haxelib install would place it.
+        const manifest = JSON.parse(readFileSync(path.join(installed, 'haxelib.json'), 'utf8'));
+        assert.equal(manifest.name, library, `${library} haxelib`);
+        assert.equal(manifest.version, pins[library].version, `${library} version`);
+        const target = path.join(registry, library, pins[library].version.replaceAll('.', ','));
+        cpSync(path.resolve(installed), target, { recursive: true });
+        writeFileSync(path.join(registry, library, '.current'), pins[library].version);
       }
     }
   }
