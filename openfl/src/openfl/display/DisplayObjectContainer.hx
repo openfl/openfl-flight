@@ -126,7 +126,9 @@ class DisplayObjectContainer extends InteractiveObject
 	**/
 	public function addChild(child:DisplayObject):DisplayObject
 	{
-		return addChildAt(child, numChildren);
+		// As in Flash, the display list methods never call each other, so an override of one does not see
+		// calls made through another (OpenFL 9.6 asserts it).
+		return __addChildAt(child, __children.length);
 	}
 
 	/**
@@ -164,6 +166,11 @@ class DisplayObjectContainer extends InteractiveObject
 	**/
 	public function addChildAt(child:DisplayObject, index:Int):DisplayObject
 	{
+		return __addChildAt(child, index);
+	}
+
+	@:noCompletion private function __addChildAt(child:DisplayObject, index:Int):DisplayObject
+	{
 		if (child == null)
 		{
 			var error = new TypeError("Error #2007: Parameter child must be non-null.");
@@ -200,7 +207,7 @@ class DisplayObjectContainer extends InteractiveObject
 		__checkChildContainment(child);
 		if (child.parent != null)
 		{
-			child.parent.removeChild(child);
+			child.parent.__removeChild(child);
 			// A removal listener can move this container into the child's subtree.
 			__checkChildContainment(child);
 		}
@@ -382,6 +389,11 @@ class DisplayObjectContainer extends InteractiveObject
 	**/
 	public function removeChild(child:DisplayObject):DisplayObject
 	{
+		return __removeChild(child);
+	}
+
+	@:noCompletion private function __removeChild(child:DisplayObject):DisplayObject
+	{
 		if (child == null || child.parent != this) return child;
 		child.__dispatchWithCapture(new Event(Event.REMOVED, true, false));
 		if (child.stage != null)
@@ -422,7 +434,7 @@ class DisplayObjectContainer extends InteractiveObject
 	**/
 	public function removeChildAt(index:Int):DisplayObject
 	{
-		return index >= 0 && index < __children.length ? removeChild(__children[index]) : null;
+		return index >= 0 && index < __children.length ? __removeChild(__children[index]) : null;
 	}
 
 	/**
@@ -442,7 +454,7 @@ class DisplayObjectContainer extends InteractiveObject
 		if (__children.length == 0 || beginIndex >= __children.length) return;
 		if (beginIndex < 0 || endIndex < beginIndex || endIndex >= __children.length) throw new RangeError("The supplied index is out of bounds.");
 		var count = endIndex - beginIndex + 1;
-		while (count-- > 0) removeChildAt(beginIndex);
+		while (count-- > 0) __removeChild(__children[beginIndex]);
 	}
 
 	/**
