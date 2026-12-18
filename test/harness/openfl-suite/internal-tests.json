@@ -119,5 +119,13 @@
     "kind": "shared",
     "member": "__hitTest",
     "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_missingFontNameIsNotLoadedAgain",
+    "member": "__missingFontFiles",
+    "reason": "tests OpenFL internals"
   }
 ]
