@@ -34,7 +34,7 @@ class FlightPlatform extends PlatformTarget
 		super(command, project, flags);
 		root = FileSystem.fullPath(Sys.getEnv("LIME_FLIGHT_ROOT"));
 		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
-		if (runtime == "web") applyWebWindowDefaults();
+		applyWindowDefaults(runtime == "web");
 		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
 		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path ?? "bin"), outputTarget);
 		haxeDirectory = Path.combine(targetDirectory, "haxe");
@@ -50,16 +50,23 @@ class FlightPlatform extends PlatformTarget
 		};
 	}
 
-	// Lime 8.3.2's HTML5Platform fills unset window fields from these defaults; a zero size fills the
-	// page. Stock OpenFL's Stage takes its logical size from them, so a missing size breaks stageWidth.
-	function applyWebWindowDefaults():Void
+	// Lime 8.3.2 fills unset window fields from these defaults on every platform; HTML5Platform's zero size
+	// fills the page. Stock OpenFL's Stage takes its logical size, colour and scale mode from them: a missing
+	// size breaks stageWidth, a missing background gives a black stage and a missing `resizable` selects
+	// SHOW_ALL. The desktop size keeps its existing fallbacks.
+	function applyWindowDefaults(web:Bool):Void
 	{
 		// The title and parameters keep their existing fallbacks (meta.title, host parameters).
 		final defaults:Dynamic = {
-			width: 0, height: 0, background: 0xFFFFFF, fps: 60, hardware: true, resizable: true, borderless: false,
+			background: 0xFFFFFF, fps: 60, hardware: true, resizable: true, borderless: false,
 			vsync: false, fullscreen: false, allowHighDPI: true, alwaysOnTop: false, antialiasing: 0, depthBuffer: true,
 			stencilBuffer: true, colorDepth: 32, maximized: false, minimized: false, hidden: false
 		};
+		if (web)
+		{
+			defaults.width = 0;
+			defaults.height = 0;
+		}
 		for (window in project.windows)
 		{
 			for (field in Reflect.fields(defaults))
