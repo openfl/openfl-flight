@@ -34,6 +34,7 @@ private typedef StageEffectSource =
 **/
 @:noCompletion
 @:access(openfl.filters.ShaderFilter)
+@:access(openfl.display.BitmapData)
 class FlightDesktopFilterEffects
 {
 	private static final SOURCES:Map<String, StageEffectSource> = [
@@ -108,6 +109,101 @@ fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
 			used.set(key, 0);
 	}
 
+	// GLSL uniform types Flight's GL custom shader effect cannot set: it uploads floats, which GL accepts
+	// for float and bool uniforms only.
+	private static final INTEGER_UNIFORM = ~/\buniform\s+(?:(?:lowp|mediump|highp)\s+)?(?:int|uint|[iu]vec[234])\b/;
+	private static final TEXTURE_SIZE = ~/\bopenfl_TextureSize\b/g;
+
+	/**
+		A GL Flight effect for `filter` inside a Flight effect chain, or null when Flight cannot express the
+		pass: a blend mode other than normal, an axis-specific wrap, a bitmap input, an integer uniform or
+		a read of openfl_TextureSize. Samplers marked as the filter's original input read chain step `original` (the
+		empty name is the chain's source). `step` names this pass's output for later passes ("" for none).
+	**/
+	public function chainEffect(filter:ShaderFilter, gl:GlRenderState, original:String, step:String):Ptr
+	{
+		final fragment = filter.__flightFragmentSource;
+		if (gl == null || fragment == null || INTEGER_UNIFORM.match(fragment)) return null;
+		// The runner sets openfl_TextureSize for its passes; Flight's effect does not, so a shader that reads it stays there.
+		if (TEXTURE_SIZE.split(fragment).length > 2) return null;
+		final blend = switch (filter.blendMode)
+		{
+			// The runner composites a filter's final blend mode itself, so other modes keep its pass.
+			case null | NORMAL: "replace";
+			default: return null;
+		};
+		final inputs = [];
+		for (index in 0...filter.__flightInputs.length)
+		{
+			final input = filter.__flightInputs[index];
+			final wrap = switch (input.wrap)
+			{
+				case REPEAT: "repeat";
+				case CLAMP | null: "clamp-to-edge";
+				default: return null;
+			};
+			final source = index == 0 || input.name == "openfl_Texture" || input.name == "bitmap";
+			final isOriginal = input.name == filter.__flightOriginalInput;
+			final bitmap = input.input;
+			// Bitmap inputs stay on the runner's pass, which uploads them with OpenFL's row order.
+			if (!source && !isOriginal) return null;
+			inputs.push({name: source ? "" : input.name, wrap: wrap, nearest: input.filter == NEAREST, original: !source && isOriginal,
+				bitmap: null});
+		}
+		final key = filter.__flightEffectKey ?? "openfl.shader:" + fragment;
+		if (gl != glState)
+		{
+			glState = gl;
+			glKeys = [];
+			EffectAbi.registerGlEffect(gl);
+		}
+		if (!glKeys.exists(key))
+		{
+			EffectAbi.registerGlSource(gl, key, FlightWebShaderSource.desktopFilterFragment(fragment));
+			glKeys.set(key, true);
+		}
+		final entry = pooled("chain:" + key, key);
+		final uniforms = filter.__desktopUniforms;
+		if (uniforms != null)
+			for (name in Reflect.fields(uniforms))
+			{
+				final value:Dynamic = Reflect.field(uniforms, name);
+				if (value == null) continue;
+				final list:Array<Float> = Std.isOfType(value, Array) ? value : [value];
+				if (list.length == 0 || list.length > 16) continue;
+				for (component in 0...list.length) values.setFloat(component * 4, list[component]);
+				EffectAbi.setUniformNumbers(entry.effect, name, FlightRaw.bytes(values), list.length);
+			}
+		for (input in inputs)
+		{
+			if (input.original) EffectAbi.setChainInput(entry.effect, input.name, original);
+			else if (input.bitmap != null) EffectAbi.setBitmapInput(entry.effect, input.name, input.bitmap);
+			EffectAbi.setInputSampling(entry.effect, input.name, input.nearest ? "nearest" : "linear", input.wrap);
+		}
+		EffectAbi.setBlend(entry.effect, blend);
+		EffectAbi.setStepName(entry.ref, step);
+		return entry.ref;
+	}
+
+	/** Names `effect`'s output as a chain step later passes can read. **/
+	public static inline function nameStep(effect:Ptr, name:String):Void EffectAbi.setStepName(effect, name);
+
+	/** The next free pooled effect for `poolKey` in this frame, keyed to shader `key`. **/
+	private function pooled(poolKey:String, key:String):StageEffect
+	{
+		var pool = pools.get(poolKey);
+		if (pool == null) pools.set(poolKey, pool = []);
+		final index = used.get(poolKey) ?? 0;
+		used.set(poolKey, index + 1);
+		if (index == pool.length)
+		{
+			final created = EffectAbi.create();
+			EffectAbi.setShaderKey(created, key);
+			pool.push({effect: created, ref: EffectAbi.upcast(created)});
+		}
+		return pool[index];
+	}
+
 	/** The Flight effect for `filter` (an `EffectRef` the runner clones), or null to keep the runner's shader pass. **/
 	public function effect(filter:ShaderFilter, gl:GlRenderState, wgpu:WgpuRenderState):Ptr
 	{
@@ -115,17 +211,7 @@ fn main(@location(0) uv: vec2f) -> @location(0) vec4f {
 		if (key == null || filter.__flightFragmentSource == null) return null;
 		final source = SOURCES.get(key);
 		if (source == null || !register(key, source, filter, gl, wgpu)) return null;
-		var pool = pools.get(key);
-		if (pool == null) pools.set(key, pool = []);
-		final index = used.get(key) ?? 0;
-		used.set(key, index + 1);
-		if (index == pool.length)
-		{
-			final created = EffectAbi.create();
-			EffectAbi.setShaderKey(created, key);
-			pool.push({effect: created, ref: EffectAbi.upcast(created)});
-		}
-		final entry = pool[index];
+		final entry = pooled(key, key);
 		for (uniform in source.uniforms)
 		{
 			final value:Dynamic = Reflect.field(filter.__desktopUniforms, uniform.name);
@@ -215,6 +301,19 @@ private class EffectAbi
 
 	public static inline function upcast(effect:Ptr):Ptr return boxed(EffectNative.upcast(native(effect)));
 
+	public static inline function setChainInput(effect:Ptr, name:String, step:String):Void
+		EffectNative.setChainInput(native(effect), text(name), text(step));
+
+	public static inline function setBitmapInput(effect:Ptr, name:String, bitmap:Dynamic):Void
+		EffectNative.setBitmapInput(native(effect), text(name), #if hl cast bitmap #else cast bitmap #end);
+
+	public static inline function setInputSampling(effect:Ptr, name:String, filter:String, address:String):Bool
+		return EffectNative.setInputSampling(native(effect), text(name), text(filter), text(address));
+
+	public static inline function setBlend(effect:Ptr, preset:String):Bool return EffectNative.setBlend(native(effect), text(preset));
+
+	public static inline function setStepName(effect:Ptr, name:String):Void EffectNative.setStepName(native(effect), text(name));
+
 	public static inline function registerGlEffect(state:GlRenderState):Void EffectNative.registerGlEffect(state);
 
 	public static inline function registerGlSource(state:GlRenderState, key:String, source:String):Void
@@ -249,6 +348,21 @@ private extern class EffectNative
 
 	#if hl @:hlNative("flight", "flight_upcast_custom_shader_effect") #else @:native("flight_upcast_custom_shader_effect") #end
 	static function upcast(effect:NativePtr):NativePtr;
+
+	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_chain_input") #else @:native("flight_set_custom_shader_effect_chain_input") #end
+	static function setChainInput(effect:NativePtr, name:NativeText, step:NativeText):Void;
+
+	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_bitmap_input") #else @:native("flight_set_custom_shader_effect_bitmap_input") #end
+	static function setBitmapInput(effect:NativePtr, name:NativeText, bitmap:NativePtr):Void;
+
+	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_input_sampling") #else @:native("flight_set_custom_shader_effect_input_sampling") #end
+	static function setInputSampling(effect:NativePtr, name:NativeText, filter:NativeText, address:NativeText):Bool;
+
+	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_blend") #else @:native("flight_set_custom_shader_effect_blend") #end
+	static function setBlend(effect:NativePtr, preset:NativeText):Bool;
+
+	#if hl @:hlNative("flight", "flight_set_effect_step_name") #else @:native("flight_set_effect_step_name") #end
+	static function setStepName(effect:NativePtr, name:NativeText):Void;
 
 	#if hl @:hlNative("flight", "flight_register_gl_custom_shader_effect") #else @:native("flight_register_gl_custom_shader_effect") #end
 	static function registerGlEffect(state:GlRenderState):Void;

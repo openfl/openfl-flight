@@ -11,7 +11,8 @@ use flight_sdk::adjustments::create_color_scale_bias_adjustment;
 use flight_sdk::effects::{COMPOSITE_OPERATOR_DESTINATION_IN, COMPOSITE_OPERATOR_DESTINATION_OUT, EffectRef, EffectValue,
     create_blend_effect, create_composite_effect, create_convolution_effect};
 use flight_sdk::effects_gl::contract::{GlEffectContext, GlGaussianBlurOptions,
-    apply_blend_effect_to_gl, apply_color_matrix_pass_to_gl, apply_composite_effect_to_gl, apply_gaussian_blur_to_gl, get_gl_effect_program, get_gl_effect_runner,
+    apply_blend_effect_to_gl, apply_color_matrix_pass_to_gl, apply_composite_effect_to_gl, apply_gaussian_blur_to_gl, apply_gl_effect_blit_pass,
+    apply_gl_effects_to_render_texture, get_gl_effect_program, get_gl_effect_runner,
     get_gl_effect_uniform_location,
     register_gl_convolution_effect,
     register_gl_blend_effect_backdrop, unregister_gl_blend_effect_backdrop};
@@ -59,6 +60,8 @@ struct Request {
     node: NodeRef,
     appearance: Node2DRef,
     passes: Vec<FilterStep>,
+    // Every pass is a Flight effect and some pass reads a filter's original input: run them as one Flight effect chain.
+    chain: bool,
     padding: [f64; 4],
     matrix: Option<Matrix>,
     group: Option<BlendGroup>,
@@ -168,6 +171,8 @@ thread_local! {
     static WGPU_GROUP_TARGETS: RefCell<HashMap<u64, GroupDraw<Ref<WgpuTextureRenderTarget>>>> = RefCell::new(HashMap::new());
     static GL_BACKDROP_POOLS: RefCell<HashMap<u64, GlTextureRenderTargetPool>> = RefCell::new(HashMap::new());
     static WGPU_BACKDROPS: RefCell<HashMap<u64, WgpuBackdropResources>> = RefCell::new(HashMap::new());
+    // Render textures for filter chains that run through Flight's effect chain driver.
+    static GL_CHAIN_POOL: RefCell<Option<GlRenderTexturePool>> = RefCell::new(None);
 }
 
 struct ShaderPass {
@@ -603,7 +608,8 @@ pub unsafe extern "C" fn openfl_desktop_filters_add(
         }
     });
     let cache_operation = value["cacheOperation"].as_str().map(str::to_owned);
-    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, padding, matrix, group,
+    let chain = value["chain"].as_bool().unwrap_or(false);
+    filters.pending.push(Request { node: node.node.clone(), appearance: appearance.clone(), passes, chain, padding, matrix, group,
         cache_operation, render_signature, cache_signature, first_composite, filter_target_swapped, alpha_mask });
 }
 
@@ -933,6 +939,9 @@ fn bake_gl_content(
     if request.passes.is_empty() {
         return gl_bake(state, proxies, request, size, target);
     }
+    if request.chain && request.passes.iter().all(|step| matches!(step.pass, FilterPass::Effect(_))) {
+        return bake_gl_chain(state, proxies, request, size, target);
+    }
     let [source_slot, scratch_slot, spare_slot, temp_slot] = slots;
     let source = gl_scratch(state, source_slot, size, Some(RenderTargetDepth::DepthStencil))?;
     gl_bake(state, proxies, request, size, source)?;
@@ -976,6 +985,47 @@ fn bake_gl_content(
             current = next;
         }
         Ok(())
+    })
+}
+
+/// Bakes the node into a render texture and runs its filters as one Flight effect chain, so a pass can
+/// sample the chain's source or a named earlier step, then copies the result into `target`.
+fn bake_gl_chain(
+    state: &mut GlRenderState, proxies: &mut RenderProxies2D<GlRenderState>, request: &Request,
+    size: &CacheGeometry, target: &GlTextureRenderTarget,
+) -> Result<(), String> {
+    let effects: Vec<EffectRef> = request.passes.iter().filter_map(|step| match &step.pass {
+        FilterPass::Effect(effect) => Some(effect.clone()),
+        _ => None,
+    }).collect();
+    GL_CHAIN_POOL.with(|cell| {
+        let mut cell = cell.borrow_mut();
+        let pool = cell.get_or_insert_with(create_gl_render_texture_pool);
+        let descriptor = |depth| RenderTargetDescriptor {
+            width: size.width, height: size.height, format: None, color_attachments: None, color_formats: None,
+            sample_count: None, depth, color_space: Some(target.axes.color_space),
+        };
+        let source = acquire_gl_render_texture(state, pool, &descriptor(Some(RenderTargetDepth::DepthStencil)))?;
+        let dest = acquire_gl_render_texture(state, pool, &descriptor(None))?;
+        let scratch = acquire_gl_render_texture(state, pool, &descriptor(None))?;
+        let result = (|| -> Result<(), String> {
+            write_gl_render_texture_target(state, &mut source.write().unwrap(), |state, out| {
+                clear_gl_render_target(out, &clear());
+                gl_bake(state, proxies, request, size, out)
+            })?;
+            if !apply_gl_effects_to_render_texture(state, pool, &source.read().unwrap(), &mut dest.write().unwrap(),
+                &mut scratch.write().unwrap(), &effects)? {
+                return Err("Flight could not apply the filter chain".to_owned());
+            }
+            let entry = get_gl_render_texture_target(state, &*dest.read().unwrap())
+                .ok_or_else(|| "Flight lost the filter chain result".to_owned())?;
+            clear_gl_render_target(target, &clear());
+            with_gl_render_state(state, |state| apply_gl_effect_blit_pass(state, &entry.borrow().target, target))
+        })();
+        for texture in [source, dest, scratch] {
+            let _ = release_gl_render_texture(state, pool, &texture);
+        }
+        result
     })
 }
 
@@ -1802,6 +1852,9 @@ pub unsafe extern "C" fn openfl_desktop_filters_close_gl(filters: *mut c_void, s
     }
     if let Some(pool) = filters.gl_pool.as_mut() {
         destroy_gl_texture_render_target_pool(pool);
+    }
+    if let Some(mut pool) = GL_CHAIN_POOL.with_borrow_mut(Option::take) {
+        let _ = destroy_gl_render_texture_pool(state, &mut pool);
     }
 }
 

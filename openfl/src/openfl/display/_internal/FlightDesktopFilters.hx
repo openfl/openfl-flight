@@ -5,6 +5,7 @@ import flight.FlightNode;
 import flight.GlRenderState;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
+import openfl.display._internal.FlightRaw.Ptr;
 import openfl.events.RenderEvent;
 import openfl.display.Bitmap;
 import openfl.display.BlendMode;
@@ -126,16 +127,26 @@ class FlightDesktopFilters
 		if (stage?.window != null && source.__graphics != null && !source.__isMask)
 			collectGraphics(source.__graphics, stage);
 		var passes:Array<Dynamic> = null;
+		#if openfl_flight_desktop_filter_effects
+		var chained = false;
+		#end
 		var filterTargetSwapped = false;
 		final extension = new Rectangle();
 		if (source.__filters != null)
 		{
+			#if openfl_flight_desktop_filter_effects
+			// GL runs the whole filter list as one Flight effect chain when every pass can be one.
+			final chain = wgpu ? null : chainPasses(source.__filters);
+			chained = chain != null;
+			var chainIndex = 0;
+			#end
 			for (filter in source.__filters)
 			{
 				var addedPass = false;
 				for (stageFilter in filter.__getFlightPasses())
 				{
-					final pass = (stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter, wgpu);
+					final pass = #if openfl_flight_desktop_filter_effects chain != null ? chain[chainIndex++] : #end
+						(stageFilter is ShaderFilter) ? describeShader(cast stageFilter, wgpu) : describe(stageFilter, wgpu);
 					if (pass == null) continue;
 					if (passes == null) passes = [];
 					if (!addedPass) Reflect.setField(pass, "preserveInput", filter.__preserveObject);
@@ -204,6 +215,7 @@ class FlightDesktopFilters
 		}
 		addRequest(source.__flightNode, {
 			passes: passes,
+			chain: #if openfl_flight_desktop_filter_effects chained #else false #end,
 			alphaMask: alphaMaskSignature,
 			padding: [-extension.x, -extension.y, extension.width + extension.x + trailingPixel, extension.height + extension.y + trailingPixel],
 			matrix: matrix == null ? null : [matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty],
@@ -310,6 +322,71 @@ class FlightDesktopFilters
 		if (handle == null) handle = FilterAbi.create();
 		FilterAbi.add(handle, node, data, packet.length);
 	}
+
+	#if openfl_flight_desktop_filter_effects
+	/**
+		Every pass of `filters` as a Flight effect for one GL effect chain, in `__getFlightPasses` order (null
+		where the runner would skip the pass), or null when any pass needs the runner's own shader pass or
+		no pass reads a filter's original input.
+		A filter that keeps its input reads, as its original, the chain's source for the first filter and
+		otherwise the output of the previous filter's last pass, named for it.
+	**/
+	private function chainPasses(filters:Array<BitmapFilter>):Array<Dynamic>
+	{
+		final passes:Array<Dynamic> = [];
+		// The step the next filter reads as its original: the chain's source until a filter has run,
+		// then the previous filter's named output, or null when that output has no name.
+		var original:Null<String> = "";
+		var named = 0;
+		var readsOriginal = false;
+		for (filter in filters)
+		{
+			var lastEffect:Ptr = null;
+			var added = false;
+			for (stageFilter in filter.__getFlightPasses())
+			{
+				if (!(stageFilter is ShaderFilter))
+				{
+					final options = describe(stageFilter, false);
+					passes.push(options);
+					if (options != null)
+					{
+						added = true;
+						lastEffect = null;
+					}
+					continue;
+				}
+				final shader:ShaderFilter = cast stageFilter;
+				if (shader.__flightFragmentSource == null)
+				{
+					passes.push(null);
+					continue;
+				}
+				if (shader.__flightOriginalInput != null)
+				{
+					if (original == null) return null;
+					readsOriginal = true;
+				}
+				final effect = effects.chainEffect(shader, frameGl, original ?? "", "");
+				if (effect == null) return null;
+				if (handle == null) handle = FilterAbi.create();
+				FilterAbi.addEffect(handle, #if hl effect #else FlightRaw.star(effect) #end);
+				passes.push({kind: "effect", effect: effectCount++});
+				added = true;
+				lastEffect = effect;
+			}
+			if (!added) continue;
+			if (lastEffect == null) original = null;
+			else
+			{
+				original = "openfl.filter" + named++;
+				FlightDesktopFilterEffects.nameStep(lastEffect, original);
+			}
+		}
+		// Without a pass reading an original, the runner's own loop gives the same pixels.
+		return readsOriginal ? passes : null;
+	}
+	#end
 
 	private function describe(filter:BitmapFilter, wgpu:Bool):Dynamic
 	{
