@@ -100,6 +100,43 @@ Recorded fixture divergences (every harness target): `errors/error` and `errors/
 `fixture.context.resources.textures.videoCreationError`. Covered by the 9.6.0-dev
 `ErrorTest.test_toString` and `test_getStackTraceStartsWithError`.
 
+## Flash event dispatch, display list and Graphics bounds (OpenFL 9.6)
+
+Each item follows Flash where OpenFL 9.5.2 differed; OpenFL 9.6.0-dev asserts the same and its suite
+cases cover them. The harness records the 9.5.2 fixture values as Flash divergences on every target.
+
+- **Event propagation.** Stopping propagation ends the dispatch after the current node in any phase,
+  including the capturing phase (9.5.2 still dispatched at the target and bubbled), and `dispatchEvent`
+  returns false whenever a listener prevented the default of a cancelable event (9.5.2 returned true
+  once propagation stopped, and ignored a prevention while bubbling). A broadcast such as
+  `removedFromStage` still reaches every object in the subtree: each gets its own dispatch in Flash,
+  so the shared event's stop flags are cleared per object. Divergences: `events/propagation`
+  (`stopPropagationCapture`), `events/dispatcher-capture` (`stopPropagationDuringCapture`,
+  `bubblePreventDefault.dispatchResult`).
+- **Redispatch.** A listener that redispatches the event it is handling dispatches a clone, as
+  [EventDispatcher.dispatchEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#dispatchEvent())
+  documents, so the remaining listeners see the original unchanged. Divergence: `events/redispatch`.
+  `Event` also starts its propagation state false on every target (JavaScript and the HashLink
+  capture left an unassigned `Bool` null): `events/propagation` `preventDefault.nonCancelable`.
+- **`root`.** The main timeline for objects under it, the Stage for the Stage itself and for objects
+  added to it directly
+  ([DisplayObject.root](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#root)).
+  Divergence: `display/advanced` `displayObject.rootIsLibCurrent`.
+- **Display list methods do not call each other**, so an override of one (for example `addChildAt`)
+  does not see calls made through another (`addChild`). `Loader.removeChildren` therefore removes
+  the content as `removeChildren` does, as in OpenFL 9.6.
+- **Stroke bounds.** `getBounds` pads a stroke by its thickness rounded to a whole pixel, half to even,
+  halved, whatever the joints (9.5.2: `ceil(thickness / 2)`, `ceil(thickness)` for miter joints, and
+  twice the padding at a line's end on x). A stroke that rounds to 0 bounds by its geometry.
+  Divergences: `display/graphics` and `display/graphics-draw` line widths.
+- **Gradients** end at their first record with ratio 255; later records never paint, not even in the
+  padded area. `readGraphicsData` keeps every record.
+- **Fill and stroke matrices** are copied when a command is recorded, so reusing a matrix does not
+  change earlier commands.
+- **`ByteArray.length` growth** zero-fills the new bytes, as the Flash documentation states and OpenFL
+  9.6 asserts. The 9.6 test notes that the Flash and AIR runtimes instead return the bytes an earlier
+  shrink left behind; openfl-flight follows the documented behaviour.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and

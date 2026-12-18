@@ -598,6 +598,10 @@ class DisplayObjectContainer extends InteractiveObject
 		for (child in __children)
 		{
 			event.target = child;
+			// One event object serves the whole broadcast, but in Flash each object gets its own dispatch:
+			// stopping propagation at one object does not silence the next.
+			event.__isCanceled = false;
+			event.__isCanceledNow = false;
 			if (!child.__dispatchWithCapture(event)) break;
 			child.__dispatchChildren(event);
 		}

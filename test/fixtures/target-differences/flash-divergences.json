@@ -60,6 +60,33 @@
     },
     "display3d/core": {
       "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
+    },
+    "events/redispatch": {
+      "fixture.nested.sameInstance": {"interp": true, "expected": false},
+      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
+    },
+    "events/propagation": {
+      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
+    },
+    "display/graphics-draw": {
+      "fixture.thickLine.width": {"interp": 75, "expected": 70},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/graphics": {
+      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/advanced": {
+      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+    },
+    "events/dispatcher-capture": {
+      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
+      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
     }
   },
   "eval": {
@@ -99,6 +126,33 @@
     },
     "display3d/core": {
       "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
+    },
+    "events/redispatch": {
+      "fixture.nested.sameInstance": {"interp": true, "expected": false},
+      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
+    },
+    "events/propagation": {
+      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
+    },
+    "display/graphics-draw": {
+      "fixture.thickLine.width": {"interp": 75, "expected": 70},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/graphics": {
+      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/advanced": {
+      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+    },
+    "events/dispatcher-capture": {
+      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
+      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
     }
   },
   "hl": {
@@ -199,6 +253,33 @@
     },
     "display3d/core": {
       "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
+    },
+    "events/redispatch": {
+      "fixture.nested.sameInstance": {"interp": true, "expected": false},
+      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
+    },
+    "events/propagation": {
+      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
+    },
+    "display/graphics-draw": {
+      "fixture.thickLine.width": {"interp": 75, "expected": 70},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/graphics": {
+      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/advanced": {
+      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+    },
+    "events/dispatcher-capture": {
+      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
+      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
     }
   },
   "cpp": {
@@ -299,6 +380,33 @@
     },
     "display3d/core": {
       "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
+    },
+    "events/redispatch": {
+      "fixture.nested.sameInstance": {"interp": true, "expected": false},
+      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
+      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
+      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
+    },
+    "events/propagation": {
+      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
+    },
+    "display/graphics-draw": {
+      "fixture.thickLine.width": {"interp": 75, "expected": 70},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/graphics": {
+      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
+      "fixture.line.width": {"interp": 46, "expected": 44}
+    },
+    "display/advanced": {
+      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+    },
+    "events/dispatcher-capture": {
+      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
+      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
     }
   }
 }
