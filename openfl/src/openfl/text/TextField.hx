@@ -1782,7 +1782,9 @@ class TextField extends InteractiveObject
 				final right = metrics.x - 2 + metrics.width + rightMargin;
 				if (right > fieldWidth) fieldWidth = right;
 			}
-			return Math.ceil(autoSizeWidth ? fieldWidth : textWidth);
+			final width = autoSizeWidth ? fieldWidth : textWidth;
+			// rounded as the measured width is on each text backend
+			return #if (js && flight_esm && !openfl_flight_desktop_text) width #else Math.ceil(width) #end;
 		});
 	}
 
