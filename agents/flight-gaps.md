@@ -531,6 +531,20 @@ Found by the HaxeFlixel 43-demo Chromium gate in stock-OpenFL mode (B-12). Each 
 - **Controller polling** starts from `Application.exec`, as Lime's main loop polls controllers. Stock OpenFL makes
   its own windows, which do not pass through lime-flight's `bind`, so gamepads were never polled (GamepadTest).
 
+## HaxeFlixel gate fixes in openfl-flight (B-12)
+
+- **Browser without WebGL.** Flight's web frame throws when the browser gives no WebGL2 context (WebGL disabled,
+  a GPU process that failed to start, too many live contexts). As Lime's HTML5 window does, the Stage now draws
+  with Flight's canvas renderer (the frame used for `renderer="canvas"`) and reports a canvas render context;
+  `BitmapData.draw` then captures with the canvas renderer for the rest of the session. Stage3D is unavailable
+  in that case, as in OpenFL's canvas mode. Found by Transitions, FlxPieDial and FlxClothSprite, whose gate
+  browser had no X display for its GPU process. Upstream candidate: a canvas fallback in Flight's web host.
+- **Empty bitmaps.** A `Bitmap` whose `BitmapData` has a 0 width or height (OpenFL allows it) gives Flight no
+  texture; Flight's canvas renderer cannot make an image of it.
+- **Desktop Graphics during static initialization.** The desktop command buffers are made on first use, so a
+  static initializer can draw before `FlightDesktopGraphics`' own statics are set: Flixel's `FlxSpriteUtil`
+  makes its drawing Sprite in one, which crashed FlxPieDial on every native lane.
+
 ## Lime CLI on Flight
 
 The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,
