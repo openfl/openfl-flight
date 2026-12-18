@@ -147,7 +147,9 @@ for (const target of targets) {
             const nativeGamepad = target === 'linux' && testcase.gamepad;
             const referenceFrame = testcase.compareBefore ? reference.before : reference.frame;
             const candidateFrame = testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame;
-            if (testcase.guardedBlendFallbacks) {
+            // Flash is the standard for openfl-flight; stock OpenFL over lime-flight must match real Lime,
+            // so it is compared with the reference like every other demo.
+            if (testcase.guardedBlendFallbacks && candidateMode !== 'stock-openfl') {
               const assets = path.join(demos, testcase.demo, 'assets');
               const renderer = target === 'html5' ? 'browser' : referenceHost;
               comparison = compareBlendModes(referenceFrame, candidateFrame, paired, testcase.guardedBlendFallbacks[renderer],
