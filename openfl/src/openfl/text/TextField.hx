@@ -1450,7 +1450,7 @@ class TextField extends InteractiveObject
 		__autoSizeDirty = false;
 		if (__autoSize == TextFieldAutoSize.NONE) return;
 		final previousWidth = __fieldWidth;
-		final width = __wordWrap ? previousWidth : textWidth + 4;
+		final width = __wordWrap ? previousWidth : __measureTextWidth(true) + 4;
 		final height = textHeight + 4;
 		if (width != previousWidth) switch (__autoSize)
 		{
@@ -1749,16 +1749,55 @@ class TextField extends InteractiveObject
 	@:noCompletion private function get_textWidth():Float
 	{
 		__resolveAutoSize();
+		return __measureTextWidth(false);
+	}
+
+	// Flight's text width reaches the right edge of the widest line, so it counts the paragraph's left inset.
+	// In Flash, textWidth leaves out leftMargin, blockIndent and indent, and an auto-sized field is as wide as
+	// its widest line with both insets and its right margin (as OpenFL's TextEngine measures it).
+	@:noCompletion private function __measureTextWidth(autoSizeWidth:Bool):Float
+	{
 		#if openfl_flight_desktop_text
-		return __withFlightLayout(layout -> layout.toNative().textWidth);
+		final measured:Float = __withFlightLayout(layout -> layout.toNative().textWidth);
 		#else
 		if (__getFlightTextMeasure() == null) return 0;
 		#if (js && flight_esm)
-		return __createTextLayout().textWidth;
+		final measured:Float = __createTextLayout().textWidth;
 		#else
-		return FlightTextMetrics.computeRichTextTextWidth(__createTextLayout());
+		final measured:Float = FlightTextMetrics.computeRichTextTextWidth(__createTextLayout());
 		#end
 		#end
+		if (!__hasParagraphInsets()) return measured;
+		return __withFlightLayout(layout -> {
+			var textWidth = 0.0;
+			var fieldWidth = 0.0;
+			for (line in 0...__measuredLineCount(layout))
+			{
+				final metrics = __layoutLineMetrics(layout, line);
+				if (metrics.width <= 0) continue;
+				if (metrics.width > textWidth) textWidth = metrics.width;
+				final start = __layoutLineOffset(layout, line);
+				final format = start < __formatByCharacter.length ? __formatByCharacter[start] : null;
+				final rightMargin:Float = format != null && format.rightMargin != null ? format.rightMargin : __textFormat.rightMargin != null ? __textFormat.rightMargin : 0;
+				final right = metrics.x - 2 + metrics.width + rightMargin;
+				if (right > fieldWidth) fieldWidth = right;
+			}
+			return Math.ceil(autoSizeWidth ? fieldWidth : textWidth);
+		});
+	}
+
+	@:noCompletion private function __hasParagraphInsets():Bool
+	{
+		inline function inset(format:TextFormat):Bool
+		{
+			return format != null
+				&& ((format.leftMargin != null && format.leftMargin != 0) || (format.rightMargin != null && format.rightMargin != 0)
+					|| (format.blockIndent != null && format.blockIndent != 0) || (format.indent != null && format.indent != 0));
+		}
+		if (inset(__textFormat)) return true;
+		if (__formatByCharacter != null) for (format in __formatByCharacter)
+			if (inset(format)) return true;
+		return false;
 	}
 	@:noCompletion private function get_type():TextFieldType return __type;
 	@:noCompletion private function set_type(value:TextFieldType):TextFieldType
