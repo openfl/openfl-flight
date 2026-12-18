@@ -1,0 +1,31 @@
+Flight 29972c0c / Flight-hx a659a6e6 proof pass from review-92cae0c3.
+The clean source checkouts were verified by Git tree ID against the
+parcel's vendored-sources manifest. Source trees and product tree IDs
+are included alongside these notes.
+
+The isolated product checkout applies the review parcel to 22ee5aea.
+Its tested product tree was bf1b05a805ff21f1ea25808cb8a5105727228011.
+The main checkout retains its existing source. The previous 6b9d report
+used two earlier product snapshots, so observed deltas can also include
+intervening changes to OpenFL and lime-flight.
+
+Both sides of each new Chromium comparison use the committed
+test/harness/chromium-flight.sh launcher under Xvfb, with the existing
+Chrome for Testing binary supplied through CHROMIUM_BINARY. The first
+stock Chromium launches used the prior stock launcher. Their results
+are preserved separately and the reported references use the committed
+launcher reruns. npm ESM applies to OpenFL 9.5.2, as in the 6b9d matrix.
+
+The stock suite uses the pinned Lime pair per edition. The runner's
+scratch copy adds the project-local Haxelib registry and clears disposable
+compiled output after recording each project. The checked tests, case
+identities, thresholds and product code are the sources from the parcel
+and base.
+
+The regressions table lists cases that passed before, remain stock-passing
+in both runs, and now fail, are absent or belong to a project that failed
+to build. Declared Flash divergences in either run are excluded. Per-route
+and per-project deltas preserve changed denominators and build availability.
+
+Samples use the pinned 56422354 archive. The conformance script labels
+one native pass neko; Flight uses hxcpp for that requested target.

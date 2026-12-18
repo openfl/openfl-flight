@@ -68,6 +68,39 @@ Use the pinned archive and the command in the
 
 ## Upstream OpenFL test projects
 
+### Flight `29972c0c` proof pass
+
+The rerun records 560 project-route outcomes for Flight `29972c0c` and
+Flight-hx `a659a6e6`. It applies the review parcel over `22ee5aea` in an
+isolated checkout. The tested product tree is
+`bf1b05a805ff21f1ea25808cb8a5105727228011`. Stock and Flight Chromium
+both use the committed ANGLE-over-Mesa launcher.
+
+| Edition | Flight route | `6b9d6892` paired | `29972c0c` paired |
+| --- | --- | ---: | ---: |
+| 9.5.2 | SDL HashLink | 984/985 | 985/985 |
+| 9.5.2 | Winit HashLink | 983/985 | 984/985 |
+| 9.5.2 | SDL hxcpp | 985/986 | 985/986 |
+| 9.5.2 | Winit hxcpp | 984/986 | 984/986 |
+| 9.5.2 | Chromium | 959/962 | 959/962 |
+| 9.5.2 | npm ESM | 570/572 | 570/572 |
+| 9.6.0-dev | SDL HashLink | 1075/1293 | 1076/1293 |
+| 9.6.0-dev | Winit HashLink | 1074/1293 | 1075/1293 |
+| 9.6.0-dev | SDL hxcpp | 1078/1297 | 1078/1297 |
+| 9.6.0-dev | Winit hxcpp | 1077/1297 | 1077/1297 |
+| 9.6.0-dev | Chromium | 1081/1263 | 1083/1263 |
+
+Every previously passing case that passed both stock references still passed.
+The sample sweep repeated 25/32 passes, two expected failures and five
+skips on each of HTML5, `neko` and cpp. Flight routes `neko` through hxcpp.
+
+- [Paired project matrix](../evidence/openfl-matrix-29972c0c/paired-matrix.tsv)
+- [Case regressions](../evidence/openfl-matrix-29972c0c/regressions.tsv)
+- [Failures and logs](../evidence/openfl-matrix-29972c0c/failures.tsv)
+- [Comparison on common stock cases](../evidence/openfl-matrix-29972c0c/common-stock-cases.tsv)
+- [Paired samples](../evidence/openfl-matrix-29972c0c/paired-samples.tsv)
+- [Run notes and tree provenance](../evidence/openfl-matrix-29972c0c/run-notes.txt)
+
 ### Flight `6b9d6892` proof pass
 
 The full rerun records 560 project-route outcomes using Flight `6b9d6892`

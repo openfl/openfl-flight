@@ -1,0 +1,21 @@
+OPENFL_SUITE_RESULT [{"details":[],"id":"SecurityErrorEventTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"SecurityDomainTest.test_currentDomain","status":"pass","assertions":1},{"details":[],"id":"ApplicationDomainTest.test_parentDomain","status":"pass","assertions":1},{"details":[],"id":"ApplicationDomainTest.test_new_","status":"pass","assertions":1},{"details":[],"id":"ApplicationDomainTest.test_hasDefinition","status":"pass","assertions":1},{"details":[],"id":"ApplicationDomainTest.test_getDefinition","status":"pass","assertions":1},{"details":[],"id":"ApplicationDomainTest.test_currentDomain","status":"pass","assertions":1}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 7
+successes: 7
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0
+
+results: ALL TESTS OK (success: true)
+ApplicationDomainTest
+  test_currentDomain: OK .
+  test_getDefinition: OK .
+  test_hasDefinition: OK .
+  test_new_: OK .
+  test_parentDomain: OK .
+SecurityDomainTest
+  test_currentDomain: OK .
+SecurityErrorEventTest
+  test_new_: OK .
+

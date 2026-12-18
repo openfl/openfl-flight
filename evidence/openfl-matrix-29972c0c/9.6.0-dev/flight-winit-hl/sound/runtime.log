@@ -1,0 +1,56 @@
+OPENFL_SUITE_RESULT [{"assertions":1,"details":[],"id":"SampleDataEventTest.test_position","status":"pass"},{"assertions":1,"details":[],"id":"SampleDataEventTest.test_new_","status":"pass"},{"assertions":0,"details":[""],"id":"SampleDataEventTest.test_data","status":"skip"},{"assertions":1,"details":[],"id":"SoundLoaderContextTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"SoundLoaderContextTest.test_checkPolicyFile","status":"pass"},{"assertions":1,"details":[],"id":"SoundLoaderContextTest.test_bufferTime","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_volume","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_rightToRight","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_rightToLeft","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_pan","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_leftToRight","status":"pass"},{"assertions":1,"details":[],"id":"SoundTransformTest.test_leftToLeft","status":"pass"},{"assertions":1,"details":[],"id":"SoundChannelTest.test_stop","status":"pass"},{"assertions":1,"details":[],"id":"SoundChannelTest.test_soundTransform","status":"pass"},{"assertions":1,"details":[],"id":"SoundChannelTest.test_rightPeak","status":"pass"},{"assertions":1,"details":[],"id":"SoundChannelTest.test_position","status":"pass"},{"assertions":1,"details":[],"id":"SoundChannelTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"SoundChannelTest.test_leftPeak","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_url","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_play","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_loadPCMFromByteArray","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_loadCompressedDataFromByteArray","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_load","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_length","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_isBuffering","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_id3","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_close","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_bytesTotal","status":"pass"},{"assertions":1,"details":[],"id":"SoundTest.test_bytesLoaded","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_year","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_track","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_songName","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_genre","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_comment","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_artist","status":"pass"},{"assertions":1,"details":[],"id":"ID3InfoTest.test_album","status":"pass"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 39
+successes: 38
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.001
+
+results: ALL TESTS OK (success: true)
+ID3InfoTest
+  test_album: OK .
+  test_artist: OK .
+  test_comment: OK .
+  test_genre: OK .
+  test_new_: OK .
+  test_songName: OK .
+  test_track: OK .
+  test_year: OK .
+SampleDataEventTest
+  test_data: OK I
+  test_new_: OK .
+  test_position: OK .
+SoundChannelTest
+  test_leftPeak: OK .
+  test_new_: OK .
+  test_position: OK .
+  test_rightPeak: OK .
+  test_soundTransform: OK .
+  test_stop: OK .
+SoundLoaderContextTest
+  test_bufferTime: OK .
+  test_checkPolicyFile: OK .
+  test_new_: OK .
+SoundTest
+  test_bytesLoaded: OK .
+  test_bytesTotal: OK .
+  test_close: OK .
+  test_id3: OK .
+  test_isBuffering: OK .
+  test_length: OK .
+  test_load: OK .
+  test_loadCompressedDataFromByteArray: OK .
+  test_loadPCMFromByteArray: OK .
+  test_new_: OK .
+  test_play: OK .
+  test_url: OK .
+SoundTransformTest
+  test_leftToLeft: OK .
+  test_leftToRight: OK .
+  test_new_: OK .
+  test_pan: OK .
+  test_rightToLeft: OK .
+  test_rightToRight: OK .
+  test_volume: OK .
+

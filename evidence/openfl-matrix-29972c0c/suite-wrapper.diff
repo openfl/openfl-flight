@@ -1,0 +1,20 @@
+--- /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-29972c0c/product/build-cache/proof-29972c0c/runner/run.py	2026-12-17 23:32:38.289358715 -0800
++++ /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-29972c0c/product/build-cache/proof-29972c0c/runner/full.py	2026-12-17 23:33:20.573935889 -0800
+@@ -130,6 +130,7 @@
+     utest = extract_zip(options.utest_archive, work / "utest")
+     registry = work / "haxelib"
+     registry.mkdir()
++    (root / ".haxelib").symlink_to(registry)
+     libraries = [("utest", utest)]
+     if not npm:
+         libraries.extend((("openfl", root), ("lime", lime)))
+@@ -357,6 +358,9 @@
+                 failed |= bool(result.get("runtimeExit"))
+             summary["projects"][name] = result
+             (output / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
++            export = root / "tests" / name / "suite-export"
++            if export.is_dir():
++                shutil.rmtree(export)
+             passed = sum(case["status"] == "pass" for case in result["cases"])
+             comparison = result.get("comparison")
+             score = f"paired {comparison['passed']}/{comparison['total']}" if comparison else f"observed {passed}/{len(result['cases'])}"

@@ -1,0 +1,6 @@
+Edition	Route	Project	Previous build exit	Current build exit	Previous pass	Previous total	Current pass	Current total
+9.5.2	flight-sdl-hl	filesystem	0	0	19	20	20	20
+9.5.2	flight-winit-hl	filesystem	0	0	19	20	20	20
+9.6.0-dev	flight-sdl-hl	filesystem	0	0	19	20	20	20
+9.6.0-dev	flight-winit-hl	filesystem	0	0	19	20	20	20
+9.6.0-dev	flight-chromium	stage	0	0	21	23	23	23
