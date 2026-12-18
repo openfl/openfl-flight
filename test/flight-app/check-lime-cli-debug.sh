@@ -14,9 +14,14 @@ for entry in "lime=$repo/lime" "flighthost=$repo/host" "flight=$sdk" "hxcpp=$hxc
 done
 # lime-flight compiles its tools with -lib hxp:<version> and format:<version>, which a dev registration
 # does not satisfy, so these two are registered as installed versions.
-for entry in "hxp=$hxp" "format=$format"; do
-	name=${entry%%=*} library=${entry#*=}
+for entry in "hxp=$hxp=1.3.1" "format=$format=3.8.0"; do
+	name=${entry%%=*} rest=${entry#*=}
+	library=${rest%=*} required=${rest##*=}
 	version=$(sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' "$library/haxelib.json" | head -n 1)
+	if [ "$version" != "$required" ]; then
+		echo "FAIL $name at $library is version $version; lime-flight's tools need $name $required (lime/tools/FlightRunScript.hx)" >&2
+		exit 1
+	fi
 	mkdir "$work/haxelib/$name"
 	ln -s "$library" "$work/haxelib/$name/$(echo "$version" | tr . ,)"
 	echo "$version" > "$work/haxelib/$name/.current"
