@@ -117,12 +117,8 @@ try {
     }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_keyboard.h')))
       args.push('-D', 'openfl_flight_desktop_keyboard');
-    const localeHeader = path.join(flight, 'native/include/openfl_desktop_locale.h');
-    if (existsSync(localeHeader)) {
+    if (flightApi.includes('flight_get_sdl_service_user_folder('))
       args.push('-D', 'openfl_flight_desktop_locale');
-      if (readFileSync(localeHeader, 'utf8').includes('openfl_read_desktop_user_folder('))
-        args.push('-D', 'openfl_flight_desktop_user_folders');
-    }
     const sceneHeader = path.join(flight, 'native/include/openfl_desktop_scene.h');
     if (existsSync(sceneHeader)) {
       args.push('-D', 'openfl_flight_desktop_scene');

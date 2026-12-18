@@ -1486,13 +1486,20 @@ checks that the default paints the tint and explicit `ADD` remains additive.
   to their loaded Flight families. Existing fields refresh their renderer formats
   after registration, including on the first measurement after a face loads.
 
-## Carried native locale binding
+## Native locale and user folders (carried binding removed)
 
-- `native/desktop-locale` exposes SDL's preferred language and country from
-  the desktop package. `Capabilities.language` uses OpenFL's language mapping
-  and default globalization operations retain the full locale tag.
-  `NativeLocaleSmoke` checks Chinese and Portuguese language and region on
-  HashLink and hxcpp and preserves the public `LocaleID.DEFAULT` sentinel.
+- The preferred locale and the home, desktop and documents folders come from
+  Flight's windowless SDL service reads (`flight_get_sdl_service_preferred_locale`,
+  `flight_get_sdl_service_user_folder`, Flight c48528bd5), so they work before
+  any window exists. The carried `native/desktop-locale` overlay is deleted.
+  `Capabilities.language` uses OpenFL's language mapping and default
+  globalization operations retain the full locale tag. `NativeLocaleSmoke`
+  checks Chinese and Portuguese language and region on HashLink and hxcpp and
+  preserves the public `LocaleID.DEFAULT` sentinel; `NativeUserFoldersProbe`
+  checks the folders.
+- `flighthost.NativeDesktopLocale` calls the `_fn` wrappers because the
+  top-level `flight.HostSdlServices.getSdlServiceUserFolder` types its folder
+  kind as `SdlServiceGamepadEventKind`.
 
 ## Carried desktop keyboard and text binding
 
@@ -2601,9 +2608,9 @@ adapter does not add a new method for it.
   promise settles immediately; truly asynchronous hosts must use the OpenFL
   asynchronous methods. Flight promises also expose no operation cancellation,
   leaving `File.cancel()` able to suppress stale events but not stop host IO.
-  On macOS and Windows, OpenFL File and lime-flight System share SDL's
-  native home, desktop, and documents folder lookup. On Linux, the
-  exported binding resolves XDG paths for the probe and both APIs keep
+  On macOS and Windows, OpenFL File and lime-flight System share Flight's
+  SDL home, desktop, and documents folder read. On Linux, that
+  read resolves XDG paths for the probe and both APIs keep
   the home-relative paths from Lime 8.3.2. Application storage stays
   metadata-based.
 

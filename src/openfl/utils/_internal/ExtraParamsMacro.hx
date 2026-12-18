@@ -133,9 +133,11 @@ class ExtraParamsMacro
 			if (compressionApi.indexOf("openfl_compression_decode_raw_deflate(") != -1)
 				Compiler.define("openfl_flight_desktop_checked_raw_deflate");
 		}
+		if (flightApi.indexOf("flight_get_sdl_service_user_folder(") != -1)
+			Compiler.define("openfl_flight_desktop_locale");
 		if (Sys.systemName() != "Windows" && flightApi.indexOf("flight_spawn_native_shell_process(") != -1)
 			Compiler.define("openfl_flight_desktop_process");
-		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "locale", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
+		for (feature in ["dialog", "filters", "input", "gamepad", "keyboard", "scene", "text", "text_canvas", "window", "tiles", "graphics"])
 		{
 			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);
 			if (!sys.FileSystem.exists(header))
@@ -154,8 +156,6 @@ class ExtraParamsMacro
 			if (feature == "filters" && !Context.defined("openfl_flight_desktop_filters_runner")
 				&& sys.io.File.getContent(header).indexOf("openfl_desktop_filters_effect(") != -1)
 				Compiler.define("openfl_flight_desktop_filter_effects");
-			if (feature == "locale" && sys.io.File.getContent(header).indexOf("openfl_read_desktop_user_folder(") != -1)
-				Compiler.define("openfl_flight_desktop_user_folders");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_rasterize(") != -1)
 				Compiler.define("openfl_flight_desktop_graphics_raster");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_map_scale9_geometry(") != -1)

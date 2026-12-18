@@ -1,23 +1,26 @@
 package flighthost;
 
 #if openfl_flight_desktop_locale
-import haxe.io.Bytes;
-
+// The flight.HostSdlServices wrapper types the folder kind as SdlServiceGamepadEventKind.
 #if hl
-private typedef LocaleOutput = hl.Bytes;
+import flight._hl._fn.HostSdlServices as SdlServices;
 #else
-private typedef LocaleOutput = cpp.Star<cpp.UInt8>;
+import flight._cpp._fn.HostSdlServices as SdlServices;
 #end
 
+/**
+	The preferred locale and standard user folders, read through Flight's SDL services without an
+	event loop or window, so they are available before the first window exists.
+**/
 @:noCompletion
 class NativeDesktopLocale
 {
 	public static function get():Null<String>
-		return readString(buffer -> LocaleAbi.read(pointer(buffer), buffer.length));
+		return SdlServices.getSdlServicePreferredLocale(0);
 
-	#if openfl_flight_desktop_user_folders
 	public static function getUserFolder(kind:Null<String>):Null<String>
 	{
+		// SDL_Folder order: home, desktop, documents.
 		final folder = switch (kind)
 		{
 			case null: 0;
@@ -25,36 +28,7 @@ class NativeDesktopLocale
 			case "Documents": 2;
 			default: return null;
 		}
-		return readString(buffer -> LocaleAbi.readUserFolder(folder, pointer(buffer), buffer.length));
+		return SdlServices.getSdlServiceUserFolder(folder);
 	}
-	#end
-
-	private static function readString(read:Bytes->Int):Null<String>
-	{
-		var buffer = Bytes.alloc(64);
-		while (true)
-		{
-			final length = read(buffer);
-			if (length <= 0) return null;
-			if (length <= buffer.length) return buffer.getString(0, length);
-			buffer = Bytes.alloc(length);
-		}
-	}
-
-	private static inline function pointer(buffer:Bytes):LocaleOutput
-		return #if hl buffer.getData().bytes #else cpp.Pointer.arrayElem(buffer.getData(), 0).ptr #end;
-}
-
-#if cpp
-@:include("openfl_desktop_locale.h")
-#end
-private extern class LocaleAbi
-{
-	#if hl @:hlNative("flight", "openfl_desktop_locale_read") #else @:native("openfl_read_desktop_locale") #end
-	static function read(output:LocaleOutput, capacity:Int):Int;
-	#if openfl_flight_desktop_user_folders
-	#if hl @:hlNative("flight", "openfl_desktop_user_folder_read") #else @:native("openfl_read_desktop_user_folder") #end
-	static function readUserFolder(folder:Int, output:LocaleOutput, capacity:Int):Int;
-	#end
 }
 #end

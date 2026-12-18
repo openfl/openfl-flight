@@ -10,7 +10,7 @@ class SystemPaths
 	public static function specialDirectory(?kind:String):String
 	{
 		final platform = Sys.systemName();
-		#if openfl_flight_desktop_user_folders
+		#if openfl_flight_desktop_locale
 		if (platform == "Windows" || platform == "Mac")
 		{
 			final folder = NativeDesktopLocale.getUserFolder(kind);
