@@ -61,7 +61,9 @@ extern class FlightC
 	@:hlNative("flight", "flight_create_wgpu_render_pipeline_descriptor")
 	public static function createWgpuRenderPipelineDescriptor(arg0:hl.Abstract<"FlightWgpuShaderModule">, arg1:hl.Bytes, arg2:hl.Bytes):hl.Abstract<"FlightWgpuRenderPipelineDescriptor">;
 	@:hlNative("flight", "flight_create_wgpu_sampler")
-	public static function createWgpuSampler(arg0:hl.Bytes, arg1:Int, arg2:Int, arg3:Int):hl.Abstract<"FlightWgpuSampler">;
+	public static function createWgpuSampler(arg0:hl.Bytes, arg1:hl.Abstract<"FlightWgpuSamplerDescriptor">):hl.Abstract<"FlightWgpuSampler">;
+	@:hlNative("flight", "flight_create_wgpu_sampler_descriptor")
+	public static function createWgpuSamplerDescriptor(arg0:Int, arg1:Int):hl.Abstract<"FlightWgpuSamplerDescriptor">;
 	@:hlNative("flight", "flight_create_wgpu_shader_module")
 	public static function createWgpuShaderModule(arg0:hl.Bytes, arg1:hl.Bytes):hl.Abstract<"FlightWgpuShaderModule">;
 	@:hlNative("flight", "flight_create_wgpu_texture")
@@ -108,6 +110,8 @@ extern class FlightC
 	public static function freeWgpuRenderPipelineDescriptor(arg0:hl.Abstract<"FlightWgpuRenderPipelineDescriptor">):Void;
 	@:hlNative("flight", "flight_free_wgpu_sampler")
 	public static function freeWgpuSampler(arg0:hl.Abstract<"FlightWgpuSampler">):Void;
+	@:hlNative("flight", "flight_free_wgpu_sampler_descriptor")
+	public static function freeWgpuSamplerDescriptor(arg0:hl.Abstract<"FlightWgpuSamplerDescriptor">):Void;
 	@:hlNative("flight", "flight_free_wgpu_shader_module")
 	public static function freeWgpuShaderModule(arg0:hl.Abstract<"FlightWgpuShaderModule">):Void;
 	@:hlNative("flight", "flight_free_wgpu_texture_descriptor")
@@ -131,11 +135,11 @@ extern class FlightC
 	@:hlNative("flight", "flight_get_shape_command_numbers_values")
 	public static function getShapeCommandNumbersValues(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int, arg3:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_get_shape_command_token_boolean")
-	public static function getShapeCommandTokenBoolean(arg0:hl.Bytes, arg1:hl.Bytes):Bool;
+	public static function getShapeCommandTokenBoolean(arg0:hl.Bytes, arg1:hl.Ref<Bool>):Bool;
 	@:hlNative("flight", "flight_get_shape_command_token_matrix")
 	public static function getShapeCommandTokenMatrix(arg0:hl.Bytes):hl.Bytes;
 	@:hlNative("flight", "flight_get_shape_command_token_number")
-	public static function getShapeCommandTokenNumber(arg0:hl.Bytes, arg1:hl.Bytes):Bool;
+	public static function getShapeCommandTokenNumber(arg0:hl.Bytes, arg1:hl.Ref<Float>):Bool;
 	@:hlNative("flight", "flight_get_shape_command_token_numbers")
 	public static function getShapeCommandTokenNumbers(arg0:hl.Bytes):hl.Bytes;
 	@:hlNative("flight", "flight_get_shape_command_token_string")
@@ -168,6 +172,8 @@ extern class FlightC
 	public static function setWgpuRenderPipelineDepth(arg0:hl.Abstract<"FlightWgpuRenderPipelineDescriptor">, arg1:Bool, arg2:Int):Bool;
 	@:hlNative("flight", "flight_set_wgpu_render_pipeline_primitive")
 	public static function setWgpuRenderPipelinePrimitive(arg0:hl.Abstract<"FlightWgpuRenderPipelineDescriptor">, arg1:Int, arg2:Int, arg3:Int):Bool;
+	@:hlNative("flight", "flight_set_wgpu_sampler_descriptor_filters")
+	public static function setWgpuSamplerDescriptorFilters(arg0:hl.Abstract<"FlightWgpuSamplerDescriptor">, arg1:Int, arg2:Int, arg3:Int):Bool;
 	@:hlNative("flight", "flight_set_wgpu_texture_descriptor_depth_or_array_layers")
 	public static function setWgpuTextureDescriptorDepthOrArrayLayers(arg0:hl.Bytes, arg1:Int):Bool;
 	@:hlNative("flight", "flight_set_wgpu_texture_descriptor_dimension")
@@ -201,27 +207,27 @@ extern class FlightC
 	@:native("flight_append_shape_geometry_command")
 	public static function appendShapeGeometryCommand(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.Star<cpp.Void>, arg3:Int):Void;
 	@:native("flight_append_wgpu_bind_group_buffer")
-	public static function appendWgpuBindGroupBuffer(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:cpp.Star<cpp.Void>, arg3:haxe.Int64, arg4:haxe.Int64):Bool;
+	public static function appendWgpuBindGroupBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBuffer>, arg3:haxe.Int64, arg4:haxe.Int64):Bool;
 	@:native("flight_append_wgpu_bind_group_layout_buffer")
-	public static function appendWgpuBindGroupLayoutBuffer(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Bool, arg4:Bool):Bool;
+	public static function appendWgpuBindGroupLayoutBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayoutDescriptor>, arg1:Int, arg2:Int, arg3:Bool, arg4:Bool):Bool;
 	@:native("flight_append_wgpu_bind_group_layout_sampler")
-	public static function appendWgpuBindGroupLayoutSampler(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Bool):Bool;
+	public static function appendWgpuBindGroupLayoutSampler(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayoutDescriptor>, arg1:Int, arg2:Int, arg3:Bool):Bool;
 	@:native("flight_append_wgpu_bind_group_layout_texture")
-	public static function appendWgpuBindGroupLayoutTexture(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Int):Bool;
+	public static function appendWgpuBindGroupLayoutTexture(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayoutDescriptor>, arg1:Int, arg2:Int, arg3:Int):Bool;
 	@:native("flight_append_wgpu_bind_group_sampler")
-	public static function appendWgpuBindGroupSampler(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:cpp.Star<cpp.Void>):Bool;
+	public static function appendWgpuBindGroupSampler(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuSampler>):Bool;
 	@:native("flight_append_wgpu_bind_group_texture_view")
-	public static function appendWgpuBindGroupTextureView(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:cpp.Star<cpp.Void>):Bool;
+	public static function appendWgpuBindGroupTextureView(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuTextureView>):Bool;
 	@:native("flight_append_wgpu_render_pipeline_bind_group_layout")
-	public static function appendWgpuRenderPipelineBindGroupLayout(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
+	public static function appendWgpuRenderPipelineBindGroupLayout(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBindGroupLayout>):Bool;
 	@:native("flight_append_wgpu_render_pipeline_vertex_attribute")
-	public static function appendWgpuRenderPipelineVertexAttribute(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:haxe.Int64, arg3:Int):Bool;
+	public static function appendWgpuRenderPipelineVertexAttribute(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>, arg1:Int, arg2:haxe.Int64, arg3:Int):Bool;
 	@:native("flight_append_wgpu_render_pipeline_vertex_buffer")
-	public static function appendWgpuRenderPipelineVertexBuffer(arg0:cpp.Star<cpp.Void>, arg1:haxe.Int64, arg2:Int):Bool;
+	public static function appendWgpuRenderPipelineVertexBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>, arg1:haxe.Int64, arg2:Int):Bool;
 	@:native("flight_begin_wgpu_custom_draw")
-	public static function beginWgpuCustomDraw(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
+	public static function beginWgpuCustomDraw(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPassHandle>):cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>;
 	@:native("flight_begin_wgpu_render_pass")
-	public static function beginWgpuRenderPass(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
+	public static function beginWgpuRenderPass(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:cpp.Star<cpp.Void>):cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPassHandle>;
 	@:native("flight_create_json_value")
 	public static function createJsonValue(arg0:cpp.ConstCharStar):cpp.Star<cpp.Void>;
 	@:native("flight_create_shape_command_token_from_boolean")
@@ -237,23 +243,25 @@ extern class FlightC
 	@:native("flight_create_shape_command_token_from_string")
 	public static function createShapeCommandTokenFromString(arg0:cpp.ConstCharStar):cpp.Star<cpp.Void>;
 	@:native("flight_create_wgpu_bind_group")
-	public static function createWgpuBindGroup(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
+	public static function createWgpuBindGroup(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>):cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroup>;
 	@:native("flight_create_wgpu_bind_group_descriptor")
-	public static function createWgpuBindGroupDescriptor(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
+	public static function createWgpuBindGroupDescriptor(arg0:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBindGroupLayout>):cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>;
 	@:native("flight_create_wgpu_bind_group_layout")
-	public static function createWgpuBindGroupLayout(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
+	public static function createWgpuBindGroupLayout(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBindGroupLayoutDescriptor>):cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayout>;
 	@:native("flight_create_wgpu_bind_group_layout_descriptor")
-	public static function createWgpuBindGroupLayoutDescriptor():cpp.Star<cpp.Void>;
+	public static function createWgpuBindGroupLayoutDescriptor():cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayoutDescriptor>;
 	@:native("flight_create_wgpu_buffer")
-	public static function createWgpuBuffer(arg0:cpp.Star<cpp.Void>, arg1:haxe.Int64, arg2:Int):cpp.Star<cpp.Void>;
+	public static function createWgpuBuffer(arg0:cpp.Star<cpp.Void>, arg1:haxe.Int64, arg2:Int):cpp.Star<flight._cpp.raw.types.FlightWgpuBuffer>;
 	@:native("flight_create_wgpu_custom_draw_render_pipeline")
-	public static function createWgpuCustomDrawRenderPipeline(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
+	public static function createWgpuCustomDrawRenderPipeline(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>):cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipeline>;
 	@:native("flight_create_wgpu_render_pipeline_descriptor")
-	public static function createWgpuRenderPipelineDescriptor(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.ConstCharStar):cpp.Star<cpp.Void>;
+	public static function createWgpuRenderPipelineDescriptor(arg0:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuShaderModule>, arg1:cpp.ConstCharStar, arg2:cpp.ConstCharStar):cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>;
 	@:native("flight_create_wgpu_sampler")
-	public static function createWgpuSampler(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Int):cpp.Star<cpp.Void>;
+	public static function createWgpuSampler(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuSamplerDescriptor>):cpp.Star<flight._cpp.raw.types.FlightWgpuSampler>;
+	@:native("flight_create_wgpu_sampler_descriptor")
+	public static function createWgpuSamplerDescriptor(arg0:Int, arg1:Int):cpp.Star<flight._cpp.raw.types.FlightWgpuSamplerDescriptor>;
 	@:native("flight_create_wgpu_shader_module")
-	public static function createWgpuShaderModule(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar):cpp.Star<cpp.Void>;
+	public static function createWgpuShaderModule(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar):cpp.Star<flight._cpp.raw.types.FlightWgpuShaderModule>;
 	@:native("flight_create_wgpu_texture")
 	public static function createWgpuTexture(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
 	@:native("flight_create_wgpu_texture_descriptor")
@@ -261,17 +269,17 @@ extern class FlightC
 	@:native("flight_create_wgpu_texture_render_target")
 	public static function createWgpuTextureRenderTarget(arg0:cpp.Star<cpp.Void>, arg1:Float, arg2:Float, arg3:Int, arg4:Int, arg5:Int):cpp.Star<cpp.Void>;
 	@:native("flight_create_wgpu_texture_view")
-	public static function createWgpuTextureView(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:Int, arg4:Int, arg5:Int, arg6:Int):cpp.Star<cpp.Void>;
+	public static function createWgpuTextureView(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:Int, arg4:Int, arg5:Int, arg6:Int):cpp.Star<flight._cpp.raw.types.FlightWgpuTextureView>;
 	@:native("flight_destroy_wgpu_texture_render_target_ref")
 	public static function destroyWgpuTextureRenderTargetRef(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_draw_wgpu_custom")
-	public static function drawWgpuCustom(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Int, arg4:Int):Bool;
+	public static function drawWgpuCustom(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:Int, arg2:Int, arg3:Int, arg4:Int):Bool;
 	@:native("flight_draw_wgpu_custom_indexed")
-	public static function drawWgpuCustomIndexed(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Int, arg4:Int, arg5:Int):Bool;
+	public static function drawWgpuCustomIndexed(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:Int, arg2:Int, arg3:Int, arg4:Int, arg5:Int):Bool;
 	@:native("flight_end_wgpu_custom_draw")
-	public static function endWgpuCustomDraw(arg0:cpp.Star<cpp.Void>):Bool;
+	public static function endWgpuCustomDraw(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>):Bool;
 	@:native("flight_end_wgpu_render_pass")
-	public static function endWgpuRenderPass(arg0:cpp.Star<cpp.Void>):Bool;
+	public static function endWgpuRenderPass(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPassHandle>):Bool;
 	@:native("flight_free_json_value")
 	public static function freeJsonValue(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_free_shape_command_numbers")
@@ -279,27 +287,29 @@ extern class FlightC
 	@:native("flight_free_shape_command_token")
 	public static function freeShapeCommandToken(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_free_wgpu_bind_group")
-	public static function freeWgpuBindGroup(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuBindGroup(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroup>):Void;
 	@:native("flight_free_wgpu_bind_group_descriptor")
-	public static function freeWgpuBindGroupDescriptor(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuBindGroupDescriptor(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>):Void;
 	@:native("flight_free_wgpu_bind_group_layout")
-	public static function freeWgpuBindGroupLayout(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuBindGroupLayout(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayout>):Void;
 	@:native("flight_free_wgpu_bind_group_layout_descriptor")
-	public static function freeWgpuBindGroupLayoutDescriptor(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuBindGroupLayoutDescriptor(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupLayoutDescriptor>):Void;
 	@:native("flight_free_wgpu_buffer")
-	public static function freeWgpuBuffer(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBuffer>):Void;
 	@:native("flight_free_wgpu_custom_draw")
-	public static function freeWgpuCustomDraw(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuCustomDraw(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>):Void;
 	@:native("flight_free_wgpu_render_pass_handle")
-	public static function freeWgpuRenderPassHandle(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuRenderPassHandle(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPassHandle>):Void;
 	@:native("flight_free_wgpu_render_pipeline")
-	public static function freeWgpuRenderPipeline(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuRenderPipeline(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipeline>):Void;
 	@:native("flight_free_wgpu_render_pipeline_descriptor")
-	public static function freeWgpuRenderPipelineDescriptor(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuRenderPipelineDescriptor(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>):Void;
 	@:native("flight_free_wgpu_sampler")
-	public static function freeWgpuSampler(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuSampler(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuSampler>):Void;
+	@:native("flight_free_wgpu_sampler_descriptor")
+	public static function freeWgpuSamplerDescriptor(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuSamplerDescriptor>):Void;
 	@:native("flight_free_wgpu_shader_module")
-	public static function freeWgpuShaderModule(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuShaderModule(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuShaderModule>):Void;
 	@:native("flight_free_wgpu_texture_descriptor")
 	public static function freeWgpuTextureDescriptor(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_free_wgpu_texture_handle")
@@ -307,7 +317,7 @@ extern class FlightC
 	@:native("flight_free_wgpu_texture_render_target_ref")
 	public static function freeWgpuTextureRenderTargetRef(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_free_wgpu_texture_view")
-	public static function freeWgpuTextureView(arg0:cpp.Star<cpp.Void>):Void;
+	public static function freeWgpuTextureView(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuTextureView>):Void;
 	@:native("flight_generate_wgpu_texture_mipmaps")
 	public static function generateWgpuTextureMipmaps(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_get_json_value_text")
@@ -321,11 +331,11 @@ extern class FlightC
 	@:native("flight_get_shape_command_numbers_values")
 	public static function getShapeCommandNumbersValues(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_get_shape_command_token_boolean")
-	public static function getShapeCommandTokenBoolean(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
+	public static function getShapeCommandTokenBoolean(arg0:cpp.Star<cpp.Void>, arg1:cpp.RawPointer<Bool>):Bool;
 	@:native("flight_get_shape_command_token_matrix")
 	public static function getShapeCommandTokenMatrix(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
 	@:native("flight_get_shape_command_token_number")
-	public static function getShapeCommandTokenNumber(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
+	public static function getShapeCommandTokenNumber(arg0:cpp.Star<cpp.Void>, arg1:cpp.RawPointer<cpp.Float64>):Bool;
 	@:native("flight_get_shape_command_token_numbers")
 	public static function getShapeCommandTokenNumbers(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
 	@:native("flight_get_shape_command_token_string")
@@ -335,7 +345,7 @@ extern class FlightC
 	@:native("flight_get_shape_commands")
 	public static function getShapeCommands(arg0:flight._cpp.FlightNode):cpp.Star<cpp.Void>;
 	@:native("flight_get_storage_json")
-	public static function getStorageJson(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.Star<cpp.Void>, arg3:cpp.Star<cpp.Void>):Int;
+	public static function getStorageJson(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.RawPointer<cpp.RawPointer<cpp.Void>>, arg3:cpp.Star<cpp.Void>):Int;
 	@:native("flight_set_shape_command_numbers_values")
 	public static function setShapeCommandNumbersValues(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int):Bool;
 	@:native("flight_set_shape_commands")
@@ -343,21 +353,23 @@ extern class FlightC
 	@:native("flight_set_storage_json")
 	public static function setStorageJson(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.Star<cpp.Void>, arg3:cpp.Star<cpp.Void>, arg4:cpp.Star<cpp.Void>):Int;
 	@:native("flight_set_wgpu_custom_draw_bind_group")
-	public static function setWgpuCustomDrawBindGroup(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:cpp.Star<cpp.Void>, arg3:cpp.Star<cpp.Void>, arg4:Int):Bool;
+	public static function setWgpuCustomDrawBindGroup(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBindGroup>, arg3:cpp.Star<cpp.Void>, arg4:Int):Bool;
 	@:native("flight_set_wgpu_custom_draw_index_buffer")
-	public static function setWgpuCustomDrawIndexBuffer(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:haxe.Int64):Bool;
+	public static function setWgpuCustomDrawIndexBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBuffer>, arg2:Int, arg3:haxe.Int64):Bool;
 	@:native("flight_set_wgpu_custom_draw_pipeline")
-	public static function setWgpuCustomDrawPipeline(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
+	public static function setWgpuCustomDrawPipeline(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuRenderPipeline>):Bool;
 	@:native("flight_set_wgpu_custom_draw_scissor_rect")
-	public static function setWgpuCustomDrawScissorRect(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Int, arg4:Int):Bool;
+	public static function setWgpuCustomDrawScissorRect(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:Int, arg2:Int, arg3:Int, arg4:Int):Bool;
 	@:native("flight_set_wgpu_custom_draw_vertex_buffer")
-	public static function setWgpuCustomDrawVertexBuffer(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:cpp.Star<cpp.Void>, arg3:haxe.Int64):Bool;
+	public static function setWgpuCustomDrawVertexBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuCustomDrawHandle>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBuffer>, arg3:haxe.Int64):Bool;
 	@:native("flight_set_wgpu_render_pipeline_blend")
-	public static function setWgpuRenderPipelineBlend(arg0:cpp.Star<cpp.Void>, arg1:Int):Bool;
+	public static function setWgpuRenderPipelineBlend(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>, arg1:Int):Bool;
 	@:native("flight_set_wgpu_render_pipeline_depth")
-	public static function setWgpuRenderPipelineDepth(arg0:cpp.Star<cpp.Void>, arg1:Bool, arg2:Int):Bool;
+	public static function setWgpuRenderPipelineDepth(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>, arg1:Bool, arg2:Int):Bool;
 	@:native("flight_set_wgpu_render_pipeline_primitive")
-	public static function setWgpuRenderPipelinePrimitive(arg0:cpp.Star<cpp.Void>, arg1:Int, arg2:Int, arg3:Int):Bool;
+	public static function setWgpuRenderPipelinePrimitive(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuRenderPipelineDescriptor>, arg1:Int, arg2:Int, arg3:Int):Bool;
+	@:native("flight_set_wgpu_sampler_descriptor_filters")
+	public static function setWgpuSamplerDescriptorFilters(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuSamplerDescriptor>, arg1:Int, arg2:Int, arg3:Int):Bool;
 	@:native("flight_set_wgpu_texture_descriptor_depth_or_array_layers")
 	public static function setWgpuTextureDescriptorDepthOrArrayLayers(arg0:cpp.Star<cpp.Void>, arg1:Int):Bool;
 	@:native("flight_set_wgpu_texture_descriptor_dimension")
@@ -379,7 +391,7 @@ extern class FlightC
 	@:native("flight_wgpu_texture_render_target_into_ref")
 	public static function wgpuTextureRenderTargetIntoRef(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
 	@:native("flight_write_wgpu_buffer")
-	public static function writeWgpuBuffer(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:haxe.Int64, arg3:cpp.Star<cpp.Void>, arg4:Int):Bool;
+	public static function writeWgpuBuffer(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBuffer>, arg2:haxe.Int64, arg3:cpp.Star<cpp.Void>, arg4:Int):Bool;
 	@:native("flight_write_wgpu_texture")
 	public static function writeWgpuTexture(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:Int, arg4:Int, arg5:Int, arg6:Int, arg7:Int, arg8:Int, arg9:cpp.Star<cpp.Void>, arg10:Int, arg11:Int, arg12:Int):Bool;
 }

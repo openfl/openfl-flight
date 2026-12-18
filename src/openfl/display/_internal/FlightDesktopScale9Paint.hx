@@ -470,8 +470,7 @@ class FlightDesktopScale9Paint
 		var value = cache[index];
 		if (Math.isNaN(value))
 		{
-			FlightRaw.getShapeCommandTokenNumber(FlightRaw.vecShapeCommandTokenGet(list, index), scratch.reserve(16));
-			value = scratch.getDouble(0);
+			value = FlightRaw.getShapeCommandTokenNumber(FlightRaw.vecShapeCommandTokenGet(list, index));
 			cache[index] = value;
 		}
 		return value;
@@ -479,10 +478,7 @@ class FlightDesktopScale9Paint
 
 	private function boolean(list:Ptr, index:Int):Bool
 	{
-		final out = scratch.reserve(16);
-		scratch.setDouble(0, 0);
-		FlightRaw.getShapeCommandTokenBoolean(FlightRaw.vecShapeCommandTokenGet(list, index), out);
-		return scratch.getInt32(0) & 0xFF != 0;
+		return FlightRaw.getShapeCommandTokenBoolean(FlightRaw.vecShapeCommandTokenGet(list, index));
 	}
 
 	private function string(list:Ptr, index:Int):String

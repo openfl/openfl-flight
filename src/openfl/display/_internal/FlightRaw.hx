@@ -40,6 +40,7 @@ typedef WgpuBindGroupLayoutDescriptor = #if hl hl.Abstract<"FlightWgpuBindGroupL
 typedef WgpuBuffer = #if hl hl.Abstract<"FlightWgpuBuffer"> #else Handle #end;
 typedef WgpuCustomDrawHandle = #if hl hl.Abstract<"FlightWgpuCustomDrawHandle"> #else Handle #end;
 typedef WgpuRenderPipeline = #if hl hl.Abstract<"FlightWgpuRenderPipeline"> #else Handle #end;
+typedef WgpuSamplerDescriptor = #if hl hl.Abstract<"FlightWgpuSamplerDescriptor"> #else Handle #end;
 typedef WgpuRenderPipelineDescriptor = #if hl hl.Abstract<"FlightWgpuRenderPipelineDescriptor"> #else Handle #end;
 typedef WgpuSampler = #if hl hl.Abstract<"FlightWgpuSampler"> #else Handle #end;
 typedef WgpuShaderModule = #if hl hl.Abstract<"FlightWgpuShaderModule"> #else Handle #end;
@@ -229,8 +230,22 @@ class FlightRaw
 		return #if hl flighthost.FlightC.createWgpuCustomDrawRenderPipeline(arg0, arg1) #else handle(untyped __cpp__("(void *)flight_create_wgpu_custom_draw_render_pipeline((FlightWgpuCustomDrawHandle *)({0}), (const FlightWgpuRenderPipelineDescriptor *)({1}))", star(arg0), star(arg1))) #end;
 	public static inline function createWgpuRenderPipelineDescriptor(arg0:WgpuShaderModule, arg1:String, arg2:String):WgpuRenderPipelineDescriptor
 		return #if hl flighthost.FlightC.createWgpuRenderPipelineDescriptor(arg0, @:privateAccess arg1.toUtf8(), @:privateAccess arg2.toUtf8()) #else handle(untyped __cpp__("(void *)flight_create_wgpu_render_pipeline_descriptor((const FlightWgpuShaderModule *)({0}), (const char *)({1}), (const char *)({2}))", star(arg0), cpp.ConstCharStar.fromString(arg1), cpp.ConstCharStar.fromString(arg2))) #end;
-	public static inline function createWgpuSampler(arg0:Ptr, arg1:Int, arg2:Int, arg3:Int):WgpuSampler
-		return #if hl flighthost.FlightC.createWgpuSampler(arg0, arg1, arg2, arg3) #else handle(untyped __cpp__("(void *)flight_create_wgpu_sampler((void *)({0}), {1}, {2}, {3})", star(arg0), arg1, arg2, arg3)) #end;
+	/** A sampler filtering with `filter` (0 nearest, 1 linear) at both stages, `mipmapFilter` between mip levels, and `addressMode` (0 clamp, 1 repeat) on every axis. **/
+	public static function createWgpuSampler(arg0:Ptr, filter:Int, mipmapFilter:Int, addressMode:Int):WgpuSampler
+	{
+		final descriptor = createWgpuSamplerDescriptor(filter, addressMode);
+		if (descriptor == null) return null;
+		setWgpuSamplerDescriptorFilters(descriptor, filter, filter, mipmapFilter);
+		final sampler = #if hl flighthost.FlightC.createWgpuSampler(arg0, descriptor) #else handle(untyped __cpp__("(void *)flight_create_wgpu_sampler((void *)({0}), (const FlightWgpuSamplerDescriptor *)({1}))", star(arg0), star(descriptor))) #end;
+		freeWgpuSamplerDescriptor(descriptor);
+		return sampler;
+	}
+	public static inline function createWgpuSamplerDescriptor(arg0:Int, arg1:Int):WgpuSamplerDescriptor
+		return #if hl flighthost.FlightC.createWgpuSamplerDescriptor(arg0, arg1) #else handle(untyped __cpp__("(void *)flight_create_wgpu_sampler_descriptor({0}, {1})", arg0, arg1)) #end;
+	public static inline function setWgpuSamplerDescriptorFilters(arg0:WgpuSamplerDescriptor, arg1:Int, arg2:Int, arg3:Int):Bool
+		return #if hl flighthost.FlightC.setWgpuSamplerDescriptorFilters(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_set_wgpu_sampler_descriptor_filters((FlightWgpuSamplerDescriptor *)({0}), {1}, {2}, {3})", star(arg0), arg1, arg2, arg3) : Bool) #end;
+	public static inline function freeWgpuSamplerDescriptor(arg0:WgpuSamplerDescriptor):Void
+		#if hl flighthost.FlightC.freeWgpuSamplerDescriptor(arg0) #else untyped __cpp__("flight_free_wgpu_sampler_descriptor((FlightWgpuSamplerDescriptor *)({0}))", star(arg0)) #end;
 	public static inline function createWgpuShaderModule(arg0:Ptr, arg1:String):WgpuShaderModule
 		return #if hl flighthost.FlightC.createWgpuShaderModule(arg0, @:privateAccess arg1.toUtf8()) #else handle(untyped __cpp__("(void *)flight_create_wgpu_shader_module((void *)({0}), (const char *)({1}))", star(arg0), cpp.ConstCharStar.fromString(arg1))) #end;
 	public static inline function createWgpuTexture(arg0:Ptr, arg1:Ptr):Ptr
@@ -295,12 +310,30 @@ class FlightRaw
 		return #if hl flighthost.FlightC.getPathData(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_path_data((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
 	public static inline function getShapeCommandNumbersValues(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Ptr):Bool
 		return #if hl flighthost.FlightC.getShapeCommandNumbersValues(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_shape_command_numbers_values((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
-	public static inline function getShapeCommandTokenBoolean(arg0:Ptr, arg1:Ptr):Bool
-		return #if hl flighthost.FlightC.getShapeCommandTokenBoolean(arg0, arg1) #else (untyped __cpp__("flight_get_shape_command_token_boolean((void *)({0}), (void *)({1}))", star(arg0), star(arg1)) : Bool) #end;
+	/** The token's boolean, or false when it holds none. **/
+	public static function getShapeCommandTokenBoolean(arg0:Ptr):Bool
+	{
+		#if hl
+		var value = false;
+		flighthost.FlightC.getShapeCommandTokenBoolean(arg0, value);
+		return value;
+		#else
+		return (untyped __cpp__("[](void *token) { bool out = false; flight_get_shape_command_token_boolean(token, &out); return out; }({0})", star(arg0)) : Bool);
+		#end
+	}
 	public static inline function getShapeCommandTokenMatrix(arg0:Ptr):Ptr
 		return #if hl flighthost.FlightC.getShapeCommandTokenMatrix(arg0) #else handle(untyped __cpp__("(void *)flight_get_shape_command_token_matrix((void *)({0}))", star(arg0))) #end;
-	public static inline function getShapeCommandTokenNumber(arg0:Ptr, arg1:Ptr):Bool
-		return #if hl flighthost.FlightC.getShapeCommandTokenNumber(arg0, arg1) #else (untyped __cpp__("flight_get_shape_command_token_number((void *)({0}), (void *)({1}))", star(arg0), star(arg1)) : Bool) #end;
+	/** The token's number, or 0 when it holds none. **/
+	public static function getShapeCommandTokenNumber(arg0:Ptr):Float
+	{
+		#if hl
+		var value = 0.0;
+		flighthost.FlightC.getShapeCommandTokenNumber(arg0, value);
+		return value;
+		#else
+		return (untyped __cpp__("[](void *token) { double out = 0; flight_get_shape_command_token_number(token, &out); return out; }({0})", star(arg0)) : Float);
+		#end
+	}
 	public static inline function getShapeCommandTokenNumbers(arg0:Ptr):Ptr
 		return #if hl flighthost.FlightC.getShapeCommandTokenNumbers(arg0) #else handle(untyped __cpp__("(void *)flight_get_shape_command_token_numbers((void *)({0}))", star(arg0))) #end;
 	public static inline function getShapeCommandTokenVariant(arg0:Ptr):Int

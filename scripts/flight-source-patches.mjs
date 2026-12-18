@@ -1,6 +1,6 @@
 export const flightPackageVersion = '0.8.0-alpha.1';
-export const flightHxCommit = 'a735a08d34ae062243ee2d3973ea16606d97aebd';
-export const flightSourceCommit = '6b9d68927289955e5e23ca2e0dafbd9d71c75587';
+export const flightHxCommit = 'a659a6e6ccdf2f8c9112e15e43dcb0f8de7b9a7e';
+export const flightSourceCommit = '29972c0c719f6bbd7fb211d4d73f637a16d21c18';
 export const webSourcePatches = [
 ];
 
