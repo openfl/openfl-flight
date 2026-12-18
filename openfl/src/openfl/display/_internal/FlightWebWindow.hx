@@ -27,7 +27,7 @@ class FlightWebWindow extends WebWindowHost
 		{
 			case "canvas": CANVAS;
 			case "dom": DOM;
-			default: WEBGL;
+			default: frame.usesCanvasFallback ? CANVAS : WEBGL;
 		};
 		renderContext = new RenderContext(type, contextAttributes, frame.context, type == CANVAS ? canvas.getContext2d() : null, domElement);
 	}

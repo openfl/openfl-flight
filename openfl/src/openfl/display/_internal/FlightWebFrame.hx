@@ -61,9 +61,25 @@ class FlightWebFrame
 			return;
 		}
 		// Stage clears to an opaque background. Preserve its RGB when a blend mode subtracts alpha.
-		context = cast HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
+		try
+		{
+			context = cast HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
+		}
+		catch (error:Dynamic)
+		{
+			// As Lime's HTML5 window does, draw with the canvas renderer when the browser gives no WebGL context
+			// (WebGL disabled, a GPU process that failed to start, or too many live contexts).
+			if (capture) throw error;
+			context = null;
+			alternate = new FlightWebAlternateFrame(canvas, null, graphics -> recordGraphics(graphics, true, false));
+			return;
+		}
 		createRenderer(cast context);
 	}
+
+	public var usesCanvasFallback(get, never):Bool;
+
+	private function get_usesCanvasFallback():Bool return context == null && alternate != null && alternate.domState == null;
 
 	public function enableDomStage3D():Bool
 	{

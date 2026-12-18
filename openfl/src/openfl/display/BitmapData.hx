@@ -95,6 +95,7 @@ class BitmapData implements IBitmapDrawable
 	#if openfl_flight_web
 	@:noCompletion private static var __captureCanvas:CanvasElement;
 	@:noCompletion private static var __captureFrame:FlightWebFrame;
+	@:noCompletion private static var __captureWithoutWebGl:Bool = false;
 	private static var __textCaptureCanvas:CanvasElement;
 	private static var __textCaptureFrame:FlightWebAlternateFrame;
 	#end
@@ -2223,9 +2224,26 @@ class BitmapData implements IBitmapDrawable
 		source.__syncFlightNode();
 		final text = Std.downcast(source, openfl.text.TextField);
 		// Rasterizing simple text on Canvas avoids a synchronous WebGL readback for each draw.
-		final canvasText = text != null && !text.selectable && text.type == openfl.text.TextFieldType.DYNAMIC
+		var canvasText = text != null && !text.selectable && text.type == openfl.text.TextFieldType.DYNAMIC
 			&& source.__filters == null && source.__mask == null && source.__scrollRect == null && !source.cacheAsBitmap
 			&& !source.hasEventListener(openfl.events.RenderEvent.RENDER_OPENGL);
+		if (!canvasText && !__captureWithoutWebGl
+			&& (__captureFrame == null || __captureFrame.context == null || __captureFrame.context.isContextLost()))
+		{
+			if (__captureFrame != null) __captureFrame.close();
+			__captureCanvas = Browser.document.createCanvasElement();
+			try
+			{
+				__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}}, null, null, true);
+			}
+			catch (_:Dynamic)
+			{
+				// As the Stage does, capture with the canvas renderer when the browser gives no WebGL context.
+				__captureFrame = null;
+				__captureWithoutWebGl = true;
+			}
+		}
+		if (__captureWithoutWebGl) canvasText = true;
 		if (canvasText)
 		{
 			if (__textCaptureFrame == null)
@@ -2240,12 +2258,6 @@ class BitmapData implements IBitmapDrawable
 		}
 		else
 		{
-			if (__captureFrame == null || __captureFrame.context.isContextLost())
-			{
-				if (__captureFrame != null) __captureFrame.close();
-				__captureCanvas = Browser.document.createCanvasElement();
-				__captureFrame = new FlightWebFrame(__captureCanvas, {contextAttributes: {preserveDrawingBuffer: true}}, null, null, true);
-			}
 			if (__captureCanvas.width != width) __captureCanvas.width = width;
 			if (__captureCanvas.height != height) __captureCanvas.height = height;
 			__captureFrame.setSmoothing(smoothing);
