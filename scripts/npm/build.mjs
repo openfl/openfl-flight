@@ -306,7 +306,7 @@ try {
   async function compile(name, keptTypes, define = null, externs = {}) {
     const timerMethods = define === 'npm_esm_display' ? ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] : [];
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
+      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'host/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),

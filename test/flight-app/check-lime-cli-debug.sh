@@ -8,9 +8,18 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/haxelib"
-for entry in "lime=$repo/lime" "flighthost=$repo/host" "flight=$sdk" "hxp=$hxp" "format=$format" "hxcpp=$hxcpp"; do
+for entry in "lime=$repo/lime" "flighthost=$repo/host" "flight=$sdk" "hxcpp=$hxcpp"; do
 	mkdir "$work/haxelib/${entry%%=*}"
 	echo "${entry#*=}" > "$work/haxelib/${entry%%=*}/.dev"
+done
+# lime-flight compiles its tools with -lib hxp:<version> and format:<version>, which a dev registration
+# does not satisfy, so these two are registered as installed versions.
+for entry in "hxp=$hxp" "format=$format"; do
+	name=${entry%%=*} library=${entry#*=}
+	version=$(sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' "$library/haxelib.json" | head -n 1)
+	mkdir "$work/haxelib/$name"
+	ln -s "$library" "$work/haxelib/$name/$(echo "$version" | tr . ,)"
+	echo "$version" > "$work/haxelib/$name/.current"
 done
 cp -R "$repo/test/flight-app/lime-cli-debug" "$work/project"
 sed -i "s#<source path=\"..\" />#<source path=\"$repo/test/flight-app\" />#" "$work/project/project.xml"
