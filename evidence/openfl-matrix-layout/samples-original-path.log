@@ -1,0 +1,173 @@
+openfl-flight conformance suite
+================================
+samples: 11
+targets: html5
+
+
+======== target: html5 ========
+  features/display3D/GLSLBitmap                      FAIL (exit 1)
+    (node:3513720) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/GLSLBitmap/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-50 : Type not found : openfl.display3D.textures.RectangleTexture
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/display3D/HelloTriangle                   FAIL (exit 1)
+    (node:3513931) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/HelloTriangle/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-29 : Type not found : openfl.display.Sprite
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/display3D/Stage3DCamera                   FAIL (exit 1)
+    (node:3514249) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DCamera/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-29 : Type not found : openfl.display.Bitmap
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/display3D/Stage3DMipmap                   FAIL (exit 1)
+    (node:3514660) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display3D/Stage3DMipmap/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-29 : Type not found : openfl.display.Bitmap
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/events/CreatingAMainLoop                  FAIL (exit 1)
+    (node:3515066) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/events/CreatingAMainLoop/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-29 : Type not found : openfl.display.Sprite
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/text/AddingText                           FAIL (exit 1)
+    (node:3515399) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/text/AddingText/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-29 : Type not found : openfl.display.Sprite
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/ui/GamepadInput                           FAIL (exit 1)
+    (node:3515691) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+    (Use `node --trace-warnings ...` to show where the warning was created)
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ApplicationMain.hx:2: characters 8-58 : Type not found : lime._internal.backend.flight.ApplicationBootstrap
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ApplicationMain.hx:3: characters 8-34 : Type not found : openfl.display.Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ApplicationMain.hx:21: characters 27-38 : Type not found : Application
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:3: characters 8-28 : Type not found : openfl.text.FontType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:4: characters 8-33 : Type not found : openfl.utils.AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:5: characters 8-34 : Type not found : openfl.utils.AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:6: characters 8-30 : Type not found : openfl.utils.AssetType
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:7: characters 8-27 : Type not found : openfl.utils.Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:33: characters 20-33 : Type not found : AssetManifest
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:42: characters 19-31 : Type not found : AssetLibrary
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:44: characters 3-9 : Type not found : Assets
+    /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/ui/GamepadInput/Export/html5/haxe/ManifestResources.hx:24: characters 4-10 : Type not found : Assets
+    Source/Main.hx:3: characters 8-29 : Type not found : openfl.display.Sprite
+    file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+      if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                     ^
+    
+    Error: haxe failed (1)
+  features/ui/JoystickInput                          XFAIL (known)
+
+================================
+CONFORMANCE SUMMARY
+================================
+  FAIL  [html5] features/display3D/GLSLBitmap
+  FAIL  [html5] features/display3D/HelloTriangle
+  FAIL  [html5] features/display3D/Stage3DCamera
+  FAIL  [html5] features/display3D/Stage3DMipmap
+  FAIL  [html5] features/events/CreatingAMainLoop
+  SKIP  [html5] features/events/HandlingMouseEvents
+  SKIP  [html5] features/media/PlayingSound
+  SKIP  [html5] features/media/PlayingVideo
+  FAIL  [html5] features/text/AddingText
+  FAIL  [html5] features/ui/GamepadInput
+  XFAIL [html5] features/ui/JoystickInput
+
+  pass: 0  fail: 7  xfail: 1  skip: 3
+

@@ -1,0 +1,35 @@
+OPENFL_SUITE_RESULT [{"assertions":1,"details":[],"id":"DateTimeNameContextTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"LastOperationStatusTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeNameStyleTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_setDateTimeStyles","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_setDateTimePattern","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_requestedLocaleIDName","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_new","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_lastOperationStatus","status":"pass"},{"assertions":2,"details":[],"id":"DateTimeFormatterTest.test_getWeekdayNames","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_getTimeStyle","status":"pass"},{"assertions":2,"details":[],"id":"DateTimeFormatterTest.test_getMonthNames","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_getFirstWeekday","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_getDateTimePattern","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_getDateStyle","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_getAvailableLocaleIDNames","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_formatUTC","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_format","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeFormatterTest.test_actualLocaleIDName","status":"pass"},{"assertions":1,"details":[],"id":"DateTimeStyleTest.test_test","status":"pass"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 21
+successes: 21
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0
+
+results: ALL TESTS OK (success: true)
+DateTimeFormatterTest
+  test_actualLocaleIDName: OK .
+  test_format: OK .
+  test_formatUTC: OK .
+  test_getAvailableLocaleIDNames: OK .
+  test_getDateStyle: OK .
+  test_getDateTimePattern: OK .
+  test_getFirstWeekday: OK .
+  test_getMonthNames: OK ..
+  test_getTimeStyle: OK .
+  test_getWeekdayNames: OK ..
+  test_lastOperationStatus: OK .
+  test_new: OK .
+  test_requestedLocaleIDName: OK .
+  test_setDateTimePattern: OK .
+  test_setDateTimeStyles: OK .
+DateTimeNameContextTest
+  test_test: OK .
+DateTimeNameStyleTest
+  test_test: OK .
+DateTimeStyleTest
+  test_test: OK .
+LastOperationStatusTest
+  test_test: OK .
+

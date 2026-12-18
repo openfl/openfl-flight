@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -o pipefail
+if [[ $1 == run && $2 == lime && $3 == build ]]; then
+ args=("$@")
+ for i in "${!args[@]}"; do
+  if [[ ${args[i]} == --haxelib-openfl=* ]]; then args[i]="${args[i]}/openfl"; fi
+ done
+ relative=${PWD#*/test/openfl-samples/}
+ mkdir -p "$QUIMBY_SAMPLE_LOGS/$4/$relative"
+ "$QUIMBY_REAL_HAXELIB" "${args[@]}" 2>&1 | tee "$QUIMBY_SAMPLE_LOGS/$4/$relative/build.log"
+else
+ exec "$QUIMBY_REAL_HAXELIB" "$@"
+fi

@@ -1,0 +1,67 @@
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+OPENFL_SUITE_RESULT [{"assertions":1,"details":[],"id":"MultitouchInputModeTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"ActivityEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"ActivityEventTest.test_activating","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_updateAfterEvent","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_stageY","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_stageX","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_shiftKey","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_relatedObject","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_localY","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_localX","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_delta","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_ctrlKey","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_buttonDown","status":"pass"},{"assertions":1,"details":[],"id":"MouseEventTest.test_altKey","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardEventTest.test_shiftKey","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardEventTest.test_keyCode","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardEventTest.test_ctrlKey","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardEventTest.test_charCode","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardEventTest.test_altKey","status":"pass"},{"assertions":1,"details":[],"id":"GameInputEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"GameInputEventTest.test_device","status":"pass"},{"assertions":1,"details":[],"id":"MouseTest.test_show","status":"pass"},{"assertions":1,"details":[],"id":"MouseTest.test_hide","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_updateAfterEvent","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_touchPointID","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_stageY","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_stageX","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_sizeY","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_sizeX","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_shiftKey","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_relatedObject","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_pressure","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_localY","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_localX","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_isPrimaryTouchPoint","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_ctrlKey","status":"pass"},{"assertions":1,"details":[],"id":"TouchEventTest.test_altKey","status":"pass"},{"assertions":1,"details":[],"id":"KeyboardTest.test_test","status":"pass"},{"assertions":1,"details":[],"id":"MultitouchTest.test_supportsTouchEvents","status":"pass"},{"assertions":1,"details":[],"id":"MultitouchTest.test_supportsGestureEvents","status":"pass"},{"assertions":0,"details":[""],"id":"MultitouchTest.test_supportedGestures","status":"skip"},{"assertions":1,"details":[],"id":"MultitouchTest.test_maxTouchPoints","status":"pass"},{"assertions":1,"details":[],"id":"MultitouchTest.test_inputMode","status":"pass"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 46
+successes: 45
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.002
+
+results: ALL TESTS OK (success: true)
+ActivityEventTest
+  test_activating: OK .
+  test_new_: OK .
+GameInputEventTest
+  test_device: OK .
+  test_new_: OK .
+KeyboardEventTest
+  test_altKey: OK .
+  test_charCode: OK .
+  test_ctrlKey: OK .
+  test_keyCode: OK .
+  test_new_: OK .
+  test_shiftKey: OK .
+KeyboardTest
+  test_test: OK .
+MouseEventTest
+  test_altKey: OK .
+  test_buttonDown: OK .
+  test_ctrlKey: OK .
+  test_delta: OK .
+  test_localX: OK .
+  test_localY: OK .
+  test_new_: OK .
+  test_relatedObject: OK .
+  test_shiftKey: OK .
+  test_stageX: OK .
+  test_stageY: OK .
+  test_updateAfterEvent: OK .
+MouseTest
+  test_hide: OK .
+  test_show: OK .
+MultitouchInputModeTest
+  test_test: OK .
+MultitouchTest
+  test_inputMode: OK .
+  test_maxTouchPoints: OK .
+  test_supportedGestures: OK I
+  test_supportsGestureEvents: OK .
+  test_supportsTouchEvents: OK .
+TouchEventTest
+  test_altKey: OK .
+  test_ctrlKey: OK .
+  test_isPrimaryTouchPoint: OK .
+  test_localX: OK .
+  test_localY: OK .
+  test_new_: OK .
+  test_pressure: OK .
+  test_relatedObject: OK .
+  test_shiftKey: OK .
+  test_sizeX: OK .
+  test_sizeY: OK .
+  test_stageX: OK .
+  test_stageY: OK .
+  test_touchPointID: OK .
+  test_updateAfterEvent: OK .
+

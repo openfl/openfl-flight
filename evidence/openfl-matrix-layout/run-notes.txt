@@ -1,0 +1,25 @@
+Review parcel review-5596b61a, layout plus B-10.
+The isolated checkout applies the supplied parcel to 6ee1cce1dfeefc68bf9ad7684aa421d9f414c22e.
+Parcel tip f0b1e52acf75e9b824377973119c1d39a8081f4f.
+Parcel squashed diff SHA-256 e0bbdc423d9fbb4acbc00b38cd92899571cfb434c16827a66f25683a6e6aee5a.
+Tested Git tree f68f2f4f5331290c8f6e37e9a8375269bb987ec0.
+The product files were unmodified during the run.
+
+Both Flight source trees reuse the clean local Git checkouts used for the
+29972c0c proof. The desktop SDK is rebuilt offline from the layout tree
+with the same feature flags as that proof. The npm package is also rebuilt.
+
+The standard npm command failed because flighthost was absent from Haxe's
+class path. The retry uses HAXE_COMMAND to pass the checkout's host/src
+directory. The sample harness wrapper passes the relocated openfl/ haxelib
+directory and registers flighthost locally. These adaptations are external
+to the tested source. For the Lime CLI debug retry, a local wrapper exposes the temporary
+haxelib registry to Haxe. Both Chromium sides use the committed wrapper.
+
+The upstream suite runner's scratch copy links the project-local haxelib
+registry and clears disposable exports after each outcome. The paired
+matrix compares to evidence/openfl-matrix-29972c0c. The case delta includes
+all reported status changes, including added and missing cases. The
+regressions file restricts the comparison to cases that passed both stock
+references and previously passed Flight. The supplemental stock OpenFL
+over Flight Lime browser route has no run in the 29972c0c evidence.

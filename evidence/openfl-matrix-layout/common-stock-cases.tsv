@@ -1,0 +1,12 @@
+Edition	Route	Previous passes	Current passes	Common stock-passing cases	Pass change
+9.5.2	flight-sdl-hl	985	985	985	0
+9.5.2	flight-winit-hl	984	985	985	1
+9.5.2	flight-sdl-cpp	985	986	986	1
+9.5.2	flight-winit-cpp	984	986	986	2
+9.5.2	flight-chromium	959	962	962	3
+9.5.2	flight-npm-esm	570	570	572	0
+9.6.0-dev	flight-sdl-hl	1076	1076	1293	0
+9.6.0-dev	flight-winit-hl	1075	1076	1293	1
+9.6.0-dev	flight-sdl-cpp	1078	1079	1297	1
+9.6.0-dev	flight-winit-cpp	1077	1079	1297	2
+9.6.0-dev	flight-chromium	1083	1086	1263	3

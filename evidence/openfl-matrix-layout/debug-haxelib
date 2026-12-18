@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if test -n "${HAXELIB_PATH:-}" && test ! -e .haxelib; then
+ ln -s "$HAXELIB_PATH" .haxelib
+fi
+exec "$QUIMBY_REAL_HAXELIB" "$@"

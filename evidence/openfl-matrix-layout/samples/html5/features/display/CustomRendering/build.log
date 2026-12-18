@@ -1,0 +1,17 @@
+(node:3527158) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Source/Main.hx:175: characters 92-103 : openfl.display3D.textures.TextureBase has no field __textureID
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/test/openfl-samples/features/display/CustomRendering/Export/html5/haxe/ApplicationMain.hx:47: characters 3-25 : ... Called from macro here
+file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                 ^
+
+Error: haxe failed (1)
+    at run (file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:218:34)
+    at file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/host/scripts/build-flight-app.mjs:51:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.0

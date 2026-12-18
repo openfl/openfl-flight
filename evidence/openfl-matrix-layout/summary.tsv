@@ -1,0 +1,18 @@
+Edition	Route	Projects recorded	Projects requested	Builds	Pass	Total	Expected divergences
+9.5.2	stock-hl	32	32	31	987	1078	0
+9.5.2	stock-cpp	32	32	31	988	1079	0
+9.5.2	stock-chromium	32	32	31	964	1051	0
+9.5.2	flight-sdl-hl	32	32	31	985	985	2
+9.5.2	flight-winit-hl	32	32	31	985	985	2
+9.5.2	flight-sdl-cpp	32	32	31	986	986	2
+9.5.2	flight-winit-cpp	32	32	31	986	986	2
+9.5.2	flight-chromium	32	32	31	962	962	2
+9.5.2	flight-npm-esm	32	32	21	570	572	1
+9.6.0-dev	stock-hl	34	34	33	1293	1392	0
+9.6.0-dev	stock-cpp	34	34	33	1297	1396	0
+9.6.0-dev	stock-chromium	34	34	33	1263	1354	0
+9.6.0-dev	flight-sdl-hl	34	34	28	1076	1293	0
+9.6.0-dev	flight-winit-hl	34	34	28	1076	1293	0
+9.6.0-dev	flight-sdl-cpp	34	34	28	1079	1297	0
+9.6.0-dev	flight-winit-cpp	34	34	28	1079	1297	0
+9.6.0-dev	flight-chromium	34	34	30	1086	1263	0
