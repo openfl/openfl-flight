@@ -137,6 +137,30 @@ cases cover them. The harness records the 9.5.2 fixture values as Flash divergen
   9.6 asserts. The 9.6 test notes that the Flash and AIR runtimes instead return the bytes an earlier
   shrink left behind; openfl-flight follows the documented behaviour.
 
+## BitmapData.draw in the source's own space (OpenFL 9.6)
+
+`BitmapData.draw` renders a display object in its own space, as Flash does and as OpenFL 9.6 now does:
+from an identity, keeping the source's `scrollRect`, instead of through the inverse of its place in the
+display list. A source scaled to 0 on either axis (an empty progress bar) still draws, and its position
+cannot move anti-aliased edges. The native Cairo draw (`FlightCairoBitmapDraw`) and the browser scene
+capture (`BitmapData.__drawDisplayObject`) were changed; the portable draw already worked this way. A
+mask elsewhere on the stage keeps its place relative to the source.
+
+The same 9.6 change separates a timeline clipping layer from a mask: `clippingLayer` still masks the
+object where it is placed, but `draw` lifts it while drawing the source, because it belongs to the
+parent's timeline. A `mask` set on the source is still applied. `TextField` bounds include the SWF text
+offset (`__offsetX`, `__offsetY`) where the text is drawn, as in OpenFL, so a filtered text field is
+cached around its text. Covered by OpenFL 9.6 `BitmapDataTest.test_drawInOwnSpace` and
+`test_drawFilteredTextFieldWithTextOffset`.
+
+## Weak Dictionary keys on C++ (carried from OpenFL 9.6)
+
+`Dictionary(true)` holds its object keys weakly on C++ through `haxe.ds.WeakMap`, as Flash does and as
+OpenFL 9.6 does; functions, boxed values and strings stay in the strong map, because each use makes a new
+object nothing else holds. The other targets keep strong keys (the Haxe standard library has no weak map
+there), as the 9.6 documentation states. The 9.6 code is merged with this repo's JavaScript null-key
+handling. Covered by OpenFL 9.6 `DictionaryTest.testWeakKeysAreCollected`.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and
