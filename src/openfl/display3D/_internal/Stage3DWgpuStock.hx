@@ -28,9 +28,9 @@ private typedef CustomDraw = openfl.display._internal.FlightRaw.WgpuCustomDrawHa
 	becomes WGSL through Flight's `flight_translate_glsl_to_wgsl`, and draws run as Flight custom
 	draws with caller buffers, textures, samplers, bind groups and pipelines.
 
-	Stock Flight 97fe0b0f has no C call for three things this path needs, so
-	`native/desktop-stage3d-stock` supplies them meanwhile: a render pass target for a texture render
-	target, a sampleable texture handle for it, and texture readback. Features with no stock path are
+	Each layer draws into a caller-owned Flight target (a colour attachment, or a Stage3D texture when
+	rendering to it, plus a depth-stencil attachment) with full blend factors, colour write masks and
+	stencil tests, and reads back through `flight_read_wgpu_texture`. Features with no stock path are
 	listed in `agents/flight-stage3d-stock.md` with what this path does instead.
 **/
 @:noCompletion
@@ -156,12 +156,20 @@ class Stage3DWgpuStock
 
 	private static var probedDevice:Ptr;
 	private static var probedStorage = false;
+	// The host's WGPU device carrier for each render state: Flight reads limits from the carrier, not the state.
+	private static final carriers:Array<{state:Ptr, carrier:Ptr}> = [];
+
+	public static function registerDevice(renderState:WgpuRenderState, carrier:Dynamic):Void
+	{
+		final key = state(renderState);
+		for (entry in carriers) if (entry.state == key) carriers.remove(entry);
+		if (carrier != null) carriers.push({state: key, carrier: FlightRaw.fromNative(carrier)});
+	}
 
 	/**
 		Whether the device accepts read-only storage buffers in the vertex stage with the flat instance
-		varying `instanceStage` adds. Flight exposes no such capability, so the first call per device
-		opens a pass on a 1x1 target and tries a probe pipeline. Must run outside any pass.
-		`-D openfl_flight_stage3d_wgpu_stock_dynamic_offsets` forces the dynamic-offset fallback.
+		varying `instanceStage` adds at location 8. Read once per device from Flight's granted limits and
+		downlevel flags. `-D openfl_flight_stage3d_wgpu_stock_dynamic_offsets` forces the dynamic-offset fallback.
 	**/
 	public static function vertexStorage(device:Ptr):Bool
 	{
@@ -171,59 +179,23 @@ class Stage3DWgpuStock
 		if (probedDevice == device) return probedStorage;
 		probedDevice = device;
 		probedStorage = false;
-		final created = FlightRaw.createWgpuTextureRenderTarget(device, 1, 1, 0, 0, 1);
-		if (created == null) return false;
-		final shared = FlightRaw.wgpuTextureRenderTargetIntoRef(created);
-		final target = StockNative.renderTarget(shared);
-		final probe = FlightRaw.createWgpuShaderModule(device, STORAGE_PROBE);
-		final layoutDescriptor = FlightRaw.createWgpuBindGroupLayoutDescriptor();
-		FlightRaw.appendWgpuBindGroupLayoutBuffer(layoutDescriptor, 0, 3, true, false);
-		final layout = FlightRaw.createWgpuBindGroupLayout(device, layoutDescriptor);
-		FlightRaw.freeWgpuBindGroupLayoutDescriptor(layoutDescriptor);
-		if (target != null && probe != null && layout != null)
+		var carrier:Ptr = null;
+		for (entry in carriers) if (entry.state == device) carrier = entry.carrier;
+		if (carrier == null) return false;
+		final flags = FlightRaw.getWgpuDeviceDownlevelFlags(carrier);
+		final limits = FlightRaw.getWgpuDeviceLimits(carrier);
+		if (flags != null && limits != null)
 		{
-			final pass = FlightRaw.beginWgpuRenderPass(device, target, null);
-			if (pass != null)
-			{
-				final draw = FlightRaw.beginWgpuCustomDraw(pass);
-				if (draw != null)
-				{
-					final descriptor = FlightRaw.createWgpuRenderPipelineDescriptor(probe, "vs_main", "fs_main");
-					FlightRaw.appendWgpuRenderPipelineBindGroupLayout(descriptor, layout);
-					final pipeline = FlightRaw.createWgpuCustomDrawRenderPipeline(draw, descriptor);
-					FlightRaw.freeWgpuRenderPipelineDescriptor(descriptor);
-					probedStorage = pipeline != null;
-					if (pipeline != null) FlightRaw.freeWgpuRenderPipeline(pipeline);
-					FlightRaw.endWgpuCustomDraw(draw);
-					FlightRaw.freeWgpuCustomDraw(draw);
-				}
-				FlightRaw.endWgpuRenderPass(pass);
-				FlightRaw.freeWgpuRenderPassHandle(pass);
-			}
+			// One storage array per stage, and inter-stage locations 0 to 8.
+			probedStorage = FlightRaw.getWgpuDeviceDownlevelFlagsVertexStorage(flags)
+				&& FlightRaw.getWgpuDeviceLimitsMaxStorageBuffersPerShaderStage(limits) >= 1
+				&& FlightRaw.getWgpuDeviceLimitsMaxInterStageShaderVariables(limits) > 8;
 		}
-		if (layout != null) FlightRaw.freeWgpuBindGroupLayout(layout);
-		if (probe != null) FlightRaw.freeWgpuShaderModule(probe);
-		if (target != null) StockNative.renderTargetFree(target);
-		FlightRaw.destroyWgpuTextureRenderTargetRef(shared);
-		FlightRaw.freeWgpuTextureRenderTargetRef(shared);
+		if (flags != null) FlightRaw.freeWgpuDeviceDownlevelFlags(flags);
+		if (limits != null) FlightRaw.freeWgpuDeviceLimits(limits);
 		return probedStorage;
 		#end
 	}
-
-	public static final STORAGE_PROBE = "
-struct OpenFLProbe { value: vec4<f32> };
-struct OpenFLProbed { @builtin(position) position: vec4<f32>, @location(8) @interpolate(flat) instance: u32 };
-@group(0) @binding(0) var<storage, read> openflProbe: array<OpenFLProbe>;
-@vertex fn vs_main(@builtin(instance_index) instance: u32) -> OpenFLProbed {
-    var probed: OpenFLProbed;
-    probed.position = openflProbe[instance].value;
-    probed.instance = instance;
-    return probed;
-}
-@fragment fn fs_main(@location(8) @interpolate(flat) instance: u32) -> @location(0) vec4<f32> {
-    return openflProbe[instance].value;
-}
-";
 
 	public static inline function bytesPointer(bytes:Bytes):Ptr return FlightRaw.bytes(bytes);
 
@@ -547,20 +519,23 @@ class StockBuffer
 class StockTexture
 {
 	public final device:Ptr;
-	public final handle:Ptr;
-	public final view:TextureView;
-	public final baseView:TextureView;
+	public var handle(default, null):Ptr;
+	public var view(default, null):TextureView;
+	public var baseView(default, null):TextureView;
 	public final width:Int;
 	public final height:Int;
 	public final cube:Bool;
 	public final levels:Int;
-	public final id:Int;
+	// A new id whenever the storage is replaced, so bind groups keyed by it pick up the new views.
+	public var id(default, null):Int;
+	// The caller format code of the storage: 0 (RGBA8), 8 (BC1) or 12 (BC3).
+	private var format = 0;
 
 	private static var nextId = 0;
+	private static var refusedBlocks:Ptr;
 
 	public function new(device:Ptr, width:Int, height:Int, cube:Bool, mipmaps:Bool)
 	{
-		id = nextId++;
 		this.device = device;
 		this.width = width;
 		this.height = height;
@@ -576,25 +551,45 @@ class StockTexture
 			}
 		}
 		levels = count;
+		if (!replaceStorage(0)) throw new openfl.errors.Error("Flight refused a Stage3D texture.");
+	}
+
+	/** Replaces the storage with a texture in caller format `code`; false keeps the current storage. **/
+	private function replaceStorage(code:Int):Bool
+	{
 		final descriptor = FlightRaw.createWgpuTextureDescriptor(width, height);
-		FlightRaw.setWgpuTextureDescriptorFormat(descriptor, 0);
+		FlightRaw.setWgpuTextureDescriptorFormat(descriptor, code);
 		if (cube)
 		{
 			FlightRaw.setWgpuTextureDescriptorDimension(descriptor, 2);
 			FlightRaw.setWgpuTextureDescriptorDepthOrArrayLayers(descriptor, 6);
 		}
 		FlightRaw.setWgpuTextureDescriptorMipLevelCount(descriptor, levels);
-		handle = FlightRaw.createWgpuTexture(device, descriptor);
+		final created = FlightRaw.createWgpuTexture(device, descriptor);
 		FlightRaw.freeWgpuTextureDescriptor(descriptor);
-		if (handle == null) throw new openfl.errors.Error("Flight refused a Stage3D texture.");
-		view = FlightRaw.createWgpuTextureView(device, handle, cube ? 2 : 0, 0, 0, 0, 0);
-		baseView = FlightRaw.createWgpuTextureView(device, handle, cube ? 2 : 0, 0, 1, 0, 0);
-		if (view == null || baseView == null) throw new openfl.errors.Error("Flight refused a Stage3D texture view.");
+		if (created == null) return false;
+		final createdView = FlightRaw.createWgpuTextureView(device, created, cube ? 2 : 0, 0, 0, 0, 0);
+		final createdBase = FlightRaw.createWgpuTextureView(device, created, cube ? 2 : 0, 0, 1, 0, 0);
+		if (createdView == null || createdBase == null)
+		{
+			if (createdView != null) FlightRaw.freeWgpuTextureView(createdView);
+			if (createdBase != null) FlightRaw.freeWgpuTextureView(createdBase);
+			FlightRaw.freeWgpuTextureHandle(created);
+			return false;
+		}
+		if (handle != null) close();
+		handle = created;
+		view = createdView;
+		baseView = createdBase;
+		format = code;
+		id = nextId++;
+		return true;
 	}
 
 	public function write(rgba:Bytes, length:Int, side:Int, level:Int, bgra:Bool):Bool
 	{
 		if (rgba == null || side < 0 || level < 0 || side >= (cube ? 6 : 1) || level >= levels) return false;
+		if (format != 0 && !replaceStorage(0)) return false;
 		final levelWidth = Std.int(Math.max(1, width >> level));
 		final levelHeight = Std.int(Math.max(1, height >> level));
 		final required = levelWidth * levelHeight * 4;
@@ -616,8 +611,58 @@ class StockTexture
 		return FlightRaw.writeWgpuTexture(device, handle, level, 0, 0, side, levelWidth, levelHeight, 1, FlightRaw.bytes(source), required, levelWidth * 4, levelHeight);
 	}
 
-	/** BC1/BC3 blocks decoded on the CPU: stock Flight 97fe0b0f has no caller BC upload. **/
+	/**
+		Uploads BC1/BC3 blocks. The texture becomes a BC texture when the device enables BC compression
+		(Winit requests it; the SDL host does not); otherwise the blocks are decoded on the CPU into RGBA8.
+	**/
 	public function writeBlocks(blocks:Bytes, length:Int, mipCount:Int, alpha:Bool):Bool
+	{
+		if (uploadBlocks(blocks, length, mipCount, alpha)) return true;
+		return decodeBlocks(blocks, length, mipCount, alpha);
+	}
+
+	private function uploadBlocks(blocks:Bytes, length:Int, mipCount:Int, alpha:Bool):Bool
+	{
+		final blockBytes = alpha ? 16 : 8;
+		final code = alpha ? 12 : 8;
+		// Flight takes a BC texture only in whole blocks.
+		if (refusedBlocks == device || width % 4 != 0 || height % 4 != 0 || blockSize(mipCount, blockBytes) != length) return false;
+		if (format != code && !replaceStorage(code))
+		{
+			// The device does not enable BC compression; later uploads decode without asking again.
+			refusedBlocks = device;
+			return false;
+		}
+		var offset = 0;
+		for (side in 0...(cube ? 6 : 1))
+			for (level in 0...mipCount)
+			{
+				final levelWidth = Std.int(Math.max(1, width >> level));
+				final levelHeight = Std.int(Math.max(1, height >> level));
+				final wide = (levelWidth + 3) >> 2;
+				final high = (levelHeight + 3) >> 2;
+				final size = wide * high * blockBytes;
+				if (level < levels)
+				{
+					final region = offset == 0 && size == length ? blocks : blocks.sub(offset, size);
+					if (!FlightRaw.writeWgpuTexture(device, handle, level, 0, 0, side, levelWidth, levelHeight, 1, FlightRaw.bytes(region), size,
+						wide * blockBytes, high)) return false;
+				}
+				offset += size;
+			}
+		return true;
+	}
+
+	private function blockSize(mipCount:Int, blockBytes:Int):Int
+	{
+		var size = 0;
+		for (level in 0...mipCount)
+			size += ((Std.int(Math.max(1, width >> level)) + 3) >> 2) * ((Std.int(Math.max(1, height >> level)) + 3) >> 2) * blockBytes;
+		return size * (cube ? 6 : 1);
+	}
+
+	/** BC1/BC3 blocks decoded on the CPU into RGBA8, for devices without BC compression. **/
+	private function decodeBlocks(blocks:Bytes, length:Int, mipCount:Int, alpha:Bool):Bool
 	{
 		final blockBytes = alpha ? 16 : 8;
 		var offset = 0;
@@ -735,6 +780,14 @@ class StockDraw
 	public var scissor:Array<Int>;
 	public var depthWrite = false;
 	public var depthCompare = 0;
+	public var colorMask = 15;
+	public var stencilCompare = 0;
+	public var stencilReference = 0;
+	public var stencilReadMask = 255;
+	public var stencilWriteMask = 255;
+	// Stage3D stencil actions: fail, depth-fail and pass in three-bit fields; 0x16D keeps on every outcome.
+	public var stencilFront = 0x16D;
+	public var stencilBack = 0x16D;
 	public final vertices = new Map<Int, StockVertex>();
 	public final textures = new Array<StockSampled>();
 
@@ -748,7 +801,7 @@ class StockDraw
 
 private enum StockCommand
 {
-	Clear(offset:Int, mode:Int);
+	Clear(offset:Int, mode:Int, stencil:Int);
 	Draw(program:StockProgram, key:String, draw:StockDraw, textures:Array<StockBinding>, textureKey:String, vertexOffset:Int,
 		fragmentOffset:Int, blend:Int);
 }
@@ -762,9 +815,12 @@ class StockLayer
 	public final width:Int;
 	public final height:Int;
 	public final depthStencil:Bool;
-	private var target:Ptr;
-	private var renderTarget:Ptr;
+	// The colour attachment (owned, or a Stage3D texture's storage when rendering to it), the
+	// depth-stencil attachment, and the caller-owned target Flight draws into.
 	public var texture(default, null):Ptr;
+	private final ownsTexture:Bool;
+	private var depthTexture:Ptr;
+	private var target:openfl.display._internal.FlightRaw.WgpuCustomRenderTarget;
 	private var view:TextureView;
 	private var compositeGroup:BindGroup;
 	private final pending = new Array<StockCommand>();
@@ -785,6 +841,12 @@ class StockLayer
 	private var boundScissor:String;
 	private var boundGroup:BindGroup;
 	private var boundGroupKey:String;
+	private var boundReference:Int;
+
+	// The layer whose commands are pending. Switching layers submits them first, so draws reach the GPU
+	// in the order Stage3D issued them, as GL runs them: a draw sampling a render texture sees what
+	// was drawn into it, and a later draw into it does not change what an earlier draw sampled.
+	private static var recording:StockLayer;
 
 	private static var clearModule:ShaderModule;
 	private static var clearLayout:BindGroupLayout;
@@ -794,22 +856,33 @@ class StockLayer
 	private static var compositeLayout:BindGroupLayout;
 	private static var compositePipeline:Pipeline;
 
-	public function new(device:Ptr, width:Int, height:Int, depthStencil:Bool)
+	// Flight's caller texture format codes: RGBA8 and Depth24PlusStencil8.
+	private static inline var COLOR_FORMAT = 0;
+	private static inline var DEPTH_STENCIL_FORMAT = 62;
+
+	public function new(device:Ptr, width:Int, height:Int, depthStencil:Bool, ?colorTexture:Ptr)
 	{
 		this.device = device;
 		this.width = width;
 		this.height = height;
 		this.depthStencil = depthStencil;
-		final created = FlightRaw.createWgpuTextureRenderTarget(device, width, height, 0, 0, 1);
-		if (created == null) throw new openfl.errors.Error("Flight refused a Stage3D render target.");
-		target = FlightRaw.wgpuTextureRenderTargetIntoRef(created);
-		renderTarget = StockNative.renderTarget(target);
-		texture = StockNative.renderTargetTexture(device, target);
-		if (renderTarget == null || texture == null) throw new openfl.errors.Error("Unable to target the Stage3D render target.");
-		view = FlightRaw.createWgpuTextureView(device, texture, 0, 0, 1, 0, 1);
+		ownsTexture = colorTexture == null;
+		texture = ownsTexture ? FlightRaw.createWgpuAttachmentTexture(device, width, height, COLOR_FORMAT, 1) : colorTexture;
+		// A caller-owned target always has a depth-stencil attachment; without depthStencil no pipeline tests it.
+		depthTexture = FlightRaw.createWgpuAttachmentTexture(device, width, height, DEPTH_STENCIL_FORMAT, 1);
+		if (texture != null && depthTexture != null) target = FlightRaw.createWgpuCustomRenderTarget(device, texture, depthTexture, null);
+		if (target == null)
+		{
+			close();
+			throw new openfl.errors.Error("Flight refused a Stage3D render target.");
+		}
 		prepareShared(device);
-		compositeGroup = Stage3DWgpuStock.bindGroup(device, compositeLayout,
-			[View(0, view), Filter(1, Stage3DWgpuStock.sampler(device, true, 0, false))]);
+		if (ownsTexture)
+		{
+			view = FlightRaw.createWgpuTextureView(device, texture, 0, 0, 1, 0, 1);
+			compositeGroup = Stage3DWgpuStock.bindGroup(device, compositeLayout,
+				[View(0, view), Filter(1, Stage3DWgpuStock.sampler(device, true, 0, false))]);
+		}
 	}
 
 	private static function prepareShared(device:Ptr):Void
@@ -853,12 +926,13 @@ class StockLayer
 	}
 
 	#if cpp @:unreflective #end
-	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, mask:Int):Bool
+	public function clear(red:Float, green:Float, blue:Float, alpha:Float, depth:Float, stencil:Int, mask:Int):Bool
 	{
 		final color = mask & Context3DClearMask.COLOR != 0;
 		final clearDepth = mask & Context3DClearMask.DEPTH != 0 && depthStencil;
-		if (mask & Context3DClearMask.STENCIL != 0) Stage3DWgpuStock.ignoredStates++;
-		if (!color && !clearDepth) return true;
+		final clearStencil = mask & Context3DClearMask.STENCIL != 0 && depthStencil;
+		if (!color && !clearDepth && !clearStencil) return true;
+		if (!record()) return false;
 		final values = Bytes.alloc(32);
 		if (color)
 		{
@@ -868,7 +942,7 @@ class StockLayer
 			values.setFloat(12, alpha);
 		}
 		values.setFloat(16, depth);
-		pending.push(Clear(reserve(values), (color ? 1 : 0) | (clearDepth ? 2 : 0)));
+		pending.push(Clear(reserve(values), (color ? 1 : 0) | (clearDepth ? 2 : 0) | (clearStencil ? 4 : 0), stencil & 0xff));
 		return true;
 	}
 
@@ -890,6 +964,7 @@ class StockLayer
 		#end
 		Stage3DWgpuStock.draws++;
 		if (draw.cull == 2) return true;
+		if (!record()) return false;
 		if (draw.textures.length < program.textures.length) return false;
 		var vertexOffset = -1, fragmentOffset = -1;
 		if (program.storage)
@@ -922,11 +997,14 @@ class StockLayer
 			textures.push(Filter(binding + 1, Stage3DWgpuStock.sampler(device, sampled.linear, sampled.mip, sampled.repeat)));
 			textureKey.add('/${sampled.texture.id}:${sampled.mip}:${sampled.linear}:${sampled.repeat}');
 		}
-		final blend = blendPreset(source, destination);
+		final blend = (source << 4) | destination;
 		final key = new StringBuf();
 		key.add(blend);
+		key.add("/" + draw.colorMask + "/");
 		key.add(draw.cull);
 		key.add(depthStencil ? (draw.depthWrite ? "w" : "r") + draw.depthCompare : "-");
+		if (depthStencil && stencilTested(draw))
+			key.add('s${draw.stencilCompare}:${draw.stencilReadMask}:${draw.stencilWriteMask}:${draw.stencilFront}:${draw.stencilBack}');
 		for (location in program.locations)
 		{
 			final input = draw.vertices[location];
@@ -937,18 +1015,54 @@ class StockLayer
 		return true;
 	}
 
-	private static function blendPreset(source:Int, destination:Int):Int
+	private static inline function stencilTested(draw:StockDraw):Bool
+		return draw.stencilCompare != 0 || draw.stencilFront != 0x16D || draw.stencilBack != 0x16D;
+
+	/** Flight's blend factor code for a Context3DBlendFactor value. **/
+	private static function blendFactor(code:Int):Int
 	{
-		// Stock custom pipelines take replace, premultiplied or straight alpha only.
-		final one = cast Context3DBlendFactor.ONE;
-		final zero = cast Context3DBlendFactor.ZERO;
-		final sourceAlpha = cast Context3DBlendFactor.SOURCE_ALPHA;
-		final oneMinusSourceAlpha = cast Context3DBlendFactor.ONE_MINUS_SOURCE_ALPHA;
-		if (source == one && destination == zero) return 0;
-		if (source == one && destination == oneMinusSourceAlpha) return 1;
-		if (source == sourceAlpha && destination == oneMinusSourceAlpha) return 2;
-		Stage3DWgpuStock.blendFallbacks++;
-		return destination == zero ? 0 : source == one ? 1 : 2;
+		return switch (code)
+		{
+			case 0: 8; // destinationAlpha
+			case 1: 6; // destinationColor
+			case 2: 1; // one
+			case 3: 9; // oneMinusDestinationAlpha
+			case 4: 7; // oneMinusDestinationColor
+			case 5: 5; // oneMinusSourceAlpha
+			case 6: 3; // oneMinusSourceColor
+			case 7: 4; // sourceAlpha
+			case 8: 2; // sourceColor
+			default: 0; // zero
+		};
+	}
+
+	/** The alpha component reads the alpha form of a colour factor. **/
+	private static function alphaFactor(factor:Int):Int
+	{
+		return switch (factor)
+		{
+			case 2: 4;
+			case 3: 5;
+			case 6: 8;
+			case 7: 9;
+			default: factor;
+		};
+	}
+
+	/** Flight's stencil operation code for one three-bit Context3DStencilAction field. **/
+	private static function stencilOperation(bits:Int):Int
+	{
+		return switch (bits & 7)
+		{
+			case 0: 5; // decrementSaturate
+			case 1: 7; // decrementWrap
+			case 2: 4; // incrementSaturate
+			case 3: 6; // incrementWrap
+			case 4: 3; // invert
+			case 6: 2; // set
+			case 7: 1; // zero
+			default: 0; // keep
+		};
 	}
 
 	/**
@@ -956,8 +1070,18 @@ class StockLayer
 		then records the pending clears and draws into one Flight pass on this target. Buffers and
 		bind groups must exist before the pass opens: Flight refuses them while a pass borrows state.
 	**/
+	/** Makes this the recording layer, first submitting the commands another layer has pending. **/
+	private function record():Bool
+	{
+		if (recording == this) return true;
+		final previous = recording;
+		recording = this;
+		return previous == null || previous.flush();
+	}
+
 	public function flush():Bool
 	{
+		if (recording == this) recording = null;
 		if (pending.length == 0) return true;
 		final commands = pending.copy();
 		pending.resize(0);
@@ -1002,7 +1126,7 @@ class StockLayer
 		for (command in commands)
 			switch (command)
 			{
-				case Clear(_, _):
+				case Clear(_, _, _):
 					if (!groups.exists("clear")) groups["clear"] = Stage3DWgpuStock.bindGroup(device, clearLayout, [UniformBuffer(0, arenaBuffer, 32)]);
 				case Draw(program, _, _, textures, textureKey, _, _, _):
 					if (groups.exists(textureKey)) continue;
@@ -1023,16 +1147,14 @@ class StockLayer
 		#if openfl_flight_stage3d_wgpu_stock_timing
 		time = Stage3DWgpuStock.mark(2, time);
 		#end
-		final pass = FlightRaw.beginWgpuRenderPass(device, renderTarget, null);
-		if (pass == null)
+		final draw = FlightRaw.beginWgpuCustomRenderTargetDraw(device, target, null);
+		if (draw == null)
 		{
 			for (group in groups) FlightRaw.freeWgpuBindGroup(group);
 			return false;
 		}
 		Stage3DWgpuStock.passes++;
-		final draw = FlightRaw.beginWgpuCustomDraw(pass);
-		var recorded = draw != null;
-		if (recorded)
+		var recorded = true;
 		{
 			Stage3DWgpuStock.customDraws++;
 			#if openfl_flight_stage3d_wgpu_stock_timing
@@ -1043,11 +1165,12 @@ class StockLayer
 			boundIndex = null;
 			boundScissor = null;
 			boundGroup = null;
+			boundReference = -1;
 			for (command in commands)
 			{
 				recorded = switch (command)
 				{
-					case Clear(offset, mode): recordClear(draw, groups["clear"], offset, mode);
+					case Clear(offset, mode, stencil): recordClear(draw, groups["clear"], offset, mode, stencil);
 					case Draw(program, key, stage, _, textureKey, vertexOffset, fragmentOffset, blend):
 						recordDraw(draw, program, key, stage, groups[textureKey], vertexOffset, fragmentOffset, blend);
 				}
@@ -1056,20 +1179,16 @@ class StockLayer
 			#if openfl_flight_stage3d_wgpu_stock_timing
 			time = Stage3DWgpuStock.mark(4, time);
 			#end
-			recorded = FlightRaw.endWgpuCustomDraw(draw) && recorded;
-			FlightRaw.freeWgpuCustomDraw(draw);
-			#if openfl_flight_stage3d_wgpu_stock_timing
-			time = Stage3DWgpuStock.mark(5, time);
-			#end
 		}
-		final ended = FlightRaw.endWgpuRenderPass(pass);
-		FlightRaw.freeWgpuRenderPassHandle(pass);
+		// Ending opens the target's own pass, encodes the recorded commands and submits them.
+		final ended = FlightRaw.endWgpuCustomRenderTargetDraw(device, draw);
+		FlightRaw.freeWgpuCustomDraw(draw);
 		#if openfl_flight_stage3d_wgpu_stock_timing
 		time = Stage3DWgpuStock.mark(6, time);
 		if (Stage3DWgpuStock.syncAfterFlush)
 		{
 			final pixel = Bytes.alloc(4);
-			StockNative.readTexture(device, texture, 0, 0, 1, 1, Stage3DWgpuStock.bytesPointer(pixel), 4);
+			FlightRaw.readWgpuTexture(device, texture, 0, 0, 0, 0, 1, 1, 1, Stage3DWgpuStock.bytesPointer(pixel), 4);
 			time = Stage3DWgpuStock.mark(8, time);
 		}
 		#end
@@ -1086,16 +1205,22 @@ class StockLayer
 		return FlightRaw.setWgpuCustomDrawBindGroup(draw, 0, group, Stage3DWgpuStock.bytesPointer(offsets), count);
 	}
 
-	private function recordClear(draw:CustomDraw, group:BindGroup, offset:Int, mode:Int):Bool
+	private function recordClear(draw:CustomDraw, group:BindGroup, offset:Int, mode:Int, stencil:Int):Bool
 	{
 		var pipeline = clearPipelines[mode];
 		if (pipeline == null)
 		{
 			final descriptor = FlightRaw.createWgpuRenderPipelineDescriptor(clearModule, "vs_main", "fs_main");
 			FlightRaw.appendWgpuRenderPipelineBindGroupLayout(descriptor, clearLayout);
-			// Color only: replace with no depth write. Depth only: premultiplied zero keeps color.
-			FlightRaw.setWgpuRenderPipelineBlend(descriptor, mode == 2 ? 1 : 0);
+			// The aspects not cleared are kept: no colour channel written, depth not written, stencil kept.
+			FlightRaw.setWgpuRenderPipelineBlend(descriptor, 0);
+			FlightRaw.setWgpuRenderPipelineColorWriteMask(descriptor, mode & 1 != 0 ? 15 : 0);
 			FlightRaw.setWgpuRenderPipelineDepth(descriptor, mode & 2 != 0, 0);
+			if (mode & 4 != 0)
+			{
+				FlightRaw.setWgpuRenderPipelineStencilFace(descriptor, 2, 0, 0, 0, 2);
+				FlightRaw.setWgpuRenderPipelineStencilMasks(descriptor, 0xff, 0xff);
+			}
 			pipeline = FlightRaw.createWgpuCustomDrawRenderPipeline(draw, descriptor);
 			FlightRaw.freeWgpuRenderPipelineDescriptor(descriptor);
 			if (pipeline == null) return false;
@@ -1105,6 +1230,11 @@ class StockLayer
 		boundPipeline = null;
 		boundScissor = null;
 		boundGroup = null;
+		if (mode & 4 != 0 && stencil != boundReference)
+		{
+			if (!FlightRaw.setWgpuCustomDrawStencilReference(draw, stencil)) return false;
+			boundReference = stencil;
+		}
 		return FlightRaw.setWgpuCustomDrawPipeline(draw, pipeline) && bindGroupAt(draw, group, offset, -1)
 			&& FlightRaw.setWgpuCustomDrawScissorRect(draw, 0, 0, width, height) && FlightRaw.drawWgpuCustom(draw, 3, 1, 0, 0);
 	}
@@ -1125,8 +1255,25 @@ class StockLayer
 				described = described && FlightRaw.appendWgpuRenderPipelineVertexBuffer(descriptor, Int64.ofInt(input.stride), 0)
 					&& FlightRaw.appendWgpuRenderPipelineVertexAttribute(descriptor, input.format, Int64.ofInt(0), location);
 			}
-			described = described && FlightRaw.setWgpuRenderPipelineBlend(descriptor, blend);
-			if (depthStencil) described = described && FlightRaw.setWgpuRenderPipelineDepth(descriptor, stage.depthWrite, compareCode(stage.depthCompare));
+			final source = blendFactor(blend >> 4), destination = blendFactor(blend & 15);
+			described = described
+				&& FlightRaw.setWgpuRenderPipelineBlendComponents(descriptor, source, destination, 0, alphaFactor(source), alphaFactor(destination), 0)
+				&& FlightRaw.setWgpuRenderPipelineColorWriteMask(descriptor, stage.colorMask & 15);
+			if (depthStencil)
+			{
+				described = described && FlightRaw.setWgpuRenderPipelineDepth(descriptor, stage.depthWrite, compareCode(stage.depthCompare));
+				if (stencilTested(stage))
+				{
+					final compare = compareCode(stage.stencilCompare);
+					for (face in 0...2)
+					{
+						final actions = face == 0 ? stage.stencilFront : stage.stencilBack;
+						described = described && FlightRaw.setWgpuRenderPipelineStencilFace(descriptor, face, compare, stencilOperation(actions),
+							stencilOperation(actions >> 3), stencilOperation(actions >> 6));
+					}
+					described = described && FlightRaw.setWgpuRenderPipelineStencilMasks(descriptor, stage.stencilReadMask & 0xff, stage.stencilWriteMask & 0xff);
+				}
+			}
 			final cull = switch (stage.cull)
 			{
 				case 0: 2;
@@ -1192,6 +1339,11 @@ class StockLayer
 			if (!FlightRaw.setWgpuCustomDrawScissorRect(draw, x, y, right - x, bottom - y)) return false;
 			boundScissor = scissorKey;
 		}
+		if (depthStencil && stencilTested(stage) && stage.stencilReference != boundReference)
+		{
+			if (!FlightRaw.setWgpuCustomDrawStencilReference(draw, stage.stencilReference)) return false;
+			boundReference = stage.stencilReference;
+		}
 		return FlightRaw.drawWgpuCustomIndexed(draw, stage.count, 1, stage.first, 0, program.storage ? vertexOffset : 0);
 	}
 
@@ -1215,7 +1367,7 @@ class StockLayer
 	#if cpp @:unreflective #end
 	public function read(x:Int, y:Int, readWidth:Int, readHeight:Int, output:MutableData, length:Int):Bool
 	{
-		return flush() && StockNative.readTexture(device, texture, x, y, readWidth, readHeight, FlightRaw.mutableData(output), length);
+		return flush() && FlightRaw.readWgpuTexture(device, texture, 0, x, y, 0, readWidth, readHeight, 1, FlightRaw.mutableData(output), length);
 	}
 
 	public function composite(pass:FlightDesktopRenderPassHandle, x:Int, y:Int, compositeWidth:Int, compositeHeight:Int):Bool
@@ -1254,15 +1406,20 @@ class StockLayer
 
 	public function close():Void
 	{
+		if (recording == this) recording = null;
 		pending.resize(0);
 		if (arenaBuffer != null) FlightRaw.freeWgpuBuffer(arenaBuffer);
 		arenaBuffer = null;
-		FlightRaw.freeWgpuBindGroup(compositeGroup);
-		FlightRaw.freeWgpuTextureView(view);
-		FlightRaw.freeWgpuTextureHandle(texture);
-		StockNative.renderTargetFree(renderTarget);
-		FlightRaw.destroyWgpuTextureRenderTargetRef(target);
-		FlightRaw.freeWgpuTextureRenderTargetRef(target);
+		if (compositeGroup != null) FlightRaw.freeWgpuBindGroup(compositeGroup);
+		if (view != null) FlightRaw.freeWgpuTextureView(view);
+		if (target != null) FlightRaw.freeWgpuCustomRenderTarget(target);
+		if (depthTexture != null) FlightRaw.freeWgpuTextureHandle(depthTexture);
+		if (ownsTexture && texture != null) FlightRaw.freeWgpuTextureHandle(texture);
+		compositeGroup = null;
+		view = null;
+		target = null;
+		depthTexture = null;
+		texture = null;
 	}
 }
 
@@ -1283,17 +1440,19 @@ class StockLayerAbi
 
 	public static function createTexture(state:WgpuRenderState, texture:Dynamic, side:Int, depthStencil:Bool):StockLayer
 	{
-		// No stock path renders into a caller texture or samples a render target from C.
-		return null;
+		// A caller-owned target attaches mip 0, layer 0: a 2D texture, not a cube face.
+		final stock:StockTexture = texture;
+		if (stock == null || stock.cube || side != 0) return null;
+		return new StockLayer(Stage3DWgpuStock.state(state), stock.width, stock.height, depthStencil, stock.handle);
 	}
 
 	#if cpp @:unreflective #end
 	public static function clearMasked(state:WgpuRenderState, layer:StockLayer, red:Float, green:Float, blue:Float, alpha:Float, depth:Float,
-		stencil:Int, mask:Int):Bool return layer.clear(red, green, blue, alpha, depth, mask);
+		stencil:Int, mask:Int):Bool return layer.clear(red, green, blue, alpha, depth, stencil, mask);
 
 	#if cpp @:unreflective #end
 	public static function clear(state:WgpuRenderState, layer:StockLayer, red:Float, green:Float, blue:Float, alpha:Float):Bool
-		return layer.clear(red, green, blue, alpha, 1, Context3DClearMask.COLOR);
+		return layer.clear(red, green, blue, alpha, 1, 0, Context3DClearMask.COLOR);
 
 	public static function destroy(layer:StockLayer):Void layer.close();
 
@@ -1385,9 +1544,8 @@ class StockDrawAbi
 	#if cpp @:unreflective #end
 	public static function raster(draw:StockDraw, colorMask:Int, cull:Int, scissor:Bool, x:Int, y:Int, width:Int, height:Int):Bool
 	{
-		// No stock colour write mask: a fully masked draw is skipped, a partial mask writes all channels.
-		if (colorMask != 15) Stage3DWgpuStock.ignoredStates++;
-		draw.cull = colorMask == 0 ? 2 : cull;
+		draw.colorMask = colorMask;
+		draw.cull = cull;
 		draw.scissor = scissor ? [x, y, width, height] : null;
 		return true;
 	}
@@ -1396,10 +1554,14 @@ class StockDrawAbi
 	public static function depthStencil(draw:StockDraw, depthWrite:Bool, depthCompare:Int, stencilCompare:Int, reference:Int, readMask:Int,
 			writeMask:Int, frontActions:Int, backActions:Int):Bool
 	{
-		// Stock custom pipelines test only Flight's clip stencil.
-		if (stencilCompare != 0 || frontActions != 0x16D || backActions != 0x16D) Stage3DWgpuStock.ignoredStates++;
 		draw.depthWrite = depthWrite;
 		draw.depthCompare = depthCompare;
+		draw.stencilCompare = stencilCompare;
+		draw.stencilReference = reference & 0xff;
+		draw.stencilReadMask = readMask;
+		draw.stencilWriteMask = writeMask;
+		draw.stencilFront = frontActions;
+		draw.stencilBack = backActions;
 		return true;
 	}
 
@@ -1438,43 +1600,4 @@ class StockDrawAbi
 }
 
 private typedef NativePtr = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
-
-#if cpp @:cppInclude("flight_ffi.h") #end
-private class StockNative
-{
-	public static inline function renderTarget(target:Ptr):Ptr
-		return #if hl StockNativeAbi.renderTarget(target) #else FlightRaw.handle(StockNativeAbi.renderTarget(FlightRaw.star(target))) #end;
-
-	public static inline function renderTargetFree(target:Ptr):Void
-		StockNativeAbi.renderTargetFree(#if hl target #else FlightRaw.star(target) #end);
-
-	public static inline function renderTargetTexture(state:Ptr, target:Ptr):Ptr
-		return #if hl StockNativeAbi.renderTargetTexture(state, target) #else FlightRaw.handle(StockNativeAbi.renderTargetTexture(FlightRaw.star(state),
-			FlightRaw.star(target))) #end;
-
-	#if cpp @:unreflective #end
-	public static inline function readTexture(state:Ptr, texture:Ptr, x:Int, y:Int, width:Int, height:Int, output:Ptr, length:Int):Bool
-		return StockNativeAbi.readTexture(#if hl state, texture #else FlightRaw.star(state), FlightRaw.star(texture) #end, x, y, width, height,
-			#if hl output #else untyped __cpp__("(uint8_t *)({0})", FlightRaw.star(output)) #end, length);
-}
-
-#if cpp
-@:include("openfl_desktop_stage3d_stock.h")
-#end
-private extern class StockNativeAbi
-{
-	#if hl @:hlNative("flight", "openfl_desktop_stage3d_stock_render_target") #else @:native("openfl_desktop_stage3d_stock_render_target") #end
-	static function renderTarget(target:NativePtr):NativePtr;
-
-	#if hl @:hlNative("flight", "openfl_desktop_stage3d_stock_render_target_free") #else @:native("openfl_desktop_stage3d_stock_render_target_free") #end
-	static function renderTargetFree(target:NativePtr):Void;
-
-	#if hl @:hlNative("flight", "openfl_desktop_stage3d_stock_render_target_texture") #else @:native("openfl_desktop_stage3d_stock_render_target_texture") #end
-	static function renderTargetTexture(state:NativePtr, target:NativePtr):NativePtr;
-
-	#if hl @:hlNative("flight", "openfl_desktop_stage3d_stock_read_texture") #else @:native("openfl_desktop_stage3d_stock_read_texture") #end
-	#if cpp @:unreflective #end
-	static function readTexture(state:NativePtr, texture:NativePtr, x:Int, y:Int, width:Int, height:Int,
-		output:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Bool;
-}
 #end

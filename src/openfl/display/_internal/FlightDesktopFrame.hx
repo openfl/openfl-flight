@@ -52,6 +52,9 @@ class FlightDesktopFrame
 	{
 		state = DesktopFrameAbi.createState(host.wgpuDevice, null);
 		if (state == null) throw new haxe.Exception("Flight could not create the desktop render state.");
+		#if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
+		openfl.display3D._internal.Stage3DWgpuStock.registerDevice(state, host.wgpuDevice);
+		#end
 		proxies = DesktopFrameAbi.createProxies();
 		if (proxies == null)
 		{

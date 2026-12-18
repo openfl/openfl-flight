@@ -39,6 +39,7 @@ typedef WgpuBindGroupLayout = #if hl hl.Abstract<"FlightWgpuBindGroupLayout"> #e
 typedef WgpuBindGroupLayoutDescriptor = #if hl hl.Abstract<"FlightWgpuBindGroupLayoutDescriptor"> #else Handle #end;
 typedef WgpuBuffer = #if hl hl.Abstract<"FlightWgpuBuffer"> #else Handle #end;
 typedef WgpuCustomDrawHandle = #if hl hl.Abstract<"FlightWgpuCustomDrawHandle"> #else Handle #end;
+typedef WgpuCustomRenderTarget = #if hl hl.Abstract<"FlightWgpuCustomRenderTarget"> #else Handle #end;
 typedef WgpuRenderPipeline = #if hl hl.Abstract<"FlightWgpuRenderPipeline"> #else Handle #end;
 typedef WgpuSamplerDescriptor = #if hl hl.Abstract<"FlightWgpuSamplerDescriptor"> #else Handle #end;
 typedef WgpuRenderPipelineDescriptor = #if hl hl.Abstract<"FlightWgpuRenderPipelineDescriptor"> #else Handle #end;
@@ -158,6 +159,42 @@ class FlightRaw
 		return #if hl flighthost.FlightC.createWgpuTextureRenderTarget(arg0, arg1, arg2, arg3, arg4, arg5) #else handle(untyped __cpp__("(void *)flight_create_wgpu_texture_render_target((void *)({0}), {1}, {2}, {3}, {4}, {5})", star(arg0), arg1, arg2, arg3, arg4, arg5)) #end;
 	public static inline function createWgpuTextureView(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Int, arg4:Int, arg5:Int, arg6:Int):WgpuTextureView
 		return #if hl flighthost.FlightC.createWgpuTextureView(arg0, arg1, arg2, arg3, arg4, arg5, arg6) #else handle(untyped __cpp__("(void *)flight_create_wgpu_texture_view((void *)({0}), (void *)({1}), {2}, {3}, {4}, {5}, {6})", star(arg0), star(arg1), arg2, arg3, arg4, arg5, arg6)) #end;
+	public static inline function getWgpuDeviceDownlevelFlags(arg0:Ptr):Ptr
+		return #if hl flighthost.FlightC.getWgpuDeviceDownlevelFlags(arg0) #else handle(untyped __cpp__("flight_get_wgpu_device_downlevel_flags((void *)({0}))", star(arg0))) #end;
+	public static inline function getWgpuDeviceDownlevelFlagsVertexStorage(arg0:Ptr):Bool
+		return #if hl flighthost.FlightC.getWgpuDeviceDownlevelFlagsVertexStorage(arg0) #else (untyped __cpp__("flight_get_wgpu_device_downlevel_flags_vertex_storage((void *)({0}))", star(arg0)) : Bool) #end;
+	public static inline function getWgpuDeviceLimits(arg0:Ptr):Ptr
+		return #if hl flighthost.FlightC.getWgpuDeviceLimits(arg0) #else handle(untyped __cpp__("flight_get_wgpu_device_limits((void *)({0}))", star(arg0))) #end;
+	public static inline function getWgpuDeviceLimitsMaxInterStageShaderVariables(arg0:Ptr):Int
+		return #if hl flighthost.FlightC.getWgpuDeviceLimitsMaxInterStageShaderVariables(arg0) #else (untyped __cpp__("(int)flight_get_wgpu_device_limits_max_inter_stage_shader_variables((void *)({0}))", star(arg0)) : Int) #end;
+	public static inline function getWgpuDeviceLimitsMaxStorageBuffersPerShaderStage(arg0:Ptr):Int
+		return #if hl flighthost.FlightC.getWgpuDeviceLimitsMaxStorageBuffersPerShaderStage(arg0) #else (untyped __cpp__("(int)flight_get_wgpu_device_limits_max_storage_buffers_per_shader_stage((void *)({0}))", star(arg0)) : Int) #end;
+	public static inline function freeWgpuDeviceDownlevelFlags(arg0:Ptr):Void
+		#if hl flighthost.FlightC.freeWgpuDeviceDownlevelFlags(arg0) #else untyped __cpp__("flight_free_wgpu_device_downlevel_flags((void *)({0}))", star(arg0)) #end;
+	public static inline function freeWgpuDeviceLimits(arg0:Ptr):Void
+		#if hl flighthost.FlightC.freeWgpuDeviceLimits(arg0) #else untyped __cpp__("flight_free_wgpu_device_limits((void *)({0}))", star(arg0)) #end;
+	public static inline function beginWgpuCustomRenderTargetDraw(arg0:Ptr, arg1:WgpuCustomRenderTarget, arg2:Ptr):WgpuCustomDrawHandle
+		return #if hl flighthost.FlightC.beginWgpuCustomRenderTargetDraw(arg0, arg1, arg2) #else handle(untyped __cpp__("(void *)flight_begin_wgpu_custom_render_target_draw((void *)({0}), (const FlightWgpuCustomRenderTarget *)({1}), (void *)({2}))", star(arg0), star(arg1), star(arg2))) #end;
+	public static inline function createWgpuAttachmentTexture(arg0:Ptr, arg1:Int, arg2:Int, arg3:Int, arg4:Int):Ptr
+		return #if hl flighthost.FlightC.createWgpuAttachmentTexture(arg0, arg1, arg2, arg3, arg4) #else handle(untyped __cpp__("flight_create_wgpu_attachment_texture((void *)({0}), {1}, {2}, {3}, {4})", star(arg0), arg1, arg2, arg3, arg4)) #end;
+	public static inline function createWgpuCustomRenderTarget(arg0:Ptr, arg1:Ptr, arg2:Ptr, arg3:Ptr):WgpuCustomRenderTarget
+		return #if hl flighthost.FlightC.createWgpuCustomRenderTarget(arg0, arg1, arg2, arg3) #else handle(untyped __cpp__("(void *)flight_create_wgpu_custom_render_target((void *)({0}), (void *)({1}), (void *)({2}), (void *)({3}))", star(arg0), star(arg1), star(arg2), star(arg3))) #end;
+	public static inline function endWgpuCustomRenderTargetDraw(arg0:Ptr, arg1:WgpuCustomDrawHandle):Bool
+		return #if hl flighthost.FlightC.endWgpuCustomRenderTargetDraw(arg0, arg1) #else (untyped __cpp__("flight_end_wgpu_custom_render_target_draw((void *)({0}), (FlightWgpuCustomDrawHandle *)({1}))", star(arg0), star(arg1)) : Bool) #end;
+	public static inline function freeWgpuCustomRenderTarget(arg0:WgpuCustomRenderTarget):Void
+		#if hl flighthost.FlightC.freeWgpuCustomRenderTarget(arg0) #else untyped __cpp__("flight_free_wgpu_custom_render_target((FlightWgpuCustomRenderTarget *)({0}))", star(arg0)) #end;
+	public static inline function readWgpuTexture(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Int, arg4:Int, arg5:Int, arg6:Int, arg7:Int, arg8:Int, arg9:Ptr, arg10:Int):Bool
+		return #if hl flighthost.FlightC.readWgpuTexture(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10) #else (untyped __cpp__("flight_read_wgpu_texture((void *)({0}), (void *)({1}), {2}, {3}, {4}, {5}, {6}, {7}, {8}, (void *)({9}), {10})", star(arg0), star(arg1), arg2, arg3, arg4, arg5, arg6, arg7, arg8, star(arg9), arg10) : Bool) #end;
+	public static inline function setWgpuCustomDrawStencilReference(arg0:WgpuCustomDrawHandle, arg1:Int):Bool
+		return #if hl flighthost.FlightC.setWgpuCustomDrawStencilReference(arg0, arg1) #else (untyped __cpp__("flight_set_wgpu_custom_draw_stencil_reference((FlightWgpuCustomDrawHandle *)({0}), {1})", star(arg0), arg1) : Bool) #end;
+	public static inline function setWgpuRenderPipelineBlendComponents(arg0:WgpuRenderPipelineDescriptor, arg1:Int, arg2:Int, arg3:Int, arg4:Int, arg5:Int, arg6:Int):Bool
+		return #if hl flighthost.FlightC.setWgpuRenderPipelineBlendComponents(arg0, arg1, arg2, arg3, arg4, arg5, arg6) #else (untyped __cpp__("flight_set_wgpu_render_pipeline_blend_components((FlightWgpuRenderPipelineDescriptor *)({0}), {1}, {2}, {3}, {4}, {5}, {6})", star(arg0), arg1, arg2, arg3, arg4, arg5, arg6) : Bool) #end;
+	public static inline function setWgpuRenderPipelineColorWriteMask(arg0:WgpuRenderPipelineDescriptor, arg1:Int):Bool
+		return #if hl flighthost.FlightC.setWgpuRenderPipelineColorWriteMask(arg0, arg1) #else (untyped __cpp__("flight_set_wgpu_render_pipeline_color_write_mask((FlightWgpuRenderPipelineDescriptor *)({0}), {1})", star(arg0), arg1) : Bool) #end;
+	public static inline function setWgpuRenderPipelineStencilFace(arg0:WgpuRenderPipelineDescriptor, arg1:Int, arg2:Int, arg3:Int, arg4:Int, arg5:Int):Bool
+		return #if hl flighthost.FlightC.setWgpuRenderPipelineStencilFace(arg0, arg1, arg2, arg3, arg4, arg5) #else (untyped __cpp__("flight_set_wgpu_render_pipeline_stencil_face((FlightWgpuRenderPipelineDescriptor *)({0}), {1}, {2}, {3}, {4}, {5})", star(arg0), arg1, arg2, arg3, arg4, arg5) : Bool) #end;
+	public static inline function setWgpuRenderPipelineStencilMasks(arg0:WgpuRenderPipelineDescriptor, arg1:Int, arg2:Int):Bool
+		return #if hl flighthost.FlightC.setWgpuRenderPipelineStencilMasks(arg0, arg1, arg2) #else (untyped __cpp__("flight_set_wgpu_render_pipeline_stencil_masks((FlightWgpuRenderPipelineDescriptor *)({0}), {1}, {2})", star(arg0), arg1, arg2) : Bool) #end;
 	public static inline function destroyWgpuTextureRenderTargetRef(arg0:Ptr):Void
 		#if hl flighthost.FlightC.destroyWgpuTextureRenderTargetRef(arg0) #else untyped __cpp__("flight_destroy_wgpu_texture_render_target_ref((void *)({0}))", star(arg0)) #end;
 	public static inline function drawWgpuCustom(arg0:WgpuCustomDrawHandle, arg1:Int, arg2:Int, arg3:Int, arg4:Int):Bool

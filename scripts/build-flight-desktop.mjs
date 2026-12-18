@@ -13,11 +13,10 @@ const flight = path.resolve(flightPath);
 const headers = path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
 const root = path.resolve(import.meta.dirname, '..');
+// OPENFL_FLIGHT_STAGE3D_STOCK=1 adds Flight's GLSL-to-WGSL translation for the dev Stage3D lane (openfl_flight_stage3d_wgpu_stock).
 const stockStage3D = process.env.OPENFL_FLIGHT_STAGE3D_STOCK === '1';
 const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-stage3d-wgpu', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-video', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window',
-  // Development lane: OPENFL_FLIGHT_STAGE3D_STOCK=1 adds the Haxe-only Stage3D path's remaining C
-  // needs and Flight's stock GLSL-to-WGSL translation (dev define openfl_flight_stage3d_wgpu_stock).
-  ...(stockStage3D ? ['desktop-stage3d-stock'] : [])].map(directory => ({
+].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../native', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
   hasBindings: !['desktop-shape-rasterizer', 'desktop-wgpu-display', 'desktop-wgpu-filter'].includes(directory),
