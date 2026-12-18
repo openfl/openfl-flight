@@ -5,8 +5,8 @@ import haxe.macro.Context;
 
 /**
 	Configures the Flight ESM generator for haxelib consumers. It runs as its own init macro after
-	`ExtraParamsMacro.include()`, because the generator lives under `shared/src`, which that macro
-	adds to the class path. Typing it any earlier fails to find the generator.
+	`ExtraParamsMacro.include()`, which checks that the flighthost library holding the generator is
+	on the class path.
 **/
 @:noCompletion
 class Html5EsmConsumer

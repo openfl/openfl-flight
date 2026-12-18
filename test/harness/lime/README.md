@@ -515,14 +515,14 @@ interpreter-compatible Flight haxelib from the OpenFL harness.
 
 ```sh
 python3 test/harness/lime/check-behavior.py compare eval -- \
-  haxe test/harness/lime/candidate.hxml -cp test/harness/lime -cp shared/src \
+  haxe test/harness/lime/candidate.hxml -cp test/harness/lime -cp host/src \
   -lib flight -main LimeBehaviorProbe --interp
 
 for target in hl cpp; do
-  node scripts/build-flight-app.mjs "$target" "$FLIGHT_SDK" test/harness/lime \
+  node host/scripts/build-flight-app.mjs "$target" "$FLIGHT_SDK" test/harness/lime \
     LimeBehaviorProbe "build/lime-behavior/$target" "" test/harness/lime/candidate-native.hxml
 done
-node scripts/build-flight-app.mjs web "$FLIGHT_SDK" test/harness/lime \
+node host/scripts/build-flight-app.mjs web "$FLIGHT_SDK" test/harness/lime \
   LimeBehaviorProbe build/lime-behavior/web "" test/harness/lime/candidate-web.hxml
 
 export OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_AUDIO_DRIVER=dummy

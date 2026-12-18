@@ -1,16 +1,31 @@
 # openfl-flight
 
+This repository holds three Haxe libraries over [Flight](https://github.com/flighthq/flight):
+
+| Directory | Haxelib | What it is |
+| --- | --- | --- |
+| [`openfl/`](openfl) | `openfl-flight` | The OpenFL 9.5.2 public API on Flight. Works without Lime. |
+| [`lime/`](lime) | `lime` | lime-flight: the Lime public API and `lime` tools on Flight. Works without openfl-flight. |
+| [`host/`](host) | `flighthost` | The Flight host layer both depend on: native bindings and app build tooling. |
+
+`native/` holds the Flight patches and native overlays used to build the desktop
+Flight package; `test/`, `scripts/` and `agents/` serve the whole repository.
+See [agents/repo-layout.md](agents/repo-layout.md).
+
 ## Build an application with Haxe
 
-Use a clean Flight-hx checkout at
-`5211e828f101d53fba564bb78f27aa3d62178a62` with its local dependencies prepared,
+Use a clean Flight-hx checkout at the `flightHxCommit` in
+[host/scripts/flight-pin.mjs](host/scripts/flight-pin.mjs) with its local dependencies prepared,
 including its locked Flight source and esbuild. Set `FLIGHT_HX_ROOT` to its
 absolute path and put Node.js and Haxe on `PATH`. Register this checkout as a
-Haxe library.
+Haxe library, with the shared host library it depends on.
 
 ```sh
-haxelib dev openfl-flight /absolute/path/to/openfl-flight
+haxelib dev flighthost /absolute/path/to/openfl-flight/host
+haxelib dev openfl-flight /absolute/path/to/openfl-flight/openfl
 ```
+
+For lime-flight, register `lime/` as `lime` the same way.
 
 ### HTML5
 

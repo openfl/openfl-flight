@@ -94,7 +94,7 @@ def prepare(options, work):
     root.mkdir()
     lime83 = options.lime83.resolve()
     lime83_check(lime83)
-    lime = lime83 if stock else REPO / "lime-flight"
+    lime = lime83 if stock else REPO / "lime"
     # flight-lime-chromium is stock OpenFL from the pinned archive over lime-flight and the Flight web package.
     if stock or options.route == "flight-lime-chromium":
         archive_check(options.openfl_archive, PINS[EDITIONS[options.edition]]["sha256"])
@@ -108,13 +108,13 @@ def prepare(options, work):
         if not options.npm_package or not options.flight_hx:
             raise ValueError("Pass --npm-package and --flight-hx for Flight npm ESM")
     else:
-        manifest = json.loads((REPO / "haxelib.json").read_text())
+        library = REPO / "openfl"
+        manifest = json.loads((library / "haxelib.json").read_text())
         manifest.update(name="openfl", version="9.5.2")
         (root / "haxelib.json").write_text(json.dumps(manifest))
-        for name in ("src", "include.xml", "extraParams.hxml", "run.n", "assets", "lib", "templates", "shared", "native", "scripts"):
-            source = REPO / name
-            if source.exists():
-                (root / name).symlink_to(source, target_is_directory=source.is_dir())
+        for source in library.iterdir():
+            if source.name != "haxelib.json":
+                (root / source.name).symlink_to(source, target_is_directory=source.is_dir())
     tests = HERE / "vendor" / EDITIONS[options.edition] / "tests"
     work_tests = root / "tests"
     work_tests.mkdir()
@@ -133,6 +133,9 @@ def prepare(options, work):
     libraries = [("utest", utest)]
     if not npm:
         libraries.extend((("openfl", root), ("lime", lime)))
+    if not stock and not npm:
+        # openfl-flight and lime-flight both depend on the shared flighthost library.
+        libraries.append(("flighthost", REPO / "host"))
     for name, library in libraries:
         register(registry, name, library)
     for spec in options.library:

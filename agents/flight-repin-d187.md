@@ -76,7 +76,7 @@ Measured by builder on 2026-12-15 with the desktop SDK built at d2184ff6 and the
 | Browser fixture catalog (`run-js-esm.mjs --package all`) | Chromium | 104 pass, 2 fail, 20 blocked of 126. The pre-re-pin control fails the same 2 with identical values. |
 | `PublicTextWebSmoke`, `StaticTextDisplayProbe`, `BrowserEmbeddedFontSmoke`, `PublicStageWebSmoke` | Chromium | PASS |
 | `NativeCachedRenderEventProbe`, `NestedBitmapCacheWebSmoke`, the five `Public*RenderEvent*` probes, `PublicStageSamplingWebSmoke` (cover review's two web drops) | Chromium | PASS |
-| `ConsumerWrapSmoke` web (`check-haxelib-wrap.sh web`) | Chromium | Fails to compile, on the pre-re-pin base too. Html5Esm uses `flighthost.FlightEsmGenerator` before `includeSharedHost` adds `shared/src`, a regression from f3f51854. Not re-pin related. Open. |
+| `ConsumerWrapSmoke` web (`check-haxelib-wrap.sh web`) | Chromium | Fails to compile, on the pre-re-pin base too. Html5Esm uses `flighthost.FlightEsmGenerator` before `includeSharedHost` adds `host/src`, a regression from f3f51854. Not re-pin related. Open. |
 
 The re-pin-neutral failures, identical on both pins:
 - Native: `text/text-field` autoSize width 42 (fixture 4), `text/text-field-behavior` formatMetrics height 33 (35), `text/unmapped` textHeight 28 (30).

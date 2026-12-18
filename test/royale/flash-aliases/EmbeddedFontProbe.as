@@ -7,11 +7,11 @@ package {
     import flash.text.TextFormat;
 
     public class EmbeddedFontProbe {
-        [Embed(source="../../../assets/fonts/NotoMono-Regular.ttf", fontName="Royale Mono",
+        [Embed(source="../../../openfl/assets/fonts/NotoMono-Regular.ttf", fontName="Royale Mono",
             mimeType="application/x-font-truetype", embedAsCFF="false", unicodeRange="U+0041-005A")]
         private static const embedded:Class;
 
-        [Embed(source="../../../assets/fonts/NotoSerif-Regular.ttf", fontName="Royale Serif",
+        [Embed(source="../../../openfl/assets/fonts/NotoSerif-Regular.ttf", fontName="Royale Serif",
             mimeType="application/x-font", embedAsCFF="true", fontWeight="bold", fontStyle="italic")]
         private static const cff:Class;
 

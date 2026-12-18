@@ -14,90 +14,90 @@ out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
 api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt" || api_status=$?
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
-node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp src -cp test/harness/probes --run DnsResolverProbe
+node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp openfl/src -cp test/harness/probes --run DnsResolverProbe
 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
 sh test/flight-app/check-haxelib-wrap.sh web-package "$out/consumer-wrap-package"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
 node test/flight-app/check-web.mjs "$out/web"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup" test/flight-app/asset-startup
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup" test/flight-app/asset-startup
 node test/flight-app/check-web.mjs "$out/asset-startup" --asset-startup
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference"
 node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromium}" "$out/file-reference/app.mjs"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes URLLoaderCancellationProbe "$out/url-loader"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes URLLoaderCancellationProbe "$out/url-loader"
 node test/harness/native-http-host.mjs --browser "${CHROMIUM:-chromium}" "$out/url-loader/app.mjs"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebXMLSocketProbe "$out/xml-socket"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebXMLSocketProbe "$out/xml-socket"
 node test/harness/web-xml-socket.mjs --browser "${CHROMIUM:-chromium}" "$out/xml-socket/app.mjs"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebSoundSamplesProbe "$out/web-sound-samples"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebSoundSamplesProbe "$out/web-sound-samples"
 node test/harness/web-sound-capture.mjs "$out/web-sound-samples/app.mjs"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text" assets/fonts
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text" openfl/assets/fonts
 node test/flight-app/check-web.mjs "$out/public-text" --public-text
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src BrowserEmbeddedFontSmoke "$out/embedded-font" assets/fonts
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src BrowserEmbeddedFontSmoke "$out/embedded-font" openfl/assets/fonts
 node test/flight-app/check-web.mjs "$out/embedded-font" --embedded-font
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch"
 node test/flight-app/check-web.mjs "$out/public-stage-touch" --public-stage-touch
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicBrowserStageContactProbe "$out/public-stage-contact"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicBrowserStageContactProbe "$out/public-stage-contact"
 node test/flight-app/check-web.mjs "$out/public-stage-contact" --public-stage-contact
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageFullscreenWebSmoke "$out/public-stage-fullscreen"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageFullscreenWebSmoke "$out/public-stage-fullscreen"
 node test/flight-app/check-web.mjs "$out/public-stage-fullscreen" --public-stage-fullscreen
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard"
 node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src NativeCachedRenderEventProbe "$out/cached-render-event"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src NativeCachedRenderEventProbe "$out/cached-render-event"
 node test/flight-app/check-web.mjs "$out/cached-render-event" --cached-render-event
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src StaticTextDisplayProbe "$out/static-text-display"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src StaticTextDisplayProbe "$out/static-text-display"
 node test/flight-app/check-web.mjs "$out/static-text-display" --public-render-event
 for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageAppearanceWebSmoke NestedBitmapCacheWebSmoke; do
-  node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+  node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
   node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
 done
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageSamplingWebSmoke "$out/PublicStageSamplingWebSmoke" assets/fonts
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageSamplingWebSmoke "$out/PublicStageSamplingWebSmoke" openfl/assets/fonts
 node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DPipelineStateProbe "$out/stage3d-pipeline"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DPipelineStateProbe "$out/stage3d-pipeline"
 node test/flight-app/check-web.mjs "$out/stage3d-pipeline" --stage3d-pipeline
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d-hidpi
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DDomProbe "$out/stage3d-dom" '' test/flight-app/lime-native-gl.hxml
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DDomProbe "$out/stage3d-dom" '' test/flight-app/lime-native-gl.hxml
 node test/flight-app/check-web.mjs "$out/stage3d-dom" --stage3d-dom
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DZoomProbe "$out/stage3d-zoom"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DZoomProbe "$out/stage3d-zoom"
 node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom
 node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom-hidpi
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DVideoTextureProbe "$out/stage3d-video"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DVideoTextureProbe "$out/stage3d-video"
 node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
 node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
 unset WAYLAND_DISPLAY WAYLAND_SOCKET
 sh test/flight-app/check-haxelib-wrap.sh native "$out/consumer-wrap-native"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
 sdl_storage=$(mktemp -d)
 trap 'rm -rf "$sdl_storage"' EXIT
 LD_LIBRARY_PATH="$out/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl" "$sdl_storage"
 xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe" "$sdl_storage"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/cpp"
 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
 SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/hl" "" test/flight-app/lime-native-gl.hxml
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/cpp" "" test/flight-app/lime-native-gl.hxml
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/hl" "" test/flight-app/lime-native-gl.hxml
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/cpp" "" test/flight-app/lime-native-gl.hxml
 for force_egl in 0 1; do
   SDL_VIDEO_FORCE_EGL="$force_egl" LD_LIBRARY_PATH="$out/lime-native-gl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-native-gl/hl/app.hl" "$sdl_storage"
   SDL_VIDEO_FORCE_EGL="$force_egl" xvfb-run -a "$out/lime-native-gl/cpp/LimeNativeGLSmoke" "$sdl_storage"
 done
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/cpp"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
@@ -106,34 +106,34 @@ done
 OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
 OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app NativeGraphicsConsumptionProbe "$out/graphics-consumption/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app NativeGraphicsConsumptionProbe "$out/graphics-consumption/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app NativeGraphicsConsumptionProbe "$out/graphics-consumption/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app NativeGraphicsConsumptionProbe "$out/graphics-consumption/cpp"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/graphics-consumption/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/graphics-consumption/hl/app.hl" "$sdl_storage"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a "$out/graphics-consumption/cpp/NativeGraphicsConsumptionProbe" "$sdl_storage"
 done
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/cpp"
 LD_LIBRARY_PATH="$out/image-codecs/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "${FLIGHT_HL_RUNTIME:-hl}" "$out/image-codecs/hl/app.hl" "$sdl_storage"
 "$out/image-codecs/cpp/NativeImageCodecSmoke" "$sdl_storage"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/cpp"
 asset_fixtures="$PWD/test/flight-app/asset-startup"
 LD_LIBRARY_PATH="$out/asset-startup-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "${FLIGHT_HL_RUNTIME:-hl}" "$out/asset-startup-native/hl/app.hl" "$asset_fixtures" "$PWD/assets/openfl.png"
 "$out/asset-startup-native/cpp/AssetStartupProbe" "$asset_fixtures" "$PWD/assets/openfl.png"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/cpp"
 LD_LIBRARY_PATH="$out/bitmap-operations/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "${FLIGHT_HL_RUNTIME:-hl}" "$out/bitmap-operations/hl/app.hl"
 "$out/bitmap-operations/cpp/NativeBitmapOperationsSmoke"
 # BitmapData.draw parity: the portable path (Node), native Cairo (HashLink, hxcpp) and Chromium follow Flash.
 draw_out="$out/portable-draw"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/web"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/cpp"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/web"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/cpp"
 (cd "$draw_out/web" && node app.mjs) > "$draw_out/portable.txt"
 node test/flight-app/check-web.mjs "$draw_out/web" --portable-draw "$draw_out/browser.txt"
 LD_LIBRARY_PATH="$draw_out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
@@ -142,50 +142,50 @@ xvfb-run -a "$draw_out/cpp/PortableDrawProbe" > "$draw_out/cpp.txt"
 node test/display-smoke/check-portable-draw.mjs "$draw_out/portable.txt" "$draw_out/hl.txt" "$draw_out/browser.txt"
 node test/display-smoke/check-portable-draw.mjs "$draw_out/portable.txt" "$draw_out/cpp.txt" "$draw_out/browser.txt"
 mask_out="$out/bitmap-mask-capture"
-node scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/web"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/cpp"
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/web"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/cpp"
 node test/flight-app/check-web.mjs "$mask_out/web" --bitmap-mask-capture
 LD_LIBRARY_PATH="$mask_out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$mask_out/hl/app.hl"
 xvfb-run -a "$mask_out/cpp/BitmapMaskCaptureProbe"
 
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeProcessSmoke "$out/native-process/cpp"
 LD_LIBRARY_PATH="$out/native-process/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   "${FLIGHT_HL_RUNTIME:-hl}" "$out/native-process/hl/app.hl" "$sdl_storage"
 "$out/native-process/cpp/NativeProcessSmoke" "$sdl_storage"
 
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDisplayFrameSmoke "$out/cpp"
 LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl"
 xvfb-run -a test/display-smoke/check-native.sh "$out/cpp/NativeDisplayFrameSmoke"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDesktopPointerSmoke "$out/pointer/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDesktopPointerSmoke "$out/pointer/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDesktopPointerSmoke "$out/pointer/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeDesktopPointerSmoke "$out/pointer/cpp"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/pointer/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/pointer/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a test/display-smoke/check-native.sh "$out/pointer/cpp/NativeDesktopPointerSmoke"
 done
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopStageProbe "$out/public-stage-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopStageProbe "$out/public-stage-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopStageProbe "$out/public-stage-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopStageProbe "$out/public-stage-native/cpp"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_PUBLIC_STAGE=1 OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-stage-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a test/display-smoke/check-native.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-stage-native/hl/app.hl" "$PWD/assets/fonts/NotoSans-Regular.ttf"
   OPENFL_FLIGHT_TEST_PUBLIC_STAGE=1 OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a test/display-smoke/check-native.sh "$out/public-stage-native/cpp/PublicDesktopStageProbe" "$PWD/assets/fonts/NotoSans-Regular.ttf"
 done
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch-native/cpp"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-stage-touch-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a test/display-smoke/check-public-stage-touch.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-stage-touch-native/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a test/display-smoke/check-public-stage-touch.sh "$out/public-stage-touch-native/cpp/PublicStageTouchProbe"
 done
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageFullscreenDesktopProbe "$out/public-fullscreen-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageFullscreenDesktopProbe "$out/public-fullscreen-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageFullscreenDesktopProbe "$out/public-fullscreen-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicStageFullscreenDesktopProbe "$out/public-fullscreen-native/cpp"
 fullscreen_wm="$out/public-fullscreen-native/x11-wm"
 ${CC:-cc} -o "$fullscreen_wm" test/display-smoke/fullscreen-x11-wm.c -lX11
 for route in sdl winit sdl-egl; do
@@ -200,30 +200,30 @@ for route in sdl winit sdl-egl; do
     xvfb-run -a sh test/display-smoke/check-fullscreen-x11.sh "$fullscreen_wm" "$out/public-fullscreen-native/cpp/PublicStageFullscreenDesktopProbe" "$sdl_storage"
 done
 unset SDL_VIDEO_FORCE_EGL
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard-native/cpp"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-clipboard-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a test/display-smoke/check-public-clipboard.sh "${FLIGHT_HL_RUNTIME:-hl}" "$out/public-clipboard-native/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a test/display-smoke/check-public-clipboard.sh "$out/public-clipboard-native/cpp/PublicClipboardProbe"
 done
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference-native/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeFileStreamProbe "$out/file-stream-native/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeFileStreamProbe "$out/file-stream-native/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/cpp"
-node scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/hl"
-node scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeFileStreamProbe "$out/file-stream-native/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeFileStreamProbe "$out/file-stream-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundLoadingProbe "$out/sound-loading/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSoundPlaybackProbe "$out/sound-playback/cpp"
 font="$PWD/assets/fonts/NotoSerif-Regular.ttf"
 for backend in sdl winit; do
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/public-text-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \

@@ -8,7 +8,7 @@ import {
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { compareArtwork, compareBlendModes, compareMosaicPhases } from '../test/display-smoke/haxeflixel-artwork.mjs';
-import { prepareFlightRuntimeMacro, stageFlightRuntimeFile } from './stage-flight-runtime-file.mjs';
+import { prepareFlightRuntimeMacro, stageFlightRuntimeFile } from '../host/scripts/stage-flight-runtime-file.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2, 8);
@@ -44,11 +44,12 @@ const flixel = extract(flixelArchive, 'haxeflixel');
 const demos = extract(demosArchive, 'haxeflixel-demos');
 const openfl = path.join(work, 'candidate-openfl');
 mkdirSync(openfl);
-const candidateManifest = JSON.parse(readFileSync(path.join(repo, 'haxelib.json'), 'utf8'));
+const openflLibrary = path.join(repo, 'openfl');
+const candidateManifest = JSON.parse(readFileSync(path.join(openflLibrary, 'haxelib.json'), 'utf8'));
 // Flixel requests the compatibility library using the existing openfl haxelib name.
 writeFileSync(path.join(openfl, 'haxelib.json'), JSON.stringify({ ...candidateManifest, name: 'openfl', version: '9.5.2' }));
-for (const file of [candidateManifest.classPath, 'include.xml', 'extraParams.hxml', 'run.n', 'assets', 'lib', 'templates', 'shared', 'native', 'scripts']) {
-  if (file && existsSync(path.join(repo, file))) symlinkSync(path.join(repo, file), path.join(openfl, file));
+for (const file of readdirSync(openflLibrary)) {
+  if (file !== 'haxelib.json') symlinkSync(path.join(openflLibrary, file), path.join(openfl, file));
 }
 
 // HAXEFLIXEL_CANDIDATE=stock-openfl pairs the unchanged OpenFL 9.5.2 reference with lime-flight, the
@@ -57,7 +58,7 @@ const candidateMode = process.env.HAXEFLIXEL_CANDIDATE ?? 'openfl-flight';
 if (!['openfl-flight', 'stock-openfl'].includes(candidateMode)) throw new Error(`Unknown HAXEFLIXEL_CANDIDATE ${candidateMode}`);
 const profiles = {
   reference: { lime: limeReference, openfl: openflReference, flixel },
-  candidate: { lime: path.join(repo, 'lime-flight'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight },
+  candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight, flighthost: path.join(repo, 'host') },
 };
 const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
 const nativeRuntime = targets.includes('linux') ? stageNativeSdkRuntime(desktopPackage) : null;
@@ -266,7 +267,7 @@ async function check(profile, testcase, target, runtime, host) {
   mkdirSync(storage, { recursive: true });
   const childEnv = { ...env, XDG_DATA_HOME: storage };
   if (profile === 'candidate' && target === 'linux' && nativeRuntime) {
-    childEnv.HAXEFLIXEL_LINK_NATIVE_RUNTIME = path.join(repo, 'scripts/stage-flight-runtime-file.mjs');
+    childEnv.HAXEFLIXEL_LINK_NATIVE_RUNTIME = path.join(repo, 'host/scripts/stage-flight-runtime-file.mjs');
     childEnv.HAXEFLIXEL_NATIVE_RUNTIME_ROOT = nativeRuntime;
   }
   writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');

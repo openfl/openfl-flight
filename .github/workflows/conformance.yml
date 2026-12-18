@@ -22,7 +22,8 @@ jobs:
           git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
           git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
-          haxelib dev openfl .
+          haxelib dev openfl openfl
+          haxelib dev flighthost host
 
       - name: Run harness (compare mode)
         run: haxe test/harness/compare.hxml
@@ -43,7 +44,8 @@ jobs:
           git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
           git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
-          haxelib dev openfl .
+          haxelib dev openfl openfl
+          haxelib dev flighthost host
 
       - name: Build harness (neko)
         run: haxe test/harness/compare-neko.hxml
@@ -68,7 +70,8 @@ jobs:
           git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
           git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
-          haxelib dev openfl .
+          haxelib dev openfl openfl
+          haxelib dev flighthost host
           sudo apt-get install -y -qq g++
 
       - name: Build harness (cpp)
@@ -95,7 +98,8 @@ jobs:
           git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
-          haxelib dev openfl .
+          haxelib dev openfl openfl
+          haxelib dev flighthost host
 
       - name: Provision conformance samples
         run: git clone --depth 1 https://github.com/openfl/openfl-samples.git test/openfl-samples
@@ -121,7 +125,8 @@ jobs:
           git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
-          haxelib dev openfl .
+          haxelib dev openfl openfl
+          haxelib dev flighthost host
 
       - name: Provision conformance samples
         run: git clone --depth 1 https://github.com/openfl/openfl-samples.git test/openfl-samples
@@ -148,7 +153,8 @@ jobs:
           git -C "$RUNNER_TEMP/flight-hx" checkout --detach d08b491294ac3717e908db471686c5155999aefb
           haxelib dev flight "$RUNNER_TEMP/flight-hx"
           haxelib install lime 8.3.2 --quiet
-          haxelib dev openfl .
+          haxelib dev openfl openfl
+          haxelib dev flighthost host
           sudo apt-get install -y -qq g++
 
       - name: Provision conformance samples

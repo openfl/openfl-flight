@@ -8,7 +8,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/haxelib"
-for entry in "lime=$repo/lime-flight" "flight=$sdk" "hxp=$hxp" "format=$format" "hxcpp=$hxcpp"; do
+for entry in "lime=$repo/lime" "flighthost=$repo/host" "flight=$sdk" "hxp=$hxp" "format=$format" "hxcpp=$hxcpp"; do
 	mkdir "$work/haxelib/${entry%%=*}"
 	echo "${entry#*=}" > "$work/haxelib/${entry%%=*}/.dev"
 done

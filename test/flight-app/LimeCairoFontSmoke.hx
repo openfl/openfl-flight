@@ -18,11 +18,11 @@ class LimeCairoFontSmoke
 		image.premultiplied = true;
 		final surface = CairoImageSurface.fromImage(image);
 		final context = new Cairo(surface);
-		final glyph = selectFont(context, "assets/fonts/NotoSans-Regular.ttf");
+		final glyph = selectFont(context, "openfl/assets/fonts/NotoSans-Regular.ttf");
 		context.setFontSize(16);
 		context.setSourceRGB(1, 1, 1);
 		context.save();
-		selectFont(context, "assets/fonts/NotoSerif-Regular.ttf");
+		selectFont(context, "openfl/assets/fonts/NotoSerif-Regular.ttf");
 		#if hl
 		hl.Gc.major();
 		#elseif cpp

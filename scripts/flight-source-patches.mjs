@@ -1,8 +1,5 @@
-export const flightPackageVersion = '0.8.0-alpha.1';
-export const flightHxCommit = 'a659a6e6ccdf2f8c9112e15e43dcb0f8de7b9a7e';
-export const flightSourceCommit = '29972c0c719f6bbd7fb211d4d73f637a16d21c18';
-export const webSourcePatches = [
-];
+// The Flight pin lives with the app build tooling in host/; development patch lists live here.
+export { flightPackageVersion, flightHxCommit, flightSourceCommit, webSourcePatches } from '../host/scripts/flight-pin.mjs';
 
 export const nativeManifestPatches = [
   ['native/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],

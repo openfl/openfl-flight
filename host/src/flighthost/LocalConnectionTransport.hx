@@ -208,7 +208,7 @@ private extern class NativeLocalEndpoint {}
 private typedef LocalEndpoint = cpp.Star<NativeLocalEndpoint>;
 #end
 
-@:build(flighthost.NativeBindingBuild.link("shared/native/local-connection", "flighthost_local_connection"))
+@:build(flighthost.NativeBindingBuild.link("native/local-connection", "flighthost_local_connection"))
 #if cpp
 @:include("flighthost_local_connection.h")
 #end

@@ -19,7 +19,7 @@
     "files.trimTrailingWhitespace": true,
     "haxe.configurations": [
         [ "scripts/completion.hxml" ],
-        [ "-main", "TestMain", "-cp", "src", "-cp", "test/haxelib/unit/src", "-lib", "munit", "-D", "openfl-unit-testing" ]
+        [ "-main", "TestMain", "-cp", "openfl/src", "-cp", "test/haxelib/unit/src", "-lib", "munit", "-D", "openfl-unit-testing" ]
     ],
     "haxe.enableServerView": true,
     "lime.projectFile": "tests/functional/project.xml"

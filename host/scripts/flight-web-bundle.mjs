@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpat
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { flightSourceCommit, webSourcePatches } from './flight-source-patches.mjs';
+import { flightSourceCommit, webSourcePatches } from './flight-pin.mjs';
 
 function git(args, directory) {
   const result = spawnSync('git', args, { cwd: directory, encoding: 'utf8' });
@@ -36,6 +36,21 @@ function readPatchedSources(source) {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+// lime-flight's bundled JavaScript (Howler, pako) is only imported when Lime is in the build. Use
+// LIME_FLIGHT_ROOT, the lime/ library beside host/ in this repository, or the installed lime haxelib.
+let limeSourceDirectory;
+function limeSource() {
+  if (limeSourceDirectory) return limeSourceDirectory;
+  const sibling = fileURLToPath(new URL('../../lime', import.meta.url));
+  let root = process.env.LIME_FLIGHT_ROOT ?? (existsSync(path.join(sibling, 'haxelib.json')) ? sibling : null);
+  if (!root) {
+    const result = spawnSync('haxelib', ['libpath', 'lime'], { encoding: 'utf8' });
+    if (result.status !== 0) throw new Error('Cannot locate lime-flight: set LIME_FLIGHT_ROOT or install the lime haxelib');
+    root = result.stdout.trim();
+  }
+  return limeSourceDirectory = path.join(root, 'src');
 }
 
 export async function createOpenflFlightBundler(flightHx) {
@@ -71,10 +86,10 @@ export async function createOpenflFlightBundler(flightHx) {
     name: 'openfl-flight-esm',
     setup(builder) {
       builder.onResolve({ filter: /^@openfl\/lime-howler$/ }, () => ({
-        path: fileURLToPath(new URL('../lime-flight/src/lime/media/howlerjs/howler.min.js', import.meta.url)),
+        path: path.join(limeSource(), 'lime/media/howlerjs/howler.min.js'),
       }));
       builder.onResolve({ filter: /^@openfl\/lime-pako$/ }, () => ({
-        path: fileURLToPath(new URL('../lime-flight/src/lime/_internal/format/pako.min.js', import.meta.url)),
+        path: path.join(limeSource(), 'lime/_internal/format/pako.min.js'),
       }));
       builder.onResolve({ filter: /^@flighthq\// }, ({ path: specifier }) => ({ path: resolveFlightModule(specifier) }));
       builder.onLoad({ filter: /\.ts$/ }, ({ path: filename }) => {

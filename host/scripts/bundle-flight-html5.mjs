@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'no
 import path from 'node:path';
 import { withHaxeRuntime } from './flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from './flight-web-bundle.mjs';
-import { flightHxCommit as expected } from './flight-source-patches.mjs';
+import { flightHxCommit as expected } from './flight-pin.mjs';
 
 const [entry, output] = process.argv.slice(2).map(filename => path.resolve(filename));
 if (!entry || !output) throw new Error("Pass the generated Haxe source and bundled module paths");

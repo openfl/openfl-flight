@@ -169,6 +169,15 @@ class FlightPlatform extends PlatformTarget
 		File.saveContent(Path.combine(haxeDirectory, buildType + ".hxml"), hxml + "\n");
 	}
 
+	// The flighthost library holds the app build tooling: the host/ library beside lime/ in the
+	// openfl-flight repository, otherwise the installed flighthost haxelib.
+	function hostRoot():String
+	{
+		final sibling = Path.combine(Path.directory(root), "host");
+		if (FileSystem.exists(Path.combine(sibling, "haxelib.json"))) return sibling;
+		return Haxelib.getPath(new Haxelib("flighthost"), true);
+	}
+
 	override function display():Void
 	{
 		Sys.println(flags());
@@ -176,7 +185,7 @@ class FlightPlatform extends PlatformTarget
 
 	override function build():Void
 	{
-		final script = Path.combine(Path.directory(root), "scripts/build-flight-app.mjs");
+		final script = Path.combine(hostRoot(), "scripts/build-flight-app.mjs");
 		final hxml = Path.combine(haxeDirectory, buildType + ".hxml");
 		final output = runtime == "web" ? bin : Path.combine(targetDirectory, "obj");
 		final frontend = runtime == "web" && (!usesOpenFL || stockOpenFL) ? "lime" : "openfl";
@@ -217,7 +226,7 @@ class FlightPlatform extends PlatformTarget
 
 	function stageRuntimeFile(source:String, destination:String):Void
 	{
-		final staging = Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME") ?? Path.combine(Path.directory(root), "scripts/stage-flight-runtime-file.mjs");
+		final staging = Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME") ?? Path.combine(hostRoot(), "scripts/stage-flight-runtime-file.mjs");
 		final result = Sys.command("node", [staging, source, destination]);
 		if (result != 0) Sys.exit(result);
 	}

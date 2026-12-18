@@ -7,7 +7,8 @@ import os from 'node:os';
 import { pathToFileURL } from 'node:url';
 
 const repo = path.resolve(import.meta.dirname, '..');
-const publicRoot = path.join(repo, 'src/openfl');
+const publicRoot = path.join(repo, 'openfl/src/openfl');
+const openflLibrary = path.join(repo, 'openfl');
 const snapshot = path.join(repo, 'test/fixtures/openfl-9.5.2-public-api.json');
 const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
@@ -79,7 +80,7 @@ function checkLime() {
   };
   if (limeRoute === '--lime-reference') {
     if (metadata.name !== 'lime' || metadata.version !== limeVersion ||
-        source.startsWith(repo + path.sep) && source.includes(path.sep + 'lime-flight' + path.sep) ||
+        source.startsWith(path.join(repo, 'lime') + path.sep) ||
         sourceDigest(source) !== pinned) {
       throw new Error(`Lime reference must be the pinned Lime ${limeVersion} release source.`);
     }
@@ -109,7 +110,7 @@ function checkLime() {
 }
 
 function addSharedLimeAliasMembers(surface, root, flags) {
-  const sharedDirectory = path.join(path.dirname(root), 'shared', 'src', 'flighthost');
+  const sharedDirectory = path.join(path.dirname(root), 'host', 'src', 'flighthost');
   if (!existsSync(sharedDirectory)) return;
   const sharedRoot = realpathSync(sharedDirectory);
   const aliases = [];
@@ -225,7 +226,7 @@ function checkHaxe(npmRoot) {
   if (sourceDirectory) {
     const root = realpathSync(sourceDirectory);
     const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
-    if (metadata.name !== 'openfl' || metadata.version !== '9.5.2' || root === realpathSync(repo)) {
+    if (metadata.name !== 'openfl' || metadata.version !== '9.5.2' || root === realpathSync(repo) || root === realpathSync(openflLibrary)) {
       throw new Error('OPENFL_952_HAXELIB must point to the actual OpenFL 9.5.2 source, outside the adapter checkout.');
     }
     const rootSource = path.join(root, metadata.classPath || 'src', 'openfl');
@@ -285,7 +286,7 @@ function findInstalledReference() {
   if (resolved.status !== 0 || !resolved.stdout.trim()) return null;
   const root = realpathSync(resolved.stdout.trim());
   const manifest = path.join(root, 'haxelib.json');
-  if (root === realpathSync(repo) || !existsSync(manifest)) return null;
+  if (root === realpathSync(repo) || root === realpathSync(openflLibrary) || !existsSync(manifest)) return null;
   const metadata = JSON.parse(readFileSync(manifest, 'utf8'));
   return metadata.name === 'openfl' && metadata.version === '9.5.2' ? root : null;
 }

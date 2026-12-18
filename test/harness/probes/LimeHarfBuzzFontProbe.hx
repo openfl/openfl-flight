@@ -20,7 +20,7 @@ class LimeHarfBuzzFontProbe
 		#end
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp))
 		final bytes = haxe.Resource.getBytes("harfbuzz-font");
-		if (bytes == null) throw "Use assets/fonts/NotoSerif-Regular.ttf as the harfbuzz-font resource.";
+		if (bytes == null) throw "Use openfl/assets/fonts/NotoSerif-Regular.ttf as the harfbuzz-font resource.";
 		final blob = new HBBlob(DataPointer.fromBytes(bytes), bytes.length, HBMemoryMode.DUPLICATE);
 		final face = new HBFace(blob, 0);
 		final font = new HBFont(face);

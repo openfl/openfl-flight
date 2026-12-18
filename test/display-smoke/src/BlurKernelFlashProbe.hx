@@ -9,7 +9,7 @@ import openfl.display._internal.BitmapFilterBlur;
 	asserts what the documentation fixes, the kernel's extent and shape for odd sizes, and reports the
 	differences it cannot decide as KNOWN.
 
-	Run: haxe -cp src -cp test/display-smoke/src --run BlurKernelFlashProbe
+	Run: haxe -cp openfl/src -cp test/display-smoke/src --run BlurKernelFlashProbe
 **/
 @:access(openfl.display._internal.BitmapFilterBlur)
 class BlurKernelFlashProbe

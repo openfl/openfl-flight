@@ -54,6 +54,7 @@
 	<source path="src" />
 
 	<haxelib name="flight" />
+	<haxelib name="flighthost" />
 	<define name="openfl" value="9.5.2" />
 
 	<!-- <dependency path="dist/openfl.min.js" if="html5 openfl-html5-extern" unless="debug" embed="true" />

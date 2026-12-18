@@ -220,7 +220,7 @@ class CurlNativeMulti
 	}
 }
 
-@:build(flighthost.NativeBindingBuild.link("shared/native/curl", "flighthost_curl"))
+@:build(flighthost.NativeBindingBuild.link("native/curl", "flighthost_curl"))
 #if cpp
 @:include("flighthost_curl.h")
 #end

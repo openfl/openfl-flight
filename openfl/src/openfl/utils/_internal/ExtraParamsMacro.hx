@@ -4,6 +4,7 @@ package openfl.utils._internal;
 import haxe.macro.Compiler;
 import haxe.macro.Context;
 import haxe.io.Path;
+import sys.FileSystem;
 
 @SuppressWarnings("checkstyle:FieldDocComment")
 class ExtraParamsMacro
@@ -19,7 +20,7 @@ class ExtraParamsMacro
 		{
 			Compiler.define("openfl", "9.5.2");
 			Compiler.define("js-enums-as-arrays");
-			// openfl._internal.Html5EsmConsumer configures the generator once shared/src is on the class path.
+			// openfl._internal.Html5EsmConsumer configures the generator from the flighthost library.
 		}
 		#end
 		if (Context.defined("desktop") && (Context.defined("hl") || Context.defined("cpp")))
@@ -211,8 +212,10 @@ class ExtraParamsMacro
 
 	private static function includeSharedHost():Void
 	{
-		final directory = Path.directory(Context.resolvePath("openfl/utils/_internal/ExtraParamsMacro.hx"));
-		Compiler.addClassPath(Path.join([directory, "../../../../shared/src"]));
+		// The shared host layer is the flighthost haxelib, a dependency in haxelib.json.
+		for (directory in Context.getClassPath())
+			if (FileSystem.exists(Path.join([directory, "flighthost", "NativeBindingBuild.hx"]))) return;
+		Context.fatalError("openfl-flight needs the flighthost library: haxelib dev flighthost <checkout>/host", Context.currentPos());
 	}
 
 	private static function restoreLegacyFlightVersion():Void

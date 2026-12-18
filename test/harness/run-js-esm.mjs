@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { withHaxeRuntime } from '../../scripts/flight-esm-runtime.mjs';
-import { createOpenflFlightBundler } from '../../scripts/flight-web-bundle.mjs';
+import { withHaxeRuntime } from '../../host/scripts/flight-esm-runtime.mjs';
+import { createOpenflFlightBundler } from '../../host/scripts/flight-web-bundle.mjs';
 import { flightHxCommit as expectedFlight, flightPackageVersion } from '../../scripts/flight-source-patches.mjs';
 
 const adapter = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');

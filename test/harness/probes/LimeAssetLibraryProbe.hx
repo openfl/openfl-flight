@@ -92,6 +92,6 @@ class LimeAssetLibraryProbe
 }
 
 #if (!html5 || lime_flight)
-@:font("assets/fonts/NotoSans-Regular.ttf")
+@:font("openfl/assets/fonts/NotoSans-Regular.ttf")
 private class EmbeddedNotoSans extends Font {}
 #end

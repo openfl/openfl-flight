@@ -2,7 +2,7 @@
 //
 // Usage: node test/display-smoke/check-portable-draw.mjs <portable log> <cairo log> [browser log]
 //
-// Produce the logs with scripts/build-flight-app.mjs:
+// Produce the logs with host/scripts/build-flight-app.mjs:
 //   portable: build `web` and run `node app.mjs` in the output directory (Flight ESM without a document),
 //             or build `hl`/`cpp` with a project HXML containing `-D openfl_portable_draw`;
 //   cairo:    build `hl` or `cpp` normally and run the app;

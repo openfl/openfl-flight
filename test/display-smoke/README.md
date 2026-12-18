@@ -27,7 +27,7 @@ For cached and filtered WebGL render callbacks, build the shared probe with a
 pinned Flight package and serve its output directory:
 
 ```sh
-node scripts/build-flight-app.mjs web build/flight-desktop test/display-smoke/src NativeCachedRenderEventProbe build/cached-render/web
+node host/scripts/build-flight-app.mjs web build/flight-desktop test/display-smoke/src NativeCachedRenderEventProbe build/cached-render/web
 python3 -m http.server 8765 --bind 127.0.0.1 --directory build/cached-render/web
 ```
 
@@ -42,9 +42,9 @@ repository root, compile the standalone probe for HL and hxcpp:
 
 ```sh
 mkdir -p build/display-smoke/hl
-haxe -cp src -cp test/display-smoke/src -lib flight -D openfl_flight_native_host \
+haxe -cp openfl/src -cp test/display-smoke/src -lib flight -D openfl_flight_native_host \
   -main NativeDisplayFrameSmoke -hl build/display-smoke/hl/NativeDisplayFrameSmoke.hl
-haxe -cp src -cp test/display-smoke/src -lib flight -D openfl_flight_native_host \
+haxe -cp openfl/src -cp test/display-smoke/src -lib flight -D openfl_flight_native_host \
   -main NativeDisplayFrameSmoke -cpp build/display-smoke/cpp
 ```
 
@@ -71,8 +71,8 @@ the HashLink SDK headers that match the runtime:
 
 ```sh
 node scripts/build-flight-desktop.mjs /path/to/flight-hx /path/to/hashlink/src build/flight-desktop
-node scripts/build-flight-app.mjs hl build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/hl
-node scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/cpp
+node host/scripts/build-flight-app.mjs hl build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/hl
+node host/scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/cpp
 ```
 
 The desktop SDK build generates the bindings and stages the package with
@@ -116,7 +116,7 @@ vertex shader, a second bitmap sampler, and changes to the parent shader.
 
 ## Scale9 triangle paint smoke
 
-Build `StageScale9TriangleOverlapProbe` with `scripts/build-flight-app.mjs`.
+Build `StageScale9TriangleOverlapProbe` with `host/scripts/build-flight-app.mjs`.
 Run `check-browser.mjs` with `--scale9-triangle-paint` and the served URL.
 Use `?canvas` for the Canvas route and `?webgl` for WebGL. Run the native
 probe under Xvfb with `check-native-scale9-triangles.sh` on SDL and Winit.
@@ -133,7 +133,7 @@ shared edge between two translucent textured faces.
 
 ## Scale9 gradient stroke smoke
 
-Build `StageScale9GradientStrokeProbe` with `scripts/build-flight-app.mjs`.
+Build `StageScale9GradientStrokeProbe` with `host/scripts/build-flight-app.mjs`.
 Run `check-browser.mjs` with the served URL and `--scale9-gradient-strokes`.
 Use `?canvas` and `?webgl` to select the browser render context.
 Run the native probe with `check-native-scale9-triangles.sh --gradient-strokes`
@@ -144,7 +144,7 @@ rotated reflect strokes, and the bevel join at the first rectangle corner.
 
 ## Scale9 bitmap stroke smoke
 
-Build `StageScale9BitmapStrokeProbe` with `scripts/build-flight-app.mjs`.
+Build `StageScale9BitmapStrokeProbe` with `host/scripts/build-flight-app.mjs`.
 Run `check-browser.mjs` with the served URL and `--scale9-bitmap-strokes`.
 Use `?canvas` and `?webgl` to select the browser render context.
 Run the native probe with `check-native-scale9-triangles.sh --bitmap-strokes`
@@ -155,7 +155,7 @@ between frames. It samples bitmap stroke placement with and without scale9.
 
 ## Scale9 shader fill smoke
 
-Build `StageScale9ShaderFillProbe` with `scripts/build-flight-app.mjs`.
+Build `StageScale9ShaderFillProbe` with `host/scripts/build-flight-app.mjs`.
 Run `check-browser.mjs` with the served URL and `--scale9-shader-fills`.
 Use `?canvas` and `?webgl` to select the browser render context.
 Run the native probe with `check-native-scale9-triangles.sh --shader-fills`
@@ -170,7 +170,7 @@ indexed shader vertex coverage.
 
 ## Scale9 shader quad smoke
 
-Build `StageScale9ShaderQuadProbe` with `scripts/build-flight-app.mjs`.
+Build `StageScale9ShaderQuadProbe` with `host/scripts/build-flight-app.mjs`.
 Run `check-browser.mjs` with the served URL and `--scale9-shader-quads`.
 Use `?canvas` and `?webgl` to select the browser render context.
 Use `--scale9-shader-quads-swiftshader` to force ANGLE SwiftShader and check the
@@ -184,7 +184,7 @@ include colors at the edge of the skewed quad to check native GL precision.
 
 ## Hardware shader quad atlas smoke
 
-Build `StageShaderQuadAtlasProbe` with `scripts/build-flight-app.mjs`.
+Build `StageShaderQuadAtlasProbe` with `host/scripts/build-flight-app.mjs`.
 Run `check-native-scale9-triangles.sh --shader-quad-atlas` under Xvfb on SDL
 GLX and EGL. The fixture checks transparent and partially transparent atlas
 texels, a skipped quad index, and opacity controlled by a boolean uniform
@@ -192,14 +192,14 @@ and per-vertex data.
 
 ## Embedded text into BitmapData
 
-Build `NativeEmbeddedTextBitmapProbe` with `scripts/build-flight-app.mjs`.
+Build `NativeEmbeddedTextBitmapProbe` with `host/scripts/build-flight-app.mjs`.
 Under Xvfb on SDL and Winit, run the probe with a font path and a writable
 storage directory. Pass `--unregistered` to check that the same embedded
 TextField paints no pixels before the font is registered.
 
 ## Software Stage with shaders
 
-Build `NativeCairoShaderProbe` with `scripts/build-flight-app.mjs` for the
+Build `NativeCairoShaderProbe` with `host/scripts/build-flight-app.mjs` for the
 desktop SDK. Run `check-native-cairo-stage.sh --shader` under Xvfb on SDL and
 Winit. The probe assigns an active display-object shader, ShaderFilter, and
 tile shaders across successive frames. It checks Cairo callbacks on each frame
@@ -224,7 +224,7 @@ incorrect sibling pixels after a container clip.
 
 ## Native application lifecycle smoke
 
-Build `NativeApplicationLifecycleProbe` with `scripts/build-flight-app.mjs` for
+Build `NativeApplicationLifecycleProbe` with `host/scripts/build-flight-app.mjs` for
 the desktop SDK. Run it under Xvfb on SDL GLX, SDL EGL, and Winit. The same
 driver accepts a `harness_capture` build against the pinned OpenFL and Lime
 releases. It drives real X11 focus changes and checks event ordering, a vetoed
@@ -355,7 +355,7 @@ CPU command recording and presentation calls.
 
 ## Stage telemetry smoke
 
-Build `NativeStageTelemetryProbe` with `scripts/build-flight-app.mjs` and
+Build `NativeStageTelemetryProbe` with `host/scripts/build-flight-app.mjs` and
 `test/display-smoke/telemetry-fixture/project.hxml` on hxcpp. Run it under
 Xvfb with `defaults` or `overrides` followed by a storage directory. The
 fixture uses a test-only profiler recorder to verify initialization from
@@ -365,7 +365,7 @@ reference on Neko.
 
 ## SDL and Winit gamepad smoke
 
-Build `NativeDesktopGamepadSmoke` with `scripts/build-flight-app.mjs` for the
+Build `NativeDesktopGamepadSmoke` with `host/scripts/build-flight-app.mjs` for the
 same desktop package and run it on SDL and Winit. Pass an existing directory
 as the first argument for the host's storage. The smoke verifies that
 gamepad support is reported and the host pumps and shuts down with no gamepad
@@ -403,7 +403,7 @@ should each see the trigger and button press followed by both releases.
 
 ## FileReference HTTP transfer smoke
 
-Build `FileReferenceTransferSmoke` with `scripts/build-flight-app.mjs` for
+Build `FileReferenceTransferSmoke` with `host/scripts/build-flight-app.mjs` for
 the Flight web and desktop packages. The loopback server validates the
 multipart fields and original upload bytes. Run the browser probe with
 Chromium and the desktop probe on SDL and Winit with the SDL3 Zenity
@@ -447,7 +447,7 @@ from its output `bin` directory under Xvfb. For genuine Lime and OpenFL add
 `-Dharness_capture` to the build to verify both reference source trees. Use
 `hl hlboot.dat` in the reference HashLink output.
 
-Build `NativeFlixelWelcomeCropProbe` with `scripts/build-flight-app.mjs`
+Build `NativeFlixelWelcomeCropProbe` with `host/scripts/build-flight-app.mjs`
 and pass the pinned HaxeFlixel 6.2.1 `assets/fonts/nokiafc22.ttf` path.
 Run it under Xvfb with `OPENFL_FLIGHT_TEST_BACKEND` set to `sdl` or `winit`.
 The probe draws the 8 px embedded label to a bitmap and compares its 2×
@@ -474,7 +474,7 @@ external links. The runner supplies a mock `xdg-open` for the external link.
 Run it for `sdl` and `winit` with HashLink and hxcpp.
 
 ```sh
-node scripts/build-flight-app.mjs cpp build/flight-desktop test/flight-app PublicDesktopTextProbe build/public-text/cpp
+node host/scripts/build-flight-app.mjs cpp build/flight-desktop test/flight-app PublicDesktopTextProbe build/public-text/cpp
 OPENFL_FLIGHT_TEST_BACKEND=winit xvfb-run -a test/display-smoke/check-public-native-text.sh \
   "$PWD/assets/fonts/NotoSerif-Regular.ttf" build/public-text/cpp/PublicDesktopTextProbe
 ```
@@ -572,7 +572,7 @@ with distinct vertex and fragment registers.
 
 ## Portable BitmapData.draw
 
-Build `PortableDrawProbe` with `scripts/build-flight-app.mjs` for the web and
+Build `PortableDrawProbe` with `host/scripts/build-flight-app.mjs` for the web and
 for the desktop SDK. Run the web build's `app.mjs` with Node, which has no
 document and therefore uses the portable software draw. Run the native build
 under Xvfb, which draws through Cairo. A native build with a project HXML that
@@ -595,7 +595,7 @@ with `--bitmap-mask-capture` in Chromium.
 
 `BlurKernelFlashProbe` compares the shared blur kernel with Flash's documented
 box model on a single pixel. Run it with
-`haxe -cp src -cp test/display-smoke/src --run BlurKernelFlashProbe`.
+`haxe -cp openfl/src -cp test/display-smoke/src --run BlurKernelFlashProbe`.
 
 Build `PortableDrawStageProbe` for the web the same way to print the same trees
 as rendered on a browser WebGL Stage. Its known differences from the portable

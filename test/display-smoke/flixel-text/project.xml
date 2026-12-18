@@ -5,5 +5,5 @@
 	<source path="../../harness/src" if="harness_capture" />
 	<haxelib name="openfl" />
 	<window width="160" height="80" />
-	<assets path="../../../assets/fonts/NotoSerif-Regular.ttf" rename="fonts/label.ttf" type="font" embed="true" />
+	<assets path="../../../openfl/assets/fonts/NotoSerif-Regular.ttf" rename="fonts/label.ttf" type="font" embed="true" />
 </project>

@@ -18,8 +18,10 @@ class FlightDefines
 				Context.fatalError('Real Lime shares the classpath with lime-flight: $directory', Context.currentPos());
 		}
 
-		final directory = Path.directory(Context.resolvePath("lime/_internal/macros/FlightDefines.hx"));
-		Compiler.addClassPath(Path.join([directory, "../../../../../shared/src"]));
+		// The shared host layer is the flighthost haxelib, a dependency in haxelib.json.
+		if (!Context.defined("tools") && !Context.defined("flash")
+			&& !Lambda.exists(Context.getClassPath(), directory -> FileSystem.exists(Path.join([directory, "flighthost", "NativeBindingBuild.hx"]))))
+			Context.fatalError("lime-flight needs the flighthost library: haxelib dev flighthost <checkout>/host", Context.currentPos());
 		Compiler.define("lime-flight");
 		if (Context.defined("tools") || Context.defined("flash")) return;
 

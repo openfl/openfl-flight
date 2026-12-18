@@ -2,17 +2,27 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { flightPackageVersion } from './flight-source-patches.mjs';
+import { flightPackageVersion } from './flight-pin.mjs';
 import { prepareFlightRuntimeMacro } from './stage-flight-runtime-file.mjs';
 
 const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml, frontend = 'openfl'] = process.argv.slice(2);
 if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
-  throw new Error('Usage: node scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir] [project HXML] [openfl|lime]');
+  throw new Error('Usage: node host/scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir] [project HXML] [openfl|lime]');
 }
 if (frontend !== 'openfl' && (frontend !== 'lime' || target !== 'web')) {
   throw new Error('The Lime frontend currently supports web builds.');
 }
+// The flighthost library root (host/ in the openfl-flight repository).
 const root = path.resolve(import.meta.dirname, '..');
+// The OpenFL frontend's sources: OPENFL_FLIGHT_ROOT, the openfl/ library beside host/, or the installed openfl-flight haxelib.
+function openflSource() {
+  const sibling = path.join(root, '../openfl');
+  if (process.env.OPENFL_FLIGHT_ROOT) return path.join(path.resolve(process.env.OPENFL_FLIGHT_ROOT), 'src');
+  if (existsSync(path.join(sibling, 'haxelib.json'))) return path.join(sibling, 'src');
+  const result = spawnSync('haxelib', ['libpath', 'openfl-flight'], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error('Cannot locate openfl-flight: set OPENFL_FLIGHT_ROOT or install the openfl-flight haxelib');
+  return path.join(result.stdout.trim(), 'src');
+}
 const flight = path.resolve(packagePath);
 const output = path.resolve(outputPath);
 const manifest = JSON.parse(readFileSync(path.join(flight, 'haxelib.json'), 'utf8'));
@@ -24,8 +34,8 @@ if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_W
 
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
-  ...(frontend === 'openfl' ? ['-cp', path.join(root, 'src'), '-D', 'openfl=9.5.2'] : []),
-  '-cp', path.join(root, 'shared/src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
+  ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.5.2'] : []),
+  '-cp', path.join(root, 'src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`,
   '-main', main, '-dce', 'full',
 ];

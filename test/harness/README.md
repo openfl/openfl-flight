@@ -217,7 +217,7 @@ for exact setup, the harness-only Node I/O shim and HTML5 build scope.
 ## Zlib failure probe
 
 Build `ZlibFailureProbe` from `test/harness/probes` with
-`scripts/build-flight-app.mjs` and pass `test/harness/zlib-failure.hxml` as the
+`host/scripts/build-flight-app.mjs` and pass `test/harness/zlib-failure.hxml` as the
 final build argument. Run the resulting HTML5 app in Chromium or the desktop
 app under HashLink or hxcpp. The probe checks Flash's ByteArray exception and
 preserved buffer alongside Lime's captured return or exception on that target.
@@ -234,11 +234,11 @@ commands below use a Linux x86-64 host and HashLink on `PATH`.
 
 ```sh
 mkdir -p build/test/desktop-host/hl
-haxe -cp src -cp test/harness/probes -lib flight -D openfl_flight_native_host \
+haxe -cp openfl/src -cp test/harness/probes -lib flight -D openfl_flight_native_host \
   -main FlightDesktopHostProbe -hl build/test/desktop-host/hl/probe.hl
 (cd build/test/desktop-host/hl && hl probe.hl "$(mktemp -d)")
 
-haxe -cp src -cp test/harness/probes -lib flight -D openfl_flight_native_host \
+haxe -cp openfl/src -cp test/harness/probes -lib flight -D openfl_flight_native_host \
   -D HXCPP_M64 -main FlightDesktopHostProbe -cpp build/test/desktop-host/cpp
 build/test/desktop-host/cpp/FlightDesktopHostProbe "$(mktemp -d)"
 ```
@@ -292,7 +292,7 @@ fixture checks enums, paths, and scalar or array-backed graphics data.
 still load those adapters even when their constructor arguments are null.
 ### Native HTTP loopback without Lime
 
-Build `NativeURLLoaderLoopback` with `scripts/build-flight-app.mjs`, using
+Build `NativeURLLoaderLoopback` with `host/scripts/build-flight-app.mjs`, using
 `test/harness/probes` as its source directory and the pinned Flight desktop
 package. Start it through the local HTTP test runner:
 
@@ -326,7 +326,7 @@ after a rejected handshake. The runner can also use Node's WebSocket client.
 ### HTTP AMF remoting
 
 Build `NetConnectionAmfProbe` from `test/harness/probes` with
-`scripts/build-flight-app.mjs`. The loopback checks both request encodings
+`host/scripts/build-flight-app.mjs`. The loopback checks both request encodings
 byte for byte, including UTF-8 arguments, and checks the result and fault
 callbacks.
 
@@ -338,7 +338,7 @@ node test/harness/net-connection-amf-loopback.mjs browser chromium build/amf/web
 
 ### Native RTMP
 
-Build `NativeRtmpProbe` with `scripts/build-flight-app.mjs` and pass the
+Build `NativeRtmpProbe` with `host/scripts/build-flight-app.mjs` and pass the
 probe command to `python3 test/harness/rtmp-loopback.py`. It verifies
 fragmented handshakes, publish and play, metadata, AMF callbacks, and a
 large data message. Add `--tls` for the same exchange over TLS and checks
@@ -425,7 +425,7 @@ libraries with `-cp test/harness/src -D harness_capture`. Use
 `dependencies/howler.min.js` before the compiled script. For the Linux
 HashLink reference use `-D desktop -D linux -D lime_cffi -D lime_openal`
 with the stock `lime.hdll`. Compile the Flight candidate with
-`scripts/build-flight-app.mjs` and include `-cp lime-flight/src` in the
+`host/scripts/build-flight-app.mjs` and include `-cp lime/src` in the
 project HXML.
 
 Use a two-second, mono, 16-bit, 44.1 kHz PCM WAV of a 441 Hz sine wave. Put
@@ -453,14 +453,14 @@ playback and pause.
 Compile `LimeAudioContextNativeProbe` for HashLink with the guarded reference
 libraries and `-D harness_capture -D desktop -D linux -D lime_cffi
 -D lime_openal -D lime_vorbis`. Run it with the pinned `lime.hdll` and
-`ALSOFT_DRIVERS=null`. Build the Flight candidate with `-cp lime-flight/src`
+`ALSOFT_DRIVERS=null`. Build the Flight candidate with `-cp lime/src`
 in the project HXML and run under SDL and Winit. The probe reopens the listed
 playback device and checks its extension names, core and EFX versions, and
 negotiated context attributes when supported. The Flight run also checks
 global device queries and the manager's lifetime as the window opens and closes.
 
 For playback through the manager, build `NativeAudioDeviceSuspendProbe` with
-`-cp lime-flight/src -D harness_lime_audio_manager` and run it through
+`-cp lime/src -D harness_lime_audio_manager` and run it through
 `native-sound-capture.mjs --suspend`. The capture checks pause and resume
 against the decoded voice and the queued PCM stream.
 
@@ -628,5 +628,5 @@ IPv4 and IPv6 reverse lookups, and errors without contacting an external
 resolver.
 
 ```sh
-node test/harness/native-dns-loopback.mjs haxe -cp src -cp test/harness/probes --run DnsResolverProbe
+node test/harness/native-dns-loopback.mjs haxe -cp openfl/src -cp test/harness/probes --run DnsResolverProbe
 ```

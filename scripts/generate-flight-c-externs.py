@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write shared/src/flighthost/FlightC.hx: externs for the untyped Flight C functions this repo calls.
+"""Write host/src/flighthost/FlightC.hx: externs for the untyped Flight C functions this repo calls.
 
 flight-hx groups C functions that have no typed extern into raw classes split by size (RawG1, RawG2,
 ...). A function's class changes whenever the generated surface changes, including between SDK builds
@@ -17,8 +17,8 @@ import re
 import sys
 
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-target = os.path.join(repo, "shared/src/flighthost/FlightC.hx")
-sources = [path for directory in ("shared/src", "src", "lime-flight/src", "test")
+target = os.path.join(repo, "host/src/flighthost/FlightC.hx")
+sources = [path for directory in ("host/src", "openfl/src", "lime/src", "test")
            for path in glob.glob(os.path.join(repo, directory, "**/*.hx"), recursive=True)
            if os.path.abspath(path) != target]
 

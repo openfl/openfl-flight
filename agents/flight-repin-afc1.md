@@ -32,7 +32,7 @@ Same method as edba4918. Each web patch is applied alone to clean source; native
 | `native/desktop-stage3d-wgpu/wgpu-frame-prefix.patch` | OK | not planned; separate-submit fallback | — | builder |
 | `native/desktop-scene/bindgen-native-host-types.patch` | conflict | delete | 78bc1f08e | review |
 | `native/desktop-window/sdl-context-loss.patch` | OK | delete | 352fb1863 | review |
-| `shared/native/process/flight-shell-process.patch` | conflict | delete | d659023a7, 7e55cd523 | review |
+| `host/native/process/flight-shell-process.patch` | conflict | delete | d659023a7, 7e55cd523 | review |
 | `native/desktop-gamepad/flight-service-event-pump.patch` | 3-way | delete | e0be276d8 | review |
 | `native/desktop-input/sdl-touch-pointer.patch` | conflict | delete | 79144d016 | review |
 | `native/desktop-window/winit-relative-mouse.patch` | conflict | delete | 39e0eb7b3, 42b2542cf | review |

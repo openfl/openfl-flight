@@ -33,8 +33,9 @@ class Html5Esm {
 	}
 
 	private static function bundle(input:String, output:String):Void {
-		final script = FileSystem.fullPath(Path.join([Path.directory(Context.resolvePath("openfl/_internal/Html5Esm.hx")),
-			"../../../scripts/bundle-flight-html5.mjs"]));
+		// The bundler ships with the flighthost library, in its scripts/ directory.
+		final script = FileSystem.fullPath(Path.join([Path.directory(Context.resolvePath("flighthost/NativeBindingBuild.hx")),
+			"../../scripts/bundle-flight-html5.mjs"]));
 		if (Sys.command("node", [script, input, output]) != 0)
 			Context.fatalError("Flight HTML5 bundling failed", Context.currentPos());
 	}

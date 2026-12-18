@@ -108,7 +108,7 @@ class ChildProcess
 	}
 }
 
-@:build(flighthost.NativeBindingBuild.link("shared/native/process", "flighthost_process",
+@:build(flighthost.NativeBindingBuild.link("native/process", "flighthost_process",
 	#if openfl_flight_desktop_process "OPENFL_FLIGHT_PROCESS" #else null #end))
 #if cpp
 @:include("flighthost_process.h")

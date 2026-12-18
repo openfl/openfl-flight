@@ -2,7 +2,7 @@
 -main CompletionMain
 -neko completion.n
 -cp scripts
--cp src
+-cp openfl/src
 -lib lime
 -lib hxp
 -D openfl

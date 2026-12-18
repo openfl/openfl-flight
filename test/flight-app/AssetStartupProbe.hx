@@ -6,7 +6,7 @@ import openfl.utils.Assets;
 import openfl.utils.ByteArray;
 
 #if ((js && html5 && flight_esm) || hl || cpp)
-@:bitmap("../../assets/openfl.png")
+@:bitmap("../../openfl/assets/openfl.png")
 private class StartupBitmap extends openfl.display.BitmapData {}
 #end
 
@@ -71,7 +71,7 @@ class AssetStartupProbe
 			#else
 			#if (hl || cpp)
 			checkNativeEmbed();
-			checkNativeBitmapReload(Sys.args()[1] ?? haxe.io.Path.join([root, "../../../assets/openfl.png"]));
+			checkNativeBitmapReload(Sys.args()[1] ?? haxe.io.Path.join([root, "../../../openfl/assets/openfl.png"]));
 			#end
 			Sys.println("PASS startup assets, lazy loading, and unload");
 			#end

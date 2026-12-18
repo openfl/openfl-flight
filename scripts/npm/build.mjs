@@ -4,8 +4,8 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { withHaxeRuntime } from '../flight-esm-runtime.mjs';
-import { createOpenflFlightBundler } from '../flight-web-bundle.mjs';
+import { withHaxeRuntime } from '../../host/scripts/flight-esm-runtime.mjs';
+import { createOpenflFlightBundler } from '../../host/scripts/flight-web-bundle.mjs';
 import { flightHxCommit, flightPackageVersion } from '../flight-source-patches.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
 
@@ -297,7 +297,7 @@ try {
   const { default: ts } = await import(pathToFileURL(path.join(flight, 'node_modules/typescript/lib/typescript.js')));
   const packaged = new Set(['Lib', 'Vector', ...Object.entries(packages).flatMap(([group, names]) =>
     names.map(name => group.replaceAll('.', '/') + '/' + name))]);
-  const extraModules = publicRuntimeModules(ts, reference, path.join(root, 'src/openfl'), packaged);
+  const extraModules = publicRuntimeModules(ts, reference, path.join(root, 'openfl/src/openfl'), packaged);
   const extraPaths = new Set(extraModules.map(module => module.subpath));
   writeFileSync(path.join(temporary, 'NpmPublicModules.hx'), haxePublicModules(extraModules));
   const classes = extraModules.filter(module => module.expression?.startsWith('NpmProperties.runtimeValue'))
@@ -306,7 +306,7 @@ try {
   async function compile(name, keptTypes, define = null, externs = {}) {
     const timerMethods = define === 'npm_esm_display' ? ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] : [];
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
+      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),

@@ -12,7 +12,8 @@ class NativeBindingBuild
 	public static function link(subdirectory:String, module:String, ?flightDefine:String, ?sourceDirectories:Array<String>):Array<Field>
 	{
 		final source = Context.resolvePath("flighthost/NativeBindingBuild.hx");
-		final root = Path.directory(Path.directory(Path.directory(Path.directory(source))));
+		// The flighthost library root: native binding sources live in its native/ directory.
+		final root = Path.directory(Path.directory(Path.directory(source)));
 		final directory = FileSystem.absolutePath(Path.join([root, subdirectory]));
 		final sources = [for (sub in sourceDirectories ?? []) for (file in FileSystem.readDirectory(Path.join([directory, sub])))
 			if (Path.extension(file) == "c") Path.join([directory, sub, file])];

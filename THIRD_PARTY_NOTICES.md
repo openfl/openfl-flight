@@ -63,7 +63,7 @@ pinned release package.
 [Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0-rc.1)
 
 The browser compression levels use the pinned release's
-[pako 1.0.2](lime-flight/src/lime/_internal/format/pako.min.js) under MIT.
+[pako 1.0.2](lime/src/lime/_internal/format/pako.min.js) under MIT.
 Its SHA-256 is `7c86ec919f12342cd0ede0e0d198312b03d753457c7cd80e9dabe3e21e48ae8d`.
 The portable LZMA decoder is Lime's Haxe port of Igor Pavlov's
 public-domain reference decoder.
@@ -93,7 +93,7 @@ SOFTWARE.
 ## Howler.js
 
 The optional browser provider uses Howler.js 2.2.4, including its spatial
-plugin. The [bundled provider](lime-flight/src/lime/media/howlerjs/howler.min.js)
+plugin. The [bundled provider](lime/src/lime/media/howlerjs/howler.min.js)
 includes the MIT license and copyright notice for James Simpson and GoldFire
 Studios.
 

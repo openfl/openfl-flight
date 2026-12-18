@@ -153,7 +153,7 @@ lime-flight behavior gate.
   `agents/openfl-upstream.md`, because upstream OpenFL is heading toward Flash
   behavior in 9.6 and later.
 
-`lime-flight/` in this repo is the Lime 8.3.2 public API implemented on Flight,
+`lime/` in this repo (lime-flight) is the Lime 8.3.2 public API implemented on Flight,
 with the same mandate as openfl-flight: match Lime's external contracts and
 behavior, while the internals are wholly Flight-based. It may be forked or pruned
 into its own repo once it is mature.
@@ -166,11 +166,11 @@ into its own repo once it is mature.
   tools (`lime build/test/run/create`, `project.xml`/HXP, templates). It is
   verified by its own public API snapshot and fixtures captured against the
   pinned Lime 8.3.2 release, with the same reference guard openfl-flight uses.
-- **Vendored tools.** Carry Lime 8.3.2's tools into `lime-flight/tools`
+- **Vendored tools.** Carry Lime 8.3.2's tools into `lime/tools`
   (MIT, recorded in THIRD_PARTY_NOTICES). Retarget them to produce Flight
   builds (web host, SDL/Winit desktop) instead of Lime NDLL builds. Record
   each carried piece in `agents/flight-gaps.md`, as for OpenFL code.
-- **Packaging.** It is its own haxelib (`lime-flight/haxelib.json`) that
+- **Packaging.** It is its own haxelib (`lime/haxelib.json`) that
   provides the `lime` package and the defines Lime sets, so frameworks using
   `-lib lime` or `<haxelib name="lime"/>` resolve to it. Real Lime must never
   share a classpath with it; reference capture uses the real 8.3.2 release

@@ -152,7 +152,7 @@ class LimePackageBehavior
 
 	public static function font():Dynamic
 	{
-		final font = Font.fromFile("assets/fonts/NotoSerif-Regular.ttf");
+		final font = Font.fromFile("openfl/assets/fonts/NotoSerif-Regular.ttf");
 		final glyph = font.getGlyph("A");
 		final metrics = font.getGlyphMetrics(glyph);
 		return {glyphs: [glyph, font.getGlyph("é")], advance: metrics.advance.x, height: metrics.height};
