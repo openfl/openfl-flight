@@ -88,6 +88,13 @@ When the private access sits in a shared helper, `setup` or `teardown`, list tha
 calls) instead of `member`. The runner removes a shared method only when every dependent test in
 the class is listed, and stops otherwise.
 
+A test class that compiles only under a define the Lime-free routes never set, such as Lime's
+`lime_cairo`, is listed once with `"kind": "requires-define"`, its `define`, and the class name as
+`case` (for example "requires Lime (lime_cairo)" as the reason). Nothing is removed. The runner reads
+the defines from the project's generated hxml after the build: where the define is absent, the class's
+stock cases are reported not applicable with that reason; where it is set, they gate like any other
+case. The runner stops if the class no longer exists or is no longer compiled only under that define.
+
 For a measured Flash difference, add an entry to `flash-divergences.json`
 with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`
 and `proposal`. Use the observed failure details, a Flash reference, and a

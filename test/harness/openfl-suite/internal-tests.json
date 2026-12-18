@@ -127,5 +127,14 @@
     "case": "TextFieldTest.test_missingFontNameIsNotLoadedAgain",
     "member": "__missingFontFiles",
     "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/SoftwareBitmapSurfaceTest.hx",
+    "case": "SoftwareBitmapSurfaceTest",
+    "kind": "requires-define",
+    "define": "lime_cairo",
+    "reason": "requires Lime (lime_cairo)"
   }
 ]

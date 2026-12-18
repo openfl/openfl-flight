@@ -295,13 +295,20 @@ def internal_tests(edition, route):
     """Test methods that reach OpenFL's private implementation (`internal-tests.json`). Flight routes
     remove them from their temporary project copy and report them as not applicable. A test entry names
     the private `member` it reads, or `via`, the shared helper it calls; a `shared` entry names a helper,
-    setup or teardown method and the member it reads."""
+    setup or teardown method and the member it reads. A `requires-define` entry names a whole test class
+    compiled only under a define, such as Lime's `lime_cairo`: nothing is removed, and its cases are not
+    applicable only on a route whose build does not set that define."""
     if route.startswith("stock-"):
         return {}
     relevant = {}
     for entry in json.loads((HERE / "internal-tests.json").read_text()):
-        if not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason")) \
-                or bool(entry.get("member")) == bool(entry.get("via")) or (entry.get("kind") == "shared" and not entry.get("member")):
+        if entry.get("kind") == "requires-define":
+            incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason", "define")) \
+                or entry.get("member") or entry.get("via") or "." in entry["case"]
+        else:
+            incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason")) \
+                or bool(entry.get("member")) == bool(entry.get("via")) or (entry.get("kind") == "shared" and not entry.get("member"))
+        if incomplete:
             raise ValueError(f"Incomplete internal test entry for {entry.get('case')}")
         if entry["edition"] != edition:
             continue
@@ -331,6 +338,10 @@ def strip_internal_tests(project, name, internals):
     longer references the member or helper it is listed for, stops the run so the list cannot go stale.
     A shared method is removed only when every test in its class that depends on it is listed too."""
     entries = [(case, entry) for (entry_project, case), entry in internals.items() if entry_project == name]
+    for case, entry in entries:
+        if entry.get("kind") == "requires-define":
+            check_requires_define(project, case, entry)
+    entries = [(case, entry) for case, entry in entries if entry.get("kind") != "requires-define"]
     for case, entry in sorted(entries, key=lambda item: item[1].get("kind") == "shared"):
         path = project / entry["file"]
         text = path.read_text()
@@ -354,6 +365,39 @@ def strip_internal_tests(project, name, internals):
         path.write_text(text[:span[0]] + text[span[1]:])
 
 
+def check_requires_define(project, owner, entry):
+    """The class must still be declared, and only inside an #if that requires the define."""
+    path = project / entry["file"]
+    text = path.read_text()
+    if path.stem != owner:
+        raise ValueError(f"Internal test {owner} is not in {entry['file']}")
+    declared = re.search(r"^\s*(?:@:\w+(?:\([^)]*\))?\s*)*class\s+" + re.escape(owner) + r"\b", text, re.M)
+    if not declared:
+        raise ValueError(f"Stale internal test entry: class {owner} no longer exists in {entry['file']}")
+    stack = []
+    for line in text[:declared.start()].splitlines():
+        line = line.strip()
+        if line.startswith("#if"):
+            stack.append(line[3:])
+        elif line.startswith("#elseif") or line.startswith("#else"):
+            if stack:
+                stack[-1] = None
+        elif line.startswith("#end") and stack:
+            stack.pop()
+    required = re.compile(r"(?<![!\w])" + re.escape(entry["define"]) + r"\b")
+    if not any(condition and required.search(condition) and "||" not in condition for condition in stack):
+        raise ValueError(f"Stale internal test entry: class {owner} is no longer compiled only with {entry['define']}")
+
+
+def build_defines(project):
+    """The defines the generated build files pass, read from the project's hxml files."""
+    defines = set()
+    for hxml in project.glob("suite-export/*/haxe/*.hxml"):
+        defines.update(re.findall(r"^\s*-D\s+([\w.-]+)", hxml.read_text(errors="replace"), re.M))
+        defines.update(re.findall(r"^\s*--define\s+([\w.-]+)", hxml.read_text(errors="replace"), re.M))
+    return {define.split("=")[0] for define in defines}
+
+
 def flash_divergences(edition, route):
     entries = json.loads((HERE / "flash-divergences.json").read_text())
     relevant = {}
@@ -368,7 +412,7 @@ def flash_divergences(edition, route):
     return relevant
 
 
-def compared(stock, candidate, project, divergences, internals):
+def compared(stock, candidate, project, divergences, internals, defines=frozenset()):
     baseline = {case["id"] for case in stock["cases"] if case["status"] == "pass"}
     observed = {case["id"]: case for case in candidate["cases"]}
     stock_ids = {case["id"] for case in stock["cases"]}
@@ -382,6 +426,10 @@ def compared(stock, candidate, project, divergences, internals):
         if (project, case) in internals:
             entry = internals[(project, case)]
             excluded[case] = {"status": "not-applicable", "reason": entry["reason"], "member": entry.get("member") or entry["via"]}
+            continue
+        owner = internals.get((project, case.rsplit(".", 1)[0]))
+        if owner and owner.get("kind") == "requires-define" and owner["define"] not in defines:
+            excluded[case] = {"status": "not-applicable", "reason": owner["reason"], "define": owner["define"]}
             continue
         actual = observed.get(case, {})
         status = actual.get("status", "missing")
@@ -421,7 +469,8 @@ def main():
                 if options.route == "flight-npm-esm" and result["buildExit"]:
                     result["comparisonUnavailable"] = "Project did not build against the npm ESM package"
                 elif stock.get("reported") and not stock.get("reportError"):
-                    result["comparison"] = compared(stock, result, name, divergences, internals)
+                    result["comparison"] = compared(stock, result, name, divergences, internals,
+                                                    build_defines(root / "tests" / name))
                     failed |= bool(result["comparison"]["failures"])
                 else:
                     result["comparisonUnavailable"] = "Stock produced no usable utest report"
@@ -437,7 +486,11 @@ def main():
             if comparison and comparison["expectedDivergent"]:
                 score += f" with {len(comparison['expectedDivergent'])} expected-divergent"
             if comparison and comparison["notApplicable"]:
-                score += f" and {len(comparison['notApplicable'])} not applicable (OpenFL internals)"
+                reasons = {}
+                for entry in comparison["notApplicable"].values():
+                    reasons[entry["reason"]] = reasons.get(entry["reason"], 0) + 1
+                score += "".join(f" and {count} not applicable ({'OpenFL internals' if reason == 'tests OpenFL internals' else reason})"
+                                 for reason, count in reasons.items())
             if result.get("comparisonUnavailable"):
                 score = result["comparisonUnavailable"]
             print(f"{options.edition} {options.route} {name} {score} (build {result['buildExit']}, run {result.get('runtimeExit', '-')})", flush=True)
