@@ -1,0 +1,31 @@
+{
+  "demo": "Features/FlxShape",
+  "size": [
+    800,
+    500
+  ],
+  "coverage": "Shaped outlines, fills, grids, arrows and line caps",
+  "libraries": [
+    "flixel-addons"
+  ],
+  "crop": [
+    0,
+    0.01,
+    0.39,
+    0.94
+  ],
+  "requiredColors": [
+    [
+      "FFFFFF",
+      0.025,
+      10
+    ],
+    [
+      "0000FF",
+      0.015,
+      15
+    ]
+  ],
+  "maxDifference": 0.055,
+  "captureTiming": true
+}

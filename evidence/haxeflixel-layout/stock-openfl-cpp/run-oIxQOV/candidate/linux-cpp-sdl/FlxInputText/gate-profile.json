@@ -1,0 +1,45 @@
+{
+  "demo": "UserInterface/FlxInputText",
+  "size": [
+    800,
+    600
+  ],
+  "coverage": "Paired text-field artwork, character entry, and the typing action log",
+  "crop": [
+    0,
+    0.014,
+    1,
+    0.024
+  ],
+  "requiredColors": [
+    [
+      "FFFFFF",
+      0.5,
+      8
+    ],
+    [
+      "000000",
+      0.04,
+      8
+    ]
+  ],
+  "compareBefore": true,
+  "actions": [
+    {
+      "click": [
+        0.09,
+        0.026
+      ]
+    },
+    {
+      "text": "x"
+    }
+  ],
+  "inputCrop": [
+    0,
+    0.29,
+    1,
+    0.18
+  ],
+  "minInputChange": 0.003
+}

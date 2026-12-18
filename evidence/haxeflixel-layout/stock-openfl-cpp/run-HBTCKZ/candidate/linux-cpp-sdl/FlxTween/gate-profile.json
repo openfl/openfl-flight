@@ -1,0 +1,63 @@
+{
+  "demo": "Effects/FlxTween",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Tweened Flixel artwork and selection from the tween type menu",
+  "libraries": [
+    "flixel-addons",
+    "flixel-ui"
+  ],
+  "actions": [
+    {
+      "click": [
+        0.311,
+        0.035
+      ],
+      "holdMs": 150
+    },
+    {
+      "click": [
+        0.29,
+        0.119
+      ],
+      "holdMs": 150
+    }
+  ],
+  "crop": [
+    0.111,
+    0.012,
+    0.24,
+    0.061
+  ],
+  "comparisonCrop": [
+    0.104,
+    0.012,
+    0.255,
+    0.067
+  ],
+  "inputCrop": [
+    0.135,
+    0.023,
+    0.13,
+    0.031
+  ],
+  "motionCrop": [
+    0.092,
+    0.25,
+    0.68,
+    0.56
+  ],
+  "requiredColors": [
+    [
+      "FFFFFF",
+      0.25,
+      12
+    ]
+  ],
+  "minColors": 2,
+  "minInputChange": 0.018,
+  "stableSamples": 2,
+  "captureTiming": true
+}

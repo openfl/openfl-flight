@@ -1,0 +1,33 @@
+Mechanical replay for review-9e3f465a.
+The isolated checkout applies the full parcel over 38760f5d.
+Tested product tree 34cbc3c51a4544f9526c4a8a039385650a263710.
+
+The gate verifies the pinned Flixel and demo archives and source digests for
+Lime 8.3.2 and OpenFL 9.5.2. It runs all 43 expanded demos in each candidate
+mode, on Chromium and on Linux HashLink and hxcpp with SDL and Winit.
+The desktop SDK was rebuilt for this tree, including its native filter change.
+The Chromium gate uses the committed chromium-flight.sh executable.
+
+A private mount namespace maps the gate output under /tmp, outside any
+ancestor .haxelib. The gate still installs each profile's own local registry.
+Build exports from completed rows are disposable. Per-demo diagnostics and
+artwork captures are copied into this evidence directory.
+
+The archived 43-demo comparison was the stock OpenFL browser route. The
+report carries those columns on every row for context and explicitly marks
+the corresponding stock OpenFL Chromium rows as historically comparable.
+Fresh reference and candidate results are recorded for every route.
+
+I edited the shell launcher to schedule the separate native runs while
+the web commands were still running. The running shell read the changed
+file after the gate command finished, which prevented capture of its
+exit code. The committed gate recorded all 43 rows per web mode. A
+derived-exit file evaluates the gate's exit condition from those rows.
+
+The hxcpp work is split by demo to shorten the run. For each mode, the
+original run supplies the first 22 demos and a filtered invocation
+supplies the final 21. Both invocations use the same committed gate,
+inputs and backends. The original is intentionally stopped after its
+first 44 host rows. The paired report validates all 86 distinct host
+rows per mode, preserves raw logs for both invocations, and derives the
+combined gate exit condition from those rows.

@@ -1,0 +1,11 @@
+Mode	Runtime	Host	Pass	Fail
+openfl-flight	cpp	sdl	42	1
+openfl-flight	cpp	winit	42	1
+openfl-flight	hl	sdl	42	1
+openfl-flight	hl	winit	42	1
+openfl-flight	web	browser	40	3
+stock-openfl	cpp	sdl	42	1
+stock-openfl	cpp	winit	42	1
+stock-openfl	hl	sdl	42	1
+stock-openfl	hl	winit	42	1
+stock-openfl	web	browser	18	25

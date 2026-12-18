@@ -1,0 +1,6 @@
+[33;1mWarning:[0m [1mCould not generate *.woff web font for "/tmp/quimby-haxeflixel-layout/openfl-flight-web/run-CXo7be/haxeflixel/assets/fonts/nokiafc22.ttf"[0m
+[33;1mWarning:[0m [1mCould not generate *.woff web font for "/tmp/quimby-haxeflixel-layout/openfl-flight-web/run-CXo7be/haxeflixel/assets/fonts/monsterrat.ttf"[0m
+source/PlayState.hx:460: characters 10-18 : Warning : (WDeprecated) RAY_STEP is deprecated, use RAY, instead
+source/BigMoverPathfinder.hx:66: characters 4-22 : Warning : (WDeprecated) addPoint is deprecated, use add(point), instead
+source/PlayState.hx:98: characters 9-39 : Warning : (WDeprecated) loadMapFromGraphic with both bitmap and colorMap is deprecated, use a different overload of loadMapFromGraphic
+source/PlayState.hx:400: lines 400-411 : Warning : (WDeprecated) loadMapFromGraphic with both bitmap and colorMap is deprecated, use a different overload of loadMapFromGraphic

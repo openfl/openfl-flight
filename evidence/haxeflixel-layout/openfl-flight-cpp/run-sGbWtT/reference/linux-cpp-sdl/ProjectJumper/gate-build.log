@@ -1,0 +1,91 @@
+
+[33;1mCompiling group: haxe[0m
+[1mg++[0m [0m-Iinclude[0m [0m-c[0m [0m-fvisibility=hidden[0m [0m-O2[0m [0m-fpic[0m [0m-fPIC[0m [0m-Wno-overflow[0m [1m-DHX_LINUX[0m [1m-DHXCPP_M64[0m [1m-DHXCPP_VISIT_ALLOCS[0m[2m(haxe)[0m [1m-DHX_SMART_STRINGS[0m[2m(haxe)[0m [1m-DHXCPP_API_LEVEL=430[0m[2m(haxe)[0m [0m-m64[0m [1m-DHXCPP_M64[0m [0m-I/home/agent/haxe/haxe_libraries/hxcpp/4.3.0/github/27210f2160c1138cfde433ff2f384383928afa0d/include[0m [2m...[0m [2mtags=[haxe,static][0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mLinearPath.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/[33;1mPointer.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mCoin.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1m__boot__.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/[33;1mFlxQuadTree.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/_FlxPool/[33;1mPoolFactory_Impl_.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mBitmapFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/group/[33;1mFlxTypedSpriteGroup.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mVarTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mPlayer.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/system/[33;1mApplicationDomain.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/[33;1mTransform.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1m__ASSET__OPENFL__flixel_fonts_nokiafc22_ttf.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mEnemyTemplate.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tile/[33;1mFlxBaseTilemap.cpp[0m [3m[0m
+ [2m-[0m [33msrc/lime/utils/[33;1mAssetCache.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/openfl/utils/_internal/format/amf3/[33;1mAMF3Writer.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mMenuState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/net/[33;1mURLLoader.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/openfl/net/[33;1mFileReference.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/effects/particles/[33;1mFlxParticle.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/[33;1mFlxStringUtil.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/net/[33;1mSharedObject.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/[33;1mType.cpp[0m [3m[0m
+ [2m-[0m [33msrc/haxe/format/[33;1mJsonPrinter.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/watch/[33;1mWatchEntry.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mAngleTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/haxe/ds/[33;1mEnumValueMap.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/_FlxSave/[33;1mFlxSharedObject.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mBullet.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mNumTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/utils/_Dictionary/[33;1mClassMap.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/[33;1mMover.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mEnemy.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/group/[33;1mFlxTypedGroup.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/typeLimit/_NextState/[33;1mInitialState_Impl_.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/effects/particles/[33;1mFlxTypedEmitter.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/filesystem/[33;1mFile.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxObject.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/[33;1mInteraction.cpp[0m [3m[0m
+ [2m-[0m [33msrc/haxe/[33;1mSerializer.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mColorTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/[33;1mFlxBasePreloader.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mPluginFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/graphics/[33;1mFlxGraphic.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mLurker.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mBitmapLogFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mShakeTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/display/[33;1mTimeline.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/[33;1mApplicationMain.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxG.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mCircularMotion.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/[33;1mFlxCollision.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/[33;1mFlxAssets.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/input/[33;1mFlxPointer.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mPlayState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/[33;1mLib.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mQuadPath.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/utils/_Object/[33;1mObject_Impl_.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mReg.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mMain.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mFlickerTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/utils/_internal/format/amf3/[33;1mAMF3Tools.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mMotion.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/[33;1mFlxTweenManager.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/events/[33;1mEventDispatcher.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mSoundFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/utils/[33;1mAssets.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/input/mouse/[33;1mFlxMouseEventManager.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/input/mouse/[33;1mFlxMouse.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/typeLimit/_NextState/[33;1mNextState_Impl_.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/[33;1mEraser.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/text/[33;1mFont.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/haxe/_Unserializer/[33;1mDefaultResolver.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxGame.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mCubicMotion.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/[33;1mFlxTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/watch/[33;1mEditableTextField.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mLinearMotion.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1m__ASSET__OPENFL__flixel_fonts_monsterrat_ttf.cpp[0m [3m[0m
+ [2m-[0m [33msrc/haxe/[33;1mUnserializer.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mOption.cpp[0m [3m[0m
+ [2m-[0m [33msrc/haxe/xml/[33;1mXmlParserException.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/motion/[33;1mQuadMotion.cpp[0m [3m[0m
+ [2m-[0m [33msrc/lime/utils/[33;1mAssetLibrary.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxSubState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/openfl/utils/_internal/format/amf/[33;1mAMFTools.cpp[0m [3m[0m
+[1mLink: [0mApplicationMain

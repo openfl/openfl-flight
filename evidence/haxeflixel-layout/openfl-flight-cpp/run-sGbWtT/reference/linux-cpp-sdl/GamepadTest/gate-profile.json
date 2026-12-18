@@ -1,0 +1,44 @@
+{
+  "demo": "Input/GamepadTest",
+  "size": [
+    720,
+    540
+  ],
+  "coverage": "Gamepad enumeration, connection state, and controller input",
+  "crop": [
+    0.065,
+    0.075,
+    0.735,
+    0.74
+  ],
+  "gamepad": true,
+  "beforeRequiredColors": [
+    [
+      "262626",
+      0.4,
+      3
+    ]
+  ],
+  "connectedRequiredColors": [
+    [
+      "FFFFFF",
+      0.4
+    ],
+    [
+      "A3E279",
+      0.00025,
+      8
+    ]
+  ],
+  "requiredColors": [
+    [
+      "55D400",
+      0.00025,
+      8
+    ]
+  ],
+  "minInputChange": 0.02,
+  "libraries": [
+    "flixel-ui"
+  ]
+}

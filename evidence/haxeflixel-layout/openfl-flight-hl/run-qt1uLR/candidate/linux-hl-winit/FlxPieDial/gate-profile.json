@@ -1,0 +1,46 @@
+{
+  "demo": "Features/FlxPieDial",
+  "size": [
+    800,
+    500
+  ],
+  "coverage": "Authored circular, square, and ring sectors with the tweened progress dial",
+  "libraries": [
+    "flixel-addons"
+  ],
+  "crop": [
+    0.005,
+    0.01,
+    0.96,
+    0.7
+  ],
+  "motionCrop": [
+    0.02,
+    0.8,
+    0.09,
+    0.13
+  ],
+  "requiredColors": [
+    [
+      "FF0000",
+      0.003,
+      8
+    ],
+    [
+      "0000FF",
+      0.008,
+      8
+    ],
+    [
+      "00FF00",
+      0.012,
+      8
+    ],
+    [
+      "FFFFFF",
+      0.012,
+      8
+    ]
+  ],
+  "captureTiming": true
+}

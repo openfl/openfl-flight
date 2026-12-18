@@ -1,0 +1,9 @@
+{
+  "demo": "UserInterface/FlxTextFormat",
+  "size": [
+    640,
+    250
+  ],
+  "coverage": "FlxText format ranges, borders, alignment, and fonts",
+  "maxDifference": 0.03
+}

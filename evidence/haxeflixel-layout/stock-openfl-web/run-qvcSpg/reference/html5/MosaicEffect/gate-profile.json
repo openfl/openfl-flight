@@ -1,0 +1,69 @@
+{
+  "demo": "Effects/MosaicEffect",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "FlxShader on a sprite and a pausable shader tween",
+  "actions": [
+    {
+      "key": "space"
+    }
+  ],
+  "crop": [
+    0.43,
+    0.42,
+    0.14,
+    0.17
+  ],
+  "beforeCrop": [
+    0.18,
+    0.2,
+    0.6,
+    0.65
+  ],
+  "beforeRequiredColors": [
+    [
+      "41D1AB",
+      0.2,
+      8
+    ],
+    [
+      "BFEFE2",
+      0.2,
+      8
+    ]
+  ],
+  "beforeMotionCrop": [
+    0.18,
+    0.2,
+    0.6,
+    0.65
+  ],
+  "maxDifference": 0.08,
+  "mosaicPhase": true,
+  "winitSoftware": {
+    "actions": [],
+    "mosaicPhase": false,
+    "crop": [
+      0.18,
+      0.2,
+      0.6,
+      0.65
+    ],
+    "requiredColors": [
+      [
+        "41D1AB",
+        0.2,
+        8
+      ],
+      [
+        "BFEFE2",
+        0.2,
+        8
+      ]
+    ],
+    "maxDifference": 0.02,
+    "captureTiming": true
+  }
+}

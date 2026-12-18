@@ -1,0 +1,29 @@
+{
+  "demo": "Features/Particles",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Continuous FlxEmitter particles and the emitter controls",
+  "crop": [
+    0,
+    0.86,
+    1,
+    0.14
+  ],
+  "requiredColors": [
+    [
+      "C0C0C0",
+      0.2,
+      12
+    ]
+  ],
+  "motionCrop": [
+    0.18,
+    0.1,
+    0.64,
+    0.72
+  ],
+  "channelTolerance": 16,
+  "maxDifference": 0.03
+}

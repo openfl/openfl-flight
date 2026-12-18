@@ -1,0 +1,13 @@
+(node:3955871) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5732:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default
+Demo capture /tmp/quimby-haxeflixel-layout/openfl-flight-hl/run-qt1uLR/reference/linux-hl-sdl/GridMovement/gate-frame-before.png took 4662 ms, 3/3 scene samples, first match 4263 ms, first motion unseen ms
+Demo capture /tmp/quimby-haxeflixel-layout/openfl-flight-hl/run-qt1uLR/reference/linux-hl-sdl/GridMovement/gate-frame.png took 923 ms, 3/3 scene samples, first match 563 ms, first motion unseen ms
+PASS native HaxeFlixel artwork

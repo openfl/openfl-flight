@@ -1,0 +1,45 @@
+(node:3713876) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+html5 web sdl SplitScreen reference PASS candidate PASS artwork artwork mismatch (2.34%)
+html5 web sdl Particles reference PASS candidate PASS artwork artwork mismatch (6.70%)
+html5 web sdl FlxBitmapText reference PASS candidate PASS artwork PASS (0.44%)
+html5 web sdl FlxTextFormat reference PASS candidate PASS artwork artwork mismatch (10.22%)
+html5 web sdl ProjectJumper reference PASS candidate PASS artwork artwork mismatch (3.06%)
+html5 web sdl GamepadTest reference PASS candidate build failure 
+html5 web sdl MosaicEffect reference PASS candidate PASS artwork PASS (0.00% checked, 9.59% raw)
+html5 web sdl Filters reference PASS candidate build failure 
+html5 web sdl FlxSpriteFilters reference PASS candidate build failure 
+html5 web sdl Pathfinding reference PASS candidate PASS artwork artwork mismatch (2.24%)
+html5 web sdl BlendModes reference PASS candidate build failure 
+html5 web sdl FlxInputText reference PASS candidate PASS artwork artwork mismatch (41.17%)
+html5 web sdl TiledEditor reference PASS candidate PASS artwork PASS (1.36%)
+html5 web sdl FlxSound reference PASS candidate build failure 
+html5 web sdl FlxCollisions reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl Tooltips reference PASS candidate build failure 
+html5 web sdl FlxTrailArea reference PASS candidate PASS artwork artwork mismatch (4.17%)
+html5 web sdl BlendModeShaders reference PASS candidate build failure 
+html5 web sdl FlxSkewedSprite reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxEffectSprite reference PASS candidate PASS artwork artwork mismatch (7.43%)
+html5 web sdl FlxClothSprite reference PASS candidate PASS artwork artwork mismatch (7.85%)
+html5 web sdl Transitions reference PASS candidate build failure 
+html5 web sdl FlxFloodFill reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FloodFill reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxShape reference PASS candidate PASS artwork PASS (1.46%)
+html5 web sdl Cursor reference PASS candidate build failure 
+html5 web sdl Replay reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl ScaleModes reference PASS candidate PASS artwork artwork mismatch (33.12%)
+html5 web sdl Save reference PASS candidate PASS artwork artwork mismatch (2.79%)
+html5 web sdl TexturePackerAtlas reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxAsepriteUtil reference PASS candidate PASS artwork artwork mismatch (18.61%)
+html5 web sdl FlxPexParser reference PASS candidate runtime failure 
+html5 web sdl FlxSimplex reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxTween reference PASS candidate build failure 
+html5 web sdl Parallax reference PASS candidate PASS artwork artwork mismatch (7.98%)
+html5 web sdl CollisionAndGrouping reference PASS candidate PASS artwork PASS (0.70%)
+html5 web sdl Colors reference PASS candidate PASS artwork PASS (0.31%)
+html5 web sdl FlxSubState reference PASS candidate PASS artwork artwork mismatch (13.34%)
+html5 web sdl Tilemap reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl GridMovement reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxPieDial reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxAtlas reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl HeatmapPathfinding reference PASS candidate PASS artwork PASS (0.00%)

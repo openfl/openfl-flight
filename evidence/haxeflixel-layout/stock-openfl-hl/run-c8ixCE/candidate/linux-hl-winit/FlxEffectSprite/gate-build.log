@@ -1,0 +1,12 @@
+(node:3865032) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3865732) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3865743) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-haxeflixel-layout/stock-openfl-hl/run-c8ixCE/flixel-addons/flixel/addons/effects/chainable/FlxWaveEffect.hx:168: characters 28-54 : Warning : (WDeprecated) fastSin is deprecated, use Math.sin, instead
+/tmp/quimby-haxeflixel-layout/stock-openfl-hl/run-c8ixCE/flixel-addons/flixel/addons/effects/chainable/FlxWaveEffect.hx:197: characters 10-64 : Warning : (WDeprecated) fastSin is deprecated, use Math.sin, instead
+(node:3866033) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3866048) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

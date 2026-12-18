@@ -1,0 +1,14 @@
+
+[33;1mCompiling group: haxe[0m
+[1mg++[0m [0m-Iinclude[0m [0m-c[0m [0m-fvisibility=hidden[0m [0m-O2[0m [0m-fpic[0m [0m-fPIC[0m [0m-Wno-overflow[0m [1m-DHX_LINUX[0m [1m-DHXCPP_M64[0m [1m-DHXCPP_VISIT_ALLOCS[0m[2m(haxe)[0m [1m-DHX_SMART_STRINGS[0m[2m(haxe)[0m [1m-DHXCPP_API_LEVEL=430[0m[2m(haxe)[0m [0m-m64[0m [1m-DHXCPP_M64[0m [0m-I/home/agent/haxe/haxe_libraries/hxcpp/4.3.0/github/27210f2160c1138cfde433ff2f384383928afa0d/include[0m [2m...[0m [2mtags=[haxe,static][0m
+ [2m-[0m [33msrc/[33;1m__boot__.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mSeeker.cpp[0m [3m[0m
+ [2m-[0m [33msrc/lime/utils/[33;1mAssetCache.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/[33;1mDistanceTilemap.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mTileSprite.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mApplicationMain.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mMouseState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mPlayState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mMain.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mInstructionState.cpp[0m [3m[0m
+[1mLink: [0mApplicationMain

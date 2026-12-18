@@ -1,0 +1,50 @@
+
+[33;1mCompiling group: haxe[0m
+[1mg++[0m [0m-Iinclude[0m [0m-c[0m [0m-fvisibility=hidden[0m [0m-O2[0m [0m-fpic[0m [0m-fPIC[0m [0m-Wno-overflow[0m [1m-DHX_LINUX[0m [1m-DHXCPP_M64[0m [1m-DHXCPP_VISIT_ALLOCS[0m[2m(haxe)[0m [1m-DHX_SMART_STRINGS[0m[2m(haxe)[0m [1m-DHXCPP_API_LEVEL=430[0m[2m(haxe)[0m [0m-m64[0m [1m-DHXCPP_M64[0m [0m-I/home/agent/haxe/haxe_libraries/hxcpp/4.3.0/github/27210f2160c1138cfde433ff2f384383928afa0d/include[0m [2m...[0m [2mtags=[haxe,static][0m
+ [2m-[0m [33msrc/[33;1m__boot__.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/text/[33;1mFlxText.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/group/[33;1mFlxTypedSpriteGroup.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/[33;1mTransform.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mManifestResources.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1m__ASSET__OPENFL__flixel_fonts_nokiafc22_ttf.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxCamera.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/math/[33;1mFlxAngle.cpp[0m [3m[0m
+ [2m-[0m [33msrc/lime/utils/[33;1mAssetCache.cpp[0m [3m [haxe,release][0m
+ [2m-[0m [33msrc/flixel/system/[33;1mFlxBGSprite.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/_Transform/[33;1mMarker.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mAngleTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tile/[33;1mFlxTileblock.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1m__resources__.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/group/[33;1mFlxTypedGroup.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/[33;1mInteraction.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mColorTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/path/_FlxPath/[33;1mAnchorTools.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mPluginFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/math/[33;1mFlxVelocity.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/misc/[33;1mShakeTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mApplicationMain.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxG.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/math/[33;1mFlxMath.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/ui/[33;1mFlxTypedButton_flixel_text_FlxText.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/[33;1mFlxCollision.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/ui/[33;1mFlxButton.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mPlayState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/util/[33;1mFlxSpriteUtil.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1mMain.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/ui/[33;1mFlxTypedButton.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/path/[33;1mFlxPath.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/[33;1mFlxTweenManager.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/ui/_FlxButton/[33;1mFlxButtonEvent.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mCameraFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/frontEnds/[33;1mSoundFrontEnd.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/input/mouse/[33;1mFlxMouseEventManager.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxGame.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/tweens/[33;1mFlxTween.cpp[0m [3m[0m
+ [2m-[0m [33msrc/[33;1m__ASSET__OPENFL__flixel_fonts_monsterrat_ttf.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/input/mouse/[33;1mFlxMouseEvent.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/text/[33;1mFlxInputText.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxSprite.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/animation/[33;1mFlxAnimationController.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/[33;1mFlxSubState.cpp[0m [3m[0m
+ [2m-[0m [33msrc/flixel/system/debug/interaction/tools/_Transform/[33;1mState.cpp[0m [3m[0m
+[1mLink: [0mApplicationMain
