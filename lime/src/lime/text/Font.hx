@@ -405,6 +405,7 @@ class Font
 	@:noCompletion private function __loadFromName(name:String):Future<Font>
 	{
 		#if (js && flight_esm)
+		if (__isFontFile(name)) return __loadFromFileName(name);
 		this.name = name;
 		final promise = new Promise<Font>();
 		final resource = FlightFont.createFontResource(name);
@@ -421,6 +422,46 @@ class Font
 		return cast Future.withError("");
 		#end
 	}
+
+	#if (js && flight_esm)
+	// Lime's HTML5 tools declare each embedded font with @font-face under its full name, and load it by
+	// that name. Flight builds list the font file itself, so a name that is a font file is fetched and
+	// registered under the full name its name table gives, the name Lime's tools would have declared.
+	@:noCompletion private static function __isFontFile(name:String):Bool
+	{
+		if (name == null) return false;
+		// Lime adds a cache-breaking query to asset paths.
+		var lower = name.toLowerCase();
+		for (separator in ["?", "#"])
+		{
+			final index = lower.indexOf(separator);
+			if (index >= 0) lower = lower.substr(0, index);
+		}
+		for (extension in [".ttf", ".otf", ".ttc", ".woff", ".woff2"])
+			if (StringTools.endsWith(lower, extension)) return true;
+		return false;
+	}
+
+	@:noCompletion private function __loadFromFileName(path:String):Future<Font>
+	{
+		final promise = new Promise<Font>();
+		js.Browser.window.fetch(path).then(response -> response.ok ? response.arrayBuffer() : null).then(buffer -> {
+			// Lime completes a web font load that fails too, and text falls back to the browser's font.
+			final bytes = buffer == null ? null : Bytes.ofData(buffer);
+			// Lime's tools name an embedded font by its full name, as Lime's native fonts are named.
+			final names = bytes == null ? null : FontFamily.read(bytes, bytes.length);
+			name = names?.fullName ?? names?.family;
+			if (bytes == null || !__fromBytes(bytes)) name = path;
+			promise.complete(this);
+			return null;
+		}).catchError(_ -> {
+			name = path;
+			promise.complete(this);
+			return null;
+		});
+		return promise.future;
+	}
+	#end
 }
 
 typedef NativeFontData =
