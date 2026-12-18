@@ -1,0 +1,17 @@
+Review parcel review-e6aebaa9. The isolated replay applies its Lime CLI
+version-check patch (59544d4b) over the prior invocation proof tree
+9bf9c188c9b13578caa12aaf9b071a402e15202d. Tested tree
+40652b2b6a58c9ce1bc8859145b16bbc5170ca4b. Reused the prior desktop SDK.
+
+Official archives retrieved from lib.haxe.org.
+https://lib.haxe.org/files/3.0/hxp-1,3,1.zip
+SHA-256 d1586369282541a7e762880dcadc3859b4b70196fa39b386203ec4c07da0e066
+hxp/haxelib.json declares 1.3.1.
+https://lib.haxe.org/files/3.0/format-3,8,0.zip
+SHA-256 ea3a6725ee707d54965550d5331c8b1eab5c548c35b3680622fb0ffa15b509fd
+format/release/haxelib.json declares 3.8.0.
+
+Both targets accepted the manifest versions and reached the Lime build.
+Neither printed the new version-mismatch line. Each exited 1 with
+"Cannot process [hxp,1.3.1]: Library hxp version 1.3.1 is not installed".
+Both commands ran without a replacement Haxe or haxelib executable.
