@@ -307,7 +307,84 @@ try {
   const classes = extraModules.filter(module => module.expression?.startsWith('NpmProperties.runtimeValue'))
     .map(module => ['openfl', module.group, module.name].filter(Boolean).join('.'));
 
+  // Each public class has one owning runtime. Its lib-esm module exports that runtime's class, and every
+  // runtime that may import the owner binds to it instead of compiling a copy, so `instanceof` and `is`
+  // agree whichever module made an instance (the pattern ColorTransform and Transform started).
+  const runtimeDependencies = {
+    core: [], 'geometry-2d': [], 'geometry-3d': ['core'], input: ['core'], media: ['core'], font: ['core'],
+    display: ['core', 'geometry-2d', 'geometry-3d', 'input', 'media', 'font'],
+    public_extras: ['core', 'geometry-2d', 'geometry-3d', 'input', 'media', 'font', 'display'],
+  };
+  // Public modules a runtime earlier than their usual one already compiles, because it constructs them;
+  // the later runtimes import them from it.
+  const runtimeOwnerOverrides = new Map(Object.entries({
+    core: ['errors/EOFError', 'errors/Error', 'errors/IOError', 'errors/RangeError', 'errors/TypeError', 'events/HTTPStatusEvent',
+      'events/IEventDispatcher', 'events/SecurityErrorEvent', 'net/URLLoader', 'net/URLRequestDefaults', 'utils/Future',
+      'utils/IDataInput', 'utils/IDataOutput', 'utils/IExternalizable'],
+    media: ['events/SampleDataEvent'],
+    font: ['text/TextFormat'],
+    display: ['display/FrameLabel', 'display/GraphicsBitmapFill', 'display/GraphicsEndFill', 'display/GraphicsGradientFill',
+      'display/GraphicsPath', 'display/GraphicsQuadPath', 'display/GraphicsShaderFill', 'display/GraphicsSolidFill',
+      'display/GraphicsStroke', 'display/GraphicsTrianglePath', 'display/IBitmapDrawable', 'display/IGraphicsData',
+      'display/IGraphicsFill', 'display/IGraphicsPath', 'display/IGraphicsStroke', 'display/ITileContainer',
+      'display/JPEGEncoderOptions', 'display/PNGEncoderOptions', 'display/ShaderInput', 'display/ShaderParameter',
+      'errors/ArgumentError', 'errors/IllegalOperationError', 'events/ActivityEvent',
+      'events/FullScreenEvent', 'events/TouchEvent', 'filters/BitmapFilterShader', 'media/Camera', 'net/Responder',
+      'system/ApplicationDomain', 'system/LoaderContext', 'system/SecurityDomain', 'text/TextLineMetrics',
+      'utils/AssetCache', 'utils/IAssetCache'],
+  }).flatMap(([module, paths]) => paths.map(subpath => [subpath, module])));
+  function runtimeOwner(group, name) {
+    const subpath = [group.replaceAll('.', '/'), name].filter(Boolean).join('/');
+    return runtimeOwnerOverrides.get(subpath) ?? (subpath === 'utils/Dictionary' ? 'dictionary'
+      : extraPaths.has(subpath) ? 'public_extras'
+      : compatibilityEnums.has(name) ? 'compat-enums'
+      : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
+      : group === 'geom' && geometry3D.has(name) ? 'geometry-3d'
+      : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || displayGeometry.has(name) || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
+      : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core');
+  }
+  // The public classes (not enums or functions) with the runtime that owns each and the Haxe type behind it.
+  const publicClasses = [
+    { group: '', name: 'Vector', type: 'openfl.VectorData', owner: 'core' },
+    { group: '', name: 'Lib', type: 'openfl.Lib', owner: 'display' },
+    ...types.map(type => {
+      const parts = type.split('.');
+      const name = parts.pop();
+      const group = parts.slice(1).join('.');
+      return { group, name, type: name === 'ByteArray' ? 'openfl.utils.ByteArrayData' : type, owner: runtimeOwner(group, name) };
+    }),
+    ...extraModules.filter(module => module.expression?.startsWith('NpmProperties.runtimeValue')).map(({ group, name, expression }) =>
+      ({ group, name, type: ['openfl', group, name].filter(Boolean).join('.'), owner: runtimeOwner(group, name), expression })),
+  ];
+  const ownedClasses = module => publicClasses.filter(entry => entry.owner === module);
+  // The owner exports each class it owns that its fixed api in OpenFLNpm.hx does not already list.
+  function writeOwnedExports(module) {
+    const assignments = (module ? ownedClasses(module).filter(entry => runtimeOwnerOverrides.has([entry.group.replaceAll('.', '/'), entry.name].filter(Boolean).join('/'))) : [])
+      .map(({ group, name, type }) => `set(api, ${JSON.stringify(group)}, ${JSON.stringify(name)}, NpmProperties.runtimeValue(${JSON.stringify(type)}));`);
+    writeFileSync(path.join(temporary, 'NpmOwned.hx'), `class NpmOwned {
+  public static function add(api:Dynamic):Dynamic {
+    ${assignments.join('\n    ')}
+    return api;
+  }
+
+  private static function set(api:Dynamic, path:String, name:String, value:Dynamic):Void {
+    var group = api;
+    if (path != "") for (part in path.split(".")) {
+      if (!Reflect.hasField(group, part)) Reflect.setField(group, part, {});
+      group = Reflect.field(group, part);
+    }
+    Reflect.setField(group, name, value);
+  }
+}
+`);
+  }
+
   async function compile(name, keptTypes, define = null, externs = {}) {
+    const module = name.replace(/^esm-/u, '');
+    const owner = Object.hasOwn(runtimeDependencies, module) ? module : null;
+    writeOwnedExports(owner);
+    // A runtime keeps every public class it owns whole, as its public module exposes all of its members.
+    if (owner) keptTypes = [...new Set([...keptTypes, ...ownedClasses(owner).map(({ type }) => type)])];
     const timerMethods = define === 'npm_esm_display' ? ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] : [];
     run(process.env.HAXE_COMMAND ?? 'haxe', [
       '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'host/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
@@ -366,56 +443,54 @@ try {
 
   await compile('esm-compat-enums', [], 'npm_esm_compat_enums');
   put('lib-esm/_gen/compat-enums.js', readFileSync(runtime));
-  await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d');
+  // Matrix uses Vector3D only as a parameter type, so the 2D runtime leaves it out rather than compile a
+  // second copy (or import 3D geometry and core). The generated code must not name it.
+  await compile('geometry-2d', geometry2DTypes, 'npm_geometry_2d', { 'openfl.geom.Vector3D': 'openflGeometry2DTypeOnlyVector3D' });
+  if (readFileSync(runtime, 'utf8').includes('openflGeometry2DTypeOnlyVector3D')) {
+    throw new Error('The 2D geometry runtime uses Vector3D at run time; import it from geometry-3d');
+  }
   put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
   await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && !geometry3DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type) && !displayTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
   put('lib-esm/_gen/core.js', readFileSync(runtime));
-  await compile('esm-font', ['openfl.text.Font'], 'npm_esm_font');
-  put('lib-esm/_gen/font.js', 'import core from "./core.js";\nconst $openflFontByteArray = core.utils.ByteArray;\n' + readFileSync(runtime, 'utf8'));
-  async function compileWithSharedRuntime(module, keptTypes, dependencies) {
+  // Font's ByteArray is core's (openfl.text.Font binds it by this name).
+  await compileWithSharedRuntime('font', ['openfl.text.Font', 'openfl.text.TextFormat'],
+    ['const $openflFontByteArray = openflRuntime0.utils.ByteArray;']);
+  async function compileWithSharedRuntime(module, keptTypes, prefix = []) {
     const imports = [];
     const bindings = [];
     const externs = {};
-    for (const [dependency, groups] of Object.entries(dependencies)) {
+    for (const dependency of runtimeDependencies[module]) {
       const variable = `openflRuntime${imports.length}`;
       imports.push(`import ${variable} from "./${dependency}.js";`);
-      for (const [group, names] of Object.entries(groups)) {
-        for (const name of names) {
-          const binding = `openflShared${name}`;
-          const type = name === 'ByteArray' ? 'openfl.utils.ByteArrayData'
-            : name === 'Vector' ? 'openfl.VectorData' : ['openfl', group, name].filter(Boolean).join('.');
-          externs[type] = binding;
-          bindings.push(`const ${binding} = ${variable}.${[group, name].filter(Boolean).join('.')};`);
-        }
+      for (const { group, name, type } of ownedClasses(dependency)) {
+        const binding = `openflShared_${[...group.split('.'), name].filter(Boolean).join('_')}`;
+        externs[type] = binding;
+        bindings.push(`const ${binding} = ${variable}.${[group, name].filter(Boolean).join('.')};`);
       }
     }
-    await compile(`esm-${module}`, keptTypes, `npm_esm_${module.replaceAll('-', '_')}`, externs);
-    put(`lib-esm/_gen/${module}.js`, [...imports, ...bindings, readFileSync(runtime, 'utf8')].join('\n'));
+    const kept = keptTypes.filter(type => !Object.hasOwn(externs, type));
+    await compile(`esm-${module}`, kept, `npm_esm_${module.replaceAll('-', '_')}`, externs);
+    put(`lib-esm/_gen/${module}.js`, [...imports, ...prefix, ...bindings, readFileSync(runtime, 'utf8')].join('\n'));
   }
-  await compileWithSharedRuntime('geometry-3d', geometry3DTypes, { core: { '': ['Vector'] } });
-  await compileWithSharedRuntime('input', inputTypes, { core: { events: ['Event', 'EventDispatcher'] } });
-  await compileWithSharedRuntime('media', mediaTypes, { core: {
-    events: ['Event', 'EventDispatcher', 'IOErrorEvent', 'ProgressEvent'],
-  } });
-  await compileWithSharedRuntime('display', displayTypes, {
-    core: {
-      events: ['Event', 'EventDispatcher', 'AsyncErrorEvent', 'ErrorEvent', 'IOErrorEvent', 'NetStatusEvent', 'ProgressEvent', 'TextEvent'],
-      net: ['URLRequest', 'URLRequestHeader'],
-      // BitmapData returns ByteArrays; they must be core's class with its full length accessors.
-      utils: ['AssetManifest', 'ByteArray'],
-    },
-    'geometry-2d': { geom: [...geometry2D] },
-    'geometry-3d': { geom: [...geometry3D] },
-    font: { text: ['Font'] },
-    media: { media: ['Sound', 'SoundTransform'] },
-  });
-  await compileWithSharedRuntime('public_extras', classes, {
-    core: { '': ['Vector'], events: ['Event', 'EventDispatcher', 'IOErrorEvent'],
-      net: ['URLRequest'], utils: ['ByteArray'] },
-    'geometry-2d': { geom: [...geometry2D] },
-    'geometry-3d': { geom: ['Matrix3D', 'Vector3D'] },
-    display: { '': ['Lib'], display: ['BitmapData', 'DisplayObject', 'DisplayObjectContainer', 'Sprite', 'Stage', 'Window', 'Shader'] },
-  });
+  await compileWithSharedRuntime('geometry-3d', geometry3DTypes);
+  await compileWithSharedRuntime('input', inputTypes);
+  await compileWithSharedRuntime('media', mediaTypes);
+  await compileWithSharedRuntime('display', displayTypes);
+  // public_extras exposes only the extras it owns; the others are bound to their owning runtime.
+  writeFileSync(path.join(temporary, 'NpmPublicModules.hx'), haxePublicModules(extraModules.filter(module =>
+    !module.expression?.startsWith('NpmProperties.runtimeValue') || runtimeOwner(module.group, module.name) === 'public_extras')));
+  await compileWithSharedRuntime('public_extras', classes);
+  // A public class compiled into a runtime other than its owner is a second class with the same name:
+  // instances from one fail `instanceof` against the other. Fail the build instead.
+  const duplicates = [];
+  for (const module of Object.keys(runtimeDependencies)) {
+    const registered = new Set([...readFileSync(path.join(output, `lib-esm/_gen/${module}.js`), 'utf8')
+      .matchAll(/\$hxClasses\["([\w.]+)"\]/gu)].map(([, type]) => type));
+    for (const { type, owner } of publicClasses) {
+      if (owner !== module && registered.has(type)) duplicates.push(`${type} in ${module} (owner ${owner})`);
+    }
+  }
+  if (duplicates.length) throw new Error(`Public classes compiled outside their owning runtime:\n  ${duplicates.join('\n  ')}`);
   put('lib-esm/_gen/dictionary.js', dictionaryRuntime + '\nexport default { utils: { Dictionary: createDictionaryRuntime().Dictionary } };\n');
   for (const { group, name, named } of extraModules) {
     if (group) (packages[group] ??= []).push(name);
@@ -453,13 +528,7 @@ exports.${name} = exports.default = require('${up}../../../dist/openfl.min.js').
       }
       put(`lib/_gen/openfl/${generatedPath}.js`, `Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = require('${up}../../../../dist/openfl.min.js').${group}.${name};\n`);
-      const runtimeModule = subpath === 'utils/Dictionary' ? 'dictionary'
-        : extraPaths.has(subpath) ? 'public_extras'
-        : compatibilityEnums.has(name) ? 'compat-enums'
-        : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
-        : group === 'geom' && geometry3D.has(name) ? 'geometry-3d'
-        : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || displayGeometry.has(name) || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
-        : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core';
+      const runtimeModule = runtimeOwner(group, name);
       put(`lib-esm/_gen/openfl/${generatedPath}.js`, `import api from "${up}../../${runtimeModule}.js";
 export default api.${group}.${name};
 `);

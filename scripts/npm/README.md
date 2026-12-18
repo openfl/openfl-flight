@@ -72,20 +72,26 @@ ESM implementation trees, and the published UMD main and deep CommonJS
 Point have distinct constructors. The Flight package follows the reference's
 separation of entry styles and uses distinct ESM and CommonJS constructors.
 
-Point, Matrix, and Rectangle use a dedicated ESM compilation. Matrix3D and
-ByteArray's AMF codec share the ESM core compilation so both use the same
-`Vector` as the ESM barrel. The consumer build checks that each narrow entry
-retains only its expected runtime module. The esbuild metafiles in
-`bundle-report.json` also check for Lime inputs. Font has a separate ESM build that uses the core
-ByteArray for file loads. Input and audio each have an ESM build that reuses
-the core event constructors. Point and ByteArray consumers omit Font, input,
-and audio code.
+Each public class has one owning ESM runtime (`lib-esm/_gen/<runtime>.js`): its
+deep module exports that runtime's class, and every runtime that depends on the
+owner binds to it instead of compiling a copy, so `instanceof` holds whichever
+module created an instance. Runtimes depend only on earlier ones: core;
+geometry-2d (Point, Matrix, Rectangle, with no dependency); geometry-3d
+(Matrix3D, Utils3D, Vector3D, which share core's `Vector`); input, media and
+font (each on core); display; and public_extras. A class an earlier runtime
+already constructs belongs to it (`runtimeOwnerOverrides` in `build.mjs`), as
+the errors and core events do. Each runtime keeps the classes it owns whole.
+The build fails if a public class is compiled into any runtime other than its
+owner. The consumer build checks that each narrow entry retains only its
+expected runtime module. The esbuild metafiles in `bundle-report.json` also
+check for Lime inputs. Point and ByteArray consumers omit Font, input, audio
+and 3D geometry code.
 
 | ESM consumer | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |
-| Point from geometry barrel | 35,636 | 8,502 |
-| ByteArray deep import | 166,412 | 44,500 |
-| Point and ByteArray | 202,596 | 52,840 |
+| Point from geometry barrel | 30,723 | 7,310 |
+| ByteArray deep import | 148,422 | 39,914 |
+| Point and ByteArray | 179,535 | 47,095 |
 
 The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
 bytes and the ByteArray consumer at 170,000 minified bytes and 46,000
