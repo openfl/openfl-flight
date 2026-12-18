@@ -83,6 +83,10 @@ each such test method in `internal-tests.json` with `edition`, `project`, `file`
 method from its temporary copy of the project, never from `vendor/`, and reports the case as
 `not-applicable` outside the paired denominator. It stops if a listed method no longer exists or no
 longer references its member, so the list cannot go stale. Stock routes run every method.
+When the private access sits in a shared helper, `setup` or `teardown`, list that method with
+`"kind": "shared"` and its `member`, and list each test that depends on it with `via` (the helper it
+calls) instead of `member`. The runner removes a shared method only when every dependent test in
+the class is listed, and stops otherwise.
 
 For a measured Flash difference, add an entry to `flash-divergences.json`
 with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`

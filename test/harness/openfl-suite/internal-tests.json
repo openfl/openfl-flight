@@ -78,5 +78,46 @@
     "case": "VertexBuffer3DTest.test_uploadFillsANewBuffer",
     "member": "__bindGLArrayBuffer",
     "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_rectangleOverAnotherInOneFill",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_rectangleOverAnotherInTwoFills",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_changedGraphics",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_sameAnswersAsReplayingTheCommands",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.hitTest",
+    "kind": "shared",
+    "member": "__hitTest",
+    "reason": "tests OpenFL internals"
   }
 ]

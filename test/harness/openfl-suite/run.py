@@ -293,12 +293,15 @@ def run_project(options, project, roots, env, output):
 
 def internal_tests(edition, route):
     """Test methods that reach OpenFL's private implementation (`internal-tests.json`). Flight routes
-    remove them from their temporary project copy and report them as not applicable."""
+    remove them from their temporary project copy and report them as not applicable. A test entry names
+    the private `member` it reads, or `via`, the shared helper it calls; a `shared` entry names a helper,
+    setup or teardown method and the member it reads."""
     if route.startswith("stock-"):
         return {}
     relevant = {}
     for entry in json.loads((HERE / "internal-tests.json").read_text()):
-        if not all(entry.get(field) for field in ("edition", "project", "file", "case", "member", "reason")):
+        if not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason")) \
+                or bool(entry.get("member")) == bool(entry.get("via")) or (entry.get("kind") == "shared" and not entry.get("member")):
             raise ValueError(f"Incomplete internal test entry for {entry.get('case')}")
         if entry["edition"] != edition:
             continue
@@ -309,31 +312,46 @@ def internal_tests(edition, route):
     return relevant
 
 
+def method_span(text, method):
+    """The start of the line declaring `method` and the end of its body, or None."""
+    found = re.search(r"\bfunction\s+" + re.escape(method) + r"\s*\(", text)
+    if not found:
+        return None
+    index = text.index("{", found.end())
+    depth = 0
+    while True:
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        index += 1
+        if depth == 0:
+            return text.rfind("\n", 0, found.start()) + 1, index
+
+
 def strip_internal_tests(project, name, internals):
     """Removes each listed method from the copied project. A listed method that no longer exists, or no
-    longer references the private member it is listed for, stops the run so the list cannot go stale."""
-    for (entry_project, case), entry in internals.items():
-        if entry_project != name:
-            continue
+    longer references the member or helper it is listed for, stops the run so the list cannot go stale.
+    A shared method is removed only when every test in its class that depends on it is listed too."""
+    entries = [(case, entry) for (entry_project, case), entry in internals.items() if entry_project == name]
+    for case, entry in sorted(entries, key=lambda item: item[1].get("kind") == "shared"):
         path = project / entry["file"]
         text = path.read_text()
-        method = case.rsplit(".", 1)[-1]
-        if path.stem != case.rsplit(".", 1)[0]:
+        owner, method = case.rsplit(".", 1)
+        if path.stem != owner:
             raise ValueError(f"Internal test {case} is not in {entry['file']}")
-        found = re.search(r"\bfunction\s+" + re.escape(method) + r"\s*\(", text)
-        if not found:
+        span = method_span(text, method)
+        if span is None:
             raise ValueError(f"Stale internal test entry: {case} no longer exists in {entry['file']}")
-        start = text.rfind("\n", 0, found.start()) + 1
-        index = text.index("{", found.end())
-        depth = 0
-        while True:
-            depth += {"{": 1, "}": -1}.get(text[index], 0)
-            index += 1
-            if depth == 0:
-                break
-        if not re.search(r"\." + re.escape(entry["member"]) + r"\b", text[found.start():index]):
-            raise ValueError(f"Stale internal test entry: {case} no longer references {entry['member']}")
-        path.write_text(text[:start] + text[index:])
+        body = text[span[0]:span[1]]
+        reference = r"\." + re.escape(entry["member"]) + r"\b" if entry.get("member") else r"\b" + re.escape(entry["via"]) + r"\s*\("
+        if not re.search(reference, body):
+            raise ValueError(f"Stale internal test entry: {case} no longer references {entry.get('member') or entry['via']}")
+        if entry.get("kind") == "shared":
+            fixture = method in ("setup", "teardown", "setupClass", "teardownClass")
+            for test in re.findall(r"\bfunction\s+(test\w*)\s*\(", text):
+                test_span = method_span(text, test)
+                if (fixture or re.search(r"\b" + re.escape(method) + r"\s*\(", text[test_span[0]:test_span[1]])) \
+                        and (name, f"{owner}.{test}") not in internals:
+                    raise ValueError(f"Shared internal {case} is used by {owner}.{test}, which is not listed")
+        path.write_text(text[:span[0]] + text[span[1]:])
 
 
 def flash_divergences(edition, route):
