@@ -1,0 +1,184 @@
+{
+  "record": [
+    "graphics.ImageOperationOutputTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    33,
+    33,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testTurningPremultipliedOnAndOffKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testThresholdKeepsItsOutputAndCounts",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testSmallOperationsKeepTheirOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testSetPixelsKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testSetPixelKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testSetPixel32KeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testScrollKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testPixelAccessOnAnImageWithinALargerBufferKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testOperationsOnAnImageWithinALargerBufferKeepTheirOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testOperationsOnABufferThatStartsPartwayIntoItsBytesKeepTheirOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testMergeKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testGetPixelsKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testGetPixelAndGetPixel32KeepTheirValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testGetColorBoundsRectOnAnImageWithinALargerBufferKeepsItsBounds",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testGetColorBoundsRectKeepsItsBounds",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testGeneratedImagesKeepTheirBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testFillRectKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsWithinOneImageThroughTheHaxeLoopKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsWithinOneImageThroughAnAlphaImageKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsWithinOneImageKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsWithinAnImageWithinALargerBufferInEveryDirectionKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsWithMergeAlphaKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsThroughTheHaxeLoopKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsThroughAnAlphaImageKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsMergingThroughAnAlphaImageKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsFromAnotherFormatKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyPixelsBetweenStraightAndPremultipliedImagesKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCopyChannelKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testConvertingToPremultipliedBGRAKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testColorTransformKeepsItsOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testCloneKeepsItsPixelsAndSettings",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageOperationOutputTest.testChangingTheFormatKeepsItsOutput",
+      "state": "pass"
+    }
+  ]
+}

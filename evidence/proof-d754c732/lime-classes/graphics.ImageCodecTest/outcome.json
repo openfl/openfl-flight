@@ -1,0 +1,314 @@
+{
+  "record": [
+    "graphics.ImageCodecTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    59,
+    59,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testUnknownAncillaryChunksAreIgnored",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testTruncatedPNGsDoNotDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testTruncatedJPEGsFailOrKeepTheirSize",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testTruecolourTransparencyChunkMakesItsColourTransparent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testTruecolourPNGDecodesOpaque",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testTruecolourAlphaPNGDecodesToItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testSixteenBitPNGsDecodeToEightBits",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPremultipliedImagesEncodeTheirUnmultipliedColour",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGsWithoutAlphaOrATransparencyChunkDecodeAsNotTransparent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGsWithAlphaOrATransparencyChunkDecodeAsTransparent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGsWithACorruptCriticalChunkDoNotDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGsDecodeOnSeveralThreadsAtOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGEncodingKeepsOddSizes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGEncodingKeepsEveryRGBAValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGEncodingIsAValidPNG",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGDecodeBytesGivesTheSamePixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGBytesLoadThroughAFuture",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGBytesDecodeRepeatedlyWhileTheCollectorRuns",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testPNGBase64DecodesThroughFromBase64",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testOneByOnePNGsDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testOddSizedPNGsDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testNullOrEmptyBytesDoNotDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testLowBitDepthIndexedPNGsDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testLowBitDepthGreyscaleIsScaledToEightBits",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testLargePNGsDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGRoundTripKeepsSizeAndApproximateColour",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGRoundTripKeepsOddSizes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGQualityTradesSizeForFidelity",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGQualityBoundsBothEncode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGEncodingStartsAndEndsWithItsMarkers",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGDecodesOpaque",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testJPEGDecodeBytesGivesTheSamePixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testInvalidBase64DoesNotDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testInterlacedPNGsSmallerThanAPassDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testInterlacedPNGsDecodeEveryPass",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testIndexedPNGWithoutTransparencyIsOpaque",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testIndexedPNGTakesAlphaFromItsTransparencyChunk",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testImageDataSplitOverManyIDATChunksDecodes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testICOBitmapsHaveADoubleHeightAndAnANDMask",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testICOANDMaskMarksTransparentPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testGreyscaleTransparencyChunkMakesItsGreyTransparent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testGreyscalePNGDecodesToGrey",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testGreyscaleAlphaPNGDecodes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testFuturesForBytesThatAreNotAnImageFinish",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testEveryScanlineFilterIsUndone",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testEncodingRepeatedlyWhileTheCollectorRuns",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testEncodingLeavesTheImageUnchanged",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testEmptyImagesDoNotEncodeToInvalidFiles",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testDecodedPixelsDoNotDependOnTheEncodedBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testDecodedJPEGsAreNotTransparent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBytesThatAreNotAnImageDoNotDecode",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBMPTypesEncodeTheirOwnLayout",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBMPRowsArePaddedToFourBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBMPEncodingKeepsEachPixelInItsRow",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBMPEncodingHasAValidFileHeader",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBMPBytesDecodeOrAreRefusedCleanly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testBGRAAndARGBImagesEncodeTheirColours",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testAnImageWithinALargerBufferEncodesOnlyItself",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCodecTest.testAMarkerLongerThanTheDataLeftEndsTheInput",
+      "state": "pass"
+    }
+  ]
+}
