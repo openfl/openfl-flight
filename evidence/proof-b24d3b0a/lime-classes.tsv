@@ -11,11 +11,11 @@ hl	cairo	graphics.CairoTransformTest	16	0	0
 hl	cairo	graphics.CairoWorkerTest	3	0	0
 hl	cairo	text.HarfBuzzBufferTest	35	0	0
 hl	cairo	text.HarfBuzzSetTest	22	0	0
-hl	window	ui.WindowCompositorTest	4	0	0
-hl	window	ui.WindowFullscreenStateTest	5	0	0
+hl	window	ui.WindowCompositorTest	0	0	4
+hl	window	ui.WindowFullscreenStateTest	2	0	3
 hl	window	ui.WindowOrderTest	3	1	0
 hl	frame	app.FrameOptionsTest	4	0	0
-hl	frame	app.FrameSwapCollectorTest	1	0	0
+hl	frame	app.FrameSwapCollectorTest	0	0	1
 cpp	cairo	graphics.CairoArgumentTest	8	0	0
 cpp	cairo	graphics.CairoCompositeTest	25	0	0
 cpp	cairo	graphics.CairoDrawTest	30	0	0

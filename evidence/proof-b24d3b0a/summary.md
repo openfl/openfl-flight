@@ -6,7 +6,7 @@ Review superseded 586b9416 with b24d3b0a and added the frame-pacing tests. The f
 
 Cairo and HarfBuzz passed 277/277 methods on each of HashLink and C++. FrameOptionsTest passed 4/4 and FrameSwapCollectorTest passed 1/1 on HashLink.
 
-HashLink WindowFullscreenStateTest passed 5/5 and WindowCompositorTest passed 4/4, one above Builder's 3/4. WindowOrderTest passed 3/4. Its only failure, `testWindowsAreStackedAsAsked`, is the same failure observed in stock Lime on Xvfb.
+WindowOrderTest passed 3/4 on HashLink. Its only failure, `testWindowsAreStackedAsAsked`, also occurs with stock Lime on Xvfb. The original tally counted the utest reporter's raw pass results. The harness's environment-skip rule classifies the four WindowCompositorTest cases as skipped because xprop was unavailable. It also classifies three WindowFullscreenStateTest cases as skipped because Xvfb delivered no maximize or minimize event. Two fullscreen methods passed. See the [skip traces](lime-diagnostics.tsv).
 
 The combined C++ Window project compiled. During its first WindowOrderTest case, the native overlay aborted in `openfl_desktop_window.rs:1341` at a Rust slice precondition check. No assertion result was emitted before the abort. See the [original runtime log](logs/unit-window-cpp-run.log).
 

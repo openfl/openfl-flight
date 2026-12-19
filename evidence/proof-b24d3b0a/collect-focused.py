@@ -1,6 +1,7 @@
 from collections import Counter
 import csv
 import json
+import re
 from pathlib import Path
 import shutil
 
@@ -19,10 +20,23 @@ def write_table(name, headings, rows):
 def get_results(path):
     outcomes = {}
     complete = False
+    running = None
+    traces = {}
+    skip = re.compile(
+        r"^.*?\.hx:\d+: ((?!(?:This OpenAL |The two windows' framebuffers )).+, so .+"
+        r" (?:were|was) not (?:tested|measured)|No network to check .+)\s*$"
+    )
     for line in path.read_text(errors="replace").splitlines():
+        if line.startswith("Running "):
+            running = line.removeprefix("Running ").strip()
         if not line.startswith("LIME_UNIT "):
+            reason = skip.search(line)
+            if running and reason:
+                traces.setdefault(running, []).append(reason[1])
             continue
         result = json.loads(line.removeprefix("LIME_UNIT "))
+        if result.get("state") == "pass" and result["id"] in traces:
+            result = {**result, "state": "skip", "detail": traces[result["id"]]}
         if result.get("complete"):
             complete = True
         elif result["id"] not in outcomes or outcomes[result["id"]]["state"] != "fail":
@@ -52,7 +66,7 @@ for lane in ("hl", "cpp"):
             test_class, method = name.rsplit(".", 1)
             if method.startswith(("test", "spec")):
                 counts.setdefault(test_class, Counter())[row["state"]] += 1
-            if row["state"] == "fail":
+            if row["state"] in {"fail", "skip"}:
                 failures.append((lane, group, name, json.dumps(row["detail"], ensure_ascii=False)))
         for name, count in sorted(counts.items()):
             classes.append((lane, group, name, count["pass"], count["fail"], count["skip"]))
@@ -61,7 +75,7 @@ for lane in ("hl", "cpp"):
         print("Lime", groups[-1])
 write_table("lime-groups.tsv", ("Lane","Group","Build exit","Run exit","Completion","Passed","Failed","Skipped"), groups)
 write_table("lime-classes.tsv", ("Lane","Group","Class","Passed","Failed","Skipped"), classes)
-write_table("lime-failures.tsv", ("Lane","Group","Method","Detail"), failures)
+write_table("lime-diagnostics.tsv", ("Lane","Group","Method","Detail"), failures)
 
 for lane in ("stock-openfl-web", "openfl-flight-web"):
     exit_marker = root / f"{lane}.exit"
