@@ -1,0 +1,174 @@
+{
+  "record": [
+    "utils.AssetCacheTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    31,
+    31,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testTextIsKeptInTheTextMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testTemplatesAreNotCachable",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testSoundsAreNotCachedWhileTheCacheIsDisabled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testSoundsAndMusicAreKeptInTheAudioMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testSoundsAndMusicAreFoundAsEitherType",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testSettingAnIdAgainReplacesItsAsset",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testImagesSoundsAndFontsAreNotFoundAsTextOrBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testImagesAreNotCachedWhileTheCacheIsDisabled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testImagesAreKeptInTheImageMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testFontsAreKeptInTheFontMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testExistsWithoutATypeLooksInEveryMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testExistsLooksInTheMapOfTheTypeAskedFor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testEnablingTheCacheAgainGivesWhatItKept",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testClearingAPrefixNothingHasLeavesTheCacheAsItWas",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testClearingAPrefixClearsItInEveryMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testClearingALibrarysPrefixLeavesOtherLibrariesCached",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testClearingALibrarysPrefixClearsItsBytesAndTextOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testClearEmptiesTheBytesAndTextMaps",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testClearEmptiesEveryMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testBytesAreKeptInTheBytesMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testBytesAndTextOfOneIdAreKeptApart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testBytesAndTextOfAnotherKindAreRefused",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testBytesAndTextExistOnlyAsTheirOwnKind",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testAssetsCachesEachKindInItsOwnMap",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testAnImageSetInTheCacheIsGivenForItsId",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testAnIdCanBeCachedOnceForEachKind",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testAnEntryRemovedFromItsMapNoLongerExists",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testAnAssetOfAnotherKindIsRefused",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testANewCacheIsEnabledAndEmpty",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testADisabledCacheIsNotReadFrom",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetCacheTest.testACachedImageIsGivenAgain",
+      "state": "pass"
+    }
+  ]
+}

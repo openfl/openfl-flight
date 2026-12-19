@@ -1,0 +1,179 @@
+{
+  "record": [
+    "app.FutureTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    32,
+    32,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "app.FutureTest.testWorkWithoutThreadsThatThrowsFails",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testWorkWithoutThreadsRunsAtOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testWithValueIsAlreadyComplete",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testWithErrorIsAlreadyFailed",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testWaitingReturnsAtOnceForOtherFutures",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testWaitingDoesNotWaitByDefault",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThreadedPromiseWorkReportsProgressAndCompletes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThreadedFuturesCanBeWaitedFor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThreadedFutureErrorsCanBeWaitedFor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenWaitsForBothFutures",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenTakesTheErrorOfTheFutureItsCallbackReturns",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenMapsTheValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenIsSkippedAfterAnError",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenCallbacksRunOncePerChain",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenCallbackThatThrowsLaterFailsTheChain",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testThenCallbackThatThrowsFailsTheChain",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testStateFlagsAreFalseUntilSet",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testSingleThreadedPromiseWorkCanBeWaitedFor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testResultIsNullForFailedFutures",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testReadyAndResultReturnAtOnceForCompleteFutures",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testProgressListenersAddedAfterCompletionAreNotCalled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testOfEventsWorksWithACompleteEventAlone",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testOfEventsLetsGoOfTheEventsOnceSettled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testOfEventsKeepsTheFirstOutcome",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testOfEventsForwardsEveryProgressUpdate",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testOfEventsFailsWithTheErrorEvent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testOfEventsCompletesWithTheCompleteEvent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testListenersForTheOtherOutcomeAreNotCalled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testFuturesCanBeWaitedForWhileHandlingAnother",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testErrorsPropagateThroughAChain",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testErrorListenersAddedAfterFailureRunOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.FutureTest.testCompleteListenersAddedAfterCompletionRunOnce",
+      "state": "pass"
+    }
+  ]
+}

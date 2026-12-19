@@ -1,0 +1,315 @@
+{
+  "record": [
+    "math.Matrix4Test",
+    false,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    53,
+    41,
+    12,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testTransposeSwapsRowsAndColumns",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testTransformVectorsTransformsEachTriple",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testTransformVectorFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testTransformVectorAppliesTranslationWhateverW",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testTransformVectorAppliesTheWholeMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testPrependTranslationIsTransformedByTheMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testPrependScaleLeavesTheTranslation",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:274: expected (11, 2, 0) but was (10, 3, 0, 1)",
+        "src/math/Matrix4Test.hx:275: the pivot only moves by the translation: expected (11, 1, 0) but was (10, 2, 0, 1)"
+      ],
+      "id": "math.Matrix4Test.testPrependRotationTurnsAboutThePivotPointFirst",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testPrependRotationAppliesBeforeTheExistingTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testPrependAppliesBeforeTheExistingTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testPositionGetsAndSetsTheTranslation",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:459: the at vector points at the target: expected (0, 1, 0) but was (-0.0990099017642771, 0.995037190133661, -0.00990099002815562, 0)"
+      ],
+      "id": "math.Matrix4Test.testPointAtWithAnotherForwardVector",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:434: the at vector points at the target: expected (1, 0, 0) but was (0.999938955715199, 0, -0.0110492010207831, 0)"
+      ],
+      "id": "math.Matrix4Test.testPointAtTurnsTheForwardVectorToTheTarget",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:448: the at vector points at the target: expected (0, 0, 1) but was (0.450462180385872, 0, 0.892795510764926, 0)",
+        "src/math/Matrix4Test.hx:449: the position is kept: expected (5, 0, 0) but was (0, 0, 0, 0)"
+      ],
+      "id": "math.Matrix4Test.testPointAtAimsFromThePosition",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testNewMatrixUsesTheDataGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testNewMatrixIsIdentity",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInvertOfATransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInvertOfASingularMatrixFails",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInvertOfAMirrorSucceeds",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInvertGivesTheInverse",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:405: expected (0.707106781186548, 0.707106781186548, 0) but was (0.5, 0.5, 0, 1)",
+        "src/math/Matrix4Test.hx:406: a rotation keeps volume: expected 1 but was 0.5"
+      ],
+      "id": "math.Matrix4Test.testInterpolateTurnsTheRotation",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInterpolateToChangesTheCurrentMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInterpolateReachesEachEnd",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInterpolateMovesTheTranslationLinearly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testInterpolateFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testIdentityResetsTheMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testDeterminant",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:109: expected (0, 13, 14) but was (1, 13, 15, 0)"
+      ],
+      "id": "math.Matrix4Test.testDeltaTransformVectorUsesOnlyTheUpperLeft3x3",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testDeltaTransformVectorIgnoresTranslation",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:506: row 3, column 3: expected 0 but was 1"
+      ],
+      "id": "math.Matrix4Test.testCreatePerspectiveTakesWFromTheDepth",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCreatePerspectiveScalesXByTheAspectRatio",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:495: expected [1.15470053837925,0,0,0,0,1.73205080756888,0,0,0,0,-1.02020202020202,-1,0,0,-1.01010101010101,0] but was [0.0111111113801599, 0, 0, 0, 0, 0.0166666675359011, 0, 0, 0, 0, -1.0202020406723, -1, 0, 0, -1.01010096073151, 1]"
+      ],
+      "id": "math.Matrix4Test.testCreatePerspectiveMatchesGluPerspective",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:515: depth on the near plane, clip (0, 0, -0.499999940395355, 1.5): expected -1 but was -0.333333293596904",
+        "src/math/Matrix4Test.hx:517: depth on the far plane, clip (0, 0, 50.0000010728836, 51): expected 1 but was 0.980392177899679"
+      ],
+      "id": "math.Matrix4Test.testCreatePerspectiveMapsTheNearAndFarPlanesToTheClipRange",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:536: top edge, clip (0, 0.00481125249417324, -0.499999940395355, 1.5): expected 1 but was 0.00320750166278216",
+        "src/math/Matrix4Test.hx:538: right edge, clip (0.0048112523597484, 0, -0.499999940395355, 1.5): expected 1 but was 0.0032075015731656"
+      ],
+      "id": "math.Matrix4Test.testCreatePerspectiveFieldOfViewIsVerticalInDegrees",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCreateOrthoMatchesGlOrtho",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCreateOrthoMapsTheViewVolumeToTheClipCube",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCreate2DMatchesTheMatrix3Transform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCopyRowToAndFrom",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCopyFromCopiesEachValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCopyColumnToAndFrom",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testConvertsFromMatrix3",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testCloneIsIndependent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendTranslationSetsTheLastColumn",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendTranslationAddsToThePosition",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendScaleScalesTheTranslation",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:257: the pivot stays put: expected (1, 1, 0) but was (1.11022302462516e-16, 2, 0, 1)",
+        "src/math/Matrix4Test.hx:258: one to the right of the pivot: expected (1, 2, 0) but was (1.11022302462516e-16, 3, 0, 1)",
+        "src/math/Matrix4Test.hx:259: the origin: expected (2, 0, 0) but was (1, 1, 0, 1)"
+      ],
+      "id": "math.Matrix4Test.testAppendRotationTurnsAboutThePivotPoint",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendRotationAppliesAfterTheExistingTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendRotationAboutZFollowsTheRightHandRule",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendRotationAboutXAndYFollowsTheRightHandRule",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Matrix4Test.hx:267: expected (2, 2, 0) but was (1, 3, 0, 1)"
+      ],
+      "id": "math.Matrix4Test.testAppendRotationAboutAPivotAppliesAfterTheExistingTransform",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendRotationAboutADiagonalAxis",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendAppliesAfterTheExistingTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix4Test.testAppendAndPrependMatchMatrixMultiplication",
+      "state": "pass"
+    }
+  ]
+}

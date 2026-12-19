@@ -1,0 +1,172 @@
+{
+  "record": [
+    "math.RectangleTest",
+    false,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    29,
+    25,
+    4,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testUnionIgnoresEmptyRectangles",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testUnionFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testUnionCoversBothRectangles",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/RectangleTest.hx:293: expected (x=3, y=5, width=6, height=8) but was (x=4, y=16, width=6, height=8)"
+      ],
+      "id": "math.RectangleTest.testTransformFillsTheResultGiven",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/RectangleTest.hx:283: expected (x=0, y=0, width=20, height=10) but was (x=10, y=10, width=20, height=10)"
+      ],
+      "id": "math.RectangleTest.testTransformBySkewGivesTheBounds",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/RectangleTest.hx:275: expected (x=-8, y=2, width=6, height=4) but was (x=-10, y=8, width=6, height=4)"
+      ],
+      "id": "math.RectangleTest.testTransformByAMirrorGivesPositiveSize",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/math/RectangleTest.hx:269: expected (x=4, y=21, width=4, height=3) but was (x=-12, y=2, width=4, height=3)"
+      ],
+      "id": "math.RectangleTest.testTransformByAMatrixGivesTheBounds",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testSettingTopLeftBottomRightAndSize",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testSettingRightOrBottomResizes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testSettingLeftOrTopKeepsTheOppositeEdge",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testSetTo",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testSetEmptyClearsEveryValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testOffsetMovesWithoutResizing",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testNewRectangleIsEmptyAtTheOrigin",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testIsEmptyForZeroOrNegativeSizes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testIntersectsNeedsAnOverlappingArea",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testIntersectionOfTouchingOrSeparateRectanglesIsEmpty",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testIntersectionOfOverlappingRectangles",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testIntersectionFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testInflateVectorGrowsAroundTheCentre",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testInflateGrowsAroundTheCentre",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testEqualsComparesEveryValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testEdges",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testContainsVectorIncludesTheTopLeftOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testContainsRectRejectsOverlaps",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testContainsRectIncludesSharedEdges",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testContainsIncludesTheTopLeftEdges",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testContainsExcludesTheBottomRightEdges",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.RectangleTest.testCloneAndCopyFromAreIndependent",
+      "state": "pass"
+    }
+  ]
+}

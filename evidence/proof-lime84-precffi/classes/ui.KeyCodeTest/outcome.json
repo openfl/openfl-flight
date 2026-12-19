@@ -1,0 +1,74 @@
+{
+  "record": [
+    "ui.KeyCodeTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    11,
+    11,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testScanCodesCompareByTheirValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testScanCodesAreUSBUsageNumbers",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testPunctuationKeysHaveTheirCharacter",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testLetterScanCodesFollowTheAlphabet",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testLetterKeysHaveTheirLowercaseCharacter",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testKeysWithoutACharacterHaveTheirScanCodeWithTheMask",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testKeyCodesCompareByTheirValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testKeyCodesAreIntegers",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testEditingKeysHaveTheirControlCharacter",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testDigitScanCodesStartAtOneAndEndWithZero",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "ui.KeyCodeTest.testDigitKeysHaveTheirCharacter",
+      "state": "pass"
+    }
+  ]
+}

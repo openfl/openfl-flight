@@ -1,0 +1,24 @@
+{
+  "record": [
+    "media.ALCCaptureTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    1,
+    1,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "media.ALCCaptureTest.testCaptureIsNativeOnly",
+      "state": "pass"
+    }
+  ]
+}

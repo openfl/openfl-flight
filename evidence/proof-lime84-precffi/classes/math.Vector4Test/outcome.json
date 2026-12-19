@@ -1,0 +1,146 @@
+{
+  "record": [
+    "math.Vector4Test",
+    false,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    25,
+    24,
+    1,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testSubtractTakesTheOtherVectorAway",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testSetToSetsXYZ",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testScaleByScalesXYZOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testProjectDividesByW",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testNormalizeReturnsThePreviousLength",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testNormalizeLeavesTheZeroVectorFinite",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testNewVectorIsZero",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testNegateNegatesXYZOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testNearEqualsWithinTheTolerance",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testNearEqualsComparesWOnlyWhenAsked",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testLengthIgnoresW",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testIncrementAndDecrementByChangeXYZOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testEqualsComparesWOnlyWhenAsked",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testDotProductIgnoresW",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testDistanceIgnoresW",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testCrossProductOfTheAxes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testCrossProductOfAnyTwoVectors",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testCrossProductFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testCopyFromCopiesXYZ",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testCloneCopiesAllFour",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testAxes",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/math/Vector4Test.hx:146: (1, 0, 5) and (2, 0, 10): expected 0 but was NaN"
+      ],
+      "id": "math.Vector4Test.testAngleBetweenParallelVectorsIsZero",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testAngleBetweenIsInRadians",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testAddReturnsANewVector",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector4Test.testAddAndSubtractFillTheResultGiven",
+      "state": "pass"
+    }
+  ]
+}

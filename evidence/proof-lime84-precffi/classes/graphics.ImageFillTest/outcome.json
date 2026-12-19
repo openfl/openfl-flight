@@ -1,0 +1,191 @@
+{
+  "record": [
+    "graphics.ImageFillTest",
+    false,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    34,
+    33,
+    1,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testResizingAnImageOnAViewIntoALargerBufferScalesItsOwnPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testOperationsOnAViewIntoALargerBufferStayInTheView",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillWithTheColorAlreadyThereChangesNothing",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillTakesTheColorInTheFormatGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillStopsAtADifferentAlpha",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillOutsideTheImageChangesNothing",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillOnAPremultipliedImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillInEachBufferFormat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillInAnImageWithAnOffsetFillsOnlyItsOwnPart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillInAPartOfABufferInEachFormatStopsAtItsEdges",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillFollowsAWindingRegion",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillFillsTheConnectedRegion",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillFillsALonePixel",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFloodFillDoesNotCrossCorners",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectWithTransparentBlackClearsThePixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectWithAnEmptyRectChangesNothing",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectTakesTheColorInTheFormatGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectStoresTheBufferFormat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectOnPartOfAnOpaqueImageStoresItOpaque",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectOnAPremultipliedImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectOfAWholePremultipliedImageWithAGrey",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectOfAWholePartOfABufferInEachFormatFillsOnlyThatPart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectOfAWholeImageWithAnOffsetFillsOnlyItsOwnPart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectFillsOnlyTheRect",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testFillRectClipsAtEveryEdge",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testEncodingAnImageOnAViewIntoALargerBufferEncodesItsOwnPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformScalesAndOffsetsEachChannel",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformOnlyChangesTheRect",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformOffsetsUnmultipliedColors",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageFillTest.hx:362: 0,0 expected 0x66804020 was 0x66803F1E (within 1)"
+      ],
+      "id": "graphics.ImageFillTest.testColorTransformOfAlphaKeepsThePremultipliedColor",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformInEachBufferFormat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformGivesWhatColorMatrixTablesGive",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformClampsToTheChannelRange",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageFillTest.testColorTransformChangesOnlyItsPartOfTheBuffer",
+      "state": "pass"
+    }
+  ]
+}

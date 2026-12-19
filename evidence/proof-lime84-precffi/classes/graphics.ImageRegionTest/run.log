@@ -1,0 +1,69 @@
+Running graphics.ImageRegionTest.testScrollingFurtherThanTheImageChangesNothing
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollingFurtherThanTheImageChangesNothing","state":"pass"}
+Running graphics.ImageRegionTest.testScrollingAnImageInALargerBufferMovesOnlyItsOwnPixels
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollingAnImageInALargerBufferMovesOnlyItsOwnPixels","state":"pass"}
+Running graphics.ImageRegionTest.testScrollUpKeepsTheBottomEdge
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollUpKeepsTheBottomEdge","state":"pass"}
+Running graphics.ImageRegionTest.testScrollRightKeepsTheLeftEdge
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollRightKeepsTheLeftEdge","state":"pass"}
+Running graphics.ImageRegionTest.testScrollMovesPremultipliedPixelsAsTheyAre
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollMovesPremultipliedPixelsAsTheyAre","state":"pass"}
+Running graphics.ImageRegionTest.testScrollLeftKeepsTheRightEdge
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollLeftKeepsTheRightEdge","state":"pass"}
+Running graphics.ImageRegionTest.testScrollInEachBufferFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollInEachBufferFormat","state":"pass"}
+Running graphics.ImageRegionTest.testScrollDownKeepsTheTopEdge
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollDownKeepsTheTopEdge","state":"pass"}
+Running graphics.ImageRegionTest.testScrollBothWaysAtOnce
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testScrollBothWaysAtOnce","state":"pass"}
+Running graphics.ImageRegionTest.testResizingAnImageInALargerBufferToTheBuffersSizeScalesItsOwnPixels
+LIME_UNIT {"detail":["src/graphics/ImageRegionTest.hx:369: the window resized to its buffer's size isn't its own red pixels"],"id":"graphics.ImageRegionTest.testResizingAnImageInALargerBufferToTheBuffersSizeScalesItsOwnPixels","state":"fail"}
+Running graphics.ImageRegionTest.testResizingAnImageInALargerBufferScalesOnlyItsOwnPixels
+LIME_UNIT {"detail":["src/graphics/ImageRegionTest.hx:351: the resized window isn't its own red pixels","src/graphics/ImageRegionTest.hx:352: the buffer the window was over was replaced"],"id":"graphics.ImageRegionTest.testResizingAnImageInALargerBufferScalesOnlyItsOwnPixels","state":"fail"}
+Running graphics.ImageRegionTest.testResizeUpKeepsAnEdgeBetweenItsTwoColors
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testResizeUpKeepsAnEdgeBetweenItsTwoColors","state":"pass"}
+Running graphics.ImageRegionTest.testResizeToTheSameSizeKeepsThePixels
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testResizeToTheSameSizeKeepsThePixels","state":"pass"}
+Running graphics.ImageRegionTest.testResizeKeepsTheFormatAndPremultipliedAlpha
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testResizeKeepsTheFormatAndPremultipliedAlpha","state":"pass"}
+Running graphics.ImageRegionTest.testResizeKeepsAnEvenColor
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testResizeKeepsAnEvenColor","state":"pass"}
+Running graphics.ImageRegionTest.testResizeChangesTheSizeOfTheImageAndItsBuffer
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testResizeChangesTheSizeOfTheImageAndItsBuffer","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectWithoutAMatchIsEmpty
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectWithoutAMatchIsEmpty","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectTakesColorsAsRGBAByDefault
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectTakesColorsAsRGBAByDefault","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectReachesTheEdges
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectReachesTheEdges","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectInEachBufferFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectInEachBufferFormat","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectFindsWhatAScanOfEveryPixelFinds
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectFindsWhatAScanOfEveryPixelFinds","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectEnclosesThePixelsThatDoNotMatch
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectEnclosesThePixelsThatDoNotMatch","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectEnclosesTheMatchingPixels
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectEnclosesTheMatchingPixels","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectComparesUnmultipliedColors
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectComparesUnmultipliedColors","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectComparesOnlyTheMaskedBits
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectComparesOnlyTheMaskedBits","state":"pass"}
+Running graphics.ImageRegionTest.testGetColorBoundsRectComparesAlphaAsUnsigned
+LIME_UNIT {"detail":[],"id":"graphics.ImageRegionTest.testGetColorBoundsRectComparesAlphaAsUnsigned","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 389
+successes: 386
+errors: 0
+failures: 3
+warnings: 0
+execution time: 0.015
+
+results: SOME TESTS FAILURES (success: false)
+graphics.ImageRegionTest
+  testResizingAnImageInALargerBufferToTheBuffersSizeScalesItsOwnPixels: FAILURE ..F.
+    line: 369, the window resized to its buffer's size isn't its own red pixels
+  testResizingAnImageInALargerBufferScalesOnlyItsOwnPixels: FAILURE ..FF
+    line: 351, the resized window isn't its own red pixels
+    line: 352, the buffer the window was over was replaced
+

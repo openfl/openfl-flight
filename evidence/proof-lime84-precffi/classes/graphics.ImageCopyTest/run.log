@@ -1,0 +1,115 @@
+Running graphics.ImageCopyTest.testThresholdWritesAtTheDestPointAndClips
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdWritesAtTheDestPointAndClips","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdWithinOneImage
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdWithinOneImage","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdTakesColorsAsRGBAByDefault
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdTakesColorsAsRGBAByDefault","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdSetsTheColorInAPremultipliedImage
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdSetsTheColorInAPremultipliedImage","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdReadsTheSourceRect
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdReadsTheSourceRect","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdReadsAndWritesOnlyThePartsItIsGiven
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdReadsAndWritesOnlyThePartsItIsGiven","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdCopiesTheSourceWhereTheTestFails
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdCopiesTheSourceWhereTheTestFails","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdComparesWithEachOperation
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdComparesWithEachOperation","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdComparesWholeColorsAsNumbers
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdComparesWholeColorsAsNumbers","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdComparesUnmultipliedColors
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdComparesUnmultipliedColors","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdComparesOnlyTheMaskedBits
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdComparesOnlyTheMaskedBits","state":"pass"}
+Running graphics.ImageCopyTest.testThresholdComparesAlphaAsUnsigned
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testThresholdComparesAlphaAsUnsigned","state":"pass"}
+Running graphics.ImageCopyTest.testMergeWithFullOrNoMultipliers
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testMergeWithFullOrNoMultipliers","state":"pass"}
+Running graphics.ImageCopyTest.testMergeClipsAtTheEdges
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testMergeClipsAtTheEdges","state":"pass"}
+Running graphics.ImageCopyTest.testMergeBlendsUnmultipliedColors
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testMergeBlendsUnmultipliedColors","state":"pass"}
+Running graphics.ImageCopyTest.testMergeBlendsEachChannelByItsMultiplier
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testMergeBlendsEachChannelByItsMultiplier","state":"pass"}
+Running graphics.ImageCopyTest.testMergeBlendsAlphaByTheAlphaMultiplier
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testMergeBlendsAlphaByTheAlphaMultiplier","state":"pass"}
+Running graphics.ImageCopyTest.testMergeBetweenFormatsBlendsEachChannel
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testMergeBetweenFormatsBlendsEachChannel","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsWithoutAnAlphaPointIsTheSameAsAtTheOrigin
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsWithoutAnAlphaPointIsTheSameAsAtTheOrigin","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsWithinOneImageCopiesThePixelsAsTheyWere
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsWithinOneImageCopiesThePixelsAsTheyWere","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsThroughAnAlphaImageInAnotherFormatReadsOnlyItsAlpha
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsThroughAnAlphaImageInAnotherFormatReadsOnlyItsAlpha","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsTakesAlphaFromTheAlphaImage
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsTakesAlphaFromTheAlphaImage","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsReplacesTheDestinationWithoutMergeAlpha
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsReplacesTheDestinationWithoutMergeAlpha","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsReadsTheAlphaImageFromTheAlphaPoint
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsReadsTheAlphaImageFromTheAlphaPoint","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsReadsAnAlphaImageThatIsPartOfABufferFromItsOwnPart
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsReadsAnAlphaImageThatIsPartOfABufferFromItsOwnPart","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMovesTheAlphaPointWithAClippedDestPoint
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMovesTheAlphaPointWithAClippedDestPoint","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergingTwoTranslucentPixels
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergingTwoTranslucentPixels","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergingOpaqueSourcePixelsStoresThemAsTheyAre
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergingOpaqueSourcePixelsStoresThemAsTheyAre","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergingOntoTransparentPixelsCopiesTheSource
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergingOntoTransparentPixelsCopiesTheSource","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergingIntoAPremultipliedImage
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergingIntoAPremultipliedImage","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergingClearSourcePixelsLeavesTheDestinationAlone
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergingClearSourcePixelsLeavesTheDestinationAlone","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergesThroughTheAlphaImage
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergesThroughTheAlphaImage","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsMergesAlphaOnlyWhenAsked
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsMergesAlphaOnlyWhenAsked","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsLeavesPixelsTheAlphaImageDoesNotCover
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsLeavesPixelsTheAlphaImageDoesNotCover","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsIntoAnOpaqueImageKeepsItOpaque
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsIntoAnOpaqueImageKeepsItOpaque","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsIntoAnImageWithAnOffsetWritesOnlyItsOwnPart
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsIntoAnImageWithAnOffsetWritesOnlyItsOwnPart","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsFromAnOpaqueSourceReplacesThePixels
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsFromAnOpaqueSourceReplacesThePixels","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsClipsAtEveryEdge
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsClipsAtEveryEdge","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsClipsASourceRectThatLeavesTheSource
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsClipsASourceRectThatLeavesTheSource","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsBetweenPremultipliedAndPlainImages
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsBetweenPremultipliedAndPlainImages","state":"pass"}
+Running graphics.ImageCopyTest.testCopyPixelsBetweenFormats
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyPixelsBetweenFormats","state":"pass"}
+Running graphics.ImageCopyTest.testCopyChannelWithinOneImage
+LIME_UNIT {"detail":["src/graphics/ImageCopyTest.hx:377: red one pixel along: 2,0 expected 0xFF200000 was 0xFF100000"],"id":"graphics.ImageCopyTest.testCopyChannelWithinOneImage","state":"fail"}
+Running graphics.ImageCopyTest.testCopyChannelReadsUnmultipliedChannels
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyChannelReadsUnmultipliedChannels","state":"pass"}
+Running graphics.ImageCopyTest.testCopyChannelIntoTheAlphaOfAPremultipliedImageKeepsItsColor
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyChannelIntoTheAlphaOfAPremultipliedImageKeepsItsColor","state":"pass"}
+Running graphics.ImageCopyTest.testCopyChannelCopiesEachChannelIntoEachOther
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyChannelCopiesEachChannelIntoEachOther","state":"pass"}
+Running graphics.ImageCopyTest.testCopyChannelClipsAtEveryEdge
+LIME_UNIT {"detail":["src/graphics/ImageCopyTest.hx:365: at -1,-1: 0,0 expected 0xFF000002 was 0xFF000001; 1,0 expected 0xFF000003 was 0xFF000002; 2,0 expected 0xFF000000 was 0xFF000003; 0,1 expected 0xFF000002 was 0xFF000001; 1,1 expected 0xFF000003 was 0xFF000002; 2,1 expected 0xFF000000 was 0xFF000003; 0,2 expected 0xFF000000 was 0xFF000001; 1,2 expected 0xFF000000 was 0xFF000002; 2,2 expected 0xFF000000 was 0xFF000003","src/graphics/ImageCopyTest.hx:365: at 2,-1: 2,2 expected 0xFF000000 was 0xFF000001; 3,2 expected 0xFF000000 was 0xFF000002","src/graphics/ImageCopyTest.hx:365: at -1,2: 0,2 expected 0xFF000002 was 0xFF000001; 1,2 expected 0xFF000003 was 0xFF000002; 2,2 expected 0xFF000000 was 0xFF000003; 0,3 expected 0xFF000002 was 0xFF000001; 1,3 expected 0xFF000003 was 0xFF000002; 2,3 expected 0xFF000000 was 0xFF000003","src/graphics/ImageCopyTest.hx:365: at -3,0: 0,0 expected 0xFF000000 was 0xFF000001; 1,0 expected 0xFF000000 was 0xFF000002; 2,0 expected 0xFF000000 was 0xFF000003; 0,1 expected 0xFF000000 was 0xFF000001; 1,1 expected 0xFF000000 was 0xFF000002; 2,1 expected 0xFF000000 was 0xFF000003; 0,2 expected 0xFF000000 was 0xFF000001; 1,2 expected 0xFF000000 was 0xFF000002; 2,2 expected 0xFF000000 was 0xFF000003"],"id":"graphics.ImageCopyTest.testCopyChannelClipsAtEveryEdge","state":"fail"}
+Running graphics.ImageCopyTest.testCopyChannelBetweenFormatsCopiesTheChannelItNames
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyChannelBetweenFormatsCopiesTheChannelItNames","state":"pass"}
+Running graphics.ImageCopyTest.testCopyChannelAndMergeReadAndWriteOnlyTheirParts
+LIME_UNIT {"detail":[],"id":"graphics.ImageCopyTest.testCopyChannelAndMergeReadAndWriteOnlyTheirParts","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 187
+successes: 182
+errors: 0
+failures: 5
+warnings: 0
+execution time: 0.017
+
+results: SOME TESTS FAILURES (success: false)
+graphics.ImageCopyTest
+  testCopyChannelWithinOneImage: FAILURE .F
+    line: 377, red one pixel along: 2,0 expected 0xFF200000 was 0xFF100000
+  testCopyChannelClipsAtEveryEdge: FAILURE .FFF..F
+    line: 365, at -1,-1: 0,0 expected 0xFF000002 was 0xFF000001; 1,0 expected 0xFF000003 was 0xFF000002; 2,0 expected 0xFF000000 was 0xFF000003; 0,1 expected 0xFF000002 was 0xFF000001; 1,1 expected 0xFF000003 was 0xFF000002; 2,1 expected 0xFF000000 was 0xFF000003; 0,2 expected 0xFF000000 was 0xFF000001; 1,2 expected 0xFF000000 was 0xFF000002; 2,2 expected 0xFF000000 was 0xFF000003
+    line: 365, at 2,-1: 2,2 expected 0xFF000000 was 0xFF000001; 3,2 expected 0xFF000000 was 0xFF000002
+    line: 365, at -1,2: 0,2 expected 0xFF000002 was 0xFF000001; 1,2 expected 0xFF000003 was 0xFF000002; 2,2 expected 0xFF000000 was 0xFF000003; 0,3 expected 0xFF000002 was 0xFF000001; 1,3 expected 0xFF000003 was 0xFF000002; 2,3 expected 0xFF000000 was 0xFF000003
+    line: 365, at -3,0: 0,0 expected 0xFF000000 was 0xFF000001; 1,0 expected 0xFF000000 was 0xFF000002; 2,0 expected 0xFF000000 was 0xFF000003; 0,1 expected 0xFF000000 was 0xFF000001; 1,1 expected 0xFF000000 was 0xFF000002; 2,1 expected 0xFF000000 was 0xFF000003; 0,2 expected 0xFF000000 was 0xFF000001; 1,2 expected 0xFF000000 was 0xFF000002; 2,2 expected 0xFF000000 was 0xFF000003
+

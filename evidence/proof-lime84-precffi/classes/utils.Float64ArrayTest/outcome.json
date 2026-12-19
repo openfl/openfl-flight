@@ -1,0 +1,84 @@
+{
+  "record": [
+    "utils.Float64ArrayTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    13,
+    13,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testValuesAreExact",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testSubarray",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testSetTypedArrayConvertsValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testSetOverlappingViewOfSameBuffer",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testSetOverlappingViewOfAnotherType",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testSetArrayWithOffset",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testNaNAndInfinity",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testLittleEndian",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testConstructWithMisalignedOffsetThrows",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testConstructWithLength",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testConstructFromTypedArrayConvertsValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testConstructFromBufferWithOffsetAndLength",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Float64ArrayTest.testByteLength",
+      "state": "pass"
+    }
+  ]
+}

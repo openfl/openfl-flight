@@ -1,0 +1,199 @@
+{
+  "record": [
+    "math.Matrix3Test",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    36,
+    36,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testValuesAreStoredInColumnMajorOrder",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testTranslateAfterScaleIsNotScaled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testTranslateAddsToTheTranslationOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testTransformVectorLeavesTheInputAlone",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testTransformVectorFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testTransformVectorAppliesTheWholeMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testSetToReplacesEachComponent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testScaleAppliesAfterTheExistingTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testScaleAfterTranslateScalesTheTranslation",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testRotateTakesRadians",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testRotateAppliesAfterTheExistingTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testRotateAfterScaleKeepsTheScaleOnEachAxis",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testNewMatrixIsIdentity",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testInvertUndoesTheTransform",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testInvertReturnsTheSameMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testInvertOfASingularMatrixStaysFinite",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testInvertOfAGeneralMatrixGivesTheIdentityWhenConcatenated",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testIdentityResetsTheMatrix",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testEqualsComparesEveryComponent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testDeltaTransformVectorIgnoresTranslation",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCreateGradientBoxScalesTo1638Point4AndCentres",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCreateGradientBoxRotationKeepsTheScaleOfEachAxis",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCreateGradientBoxIsACreateBoxOfTheScaledSize",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCreateBoxWithoutRotation",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCreateBoxMatchesIdentityRotateScaleTranslate",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCopyRowToFollowsTheDocumentedLayout",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCopyRowFromSetsOneRow",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCopyFromCopiesEachComponent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCopyColumnToFollowsTheDocumentedLayout",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCopyColumnFromSetsOneColumn",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testConvertsFromAColumnMajorArrayOfNine",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testConvertingFromAnArrayOfTheWrongLengthThrows",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testConstructorSetsEachComponent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testConcatMatchesMatrixMultiplication",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testConcatAppliesTheSecondMatrixAfterTheFirst",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Matrix3Test.testCloneIsIndependent",
+      "state": "pass"
+    }
+  ]
+}

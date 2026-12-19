@@ -1,0 +1,99 @@
+{
+  "record": [
+    "utils.ObjectPoolTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    16,
+    16,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testSizeLimitsTheObjectsHandedOut",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testRemovingFreesRoomInAFullPool",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testRemovedInactiveObjectsAreNotHandedOut",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testRemovedActiveObjectsAreNoLongerCounted",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testReleasingTwiceCountsTheObjectOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testReleasingTwiceCleansOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testReleasingAnObjectFromElsewhereIsIgnored",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testReleasedObjectsAreHandedOutAgain",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testReleaseCleansTheObject",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testRaisingTheSizeAllowsMoreObjects",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testLoweringTheSizeDropsInactiveObjects",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testGetCreatesObjectsThatAreActive",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testCreateAndCleanCanBeReplaced",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testClearEmptiesThePool",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testAddingAnObjectTwiceCountsItOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ObjectPoolTest.testAddedObjectsAreHandedOutWithoutCreatingAny",
+      "state": "pass"
+    }
+  ]
+}

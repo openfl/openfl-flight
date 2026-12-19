@@ -1,0 +1,139 @@
+{
+  "record": [
+    "utils.AssetManifestTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    24,
+    24,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testUnusualIdsAndPathsSurviveSerialization",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testTheVersionSurvivesSerialization",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testRelativeRootPathsCanClimbAboveWhereTheyStart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testPlainJsonManifestsParse",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testParseKeepsAnAbsoluteRootPath",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testParseFindsAssetsUnderItsRootPath",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testParseCombinesItsRootPathWithTheManifests",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testManifestsSurviveSerialization",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testManifestFilesFindAssetsUnderTheirOwnRootPath",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testManifestFilesFindAssetsUnderARootPathGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testManifestFilesFindAssetsBesideThem",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testLoadingBytesThatAreNotAManifestGivesNone",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testLoadFromFileFailsForAMissingFile",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testLoadFromFileCompletesWithTheManifest",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testFromFileReadsASerializedManifest",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testFromFileGivesNullForAMissingFile",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testFromBytesReadsASerializedManifest",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testEmptyManifestsSurviveSerialization",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testDataThatIsNotAManifestGivesNull",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testAssetsAreFoundUnderTheRootPath",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testAnEmptyRootPathLeavesAssetPathsAsTheyAre",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testAbsoluteAssetPathsAreNotUnderTheRootPath",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testATrailingSlashOnTheRootPathIsNotDoubled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetManifestTest.testANullRootPathLeavesAssetPathsAsTheyAre",
+      "state": "pass"
+    }
+  ]
+}

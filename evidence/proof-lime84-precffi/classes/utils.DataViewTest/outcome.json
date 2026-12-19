@@ -1,0 +1,49 @@
+{
+  "record": [
+    "utils.DataViewTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    6,
+    6,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.DataViewTest.testUint8",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.DataViewTest.testUint32",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.DataViewTest.testUint16",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.DataViewTest.testInt8",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.DataViewTest.testInt32",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.DataViewTest.testInt16",
+      "state": "pass"
+    }
+  ]
+}
