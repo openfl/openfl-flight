@@ -4735,6 +4735,10 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   does through SDL. `moveToTrash` carries native-desktop 1.2.2's Linux trash (`Trash.cpp`, MIT): GIO's
   `g_file_trash`, loaded at run time, or else the freedesktop.org home trash for files on the same file system.
   The Recycle Bin and the macOS Trash are not carried, as lime-flight's native builds are Linux ones.
+  GIO (`libgio-2.0.so.0`), libX11 and libXss are loaded at run time as desktop platform services with fallbacks,
+  as Lime 8.4 itself loads X11, Xss and fontconfig (`SDLSystem.cpp`, `SystemFonts.cpp`); they are not vendored
+  libraries (review ruling, 2026-12-19). Without GIO the home trash is used, and without libXss the idle time
+  counts this application's input.
   `userIdleTime` otherwise counts from this application's last keyboard, mouse, touch or game controller input,
   as Lime does where the system does not report its own idle time. `cacheDirectory` follows Lime's paths,
   `Locale.preferredLocales` follows SDL's reading of `LANG` and `LANGUAGE`, and `NativeCFFI` gains
