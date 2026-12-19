@@ -257,8 +257,11 @@ class FlightPlatform extends PlatformTarget
 		final context = project.templateContext;
 		final lines:Array<String> = context.HAXE_FLAGS.split("\n");
 		final compileCpp = build && runtime == "cpp";
+		// As real Lime's include.xml, native builds define lime-cffi and, on the desktop, lime-opengl; lime-flight
+		// serves the CFFI-guarded paths from Flight. The native C-library defines (lime-openal, lime-vorbis,
+		// lime-curl, lime-cairo, lime-harfbuzz) stay out (user decision, 2026-12-19).
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
-			: ["lime-native", "lime-threads", "lime-threads-deque"];
+			: ["lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl"];
 		if (stockOpenFL)
 		{
 			kept.push("lime-stock-openfl");
