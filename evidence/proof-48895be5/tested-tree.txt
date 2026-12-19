@@ -1,0 +1,11 @@
+Parcel tip: From 48895be54a007cfcac672b3d934495b29c438b36 Mon Sep 17 00:00:00 2001
+Reconstructed commit and tree: 95ea382cc51501b907d1540e839bf6b657c86c2f 79fe5ac6794bf9a4dfc620361e84fb5c7d4a8ed3
+Current native and host/native trees:
+4569f2aed7d672216e1b21b47b53ec5f9649fcba
+a48308ff7add031e60a5dbdd922cecb96fb38937
+SDK producer native and host/native trees:
+4569f2aed7d672216e1b21b47b53ec5f9649fcba
+a48308ff7add031e60a5dbdd922cecb96fb38937
+SDK binaries validated against 71dcf77f evidence:
+build-cache/proof-71dcf77f/desktop-sdk/native/bin/Linux64/libflight_ffi.so: OK
+build-cache/proof-71dcf77f/desktop-sdk/ndll/Linux64/flight.hdll: OK

@@ -1,0 +1,265 @@
+{
+  "edition": "9.5.2",
+  "route": "flight-sdl-hl",
+  "projects": {
+    "socket": {
+      "buildExit": 0,
+      "cases": [
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "DatagramSocketTest.test_sendReceive",
+          "status": "pass"
+        },
+        {
+          "assertions": 4,
+          "details": [],
+          "id": "DatagramSocketTest.test_bind",
+          "status": "pass"
+        },
+        {
+          "assertions": 2,
+          "details": [],
+          "id": "DatagramSocketTest.test_bidirectionalEcho",
+          "status": "pass"
+        },
+        {
+          "assertions": 8,
+          "details": [],
+          "id": "ServerSocketTest.test_sendDataToServer",
+          "status": "pass"
+        },
+        {
+          "assertions": 7,
+          "details": [],
+          "id": "ServerSocketTest.test_sendDataToClient",
+          "status": "pass"
+        },
+        {
+          "assertions": 6,
+          "details": [],
+          "id": "ServerSocketTest.test_listen",
+          "status": "pass"
+        },
+        {
+          "assertions": 6,
+          "details": [],
+          "id": "ServerSocketTest.test_connect",
+          "status": "pass"
+        },
+        {
+          "assertions": 6,
+          "details": [],
+          "id": "ServerSocketTest.test_bind",
+          "status": "pass"
+        }
+      ],
+      "runtimeExit": 0,
+      "reported": true,
+      "comparison": {
+        "passed": 8,
+        "total": 8,
+        "failures": {},
+        "expectedDivergent": {},
+        "notApplicable": {},
+        "targetOnly": []
+      }
+    },
+    "urlloader": {
+      "buildExit": 0,
+      "cases": [
+        {
+          "assertions": 3,
+          "details": [],
+          "id": "URLLoaderTest.test_new_",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderTest.test_load",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderTest.test_dataFormat",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderTest.test_data",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderTest.test_close",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderTest.test_bytesTotal",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderTest.test_bytesLoaded",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLLoaderDataFormatTest.test_test",
+          "status": "pass"
+        }
+      ],
+      "runtimeExit": 0,
+      "reported": true,
+      "comparison": {
+        "passed": 8,
+        "total": 8,
+        "failures": {},
+        "expectedDivergent": {},
+        "notApplicable": {},
+        "targetOnly": []
+      }
+    },
+    "urlrequest": {
+      "buildExit": 0,
+      "cases": [
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLVariablesTest.test_new_",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLVariablesTest.test_decode",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "NetStatusEventTest.test_new_",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "NetStatusEventTest.test_info",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestHeaderTest.test_value",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestHeaderTest.test_new_",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestHeaderTest.test_name",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "HTTPStatusEventTest.test_status",
+          "status": "pass"
+        },
+        {
+          "assertions": 0,
+          "details": [
+            ""
+          ],
+          "id": "HTTPStatusEventTest.test_responseURL",
+          "status": "skip"
+        },
+        {
+          "assertions": 0,
+          "details": [
+            ""
+          ],
+          "id": "HTTPStatusEventTest.test_responseHeaders",
+          "status": "skip"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "HTTPStatusEventTest.test_new_",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestMethodTest.test_test",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_userAgent",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_url",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_requestHeaders",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_new_",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_method",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_data",
+          "status": "pass"
+        },
+        {
+          "assertions": 1,
+          "details": [],
+          "id": "URLRequestTest.test_contentType",
+          "status": "pass"
+        }
+      ],
+      "runtimeExit": 0,
+      "reported": true,
+      "comparison": {
+        "passed": 17,
+        "total": 17,
+        "failures": {},
+        "expectedDivergent": {},
+        "notApplicable": {},
+        "targetOnly": []
+      }
+    }
+  }
+}

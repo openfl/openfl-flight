@@ -1,0 +1,3 @@
+(node:1197913) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+LimeCurlProbe.hx:111: PASS Lime cURL easy and multi API

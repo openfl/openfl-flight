@@ -1,0 +1,7 @@
+Class	Has lime_cffi guard	Compiled	Prepare exit	Build exit	Run exit	Suite complete	Printed No tests executed	Tests executed	Passed	Failed	Skipped reports	Setup failures	Not applicable
+net.CURLMultiTest	True	True	0	0	0	True	False	8	8	0	0	0	0
+net.CURLTest	True	True	0	0	0	True	False	3	3	0	0	0	0
+net.HTTPRequestMethodsTest	True	True	0	0	0	True	False	15	15	0	0	0	0
+net.HTTPRequestRedirectTest	True	True	0	0	0	True	False	23	23	0	0	0	0
+net.HTTPRequestResponseTest	True	True	0	0	1	True	False	23	22	1	0	0	0
+net.HTTPRequestTransferTest	True	True	0	0	1	True	False	23	22	1	0	0	0

@@ -1,0 +1,3 @@
+-cp lime/src
+-D lime_cffi
+-D lime_curl

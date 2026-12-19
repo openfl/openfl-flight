@@ -1,0 +1,139 @@
+{
+  "record": [
+    "net.HTTPRequestResponseTest",
+    true,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    23,
+    22,
+    1,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testTheURIGivenAtConstructionIsLoaded",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testTheLastProgressReportHasEveryByte",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testTheErrorOfAnErrorStatusNamesIt",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testTextIsDecodedAsUTF8",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testSuccessfulStatusesComplete",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testResponseHeadersAreReportedWhenEnabled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testResponseHeadersAreLeftOutUnlessEnabled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testResponseHeaderValuesNeedNoSpaceAndCanHoldColons",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testProgressDoesNotGoBackWhenTheUploadIsLarger",
+      "state": "pass"
+    },
+    {
+      "id": "net.HTTPRequestResponseTest.testInvalidUTF8BecomesReplacementCharacters",
+      "state": "fail",
+      "detail": [
+        "Truncated JSON assertion; utest text report confirms failure.",
+        "LIME_UNIT {\"detail\":[\"src/net/HTTPRequestResponseTest.hx:386: expected \\\"a\ufffdb\ufffdc\\\" but it is \\\"a"
+      ]
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testInterimResponsesAreNotTheResponse",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testImagesLoadFromTheirBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testGzipContentIsDecodedWhenAskedFor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testErrorStatusesFail",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testChunkedBodiesAreDecoded",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testBinaryBodiesArriveWhole",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testAnErrorResponseKeepsItsBody",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testAnEmptyBodyIsEmpty",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testALargeBodyReportsItsProgressInOrder",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testACharsetParameterIsUnderstood",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testAByteOrderMarkIsNotPartOfTheText",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testABodyEndedByClosingIsRead",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestResponseTest.testA204IsNotWaitedOn",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}
