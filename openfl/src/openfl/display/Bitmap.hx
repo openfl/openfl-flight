@@ -102,7 +102,7 @@ class Bitmap extends DisplayObject
 		`true`, the bitmap is smoothed when scaled. If
 		`false`, the bitmap is not smoothed when scaled.
 	**/
-	public var smoothing(default, set):Bool;
+	public var smoothing:Bool;
 
 	#if (js && html5)
 	@:noCompletion private var __image:ImageElement;
@@ -153,6 +153,7 @@ class Bitmap extends DisplayObject
 
 	@:noCompletion private override function __enterFrame(deltaTime:Int):Void
 	{
+		// smoothing is a plain field, as in OpenFL: a change reaches Flight here, before the next render.
 		__syncBitmapSampling();
 
 		if (__bitmapData != null && __bitmapData.image != null && __bitmapData.image.version != __imageVersion)
@@ -232,16 +233,6 @@ class Bitmap extends DisplayObject
 		else
 		{
 			scaleY = 0;
-		}
-		return value;
-	}
-
-	@:noCompletion private function set_smoothing(value:Bool):Bool
-	{
-		if (smoothing != value)
-		{
-			smoothing = value;
-			__setRenderDirty();
 		}
 		return value;
 	}
