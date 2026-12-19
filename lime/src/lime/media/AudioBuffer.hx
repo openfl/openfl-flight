@@ -87,8 +87,60 @@ class AudioBuffer
 	public static function fromBytes(bytes:Bytes):AudioBuffer
 	{
 		if (bytes == null) return null;
+		#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+		if (bytes.length >= 4 && bytes.getString(0, 4) == "OggS")
+		{
+			final vorbis = fromVorbisBytes(bytes);
+			if (vorbis != null) return vorbis;
+		}
+		#end
 		return make(() -> AudioClip.decode(bytes, true));
 	}
+
+	#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+	/**
+		An Ogg Vorbis sound decoded whole to 16-bit samples with the host's libvorbis, as Lime 8.4 decodes it through
+		SDL_sound. Flight's own decoder gives up on long streams; its playback resource is made from these samples.
+	**/
+	@:noCompletion private static function fromVorbisBytes(bytes:Bytes):AudioBuffer
+	{
+		final file = VorbisFile.fromBytes(bytes);
+		if (file == null) return null;
+		final info = file.info();
+		if (info == null || info.channels <= 0 || info.rate <= 0)
+		{
+			file.clear();
+			return null;
+		}
+		// The length the stream declares, from its last granule position, as Lime's decoder gives
+		final declared = file.pcmTotal();
+		final limit = haxe.Int64.toInt(declared) > 0 ? haxe.Int64.toInt(declared) * info.channels * 2 : -1;
+		final output = new haxe.io.BytesBuffer();
+		final chunk = Bytes.alloc(4096 * 4);
+		while (true)
+		{
+			final read = file.read(chunk, 0, chunk.length, false, 2, true);
+			// A hole in the stream (OV_HOLE) is skipped, as libvorbis' own readers do; any other error ends it
+			if (read == -3) continue;
+			if (read <= 0) break;
+			if (limit >= 0 && output.length + read >= limit)
+			{
+				output.addBytes(chunk, 0, limit - output.length);
+				break;
+			}
+			output.addBytes(chunk, 0, read);
+		}
+		file.clear();
+		final samples = output.getBytes();
+		if (samples.length == 0) return null;
+		final buffer = new AudioBuffer();
+		buffer.channels = info.channels;
+		buffer.sampleRate = info.rate;
+		buffer.bitsPerSample = 16;
+		buffer.data = UInt8Array.fromBytes(samples);
+		return buffer;
+	}
+	#end
 
 	public static function fromFile(path:String):AudioBuffer
 	{
@@ -124,6 +176,35 @@ class AudioBuffer
 	public static function loadFromFiles(paths:Array<String>):Future<AudioBuffer>
 	{
 		return loadBuffer(fromFiles(paths));
+	}
+
+	/**
+		Little-endian 16-bit samples from 8, 16, 24 or 32-bit integer ones, as SDL_sound gives them: 8-bit samples
+		are unsigned and centred on 128, and wider ones keep their top 16 bits.
+	**/
+	@:noCompletion private static function to16Bit(samples:Bytes, bits:Int):Bytes
+	{
+		if (bits == 16) return samples;
+		final bytesPerSample = bits >> 3;
+		final count = Std.int(samples.length / bytesPerSample);
+		final output = Bytes.alloc(count * 2);
+		for (i in 0...count)
+		{
+			if (bits == 8)
+			{
+				final sample = (samples.get(i) - 128) * 256;
+				output.set(i * 2, sample & 0xFF);
+				output.set(i * 2 + 1, (sample >> 8) & 0xFF);
+			}
+			else
+			{
+				// The two most significant bytes of a little-endian sample
+				final position = i * bytesPerSample + bytesPerSample - 2;
+				output.set(i * 2, samples.get(position));
+				output.set(i * 2 + 1, samples.get(position + 1));
+			}
+		}
+		return output;
 	}
 
 	private static function make(load:Void->Future<AudioClip>):AudioBuffer
@@ -197,8 +278,9 @@ class AudioBuffer
 			#if openfl_flight_desktop_audio
 			if (value.pcm != null)
 			{
-				bitsPerSample = value.pcm.bitsPerSample;
-				exposedPCM = UInt8Array.fromBytes(value.pcm.bytes);
+				// As Lime 8.4, which decodes through SDL_sound: every PCM sound comes out as 16-bit samples
+				bitsPerSample = 16;
+				exposedPCM = UInt8Array.fromBytes(to16Bit(value.pcm.bytes, value.pcm.bitsPerSample));
 				data = exposedPCM;
 			}
 			else if (exposedPCM != null)
