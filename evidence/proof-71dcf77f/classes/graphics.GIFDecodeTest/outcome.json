@@ -1,0 +1,61 @@
+{
+  "record": [
+    "graphics.GIFDecodeTest",
+    true,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    6,
+    1,
+    5,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [
+        "src/graphics/GIFDecodeTest.hx:76: the GIF was not decoded"
+      ],
+      "id": "graphics.GIFDecodeTest.testOnlyTheFirstFrameIsShown",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/GIFDecodeTest.hx:48: the GIF was not decoded"
+      ],
+      "id": "graphics.GIFDecodeTest.testInterlacedRowsArePutInPlace",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/GIFDecodeTest.hx:84: the GIF was not decoded"
+      ],
+      "id": "graphics.GIFDecodeTest.testCodesGrowingToTwelveBitsAreDecoded",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "graphics.GIFDecodeTest.testBytesThatAreNotAWholeGIFGiveNoImage",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/graphics/GIFDecodeTest.hx:34: the GIF was not decoded"
+      ],
+      "id": "graphics.GIFDecodeTest.testAGIFsPaletteAndTransparentColourAreDecoded",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/GIFDecodeTest.hx:62: the GIF was not decoded"
+      ],
+      "id": "graphics.GIFDecodeTest.testAFrameInsideTheScreenLeavesTheRestTransparent",
+      "state": "fail"
+    }
+  ],
+  "notApplicable": {}
+}

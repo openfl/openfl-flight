@@ -1,0 +1,85 @@
+{
+  "record": [
+    "utils.CompressionOutputTest",
+    true,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    12,
+    10,
+    2,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testTheDataKeepsItsBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/utils/CompressionOutputTest.hx:143: Decompressing with zlib on a worker: the collection took 1951.1 ms while the work had 2002 ms left, where one alone took 0.8 ms"
+      ],
+      "id": "utils.CompressionOutputTest.testTheCollectorRunsWhileAWorkerDecompressesWithZlib",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testTheCollectorRunsWhileAWorkerDecompressesWithLZMA",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testTheCollectorRunsWhileAWorkerCompressesWithZlib",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/utils/CompressionOutputTest.hx:150: Compressing with LZMA on a worker: the collection took 291.2 ms while the work had 294.2 ms left, where one alone took 0.2 ms"
+      ],
+      "id": "utils.CompressionOutputTest.testTheCollectorRunsWhileAWorkerCompressesWithLZMA",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testStreamsOfEachBlockTypeDecompressToTheirData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testLargeZlibStreamsFromAnotherZlibDecompressToTheirData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testLargeGZipStreamsFromAnotherZlibDecompressToTheirData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testLargeDeflateStreamsFromAnotherZlibDecompressToTheirData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testGZipStreamsOfManyMembersDecompressToTheirData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testDecompressingTakesTimeInProportionToTheOutput",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionOutputTest.testCompressedDataRoundTripsAtAboutTodaysSize",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

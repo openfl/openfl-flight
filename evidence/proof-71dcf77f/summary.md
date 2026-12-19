@@ -15,3 +15,20 @@ The HashLink `flighthost_curl.hdll` and the C++ `LimeCurlProbe` have no `libcurl
 The unmodified LimeCurlProbe stops at an assertion that `versionInfo(FIRST)` returns null, on both runtimes. This head returns the Lime 8.4 version record. A scratch copy checked the returned age, features, and version number, then passed the existing easy and multi loopback checks on both runtimes. The shipped probe was left unchanged. See the [scratch source](curl-replay-source/LimeCurlProbe.hx), [HashLink execution](logs/curl-replay-hl-loopback.log), and [C++ execution](logs/curl-replay-cpp-loopback.log).
 
 Lime HTTPRequest passed its native loopback on both runtimes. Its source and OpenFL URLLoader both use `flighthost.NativeURLRequest`. The vendored cURL binding is exercised directly by `LimeCurlProbe` with the Lime cURL define. See the [Lime HashLink HTTP run](logs/http-hl-loopback.log) and [Lime C++ HTTP run](logs/http-cpp-loopback.log).
+
+## Lime 8.4.0-rc.1 HashLink sweep
+
+All 188 classes were attempted using the same isolated project and generated launcher method as 2a3c8200. No commands timed out. The post-toolkit column is recorded in the [cumulative class table](../proof-lime84-precffi/classes.tsv), and the [class movement table](class-movement.tsv) compares the two heads directly.
+
+| Metric | 2a3c8200 | 71dcf77f |
+| --- | ---: | ---: |
+| Classes built and reporting completion | 114 | 121 |
+| Class build failures | 74 | 67 |
+| Classes executing at least one method | 63 | 70 |
+| Classes passing all executed methods with a clean exit | 42 | 53 |
+| Methods executed | 1,191 | 1,262 |
+| Methods passed | 1,113 | 1,189 |
+| Methods failed | 78 | 73 |
+| Methods not applicable | 3 | 3 |
+
+Seven previously unbuilt classes now build and pass all their methods. Their counts are AssetBundleTest 19/19, PackedAssetLibraryTest 22/22, HashLinkBytesTest 2/2, AudioBufferDurationTest 3/3, AudioBufferReadSamplesTest 5/5, AudioBufferStreamLoadTest 11/11, and AudioBufferTest 9/9. FutureTest improved from 32/33 to 33/33. AudioBufferDecodeTest stayed at 11/11, AudioBufferLoadTest at 5/6, and OpenGLTest at 24 passed, 12 failed, and 3 not applicable.

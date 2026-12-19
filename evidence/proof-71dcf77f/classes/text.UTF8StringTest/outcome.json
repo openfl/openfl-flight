@@ -1,0 +1,181 @@
+{
+  "record": [
+    "text.UTF8StringTest",
+    false,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    30,
+    27,
+    3,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testValidateRejectsInvalidUtf8",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testValidateAcceptsCharactersLedByE0EDF0",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testToUpperCaseKeepsMultiByteCharacters",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testToLowerCaseKeepsMultiByteCharacters",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testToBytesIsUtf8",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testSubstringSwapsAndClampsArguments",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testSubstring",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testSubstrNegativePosition",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testSubstr",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/text/UTF8StringTest.hx:185: expected 8 elements but they are 9"
+      ],
+      "id": "text.UTF8StringTest.testSplitEmptyDelimiterGivesCodePoints",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testSplitDelimiterAtEnds",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testSplit",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testLengthOfCharactersLedByE0EDF0",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testLengthCountsCodePoints",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testLastIndexOfWithStartIndex",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testLastIndexOf",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testIterationYieldsCodePoints",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testIndexOfWithStartIndex",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/text/UTF8StringTest.hx:128: expected 0 but it is -1",
+        "src/text/UTF8StringTest.hx:129: expected 3 but it is -1",
+        "src/text/UTF8StringTest.hx:130: expected 8 but it is -1"
+      ],
+      "id": "text.UTF8StringTest.testIndexOfEmptyString",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testIndexOf",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testFromBytesRoundTrip",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testEquality",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testConcatenationCountsCodePoints",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/text/UTF8StringTest.hx:288: expected true",
+        "src/text/UTF8StringTest.hx:289: expected false",
+        "src/text/UTF8StringTest.hx:290: expected true"
+      ],
+      "id": "text.UTF8StringTest.testComparisonOrdersByCodePoint",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testCharCodeAtOutOfRangeIsNull",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testCharCodeAtEncodingBoundaries",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testCharCodeAt",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testCharAtOutOfRangeIsEmpty",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testCharAt",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "text.UTF8StringTest.testCaseConversionOfNonAsciiLetters",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

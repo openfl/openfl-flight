@@ -1,0 +1,261 @@
+{
+  "record": [
+    "graphics.ImageCopyTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    48,
+    48,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdWritesAtTheDestPointAndClips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdWithinOneImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdTakesColorsAsRGBAByDefault",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdSetsTheColorInAPremultipliedImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdReadsTheSourceRect",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdReadsAndWritesOnlyThePartsItIsGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdCopiesTheSourceWhereTheTestFails",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdComparesWithEachOperation",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdComparesWholeColorsAsNumbers",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdComparesUnmultipliedColors",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdComparesOnlyTheMaskedBits",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testThresholdComparesAlphaAsUnsigned",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testMergeWithFullOrNoMultipliers",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testMergeClipsAtTheEdges",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testMergeBlendsUnmultipliedColors",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testMergeBlendsEachChannelByItsMultiplier",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testMergeBlendsAlphaByTheAlphaMultiplier",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testMergeBetweenFormatsBlendsEachChannel",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsWithoutAnAlphaPointIsTheSameAsAtTheOrigin",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsWithinOneImageCopiesThePixelsAsTheyWere",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsThroughAnAlphaImageInAnotherFormatReadsOnlyItsAlpha",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsTakesAlphaFromTheAlphaImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsReplacesTheDestinationWithoutMergeAlpha",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsReadsTheAlphaImageFromTheAlphaPoint",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsReadsAnAlphaImageThatIsPartOfABufferFromItsOwnPart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMovesTheAlphaPointWithAClippedDestPoint",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergingTwoTranslucentPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergingOpaqueSourcePixelsStoresThemAsTheyAre",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergingOntoTransparentPixelsCopiesTheSource",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergingIntoAPremultipliedImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergingClearSourcePixelsLeavesTheDestinationAlone",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergesThroughTheAlphaImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsMergesAlphaOnlyWhenAsked",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsLeavesPixelsTheAlphaImageDoesNotCover",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsIntoAnOpaqueImageKeepsItOpaque",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsIntoAnImageWithAnOffsetWritesOnlyItsOwnPart",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsFromAnOpaqueSourceReplacesThePixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsClipsAtEveryEdge",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsClipsASourceRectThatLeavesTheSource",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsBetweenPremultipliedAndPlainImages",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyPixelsBetweenFormats",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelWithinOneImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelReadsUnmultipliedChannels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelIntoTheAlphaOfAPremultipliedImageKeepsItsColor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelCopiesEachChannelIntoEachOther",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelClipsAtEveryEdge",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelBetweenFormatsCopiesTheChannelItNames",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageCopyTest.testCopyChannelAndMergeReadAndWriteOnlyTheirParts",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

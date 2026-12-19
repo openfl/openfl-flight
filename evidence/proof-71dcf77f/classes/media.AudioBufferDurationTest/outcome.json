@@ -1,0 +1,36 @@
+{
+  "record": [
+    "media.AudioBufferDurationTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "media.AudioBufferDurationTest.testAnEmptyBufferHasNoDuration",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferDurationTest.testAStreamsDurationIsKnownBeforeItPlays",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferDurationTest.testADecodedSoundsDurationIsItsSamples",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

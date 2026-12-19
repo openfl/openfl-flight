@@ -1,0 +1,46 @@
+{
+  "record": [
+    "media.AudioBufferReadSamplesTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    5,
+    5,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "media.AudioBufferReadSamplesTest.testReadingAStreamInPiecesIsOneRead",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferReadSamplesTest.testAnEmptyBufferHasNothingToRead",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferReadSamplesTest.testAStreamedWAVReadsTheSamplesOfItsDecodedBuffer",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferReadSamplesTest.testAStreamedVorbisFileReadsTheSamplesOfItsDecodedBuffer",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferReadSamplesTest.testADecodedBufferCopiesFramesWithinItsBounds",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}
