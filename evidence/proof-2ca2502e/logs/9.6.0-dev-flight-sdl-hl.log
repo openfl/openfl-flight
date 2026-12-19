@@ -1,0 +1,2 @@
+9.6.0-dev flight-sdl-hl bitmapdata paired 55/55 with 2 expected-divergent (build 0, run 1)
+9.6.0-dev flight-sdl-hl graphics paired 64/64 and 9 not applicable (OpenFL internals) and 5 not applicable (requires Lime (lime_cairo)) (build 0, run 0)

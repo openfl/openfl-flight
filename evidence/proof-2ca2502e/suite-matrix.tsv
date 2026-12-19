@@ -1,0 +1,14 @@
+Edition and lane	Suite	Build exit	Run exit	Paired passes	Paired cases	Unexpected cases	Expected divergences	Not applicable	Detail
+9.5.2-flight-chromium	bitmapdata	0	0	57	57		2	0	
+9.5.2-flight-chromium	graphics	0	0	60	60		0	0	
+9.5.2-flight-npm-esm	bitmapdata	0	0	56	58	BitmapDataTest.test_fromImage; BitmapDataTest.test_image	1	0	
+9.5.2-flight-npm-esm	graphics	0	0	60	60		0	0	
+9.5.2-flight-sdl-hl	bitmapdata	0	1	53	53		2	0	
+9.5.2-flight-sdl-hl	graphics	0	0	60	60		0	0	
+9.6.0-dev-flight-chromium	bitmapdata	0	0	59	59		2	0	
+9.6.0-dev-flight-chromium	graphics	0	0	62	62		0	8	
+9.6.0-dev-flight-npm-esm	bitmapdata	1					0	0	Project did not build against the npm ESM package
+9.6.0-dev-flight-npm-esm	graphics	0	0	62	62		0	8	
+9.6.0-dev-flight-sdl-hl	bitmapdata	0	1	55	55		2	0	
+9.6.0-dev-flight-sdl-hl	graphics	0	0	64	64		0	14	
+esm-control	bitmapdata	1					0	0	Project did not build against the npm ESM package
