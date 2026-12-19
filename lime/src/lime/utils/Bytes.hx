@@ -207,7 +207,8 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		try
 		{
 			final bytes = sys.io.File.getBytes(path);
-			return bytes.length == 0 ? null : fromBytes(bytes);
+			// Lime 8.4 reads an empty file as empty Bytes, and null only for a file it can't read; 8.3.2 gave null
+			return #if (lime >= "8.4.0-rc.1") fromBytes(bytes) #else bytes.length == 0 ? null : fromBytes(bytes) #end;
 		}
 		catch (_:haxe.Exception) {}
 		#end
