@@ -123,8 +123,12 @@ covers more than was copied, and its row stride no longer matches the image.
 OpenFL 9.5.2's `BlurFilter`, `GlowFilter` and `DropShadowFilter` reach it
 through `ImageDataUtil.gaussianBlur`. HaxeFlixel's FlxSpriteFilters demo on
 stock OpenFL over lime-flight moved from 0.72% to 2.61% against the Lime 8.3.2
-reference. Proposed fix: blur the size that was copied, clipped as
-`copyPixels` clips it. lime-flight works out that size in `StackBlur.blur`.
+reference. Against the real Lime 8.4.0-rc.1 reference, with lime-flight carrying
+8.4's `ImageDataUtil`, the row is 0.72% with the bug reproduced in lime-flight and
+2.61% with it fixed; the check records it as a known divergence
+(`test/display-smoke/haxeflixel-demos.json`). Proposed fix: blur the size that
+was copied, clipped as `copyPixels` clips it. lime-flight works out that size in
+`StackBlur` for both `blur` and `blurAlpha`.
 A test would apply `ImageDataUtil.gaussianBlur` with a `sourceRect` wider than
 the destination and compare the result with the same blur on a fitting
 rectangle.
