@@ -260,6 +260,19 @@ Cost, from agents/chromium-canvas-upload-race.html. The table gives median ms pe
 - It applies only when a BitmapData's version changed, so a demo that redraws a few texts per frame pays a fraction of a millisecond.
 - Chromium does not report whether it moved a read-back canvas to the CPU. The CPU-backed variant above shows that being moved there would not slow text canvases down.
 
+On openfl-flight's web stage (review-c5cad5f7), measured with test/display-smoke/src/CanvasCommitBench.hx. It was built with and without `-D openfl_flight_no_canvas_commit`. Each run timed 240 frames after 60 warm-up frames, in headless Chromium under Xvfb; busy = 14 busy processes on 16 cores. Median frame interval in ms:
+
+| Workload | Idle, no commit | Idle, commit | Busy, no commit | Busy, commit |
+|---|---|---|---|---|
+| 10 Shapes cleared and redrawn per frame | 17.0 | 17.2 | 27.5 | 25.7 |
+| 100 Shapes | 23.8 | 31.8 | 30.5 | 28.4 |
+| 500 Shapes | 33.9 | 35.6 | 74.4 | 71.7 |
+| 100 TextFields changing text per frame | 30.9 | 27.3 | 77.6 | 46.2 |
+
+- **Shapes:** the redraw makes no canvas uploads at all, because Flight draws Graphics as GL geometry. So the commit never runs, and the differences in the shape rows are run-to-run noise.
+- **Text:** about 100 canvas uploads per frame, each committed. The reads totalled 841 ms over about 300 frames idle (about 2.8 ms per frame, 0.03 ms per read) and 2,018 ms busy (about 6.7 ms per frame). Frame time did not get worse.
+- The commit was kept as it is. Narrowing it, for example to canvases drawn more than once since their last upload, would mean wrapping every 2D context's drawing calls to track draws, for a saving that shows only when every text changes every frame.
+
 The standalone page has not reproduced the race: 0 stale uploads in 9,600 checks per run, idle and busy, with reused or fresh canvases and the intermediate copy FlxText makes. So the trigger needs more of the demo's environment. See agents/chromium-canvas-upload-race.md.
 
 ## Flash ByteArray defaults and packed zlib

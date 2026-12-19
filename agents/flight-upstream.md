@@ -212,7 +212,9 @@ Tested under the same load:
 | a one-pixel `drawImage` of the canvas into a scratch canvas | does not prevent it |
 | a CPU-backed (`willReadFrequently`) canvas | does not prevent it |
 
-The pixel read costs a synchronous readback, roughly 0.25–0.5 ms per upload.
+The pixel read costs a synchronous readback:
+- in a stage with 100 text canvases changing every frame, about 0.03 ms per upload, about 2.8 ms per frame idle and 6.7 ms busy;
+- vector shapes drawn as geometry make no canvas uploads, so they pay nothing.
 
 Ask:
 - an option in the web host or `render-gl` that commits a canvas source before uploading it;

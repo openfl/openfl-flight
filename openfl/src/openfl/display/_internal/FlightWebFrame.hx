@@ -64,7 +64,9 @@ class FlightWebFrame
 		try
 		{
 			context = cast HostWeb.createWebGlContext(canvas, options == null ? {contextAttributes: {alpha: false}} : options);
+			#if !openfl_flight_no_canvas_commit
 			flighthost.WebGlCanvasCommit.install(context);
+			#end
 		}
 		catch (error:Dynamic)
 		{
@@ -87,7 +89,9 @@ class FlightWebFrame
 		if (alternate?.domState == null) return false;
 		context = cast HostWeb.createWebGlContext(canvas, {contextAttributes: {alpha: false}});
 		if (context == null) return false;
+		#if !openfl_flight_no_canvas_commit
 		flighthost.WebGlCanvasCommit.install(context);
+		#end
 		createRenderer(cast context);
 		alternate.domState.element.style.zIndex = "1";
 		return true;
