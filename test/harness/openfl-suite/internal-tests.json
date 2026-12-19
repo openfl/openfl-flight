@@ -471,5 +471,15 @@
     "via": "convert",
     "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium"],
     "reason": "tests OpenFL internals (Keyboard.__convertKeyCode, which openfl-flight keeps only for real Lime)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "multiwindow",
+    "file": "src/MultiWindowTest.hx",
+    "case": "MultiWindowTest",
+    "kind": "class",
+    "member": "readPixels",
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp"],
+    "reason": "requires openfl.display.Window to be a lime.ui.Window (readPixels returning a Lime Image); openfl-flight supports that relationship only through a shared base type when an acceptance target needs it, and none does"
   }
 ]
