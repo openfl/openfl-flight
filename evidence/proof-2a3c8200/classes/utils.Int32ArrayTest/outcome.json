@@ -1,0 +1,116 @@
+{
+  "record": [
+    "utils.Int32ArrayTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    19,
+    19,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSubarraySharesBuffer",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSubarrayNegativeIndices",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSubarray",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSetTypedArrayConvertsValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSetOverlappingViewOfSameBuffer",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSetOverlappingViewOfAnotherType",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSetFloat32ArrayConvertsValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSetArrayWithOffset",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testSetArrayOfFloatsWrapsAround",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testLittleEndian",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructWithMisalignedOffsetThrows",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructWithLength",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructWithInvalidRangeThrows",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructFromTypedArrayConvertsValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructFromSubarrayStartsAtItsOffset",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructFromBufferWithOffsetAndLength",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testConstructFromArrayOfFloatsWrapsAround",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.Int32ArrayTest.testByteLength",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

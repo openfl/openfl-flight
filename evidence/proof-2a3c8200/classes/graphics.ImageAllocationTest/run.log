@@ -1,0 +1,22 @@
+Running graphics.ImageAllocationTest.testSetPixelAllocatesNoMoreThanSetPixel32WithNoAllowance
+LIME_UNIT {"detail":[],"id":"graphics.ImageAllocationTest.testSetPixelAllocatesNoMoreThanSetPixel32WithNoAllowance","state":"pass"}
+Running graphics.ImageAllocationTest.testGetColorBoundsRectAllocatesTheSameForAnyImageSize
+LIME_UNIT {"detail":["src/graphics/ImageAllocationTest.hx:57: RGBA32: getColorBoundsRect allocated 301 times over 8x8 pixels and 16653 over 64x64","src/graphics/ImageAllocationTest.hx:57: BGRA32: getColorBoundsRect allocated 301 times over 8x8 pixels and 16653 over 64x64","src/graphics/ImageAllocationTest.hx:57: ARGB32: getColorBoundsRect allocated 301 times over 8x8 pixels and 16653 over 64x64"],"id":"graphics.ImageAllocationTest.testGetColorBoundsRectAllocatesTheSameForAnyImageSize","state":"fail"}
+Running graphics.ImageAllocationTest.testCopyPixelsWithinOneImageAllocatesForTheRectItCopies
+LIME_UNIT {"detail":[],"id":"graphics.ImageAllocationTest.testCopyPixelsWithinOneImageAllocatesForTheRectItCopies","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 17
+successes: 14
+errors: 0
+failures: 3
+warnings: 0
+execution time: 0.015
+
+results: SOME TESTS FAILURES (success: false)
+graphics.ImageAllocationTest
+  testGetColorBoundsRectAllocatesTheSameForAnyImageSize: FAILURE ..F..F..F
+    line: 57, RGBA32: getColorBoundsRect allocated 301 times over 8x8 pixels and 16653 over 64x64
+    line: 57, BGRA32: getColorBoundsRect allocated 301 times over 8x8 pixels and 16653 over 64x64
+    line: 57, ARGB32: getColorBoundsRect allocated 301 times over 8x8 pixels and 16653 over 64x64
+

@@ -1,0 +1,101 @@
+{
+  "record": [
+    "math.Vector2Test",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    16,
+    16,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testSubtractTakesTheOtherVectorAway",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testSetTo",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testPolarTakesRadians",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testPolarFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testOffsetMovesTheVector",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testNormalizeScalesToTheThickness",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testNormalizeLeavesTheOriginAlone",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testNewVectorIsTheOrigin",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testLength",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testInterpolateUsesFlashArgumentOrder",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testInterpolateFillsTheResultGiven",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testEquals",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testDistance",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testCloneIsIndependent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testAddReturnsANewVector",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.Vector2Test.testAddAndSubtractFillTheResultGiven",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

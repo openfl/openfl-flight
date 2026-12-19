@@ -1,0 +1,37 @@
+Running utils.Float64ArrayTest.testValuesAreExact
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testValuesAreExact","state":"pass"}
+Running utils.Float64ArrayTest.testSubarray
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testSubarray","state":"pass"}
+Running utils.Float64ArrayTest.testSetTypedArrayConvertsValues
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testSetTypedArrayConvertsValues","state":"pass"}
+Running utils.Float64ArrayTest.testSetOverlappingViewOfSameBuffer
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testSetOverlappingViewOfSameBuffer","state":"pass"}
+Running utils.Float64ArrayTest.testSetOverlappingViewOfAnotherType
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testSetOverlappingViewOfAnotherType","state":"pass"}
+Running utils.Float64ArrayTest.testSetArrayWithOffset
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testSetArrayWithOffset","state":"pass"}
+Running utils.Float64ArrayTest.testNaNAndInfinity
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testNaNAndInfinity","state":"pass"}
+Running utils.Float64ArrayTest.testLittleEndian
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testLittleEndian","state":"pass"}
+Running utils.Float64ArrayTest.testConstructWithMisalignedOffsetThrows
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testConstructWithMisalignedOffsetThrows","state":"pass"}
+Running utils.Float64ArrayTest.testConstructWithLength
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testConstructWithLength","state":"pass"}
+Running utils.Float64ArrayTest.testConstructFromTypedArrayConvertsValues
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testConstructFromTypedArrayConvertsValues","state":"pass"}
+Running utils.Float64ArrayTest.testConstructFromBufferWithOffsetAndLength
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testConstructFromBufferWithOffsetAndLength","state":"pass"}
+Running utils.Float64ArrayTest.testByteLength
+LIME_UNIT {"detail":[],"id":"utils.Float64ArrayTest.testByteLength","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 104
+successes: 104
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.002
+
+results: ALL TESTS OK (success: true)
+

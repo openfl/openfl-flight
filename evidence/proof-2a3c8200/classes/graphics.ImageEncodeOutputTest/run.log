@@ -1,0 +1,38 @@
+Running graphics.ImageEncodeOutputTest.testPNGEncodingOfNoiseKeepsItsBytes
+LIME_UNIT {"detail":["src/graphics/ImageEncodeOutputTest.hx:35: noise as a PNG gave 240283:11158C33, pinned 240686:DDA524DC"],"id":"graphics.ImageEncodeOutputTest.testPNGEncodingOfNoiseKeepsItsBytes","state":"fail"}
+Running graphics.ImageEncodeOutputTest.testPNGEncodingOfEachFormatKeepsItsBytes
+LIME_UNIT {"detail":["src/graphics/ImageEncodeOutputTest.hx:56: noise in each format, straight and premultiplied, as PNGs gave 23797:96F86509 23797:68D7E452 23797:B2556845 23797:C6FBF362 23797:F14929C4 23797:60A46D6C, pinned 23826:E89763A8 23826:D39F697C 23826:3C33F039 23826:A311CE10 23826:BF35E3BB 23826:3A65AC84"],"id":"graphics.ImageEncodeOutputTest.testPNGEncodingOfEachFormatKeepsItsBytes","state":"fail"}
+Running graphics.ImageEncodeOutputTest.testPNGEncodingOfAGradientKeepsItsBytes
+LIME_UNIT {"detail":["src/graphics/ImageEncodeOutputTest.hx:41: a gradient as a PNG gave 291330:F16D0076, pinned 3924:A23FB52D"],"id":"graphics.ImageEncodeOutputTest.testPNGEncodingOfAGradientKeepsItsBytes","state":"fail"}
+Running graphics.ImageEncodeOutputTest.testJPEGEncodingOfAGradientKeepsItsBytes
+LIME_UNIT {"detail":["src/graphics/ImageEncodeOutputTest.hx:81: a gradient as a JPEG gave 23084:1E30B230, pinned 15695:3C774643"],"id":"graphics.ImageEncodeOutputTest.testJPEGEncodingOfAGradientKeepsItsBytes","state":"fail"}
+Running graphics.ImageEncodeOutputTest.testJPEGEncodingAtEachQualityKeepsItsBytes
+LIME_UNIT {"detail":["src/graphics/ImageEncodeOutputTest.hx:71: noise as JPEGs at quality 10, 50, 90 and 100 gave 9108:F9D4BA81 30522:8F9297D8 114252:0341090B 250247:BB05B65F, pinned 7462:187A97D9 25623:E5AD6D9B 55655:66C2214A 122080:BFF50FCC"],"id":"graphics.ImageEncodeOutputTest.testJPEGEncodingAtEachQualityKeepsItsBytes","state":"fail"}
+Running graphics.ImageEncodeOutputTest.testEncodingTheSameImageTwiceGivesTheSameBytes
+LIME_UNIT {"detail":[],"id":"graphics.ImageEncodeOutputTest.testEncodingTheSameImageTwiceGivesTheSameBytes","state":"pass"}
+Running graphics.ImageEncodeOutputTest.testEncodingDecodedFilesKeepsTheirBytes
+LIME_UNIT {"detail":["src/graphics/ImageEncodeOutputTest.hx:94: the decoded image files as PNGs and JPEGs gave 2754:8EC13AEA/1149:492DAFBA 2159:07C02B97/1682:75EDFEAF 4437:220FF215/1217:3276F8A0, pinned 788:8B2B544B/1071:80621DF0 263:63FE28E9/1601:BF75BDCC 3961:B56E7B29/1199:25CF6E5F"],"id":"graphics.ImageEncodeOutputTest.testEncodingDecodedFilesKeepsTheirBytes","state":"fail"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 8
+successes: 2
+errors: 0
+failures: 6
+warnings: 0
+execution time: 0.608
+
+results: SOME TESTS FAILURES (success: false)
+graphics.ImageEncodeOutputTest
+  testEncodingDecodedFilesKeepsTheirBytes: FAILURE F
+    line: 94, the decoded image files as PNGs and JPEGs gave 2754:8EC13AEA/1149:492DAFBA 2159:07C02B97/1682:75EDFEAF 4437:220FF215/1217:3276F8A0, pinned 788:8B2B544B/1071:80621DF0 263:63FE28E9/1601:BF75BDCC 3961:B56E7B29/1199:25CF6E5F
+  testJPEGEncodingAtEachQualityKeepsItsBytes: FAILURE F
+    line: 71, noise as JPEGs at quality 10, 50, 90 and 100 gave 9108:F9D4BA81 30522:8F9297D8 114252:0341090B 250247:BB05B65F, pinned 7462:187A97D9 25623:E5AD6D9B 55655:66C2214A 122080:BFF50FCC
+  testJPEGEncodingOfAGradientKeepsItsBytes: FAILURE F
+    line: 81, a gradient as a JPEG gave 23084:1E30B230, pinned 15695:3C774643
+  testPNGEncodingOfAGradientKeepsItsBytes: FAILURE F
+    line: 41, a gradient as a PNG gave 291330:F16D0076, pinned 3924:A23FB52D
+  testPNGEncodingOfEachFormatKeepsItsBytes: FAILURE F
+    line: 56, noise in each format, straight and premultiplied, as PNGs gave 23797:96F86509 23797:68D7E452 23797:B2556845 23797:C6FBF362 23797:F14929C4 23797:60A46D6C, pinned 23826:E89763A8 23826:D39F697C 23826:3C33F039 23826:A311CE10 23826:BF35E3BB 23826:3A65AC84
+  testPNGEncodingOfNoiseKeepsItsBytes: FAILURE F
+    line: 35, noise as a PNG gave 240283:11158C33, pinned 240686:DDA524DC
+

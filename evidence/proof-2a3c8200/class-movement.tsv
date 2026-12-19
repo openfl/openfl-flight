@@ -1,0 +1,189 @@
+Class	Pre-b18 build	Post-b18 build	Pre-b18 executed	Post-b18 executed	Pre-b18 passed	Post-b18 passed	Pre-b18 failed	Post-b18 failed	Post-b18 n/a	Movement
+app.ApplicationBackgroundTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+app.ApplicationTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+app.EventTest	built	built	31	31	31	31	0	0	0	
+app.FrameLoopTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+app.FrameOptionsTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+app.FrameSwapCollectorTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+app.FutureTest	built	built	32	33	32	32	0	1	0	fully passing lost
+app.HTML5FrameRateTest	built	built	0	0	0	0	0	0	0	
+app.HTML5FrameTest	built	built	0	0	0	0	0	0	0	
+app.HarnessExitTest	built	built	0	0	0	0	0	0	0	
+app.PromiseTest	built	built	20	20	20	20	0	0	0	
+app.QuitRequestTest	built	built	0	0	0	0	0	0	0	
+app.TimerThreadTest	built	built	0	1	0	0	0	1	0	executing gained
+app.WorkerPromiseTest	built	built	6	6	6	6	0	0	0	
+graphics.CairoArgumentTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoCompositeTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoDrawTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoPathTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoPatternTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoSurfaceTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoTextTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoTransformTest	built	built	0	0	0	0	0	0	0	
+graphics.CairoWorkerTest	built	built	0	0	0	0	0	0	0	
+graphics.GIFDecodeTest	built	built	0	6	0	1	0	5	0	executing gained, at least one pass gained
+graphics.ImageAllocationTest	built	built	3	3	2	2	1	1	0	
+graphics.ImageBlurNativeTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+graphics.ImageBlurTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+graphics.ImageCodecTest	built	built	0	59	0	59	0	0	0	executing gained, at least one pass gained, fully passing gained
+graphics.ImageCopyTest	built	built	48	48	46	48	2	0	0	fully passing gained
+graphics.ImageDataUtilTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+graphics.ImageDecodeBufferTest	built	built	0	9	0	4	0	5	0	executing gained, at least one pass gained
+graphics.ImageDecodeOutputTest	built	built	0	13	0	3	0	10	0	executing gained, at least one pass gained
+graphics.ImageEncodeOutputTest	built	built	0	7	0	1	0	6	0	executing gained, at least one pass gained
+graphics.ImageFillTest	built	built	34	34	33	34	1	0	0	fully passing gained
+graphics.ImageFlatPrimTest	built	built	0	0	0	0	0	0	0	
+graphics.ImageOperationCostTest	built	built	0	0	0	0	0	0	0	
+graphics.ImageOperationOutputTest	built	built	0	33	0	33	0	0	0	executing gained, at least one pass gained, fully passing gained
+graphics.ImagePixelTest	built	built	57	57	57	57	0	0	0	
+graphics.ImageRegionTest	built	built	26	26	24	26	2	0	0	fully passing gained
+graphics.ImageWorkerTest	built	built	0	8	0	5	0	3	0	executing gained, at least one pass gained
+graphics.OpenGLTest	built	built	0	36	0	24	0	12	3	executing gained, at least one pass gained
+math.ARGBTest	built	built	22	22	18	22	4	0	0	fully passing gained
+math.BGRATest	built	built	22	22	20	22	2	0	0	fully passing gained
+math.ColorMatrixTest	built	built	13	13	9	9	4	4	0	
+math.Matrix3Test	built	built	36	36	36	36	0	0	0	
+math.Matrix4Test	built	built	53	53	41	41	12	12	0	
+math.RGBATest	built	built	22	22	20	22	2	0	0	fully passing gained
+math.RectangleTest	built	built	29	29	25	25	4	4	0	
+math.Vector2Test	built	built	16	16	16	16	0	0	0	
+math.Vector4Test	built	built	25	25	24	24	1	1	0	
+media.ALCCaptureTest	built	built	1	1	1	1	0	0	0	
+media.AudioBufferDecodeTest	built	built	0	11	0	11	0	0	0	executing gained, at least one pass gained, fully passing gained
+media.AudioBufferDurationTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+media.AudioBufferFormatTest	built	built	1	1	1	1	0	0	0	
+media.AudioBufferLoadTest	built	built	0	6	0	5	0	1	0	executing gained, at least one pass gained
+media.AudioBufferReadSamplesTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.AudioBufferStreamLoadTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+media.AudioBufferTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+media.AudioInputOptionsTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.AudioInputTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.AudioManagerTest	built	built	0	0	0	0	0	0	0	
+media.AudioOutputDeviceTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.AudioSourceTest	built	built	0	0	0	0	0	0	0	
+media.AudioStreamDownloadTest	built	built	0	0	0	0	0	0	0	
+media.AudioStreamQueueTest	built	built	0	0	0	0	0	0	0	
+media.AudioStreamVorbisFileTest	built	built	0	0	0	0	0	0	0	
+media.CameraInputTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.MediaMisuseTest	built	build exit 1	1	0	1	0	0	0	0	built lost, executing lost, at least one pass lost, fully passing lost
+media.OpenALSourceTest	built	built	0	0	0	0	0	0	0	
+media.OpenALStateTest	built	built	0	0	0	0	0	0	0	
+media.OpenALTest	built	built	0	0	0	0	0	0	0	
+media.VideoBytesTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoConversionTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoDecoderTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoFrameTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoInputTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoNetworkTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoSourceEventTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoSourceTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+media.VideoTextureOpenGLTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+media.VorbisFileTest	built	built	0	0	0	0	0	0	0	
+net.CURLEasyTest	built	built	0	0	0	0	0	0	0	
+net.CURLMultiTest	built	built	0	0	0	0	0	0	0	
+net.CURLTest	built	built	0	0	0	0	0	0	0	
+net.HTML5HTTPRequestTest	built	built	0	0	0	0	0	0	0	
+net.HTML5WebSocketTest	built	built	0	0	0	0	0	0	0	
+net.HTTPRequestMethodsTest	built	built	0	0	0	0	0	0	0	
+net.HTTPRequestRedirectTest	built	built	0	0	0	0	0	0	0	
+net.HTTPRequestResponseTest	built	built	0	0	0	0	0	0	0	
+net.HTTPRequestTest	built	built	0	0	0	0	0	0	0	
+net.HTTPRequestTransferTest	built	built	0	0	0	0	0	0	0	
+net.HTTPSTest	built	built	0	0	0	0	0	0	0	
+net.LocalSocketTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+net.NetworkInterfaceTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+net.URIParserTest	built	built	31	31	31	31	0	0	0	
+net.WebSocketTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.BackgroundWorkerTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.CacheDirectoryTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+system.ClipboardFormatTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.DisplayTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+system.FileSystemInfoTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.FinalizerTest	built	built	0	0	0	0	0	0	0	
+system.FullPathTest	built	built	1	1	1	1	0	0	0	
+system.GeolocationTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.HTML5ThreadPoolTest	built	built	0	0	0	0	0	0	0	
+system.JNITest	built	built	0	0	0	0	0	0	0	
+system.LocaleTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+system.NativeBytesThreadTest	built	built	0	3	0	3	0	0	0	executing gained, at least one pass gained, fully passing gained
+system.NativeStringTest	built	built	0	1	0	1	0	0	0	executing gained, at least one pass gained, fully passing gained
+system.PrivateMemoryTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+system.ProcessTest	built	built	1	1	1	1	0	0	0	
+system.ResourceLeakTest	built	build exit 1	1	0	1	0	0	0	0	built lost, executing lost, at least one pass lost, fully passing lost
+system.SecureStorageTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.SensorTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.StorageVolumeTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.SystemOpenTest	built	built	0	2	0	2	0	0	0	executing gained, at least one pass gained, fully passing gained
+system.ThreadPoolTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.TimerTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.TrashTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+system.UserDirectoryTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+system.UserIdleTimeTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+text.AndroidFontListTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+text.FontGlyphOutputTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+text.FontReleasedDuringACallTest	built	build exit 1	1	0	1	0	0	0	0	built lost, executing lost, at least one pass lost, fully passing lost
+text.FontRenderTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+text.FontTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+text.HarfBuzzBufferTest	built	built	0	0	0	0	0	0	0	
+text.HarfBuzzFontTest	built	built	0	0	0	0	0	0	0	
+text.HarfBuzzSetTest	built	built	0	0	0	0	0	0	0	
+text.SystemFontTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+text.UTF8StringTest	built	built	30	30	27	27	3	3	0	
+tools.IconHelperTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+tools.ImageHelperTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+ui.DesktopMisuseTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.DragDropTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.FileDialogTest	built	built	0	0	0	0	0	0	0	
+ui.GamepadTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.HTML5KeyEventTest	built	built	0	0	0	0	0	0	0	
+ui.HTML5TouchEventTest	built	built	0	0	0	0	0	0	0	
+ui.HTML5WindowScaleTest	built	built	0	0	0	0	0	0	0	
+ui.HighDPITest	built	built	0	0	0	0	0	0	0	
+ui.InputEventTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.KeyCodeTest	built	built	11	16	11	16	0	0	0	
+ui.KeyModifierTest	built	built	14	14	14	14	0	0	0	
+ui.MenuOpenCloseTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.MenuTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.MouseLockTest	built	built	0	0	0	0	0	0	0	
+ui.PlatformFallbackTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.ScreenKeyboardTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+ui.TrayIconTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.WebViewTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.WindowCompositorTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.WindowDisplayTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+ui.WindowEventTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+ui.WindowFullscreenStateTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+ui.WindowFullscreenTest	built	built	0	0	0	0	0	0	0	
+ui.WindowOrderTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+ui.WindowStateTest	built	build exit 1	0	0	0	0	0	0	0	built lost
+ui.WindowTest	build exit 1	build exit 1	0	0	0	0	0	0	0	
+utils.ArrayBufferTest	built	built	2	2	2	2	0	0	0	
+utils.AssetBundleTest	built	build exit 1	14	0	14	0	0	0	0	built lost, executing lost, at least one pass lost, fully passing lost
+utils.AssetCacheTest	built	built	31	31	31	31	0	0	0	
+utils.AssetLibraryTest	built	built	21	23	21	22	0	1	0	fully passing lost
+utils.AssetManifestTest	built	built	24	24	24	24	0	0	0	
+utils.AssetsLoadCacheTest	built	built	18	18	18	18	0	0	0	
+utils.AssetsTest	built	built	32	43	32	42	0	1	0	fully passing lost
+utils.Base64Test	built	built	9	9	9	9	0	0	0	
+utils.BytesTest	built	built	9	22	9	20	0	2	0	fully passing lost
+utils.CompressionOutputTest	built	built	0	12	0	10	0	2	0	executing gained, at least one pass gained
+utils.CompressionTest	built	built	45	45	44	44	1	1	0	
+utils.DataPointerTest	built	built	0	0	0	0	0	0	0	
+utils.DataViewTest	built	built	6	6	6	6	0	0	0	
+utils.Float32ArrayTest	built	built	15	15	15	15	0	0	0	
+utils.Float64ArrayTest	built	built	13	13	13	13	0	0	0	
+utils.HTML5BytesTest	built	built	0	0	0	0	0	0	0	
+utils.HashLinkBytesTest	built	build exit 1	1	0	1	0	0	0	0	built lost, executing lost, at least one pass lost, fully passing lost
+utils.Int16ArrayTest	built	built	19	19	19	19	0	0	0	
+utils.Int32ArrayTest	built	built	19	19	19	19	0	0	0	
+utils.Int8ArrayTest	built	built	23	23	23	23	0	0	0	
+utils.ObjectPoolTest	built	built	16	16	16	16	0	0	0	
+utils.PackedAssetLibraryTest	built	build exit 1	20	0	20	0	0	0	0	built lost, executing lost, at least one pass lost, fully passing lost
+utils.PreloaderTest	built	built	18	18	18	18	0	0	0	
+utils.TypedArrayAllocationTest	built	built	2	2	0	0	2	2	0	
+utils.UInt16ArrayTest	built	built	9	9	9	9	0	0	0	
+utils.UInt32ArrayTest	built	built	13	13	13	13	0	0	0	
+utils.UInt8ArrayTest	built	built	9	9	9	9	0	0	0	
+utils.UInt8ClampedArrayTest	built	built	14	14	14	14	0	0	0	

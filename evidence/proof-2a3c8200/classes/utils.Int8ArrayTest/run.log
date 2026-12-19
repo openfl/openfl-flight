@@ -1,0 +1,57 @@
+Running utils.Int8ArrayTest.testValuesWrapAround
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testValuesWrapAround","state":"pass"}
+Running utils.Int8ArrayTest.testValues
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testValues","state":"pass"}
+Running utils.Int8ArrayTest.testSubarraySharesBuffer
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSubarraySharesBuffer","state":"pass"}
+Running utils.Int8ArrayTest.testSubarrayNegativeIndices
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSubarrayNegativeIndices","state":"pass"}
+Running utils.Int8ArrayTest.testSubarrayEndBeyondLengthStaysInsideView
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSubarrayEndBeyondLengthStaysInsideView","state":"pass"}
+Running utils.Int8ArrayTest.testSubarrayBeginBeyondLengthIsEmpty
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSubarrayBeginBeyondLengthIsEmpty","state":"pass"}
+Running utils.Int8ArrayTest.testSubarray
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSubarray","state":"pass"}
+Running utils.Int8ArrayTest.testSetWritesAtTheViewsOwnOffset
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetWritesAtTheViewsOwnOffset","state":"pass"}
+Running utils.Int8ArrayTest.testSetTypedArrayWritesAtTheViewsOwnOffset
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetTypedArrayWritesAtTheViewsOwnOffset","state":"pass"}
+Running utils.Int8ArrayTest.testSetTypedArrayConvertsValues
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetTypedArrayConvertsValues","state":"pass"}
+Running utils.Int8ArrayTest.testSetOverlappingViewOfSameBuffer
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetOverlappingViewOfSameBuffer","state":"pass"}
+Running utils.Int8ArrayTest.testSetOverlappingViewOfAnotherType
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetOverlappingViewOfAnotherType","state":"pass"}
+Running utils.Int8ArrayTest.testSetArrayOfIntsWithOffset
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetArrayOfIntsWithOffset","state":"pass"}
+Running utils.Int8ArrayTest.testSetArrayOfFloatsTruncates
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testSetArrayOfFloatsTruncates","state":"pass"}
+Running utils.Int8ArrayTest.testConstructWithLength
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructWithLength","state":"pass"}
+Running utils.Int8ArrayTest.testConstructWithInvalidRangeThrows
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructWithInvalidRangeThrows","state":"pass"}
+Running utils.Int8ArrayTest.testConstructFromTypedArrayCopies
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructFromTypedArrayCopies","state":"pass"}
+Running utils.Int8ArrayTest.testConstructFromTypedArrayConvertsValues
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructFromTypedArrayConvertsValues","state":"pass"}
+Running utils.Int8ArrayTest.testConstructFromSubarrayStartsAtItsOffset
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructFromSubarrayStartsAtItsOffset","state":"pass"}
+Running utils.Int8ArrayTest.testConstructFromBufferWithOffsetAndLength
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructFromBufferWithOffsetAndLength","state":"pass"}
+Running utils.Int8ArrayTest.testConstructFromArrayOfInts
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructFromArrayOfInts","state":"pass"}
+Running utils.Int8ArrayTest.testConstructFromArrayOfFloatsTruncates
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testConstructFromArrayOfFloatsTruncates","state":"pass"}
+Running utils.Int8ArrayTest.testByteLength
+LIME_UNIT {"detail":[],"id":"utils.Int8ArrayTest.testByteLength","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 173
+successes: 173
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.003
+
+results: ALL TESTS OK (success: true)
+

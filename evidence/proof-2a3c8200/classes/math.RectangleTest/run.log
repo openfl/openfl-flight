@@ -1,0 +1,78 @@
+Running math.RectangleTest.testUnionIgnoresEmptyRectangles
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testUnionIgnoresEmptyRectangles","state":"pass"}
+Running math.RectangleTest.testUnionFillsTheResultGiven
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testUnionFillsTheResultGiven","state":"pass"}
+Running math.RectangleTest.testUnionCoversBothRectangles
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testUnionCoversBothRectangles","state":"pass"}
+Running math.RectangleTest.testTransformFillsTheResultGiven
+LIME_UNIT {"detail":["src/math/RectangleTest.hx:293: expected (x=3, y=5, width=6, height=8) but was (x=4, y=16, width=6, height=8)"],"id":"math.RectangleTest.testTransformFillsTheResultGiven","state":"fail"}
+Running math.RectangleTest.testTransformBySkewGivesTheBounds
+LIME_UNIT {"detail":["src/math/RectangleTest.hx:283: expected (x=0, y=0, width=20, height=10) but was (x=10, y=10, width=20, height=10)"],"id":"math.RectangleTest.testTransformBySkewGivesTheBounds","state":"fail"}
+Running math.RectangleTest.testTransformByAMirrorGivesPositiveSize
+LIME_UNIT {"detail":["src/math/RectangleTest.hx:275: expected (x=-8, y=2, width=6, height=4) but was (x=-10, y=8, width=6, height=4)"],"id":"math.RectangleTest.testTransformByAMirrorGivesPositiveSize","state":"fail"}
+Running math.RectangleTest.testTransformByAMatrixGivesTheBounds
+LIME_UNIT {"detail":["src/math/RectangleTest.hx:269: expected (x=4, y=21, width=4, height=3) but was (x=-12, y=2, width=4, height=3)"],"id":"math.RectangleTest.testTransformByAMatrixGivesTheBounds","state":"fail"}
+Running math.RectangleTest.testSettingTopLeftBottomRightAndSize
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testSettingTopLeftBottomRightAndSize","state":"pass"}
+Running math.RectangleTest.testSettingRightOrBottomResizes
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testSettingRightOrBottomResizes","state":"pass"}
+Running math.RectangleTest.testSettingLeftOrTopKeepsTheOppositeEdge
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testSettingLeftOrTopKeepsTheOppositeEdge","state":"pass"}
+Running math.RectangleTest.testSetTo
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testSetTo","state":"pass"}
+Running math.RectangleTest.testSetEmptyClearsEveryValue
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testSetEmptyClearsEveryValue","state":"pass"}
+Running math.RectangleTest.testOffsetMovesWithoutResizing
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testOffsetMovesWithoutResizing","state":"pass"}
+Running math.RectangleTest.testNewRectangleIsEmptyAtTheOrigin
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testNewRectangleIsEmptyAtTheOrigin","state":"pass"}
+Running math.RectangleTest.testIsEmptyForZeroOrNegativeSizes
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testIsEmptyForZeroOrNegativeSizes","state":"pass"}
+Running math.RectangleTest.testIntersectsNeedsAnOverlappingArea
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testIntersectsNeedsAnOverlappingArea","state":"pass"}
+Running math.RectangleTest.testIntersectionOfTouchingOrSeparateRectanglesIsEmpty
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testIntersectionOfTouchingOrSeparateRectanglesIsEmpty","state":"pass"}
+Running math.RectangleTest.testIntersectionOfOverlappingRectangles
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testIntersectionOfOverlappingRectangles","state":"pass"}
+Running math.RectangleTest.testIntersectionFillsTheResultGiven
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testIntersectionFillsTheResultGiven","state":"pass"}
+Running math.RectangleTest.testInflateVectorGrowsAroundTheCentre
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testInflateVectorGrowsAroundTheCentre","state":"pass"}
+Running math.RectangleTest.testInflateGrowsAroundTheCentre
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testInflateGrowsAroundTheCentre","state":"pass"}
+Running math.RectangleTest.testEqualsComparesEveryValue
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testEqualsComparesEveryValue","state":"pass"}
+Running math.RectangleTest.testEdges
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testEdges","state":"pass"}
+Running math.RectangleTest.testContainsVectorIncludesTheTopLeftOnly
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testContainsVectorIncludesTheTopLeftOnly","state":"pass"}
+Running math.RectangleTest.testContainsRectRejectsOverlaps
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testContainsRectRejectsOverlaps","state":"pass"}
+Running math.RectangleTest.testContainsRectIncludesSharedEdges
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testContainsRectIncludesSharedEdges","state":"pass"}
+Running math.RectangleTest.testContainsIncludesTheTopLeftEdges
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testContainsIncludesTheTopLeftEdges","state":"pass"}
+Running math.RectangleTest.testContainsExcludesTheBottomRightEdges
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testContainsExcludesTheBottomRightEdges","state":"pass"}
+Running math.RectangleTest.testCloneAndCopyFromAreIndependent
+LIME_UNIT {"detail":[],"id":"math.RectangleTest.testCloneAndCopyFromAreIndependent","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 92
+successes: 88
+errors: 0
+failures: 4
+warnings: 0
+execution time: 0.004
+
+results: SOME TESTS FAILURES (success: false)
+math.RectangleTest
+  testTransformByAMatrixGivesTheBounds: FAILURE F
+    line: 269, expected (x=4, y=21, width=4, height=3) but was (x=-12, y=2, width=4, height=3)
+  testTransformByAMirrorGivesPositiveSize: FAILURE F
+    line: 275, expected (x=-8, y=2, width=6, height=4) but was (x=-10, y=8, width=6, height=4)
+  testTransformBySkewGivesTheBounds: FAILURE F
+    line: 283, expected (x=0, y=0, width=20, height=10) but was (x=10, y=10, width=20, height=10)
+  testTransformFillsTheResultGiven: FAILURE .F.
+    line: 293, expected (x=3, y=5, width=6, height=8) but was (x=4, y=16, width=6, height=8)
+

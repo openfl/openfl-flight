@@ -1,0 +1,31 @@
+{
+  "record": [
+    "utils.ArrayBufferTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.ArrayBufferTest.testSubarray",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.ArrayBufferTest.testByteLength",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

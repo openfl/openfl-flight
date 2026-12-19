@@ -1,0 +1,74 @@
+Running utils.AssetCacheTest.testTextIsKeptInTheTextMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testTextIsKeptInTheTextMap","state":"pass"}
+Running utils.AssetCacheTest.testTemplatesAreNotCachable
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testTemplatesAreNotCachable","state":"pass"}
+Running utils.AssetCacheTest.testSoundsAreNotCachedWhileTheCacheIsDisabled
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testSoundsAreNotCachedWhileTheCacheIsDisabled","state":"pass"}
+Running utils.AssetCacheTest.testSoundsAndMusicAreKeptInTheAudioMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testSoundsAndMusicAreKeptInTheAudioMap","state":"pass"}
+Running utils.AssetCacheTest.testSoundsAndMusicAreFoundAsEitherType
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testSoundsAndMusicAreFoundAsEitherType","state":"pass"}
+Running utils.AssetCacheTest.testSettingAnIdAgainReplacesItsAsset
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testSettingAnIdAgainReplacesItsAsset","state":"pass"}
+Running utils.AssetCacheTest.testImagesSoundsAndFontsAreNotFoundAsTextOrBytes
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testImagesSoundsAndFontsAreNotFoundAsTextOrBytes","state":"pass"}
+Running utils.AssetCacheTest.testImagesAreNotCachedWhileTheCacheIsDisabled
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testImagesAreNotCachedWhileTheCacheIsDisabled","state":"pass"}
+Running utils.AssetCacheTest.testImagesAreKeptInTheImageMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testImagesAreKeptInTheImageMap","state":"pass"}
+Running utils.AssetCacheTest.testFontsAreKeptInTheFontMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testFontsAreKeptInTheFontMap","state":"pass"}
+Running utils.AssetCacheTest.testExistsWithoutATypeLooksInEveryMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testExistsWithoutATypeLooksInEveryMap","state":"pass"}
+Running utils.AssetCacheTest.testExistsLooksInTheMapOfTheTypeAskedFor
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testExistsLooksInTheMapOfTheTypeAskedFor","state":"pass"}
+Running utils.AssetCacheTest.testEnablingTheCacheAgainGivesWhatItKept
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testEnablingTheCacheAgainGivesWhatItKept","state":"pass"}
+Running utils.AssetCacheTest.testClearingAPrefixNothingHasLeavesTheCacheAsItWas
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testClearingAPrefixNothingHasLeavesTheCacheAsItWas","state":"pass"}
+Running utils.AssetCacheTest.testClearingAPrefixClearsItInEveryMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testClearingAPrefixClearsItInEveryMap","state":"pass"}
+Running utils.AssetCacheTest.testClearingALibrarysPrefixLeavesOtherLibrariesCached
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testClearingALibrarysPrefixLeavesOtherLibrariesCached","state":"pass"}
+Running utils.AssetCacheTest.testClearingALibrarysPrefixClearsItsBytesAndTextOnly
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testClearingALibrarysPrefixClearsItsBytesAndTextOnly","state":"pass"}
+Running utils.AssetCacheTest.testClearEmptiesTheBytesAndTextMaps
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testClearEmptiesTheBytesAndTextMaps","state":"pass"}
+Running utils.AssetCacheTest.testClearEmptiesEveryMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testClearEmptiesEveryMap","state":"pass"}
+Running utils.AssetCacheTest.testBytesAreKeptInTheBytesMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testBytesAreKeptInTheBytesMap","state":"pass"}
+Running utils.AssetCacheTest.testBytesAndTextOfOneIdAreKeptApart
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testBytesAndTextOfOneIdAreKeptApart","state":"pass"}
+Running utils.AssetCacheTest.testBytesAndTextOfAnotherKindAreRefused
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testBytesAndTextOfAnotherKindAreRefused","state":"pass"}
+Running utils.AssetCacheTest.testBytesAndTextExistOnlyAsTheirOwnKind
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testBytesAndTextExistOnlyAsTheirOwnKind","state":"pass"}
+Running utils.AssetCacheTest.testAssetsCachesEachKindInItsOwnMap
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testAssetsCachesEachKindInItsOwnMap","state":"pass"}
+Running utils.AssetCacheTest.testAnImageSetInTheCacheIsGivenForItsId
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testAnImageSetInTheCacheIsGivenForItsId","state":"pass"}
+Running utils.AssetCacheTest.testAnIdCanBeCachedOnceForEachKind
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testAnIdCanBeCachedOnceForEachKind","state":"pass"}
+Running utils.AssetCacheTest.testAnEntryRemovedFromItsMapNoLongerExists
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testAnEntryRemovedFromItsMapNoLongerExists","state":"pass"}
+Running utils.AssetCacheTest.testAnAssetOfAnotherKindIsRefused
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testAnAssetOfAnotherKindIsRefused","state":"pass"}
+Running utils.AssetCacheTest.testANewCacheIsEnabledAndEmpty
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testANewCacheIsEnabledAndEmpty","state":"pass"}
+Running utils.AssetCacheTest.testADisabledCacheIsNotReadFrom
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testADisabledCacheIsNotReadFrom","state":"pass"}
+Running utils.AssetCacheTest.testACachedImageIsGivenAgain
+LIME_UNIT {"detail":[],"id":"utils.AssetCacheTest.testACachedImageIsGivenAgain","state":"pass"}
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 164
+successes: 164
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.205
+
+results: ALL TESTS OK (success: true)
+

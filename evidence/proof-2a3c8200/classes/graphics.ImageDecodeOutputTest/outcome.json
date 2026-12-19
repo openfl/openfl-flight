@@ -1,0 +1,140 @@
+{
+  "record": [
+    "graphics.ImageDecodeOutputTest",
+    true,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    13,
+    3,
+    10,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:141: assets/image-420.jpg, round 0 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testRepeatedDecodesWhileTheCollectorRunsKeepThePixels",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:76: assets/image-progressive.jpg through Image.fromBytes gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:76: assets/image-progressive.jpg through Image.fromFile gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testProgressiveJPEGKeepsItsPixels",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:204: assets/image-420.jpg gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:204: assets/image-444.jpg gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D",
+        "src/graphics/ImageDecodeOutputTest.hx:204: assets/image-422.jpg gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C",
+        "src/graphics/ImageDecodeOutputTest.hx:204: assets/image-progressive.jpg gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:204: assets/image-grey.jpg gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0",
+        "src/graphics/ImageDecodeOutputTest.hx:204: assets/image-cmyk.jpg gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testLoadFromFileGivesTheSamePixelsWhileTheMainThreadCollects",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-420.jpg, load 0 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-444.jpg, load 1 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-422.jpg, load 2 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-progressive.jpg, load 3 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-grey.jpg, load 4 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-cmyk.jpg, load 5 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-420.jpg, load 8 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-444.jpg, load 9 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-422.jpg, load 10 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-progressive.jpg, load 11 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-grey.jpg, load 12 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-cmyk.jpg, load 13 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-420.jpg, load 16 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-444.jpg, load 17 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-422.jpg, load 18 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-progressive.jpg, load 19 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-grey.jpg, load 20 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-cmyk.jpg, load 21 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-420.jpg, load 24 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-444.jpg, load 25 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-422.jpg, load 26 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-progressive.jpg, load 27 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-grey.jpg, load 28 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0",
+        "src/graphics/ImageDecodeOutputTest.hx:181: assets/image-cmyk.jpg, load 29 gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testLoadFromBytesGivesTheSamePixelsWhileTheMainThreadCollects",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:61: assets/image-420.jpg through Image.fromBytes gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D",
+        "src/graphics/ImageDecodeOutputTest.hx:61: assets/image-420.jpg through Image.fromFile gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4074E587, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 03F2157D"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testJPEGWithHalvedChromaKeepsItsPixels",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:66: assets/image-444.jpg through Image.fromBytes gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D",
+        "src/graphics/ImageDecodeOutputTest.hx:66: assets/image-444.jpg through Image.fromFile gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4830DC14, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 48CDF84D"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testJPEGWithFullChromaKeepsItsPixels",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:71: assets/image-422.jpg through Image.fromBytes gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C",
+        "src/graphics/ImageDecodeOutputTest.hx:71: assets/image-422.jpg through Image.fromFile gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc 2AF008BF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 6D375F3C"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testJPEGWithChromaHalvedAcrossKeepsItsPixels",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:84: assets/image-grey.jpg through Image.fromBytes gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0",
+        "src/graphics/ImageDecodeOutputTest.hx:84: assets/image-grey.jpg through Image.fromFile gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc BED96F35, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc 4F5859F0"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testGreyscaleJPEGKeepsItsPixels",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testFourBitIndexedPNGKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testEveryRowFilterAtEachPixelSizeKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testDeflatedRGBAPNGKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:115: expected \"45x37 32bpp BGRA32 opaque 6660 bytes, crc 80120E56 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 5DB57ABE | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 0E1FC158 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 80120E56 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 4F5859F0 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc A48942EA | 40x30 32bpp BGRA32 premultiplied transparent 4800 bytes, crc 5ACC028B | 40x30 32bpp BGRA32 premultiplied transparent 4800 bytes, crc 5D26F6F6\" but it is \"45x37 32bpp BGRA32 opaque 6660 bytes, crc 45E146A3 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 75FFE667 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 4A1DA047 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 45E146A3 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc BED96F35 | 45x37 32bpp BGRA32 opaque 6660 bytes, crc 98C0C263 | 40x30 32bpp BGRA32 premultiplied transparent 4800 bytes, crc 5ACC028B | 40x30 32bpp BGRA32 premultiplied transparent 4800 bytes, crc 5D26F6F6\""
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testDecodedFilesConvertedToPremultipliedBGRAKeepTheirPixels",
+      "state": "fail"
+    },
+    {
+      "detail": [
+        "src/graphics/ImageDecodeOutputTest.hx:89: assets/image-cmyk.jpg through Image.fromBytes gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B",
+        "src/graphics/ImageDecodeOutputTest.hx:89: assets/image-cmyk.jpg through Image.fromFile gave 45x37 32bpp RGBA32 opaque 6660 bytes, crc EB006AEF, pinned 45x37 32bpp RGBA32 opaque 6660 bytes, crc FF1EBB1B"
+      ],
+      "id": "graphics.ImageDecodeOutputTest.testCMYKJPEGKeepsItsPixels",
+      "state": "fail"
+    }
+  ],
+  "notApplicable": {}
+}
