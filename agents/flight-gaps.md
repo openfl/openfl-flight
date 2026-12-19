@@ -742,6 +742,14 @@ The image paths Lime serves through CFFI are served from Flight:
   and `Image.loadFromBytes` and `loadFromFile` use them.
 - Asset libraries and `Assets` drop a disposed `AudioBuffer` from their caches and decode the sound again, as
   Lime 8.4 does, and a bundle's sound held as bytes is decoded on first use and cached.
+- `haxe.Timer`: Lime 8.4 ships its own, which its native loop advances through `sRunningTimers`, and OpenFL 9.6's
+  socket tests advance by hand under `lime_cffi`. lime-flight carries that contract (`lime/src/haxe/Timer.hx`):
+  without `lime_cffi` it is Haxe's own class, and with it each timer keeps Lime's fields (`mTime`, `mFireAt`,
+  `mRunning`, `getMS`) and is driven by its thread's event loop, as Haxe's timers are, so Flight's desktop loops run
+  openfl-flight's and lime-flight's timers alike. A timer fires only when due, so one advanced by hand is not fired
+  twice.
+- Text responses decode UTF-8 as the Encoding Standard does, as XMLHttpRequest and Lime 8.4 do: each maximal invalid
+  subsequence becomes U+FFFD, and a leading byte order mark is dropped.
 
 Lime 8.4 suite on lime-flight HashLink: `graphics.ImageCodecTest` 374/374 assertions,
 `graphics.ImageOperationOutputTest` 198/198 (from 117), and `media.AudioBufferDecodeTest` 18/18 (from 4/17).
@@ -2582,23 +2590,32 @@ adapter does not add a new method for it.
   order. The current native Flight
   package exposes the HTTP host in Haxe. Sending requests through that host
   still needs the native C completion and request bindings in the Haxe facade.
-  Native HashLink and hxcpp builds share the host's HTTP/1.1 exchange
-  (`flighthost.NativeURLRequest`, over Haxe's TLS sockets), file reads, and the
-  OpenFL request mapping and event lifecycle. It replaced Haxe's `sys.Http`,
-  which misread chunk extensions and trailers, took a 1xx interim response as
-  the response, split a header value at its first colon when no space followed,
-  and reported no upload progress (Lime 8.4 suite, review ruling 2026-12-19).
-  The host reads each interim response and the final one, chunked bodies with
-  extensions and trailers (RFC 9112 section 7.1), header values per RFC 9112
-  section 5.1, and sends `Content-Length` with any content, even none. A 303, or
-  a 301 or 302 after a POST, follows with GET and leaves the content headers
-  behind, as Fetch does. Credentials in the URL are sent as Basic authorization,
-  as XMLHttpRequest and curl send them. Credentials go only to the initial
-  origin: openfl-flight drops them once a redirect leaves it, as Fetch does;
-  lime-flight asks for curl's rule, which sends them again on a redirect back.
-  URLLoader drops a leading UTF-8 byte order mark from text, as Flash and the
-  browser's decoding do. `NativeURLLoaderWireProbe` checks each of these
-  against byte-exact responses on HashLink and hxcpp. The Flight
+  Native HashLink and hxcpp builds share one HTTP transport,
+  `flighthost.NativeURLRequest`, on the vendored curl that Lime 8.4's native
+  `HTTPRequest` is built on (review ruling, 2026-12-19). It replaced Haxe's
+  `sys.Http`, which misread chunk extensions and trailers, took a 1xx interim
+  response as the response, split a header value at its first colon when no
+  space followed, and reported no upload progress. Each hop is one curl easy
+  handle, driven by a multi loop on the worker so progress and cancellation stay
+  live. Curl reads HTTP/1.1, decodes gzip and deflate bodies (`ACCEPT_ENCODING`),
+  takes proxies from the environment (`http_proxy`, `https_proxy`, `no_proxy`),
+  and checks TLS with Lime's certificate handling: the platform's roots and
+  Lime's bundled ones. The host keeps its own redirect loop, so its cookie jar
+  (with Public Suffix List scoping), the credential rule and the method rule
+  apply at every hop. A 303, or a 301 or 302 after a POST, follows with GET and
+  leaves the content headers behind, as Fetch does. Credentials in the URL are
+  sent as Basic authorization, as XMLHttpRequest and curl send them, and go only
+  to the initial origin: openfl-flight drops them once a redirect leaves it, as
+  Fetch does, and lime-flight asks for curl's rule, which sends them again on a
+  redirect back. `Content-Length` goes with any content, even none. A header
+  section cut off before its empty line is an error, as in browsers, where curl
+  alone would give an empty body. A gzip body is given decoded, while
+  `bytesLoaded` and `bytesTotal` count the bytes received against
+  `Content-Length`, as a browser's XMLHttpRequest progress counts them; the last
+  progress event has them equal. URLLoader drops a leading UTF-8 byte order
+  mark from text, as Flash and the browser's decoding do.
+  `NativeURLLoaderWireProbe` checks each of these, and HTTPS with an untrusted
+  and a trusted certificate, against byte-exact responses on HashLink and hxcpp. The Flight
   desktop host dispatches worker callbacks on its owning thread. This
   transport and its process-wide session cookie store are migration
   candidates for Flight's Haxe request bindings. Native `manageCookies`
