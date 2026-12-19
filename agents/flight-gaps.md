@@ -808,13 +808,23 @@ the requested floating-point byte order.
 
 The cURL option, status, information, and version enums preserve Lime's
 values and integer conversions for code that accepts the raw constants.
-`CURL` and `CURLMulti` use the host's libcurl through the shared native addon.
+`CURL` and `CURLMulti` use curl through the shared native addon.
 It retains upload storage and request headers independently when duplicating
 handles. The addon buffers native progress, header and body callbacks, then
-dispatches them from Haxe after each `perform` call, as Lime does. Transfers
-need a host libcurl shared library. An enabled build without it reports
-`FAILED_INIT`. Browser and eval expose Lime's disabled behavior, and
-`versionInfo` returns the pinned Lime value of `null`.
+dispatches them from Haxe after each `perform` call, as Lime does. curl,
+Mbed TLS and zlib-ng are built from source, vendored in
+`host/native/thirdparty` at the commits Lime 8.4.0-rc.1 pins, with Lime's file
+lists and configuration (review ruling, 2026-12-19); no system libcurl is
+loaded. Each easy handle trusts the platform's roots and Lime's bundled ones
+through Lime's `CURLCertificates.cpp`, until the application sets its own
+`CAINFO` or `CAPATH`, as Lime 8.4 does. hxcpp builds the libraries from the
+same lists. HashLink builds them into one static archive through
+`flighthost.NativeToolkit`, cached per user (`FLIGHTHOST_NATIVE_CACHE`, or the
+OS cache directory) and keyed by library, pins, lists, compiler and target. A
+missing cache compiles from source. `versionInfo` returns Lime 8.4's record
+(`age`, `features`, `versionNum`). Blocking `perform` and `wait` calls leave
+hxcpp's collector zone, as they release HashLink's. Browser and eval expose
+Lime's disabled behavior.
 
 The classic HTML5 template registers its startup callback with
 `System.__registerEntryPoint`. `System.embed` looks up the callback and passes

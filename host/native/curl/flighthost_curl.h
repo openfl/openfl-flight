@@ -29,6 +29,7 @@ double flighthost_curl_info_number(FlighthostCurl *curl, int info);
 int flighthost_curl_info_string(FlighthostCurl *curl, int info, unsigned char *result, int capacity);
 int flighthost_curl_info_list(FlighthostCurl *curl, int info, unsigned char *result, int capacity);
 int flighthost_curl_version(unsigned char *result, int capacity);
+int flighthost_curl_version_info(int type, unsigned char *result);
 int flighthost_curl_error(int code, unsigned char *result, int capacity);
 int flighthost_curl_escape(FlighthostCurl *curl, int decode, const unsigned char *source,
     int length, unsigned char *result, int capacity);

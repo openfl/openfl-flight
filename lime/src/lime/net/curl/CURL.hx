@@ -179,8 +179,8 @@ class CURL
 
 	public static function versionInfo(type:CURLVersion):Dynamic
 	{
-		// Lime's native binding does not expose the version-info record.
-		return null;
+		// As Lime 8.4: age, features and versionNum from curl_version_info
+		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) CurlNative.versionInfo(cast(type, Int)) #else null #end;
 	}
 
 	#if (lime_cffi && lime_curl && (hl || cpp) && !macro)

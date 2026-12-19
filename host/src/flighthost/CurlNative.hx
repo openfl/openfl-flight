@@ -61,9 +61,9 @@ class CurlNative
 
 	public function perform():Int
 	{
-		#if hl hl.Gc.blocking(true); #end
+		#if hl hl.Gc.blocking(true); #elseif cpp cpp.vm.Gc.enterGCFreeZone(); #end
 		final status = CurlAbi.perform(handle);
-		#if hl hl.Gc.blocking(false); #end
+		#if hl hl.Gc.blocking(false); #elseif cpp cpp.vm.Gc.exitGCFreeZone(); #end
 		return status;
 	}
 
@@ -118,6 +118,14 @@ class CurlNative
 	}
 
 	public static function version():String return text((bytes, length) -> CurlAbi.version(pointer(bytes), length));
+
+	/** curl's version record as Lime 8.4 gives it: age, features and versionNum, or null **/
+	public static function versionInfo(type:Int):Dynamic
+	{
+		final bytes = Bytes.alloc(12);
+		if (CurlAbi.versionInfo(type, pointer(bytes)) == 0) return null;
+		return {age: bytes.getInt32(0), features: bytes.getInt32(4), versionNum: bytes.getInt32(8)};
+	}
 	public static function strerror(code:Int):String return text((bytes, length) -> CurlAbi.error(code, pointer(bytes), length));
 
 	public function escape(value:String, length:Int, decode:Bool):String
@@ -194,17 +202,17 @@ class CurlNativeMulti
 
 	public function perform():Int
 	{
-		#if hl hl.Gc.blocking(true); #end
+		#if hl hl.Gc.blocking(true); #elseif cpp cpp.vm.Gc.enterGCFreeZone(); #end
 		final code = CurlAbi.multiPerform(handle);
-		#if hl hl.Gc.blocking(false); #end
+		#if hl hl.Gc.blocking(false); #elseif cpp cpp.vm.Gc.exitGCFreeZone(); #end
 		return code;
 	}
 
 	public function wait(timeout:Int):Int
 	{
-		#if hl hl.Gc.blocking(true); #end
+		#if hl hl.Gc.blocking(true); #elseif cpp cpp.vm.Gc.enterGCFreeZone(); #end
 		final code = CurlAbi.multiWait(handle, timeout);
-		#if hl hl.Gc.blocking(false); #end
+		#if hl hl.Gc.blocking(false); #elseif cpp cpp.vm.Gc.exitGCFreeZone(); #end
 		return code;
 	}
 
@@ -220,7 +228,7 @@ class CurlNativeMulti
 	}
 }
 
-@:build(flighthost.NativeBindingBuild.link("native/curl", "flighthost_curl"))
+@:build(flighthost.NativeBindingBuild.link("native/curl", "flighthost_curl", null, null, ["curl", "mbedtls", "zlib"]))
 #if cpp
 @:include("flighthost_curl.h")
 #end
@@ -282,6 +290,9 @@ private extern class CurlAbi
 
 	#if hl @:hlNative("flighthost_curl", "version") #else @:native("flighthost_curl_version") #end
 	static function version(bytes:BytePointer, length:Int):Int;
+
+	#if hl @:hlNative("flighthost_curl", "version_info") #else @:native("flighthost_curl_version_info") #end
+	static function versionInfo(type:Int, bytes:BytePointer):Int;
 
 	#if hl @:hlNative("flighthost_curl", "error") #else @:native("flighthost_curl_error") #end
 	static function error(code:Int, bytes:BytePointer, length:Int):Int;

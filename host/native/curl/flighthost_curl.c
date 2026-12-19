@@ -12,14 +12,9 @@
 #include <hl.h>
 #endif
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <dlfcn.h>
-#include <pthread.h>
-#endif
 
-/* The handful of libcurl ABI records used by the Lime API. */
+/* The handful of libcurl ABI records used by the Lime API. libcurl is the vendored one (native/thirdparty, at
+   the commit Lime 8.4 pins), linked statically; its own header is not included, so that these names stay local. */
 typedef struct CurlList {
     char *data;
     struct CurlList *next;
@@ -37,6 +32,15 @@ typedef struct {
     void *easy;
     union { void *data; int result; } detail;
 } CurlMessage;
+
+/* The leading fields of curl_version_info_data, which every age has. */
+typedef struct {
+    int age;
+    const char *version;
+    unsigned int version_num;
+    const char *host;
+    int features;
+} CurlVersionInfo;
 
 #define CURL_SYMBOLS(X) \
     X(void *, easy_init, (void)) \
@@ -57,6 +61,7 @@ typedef struct {
     X(int, global_init, (long)) \
     X(void, global_cleanup, (void)) \
     X(const char *, version, (void)) \
+    X(CurlVersionInfo *, version_info, (int)) \
     X(void, free, (void *)) \
     X(void *, multi_init, (void)) \
     X(int, multi_cleanup, (void *)) \
@@ -67,60 +72,26 @@ typedef struct {
     X(int, multi_setopt, (void *, int, ...)) \
     X(CurlMessage *, multi_info_read, (void *, int *))
 
+#define CURL_DECLARE(result, name, args) extern result curl_##name args;
+CURL_SYMBOLS(CURL_DECLARE)
+#undef CURL_DECLARE
+
 #define CURL_FIELD(result, name, args) result (*name) args;
-static struct { CURL_SYMBOLS(CURL_FIELD) } curl_api;
+static const struct { CURL_SYMBOLS(CURL_FIELD) } curl_api = {
 #undef CURL_FIELD
+#define CURL_ENTRY(result, name, args) curl_##name,
+    CURL_SYMBOLS(CURL_ENTRY)
+#undef CURL_ENTRY
+};
 
-static int curl_available;
-
-static void load_curl(void)
-{
-#ifdef _WIN32
-    HMODULE library = LoadLibraryExA("libcurl.dll", NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    if (!library) library = LoadLibraryExA("libcurl-x64.dll", NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-#define CURL_LOOKUP(symbol) GetProcAddress(library, symbol)
-#elif defined(__APPLE__)
-    void *library = dlopen("libcurl.4.dylib", RTLD_LAZY | RTLD_LOCAL);
-    if (!library) library = dlopen("/usr/lib/libcurl.dylib", RTLD_LAZY | RTLD_LOCAL);
-#define CURL_LOOKUP(symbol) dlsym(library, symbol)
-#else
-    void *library = dlopen("libcurl.so.4", RTLD_LAZY | RTLD_LOCAL);
-    if (!library) library = dlopen("libcurl.so", RTLD_LAZY | RTLD_LOCAL);
-#define CURL_LOOKUP(symbol) dlsym(library, symbol)
-#endif
-    if (!library) return;
-#define CURL_RESOLVE(result, name, args) \
-    curl_api.name = (result (*) args)CURL_LOOKUP("curl_" #name);
-    CURL_SYMBOLS(CURL_RESOLVE)
-#undef CURL_RESOLVE
-#undef CURL_LOOKUP
-    /* easy_option_by_id is optional on versions predating option introspection. */
-#define CURL_REQUIRE(result, name, args) \
-    if (!curl_api.name && strcmp(#name, "easy_option_by_id") != 0) return;
-    CURL_SYMBOLS(CURL_REQUIRE)
-#undef CURL_REQUIRE
-    curl_available = 1;
-}
-
-#ifdef _WIN32
-static INIT_ONCE curl_once = INIT_ONCE_STATIC_INIT;
-static BOOL CALLBACK initialize_curl(PINIT_ONCE once, PVOID parameter, PVOID *context)
-{
-    (void)once; (void)parameter; (void)context;
-    load_curl();
-    return TRUE;
-}
-#endif
+/* Lime's certificate handling (native/thirdparty/lime/net/curl): every easy handle trusts the platform's roots
+   and Lime's bundled ones, until the application names its own. */
+extern void lime_curl_set_certificates(void *curl);
+extern void lime_curl_use_own_certificates(void *curl, int option);
 
 static int has_curl(void)
 {
-#ifdef _WIN32
-    InitOnceExecuteOnce(&curl_once, initialize_curl, NULL, NULL);
-#else
-    static pthread_once_t once = PTHREAD_ONCE_INIT;
-    pthread_once(&once, load_curl);
-#endif
-    return curl_available;
+    return 1;
 }
 
 enum {
@@ -134,7 +105,8 @@ enum {
     OPT_PROGRESS_DATA = 10057, OPT_HEADER_DATA = 10029, OPT_ENCODING = 10102,
     OPT_COPY_POST = 10165, OPT_WRITE = 20011, OPT_READ = 20012,
     OPT_PROGRESS = 20056, OPT_HEADER = 20079, OPT_SEEK = 20167, OPT_TRANSFER = 20219,
-    OPT_POST_SIZE_LARGE = 30120, INFO_COOKIES = 0x40001C,
+    OPT_POST_SIZE_LARGE = 30120, OPT_CA_INFO = 10065, OPT_CA_PATH = 10097,
+    OPT_PROXY_CA_INFO = 10246, OPT_PROXY_CA_PATH = 10247, INFO_COOKIES = 0x40001C,
     CALLBACK_BODY = 1, CALLBACK_HEADER = 2, CALLBACK_PROGRESS = 4, CALLBACK_TRANSFER = 8
 };
 
@@ -301,7 +273,10 @@ FlighthostCurl *flighthost_curl_create(void)
 {
     if (!has_curl()) return NULL;
     FlighthostCurl *curl = wrap_easy(curl_api.easy_init());
-    if (curl) curl_api.easy_setopt(curl->easy, OPT_ENCODING, "");
+    if (curl) {
+        lime_curl_set_certificates(curl->easy);
+        curl_api.easy_setopt(curl->easy, OPT_ENCODING, "");
+    }
     return curl;
 }
 
@@ -323,6 +298,7 @@ void flighthost_curl_reset(FlighthostCurl *curl)
 {
     if (!curl || !curl->easy) return;
     curl_api.easy_reset(curl->easy);
+    lime_curl_set_certificates(curl->easy);
     clear_options(curl);
 }
 
@@ -400,6 +376,8 @@ int flighthost_curl_set_string(FlighthostCurl *curl, int option, const unsigned 
 {
     if (!curl || !curl->easy) return CURL_FAILED_INIT;
     if (flighthost_curl_option_kind(option) != OPTION_STRING) return CURL_UNKNOWN_OPTION;
+    if (option == OPT_CA_INFO || option == OPT_CA_PATH || option == OPT_PROXY_CA_INFO || option == OPT_PROXY_CA_PATH)
+        lime_curl_use_own_certificates(curl->easy, option);
     return curl_api.easy_setopt(curl->easy, option, (const char *)value);
 }
 
@@ -620,6 +598,20 @@ int flighthost_curl_version(unsigned char *result, int capacity)
     return has_curl() ? copy_text(curl_api.version(), result, capacity) : -1;
 }
 
+/* Lime 8.4's versionInfo record: age, features and versionNum, as three little-endian 32-bit integers. */
+int flighthost_curl_version_info(int type, unsigned char *result)
+{
+    if (!has_curl() || !result) return 0;
+    const CurlVersionInfo *data = curl_api.version_info(type);
+    if (!data) return 0;
+    const int values[3] = { data->age, data->features, (int)data->version_num };
+    for (int index = 0; index < 3; index++) {
+        unsigned int value = (unsigned int)values[index];
+        for (int shift = 0; shift < 4; shift++) result[index * 4 + shift] = (unsigned char)(value >> (shift * 8));
+    }
+    return 1;
+}
+
 int flighthost_curl_error(int code, unsigned char *result, int capacity)
 {
     return has_curl() ? copy_text(curl_api.easy_strerror(code), result, capacity) : -1;
@@ -790,6 +782,7 @@ DEFINE_PRIM(_F64, info_number, EASY _I32);
 DEFINE_PRIM(_I32, info_string, EASY _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, info_list, EASY _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, version, _BYTES _I32);
+DEFINE_PRIM(_I32, version_info, _I32 _BYTES);
 DEFINE_PRIM(_I32, error, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, escape, EASY _I32 _BYTES _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, read, EASY _I32 _BYTES _I32);
