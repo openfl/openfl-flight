@@ -105,6 +105,10 @@ the class's stock cases not applicable. A test entry may also name an `import` t
 runner removes that import line after removing the listed tests, and stops if the remaining file still
 names the type. Lime-only public API, such as `Stage.window`, uses the same entries with a
 "requires Lime (…)" reason, because the npm package carries no Lime.
+A whole project that does not apply on a route is listed once with `"kind": "project"`, `"case": "*"`
+and `routes`: the runner does not build it there and reports its stock cases not applicable. The npm
+route uses this for OpenFL 9.6's `xml` project, because the npm package keeps the OpenFL 9.5.2 contract
+until upstream publishes a 9.6 npm package.
 
 For a measured Flash difference, add an entry to `flash-divergences.json`
 with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`

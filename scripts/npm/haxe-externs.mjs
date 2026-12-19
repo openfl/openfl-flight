@@ -584,3 +584,117 @@ export function completeExterns({ externs, declarations, secondaryTypes = [], op
   }
   return { externs: output, report, errors };
 }
+
+// --- ByteArray --------------------------------------------------------------------------------------
+
+// OpenFL 9.5.2's ByteArray is an abstract over ByteArrayData, which gives it array access and its
+// conversions. The bundle's ByteArray module exports the ByteArrayData class, so the published extern
+// class becomes ByteArrayData and the module gains that abstract, with the same members and conversions.
+export function byteArrayModule(published, openfl) {
+  const header = 'extern class ByteArray implements';
+  if (published.split(header).length !== 2) throw new Error('The published ByteArray extern changed shape');
+  let source = published.replace(header, 'extern class ByteArrayData implements');
+  const prototype = new openfl.ByteArray(0);
+  for (const name of ['readInt64', 'writeInt64', 'getData']) {
+    if (typeof prototype[name] !== 'function') throw new Error(`The bundle's ByteArray lacks ${name}`);
+  }
+  for (const name of ['fromArrayBuffer', 'fromBytes', 'loadFromBytes', 'loadFromFile']) {
+    if (typeof openfl.ByteArray[name] !== 'function') throw new Error(`The bundle's ByteArray lacks static ${name}`);
+  }
+  const parsed = parseExtern(source);
+  const lineStart = source.lastIndexOf('\n', parsed.bodyEnd - 1) + 1;
+  source = source.slice(0, lineStart) + `
+\tpublic function readInt64():Int64;
+\tpublic function writeInt64(value:Int64):Void;
+\t@:noCompletion public function getData():ArrayBuffer;
+` + source.slice(lineStart);
+  source = source.replace('import haxe.io.Bytes;\n', 'import haxe.Int64;\nimport haxe.io.Bytes;\nimport haxe.io.BytesData;\n');
+  return source.trimEnd() + `
+
+/**
+\tThe OpenFL 9.5.2 ByteArray abstract over ByteArrayData: the same members, with array access
+\t(\`bytes[0]\`) and conversions from ArrayBuffer, Bytes and BytesData.
+**/
+@:forward
+@:transitive
+abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
+{
+\tpublic static var defaultEndian(get, set):Endian;
+\tpublic static var defaultObjectEncoding(get, set):ObjectEncoding;
+
+\tpublic inline function new(length:Int = 0)
+\t{
+\t\tthis = new ByteArrayData(length);
+\t}
+
+\t@:from public static inline function fromArrayBuffer(buffer:ArrayBuffer):ByteArray
+\t{
+\t\treturn ByteArrayData.fromArrayBuffer(buffer);
+\t}
+
+\t@:from public static inline function fromBytes(bytes:Bytes):ByteArray
+\t{
+\t\treturn ByteArrayData.fromBytes(bytes);
+\t}
+
+\t@:from @:noCompletion public static inline function fromBytesData(bytesData:BytesData):ByteArray
+\t{
+\t\treturn bytesData == null ? null : ByteArrayData.fromBytes(Bytes.ofData(bytesData));
+\t}
+
+\t/**
+\t\tHTML5 does not support loading files synchronously, so this always returns \`null\`.
+\t\tUse \`loadFromFile\` to load a file asynchronously.
+\t**/
+\tpublic static inline function fromFile(path:String):ByteArray
+\t{
+\t\treturn null;
+\t}
+
+\tpublic static inline function loadFromBytes(bytes:Bytes):Future<ByteArray>
+\t{
+\t\treturn cast ByteArrayData.loadFromBytes(bytes);
+\t}
+
+\tpublic static inline function loadFromFile(path:String):Future<ByteArray>
+\t{
+\t\treturn cast ByteArrayData.loadFromFile(path);
+\t}
+
+\t@:arrayAccess @:noCompletion private inline function get(index:Int):Int
+\t{
+\t\treturn this.get(index);
+\t}
+
+\t@:arrayAccess @:noCompletion private inline function set(index:Int, value:Int):Int
+\t{
+\t\treturn this.set(index, value);
+\t}
+
+\t@:to @:noCompletion public static inline function toArrayBuffer(byteArray:ByteArray):ArrayBuffer
+\t{
+\t\treturn (byteArray : ByteArrayData).getData();
+\t}
+
+\t@:noCompletion private static inline function get_defaultEndian():Endian
+\t{
+\t\treturn ByteArrayData.defaultEndian;
+\t}
+
+\t@:noCompletion private static inline function set_defaultEndian(value:Endian):Endian
+\t{
+\t\treturn ByteArrayData.defaultEndian = value;
+\t}
+
+\t@:noCompletion private static inline function get_defaultObjectEncoding():ObjectEncoding
+\t{
+\t\treturn ByteArrayData.defaultObjectEncoding;
+\t}
+
+\t@:noCompletion private static inline function set_defaultObjectEncoding(value:ObjectEncoding):ObjectEncoding
+\t{
+\t\treturn ByteArrayData.defaultObjectEncoding = value;
+\t}
+}
+`;
+}

@@ -312,5 +312,98 @@
     "member": "window",
     "routes": ["flight-npm-esm"],
     "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "xml",
+    "case": "*",
+    "kind": "project",
+    "routes": ["flight-npm-esm"],
+    "reason": "OpenFL 9.6 API: the npm package stays on the OpenFL 9.5.2 contract until upstream publishes a 9.6 npm package"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_image",
+    "member": "image",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_fromImage",
+    "member": "fromImage",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "filesystem",
+    "file": "src/FileTest.hx",
+    "case": "FileTest",
+    "kind": "class",
+    "member": "openfl.events.FileListEvent",
+    "routes": ["flight-npm-esm"],
+    "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "socket",
+    "file": "src/DatagramSocketTest.hx",
+    "case": "DatagramSocketTest",
+    "kind": "class",
+    "member": "openfl.net.DatagramSocket",
+    "routes": ["flight-npm-esm"],
+    "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_image",
+    "member": "image",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_fromImage",
+    "member": "fromImage",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "filesystem",
+    "file": "src/FileTest.hx",
+    "case": "FileTest",
+    "kind": "class",
+    "member": "openfl.events.FileListEvent",
+    "routes": ["flight-npm-esm"],
+    "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "socket",
+    "file": "src/DatagramSocketTest.hx",
+    "case": "DatagramSocketTest",
+    "kind": "class",
+    "member": "openfl.net.DatagramSocket",
+    "routes": ["flight-npm-esm"],
+    "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_colorTransform",
+    "member": "image",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
   }
 ]

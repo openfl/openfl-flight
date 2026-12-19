@@ -295,14 +295,16 @@ def internal_tests(edition, route):
     """Test methods that reach OpenFL's private implementation (`internal-tests.json`). Flight routes
     remove them from their temporary project copy and report them as not applicable. A test entry names
     the private `member` it reads, or `via`, the shared helper it calls; a `shared` entry names a helper,
-    setup or teardown method and the member it reads. A `requires-define` entry names a whole test class
-    compiled only under a define, such as Lime's `lime_cairo`: nothing is removed, and its cases are not
-    applicable only on a route whose build does not set that define. A `class` entry removes a whole test
-    class that names the private `member` (such as an `_internal` type) at file level, with its
-    `addCase` registration; it must be scoped with `routes`. A test entry may add
-    `import`, a type it imports that is removed once the remaining file no longer names it. An entry with `routes` applies only
-    on those routes: the npm ESM route compiles against the package's Haxe externs, which omit private
-    members that the routes compiling openfl-flight's source still reach."""
+    setup or teardown method and the member it reads. A test entry may add `import`, a type it imports
+    that is removed once the remaining file no longer names it. A `requires-define` entry names a whole
+    test class compiled only under a define, such as Lime's `lime_cairo`: nothing is removed, and its
+    cases are not applicable only on a route whose build does not set that define.
+    An entry with `routes` applies only on those routes: the npm ESM route compiles against the
+    package's Haxe externs, which omit private members that the routes compiling openfl-flight's source
+    still reach. Two kinds must be scoped with `routes`: a `class` entry removes a whole test class that
+    names a missing type (`member`, such as an `_internal` import) at file level, with its `addCase`
+    registration; a `project` entry (case "*") skips a whole project and reports its stock cases not
+    applicable."""
     if route.startswith("stock-"):
         return {}
     relevant = {}
@@ -310,6 +312,9 @@ def internal_tests(edition, route):
         if entry.get("kind") == "requires-define":
             incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason", "define")) \
                 or entry.get("member") or entry.get("via") or "." in entry["case"]
+        elif entry.get("kind") == "project":
+            incomplete = not all(entry.get(field) for field in ("edition", "project", "case", "reason", "routes")) \
+                or entry["case"] != "*" or entry.get("file") or entry.get("member") or entry.get("via")
         elif entry.get("kind") == "class":
             incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason", "member", "routes")) \
                 or entry.get("via") or "." in entry["case"]
@@ -347,7 +352,8 @@ def strip_internal_tests(project, name, internals):
     """Removes each listed method from the copied project. A listed method that no longer exists, or no
     longer references the member or helper it is listed for, stops the run so the list cannot go stale.
     A shared method is removed only when every test in its class that depends on it is listed too."""
-    entries = [(case, entry) for (entry_project, case), entry in internals.items() if entry_project == name]
+    entries = [(case, entry) for (entry_project, case), entry in internals.items() if entry_project == name
+               and entry.get("kind") != "project"]
     for case, entry in entries:
         if entry.get("kind") == "requires-define":
             check_requires_define(project, case, entry)
@@ -468,6 +474,9 @@ def compared(stock, candidate, project, divergences, internals, defines=frozense
     passed = 0
     excluded = {}
     for case in sorted(baseline):
+        if (project, "*") in internals:
+            excluded[case] = {"status": "not-applicable", "reason": internals[(project, "*")]["reason"]}
+            continue
         if (project, case) in internals:
             entry = internals[(project, case)]
             excluded[case] = {"status": "not-applicable", "reason": entry["reason"], "member": entry.get("member") or entry["via"]}
@@ -510,8 +519,12 @@ def main():
     with TemporaryDirectory(prefix="openfl-suite-") as scratch:
         root, roots, env = prepare(options, Path(scratch))
         for name in options.projects:
-            strip_internal_tests(root / "tests" / name, name, internals)
-            result = run_project(options, root / "tests" / name, roots, env, output)
+            if (name, "*") in internals:
+                # The whole project does not apply on this route; it is not built.
+                result = {"buildExit": 0, "runtimeExit": 0, "reported": True, "cases": [], "notRun": internals[(name, "*")]["reason"]}
+            else:
+                strip_internal_tests(root / "tests" / name, name, internals)
+                result = run_project(options, root / "tests" / name, roots, env, output)
             if paired:
                 stock = paired["projects"][name]
                 if options.route == "flight-npm-esm" and result["buildExit"]:
