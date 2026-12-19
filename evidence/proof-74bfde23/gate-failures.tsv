@@ -1,0 +1,5 @@
+Step	Source line	Exit	Log	First error
+107	129	1	107-L129.log	Uncaught exception: Incorrect native bitmap filter pixels for openfl.filters.BevelFilter: corner 00000000 and center FFFFFFFF, expected 0E371200 and FFFFFFFF.
+108	131	255	108-L131.log	Error : Incorrect native bitmap filter pixels for openfl.filters.BevelFilter: corner 00000000 and center FFFFFFFF, expected 0E371200 and FFFFFFFF.
+140	174	1	140-L174.log	Unexpected presented pixels: background=111111 display object=29A86F BitmapData=994010 tile=2255CC Stage3D= shader fill= shader edge= dimensions= resized pixel= glyphs=1 mixed paints=40CC66:FFAA33:111111:1 filtered pixels=0000FF:0000FF:0F0F2D:1 filter recipes=480808:0B650B:111111:FF0000:FF0000:FFFFFF:2020FF:0 vector mask= bitmap masks= inherited appearance=
+141	176	1	141-L176.log	Unexpected presented pixels: background=111111 display object=29A86F BitmapData=994010 tile=2255CC Stage3D= shader fill= shader edge= dimensions= resized pixel= glyphs=1 mixed paints=40CC66:FFAA33:111111:1 filtered pixels=0000FF:0000FF:0F0F2D:1 filter recipes=480808:0B650B:111111:FF0000:FF0000:FFFFFF:2020FF:0 vector mask= bitmap masks= inherited appearance=

@@ -1,0 +1,1 @@
+Error : Incorrect native bitmap filter pixels for openfl.filters.BevelFilter: corner 00000000 and center FFFFFFFF, expected 0E371200 and FFFFFFFF.

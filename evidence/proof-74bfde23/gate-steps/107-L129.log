@@ -1,0 +1,4 @@
+Uncaught exception: Incorrect native bitmap filter pixels for openfl.filters.BevelFilter: corner 00000000 and center FFFFFFFF, expected 0E371200 and FFFFFFFF.
+Called from $NativeBitmapOperationsSmoke.checkBitmapFilters(NativeBitmapOperationsSmoke.hx:239)
+Called from $NativeBitmapOperationsSmoke.main(NativeBitmapOperationsSmoke.hx:75)
+Called from .init(?:1)
