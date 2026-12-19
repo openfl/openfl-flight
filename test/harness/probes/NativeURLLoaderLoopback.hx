@@ -26,7 +26,12 @@ class NativeURLLoaderLoopback
 		verifyCookieScope();
 		#if !no_ssl
 		var certificate = Sys.getEnv("OPENFL_TEST_CERTIFICATE");
-		if (certificate != null) sys.ssl.Socket.DEFAULT_CA = sys.ssl.Certificate.loadFile(certificate);
+		if (certificate != null)
+		{
+			sys.ssl.Socket.DEFAULT_CA = sys.ssl.Certificate.loadFile(certificate);
+			// URLLoader's native requests go through curl, which trusts this file in place of the platform's roots
+			flighthost.NativeURLRequest.NativeCurl.certificateFile = certificate;
+		}
 		#end
 		#if openfl_flight_native_host
 		var backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "winit" ? FlightDesktopBackend.WINIT : FlightDesktopBackend.SDL;

@@ -1,6 +1,9 @@
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
+import flighthost.NativeURLRequest.NativeCurl;
+import haxe.crypto.Crc32;
 import openfl.events.Event;
+import openfl.events.ProgressEvent;
 import openfl.events.HTTPStatusEvent;
 import openfl.events.IOErrorEvent;
 import openfl.net.URLLoader;
@@ -22,11 +25,41 @@ import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 	URLLoader against responses written byte for byte, as HTTP/1.1 servers may send them, checked against what Flash's
 	URLLoader gives: the body a chunked response carries, the final response after an interim one, header values
 	without a space after the colon, a 303 that turns a POST into a GET without its content, credentials given in
-	the URL, and text that begins with a byte order mark. The desktop host reads these itself (NativeURLRequest).
+	the URL, text that begins with a byte order mark, a gzip body, and HTTPS. The desktop host makes these requests
+	through curl (NativeURLRequest).
+
+	A gzip body is given decoded, as Flash and browsers give it, while bytesLoaded and bytesTotal count the bytes
+	received against Content-Length, as a browser's XMLHttpRequest progress counts them; the last progress event has
+	bytesLoaded equal to bytesTotal. HTTPS with a certificate nothing trusts fails with an IOErrorEvent, as Flash's does.
 **/
+#if cpp
+@:cppFileCode("#include <signal.h>")
+#end
 class NativeURLLoaderWireProbe
 {
 	static var port = 0;
+	static var securePort = 0;
+	// Lime 8.4's HTTPSTest certificate and key (MIT), for 127.0.0.1 and localhost, valid until 2076
+	static inline var CERTIFICATE = "-----BEGIN CERTIFICATE-----
+MIIBsDCCAVagAwIBAgIUGR3QRr79uih3MqXR2uAlGqfbmAQwCgYIKoZIzj0EAwIw
+IDEeMBwGA1UEAwwVTGltZSBUZXN0IFNlbGYtU2lnbmVkMCAXDTI2MTAxNTE5Mzcw
+OFoYDzIwNzYxMDAyMTkzNzA4WjAgMR4wHAYDVQQDDBVMaW1lIFRlc3QgU2VsZi1T
+aWduZWQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASqoO5mdmxG2B/4J2EHYIXS
+FfvRHwCJnMAM6s3fEJVLipp5LJigXKpo9NWsyXzk3RwjlEZdCpFCH1YSyCxFZEsB
+o2wwajAdBgNVHQ4EFgQUob3kACTHSTf75UBqkAwK8++L+BowHwYDVR0jBBgwFoAU
+ob3kACTHSTf75UBqkAwK8++L+BowGgYDVR0RBBMwEYcEfwAAAYIJbG9jYWxob3N0
+MAwGA1UdEwEB/wQCMAAwCgYIKoZIzj0EAwIDSAAwRQIhALg0rTo74ciicXQpMBWl
+bj+AMAdPAdRyzLj4Yv4KHVidAiA17zLY08EiVBhHbnHpDXECSDF4SK8SUxvKO5PC
+o61E2Q==
+-----END CERTIFICATE-----
+";
+	static inline var KEY = "-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgxvJYHbF2cTff9Ioc
+PKqf8CCw9P3170ZtZ23TinTzj+ChRANCAASqoO5mdmxG2B/4J2EHYIXSFfvRHwCJ
+nMAM6s3fEJVLipp5LJigXKpo9NWsyXzk3RwjlEZdCpFCH1YSyCxFZEsB
+-----END PRIVATE KEY-----
+";
+	static final GZIP_TEXT = [for (i in 0...200) "gzip line " + i].join("\n");
 	static final requests = new Array<RecordedRequest>();
 	static final recorded = new Mutex();
 
@@ -38,6 +71,19 @@ class NativeURLLoaderWireProbe
 		port = listener.host().port;
 		Thread.create(() -> serve(listener));
 		var base = "http://127.0.0.1:" + port;
+
+		#if (cpp && !windows)
+		// curl hangs up on a certificate it rejects, and hxcpp sends TLS without MSG_NOSIGNAL (as Lime's HTTPSTest)
+		untyped __cpp__("signal(SIGPIPE, SIG_IGN)");
+		#end
+		var secure = new sys.ssl.Socket();
+		secure.verifyCert = false;
+		secure.setCertificate(sys.ssl.Certificate.fromString(CERTIFICATE), sys.ssl.Key.readPEM(KEY, false));
+		secure.bind(new Host("127.0.0.1"), 0);
+		secure.listen(4);
+		securePort = secure.host().port;
+		Thread.create(() -> serveSecure(secure));
+		var secureBase = "https://127.0.0.1:" + securePort;
 
 		#if openfl_flight_native_host
 		var backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") == "winit" ? FlightDesktopBackend.WINIT : FlightDesktopBackend.SDL;
@@ -83,7 +129,39 @@ class NativeURLLoaderWireProbe
 			next -> load(base + "/bom", null, (loader, status) -> {
 				expect("text after a byte order mark", "héllo", loader.data);
 				next();
-			})
+			}),
+			next -> load(base + "/gzip", null, (loader, status) -> {
+				expect("a gzip body, decoded", GZIP_TEXT, loader.data);
+				var length = Std.parseInt(header(status, "Content-Length"));
+				expect("bytesTotal after a gzip body", Std.string(length), loader.bytesTotal);
+				expect("bytesLoaded after a gzip body", Std.string(length), loader.bytesLoaded);
+				var events = progressOf(loader);
+				var lastEvent = events[events.length - 1];
+				expect("the last progress event's bytes", length + "/" + length, lastEvent.bytesLoaded + "/" + lastEvent.bytesTotal);
+				for (event in events)
+					if (event.bytesLoaded > event.bytesTotal && event.bytesTotal > 0) throw new haxe.Exception("progress passed bytesTotal");
+				next();
+			}),
+			next -> {
+				// A certificate nothing trusts: the load fails
+				var loader = new URLLoader();
+				loader.addEventListener(Event.COMPLETE, _ -> throw new haxe.Exception("HTTPS with an untrusted certificate loaded"));
+				loader.addEventListener(IOErrorEvent.IO_ERROR, _ -> next());
+				loader.load(new URLRequest(secureBase + "/secure"));
+			},
+			next -> {
+				// The same server, its certificate trusted
+				var file = Sys.getEnv("TMPDIR") ?? "/tmp";
+				file = file + "/openfl-wire-" + securePort + ".pem";
+				sys.io.File.saveContent(file, CERTIFICATE);
+				NativeCurl.certificateFile = file;
+				load(secureBase + "/secure", null, (loader, status) -> {
+					NativeCurl.certificateFile = null;
+					sys.FileSystem.deleteFile(file);
+					expect("an HTTPS body", "secure", loader.data);
+					next();
+				});
+			}
 		];
 		function run(index:Int):Void
 		{
@@ -113,9 +191,18 @@ class NativeURLLoaderWireProbe
 		#end
 	}
 
+	static final progress = new Map<URLLoader, Array<ProgressEvent>>();
+
+	static function progressOf(loader:URLLoader):Array<ProgressEvent>
+	{
+		return progress.get(loader) ?? [];
+	}
+
 	static function load(url:String, request:URLRequest, check:URLLoader->HTTPStatusEvent->Void):Void
 	{
 		var loader = new URLLoader();
+		progress.set(loader, []);
+		loader.addEventListener(ProgressEvent.PROGRESS, event -> progress.get(loader).push(event));
 		var status:HTTPStatusEvent = null;
 		loader.addEventListener(HTTPStatusEvent.HTTP_RESPONSE_STATUS, event -> status = event);
 		loader.addEventListener(IOErrorEvent.IO_ERROR, event -> throw new haxe.Exception((url ?? request.url) + ": " + event.text));
@@ -164,6 +251,38 @@ class NativeURLLoaderWireProbe
 		}
 	}
 
+	static function serveSecure(listener:sys.ssl.Socket):Void
+	{
+		while (true)
+		{
+			var connection = try listener.accept() catch (_:Dynamic) continue;
+			Thread.create(() -> {
+				try
+				{
+					connection.handshake();
+					while (connection.input.readLine() != "") {}
+					connection.output.writeString("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 6\r\n\r\nsecure");
+					connection.output.flush();
+				}
+				catch (_:Dynamic) {}
+				try connection.close() catch (_:Dynamic) {}
+			});
+		}
+	}
+
+	/** A gzip member (RFC 1952) of `text`: its raw deflate stream between the header and the CRC-32 and length **/
+	static function gzip(text:String):Bytes
+	{
+		var data = Bytes.ofString(text);
+		var zlib = haxe.zip.Compress.run(data, 9);
+		var buffer = new BytesBuffer();
+		for (byte in [0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF]) buffer.addByte(byte);
+		buffer.addBytes(zlib, 2, zlib.length - 6);
+		buffer.addInt32(Crc32.make(data));
+		buffer.addInt32(data.length);
+		return buffer.getBytes();
+	}
+
 	static function respond(path:String):Bytes
 	{
 		inline function text(status:String, extra:Array<String>, body:String):Bytes
@@ -189,6 +308,13 @@ class NativeURLLoaderWireProbe
 				buffer.getBytes();
 			case "/headers":
 				text("200 OK", ["X-Tight:value", "X-Note: one: two"], "ok");
+			case "/gzip":
+				var content = gzip(GZIP_TEXT);
+				var buffer = new BytesBuffer();
+				buffer.addString("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: " + content.length
+					+ "\r\nConnection: close\r\n\r\n");
+				buffer.add(content);
+				buffer.getBytes();
 			case "/see-other":
 				text("303 See Other", ["Location: /other"], "");
 			case "/bom":

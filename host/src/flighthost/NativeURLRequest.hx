@@ -1,15 +1,12 @@
 package flighthost;
 
 #if (hl || cpp)
+import flighthost.CurlNative.CurlNativeMulti;
 import haxe.crypto.Base64;
 import haxe.io.Bytes;
 import haxe.io.BytesOutput;
-import haxe.io.Eof;
-import haxe.io.Input;
-import haxe.io.Output;
 import haxe.io.Path;
 import sys.io.File;
-import sys.net.Socket;
 import sys.thread.Mutex;
 import sys.thread.Thread;
 
@@ -135,17 +132,16 @@ class NativeURLRequest
 			throw new haxe.Exception("Invalid HTTP URL");
 		var secure = target.matched(1) == "https";
 		var host = target.matched(2).toLowerCase();
-		var portText = target.matched(3);
-		var port = portText != null ? Std.parseInt(portText.substr(1)) : (secure ? 443 : 80);
 		var resource = target.matched(4);
-		if (resource == null || resource == "") resource = "/";
-		else if (StringTools.startsWith(resource, "?")) resource = "/" + resource;
-		var path = StringTools.startsWith(resource, "/") ? resource.split("?")[0] : "/";
-		var timeout = request.timeoutMs > 0 ? request.timeoutMs / 1000 : 30;
+		var path = resource != null && StringTools.startsWith(resource, "/") ? resource.split("?")[0] : "/";
 
-		var lines = [method + " " + resource + " HTTP/1.1", "Host: " + host + (portText != null ? portText : "")];
+		// Each header is sent as given. Curl's own Expect, Accept and form Content-Type are left out unless asked for,
+		// so a request carries what the application set
+		var lines:Array<String> = [];
 		var explicitCookie = false;
 		var explicitAuthorization = false;
+		var explicitContentType = false;
+		var explicitAccept = false;
 		for (name in Reflect.fields(request.headers))
 		{
 			var value:String = Reflect.field(request.headers, name);
@@ -155,7 +151,7 @@ class NativeURLRequest
 			if (dropContentHeaders && StringTools.startsWith(lower, "content-")) continue;
 			switch (lower)
 			{
-				case "content-length", "connection", "host", "transfer-encoding":
+				case "content-length", "connection", "host", "transfer-encoding", "expect", "accept-encoding":
 					continue;
 				case "authorization", "cookie", "proxy-authorization" if (crossOrigin):
 					continue;
@@ -163,9 +159,14 @@ class NativeURLRequest
 					explicitCookie = true;
 				case "authorization":
 					explicitAuthorization = true;
+				case "content-type":
+					explicitContentType = true;
+				case "accept":
+					explicitAccept = true;
 				default:
 			}
-			lines.push(name + ": " + value);
+			// Curl sends a header given with no value only when it ends in a semicolon
+			lines.push(value == "" ? name + ";" : name + ": " + value);
 		}
 		if (credentials != null && !explicitAuthorization && !crossOrigin) lines.push("Authorization: " + credentials);
 		if (request.manageCookies && !explicitCookie)
@@ -175,110 +176,146 @@ class NativeURLRequest
 		}
 		if (!~/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.match(method)) throw new haxe.Exception("Invalid HTTP method");
 		var content:Bytes = body == null ? null : Std.isOfType(body, Bytes) ? cast body : Bytes.ofString(Std.string(body));
-		// RFC 9110 section 8.6: the length is sent with any content, even none
-		if (content != null) lines.push("Content-Length: " + content.length);
+		lines.push("Expect:");
+		if (!explicitAccept) lines.push("Accept:");
+		if (content != null && !explicitContentType) lines.push("Content-Type:");
 		lines.push("Connection: close");
 
-		var socket:Socket;
-		#if no_ssl
-		if (secure) throw new haxe.Exception("HTTPS requires the Haxe SSL runtime");
-		socket = new Socket();
-		#else
-		socket = secure ? new sys.ssl.Socket() : new Socket();
-		#end
-		socket.setTimeout(timeout);
-		if (!cancellation.attach(socket)) throw new haxe.Exception("Request cancelled");
+		NativeCurl.ready();
+		var curl = new CurlNative();
+		if (!curl.available()) throw new haxe.Exception("The HTTP transport could not be created");
+		var multi = new CurlNativeMulti();
 		try
 		{
-			socket.connect(new sys.net.Host(host), port);
-			var head = Bytes.ofString(lines.join("\r\n") + "\r\n\r\n");
-			socket.output.writeFullBytes(head, 0, head.length);
-			if (content != null) writeContent(socket.output, content, request.uploadProgress);
-			socket.output.flush();
-			var response = receive(socket.input, method, request, progress, host, path, secure);
-			cancellation.detach();
-			try socket.close() catch (_:Dynamic) {}
-			response.url = url;
-			return response;
+			check(curl.setString(NativeCurl.URL, url));
+			check(curl.setNumber(NativeCurl.NOSIGNAL, 1));
+			check(curl.setNumber(NativeCurl.CONNECTTIMEOUT_MS, request.timeoutMs > 0 ? request.timeoutMs : 30000));
+			// Content is decoded as browsers and Flash decode it; the transfer counts stay the bytes received
+			check(curl.setString(NativeCurl.ACCEPT_ENCODING, ""));
+			if (NativeCurl.certificateFile != null) check(curl.setString(NativeCurl.CAINFO, NativeCurl.certificateFile));
+			if (method == "HEAD") check(curl.setNumber(NativeCurl.NOBODY, 1));
+			else if (content != null)
+			{
+				// RFC 9110 section 8.6: the length is sent with any content, even none
+				check(curl.setBytes(NativeCurl.POSTFIELDS, content));
+				if (method != "POST") check(curl.setString(NativeCurl.CUSTOMREQUEST, method));
+			}
+			else if (method != "GET") check(curl.setString(NativeCurl.CUSTOMREQUEST, method));
+			check(curl.setList(NativeCurl.HTTPHEADER, lines));
+			check(curl.setCallback(NativeCurl.WRITEFUNCTION, true));
+			check(curl.setCallback(NativeCurl.HEADERFUNCTION, true));
+			check(curl.setCallback(NativeCurl.XFERINFOFUNCTION, true));
+			if (multi.add(curl) != 0) throw new haxe.Exception("The HTTP transfer could not be started");
+
+			var output = new BytesOutput();
+			var headerText = new StringBuf();
+			var reportedLoaded = -1.0;
+			var reportedSent = -1.0;
+			var result = -1;
+			// The timeout is how long the request may go without data, as Lime's and Flash's idleTimeout are, not a
+			// limit on the whole transfer as curl's TIMEOUT_MS is
+			var lastActivity = haxe.Timer.stamp();
+			var lastSent = 0.0;
+			while (true)
+			{
+				if (cancellation.isCancelled()) throw new haxe.Exception("Request cancelled");
+				multi.wait(50);
+				multi.perform();
+				var received = curl.read(false);
+				if (received != null && received.length > 0) output.write(received);
+				var headerBytes = curl.read(true);
+				if (headerBytes != null && headerBytes.length > 0) headerText.add(headerBytes.toString());
+				var sentNow = curl.progress(true, 3);
+				var active = (received != null && received.length > 0) || (headerBytes != null && headerBytes.length > 0) || sentNow != lastSent;
+				lastSent = sentNow;
+				if (active) lastActivity = haxe.Timer.stamp();
+				else if (request.timeoutMs > 0 && (haxe.Timer.stamp() - lastActivity) * 1000 > request.timeoutMs)
+					throw new haxe.Exception("Timeout was reached");
+				var sent = curl.progress(true, 3);
+				if (request.uploadProgress != null && sent != reportedSent && sent > 0)
+				{
+					reportedSent = sent;
+					request.uploadProgress(Std.int(sent), Std.int(curl.progress(true, 2)));
+				}
+				var loaded = curl.progress(true, 1);
+				if (loaded != reportedLoaded && loaded > 0)
+				{
+					reportedLoaded = loaded;
+					progress(Std.int(loaded), Std.int(curl.progress(true, 0)));
+				}
+				var done = multi.read([curl]);
+				if (done != null)
+				{
+					result = done.code;
+					break;
+				}
+			}
+			var received = curl.read(false);
+			if (received != null && received.length > 0) output.write(received);
+			var headerBytes = curl.read(true);
+			if (headerBytes != null && headerBytes.length > 0) headerText.add(headerBytes.toString());
+
+			if (result != 0)
+			{
+				var message = CurlNative.strerror(result);
+				throw new haxe.Exception(message == null ? "HTTP transfer error " + result : message);
+			}
+
+			// A header section is ended by an empty line, which curl passes on as one. A connection closed before it
+			// is an incomplete response, which curl itself lets through with no body
+			var headers = parseHeaders(headerText.toString());
+			if (headers == null) throw new haxe.Exception("Incomplete HTTP response headers");
+
+			// The header section of the last response: interim responses and their headers come before it
+			var status = Std.int(curl.infoNumber(NativeCurl.RESPONSE_CODE));
+			if (request.manageCookies)
+			{
+				for (header in headers)
+					if (header.name.toLowerCase() == "set-cookie") NativeCookieJar.receive(host, path, secure, header.value);
+			}
+			var data = output.getBytes();
+			var total = curl.progress(true, 0);
+			// The transfer ends with a report of the bytes it received, of a stated length or not
+			if (reportedLoaded > 0 && total > 0 && reportedLoaded != total) progress(Std.int(total), Std.int(total));
+			multi.remove(curl);
+			curl.close();
+			@:privateAccess multi.close();
+			var ok = status >= 200 && status < 400;
+			return {body: data, headers: headers, ok: ok, status: status, statusText: ok ? "" : 'Http Error #$status', url: url};
 		}
 		catch (error:Dynamic)
 		{
-			cancellation.detach();
-			try socket.close() catch (_:Dynamic) {}
+			multi.remove(curl);
+			curl.close();
+			@:privateAccess multi.close();
 			if (cancellation.isCancelled()) throw new haxe.Exception("Request cancelled");
 			throw error;
 		}
 	}
 
-	private function writeContent(output:Output, content:Bytes, uploadProgress:Int->Int->Void):Void
+	private static function check(code:Int):Void
 	{
-		var written = 0;
-		while (written < content.length)
-		{
-			if (cancellation.isCancelled()) throw new haxe.Exception("Request cancelled");
-			var length = Std.int(Math.min(65536, content.length - written));
-			output.writeFullBytes(content, written, length);
-			written += length;
-			if (uploadProgress != null) uploadProgress(written, content.length);
-		}
+		if (code != 0) throw new haxe.Exception(CurlNative.strerror(code) ?? "HTTP option error " + code);
 	}
 
-	private function receive(input:Input, method:String, request:NativeURLRequestOptions, progress:Int->Int->Void, host:String, path:String,
-			secure:Bool):NativeURLResponse
+	/**
+		The fields of the last response's header section in `text`, which holds every header line curl passed on:
+		interim responses come first, and a chunked body's trailer section after the empty line that ends the header
+		section. Null when that empty line never came.
+	**/
+	private static function parseHeaders(text:String):Array<{name:String, value:String}>
 	{
-		var status = 0;
-		var reason = "";
+		var lines = ~/\r?\n/g.split(text);
+		// Only lines ended by a line break are whole; what follows the last break is part of a line, or nothing
+		lines.pop();
+		var start = -1;
+		for (index in 0...lines.length)
+			if (StringTools.startsWith(lines[index], "HTTP/")) start = index;
+		if (start < 0) return null;
 		var headers:Array<{name:String, value:String}> = [];
-		while (true)
+		for (index in start + 1...lines.length)
 		{
-			var statusLine = readLine(input);
-			var parsed = ~/^HTTP\/[0-9.]+ ([0-9]{3})(?: (.*))?$/;
-			if (!parsed.match(statusLine)) throw new haxe.Exception("Invalid HTTP response");
-			status = Std.parseInt(parsed.matched(1));
-			reason = parsed.matched(2) ?? "";
-			headers = readHeaders(input);
-			// RFC 9110 section 15.2: interim responses come before the final one, which is the response
-			if (status < 100 || status >= 200 || status == 101) break;
-		}
-		var setCookies = request.manageCookies;
-		for (header in headers)
-			if (setCookies && header.name.toLowerCase() == "set-cookie") NativeCookieJar.receive(host, path, secure, header.value);
-
-		var output = new ResponseOutput(progress);
-		// HEAD and redirects may advertise a body that we do not need to read.
-		var noBody = method == "HEAD" || status == 204 || status == 304
-			|| (request.redirect == "follow" && isRedirect(status) && getHeader(headers, "location") != null);
-		if (!noBody)
-		{
-			var encoding = getHeader(headers, "transfer-encoding");
-			var lengthText = getHeader(headers, "content-length");
-			if (encoding != null && encoding.toLowerCase().indexOf("chunked") >= 0)
-			{
-				readChunked(input, output);
-			}
-			else if (lengthText != null && ~/^[0-9]+$/.match(StringTools.trim(lengthText)))
-			{
-				var length = Std.parseInt(StringTools.trim(lengthText));
-				output.prepare(length);
-				copy(input, output, length);
-			}
-			else
-			{
-				copy(input, output, -1);
-			}
-		}
-		var result = output.getBytes();
-		if (result.length > 0) output.report();
-		var ok = status >= 200 && status < 400;
-		return {body: result, headers: headers, ok: ok, status: status, statusText: ok ? "" : 'Http Error #$status', url: null};
-	}
-
-	private function readHeaders(input:Input):Array<{name:String, value:String}>
-	{
-		var headers:Array<{name:String, value:String}> = [];
-		while (true)
-		{
-			var line = readLine(input);
+			var line = lines[index];
 			if (line == "") return headers;
 			// RFC 9112 section 5.1: field-name ":" OWS field-value OWS, where the value may hold colons
 			var colon = line.indexOf(":");
@@ -287,69 +324,7 @@ class NativeURLRequest
 			if (!~/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.match(name)) continue;
 			headers.push({name: name, value: StringTools.trim(line.substr(colon + 1))});
 		}
-	}
-
-	private function readChunked(input:Input, output:ResponseOutput):Void
-	{
-		while (true)
-		{
-			var sizeLine = readLine(input);
-			// RFC 9112 section 7.1: a chunk size may be followed by extensions after a semicolon
-			var semicolon = sizeLine.indexOf(";");
-			var sizeText = StringTools.trim(semicolon >= 0 ? sizeLine.substr(0, semicolon) : sizeLine);
-			if (!~/^[0-9A-Fa-f]+$/.match(sizeText)) throw new haxe.Exception("Invalid chunked HTTP response");
-			var size = Std.parseInt("0x" + sizeText);
-			if (size == 0)
-			{
-				// The trailer section, ended by an empty line
-				readHeaders(input);
-				return;
-			}
-			copy(input, output, size);
-			readLine(input);
-		}
-	}
-
-	private function copy(input:Input, output:ResponseOutput, length:Int):Void
-	{
-		var buffer = Bytes.alloc(65536);
-		var remaining = length;
-		while (length < 0 || remaining > 0)
-		{
-			if (cancellation.isCancelled()) throw new haxe.Exception("Request cancelled");
-			var count = 0;
-			try
-			{
-				count = input.readBytes(buffer, 0, length < 0 ? buffer.length : Std.int(Math.min(buffer.length, remaining)));
-			}
-			catch (_:Eof)
-			{
-				if (length < 0) return;
-				throw new haxe.Exception("Incomplete HTTP response");
-			}
-			if (count <= 0)
-			{
-				if (length < 0) return;
-				throw new haxe.Exception("Incomplete HTTP response");
-			}
-			output.writeFullBytes(buffer, 0, count);
-			remaining -= count;
-		}
-	}
-
-	private function readLine(input:Input):String
-	{
-		var line = new StringBuf();
-		while (true)
-		{
-			if (cancellation.isCancelled()) throw new haxe.Exception("Request cancelled");
-			var byte = try input.readByte() catch (_:Eof) throw new haxe.Exception("Incomplete HTTP response headers");
-			if (byte == "\n".code) break;
-			if (line.length > 65536) throw new haxe.Exception("HTTP response line too long");
-			line.addChar(byte);
-		}
-		var text = line.toString();
-		return StringTools.endsWith(text, "\r") ? text.substr(0, text.length - 1) : text;
+		return null;
 	}
 
 	private static function readLocal(url:String):Bytes
@@ -425,11 +400,11 @@ class NativeURLRequest
 	}
 }
 
+/** Set from the calling thread; the transfer loop checks it between waits of 50 ms **/
 private class RequestCancellation
 {
 	private final mutex = new Mutex();
 	private var cancelled = false;
-	private var socket:Socket;
 
 	public function new() {}
 
@@ -437,27 +412,6 @@ private class RequestCancellation
 	{
 		mutex.acquire();
 		cancelled = true;
-		if (socket != null)
-		{
-			// Interrupt a blocking read. The request worker still owns closing the socket.
-			try socket.shutdown(true, true) catch (_:Dynamic) {}
-		}
-		mutex.release();
-	}
-
-	public function attach(value:Socket):Bool
-	{
-		mutex.acquire();
-		var active = !cancelled;
-		if (active) socket = value;
-		mutex.release();
-		return active;
-	}
-
-	public function detach():Void
-	{
-		mutex.acquire();
-		socket = null;
 		mutex.release();
 	}
 
@@ -470,37 +424,44 @@ private class RequestCancellation
 	}
 }
 
-private class ResponseOutput extends BytesOutput
+/** The curl options and information the transport uses, with Lime's values (lime.net.curl.CURLOption and CURLInfo) **/
+@:noCompletion
+class NativeCurl
 {
-	private final progress:Int->Int->Void;
-	private var loaded = 0;
-	private var total = 0;
-	private var reported = 0;
+	public static inline var URL = 10002;
+	public static inline var NOSIGNAL = 99;
+	public static inline var CONNECTTIMEOUT_MS = 156;
+	public static inline var TIMEOUT_MS = 155;
+	public static inline var ACCEPT_ENCODING = 10102;
+	public static inline var CAINFO = 10065;
+	public static inline var NOBODY = 44;
+	public static inline var POSTFIELDS = 10015;
+	public static inline var CUSTOMREQUEST = 10036;
+	public static inline var HTTPHEADER = 10023;
+	public static inline var WRITEFUNCTION = 20011;
+	public static inline var HEADERFUNCTION = 20079;
+	public static inline var XFERINFOFUNCTION = 20219;
+	public static inline var RESPONSE_CODE = 0x200002;
 
-	public function new(progress:Int->Int->Void)
-	{
-		super();
-		this.progress = progress;
-	}
+	/**
+		A certificate file to trust in place of the platform's roots and Lime's bundled ones, for tests that serve
+		HTTPS with their own certificate. Null in applications.
+	**/
+	public static var certificateFile:String = null;
 
-	override public function prepare(size:Int):Void
-	{
-		total = size;
-	}
+	private static final initialization = new Mutex();
+	private static var initialized = false;
 
-	override public function writeBytes(buffer:Bytes, position:Int, length:Int):Int
+	/** curl_global_init, once, before the first handle: it is not safe for two threads to run it at once **/
+	public static function ready():Void
 	{
-		var count = super.writeBytes(buffer, position, length);
-		loaded += count;
-		if (loaded - reported >= 65536) report();
-		return count;
-	}
-
-	public function report():Void
-	{
-		if (loaded == reported) return;
-		reported = loaded;
-		progress(loaded, total);
+		initialization.acquire();
+		if (!initialized)
+		{
+			CurlNative.init(3);
+			initialized = true;
+		}
+		initialization.release();
 	}
 }
 
