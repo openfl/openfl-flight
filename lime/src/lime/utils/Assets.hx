@@ -176,6 +176,60 @@ class Assets
 		return cast getAsset(id, SOUND, useCache);
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	/**
+	 * Gets a sound that is decoded as it plays, rather than all at once
+	 * @usage		var music = Assets.getAudioBufferStream ("music.ogg");
+	 * @param	id		The ID or asset path for the sound
+	 * @param	useCache	Whether a sound already in the cache can be given instead. A sound
+	 * 	given decoded plays as it would streamed. Streamed sounds are not cached themselves,
+	 * 	as getAudioBuffer would then give one with no data.
+	 * @return		An AudioBuffer for an AudioSource to stream
+	 */
+	public static function getAudioBufferStream(id:String, useCache:Bool = true):AudioBuffer
+	{
+		#if (tools && !display && !macro)
+		var type:AssetType = SOUND;
+
+		if (useCache && cache.enabled)
+		{
+			var audio = cache.audio.get(id);
+
+			if (isValidAudio(audio))
+			{
+				return audio;
+			}
+		}
+
+		var symbol = new LibrarySymbol(id);
+
+		if (symbol.library != null)
+		{
+			if (symbol.exists(type))
+			{
+				if (symbol.isLocal(type))
+				{
+					return symbol.library.getAudioBufferStream(symbol.symbolName);
+				}
+				else
+				{
+					Log.error(type + " asset \"" + id + "\" exists, but only asynchronously");
+				}
+			}
+			else
+			{
+				Log.error("There is no " + type + " asset with an ID of \"" + id + "\"");
+			}
+		}
+		else
+		{
+			Log.error(__libraryNotFound(symbol.libraryName));
+		}
+		#end
+
+		return null;
+	}	#end
+
 	/**
 	 * Gets an instance of an embedded binary asset
 	 * @usage		var bytes = Assets.getBytes("file.zip");
@@ -305,9 +359,7 @@ class Assets
 
 	private static function isValidAudio(buffer:AudioBuffer):Bool
 	{
-		// TODO: Check disposed
-
-		return buffer != null;
+		return buffer != null && !@:privateAccess buffer.__isDisposed;
 	}
 
 	private static function isValidImage(image:Image):Bool
@@ -432,6 +484,51 @@ class Assets
 	{
 		return cast loadAsset(id, SOUND, useCache);
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+	 * Loads a sound that is decoded as it plays, rather than all at once
+	 * @param	id		The ID or asset path for the sound
+	 * @param	useCache	Whether a sound already in the cache can be given instead. Streamed
+	 * 	sounds are not cached themselves.
+	 * @return		A Future for an AudioBuffer for an AudioSource to stream
+	 */
+	public static function loadAudioBufferStream(id:String, useCache:Bool = true):Future<AudioBuffer>
+	{
+		#if (tools && !display && !macro)
+		var type:AssetType = SOUND;
+
+		if (useCache && cache.enabled)
+		{
+			var audio = cache.audio.get(id);
+
+			if (isValidAudio(audio))
+			{
+				return Future.withValue(audio);
+			}
+		}
+
+		var symbol = new LibrarySymbol(id);
+
+		if (symbol.library != null)
+		{
+			if (symbol.exists(type))
+			{
+				return symbol.library.loadAudioBufferStream(symbol.symbolName);
+			}
+			else
+			{
+				return cast Future.withError("There is no " + type + " asset with an ID of \"" + id + "\"");
+			}
+		}
+		else
+		{
+			return cast Future.withError(__libraryNotFound(symbol.libraryName));
+		}
+		#else
+		return null;
+		#end
+	}	#end
 
 	public static function loadBytes(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Future<Bytes>
 	{

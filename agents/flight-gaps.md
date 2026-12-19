@@ -724,6 +724,24 @@ The image paths Lime serves through CFFI are served from Flight:
   resource from those samples. Upstream candidate: decode long streams in Flight.
 - WAV: Lime 8.4 decodes every PCM sound to 16-bit samples through SDL_sound; lime-flight converts the samples it
   exposes the same way (8-bit as `(s - 128) * 256`, 24- and 32-bit keeping their top 16 bits).
+- **Flight gap (WAV chunk padding):** Flight's WAV reader misplaces the chunks after an odd-sized one, whose pad
+  byte RIFF requires (the Lime 8.4 suite's padded `LIST` chunk), and gives no sound. lime-flight reads integer PCM
+  WAVs (8, 16, 24 and 32-bit, plain or `WAVE_FORMAT_EXTENSIBLE`) itself, from bytes and files, and leaves the rest
+  to Flight. `fromFile` and `fromFiles` decode Ogg Vorbis files through libvorbis, as `fromBytes` does.
+  Upstream candidate: pad odd-sized chunks in Flight's WAV reader.
+- **Flight gap (incremental audio decode):** Lime 8.4's streamed buffers (`AudioBuffer.fromBytesStream`,
+  `fromFileStream`, `fromFilesStream`, `loadFromFileStream`, and `getAudioBufferStream`/`loadAudioBufferStream`
+  on asset libraries) leave `data` null and decode as a source plays, through SDL_sound or libvorbis. Flight
+  decodes a sound whole, so lime-flight decodes a streamed buffer up front and keeps its 16-bit samples private:
+  `data` stays null, and `readSamples`, `duration` and playback read those samples. The API and what it returns
+  match Lime's; the memory a long stream holds does not. A buffer made from a `VorbisFile` still renders as it
+  plays, and `readSamples` reads that file and puts its position back, as Lime's does. Upstream candidate:
+  incremental decoding in Flight's audio resources.
+- Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
+  futures (lime #2527). lime-flight's shared `flighthost.Future.__decode` and `PromiseWork.runDecode` do the same,
+  and `Image.loadFromBytes` and `loadFromFile` use them.
+- Asset libraries and `Assets` drop a disposed `AudioBuffer` from their caches and decode the sound again, as
+  Lime 8.4 does, and a bundle's sound held as bytes is decoded on first use and cached.
 
 Lime 8.4 suite on lime-flight HashLink: `graphics.ImageCodecTest` 374/374 assertions,
 `graphics.ImageOperationOutputTest` 198/198 (from 117), and `media.AudioBufferDecodeTest` 18/18 (from 4/17).

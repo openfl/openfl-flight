@@ -185,9 +185,17 @@ class AssetLibrary
 	{
 		if (cachedAudioBuffers.exists(id))
 		{
-			return cachedAudioBuffers.get(id);
+			var cachedBuffer = cachedAudioBuffers.get(id);
+
+			// As Lime 8.4, a disposed sound is dropped from the cache
+			if (__isValidAudioBuffer(cachedBuffer))
+			{
+				return cachedBuffer;
+			}
+
+			cachedAudioBuffers.remove(id);
 		}
-		else if (classTypes.exists(id))
+		if (classTypes.exists(id))
 		{
 			#if flash
 			var buffer = new AudioBuffer();
@@ -197,10 +205,101 @@ class AssetLibrary
 			return AudioBuffer.fromBytes(cast(Type.createInstance(classTypes.get(id), []), Bytes));
 			#end
 		}
+		#if (lime >= "8.4.0-rc.1")
+		else if (cachedBytes.exists(id))
+		{
+			// A bundle's sound, decoded the first time it is asked for. The bytes
+			// are kept, so it can still be streamed, or decoded again once disposed.
+			var buffer = AudioBuffer.fromBytes(cachedBytes.get(id));
+			if (buffer != null) cachedAudioBuffers.set(id, buffer);
+			return buffer;
+		}
+		#end
 		else
 		{
 			return AudioBuffer.fromFile(getPath(id));
 		}
+	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Gets the sound `id` for streaming: an `AudioBuffer` that an `AudioSource`
+		decodes as it plays rather than all at once, as
+		`AudioBuffer.fromFileStream` makes it. A sound this library has cached,
+		decoded, is given instead, and the streamed one isn't cached.
+	**/
+	public function getAudioBufferStream(id:String):AudioBuffer
+	{
+		if (cachedAudioBuffers.exists(id))
+		{
+			var cachedBuffer = cachedAudioBuffers.get(id);
+
+			// As Lime 8.4, a disposed sound is dropped from the cache
+			if (__isValidAudioBuffer(cachedBuffer))
+			{
+				return cachedBuffer;
+			}
+
+			cachedAudioBuffers.remove(id);
+		}
+		if (classTypes.exists(id))
+		{
+			return AudioBuffer.fromBytesStream(cast(Type.createInstance(classTypes.get(id), []), Bytes));
+		}
+		else if (cachedBytes.exists(id))
+		{
+			return AudioBuffer.fromBytesStream(cachedBytes.get(id));
+		}
+		else if (pathGroups.exists(id))
+		{
+			return AudioBuffer.fromFilesStream(pathGroups.get(id));
+		}
+		else
+		{
+			return AudioBuffer.fromFileStream(getPath(id));
+		}
+	}
+
+	/**
+		Loads the sound `id` for streaming, as `getAudioBufferStream` gets it. A
+		file or URL is opened as `AudioBuffer.loadFromFileStream` opens it.
+	**/
+	public function loadAudioBufferStream(id:String):Future<AudioBuffer>
+	{
+		if (cachedAudioBuffers.exists(id))
+		{
+			var cachedBuffer = cachedAudioBuffers.get(id);
+
+			// As Lime 8.4, a disposed sound is dropped from the cache
+			if (__isValidAudioBuffer(cachedBuffer))
+			{
+				return Future.withValue(cachedBuffer);
+			}
+
+			cachedAudioBuffers.remove(id);
+		}
+		if (classTypes.exists(id))
+		{
+			return Future.withValue(AudioBuffer.fromBytesStream(cast(Type.createInstance(classTypes.get(id), []), Bytes)));
+		}
+		else if (cachedBytes.exists(id))
+		{
+			return Future.withValue(AudioBuffer.fromBytesStream(cachedBytes.get(id)));
+		}
+		else if (pathGroups.exists(id))
+		{
+			return AudioBuffer.loadFromFilesStream(pathGroups.get(id));
+		}
+		else
+		{
+			return AudioBuffer.loadFromFileStream(paths.get(id));
+		}
+	}
+	#end
+
+	@:noCompletion private static function __isValidAudioBuffer(buffer:AudioBuffer):Bool
+	{
+		return buffer != null && !@:privateAccess buffer.__isDisposed;
 	}
 
 	public function getBytes(id:String):Bytes
@@ -260,6 +359,16 @@ class AssetLibrary
 			return cast(Type.createInstance(classTypes.get(id), []), Font);
 			#end
 		}
+		#if (lime >= "8.4.0-rc.1")
+		else if (cachedBytes.exists(id))
+		{
+			// A bundle's font, decoded the first time it is asked for. Its bytes are
+			// kept, as a bundled asset has no file to read them from again.
+			var font = Font.fromBytes(cachedBytes.get(id));
+			if (font != null) cachedFonts.set(id, font);
+			return font;
+		}
+		#end
 		else
 		{
 			return Font.fromFile(getPath(id));
@@ -280,6 +389,16 @@ class AssetLibrary
 			return cast(Type.createInstance(classTypes.get(id), []), Image);
 			#end
 		}
+		#if (lime >= "8.4.0-rc.1")
+		else if (cachedBytes.exists(id))
+		{
+			// A bundle's image, decoded the first time it is asked for. Its bytes are
+			// kept, as a bundled asset has no file to read them from again.
+			var image = Image.fromBytes(cachedBytes.get(id));
+			if (image != null) cachedImages.set(id, image);
+			return image;
+		}
+		#end
 		else
 		{
 			return Image.fromFile(getPath(id));
@@ -471,12 +590,26 @@ class AssetLibrary
 	{
 		if (cachedAudioBuffers.exists(id))
 		{
-			return Future.withValue(cachedAudioBuffers.get(id));
+			var cachedBuffer = cachedAudioBuffers.get(id);
+
+			// As Lime 8.4, a disposed sound is dropped from the cache
+			if (__isValidAudioBuffer(cachedBuffer))
+			{
+				return Future.withValue(cachedBuffer);
+			}
+
+			cachedAudioBuffers.remove(id);
 		}
-		else if (classTypes.exists(id))
+		if (classTypes.exists(id))
 		{
 			return Future.withValue(AudioBuffer.fromBytes(cast(Type.createInstance(classTypes.get(id), []), Bytes)));
 		}
+		#if (lime >= "8.4.0-rc.1")
+		else if (cachedBytes.exists(id))
+		{
+			return Future.withValue(getAudioBuffer(id));
+		}
+		#end
 		else
 		{
 			if (pathGroups.exists(id))
@@ -526,6 +659,18 @@ class AssetLibrary
 			return Future.withValue(font);
 			#end
 		}
+		#if (lime >= "8.4.0-rc.1")
+		else if (cachedBytes.exists(id))
+		{
+			// Kept as getFont() keeps it, and failed, with nothing cached, when it doesn't decode
+			return Font.loadFromBytes(cachedBytes.get(id)).then(function(font)
+			{
+				if (font == null) return cast Future.withError("The font \"" + id + "\" doesn't decode");
+				cachedFonts.set(id, font);
+				return Future.withValue(font);
+			});
+		}
+		#end
 		else
 		{
 			#if (js && html5)
@@ -580,7 +725,12 @@ class AssetLibrary
 		{
 			return Image.loadFromBytes(cachedBytes.get(id)).then(function(image)
 			{
+				#if (lime >= "8.4.0-rc.1")
+				// Kept as getImage() keeps it, and failed, with nothing cached, when it doesn't decode
+				if (image == null) return cast Future.withError("The image \"" + id + "\" doesn't decode");
+				#else
 				cachedBytes.remove(id);
+				#end
 				cachedImages.set(id, image);
 				return Future.withValue(image);
 			});
@@ -717,7 +867,10 @@ class AssetLibrary
 					type = asset.type;
 					switch (type)
 					{
-						#if !web
+						#if (lime >= "8.4.0-rc.1")
+						// Images, sounds and fonts are kept as bytes, and decoded when
+						// they are first asked for, or by load() when marked to preload
+						#elseif !web
 						case IMAGE:
 							cachedImages.set(id, Image.fromBytes(data));
 						case MUSIC, SOUND:
@@ -731,6 +884,12 @@ class AssetLibrary
 							cachedBytes.set(id, data);
 					}
 					types.set(id, asset.type);
+					#if (lime >= "8.4.0-rc.1")
+					if (Reflect.hasField(asset, "preload"))
+					{
+						preload.set(id, Reflect.field(asset, "preload"));
+					}
+					#end
 				}
 				else
 				{

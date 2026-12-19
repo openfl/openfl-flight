@@ -60,16 +60,60 @@ import flash.media.Sound;
 		#else
 		if (cachedAudioBuffers.exists(id))
 		{
-			return cachedAudioBuffers.get(id);
+			var cachedBuffer = cachedAudioBuffers.get(id);
+			if (AssetLibrary.__isValidAudioBuffer(cachedBuffer)) return cachedBuffer;
+			cachedAudioBuffers.remove(id);
 		}
-		else
-		{
-			// TODO: More efficient method
-			var bytes = __unpack(id);
-			return bytes == null ? null : AudioBuffer.fromBytes(bytes);
-		}
+		// TODO: More efficient method
+		var bytes = __unpack(id);
+		return bytes == null ? null : AudioBuffer.fromBytes(bytes);
 		#end
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Gets the sound `id` for streaming, from its bytes in the pack, and an
+		`AudioSource` decodes them as it plays rather than all at once. A
+		sound this library has cached, decoded, is given instead. Returns `null`
+		when the pack hasn't loaded or doesn't hold it. On HTML5 it is read as
+		`AssetLibrary` reads it.
+	**/
+	public override function getAudioBufferStream(id:String):AudioBuffer
+	{
+		#if (js && html5)
+		return super.getAudioBufferStream(id);
+		#else
+		if (cachedAudioBuffers.exists(id))
+		{
+			var cachedBuffer = cachedAudioBuffers.get(id);
+			if (AssetLibrary.__isValidAudioBuffer(cachedBuffer)) return cachedBuffer;
+			cachedAudioBuffers.remove(id);
+		}
+		var bytes = __unpack(id);
+		return bytes == null ? null : AudioBuffer.fromBytesStream(bytes);
+		#end
+	}
+
+	/**
+		Loads the sound `id` for streaming, as `getAudioBufferStream` gets it,
+		once the pack has loaded. It fails when the pack doesn't hold it. On HTML5
+		it is loaded as `AssetLibrary` loads it.
+	**/
+	public override function loadAudioBufferStream(id:String):Future<AudioBuffer>
+	{
+		#if (js && html5)
+		return super.loadAudioBufferStream(id);
+		#else
+		if (cachedAudioBuffers.exists(id))
+		{
+			var cachedBuffer = cachedAudioBuffers.get(id);
+			if (AssetLibrary.__isValidAudioBuffer(cachedBuffer)) return Future.withValue(cachedBuffer);
+			cachedAudioBuffers.remove(id);
+		}
+		return __whenPacked(id, function(bytes) return Future.withValue(AudioBuffer.fromBytesStream(bytes)));
+		#end
+	}
+	#end
 
 	public override function getBytes(id:String):Bytes
 	{
@@ -287,12 +331,13 @@ import flash.media.Sound;
 		#if (js && html5)
 		return super.loadAudioBuffer(id);
 		#else
-		if (cachedAudioBuffers.exists(id))
+		if (cachedAudioBuffers.exists(id) && AssetLibrary.__isValidAudioBuffer(cachedAudioBuffers.get(id)))
 		{
 			return Future.withValue(cachedAudioBuffers.get(id));
 		}
 		else
 		{
+			cachedAudioBuffers.remove(id);
 			// TODO: More efficient method, use `loadFromBytes` method
 			return __whenPacked(id, function(bytes) return Future.withValue(AudioBuffer.fromBytes(bytes)));
 		}
