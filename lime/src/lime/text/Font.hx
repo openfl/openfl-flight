@@ -332,7 +332,10 @@ class Font
 		final glyph = cmap == null ? 0 : cmap.glyph(code);
 		return glyph >= 0 && glyph < numGlyphs ? glyph : 0;
 	}
+	#end
 
+	// The font's own metrics, as Lime reads them natively and its HTML5 tools write them for an embedded font.
+	#if (sys || (js && flight_esm))
 	private function readMetrics(bytes:Bytes):Void
 	{
 		final header = FontFamily.table(bytes, bytes.length, "head");
@@ -373,7 +376,9 @@ class Font
 	{
 		return (readUnsigned16(bytes, offset) << 16) >> 16;
 	}
+	#end
 
+	#if sys
 	#if (hl || cpp)
 	private static function readOutlineMetrics(bytes:Bytes, input:BytesInput):{ascend:Int, descend:Int, height:Int}
 	{
@@ -452,6 +457,7 @@ class Font
 			final names = bytes == null ? null : FontFamily.read(bytes, bytes.length);
 			name = names?.fullName ?? names?.family;
 			if (bytes == null || !__fromBytes(bytes)) name = path;
+			else readMetrics(bytes);
 			promise.complete(this);
 			return null;
 		}).catchError(_ -> {
