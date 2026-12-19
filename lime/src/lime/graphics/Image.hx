@@ -521,7 +521,12 @@ class Image
 		if (buffer == null || width <= 0 || height <= 0) return null;
 		if (format == BMP) return lime._internal.format.BMP.encode(this);
 		final pixels = getPixels(rect, RGBA32);
+		#if (flight >= "0.6.0" && (hl || cpp))
+		// libpng and libjpeg-turbo with Lime's settings, as Lime 8.4 writes PNG and JPEG
+		return flighthost.NativeImageCodec.encode(pixels, 0, width, height, width * 4, format == JPEG, quality);
+		#else
 		return ImageEncoding.encodeRGBA(width, height, pixels, format == JPEG ? "jpeg" : "png", quality / 100);
+		#end
 	}
 
 	/**
@@ -1538,7 +1543,7 @@ class Image
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		// As Lime 8.4, invalid Base64 throws from the decode
 		final bytes = haxe.crypto.Base64.decode(base64);
-		if (__setDecodedImage(NativeImageCodecs.decode(bytes), bytes) && onload != null) onload(this);
+		if (__setDecodedImage(__decodeNative(bytes), bytes) && onload != null) onload(this);
 		#end
 	}
 
@@ -1550,7 +1555,7 @@ class Image
 		__fromBase64(Base64.encode(bytes), type, onload);
 		return true;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		if (!__setDecodedImage(NativeImageCodecs.decode(bytes), bytes)) return false;
+		if (!__setDecodedImage(__decodeNative(bytes), bytes)) return false;
 		if (onload != null) onload(this);
 		return true;
 		#else
@@ -1575,7 +1580,7 @@ class Image
 		return true;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
 		final bytes = try sys.io.File.getBytes(path) catch (_:Dynamic) null;
-		if (bytes == null || !__setDecodedImage(NativeImageCodecs.decode(bytes), bytes))
+		if (bytes == null || !__setDecodedImage(__decodeNative(bytes), bytes))
 		{
 			if (onerror != null) onerror();
 			return false;
@@ -1606,13 +1611,28 @@ class Image
 		{
 			// As Lime's decoder, a JPEG whose last marker runs past the end decodes the image before it
 			final ended = lime._internal.format.ImageCodecs.endTruncatedJPEG(encoded);
-			if (ended != null) decoded = NativeImageCodecs.decode(ended);
+			if (ended != null) decoded = __decodeNative(ended);
 		}
 		if (decoded == null) return false;
 		final buffer = new ImageBuffer(UInt8Array.fromBytes(decoded.pixels), decoded.width, decoded.height);
 		if (encoded != null) buffer.transparent = lime._internal.format.ImageCodecs.isTransparent(encoded);
 		__fromImageBuffer(buffer);
 		return true;
+	}
+
+	/**
+		PNG and JPEG are decoded with libpng and libjpeg-turbo at the commits Lime 8.4 pins, with Lime's settings, so
+		their pixels are Lime's (flighthost.NativeImageCodec); other formats with Flight's decoders.
+	**/
+	@:noCompletion private static function __decodeNative(bytes:Bytes):DecodedImagePixels
+	{
+		final png = lime._internal.format.ImageCodecs.isPNG(bytes);
+		if (png || lime._internal.format.ImageCodecs.isJPEG(bytes))
+		{
+			final decoded = flighthost.NativeImageCodec.decode(bytes, !png, true);
+			return decoded == null ? null : {width: decoded.width, height: decoded.height, pixels: decoded.pixels};
+		}
+		return NativeImageCodecs.decode(bytes);
 	}
 	#end
 

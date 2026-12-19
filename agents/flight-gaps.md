@@ -711,10 +711,18 @@ The image paths Lime serves through CFFI are served from Flight:
   its 16-bit table.
 
 - **Flight feedback (JPEG rounding):** Flight's JPEG decoder gives different pixel values from libjpeg-turbo,
-  Lime's decoder, so `graphics.ImageDecodeOutputTest`'s pinned outputs (CRCs of libjpeg-turbo's pixels) differ
-  for JPEG files (57/101 before vendoring). lime-flight will vendor libjpeg-turbo at Lime's pin (8ecba364) for its
-  own JPEG decode, so `lime._internal.format.JPEG` and `Image` decode match Lime byte for byte; openfl-flight keeps
-  Flight's decoder (review ruling, 2026-12-19). Flight may want to match libjpeg-turbo's IDCT and upsampling.
+  Lime's decoder, so `graphics.ImageDecodeOutputTest`'s pinned outputs (CRCs of libjpeg-turbo's pixels) differed
+  for JPEG files (57/101). lime-flight now decodes and encodes PNG and JPEG with libpng (cd952f49) and libjpeg-turbo
+  (8ecba364), vendored at Lime 8.4's pins in `host/native/thirdparty` and built through the toolkit, with Lime's
+  settings carried from its `PNG.cpp` and `JPEG.cpp` (`host/native/imagecodec`): libpng's expand, filler,
+  palette and gray to RGB, packing and 16-bit scaling; libjpeg-turbo's RGBA output, Adobe CMYK inversion, a source
+  that ends a truncated file with an end of image marker, and `jpeg_set_quality` encoding of RGB rows. Pixels are
+  decoded straight into the image's buffer. `ImageDecodeOutputTest` 13/13, `ImageEncodeOutputTest` 7/7,
+  `ImageDecodeBufferTest` 9/9, `ImageCodecTest` and `ImageOperationOutputTest` pass on HashLink and hxcpp.
+  openfl-flight keeps Flight's decoders (review ruling, 2026-12-19). Flight may want to match libjpeg-turbo's IDCT
+  and upsampling.
+- **Flight gap (GIF):** Flight's image decoder gives no image for GIF, which Lime 8.4 decodes itself;
+  `graphics.GIFDecodeTest` passes 1/6 on lime-flight. Open.
 
 - **Flight gap (long Ogg Vorbis streams):** Flight's audio decoder (`flight_load_audio_resource_from_bytes`) returns
   no resource for long Ogg Vorbis streams (the Lime 8.4 suite's 600 and 4800 repeated pages of `tone.ogg`; 100
