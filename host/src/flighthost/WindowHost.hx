@@ -145,6 +145,8 @@ typedef WindowOperations =
 	@:optional final getOpacity:Void->Float;
 	@:optional final setOpacity:Float->Void;
 	@:optional final warpMouse:(Int, Int)->Void;
+	/** Loses the window's render context as a driver reset would, for tests of loss and restore; false where unsupported **/
+	@:optional final forceContextLoss:Void->Bool;
 	final resize:(Int, Int)->Void;
 	final close:Void->Void;
 	final exec:Void->Int;

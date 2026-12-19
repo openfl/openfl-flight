@@ -20,7 +20,10 @@ class LimeDesktopWindow
 	public final host:WindowHost;
 	private final desktop:DesktopWindow;
 	private final services:DesktopServices;
-	private final renderContext:RenderContext;
+	private var renderContext:RenderContext;
+	private final contextAttributes:Dynamic;
+	// When to try restoring the SDL context after a loss, or null while it is not lost
+	private var restoreAfter:Null<Float>;
 	private var bounds:FlightDesktopWindowBounds;
 	private var requestedPosition:WindowPosition;
 	private var fullscreen:Bool;
@@ -54,6 +57,7 @@ class LimeDesktopWindow
 			if (attributes.maximized == true) setPlacement(Maximized);
 			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
+			contextAttributes = attributes.context;
 			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, cast attributes.context,
 				gl ? () -> desktop.makeGlContextCurrent() : null);
 			host = new WindowHost(desktop.input.events, {
@@ -113,6 +117,9 @@ class LimeDesktopWindow
 				getOpacity: () -> desktop.getOpacity(),
 				setOpacity: value -> desktop.setOpacity(value),
 				warpMouse: (x, y) -> desktop.windowCommand(WARP_MOUSE, x, y),
+				#if (openfl_flight_desktop_context_loss && openfl_flight_test_context_loss)
+				forceContextLoss: () -> desktop.forceContextLoss(),
+				#end
 				setTextInputRect: bounds -> desktop.setTextInputRect(bounds),
 				#end
 				resize: (width, height) -> desktop.resize(width, height),
@@ -200,11 +207,47 @@ class LimeDesktopWindow
 	public function render():Void
 	{
 		if (!desktop.isOpen()) return;
+		#if openfl_flight_desktop_context_loss
+		if (!pollRenderContext()) return;
+		#end
 		final gl = desktop.backend == SDL;
 		if (gl && !desktop.makeGlContextCurrent()) throw new haxe.Exception("Flight could not select the SDL render context.");
 		host.render.dispatch(renderContext);
 		if (gl && desktop.isOpen() && !desktop.presentGl()) throw new haxe.Exception("Flight could not present the SDL frame.");
 	}
+
+	#if openfl_flight_desktop_context_loss
+	/**
+		As openfl-flight's window: a lost context is retired and announced as null, which Lime's Window dispatches as
+		onRenderContextLost, and an SDL context is made again shortly after and announced, as onRenderContextRestored.
+		False while the window has no context to render with.
+	**/
+	private function pollRenderContext():Bool
+	{
+		if (renderContext != null)
+		{
+			if (!desktop.pollContextLoss()) return true;
+			final previous = renderContext;
+			renderContext = null;
+			previous.closeNativeGL();
+			if (desktop.backend == SDL) restoreAfter = haxe.Timer.stamp();
+			host.renderContextChanged.dispatch(null);
+			return false;
+		}
+		if (restoreAfter == null) return false;
+		final now = haxe.Timer.stamp();
+		if (now < restoreAfter) return false;
+		if (!desktop.restoreGl())
+		{
+			restoreAfter = now + 0.25;
+			return false;
+		}
+		restoreAfter = null;
+		renderContext = new RenderContext(RenderContextType.OPENGL, cast contextAttributes, () -> desktop.makeGlContextCurrent());
+		host.renderContextChanged.dispatch(renderContext);
+		return renderContext != null && desktop.isOpen();
+	}
+	#end
 
 	public function close():Void
 	{
