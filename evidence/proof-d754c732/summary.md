@@ -19,3 +19,9 @@ The [precffi comparison](../proof-lime84-precffi/classes.tsv) has the post-b18 c
 ## OpenFL 9.6 Stage3D
 
 The SDL HashLink project passed 18/18 paired cases with build and run exit 0. Three OpenFL internals cases were marked not applicable, consistent with the previous replay. See the [Stage3D results](stage3d/results.json) and [case delta](stage3d/case-delta.tsv).
+
+## Full Flight app gate
+
+All 218 gate commands passed and the wrapper exited 0. The four commands that failed in the 74bfde23 replay now pass. Those are the two native bitmap BevelFilter probes (107–108) and the SDL public-stage filter-recipe checks on HashLink and C++ (140–141). The final AS3 acceptance command passed all 22 samples.
+
+The replay used the same per-command instrumentation as the prior run. During the replay, byte-identical copies of SDK libraries in completed scratch outputs were consolidated to conserve space. See the [command exit statuses](gate-steps.tsv), [comparison with 74bfde23](gate-paired.tsv), [gate log](logs/gate-final.log), and [scratch storage log](logs/scratch-library-dedup.log).

@@ -1,0 +1,11 @@
+test/display-smoke/check-public-stage-touch.sh: 59: xwininfo: not found
+OPENFL_STAGE_READY
+OPENFL_STAGE_WINDOW-LEFT
+OPENFL_STAGE_LEFT-HELD
+OPENFL_STAGE_KEYBOARD
+OPENFL_STAGE_FOCUS
+OPENFL_STAGE_BLURRED
+OPENFL_STAGE_DRAG
+OPENFL_STAGE_BUTTON
+OPENFL_STAGE_BUTTON-HOVER
+PASS public Stage touch, keyboard, window focus, drag, and button state
