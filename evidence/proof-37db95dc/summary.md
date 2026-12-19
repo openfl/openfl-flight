@@ -21,3 +21,7 @@ The separate C++ retries reproduced the combined result. Fullscreen completed wi
 The first full catalog ran all 43 demos in the recorded order. It had 40 artwork passes, the expected FlxSpriteFilters divergence at 3.15%, and two other failures. FlxClothSprite exceeded its artwork bound at 2.51%. Transitions timed out waiting for stable, nonblank artwork. BlendModeShaders passed at 0.00% changed pixels. See the [first catalog and run order](openfl-flight-web-first.tsv).
 
 The second full catalog ran the same 43 demos in the same order. It recorded 41 artwork passes and the expected FlxSpriteFilters divergence. Its remaining entry, CollisionAndGrouping, timed out on the stock reference while waiting for a stable frame. The candidate passed. FlxClothSprite and Transitions passed on this replay. BlendModeShaders matched at 0.00% in both full runs, so neither reproduced the earlier mismatch. Both full catalog exits were 1. See the [second catalog and run order](openfl-flight-web-second.tsv) and the captured BlendModeShaders reference and candidate frames under each lane in `flixel/`.
+
+## Full Flight app gate
+
+The gate exited 0. All 228 commands returned 0, including the six URLLoader wire commands at steps 173, 174, 191, 192, 209, and 210. Every command matched the recorded 228-step baseline with the same exit code. See the [step table](gate-steps.tsv), [baseline comparison](gate-paired.tsv), and [gate log](logs/gate-final.log).
