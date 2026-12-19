@@ -463,9 +463,11 @@ bool openfl_stage3d_pointSize(double size)
 }
 
 /* The fifteen arguments of glCopyImageSubData, in its order, packed so each binding takes one buffer */
-bool openfl_stage3d_copyImageSubData(const int *args)
+bool openfl_stage3d_copyImageSubData(const unsigned char *packed)
 {
-    if (!glCopyImageSubData || !args) return false;
+    int args[15];
+    if (!glCopyImageSubData || !packed) return false;
+    memcpy(args, packed, sizeof(args));
     glCopyImageSubData(args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11],
         args[12], args[13], args[14]);
     return true;

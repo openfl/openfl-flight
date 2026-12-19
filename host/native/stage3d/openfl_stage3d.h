@@ -58,7 +58,7 @@ bool openfl_stage3d_vertexAttribLFormat(int attribindex, int size, int type, int
 bool openfl_stage3d_vertexAttribBinding(int attribindex, int bindingindex);
 bool openfl_stage3d_vertexBindingDivisor(int bindingindex, int divisor);
 bool openfl_stage3d_pointSize(double size);
-bool openfl_stage3d_copyImageSubData(const int *args);
+bool openfl_stage3d_copyImageSubData(const unsigned char *packed);
 void openfl_stage3d_getVertexAttribValues(int index, int pname, int kind, unsigned char *out);
 int openfl_stage3d_getVertexAttribOffset(int index, int pname);
 int openfl_stage3d_getStateCount(int parameter, bool indexed);
