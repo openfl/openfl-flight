@@ -9,11 +9,13 @@ import json
 from pathlib import Path
 import re
 import shutil
+import sys
 
 
 HERE = Path(__file__).resolve().parent
 UPSTREAM = HERE / "vendor/lime-8.4.0-rc.1/tests/unit"
 # The OpenFL suite runner's method removal, shared rather than copied
+sys.dont_write_bytecode = True
 _suite_spec = importlib.util.spec_from_file_location("openfl_suite_run", HERE.parent / "openfl-suite/run.py")
 SUITE = importlib.util.module_from_spec(_suite_spec)
 _suite_spec.loader.exec_module(SUITE)
