@@ -13,3 +13,11 @@ The 43-demo stock batch used the pinned Lime 8.4.0-rc.1 release. Both runtimes l
 ## Native strict fixture follow-ups
 
 The strict SDL fixture in both native runtimes measured center.first.x = 95.5 against 108 and right.first.x = 141 against 166. At `e7fcc7fa` it stopped on center.first.x because the allowance values were reversed. At `9660484b` both runtimes advanced to center.second.x and reported 45 against 108. The measured right.second.x was 40. At `b789ac59` both HashLink and hxcpp passed. The last replay reused the executables from `9660484b` after verifying that the only tree changes were fixture data, documentation and the browser classifier. The native harness reads fixtures from its working directory, so it used the corrected fixture from the new checkout. The diagnostic build printed the measurements before calling the unchanged strict comparator.
+
+## Step-by-step flight-app gate
+
+The new baseline is **207 passed, 11 failed out of 218 commands**. The trace tallies each build or check invocation, including loop iterations, and continues after a failed command. It preserves the gate's order, source lines and original exit statuses. The shell's final exit was 0 because the script's explicit final status only checks the API audit. The per-command tally records the 11 failures.
+
+PublicDesktopTextProbe passed on HashLink and hxcpp under both SDL and Winit within the gate. See steps 181, 182, 197 and 198. The failures were a browser RenderEvent timeout, two NativeImageCodecSmoke compile failures and their downstream launch failures, two native bitmap operation failures, two portable-draw comparisons, and two SDL public-stage blur extent checks.
+
+See the [complete command tally](gate-steps.tsv) and [first error for each failed command](gate-failures.tsv).
