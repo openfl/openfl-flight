@@ -193,6 +193,11 @@ class NativeURLRequest
 			// Content is decoded as browsers and Flash decode it; the transfer counts stay the bytes received
 			check(curl.setString(NativeCurl.ACCEPT_ENCODING, ""));
 			if (NativeCurl.certificateFile != null) check(curl.setString(NativeCurl.CAINFO, NativeCurl.certificateFile));
+			if (request.verifyCertificates == false)
+			{
+				check(curl.setNumber(NativeCurl.SSL_VERIFYPEER, 0));
+				check(curl.setNumber(NativeCurl.SSL_VERIFYHOST, 0));
+			}
 			if (method == "HEAD") check(curl.setNumber(NativeCurl.NOBODY, 1));
 			else if (content != null)
 			{
@@ -338,9 +343,19 @@ class NativeURLRequest
 		}
 
 		var path = url.split("?")[0];
-		if (StringTools.startsWith(path, "file://"))
+		if (~/^file:/i.match(path))
 		{
-			path = decodePath(path.substr(7));
+			// RFC 8089: file:/path, file:///path and file://localhost/path name this machine's file; a file URL
+			// naming another host does not
+			var rest = path.substr(5);
+			if (StringTools.startsWith(rest, "//"))
+			{
+				var slash = rest.indexOf("/", 2);
+				var authority = slash < 0 ? rest.substr(2) : rest.substring(2, slash);
+				if (authority != "" && authority.toLowerCase() != "localhost") throw new haxe.Exception("The file URL names another host");
+				rest = slash < 0 ? "/" : rest.substr(slash);
+			}
+			path = decodePath(rest);
 			#if windows
 			if (~/^\/[a-zA-Z]:/.match(path)) path = path.substr(1);
 			#end
@@ -434,6 +449,8 @@ class NativeCurl
 	public static inline var TIMEOUT_MS = 155;
 	public static inline var ACCEPT_ENCODING = 10102;
 	public static inline var CAINFO = 10065;
+	public static inline var SSL_VERIFYPEER = 64;
+	public static inline var SSL_VERIFYHOST = 81;
 	public static inline var NOBODY = 44;
 	public static inline var POSTFIELDS = 10015;
 	public static inline var CUSTOMREQUEST = 10036;
@@ -479,6 +496,8 @@ typedef NativeURLRequestOptions =
 	@:optional var uploadProgress:Int->Int->Void;
 	/** Whether credentials follow curl's rule, sent to the initial origin again, or Fetch's **/
 	@:optional var credentialsToInitialOrigin:Bool;
+	/** False to skip checking an HTTPS server's certificate and address; checked unless this is false **/
+	@:optional var verifyCertificates:Bool;
 }
 
 @:noCompletion

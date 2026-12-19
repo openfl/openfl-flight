@@ -138,6 +138,10 @@ class CURL
 			case READFUNCTION:
 				// Lime supplies the upload callback internally for READDATA.
 				OK;
+			case ERRORBUFFER:
+				// As Lime 8.4: any value but false or null turns the handle's error buffer on, for getErrorBuffer.
+				// The buffer is the handle's own, never the caller's value.
+				cast state.native.setErrorBuffer(parameter != null && parameter != false);
 			case READDATA:
 				parameter == null || Std.isOfType(parameter, Bytes) ? cast state.native.setBytes(option, parameter) : BAD_FUNCTION_ARGUMENT;
 			case POSTFIELDS | COPYPOSTFIELDS:
@@ -176,6 +180,24 @@ class CURL
 	{
 		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) CurlNative.version() #else null #end;
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		What libcurl wrote to this handle's error buffer, which
+		`setOption(ERRORBUFFER, true)` turns on: why the last transfer failed,
+		in more detail than `strerror` gives for its code, or `""` if it did not
+		fail. `null` while the error buffer is off, as it is by default and
+		after `reset`. Read it once the transfer is over.
+	**/
+	public function getErrorBuffer():String
+	{
+		#if (lime_cffi && lime_curl && (hl || cpp) && !macro)
+		return state == null || !state.native.available() ? null : state.native.errorBuffer();
+		#else
+		return null;
+		#end
+	}
+	#end
 
 	public static function versionInfo(type:CURLVersion):Dynamic
 	{

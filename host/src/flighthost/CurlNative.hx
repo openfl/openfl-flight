@@ -132,11 +132,55 @@ class CurlNative
 	{
 		final source = encode(value);
 		if (source == null || length < 0 || length >= source.length) return null;
-		return text((bytes, capacity) -> CurlAbi.escape(handle, decode ? 1 : 0, pointer(source), length, pointer(bytes), capacity));
+		if (!decode) return text((bytes, capacity) -> CurlAbi.escape(handle, 0, pointer(source), length, pointer(bytes), capacity));
+		// An unescaped %00 is a zero byte the string keeps, which Bytes.toString would end the string at on HashLink
+		final decoded = collect((bytes, capacity) -> CurlAbi.escape(handle, 1, pointer(source), length, pointer(bytes), capacity));
+		return decoded == null ? null : utf8String(decoded);
+	}
+
+	/** The UTF-8 text `bytes` hold, zero bytes included; an invalid sequence becomes U+FFFD **/
+	private static function utf8String(bytes:Bytes):String
+	{
+		final text = new StringBuf();
+		var index = 0;
+		while (index < bytes.length)
+		{
+			final first = bytes.get(index);
+			final needed = first < 0x80 ? 0 : first >= 0xF0 && first <= 0xF4 ? 3 : first >= 0xE0 ? 2 : first >= 0xC2 && first < 0xE0 ? 1 : -1;
+			if (needed < 0)
+			{
+				text.addChar(0xFFFD);
+				index++;
+				continue;
+			}
+			var code = needed == 0 ? first : first & (0x3F >> needed);
+			var valid = true;
+			for (offset in 1...needed + 1)
+			{
+				if (index + offset >= bytes.length || bytes.get(index + offset) & 0xC0 != 0x80)
+				{
+					valid = false;
+					break;
+				}
+				code = (code << 6) | (bytes.get(index + offset) & 0x3F);
+			}
+			if (!valid)
+			{
+				text.addChar(0xFFFD);
+				index++;
+				continue;
+			}
+			text.addChar(code);
+			index += needed + 1;
+		}
+		return text.toString();
 	}
 
 	public function read(headers:Bool):Bytes return collect((bytes, length) -> CurlAbi.read(handle, headers ? 1 : 0, pointer(bytes), length));
 	public function progress(transfer:Bool, index:Int):Float return CurlAbi.progress(handle, transfer ? 1 : 0, index);
+	public function setErrorBuffer(enabled:Bool):Int return CurlAbi.setErrorBuffer(handle, enabled ? 1 : 0);
+	/** What libcurl wrote to the error buffer, or null while it is off **/
+	public function errorBuffer():String return text((bytes, length) -> CurlAbi.errorBuffer(handle, pointer(bytes), length));
 
 	private static function encode(value:String):Bytes return value == null ? null : Bytes.ofString(value + "\x00");
 
@@ -293,6 +337,12 @@ private extern class CurlAbi
 
 	#if hl @:hlNative("flighthost_curl", "version_info") #else @:native("flighthost_curl_version_info") #end
 	static function versionInfo(type:Int, bytes:BytePointer):Int;
+
+	#if hl @:hlNative("flighthost_curl", "set_error_buffer") #else @:native("flighthost_curl_set_error_buffer") #end
+	static function setErrorBuffer(handle:EasyHandle, enabled:Int):Int;
+
+	#if hl @:hlNative("flighthost_curl", "error_buffer") #else @:native("flighthost_curl_error_buffer") #end
+	static function errorBuffer(handle:EasyHandle, bytes:BytePointer, length:Int):Int;
 
 	#if hl @:hlNative("flighthost_curl", "error") #else @:native("flighthost_curl_error") #end
 	static function error(code:Int, bytes:BytePointer, length:Int):Int;

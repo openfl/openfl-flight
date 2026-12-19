@@ -35,6 +35,16 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	public var timeout:Int;
 	public var uri:String;
 	public var userAgent:String;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether native targets check that an HTTPS server's certificate is valid
+		and issued for its address, against the system's trusted certificates.
+		Defaults to `true`, or to `false` with `-D lime-insecure-https`. Turn it
+		off only for servers you control, such as one with a self-signed
+		certificate; browsers and Flash always check.
+	**/
+	public var verifyCertificates:Bool = #if lime_insecure_https false #else true #end;
+	#end
 	public var withCredentials:Bool;
 	public var manageCookies:Bool;
 
@@ -148,7 +158,10 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			manageCookies: manageCookies,
 			uploadProgress: uploading ? report : null,
 			// As curl, which Lime's native requests are made with: credentials go to the initial origin again
-			credentialsToInitialOrigin: true
+			credentialsToInitialOrigin: true,
+			#if (lime >= "8.4.0-rc.1")
+			verifyCertificates: verifyCertificates
+			#end
 		}, uploading ? (_, _) -> {} : report, response -> {
 			if (abort != cancelRequest) return;
 			#if (lime >= "8.4.0-rc.1")
@@ -291,6 +304,9 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	public var timeout:Int;
 	public var uri:String;
 	public var userAgent:String;
+	#if (lime >= "8.4.0-rc.1")
+	public var verifyCertificates:Bool;
+	#end
 	public var withCredentials:Bool;
 	public var manageCookies:Bool;
 	public function cancel():Void;

@@ -105,7 +105,7 @@ enum {
     OPT_PROGRESS_DATA = 10057, OPT_HEADER_DATA = 10029, OPT_ENCODING = 10102,
     OPT_COPY_POST = 10165, OPT_WRITE = 20011, OPT_READ = 20012,
     OPT_PROGRESS = 20056, OPT_HEADER = 20079, OPT_SEEK = 20167, OPT_TRANSFER = 20219,
-    OPT_POST_SIZE_LARGE = 30120, OPT_CA_INFO = 10065, OPT_CA_PATH = 10097,
+    OPT_POST_SIZE_LARGE = 30120, OPT_ERROR_BUFFER = 10010, CURL_ERROR_SIZE = 256, OPT_CA_INFO = 10065, OPT_CA_PATH = 10097,
     OPT_PROXY_CA_INFO = 10246, OPT_PROXY_CA_PATH = 10247, INFO_COOKIES = 0x40001C,
     CALLBACK_BODY = 1, CALLBACK_HEADER = 2, CALLBACK_PROGRESS = 4, CALLBACK_TRANSFER = 8
 };
@@ -138,6 +138,8 @@ struct FlighthostCurl {
     double progress[4];
     double transfer[4];
     OwnedList *lists;
+    /* libcurl's error buffer (CURLOPT_ERRORBUFFER), CURL_ERROR_SIZE bytes, while it is on */
+    char *error_buffer;
     FlighthostCurlMulti *owner;
     struct FlighthostCurl *next;
 };
@@ -237,6 +239,8 @@ static void clear_options(FlighthostCurl *curl)
     }
     free(curl->upload);
     curl->upload = NULL;
+    free(curl->error_buffer);
+    curl->error_buffer = NULL;
     curl->upload_length = 0;
     curl->upload_offset = 0;
     curl->upload_enabled = 0;
@@ -509,6 +513,8 @@ FlighthostCurl *flighthost_curl_clone(FlighthostCurl *source)
     if (!source || !source->easy) return NULL;
     FlighthostCurl *copy = wrap_easy(curl_api.easy_duphandle(source->easy));
     if (!copy) return NULL;
+    /* The copy would write to the source's error buffer; it has none until it is turned on for it */
+    if (source->error_buffer) curl_api.easy_setopt(copy->easy, OPT_ERROR_BUFFER, (char *)NULL);
     copy->posted_length = source->posted_length;
     copy->callbacks = source->callbacks;
     if ((copy->callbacks & CALLBACK_BODY) && curl_api.easy_setopt(copy->easy, OPT_WRITE_DATA, copy) != CURL_OK) goto fail;
@@ -563,6 +569,32 @@ static int copy_text(const char *text, unsigned char *result, int capacity)
     if (length > (size_t)INT_MAX) return -1;
     if (result && capacity >= (int)length) memcpy(result, text, length);
     return (int)length;
+}
+
+/* Turns libcurl's error buffer on, empty, or off, as Lime's ERRORBUFFER option does */
+int flighthost_curl_set_error_buffer(FlighthostCurl *curl, int enabled)
+{
+    if (!curl || !curl->easy) return CURL_FAILED_INIT;
+    if (enabled) {
+        if (!curl->error_buffer) {
+            curl->error_buffer = (char *)calloc(CURL_ERROR_SIZE, 1);
+            if (!curl->error_buffer) return CURL_OUT_OF_MEMORY;
+        }
+        curl->error_buffer[0] = 0;
+        return curl_api.easy_setopt(curl->easy, OPT_ERROR_BUFFER, curl->error_buffer);
+    }
+    int code = curl_api.easy_setopt(curl->easy, OPT_ERROR_BUFFER, (char *)NULL);
+    free(curl->error_buffer);
+    curl->error_buffer = NULL;
+    return code;
+}
+
+/* What libcurl wrote to the error buffer, or -1 while it is off */
+int flighthost_curl_error_buffer(FlighthostCurl *curl, unsigned char *result, int capacity)
+{
+    if (!curl || !curl->easy || !curl->error_buffer) return -1;
+    curl->error_buffer[CURL_ERROR_SIZE - 1] = 0;
+    return copy_text(curl->error_buffer, result, capacity);
 }
 
 int flighthost_curl_info_string(FlighthostCurl *curl, int info, unsigned char *result, int capacity)
@@ -621,10 +653,14 @@ int flighthost_curl_escape(FlighthostCurl *curl, int decode, const unsigned char
     int length, unsigned char *result, int capacity)
 {
     if (!curl || !curl->easy || !source || length < 0) return -1;
-    char *text = decode ? curl_api.easy_unescape(curl->easy, (const char *)source, length, NULL)
+    int decoded = 0;
+    char *text = decode ? curl_api.easy_unescape(curl->easy, (const char *)source, length, &decoded)
         : curl_api.easy_escape(curl->easy, (const char *)source, length);
-    int copied = copy_text(text, result, capacity);
-    if (text) curl_api.free(text);
+    if (!text) return -1;
+    /* An unescaped %00 is a zero byte the result keeps, so its length is libcurl's, not the text's */
+    int copied = decode ? decoded : copy_text(text, NULL, 0);
+    if (copied >= 0 && result && capacity >= copied) memcpy(result, text, (size_t)copied);
+    curl_api.free(text);
     return copied;
 }
 
@@ -782,6 +818,8 @@ DEFINE_PRIM(_F64, info_number, EASY _I32);
 DEFINE_PRIM(_I32, info_string, EASY _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, info_list, EASY _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, version, _BYTES _I32);
+DEFINE_PRIM(_I32, set_error_buffer, EASY _I32);
+DEFINE_PRIM(_I32, error_buffer, EASY _BYTES _I32);
 DEFINE_PRIM(_I32, version_info, _I32 _BYTES);
 DEFINE_PRIM(_I32, error, _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, escape, EASY _I32 _BYTES _I32 _BYTES _I32);
