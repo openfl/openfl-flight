@@ -198,9 +198,10 @@ layout is next read, so its fixture shows an empty field keeping `x = 50` after 
 the assignment. Recorded in `flash-divergences.json` as `text/text-field`
 `autoSizeMutations.{center,right}.empty.x` (108 and 166, against 50) and covered in the browser by the
 anchor rules in `harness.TextFlashRules`, which read `x` before `width` after each text change. On HashLink and
-hxcpp, where fonts measure, `autoSizeMutations.{center,right}.first.x` are also recorded (95.5 and 141, against
-108 and 166): the stock native reference reads the old `x` there only because `x` is read before `width`, and
-reads the same 95.5 and 141 for the `second.x` keys once the layout has run.
+hxcpp, where fonts measure, `autoSizeMutations.{center,right}.{first,second}.x` are also recorded (95.5, 141, 45
+and 40, against 108 and 166). Each text change keeps the centre or right edge fixed as Flash does. The stock native
+reference (observations.json) lags one layout behind, reading 108/166 for `first.x` and the first text's
+95.5/141 for `second.x`, because OpenFL 9.5.2 moves the field only when `width` is next read.
 
 
 Flight's canvas replay (`scene2d-canvas` `createLinearGradient`, used by the WebGL raster fallback and

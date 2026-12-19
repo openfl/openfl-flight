@@ -177,6 +177,8 @@
     "text/text-field": {
       "fixture.autoSizeMutations.center.first.x": {"interp": 108, "expected": 95.5},
       "fixture.autoSizeMutations.right.first.x": {"interp": 166, "expected": 141},
+      "fixture.autoSizeMutations.center.second.x": {"interp": 108, "expected": 45},
+      "fixture.autoSizeMutations.right.second.x": {"interp": 166, "expected": 40},
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
     },
@@ -314,6 +316,8 @@
     "text/text-field": {
       "fixture.autoSizeMutations.center.first.x": {"interp": 108, "expected": 95.5},
       "fixture.autoSizeMutations.right.first.x": {"interp": 166, "expected": 141},
+      "fixture.autoSizeMutations.center.second.x": {"interp": 108, "expected": 45},
+      "fixture.autoSizeMutations.right.second.x": {"interp": 166, "expected": 40},
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
     },
