@@ -814,12 +814,15 @@ class ImageDataUtil
 		}
 	}
 
-	public static function getPixels(image:Image, rect:Rectangle, format:PixelFormat):Bytes
+	public static function getPixels(image:Image, rect:Rectangle, format:PixelFormat, endian:Endian = null):Bytes
 	{
 		if (image.buffer.data == null) return null;
 
 		var length = Std.int(rect.width * rect.height);
 		var bytes = Bytes.alloc(length * 4);
+
+		// Little endian is each pixel's bytes in reverse, as setPixels() reads them
+		var littleEndian = (endian == LITTLE_ENDIAN);
 
 		{
 			var data = image.buffer.data;
@@ -852,10 +855,20 @@ class ImageDataUtil
 						default:
 					}
 
-					bytes.set(destPosition++, pixel.r);
-					bytes.set(destPosition++, pixel.g);
-					bytes.set(destPosition++, pixel.b);
-					bytes.set(destPosition++, pixel.a);
+					if (littleEndian)
+					{
+						bytes.set(destPosition++, pixel.a);
+						bytes.set(destPosition++, pixel.b);
+						bytes.set(destPosition++, pixel.g);
+						bytes.set(destPosition++, pixel.r);
+					}
+					else
+					{
+						bytes.set(destPosition++, pixel.r);
+						bytes.set(destPosition++, pixel.g);
+						bytes.set(destPosition++, pixel.b);
+						bytes.set(destPosition++, pixel.a);
+					}
 
 					position += 4;
 				}
