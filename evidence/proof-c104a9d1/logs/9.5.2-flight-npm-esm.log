@@ -1,0 +1,183 @@
+127.0.0.1 - - [18/Dec/2026 19:24:58] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:24:58] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:24:58] "GET /hello.rtf HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:24:58] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:24:58] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm application paired 16/16 with 2 expected-divergent (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:01] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:01] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:02] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:02] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm assets paired 0/0 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:05] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:05] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:07] "GET /openfl-base64.txt HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:07] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:07] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm bitmapdata paired 56/56 with 1 expected-divergent and 2 not applicable (requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)) (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:13] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:13] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:14] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:14] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm displayobject paired 70/70 and 43 not applicable (requires Lime (Stage.window and lime.ui.Touch input)) (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:19] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:19] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:20] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:20] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm errors paired 17/17 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:26] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:26] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:28] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:28] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm eventdispatcher paired 25/25 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:32] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:32] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:33] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:33] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm externalinterface paired 4/4 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:37] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:37] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:38] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:38] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm filesystem paired 2/2 and 1 not applicable (not OpenFL 9.5.2 JavaScript API (sys targets only)) (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:42] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:43] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:43] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm filters paired 34/34 (build 0, run 0)
+9.5.2 flight-npm-esm functional Project did not build against the npm ESM package (build 1, run -)
+127.0.0.1 - - [18/Dec/2026 19:25:48] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:48] "GET /app.mjs HTTP/1.1" 200 -
+9.5.2 flight-npm-esm geom paired 145/145 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:53] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:53] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:54] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:54] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm globalization paired 19/19 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:25:57] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:57] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:25:58] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:25:58] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm graphics paired 60/60 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:02] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:02] "GET /app.mjs HTTP/1.1" 200 -
+9.5.2 flight-npm-esm input paired 45/45 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:07] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:07] "GET /app.mjs HTTP/1.1" 200 -
+9.5.2 flight-npm-esm loader paired 25/25 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:11] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:11] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:11] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:11] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm movieclip paired 27/27 (build 0, run 0)
+9.5.2 flight-npm-esm nativewindow Project did not build against the npm ESM package (build 1, run -)
+127.0.0.1 - - [18/Dec/2026 19:26:17] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:17] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:18] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:18] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm renderer-dom paired 1/1 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:21] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:21] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:22] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:22] "GET /favicon.ico HTTP/1.1" 404 -
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58282)
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/http/server.py", line 795, in send_head
+    f = open(path, 'rb')
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/quimby-c104a9d1/tmp-tests/openfl-suite-yyx2koan/openfl/tests/security/suite-export/favicon.ico'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/server.py", line 736, in __init__
+    super().__init__(*args, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 500, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 488, in handle_one_request
+    method()
+    ~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 740, in do_GET
+    f = self.send_head()
+  File "/usr/lib/python3.14/http/server.py", line 797, in send_head
+    self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/http/server.py", line 555, in send_error
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+9.5.2 flight-npm-esm security paired 7/7 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:26] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:26] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:26] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:26] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm sensors paired 9/9 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:29] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:29] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:30] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:30] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm shader paired 23/23 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:34] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:34] "GET /app.mjs HTTP/1.1" 200 -
+9.5.2 flight-npm-esm sharedobject paired 8/8 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:39] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:39] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:39] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:39] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm socket paired 1/1 and 1 not applicable (not OpenFL 9.5.2 JavaScript API (sys targets only)) (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:41] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:41] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:42] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:42] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm sound paired 38/38 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:44] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:44] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:44] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:44] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm stage paired 23/23 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:47] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:47] "GET /app.mjs HTTP/1.1" 200 -
+9.5.2 flight-npm-esm stage3d paired 14/14 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:50] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:50] "GET /app.mjs HTTP/1.1" 200 -
+9.5.2 flight-npm-esm system paired 7/7 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:52] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:52] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:52] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:52] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm textfield paired 87/87 and 12 not applicable (OpenFL internals) and 3 not applicable (requires Lime (Stage.window)) (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:54] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:54] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:54] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:54] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm tilemap paired 31/31 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:56] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:56] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:56] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:56] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm urlloader paired 8/8 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:26:58] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:58] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:26:58] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:26:58] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm urlrequest paired 17/17 (build 0, run 0)
+127.0.0.1 - - [18/Dec/2026 19:27:00] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:27:00] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 19:27:01] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 19:27:01] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm utils paired 76/78 with 2 expected-divergent (build 0, run 0)

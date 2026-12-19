@@ -1,0 +1,6 @@
+# Verification of review head c104a9d1
+
+- The standard npm build and package smoke passed. Geometry was 31,599 minified and 7,635 gzip bytes. ByteArray was 148,969 minified and 40,073 gzip bytes. See the [bundle budgets](npm-budgets.tsv) and [smoke log](logs/npm-smoke.log).
+- The SWC built and passed the full Royale alias gate. AS3 and Starling passed 23/23 on Flight and 17/23 with the npm reference. Starling reached its main menu. See the [alias probe](logs/royale-aliases.log) and [AS3 and Starling log](logs/royale-as3-starling.log).
+- npm ESM 9.5.2 passed 895/897, up from 817/821 at `bd739583` and 818/821 at `d07e13ce`. It built 30/32 projects. The 9.6 suite passed 919/926, up from 839/847 and 840/847. It built 30/34 projects. XML is marked not applicable and counted as a successful row by the runner, giving 31/34 successful rows. See [paired projects](esm-paired.tsv) and [case changes](esm-case-delta.tsv).
+- `LibTest.test_getDefinitionByName` now passes in both editions and the BitmapData constructor remains passing. The two reflection name-format differences are recorded as expected. Both Utils projects now build, with `VectorTest.test_fixed` and `VectorTest.test_length` among the remaining misses. The 9.6 suite also reports a Utils dictionary weak-key miss and previously observed Input, Loader and Security misses.
