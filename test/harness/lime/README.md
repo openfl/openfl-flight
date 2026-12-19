@@ -385,6 +385,12 @@ suite completed independently.
 
 The five-class stock run had no failures or skips.
 
+- fail · `net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread`. Segmentation fault. Stock Lime 8.4 segfaulted
+  here in the first full stock hxcpp run (see the hxcpp recovery note above). lime-flight's hxcpp build (vendored
+  curl, `lime-curl` defined) completes the transfer, all 40,960 bytes, then segfaults in `Assert.equals` on the
+  `Int` popped from the `Deque` the finished download thread filled, under hxcpp 4.3.2. Recorded as a stock failure,
+  not as not applicable (review ruling, 2026-12-19).
+
 ##### Chromium
 
 - fail · `app.HTML5FrameRateTest.testAFrameRateOfHalfTheDisplaysUpdatesOnEveryOtherAnimationFrame`. src/app/HTML5FrameRateTest.hx:119: at 30 fps on a 60 Hz display there were 44 updates in 43 animation frames
