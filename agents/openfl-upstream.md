@@ -61,8 +61,15 @@ depends on Lime, which the npm package does not provide.
 
 Proposal: guard Lime and internal uses with `#if lime` or `#if !openfljs`,
 and regenerate the npm externs from the Haxe sources so the declarations
-match. `PerspectiveProjection.TO_RADIAN` is the one case openfl-flight
-restores in its own package externs. [PerspectiveProjection](#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+match. [PerspectiveProjection](#perspectiveprojection-uses-a-source-only-constant-in-its-tests)
+
+openfl-flight now completes its package's externs at build time against the
+9.5.2 public API snapshot and its bundle
+([scripts/npm/haxe-externs.mjs](../scripts/npm/haxe-externs.mjs)). It also
+ships `QName` and `Namespace` as public modules. On its npm route the
+application, globalization, tilemap and utils projects build, and so do the
+filesystem, socket and textfield projects with their Lime and sys-only cases
+reported not applicable. The Lime and internal uses remain upstream's to guard.
 
 ## BitmapData image depends on the pixel storage provider
 
@@ -91,3 +98,42 @@ and add cases that follow the Flash documentation:
 OpenFL 9.5.2's CPU path would fail all but the first, because it samples the
 destination and ignores these modes.
 [Filter sampling and modes](flight-gaps.md#flash-bitmapdata-filter-sampling-and-modes)
+
+## npm constant modules disagree with the runtime
+
+The published `openfl@9.5.2` npm package exports some constant modules with values that its own
+runtime never stores or compares:
+
+| Module | Published values | Runtime values |
+| --- | --- | --- |
+| `openfl/display/StageAlign` | "topLeft", "bottomRight", … | Flash's "TL", "BR", …: `Stage.align` stores and returns these (the openfljs `StageAlign` abstract) |
+| `openfl/display3D/Context3DWrapMode` | "clamp_u_repeat_y", "repeat_u_clamp_y" | "clamp_u_repeat_v", "repeat_u_clamp_v", which `Context3D` compares and its own `.d.ts` declares |
+
+So in JavaScript `stage.align === StageAlign.TOP_LEFT` is false on a fresh stage, and setting
+`stage.align = StageAlign.TOP_LEFT` stores a value the stage does not recognize. The published Haxe
+externs repeat the module values, so Haxe code meets the same problem.
+
+openfl-flight's package exports the runtime values in both the modules and the externs. Its build
+fails if any enum module disagrees with the value the openfljs runtime compares against.
+
+Proposal: generate the npm constant modules and externs from the openfljs abstracts, as
+`StageScaleMode` and the other modules already are, instead of listing their values by hand.
+
+## The npm route follows Flash where the 9.5.2 tests assert Haxe behavior
+
+On the npm (openfljs) route, OpenFL behaves like Flash in places where the 9.5.2 tests assert
+the HTML5 Haxe target's behavior:
+
+| Behavior | npm, as in Flash | Tests expect | Flash reference |
+| --- | --- | --- | --- |
+| `Lib.getQualifiedClassName` names | "openfl.display::Sprite"; primitives "int", "Number", "Boolean", "String"; "null" | "openfl.display.Sprite", "Int"/"Float"/"Bool", null | [getQualifiedClassName](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/package.html#getQualifiedClassName()) |
+| `Lib.getQualifiedSuperclassName` | "Object" for a class whose superclass is Object | null | [getQualifiedSuperclassName](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/package.html#getQualifiedSuperclassName()) |
+| `ByteArray.defaultEndian` | big-endian | little-endian | [ByteArray.endian](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/utils/ByteArray.html#endian) |
+| `Vector.unshift(3, 4)` | inserts 3 then 4 in order: `[3, 4, …]` | `[4, 3, …]` (one at a time) | [Vector.unshift()](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/Vector.html#unshift()) |
+| `ByteArray.length` grown after shrinking | the earlier bytes return, as the test's own comment says Flash and AIR do | zeros | [ByteArray.length](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/utils/ByteArray.html#length) |
+
+A Haxe consumer of the npm package passes `Int` as an anonymous object with no name, so
+`getQualifiedClassName(Int)` cannot name it.
+
+Proposal: guard these assertions with `#if !openfljs` (or `#if (flash || openfljs)` for the Flash
+values), as several tests already do with `#if !flash`.

@@ -193,6 +193,22 @@ object nothing else holds. The other targets keep strong keys (the Haxe standard
 there), as the 9.6 documentation states. The 9.6 code is merged with this repo's JavaScript null-key
 handling. Covered by OpenFL 9.6 `DictionaryTest.testWeakKeysAreCollected`.
 
+## Class names: npm follows Flash, Haxe targets do not yet (review-2fa150e6)
+
+On npm (openfljs), `Lib.getQualifiedClassName` and `getQualifiedSuperclassName` follow Flash:
+- AS3 names (`openfl.display::Sprite`);
+- "Object" as the superclass of a root class;
+- primitives named "int", "Number", "Boolean", "String", and "null" or "void".
+
+`Lib.getDefinitionByName` also resolves classes from every npm ESM runtime, through a registry the runtimes share (`JsClassReflection.registerClasses`). The OpenFL tests that expect the Haxe names are recorded as npm Flash divergences.
+
+**Follow-up, not done:** the Haxe targets (HashLink, hxcpp, HTML5 Haxe) still return 9.5.2's names:
+- dotted `openfl.display.Sprite`;
+- "Int", "Float", "Bool";
+- null for a root class's superclass and for null.
+
+Flash is the behavioral standard, so they differ from Flash there. Changing them was left out of this item by ruling.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and

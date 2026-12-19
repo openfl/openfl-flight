@@ -78,5 +78,95 @@
     "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider",
     "routes": ["flight-chromium"],
     "details": ["TypeError: Cannot set properties of null (setting 'premultiplied')"]
+  },
+  {
+    "edition": "9.5.2",
+    "project": "application",
+    "case": "LibTest.test_getQualifiedSuperclassName",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected \"openfl.display.DisplayObjectContainer\" but it is \"openfl.display::DisplayObjectContainer\"", "expected \"openfl.display.DisplayObjectContainer\" but it is \"openfl.display::DisplayObjectContainer\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected \"openfl.events.EventDispatcher\" but it is \"openfl.events::EventDispatcher\""],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/package.html#getQualifiedSuperclassName()",
+    "reason": "On npm the openfljs Lib returns Flash's AS3 names, and Flash reports Object as the superclass of a class that extends nothing else.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "application",
+    "case": "LibTest.test_getQualifiedClassName",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected null but it is \"null\"", "expected null but it is \"Boolean\"", "expected \"Bool\" but it is \"Boolean\"", "expected null but it is \"int\"", "expected \"Int\" but it is null", "expected null but it is \"Number\"", "expected \"Float\" but it is \"Number\"", "expected \"openfl.display.Sprite\" but it is \"openfl.display::Sprite\"", "expected \"openfl.display.Sprite\" but it is \"openfl.display::Sprite\"", "expected \"openfl.geom.Rectangle\" but it is \"openfl.geom::Rectangle\"", "expected \"openfl.geom.Rectangle\" but it is \"openfl.geom::Rectangle\"", "expected \"openfl.display.DisplayObject\" but it is \"openfl.display::DisplayObject\""],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/package.html#getQualifiedClassName()",
+    "reason": "On npm the openfljs Lib names classes in Flash's AS3 format (package::Class) and names primitives as Flash does (int, Number, Boolean, String, null). A Haxe consumer's Int is an anonymous object with no name, so it cannot be named.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "application",
+    "case": "LibTest.test_getQualifiedSuperclassName",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected \"openfl.display.DisplayObjectContainer\" but it is \"openfl.display::DisplayObjectContainer\"", "expected \"openfl.display.DisplayObjectContainer\" but it is \"openfl.display::DisplayObjectContainer\"", "expected null but it is \"Object\"", "expected null but it is \"Object\"", "expected \"openfl.events.EventDispatcher\" but it is \"openfl.events::EventDispatcher\""],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/package.html#getQualifiedSuperclassName()",
+    "reason": "On npm the openfljs Lib returns Flash's AS3 names, and Flash reports Object as the superclass of a class that extends nothing else.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "application",
+    "case": "LibTest.test_getQualifiedClassName",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected null but it is \"null\"", "expected null but it is \"Boolean\"", "expected \"Bool\" but it is \"Boolean\"", "expected null but it is \"int\"", "expected \"Int\" but it is null", "expected null but it is \"Number\"", "expected \"Float\" but it is \"Number\"", "expected \"openfl.display.Sprite\" but it is \"openfl.display::Sprite\"", "expected \"openfl.display.Sprite\" but it is \"openfl.display::Sprite\"", "expected \"openfl.geom.Rectangle\" but it is \"openfl.geom::Rectangle\"", "expected \"openfl.geom.Rectangle\" but it is \"openfl.geom::Rectangle\"", "expected \"openfl.display.DisplayObject\" but it is \"openfl.display::DisplayObject\""],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/package.html#getQualifiedClassName()",
+    "reason": "On npm the openfljs Lib names classes in Flash's AS3 format (package::Class) and names primitives as Flash does (int, Number, Boolean, String, null). A Haxe consumer's Int is an anonymous object with no name, so it cannot be named.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "utils",
+    "case": "ByteArrayTest.test_testEndianness",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected \"littleEndian\" but it is \"bigEndian\""],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/utils/ByteArray.html#endian",
+    "reason": "The npm package is built with openfl_big_endian, so ByteArray defaults to Flash's big-endian byte order.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.5.2",
+    "project": "utils",
+    "case": "VectorTest.test_unshift",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected 4 but it is 3", "expected 3 but it is 4"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/Vector.html#unshift()",
+    "reason": "Flash's Vector.unshift inserts all its arguments in order at the front, as Array.unshift does; the test expects one-at-a-time insertion.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "utils",
+    "case": "ByteArrayTest.test_testEndianness",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected \"littleEndian\" but it is \"bigEndian\""],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/utils/ByteArray.html#endian",
+    "reason": "The npm package is built with openfl_big_endian, so ByteArray defaults to Flash's big-endian byte order.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "utils",
+    "case": "ByteArrayTest.test_lengthGrowthFillsWithZeros",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255", "expected 0 but it is 255"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/utils/ByteArray.html#length",
+    "reason": "Growing a shrunk ByteArray returns the earlier bytes, which the test's own comment says the Flash and AIR runtimes do.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "utils",
+    "case": "VectorTest.test_unshift",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected 4 but it is 3", "expected 3 but it is 4"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/Vector.html#unshift()",
+    "reason": "Flash's Vector.unshift inserts all its arguments in order at the front, as Array.unshift does; the test expects one-at-a-time insertion.",
+    "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   }
 ]
