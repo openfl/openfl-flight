@@ -1240,3 +1240,14 @@ Flight afc19e5d covers, or OpenFL now implements without a patch:
 See the [text, audio and compression disposition](flight-repin-27d2-text-audio.md)
 for the remaining patches and their probe coverage.
 
+
+### Cursor images and minimizing on focus loss (2026-12-19)
+
+- `openfl_desktop_window_custom_cursor`: a cursor from RGBA pixels and a hot spot, through
+  `SDL_CreateSurfaceFrom` and `SDL_CreateColorCursor`, owned by the window and shown again by cursor style 12.
+  Flight's cursor capability takes system cursors only. Winit has `CustomCursor`, but it is made through the active
+  event loop, which Flight's Winit host does not expose, so Winit windows report it unsupported for now.
+- `openfl_desktop_window_minimize_on_focus_loss`: a per-window setting applied to SDL's
+  `SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS` hint by the window that has focus, as Lime's SDL window does. Flight has no
+  such setting; Winit has no equivalent, and the setting is kept but has no effect there.
+- SDL's `SDL_SYSTEM_CURSOR_NOT_ALLOWED` (10) and Winit's `not-allowed` cursor, which Flight's cursor set lacks.

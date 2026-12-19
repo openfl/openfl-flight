@@ -320,6 +320,17 @@ class FlightDesktopWindowGeometry
 
 	private inline function setKeyboardGrab(grab:Bool):Bool return geometry != null && DesktopWindowAbi.keyboardGrab(geometry, grab);
 
+	/** Shows a cursor made of RGBA `pixels`, rows `stride` bytes apart, with its hot spot; SDL windows only **/
+	private function setCustomCursor(pixels:haxe.io.Bytes, offset:Int, width:Int, height:Int, stride:Int, hotX:Int, hotY:Int):Bool
+	{
+		if (geometry == null || pixels == null || offset < 0 || offset + stride * (height - 1) + width * 4 > pixels.length) return false;
+		final data:RecordPointer = #if hl (pixels.getData() : hl.Bytes).offset(offset) #else cpp.Pointer.arrayElem(pixels.getData(), offset).ptr #end;
+		return DesktopWindowAbi.customCursor(geometry, data, width, height, stride, hotX, hotY);
+	}
+
+	/** Sets whether the window minimizes on focus loss in exclusive fullscreen (`value` 0 or 1), or applies it again (-1) **/
+	private inline function minimizeOnFocusLoss(value:Int):Bool return geometry == null || DesktopWindowAbi.minimizeOnFocusLoss(geometry, value);
+
 	private inline function setAppearance(appearance:Int):Bool return geometry != null && DesktopWindowAbi.setAppearance(geometry, appearance);
 
 	/** One value the window or system reports (see openfl_desktop_window_query), or null where it can't be read **/
@@ -470,6 +481,12 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_mouse_rect") #else @:native("openfl_desktop_window_mouse_rect") #end
 	static function mouseRect(geometry:GeometryHandle, x:Int, y:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_custom_cursor") #else @:native("openfl_desktop_window_custom_cursor") #end
+	static function customCursor(geometry:GeometryHandle, pixels:RecordPointer, width:Int, height:Int, stride:Int, hotX:Int, hotY:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_minimize_on_focus_loss") #else @:native("openfl_desktop_window_minimize_on_focus_loss") #end
+	static function minimizeOnFocusLoss(geometry:GeometryHandle, value:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_keyboard_grab") #else @:native("openfl_desktop_window_keyboard_grab") #end
 	static function keyboardGrab(geometry:GeometryHandle, grab:Bool):Bool;

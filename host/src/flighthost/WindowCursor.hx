@@ -18,6 +18,7 @@ enum abstract WindowCursor(String) to String
 	var ResizeVertical = "ns-resize";
 	var Move = "move";
 	var Pointer = "pointer";
+	var NotAllowed = "not-allowed";
 	var Custom = "custom";
 
 	public inline function webStyle():String
@@ -45,8 +46,11 @@ enum abstract WindowCursor(String) to String
 			case ResizeHorizontal: 7;
 			case ResizeVertical: 8;
 			case Move: 9;
+			case NotAllowed: 10;
 			case Pointer: 11;
-			case Auto, Arrow, Custom: 0;
+			// The last cursor made from an image, where the window has one
+			case Custom: 12;
+			case Auto, Arrow: 0;
 		};
 	}
 }

@@ -114,8 +114,34 @@ class Window
 	public var minHeight(get, set):Int;
 	public var minimized(get, set):Bool;
 	public var minWidth(get, set):Int;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether the window minimizes when it loses focus while it is in exclusive fullscreen, at a
+		display mode set with `displayMode`, which gives the display back its own mode. `true` by
+		default. Set it to `false` to keep the window in fullscreen while another window, perhaps on
+		another display, has focus. Borderless fullscreen windows never minimize when they lose
+		focus. Desktop native targets only.
+	**/
+	public var minimizeOnFocusLoss(get, set):Bool;
+	#end
 	public var mouseLock(get, set):Bool;
 	public var parameters:Dynamic;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether `onMouseWheel` gives the fractions of a step that touchpads and
+		smooth wheels scroll by, for smooth scrolling. Otherwise, on native
+		targets, it gives whole steps, adding fractions up until they make one.
+
+		Off by default, as code that takes the steps as whole numbers would then
+		not scroll on touchpads. Has no effect on HTML5, where the browser gives
+		its own deltas.
+	**/
+	public var preciseMouseWheel:Bool = false;
+
+	// The fractions of a step the wheel scrolled by, carried until they make one
+	private var wheelRemainderX = 0.0;
+	private var wheelRemainderY = 0.0;
+	#end
 	public var resizable(get, set):Bool;
 	public var title(get, set):String;
 	public var visible(get, set):Bool;
@@ -229,6 +255,10 @@ class Window
 		if (GL.context == null && GL.supports(context)) GL.use(context);
 		#end
 		host.events.subscribeFocus(focused -> {
+			#if (lime >= "8.4.0-rc.1")
+			// The window that gains focus sets SDL's hint for whether it minimizes on focus loss
+			if (focused && host.operations.minimizeOnFocusLoss != null) host.operations.minimizeOnFocusLoss(null);
+			#end
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
 		host.notifications.subscribe(notification -> {
@@ -437,6 +467,19 @@ class Window
 					case WindowWheelMode.PAGES: PAGES;
 					default: UNKNOWN;
 				};
+				#if (lime >= "8.4.0-rc.1" && !(js && html5))
+				// Whole steps, adding the fractions touchpads and smooth wheels give up until they make one, unless the
+				// application takes the fractions
+				if (!preciseMouseWheel)
+				{
+					wheelRemainderX += x;
+					wheelRemainderY += y;
+					x = wheelRemainderX < 0 ? Math.fceil(wheelRemainderX) : Math.ffloor(wheelRemainderX);
+					y = wheelRemainderY < 0 ? Math.fceil(wheelRemainderY) : Math.ffloor(wheelRemainderY);
+					wheelRemainderX -= x;
+					wheelRemainderY -= y;
+				}
+				#end
 				onMouseWheel.dispatch(x, y, wheelMode);
 				onMouseWheel.canceled;
 		}
@@ -469,6 +512,49 @@ class Window
 	{
 		if (!host.events.closed && host.operations.warpMouse != null) host.operations.warpMouse(x, y);
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Shows an image as the mouse cursor. On native targets the cursor is one
+		for the application, shown over each of its windows, whichever window
+		set it. `cursor` is then `CUSTOM`, until it is set to another cursor;
+		setting it back to `CUSTOM` shows the last image set again.
+
+		Supported on native desktop targets and HTML5. Most platforms show a
+		cursor up to 32×32 pixels as it is, and may scale a larger one.
+		@param image The cursor's pixels.
+		@param hotSpotX The horizontal position, in the image, of the point that
+		clicks.
+		@param hotSpotY The vertical position, in the image, of the point that
+		clicks.
+		@return Whether the cursor could be made.
+	**/
+	public function setCustomCursor(image:Image, hotSpotX:Int = 0, hotSpotY:Int = 0):Bool
+	{
+		if (image == null || image.buffer == null || hotSpotX < 0 || hotSpotY < 0 || hotSpotX >= image.width || hotSpotY >= image.height)
+		{
+			return false;
+		}
+		if (host.events.closed || host.operations.setCustomCursor == null) return false;
+		// The image alone, in R, G, B, A bytes, where it is part of a larger buffer or in another format
+		final pixels:haxe.io.Bytes = image.getPixels(image.rect, lime.graphics.PixelFormat.RGBA32);
+		if (pixels == null) return false;
+		if (!host.operations.setCustomCursor(pixels, 0, image.width, image.height, image.width * 4, hotSpotX, hotSpotY)) return false;
+		host.setCursor(Custom);
+		return true;
+	}
+
+	private function get_minimizeOnFocusLoss():Bool
+	{
+		return host.operations.minimizeOnFocusLoss == null || host.operations.minimizeOnFocusLoss(null);
+	}
+
+	private function set_minimizeOnFocusLoss(value:Bool):Bool
+	{
+		if (!host.events.closed && host.operations.minimizeOnFocusLoss != null) host.operations.minimizeOnFocusLoss(value);
+		return get_minimizeOnFocusLoss();
+	}
+	#end
 
 	public function setIcon(image:Image):Void
 	{
@@ -766,6 +852,11 @@ class Window
 			case ResizeVertical: RESIZE_NS;
 			case Move: MOVE;
 			case Pointer: POINTER;
+			#if (lime >= "8.4.0-rc.1")
+			case NotAllowed: NOT_ALLOWED;
+			#else
+			case NotAllowed: ARROW;
+			#end
 			case Custom: CUSTOM;
 		};
 	}
@@ -787,6 +878,9 @@ class Window
 			case RESIZE_NS: ResizeVertical;
 			case MOVE: Move;
 			case POINTER: Pointer;
+			#if (lime >= "8.4.0-rc.1")
+			case NOT_ALLOWED: NotAllowed;
+			#end
 			case CUSTOM: Custom;
 		};
 		host.setCursor(style);

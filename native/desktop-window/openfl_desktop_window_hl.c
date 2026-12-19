@@ -143,6 +143,16 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_mouse_rect)(vbyte *geometry, int x, i
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_mouse_rect, _BYTES _I32 _I32 _I32 _I32);
 
+HL_PRIM bool HL_NAME(openfl_desktop_window_custom_cursor)(vbyte *geometry, vbyte *pixels, int width, int height, int stride, int hot_x, int hot_y) {
+    return openfl_desktop_window_custom_cursor((const DesktopWindowGeometry *)geometry, pixels, width, height, stride, hot_x, hot_y);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_custom_cursor, _BYTES _BYTES _I32 _I32 _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_minimize_on_focus_loss)(vbyte *geometry, int value) {
+    return openfl_desktop_window_minimize_on_focus_loss((const DesktopWindowGeometry *)geometry, value);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_minimize_on_focus_loss, _BYTES _I32);
+
 HL_PRIM bool HL_NAME(openfl_desktop_window_keyboard_grab)(vbyte *geometry, bool grab) {
     return openfl_desktop_window_keyboard_grab((const DesktopWindowGeometry *)geometry, grab);
 }

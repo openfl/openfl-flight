@@ -160,6 +160,10 @@ typedef WindowOperations =
 	/** Confines the pointer to the rectangle, or frees it with a width or height of 0 **/
 	@:optional final setMouseRect:(Int, Int, Int, Int)->Bool;
 	@:optional final setKeyboardGrab:Bool->Bool;
+	/** Shows a cursor made of RGBA bytes at an offset, with its width, height, row stride and hot spot **/
+	@:optional final setCustomCursor:(haxe.io.Bytes, Int, Int, Int, Int, Int, Int)->Bool;
+	/** Sets whether the window minimizes when it loses focus in exclusive fullscreen; null reads it **/
+	@:optional final minimizeOnFocusLoss:Null<Bool>->Bool;
 	/** Light (1) or dark (2) decorations, or the system's own (0) **/
 	@:optional final setAppearance:Int->Bool;
 	@:optional final getAppearance:Void->Int;

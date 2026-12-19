@@ -56,6 +56,8 @@ bool openfl_desktop_window_order(const DesktopWindowGeometry *geometry, const De
 bool openfl_desktop_window_move_resize(const DesktopWindowGeometry *geometry, int32_t edges);
 /* Confines the pointer to the rectangle, or frees it with a width or height of 0 or less. */
 bool openfl_desktop_window_mouse_rect(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);
+bool openfl_desktop_window_custom_cursor(const DesktopWindowGeometry *geometry, const unsigned char *pixels, int width, int height, int stride, int hot_x, int hot_y);
+bool openfl_desktop_window_minimize_on_focus_loss(const DesktopWindowGeometry *geometry, int value);
 bool openfl_desktop_window_keyboard_grab(const DesktopWindowGeometry *geometry, bool grab);
 /* Asks for light (1) or dark (2) decorations, or the system's own (0). */
 bool openfl_desktop_window_set_appearance(const DesktopWindowGeometry *geometry, int32_t appearance);

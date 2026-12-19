@@ -129,6 +129,10 @@ pub struct DesktopWindowGeometry {
     // A fullscreen change SDL did not apply before SDL_SyncWindow gave up, as on X11 without a window manager. It is
     // reported as applied, as SDL 2 reported a request, until SDL's own flags agree with it.
     pending_fullscreen: std::cell::Cell<Option<bool>>,
+    // The last cursor made from an image, which cursor style 12 shows again, owned here
+    custom_cursor: std::cell::Cell<*mut c_void>,
+    // Whether the window keeps out of minimizing when it loses focus in exclusive fullscreen
+    keep_on_focus_loss: std::cell::Cell<bool>,
 }
 
 struct DesktopCloseRequests {
@@ -251,6 +255,7 @@ impl DesktopWindowGeometry {
                 7 => "ew-resize",
                 8 => "ns-resize",
                 9 => "move",
+                10 => "not-allowed",
                 11 => "pointer",
                 _ => return false,
             };
@@ -261,6 +266,11 @@ impl DesktopWindowGeometry {
         }
         if style == -1 {
             return unsafe { SDL_HideCursor() };
+        }
+        // The last cursor made from an image
+        if style == 12 {
+            let custom = self.custom_cursor.get();
+            return !custom.is_null() && unsafe { SDL_SetCursor(custom) && SDL_ShowCursor() };
         }
         let mut cursors = self.sdl_cursors.borrow_mut();
         let Some(cursor) = cursors.get_mut(style as usize) else { return false };
@@ -450,6 +460,8 @@ impl Drop for DesktopWindowGeometry {
             unsafe { SDL_DestroyCursor(cursor) };
         }
         unsafe { SDL_ShowCursor() };
+        let custom = self.custom_cursor.replace(std::ptr::null_mut());
+        if !custom.is_null() { unsafe { SDL_DestroyCursor(custom) }; }
     }
 }
 
@@ -689,6 +701,8 @@ pub extern "C" fn openfl_desktop_window_geometry(
             mouse_lock_requested,
             render_loss_subscription: RefCell::new(render_loss_subscription),
             pending_fullscreen: std::cell::Cell::new(None),
+            custom_cursor: std::cell::Cell::new(std::ptr::null_mut()),
+            keep_on_focus_loss: std::cell::Cell::new(false),
         };
         return Box::into_raw(Box::new(geometry));
     })
@@ -1399,6 +1413,58 @@ pub unsafe extern "C" fn openfl_desktop_window_set_appearance(geometry: *const D
 }
 
 /// Grabs the keyboard for the window, so system shortcuts reach it, or lets it go. SDL windows only.
+/// Makes a cursor of RGBA pixels with its hot spot and shows it, as `SDL_CreateColorCursor` does; cursor style 12
+/// shows it again. SDL windows only: Winit reports it unsupported.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_custom_cursor(
+    geometry: *const DesktopWindowGeometry, pixels: *const u8, width: i32, height: i32, stride: i32, hot_x: i32, hot_y: i32,
+) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    if pixels.is_null() || width <= 0 || height <= 0 || stride < width * 4 { return false; }
+    return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(_) = geometry.sdl_window() else { return false };
+        unsafe extern "C" {
+            fn SDL_CreateSurfaceFrom(width: i32, height: i32, format: u32, pixels: *mut c_void, pitch: i32) -> *mut c_void;
+            fn SDL_DestroySurface(surface: *mut c_void);
+            fn SDL_CreateColorCursor(surface: *mut c_void, hot_x: i32, hot_y: i32) -> *mut c_void;
+        }
+        // SDL_PIXELFORMAT_RGBA32, bytes in R, G, B, A order; SDL premultiplies what X11 needs
+        const SDL_PIXELFORMAT_RGBA32: u32 = if cfg!(target_endian = "little") { 0x16762004 } else { 0x16462004 };
+        let surface = unsafe { SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, pixels as *mut c_void, stride) };
+        if surface.is_null() { return false; }
+        let cursor = unsafe { SDL_CreateColorCursor(surface, hot_x, hot_y) };
+        unsafe { SDL_DestroySurface(surface) };
+        if cursor.is_null() { return false; }
+        // The new cursor is shown before the last is freed, which SDL would otherwise replace with its default
+        unsafe { SDL_SetCursor(cursor); SDL_ShowCursor(); }
+        let previous = geometry.custom_cursor.replace(cursor);
+        if !previous.is_null() { unsafe { SDL_DestroyCursor(previous) }; }
+        true
+    })).unwrap_or(false);
+}
+
+/// Whether the window minimizes when it loses focus in exclusive fullscreen: `value` 0 or 1 sets it, and the window
+/// that has focus applies it to SDL's hint, as every window does again when it gains focus (`value` -1). Returns
+/// the setting.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_minimize_on_focus_loss(geometry: *const DesktopWindowGeometry, value: i32) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return true };
+    if value >= 0 { geometry.keep_on_focus_loss.set(value == 0); }
+    let minimize = !geometry.keep_on_focus_loss.get();
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(window) = geometry.sdl_window() else { return };
+        unsafe extern "C" {
+            fn SDL_GetKeyboardFocus() -> *mut c_void;
+            fn SDL_SetHint(name: *const c_char, value: *const c_char) -> bool;
+        }
+        if unsafe { SDL_GetKeyboardFocus() } == window {
+            let hint = if minimize { c"auto" } else { c"0" };
+            unsafe { SDL_SetHint(c"SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS".as_ptr(), hint.as_ptr()) };
+        }
+    }));
+    minimize
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_keyboard_grab(geometry: *const DesktopWindowGeometry, grab: bool) -> bool {
     unsafe extern "C" {

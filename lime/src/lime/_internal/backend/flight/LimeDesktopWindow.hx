@@ -136,6 +136,9 @@ class LimeDesktopWindow
 				startMoveResize: edges -> desktop.isOpen() && desktop.moveResize(edges),
 				setMouseRect: (x, y, width, height) -> desktop.isOpen() && desktop.setMouseRect(x, y, width, height),
 				setKeyboardGrab: value -> desktop.isOpen() && desktop.setKeyboardGrab(value),
+				setCustomCursor: (pixels, offset, width, height, stride, hotX, hotY) ->
+					desktop.isOpen() && desktop.setCustomCursor(pixels, offset, width, height, stride, hotX, hotY),
+				minimizeOnFocusLoss: value -> desktop.minimizeOnFocusLoss(value == null ? -1 : value ? 1 : 0),
 				setAppearance: value -> desktop.isOpen() && desktop.setAppearance(value),
 				getAppearance: () -> {
 					final value = desktop.isOpen() ? desktop.query(3) : null;
