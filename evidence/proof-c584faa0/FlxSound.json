@@ -1,0 +1,46 @@
+[
+  {
+    "name": "FlxSound",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.004436578171091446,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.64921875,
+        0.6475260416666667
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-JUkDdp/reference/html5/FlxSound",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-c584faa0/FlxSound/run-JUkDdp/reference/html5/FlxSound/gate-frame.png",
+      "before": "/tmp/quimby-c584faa0/FlxSound/run-JUkDdp/reference/html5/FlxSound/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-JUkDdp/candidate/html5/FlxSound",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-c584faa0/FlxSound/run-JUkDdp/candidate/html5/FlxSound/gate-frame.png",
+      "before": "/tmp/quimby-c584faa0/FlxSound/run-JUkDdp/candidate/html5/FlxSound/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

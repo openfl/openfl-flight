@@ -1,0 +1,16 @@
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+MXMLJSC
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-compiler.targets=JS
+-output=/tmp/quimby-c584-checks/as3/features/events/HandlingKeyboardEvents
+-html-template=/tmp/quimby-c584-checks/as3/features/events/HandlingKeyboardEvents/template.html
+-debug=true
+-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js/libs/XMLJS.swc
+-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js/libs/CoreJS.swc
+-external-library-path+=/tmp/quimby-c584-checks/npm-package/dist/openfl.swc
+-source-path+=/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/quimby-dec11/repin/review-as3-inputs/samples/features/events/HandlingKeyboardEvents/src
+-js-getter-prefix=get_
+-js-setter-prefix=set_
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build/quimby-dec11/repin/review-as3-inputs/samples/features/events/HandlingKeyboardEvents/src/Main.as
+The project 'Main' has been successfully compiled.
+5.025329901 seconds

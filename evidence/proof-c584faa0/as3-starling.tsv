@@ -1,0 +1,24 @@
+Sample	Candidate	Reference	Detail
+demos/BunnyMark	PASS	PASS	Royale build and Chromium canvas startup
+demos/HerokuShaders	PASS	browser failure	Royale build and Chromium canvas startup
+demos/NyanCat	PASS	PASS	Royale build and Chromium SWFLite asset display
+demos/PiratePig	PASS	PASS	Royale build and Chromium canvas startup
+features/display/AddingAnimation	PASS	PASS	Royale build and Chromium canvas startup
+features/display/CustomRendering	PASS	PASS	Royale build and Chromium canvas startup
+features/display/DisplayingABitmap	PASS	PASS	Royale build and Chromium canvas startup
+features/display/DrawingShapes	PASS	PASS	Royale build and Chromium canvas startup
+features/display/SimpleTilemap	PASS	PASS	Royale build and Chromium canvas startup
+features/display/UsingBitmapData	PASS	PASS	Royale build and Chromium canvas startup
+features/display/UsingSWFAssets	PASS	compile failure	Royale build and Chromium SWFLite asset display
+features/display3D/HelloTriangle	PASS	compile failure	Royale build and Chromium canvas startup
+features/display3D/Stage3DCamera	PASS	compile failure	Royale build and Chromium canvas startup
+features/display3D/Stage3DMipmap	PASS	compile failure	Royale build and Chromium canvas startup
+features/events/CreatingAMainLoop	PASS	PASS	Royale build and Chromium canvas startup
+features/events/CreatingCustomEvents	PASS	PASS	Royale build and Chromium canvas startup
+features/events/HandlingKeyboardEvents	PASS	PASS	Royale build and Chromium canvas startup
+features/events/HandlingMouseEvents	PASS	PASS	Royale build and Chromium canvas startup
+features/media/PlayingSound	PASS	PASS	Royale build and Chromium canvas startup
+features/media/PlayingVideo	PASS	PASS	Royale build and Chromium canvas startup
+features/text/AddingText	PASS	PASS	Royale build and Chromium canvas startup
+generator-openfl/as3	PASS	PASS	Royale build and Chromium canvas startup
+starling/v2.8	PASS	compile failure	Royale build and Chromium Starling main menu after asset loading

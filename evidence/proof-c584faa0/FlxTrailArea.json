@@ -1,0 +1,46 @@
+[
+  {
+    "name": "FlxTrailArea",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "artwork mismatch",
+      "changedPixels": 0.03038561111868102,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.13905763816861758,
+        0.14876277967106238
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-GQXfl0/reference/html5/FlxTrailArea",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-c584faa0/FlxTrailArea/run-GQXfl0/reference/html5/FlxTrailArea/gate-frame.png",
+      "before": "/tmp/quimby-c584faa0/FlxTrailArea/run-GQXfl0/reference/html5/FlxTrailArea/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-GQXfl0/candidate/html5/FlxTrailArea",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-c584faa0/FlxTrailArea/run-GQXfl0/candidate/html5/FlxTrailArea/gate-frame.png",
+      "before": "/tmp/quimby-c584faa0/FlxTrailArea/run-GQXfl0/candidate/html5/FlxTrailArea/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

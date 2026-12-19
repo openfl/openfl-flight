@@ -1,0 +1,6 @@
+(node:335375) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-c584faa0/stock-openfl-web/run-XFAYIv/flixel-addons/flixel/addons/effects/chainable/FlxWaveEffect.hx:168: characters 28-54 : Warning : (WDeprecated) fastSin is deprecated, use Math.sin, instead
+/tmp/quimby-c584faa0/stock-openfl-web/run-XFAYIv/flixel-addons/flixel/addons/effects/chainable/FlxWaveEffect.hx:197: characters 10-64 : Warning : (WDeprecated) fastSin is deprecated, use Math.sin, instead
+(node:335388) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,46 @@
+[
+  {
+    "name": "FlxPexParser",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.016368715083798883,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.1580171635049684,
+        0.13859530261969286
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-ds83dR/reference/html5/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-c584faa0/FlxPexParser/run-ds83dR/reference/html5/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-c584faa0/FlxPexParser/run-ds83dR/reference/html5/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-ds83dR/candidate/html5/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-c584faa0/FlxPexParser/run-ds83dR/candidate/html5/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-c584faa0/FlxPexParser/run-ds83dR/candidate/html5/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

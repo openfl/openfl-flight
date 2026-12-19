@@ -1,0 +1,76 @@
+(node:303526) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Royale SWC JSModule retention and minified OpenFL browser consumer
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+args:
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-external-library-path=/tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/alias-compiler/js-externs.swc
+-include-sources=/tmp/quimby-c584-checks/product/scripts/npm/royale/externs
+-compiler.targets=SWF
+-output=/tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/alias-compiler/flash-externs.swc
+COMPC
+Loading configuration: /tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+
+1387 bytes written to /tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/alias-compiler/flash-externs.swc in 0.308 seconds
+1.220433853 seconds
+file:///tmp/quimby-c584-checks/product/scripts/npm/check-royale.mjs:180
+  if (result.status !== 0) throw new Error(result.stderr + result.stdout);
+                                 ^
+
+Error: (node:308552) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[308570:308596:1218/165652.542497:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[308570:308596:1218/165652.542823:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308596:1218/165652.544956:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[308570:308596:1218/165652.545070:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[308570:308596:1218/165652.545109:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[308570:308596:1218/165652.545139:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308596:1218/165652.546685:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308605:1218/165652.551477:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308605:1218/165652.551533:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308605:1218/165652.551549:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308596:1218/165652.561514:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308596:1218/165652.589005:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:46345/devtools/browser/5f9884d9-3505-495b-8a59-a5b5d5e28ac4
+[308570:308570:1218/165652.753784:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308570:1218/165652.753993:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308570:1218/165652.754328:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308596:1218/165652.757706:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308596:1218/165652.757732:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308570:1218/165652.758579:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308570:1218/165652.790095:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308596:1218/165652.790388:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[308570:308596:1218/165652.790428:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[308570:308570:1218/165652.791361:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308596:1218/165652.791527:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308570:1218/165652.831894:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[308570:308570:1218/165652.832744:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308596:1218/165652.835282:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308570:1218/165652.846619:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[308570:308596:1218/165652.846821:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[308570:308570:1218/165652.849453:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+file:///tmp/quimby-c584-checks/product/test/display-smoke/check-browser.mjs:207
+      if (error) throw new Error(error);
+                       ^
+
+Error: null: GraphicsPath numeric coordinates
+    at new <anonymous> (file:///tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/flash-probe/bin/js-debug/openfl.min.js:1416:19376)
+    at AliasIdentityProbe.AliasIdentityProbe_checkStageAndPath (file:///tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/flash-probe/bin/js-debug/AliasIdentityProbe.js:244:11)
+    at new AliasIdentityProbe (file:///tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/flash-probe/bin/js-debug/AliasIdentityProbe.js:87:8)
+    at file:///tmp/quimby-c584-checks/tmp/openfl-royale-TROwXx/flash-probe/bin/js-debug/integration.html:55:3
+    at file:///tmp/quimby-c584-checks/product/test/display-smoke/check-browser.mjs:207:24
+    at async until (file:///tmp/quimby-c584-checks/product/test/display-smoke/check-browser.mjs:789:20)
+    at async file:///tmp/quimby-c584-checks/product/test/display-smoke/check-browser.mjs:205:5
+
+Node.js v22.23.0
+
+    at run (file:///tmp/quimby-c584-checks/product/scripts/npm/check-royale.mjs:180:34)
+    at file:///tmp/quimby-c584-checks/product/scripts/npm/check-royale.mjs:137:17
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.0
