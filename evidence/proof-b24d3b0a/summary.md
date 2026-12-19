@@ -4,7 +4,7 @@ Review superseded 586b9416 with b24d3b0a and added the frame-pacing tests. The f
 
 ## Focused Lime 8.4.0-rc.1 checks
 
-Cairo and HarfBuzz passed 277/277 methods on each of HashLink and C++. FrameOptionsTest passed 4/4 and FrameSwapCollectorTest passed 1/1 on HashLink.
+Cairo and HarfBuzz passed 277/277 methods on each of HashLink and C++. FrameOptionsTest passed 4/4 on HashLink. FrameSwapCollectorTest reported a raw pass but was skipped because the environment had no window to draw to.
 
 WindowOrderTest passed 3/4 on HashLink. Its only failure, `testWindowsAreStackedAsAsked`, also occurs with stock Lime on Xvfb. The original tally counted the utest reporter's raw pass results. The harness's environment-skip rule classifies the four WindowCompositorTest cases as skipped because xprop was unavailable. It also classifies three WindowFullscreenStateTest cases as skipped because Xvfb delivered no maximize or minimize event. Two fullscreen methods passed. See the [skip traces](lime-diagnostics.tsv).
 
