@@ -152,11 +152,12 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		}, uploading ? (_, _) -> {} : report, response -> {
 			if (abort != cancelRequest) return;
 			#if (lime >= "8.4.0-rc.1")
-			// A body of no stated length, as a chunked one, ends with a report of its whole length
+			// A body of no stated length, as a chunked one, ends with a report of the bytes received as its total
 			final length = response.body == null ? 0 : (response.body : Bytes).length;
-			if (!uploading && length > 0 && (reportedLoaded != length || reportedTotal != length))
+			final received = reportedLoaded > 0 ? reportedLoaded : length;
+			if (!uploading && received > 0 && (reportedLoaded != received || reportedTotal != received))
 			{
-				report(length, length);
+				report(received, received);
 				if (abort != cancelRequest) return;
 			}
 			#end
@@ -312,11 +313,88 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	{
 		#if (lime >= "8.4.0-rc.1")
 		// A leading UTF-8 byte order mark marks the encoding and is not part of the text (the Encoding Standard)
-		if (bytes.length >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF)
-			return cast bytes.getString(3, bytes.length - 3);
-		#end
+		final start = bytes.length >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF ? 3 : 0;
+		return cast decodeUTF8(bytes, start);
+		#else
 		return cast bytes.toString();
+		#end
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The Encoding Standard's UTF-8 decode, as XMLHttpRequest's text and Lime 8.4's: each maximal invalid
+		subsequence becomes U+FFFD, and the text around it is kept.
+	**/
+	private static function decodeUTF8(bytes:Bytes, start:Int):String
+	{
+		final text = new StringBuf();
+		var index = start;
+		final length = bytes.length;
+		while (index < length)
+		{
+			final first = bytes.get(index);
+			if (first < 0x80)
+			{
+				text.addChar(first);
+				index++;
+				continue;
+			}
+			var needed = 0;
+			var code = 0;
+			var lower = 0x80;
+			var upper = 0xBF;
+			if (first >= 0xC2 && first <= 0xDF)
+			{
+				needed = 1;
+				code = first & 0x1F;
+			}
+			else if (first >= 0xE0 && first <= 0xEF)
+			{
+				if (first == 0xE0) lower = 0xA0;
+				if (first == 0xED) upper = 0x9F;
+				needed = 2;
+				code = first & 0x0F;
+			}
+			else if (first >= 0xF0 && first <= 0xF4)
+			{
+				if (first == 0xF0) lower = 0x90;
+				if (first == 0xF4) upper = 0x8F;
+				needed = 3;
+				code = first & 0x07;
+			}
+			else
+			{
+				text.addChar(0xFFFD);
+				index++;
+				continue;
+			}
+			var next = index + 1;
+			var valid = true;
+			for (_ in 0...needed)
+			{
+				if (next >= length)
+				{
+					valid = false;
+					break;
+				}
+				final byte = bytes.get(next);
+				if (byte < lower || byte > upper)
+				{
+					valid = false;
+					break;
+				}
+				lower = 0x80;
+				upper = 0xBF;
+				code = (code << 6) | (byte & 0x3F);
+				next++;
+			}
+			// An invalid sequence is replaced once, and its next byte is read again as a start
+			text.addChar(valid ? code : 0xFFFD);
+			index = next;
+		}
+		return text.toString();
+	}
+	#end
 
 	#if (js && flight_esm)
 	override private function emptyResponse():T return cast "";
