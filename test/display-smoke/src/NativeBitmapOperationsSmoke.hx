@@ -22,8 +22,9 @@ class NativeBitmapOperationsSmoke
 		final dest = BitmapStorage.create(2, 2, 0);
 		BitmapStorage.write(source, 1, 0, 0x805040FF);
 
-		final input = Operations.createBitmapRegion(source);
-		final output = Operations.createBitmapRegion(dest);
+		// Flight's direct calls, such as its colour scale-bias, take a region's size explicitly
+		final input = Operations.createBitmapRegion(source, 0, 0, 2, 2);
+		final output = Operations.createBitmapRegion(dest, 0, 0, 2, 2);
 		Operations.copyBitmapPixels(output, input, false);
 		if (!Operations.equalBitmaps(source, dest)) throw "The copy did not update the shared destination bitmap.";
 
@@ -233,7 +234,9 @@ class NativeBitmapOperationsSmoke
 			final filtered = image.clone();
 			filtered.applyFilter(filtered, filtered.rect, new Point(), entry.filter);
 			if (filtered.getPixel32(0, 0) != entry.corner || filtered.getPixel32(2, 2) != entry.center)
-				throw 'Incorrect native bitmap filter pixels for ${Type.getClassName(Type.getClass(entry.filter))}.';
+				throw 'Incorrect native bitmap filter pixels for ${Type.getClassName(Type.getClass(entry.filter))}: corner '
+					+ StringTools.hex(filtered.getPixel32(0, 0), 8) + ' and center ' + StringTools.hex(filtered.getPixel32(2, 2), 8) + ', expected '
+					+ StringTools.hex(entry.corner, 8) + ' and ' + StringTools.hex(entry.center, 8) + '.';
 			filtered.dispose();
 		}
 		image.dispose();

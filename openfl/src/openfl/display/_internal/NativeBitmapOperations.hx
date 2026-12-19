@@ -113,6 +113,7 @@ class NativeBitmapOperations
 	private static function flightRegion(region:BitmapRegion)
 	{
 		final bounds = region.bounds;
+		// Flight's Haxe facade cannot read a bitmap's size, so a region for a direct call is created with one
 		if (bounds[2] == null || bounds[3] == null) throw new haxe.Exception("A direct Flight bitmap call needs the region's size");
 		return flight.Bitmap.createBitmapRegion(region.bitmap, bounds[0], bounds[1], bounds[2], bounds[3]);
 	}
