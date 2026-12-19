@@ -20,7 +20,14 @@ class LimeCurlProbe
 		if (origin == null || !StringTools.startsWith(origin, "http://127.0.0.1:")) throw "Expected a loopback HTTP fixture.";
 		require(CURL.globalInit(CURL.GLOBAL_DEFAULT) == CURLCode.OK, "global init");
 		require(StringTools.startsWith(CURL.version(), "libcurl/"), "libcurl version");
-		require(CURL.strerror(CURLCode.OK) != null && CURL.versionInfo(CURLVersion.FIRST) == null, "error/version info");
+		// Lime 8.4 gives curl_version_info's age, features and version number (8.3.2 gave null)
+		require(CURL.strerror(CURLCode.OK) != null, "error info");
+		final info:Dynamic = CURL.versionInfo(CURLVersion.FIRST);
+		final numbers = ~/^libcurl\/([0-9]+)\.([0-9]+)\.([0-9]+)/;
+		require(info != null && numbers.match(CURL.version()), "version info");
+		require(info.versionNum == (Std.parseInt(numbers.matched(1)) << 16 | Std.parseInt(numbers.matched(2)) << 8 | Std.parseInt(numbers.matched(3))),
+			"version info number");
+		require(info.age >= 0 && Std.isOfType(info.features, Int), "version info age and features");
 		require(CURL.getDate("Sat, 01 Jan 2000 00:00:00 GMT", 0) == 946684800, "date parsing");
 
 		final curl = new CURL();
