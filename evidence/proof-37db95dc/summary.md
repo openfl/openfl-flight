@@ -40,3 +40,5 @@ Review classified the intermittent results below as load or timing flakes. The o
 ## Sequential browser reruns after the gate
 
 The stock OpenFL catalog started at 20:33:14 UTC on December 19, after the gate exited. It finished at 20:53:30 UTC with 42 artwork passes, one known FlxSpriteFilters divergence at 2.61%, and exit 0. Both reference and candidate ran successfully for every demo. The OpenFL Flight catalog started as soon as stock exited. See the [stock catalog](stock-openfl-web-quiet.tsv).
+
+OpenFL Flight finished at 21:13:05 UTC with 42 artwork passes, one known FlxSpriteFilters divergence at 3.15%, and exit 0. Both reference and candidate ran successfully for every demo. BlendModeShaders, FlxClothSprite, Transitions, and CollisionAndGrouping passed in both sequential catalogs. BlendModeShaders matched at 0.00% in both. There were no repeat browser failures. See the [OpenFL Flight catalog](openfl-flight-web-quiet.tsv) and [sequential run log](flixel-quiet.log).

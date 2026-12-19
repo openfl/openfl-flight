@@ -79,7 +79,8 @@ write_table("lime-groups.tsv", ("Lane","Group","Attempt","Build exit","Run exit"
 write_table("lime-classes.tsv", ("Lane","Group","Attempt","Class","Passed","Failed","Skipped"), classes)
 write_table("lime-diagnostics.tsv", ("Lane","Group","Attempt","Method","Detail"), failures)
 
-for lane in ("openfl-flight-web-first", "openfl-flight-web-second"):
+for lane in ("openfl-flight-web-first", "openfl-flight-web-second",
+             "stock-openfl-web-quiet", "openfl-flight-web-quiet"):
     exit_marker = root / f"{lane}.exit"
     if not exit_marker.exists():
         continue
