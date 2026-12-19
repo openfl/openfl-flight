@@ -710,6 +710,12 @@ The image paths Lime serves through CFFI are served from Flight:
   `resize`, `scroll` and `setPixel`. `RGBA` keeps Flight's `PixelAlpha.multiplier16` table where 8.4 still uses
   its 16-bit table.
 
+- **Flight feedback (JPEG rounding):** Flight's JPEG decoder gives different pixel values from libjpeg-turbo,
+  Lime's decoder, so `graphics.ImageDecodeOutputTest`'s pinned outputs (CRCs of libjpeg-turbo's pixels) differ
+  for JPEG files (57/101 before vendoring). lime-flight will vendor libjpeg-turbo at Lime's pin (8ecba364) for its
+  own JPEG decode, so `lime._internal.format.JPEG` and `Image` decode match Lime byte for byte; openfl-flight keeps
+  Flight's decoder (review ruling, 2026-12-19). Flight may want to match libjpeg-turbo's IDCT and upsampling.
+
 Lime 8.4 suite on lime-flight HashLink: `graphics.ImageCodecTest` 374/374 assertions, and
 `graphics.ImageOperationOutputTest` 198/198 (from 117).
 
