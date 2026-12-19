@@ -1,0 +1,11 @@
+Check	Exit
+bitmap-hl-build	0
+bitmap-hl	0
+bitmap-cpp-build	0
+bitmap-cpp	0
+stage-hl-build	0
+stage-cpp-build	0
+stage-sdl-hl	0
+stage-sdl-cpp	0
+stage-winit-hl	0
+stage-winit-cpp	0

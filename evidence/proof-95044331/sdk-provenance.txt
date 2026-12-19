@@ -1,0 +1,24 @@
+2026-12-18 18:12:20.441945906 +0000 /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/build-cache/proof-layout/desktop-build.log
+2026-12-18 18:12:36.470818247 +0000 /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/build-cache/proof-layout/desktop-sdk
+Cached build exit: 0
+Cached source checkout: 4ad98e0f23fbb49a9713a6a459b4afb3006cf921
+Cached native tree: a49f889b232999435a6df6a4cf2b91b270d59902
+Prior verified 74bfde23 native tree: 4569f2aed7d672216e1b21b47b53ec5f9649fcba
+Current 95044331 native tree: 4569f2aed7d672216e1b21b47b53ec5f9649fcba
+Reconstructed commit and tree: fd24ef148855772348a396239b8208126178ab25 3cd5a0fa5b14b016c53498e48f0a4c79140cdbaf
+4777bd3b2ef91c2c3ab53e1bf6dcecb5d496ec353ef880b71e0da4d1d630ae9b  /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/build-cache/proof-layout/desktop-sdk/native/bin/Linux64/libflight_ffi.so
+2ac37f4beb2f404c7cbddfa1c323bc81df40aa7f6a16033817f9ad4586a04c73  /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-layout/product/build-cache/proof-layout/desktop-sdk/ndll/Linux64/flight.hdll
+Files build-cache/proof-layout/product/native/desktop-bitmap/openfl_desktop_bitmap.rs and /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-95044331/product/native/desktop-bitmap/openfl_desktop_bitmap.rs differ
+Files build-cache/proof-layout/product/native/desktop-filters/openfl_desktop_filters.rs and /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-95044331/product/native/desktop-filters/openfl_desktop_filters.rs differ
+Rebuilt desktop SDK:
+2026-12-19 11:05:07.827472312 +0000 build-cache/proof-95044331/logs/rebuild.log
+2026-12-19 11:05:20.218327688 +0000 build-cache/proof-95044331/desktop-sdk
+3f37ca8d9d5a09292183261b8500709ca99f672ba56211a56814b95150f00ddb  build-cache/proof-95044331/desktop-sdk/native/bin/Linux64/libflight_ffi.so
+2ac37f4beb2f404c7cbddfa1c323bc81df40aa7f6a16033817f9ad4586a04c73  build-cache/proof-95044331/desktop-sdk/ndll/Linux64/flight.hdll
+SDK binary copies used by the probes:
+3f37ca8d9d5a09292183261b8500709ca99f672ba56211a56814b95150f00ddb  out/bitmap-operations/cpp/libflight_ffi.so
+3f37ca8d9d5a09292183261b8500709ca99f672ba56211a56814b95150f00ddb  out/bitmap-operations/hl/libflight_ffi.so
+3f37ca8d9d5a09292183261b8500709ca99f672ba56211a56814b95150f00ddb  out/public-stage-native/cpp/libflight_ffi.so
+3f37ca8d9d5a09292183261b8500709ca99f672ba56211a56814b95150f00ddb  out/public-stage-native/hl/libflight_ffi.so
+2ac37f4beb2f404c7cbddfa1c323bc81df40aa7f6a16033817f9ad4586a04c73  out/bitmap-operations/hl/flight.hdll
+2ac37f4beb2f404c7cbddfa1c323bc81df40aa7f6a16033817f9ad4586a04c73  out/public-stage-native/hl/flight.hdll
