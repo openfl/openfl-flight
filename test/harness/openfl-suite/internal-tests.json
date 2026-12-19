@@ -136,5 +136,23 @@
     "kind": "requires-define",
     "define": "lime_cairo",
     "reason": "requires Lime (lime_cairo)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_drawFilteredTextFieldWithTextOffset",
+    "member": "__offsetX",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_drawInOwnSpace",
+    "member": "clippingLayer",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
   }
 ]

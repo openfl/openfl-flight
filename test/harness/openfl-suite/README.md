@@ -95,6 +95,10 @@ the defines from the project's generated hxml after the build: where the define 
 stock cases are reported not applicable with that reason; where it is set, they gate like any other
 case. The runner stops if the class no longer exists or is no longer compiled only under that define.
 
+An entry may add `routes`, a list of route names, to apply only there. The npm ESM route compiles
+against the Haxe externs the package ships, so a private member such as `TextField.__offsetX` is
+absent there while the routes that compile openfl-flight's source still reach it and run the test.
+
 For a measured Flash difference, add an entry to `flash-divergences.json`
 with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`
 and `proposal`. Use the observed failure details, a Flash reference, and a

@@ -297,7 +297,9 @@ def internal_tests(edition, route):
     the private `member` it reads, or `via`, the shared helper it calls; a `shared` entry names a helper,
     setup or teardown method and the member it reads. A `requires-define` entry names a whole test class
     compiled only under a define, such as Lime's `lime_cairo`: nothing is removed, and its cases are not
-    applicable only on a route whose build does not set that define."""
+    applicable only on a route whose build does not set that define. An entry with `routes` applies only
+    on those routes: the npm ESM route compiles against the package's Haxe externs, which omit private
+    members that the routes compiling openfl-flight's source still reach."""
     if route.startswith("stock-"):
         return {}
     relevant = {}
@@ -310,7 +312,9 @@ def internal_tests(edition, route):
                 or bool(entry.get("member")) == bool(entry.get("via")) or (entry.get("kind") == "shared" and not entry.get("member"))
         if incomplete:
             raise ValueError(f"Incomplete internal test entry for {entry.get('case')}")
-        if entry["edition"] != edition:
+        if "routes" in entry and (not isinstance(entry["routes"], list) or not entry["routes"]):
+            raise ValueError(f"Internal test entry for {entry.get('case')} needs a non-empty routes list")
+        if entry["edition"] != edition or route not in entry.get("routes", [route]):
             continue
         key = (entry["project"], entry["case"])
         if key in relevant:
