@@ -1,0 +1,10 @@
+Running ui.WindowOrderTest.testMovingAndResizingNeedTheButtonHeld
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+
+thread '<unnamed>' (1529857) panicked at crates/flight-ffi/src/openfl_desktop_window.rs:1341:24:
+unsafe precondition(s) violated: slice::from_raw_parts_mut requires the pointer to be aligned and non-null, and the total size of the slice not to exceed `isize::MAX`
+
+This indicates a bug in the program. This Undefined Behavior check is optional, and cannot be relied on for safety.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread caused non-unwinding panic. aborting.
+Aborted

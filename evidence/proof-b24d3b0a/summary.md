@@ -13,3 +13,5 @@ The combined C++ Window project compiled. During its first WindowOrderTest case,
 ## Static toolkit linkage
 
 `ldd` and ELF dynamic entries show no system Cairo, FreeType, HarfBuzz, or pixman libraries for the HashLink `openfl_cairo.hdll` binding or the C++ Cairo test runner. `nm` found definitions of representative symbols for all four libraries in both artifacts. See [HashLink symbols](logs/link-hl-nm-defined.log), [C++ symbols](logs/link-cpp-nm-defined.log), [HashLink dependencies](logs/link-hl-ldd.log), and [C++ dependencies](logs/link-cpp-ldd.log).
+
+The three isolated C++ Window projects also compiled and then aborted at the same overlay check before reporting a method result. The order diagnostic build excluded the first stacking case to check whether the remaining methods could report. It aborted in its first remaining case. See the [fullscreen log](logs/unit-fullscreen-cpp-run.log), [compositor log](logs/unit-compositor-cpp-run.log), and [remaining order log](logs/unit-order-cpp-run.log).

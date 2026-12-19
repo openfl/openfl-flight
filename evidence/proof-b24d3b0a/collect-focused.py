@@ -36,7 +36,7 @@ classes = []
 failures = []
 groups = []
 for lane in ("hl", "cpp"):
-    for group in ("cairo", "window", "frame"):
+    for group in ("cairo", "window", "frame", "fullscreen", "compositor", "order"):
         label = f"unit-{group}-{lane}"
         marker = root / "logs" / f"{label}-launch.exit"
         if not marker.exists():
