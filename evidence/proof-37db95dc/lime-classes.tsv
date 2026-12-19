@@ -1,0 +1,17 @@
+Lane	Group	Attempt	Class	Passed	Failed	Skipped
+hl	system	initial	system.CacheDirectoryTest	4	0	0
+hl	system	initial	system.FileSystemInfoTest	8	0	0
+hl	system	initial	system.LocaleTest	2	0	0
+hl	system	initial	system.PrivateMemoryTest	2	0	0
+hl	system	initial	system.TrashTest	8	0	0
+hl	system	initial	system.UserIdleTimeTest	1	0	0
+hl	concurrency	initial	app.FrameOptionsTest	4	0	0
+hl	concurrency	initial	app.FutureTest	33	0	0
+hl	concurrency	initial	app.PromiseTest	20	0	0
+hl	concurrency	initial	app.TimerThreadTest	1	0	0
+hl	concurrency	initial	app.WorkerPromiseTest	6	0	0
+hl	concurrency	initial	system.BackgroundWorkerTest	6	0	0
+hl	concurrency	initial	system.ThreadPoolTest	17	0	0
+cpp	window	private-cache	ui.WindowCompositorTest	0	0	4
+cpp	window	private-cache	ui.WindowFullscreenStateTest	2	0	3
+cpp	window	private-cache	ui.WindowOrderTest	3	1	0

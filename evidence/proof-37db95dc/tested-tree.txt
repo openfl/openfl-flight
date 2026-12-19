@@ -1,0 +1,11 @@
+Attested product head: 37db95dc
+Reconstructed tool commit and tree: 32cd9529cbaca4646d260b78f20fd8314c18da47 6b65a6fe4c4afcb71724f41fa2ae2cb5e910565c
+Parcel patch identities:
+review-1ca9bf64 62f9d10e54ecacf9a99bc9eb289baf9fb014b88e 0000000000000000000000000000000000000000
+review-4ac9d86a 62f9d10e54ecacf9a99bc9eb289baf9fb014b88e 0000000000000000000000000000000000000000
+Desktop overlay and host native trees:
+9a964dc9ed423dffa7b4abc25e06faf04463a68b
+82d17a3cabb2c283f36eda0c9841920c6899368d
+Flight-hx checkout: a659a6e6ccdf2f8c9112e15e43dcb0f8de7b9a7e
+xprop on PATH: unavailable
+Review subsequently identified 1f8206f6 as a content-equivalent rebase of these product heads. The tools continued to run the reconstructed 23272dff source tree.

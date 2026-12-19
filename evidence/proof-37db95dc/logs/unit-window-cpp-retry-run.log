@@ -1,0 +1,65 @@
+Running ui.WindowOrderTest.testWindowsAreStackedAsAsked
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"fail","id":"ui.WindowOrderTest.testWindowsAreStackedAsAsked","detail":["src/ui/WindowOrderTest.hx:175: window a is not above the other after a.orderAbove(b)","src/ui/WindowOrderTest.hx:175: window a is not above the other after b.orderBelow(a)"]}
+Running ui.WindowOrderTest.testMovingAndResizingNeedTheButtonHeld
+LIME_UNIT {"state":"pass","id":"ui.WindowOrderTest.testMovingAndResizingNeedTheButtonHeld","detail":[]}
+Running ui.WindowOrderTest.testEdgesCombineIntoCorners
+LIME_UNIT {"state":"pass","id":"ui.WindowOrderTest.testEdgesCombineIntoCorners","detail":[]}
+Running ui.WindowOrderTest.testAWindowIsNotOrderedAgainstItselfOrNothing
+LIME_UNIT {"state":"pass","id":"ui.WindowOrderTest.testAWindowIsNotOrderedAgainstItselfOrNothing","detail":[]}
+Running ui.WindowFullscreenStateTest.testSDLSaysWhatWasSet
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowFullscreenStateTest.testSDLSaysWhatWasSet","detail":[]}
+Running ui.WindowFullscreenStateTest.testAWindowThatIsNotFullscreenIsNotOnceMaximizedOrRestored
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowFullscreenStateTest.hx:274: No maximize event came within 10 seconds, so the fullscreen state after it was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowFullscreenStateTest.testAWindowThatIsNotFullscreenIsNotOnceMaximizedOrRestored","detail":[]}
+Running ui.WindowFullscreenStateTest.testAWindowSetBackFromFullscreenIsNot
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowFullscreenStateTest.testAWindowSetBackFromFullscreenIsNot","detail":[]}
+Running ui.WindowFullscreenStateTest.testAMaximizedWindowSetFullscreenStaysFullscreen
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowFullscreenStateTest.hx:274: No maximize event came within 10 seconds, so the fullscreen state after it was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowFullscreenStateTest.testAMaximizedWindowSetFullscreenStaysFullscreen","detail":[]}
+Running ui.WindowFullscreenStateTest.testAFullscreenWindowIsStillFullscreenWhileMinimizedAndOnceRestored
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowFullscreenStateTest.hx:274: No minimize event came within 10 seconds, so the fullscreen state after it was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowFullscreenStateTest.testAFullscreenWindowIsStillFullscreenWhileMinimizedAndOnceRestored","detail":[]}
+Running ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame","detail":[]}
+Running ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt","detail":[]}
+Running ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne","detail":[]}
+Running ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 32
+successes: 30
+errors: 0
+failures: 2
+warnings: 0
+execution time: 39.391
+
+results: SOME TESTS FAILURES (success: false)
+ui.WindowOrderTest
+  testWindowsAreStackedAsAsked: FAILURE .F.F
+    line: 175, window a is not above the other after a.orderAbove(b)
+    line: 175, window a is not above the other after b.orderBelow(a)
+
