@@ -175,6 +175,7 @@
       "fixture.dropShadow.blurred": {"interp": false, "expected": true}
     },
     "text/text-field": {
+      "fixture.autoSizeMutations.center.first.x": {"interp": 95.5, "expected": 108},
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
     },
@@ -310,6 +311,7 @@
       "fixture.dropShadow.blurred": {"interp": false, "expected": true}
     },
     "text/text-field": {
+      "fixture.autoSizeMutations.center.first.x": {"interp": 95.5, "expected": 108},
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
     },
