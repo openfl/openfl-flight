@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
 import { afterInput, artworkChange, beforeInput, captureArtwork, captureAtFrame, connectedGamepad, waitForArtworkFrame } from './haxeflixel-artwork.mjs';
 import { frameClockScript, framesFor } from './haxeflixel-clock.mjs';
+import { canvasUploadCommitScript } from './canvas-upload-commit.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -44,8 +45,9 @@ const stage3D = new Map([
     expected: 'create:standard', message: 'WebGL Stage3D profile create:standard' }],
 ]).get(process.argv[3]);
 const deviceScaleFactor = stage3D?.dpr ?? 1;
-// A frame-clock demo starts blank so the clock is installed before any of its scripts run.
-const startupUrl = stage3D || flixelArtwork?.frameClock ? 'about:blank' : url;
+// A HaxeFlixel artwork page starts blank, so its page scripts (the canvas-upload commit, and the frame
+// clock when the profile asks for it) are installed before any of the demo's scripts run.
+const startupUrl = stage3D || flixelArtwork ? 'about:blank' : url;
 const flightApp = process.argv[3] === '--flight-app';
 const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
@@ -171,12 +173,14 @@ try {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     }
     await send('Runtime.enable');
+    await send('Page.enable');
+    // The same workaround in both pages: see canvas-upload-commit.mjs.
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: canvasUploadCommitScript });
     if (flixelArtwork.frameClock) {
-      await send('Page.enable');
       await send('Page.addScriptToEvaluateOnNewDocument', { source: frameClockScript(flixelArtwork.frameClock.seed ?? 1) });
-      const navigation = await send('Page.navigate', { url });
-      assert(!navigation.errorText, navigation.errorText);
     }
+    const navigation = await send('Page.navigate', { url });
+    assert(!navigation.errorText, navigation.errorText);
     try {
       await checkHaxeFlixelArtwork(send, expression => {
         if (demoException) throw demoException;

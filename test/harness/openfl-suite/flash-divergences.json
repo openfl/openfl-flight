@@ -168,5 +168,55 @@
     "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/Vector.html#unshift()",
     "reason": "Flash's Vector.unshift inserts all its arguments in order at the front, as Array.unshift does; the test expects one-at-a-time insertion.",
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "security",
+    "case": "ApplicationDomainTest.test_hasDefinition",
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium", "flight-npm-esm"],
+    "details": ["expected false", "expected false"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html",
+    "reason": "A child ApplicationDomain sees its parent's definitions, as Flash documents (child domains can see parent classes) and OpenFL 9.5.2 records in the system/capabilities fixture. OpenFL 9.6.0-dev returns null or false for a child domain, which its own test comment leaves unconfirmed on Flash.",
+    "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "security",
+    "case": "ApplicationDomainTest.test_getDefinition",
+    "routes": ["flight-chromium"],
+    "details": ["expected null but it is {\n\t__name__ : openfl.display.Sprite, \n\t__constructor : null\n}", "expected null but it is {\n\t__name__ : openfl.display.Sprite, \n\t__constructor : null\n}"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html",
+    "reason": "A child ApplicationDomain sees its parent's definitions, as Flash documents (child domains can see parent classes) and OpenFL 9.5.2 records in the system/capabilities fixture. OpenFL 9.6.0-dev returns null or false for a child domain, which its own test comment leaves unconfirmed on Flash.",
+    "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "security",
+    "case": "ApplicationDomainTest.test_getDefinition",
+    "routes": ["flight-npm-esm"],
+    "details": ["expected null but it is {\n\t__name__ : openfl.display.Sprite, \n\t__constructor : null, \n\tfromTimeline : <function>\n}", "expected null but it is {\n\t__name__ : openfl.display.Sprite, \n\t__constructor : null, \n\tfromTimeline : <function>\n}"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html",
+    "reason": "A child ApplicationDomain sees its parent's definitions, as Flash documents (child domains can see parent classes) and OpenFL 9.5.2 records in the system/capabilities fixture. OpenFL 9.6.0-dev returns null or false for a child domain, which its own test comment leaves unconfirmed on Flash.",
+    "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "security",
+    "case": "ApplicationDomainTest.test_getDefinition",
+    "routes": ["flight-sdl-cpp", "flight-winit-cpp"],
+    "details": ["expected null but it is openfl.display.Sprite", "expected null but it is openfl.display.Sprite"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html",
+    "reason": "A child ApplicationDomain sees its parent's definitions, as Flash documents (child domains can see parent classes) and OpenFL 9.5.2 records in the system/capabilities fixture. OpenFL 9.6.0-dev returns null or false for a child domain, which its own test comment leaves unconfirmed on Flash.",
+    "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "security",
+    "case": "ApplicationDomainTest.test_getDefinition",
+    "routes": ["flight-sdl-hl", "flight-winit-hl"],
+    "details": ["expected null but it is openfl.display.$Sprite", "expected null but it is openfl.display.$Sprite"],
+    "reference": "https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html",
+    "reason": "A child ApplicationDomain sees its parent's definitions, as Flash documents (child domains can see parent classes) and OpenFL 9.5.2 records in the system/capabilities fixture. OpenFL 9.6.0-dev returns null or false for a child domain, which its own test comment leaves unconfirmed on Flash.",
+    "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
   }
 ]

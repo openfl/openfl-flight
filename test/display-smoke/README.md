@@ -262,6 +262,23 @@ original archives and guarded reference trees as described in the
 Linux to a runtime with `HAXEFLIXEL_LINUX_RUNTIME=hl` or `cpp` and a window
 host with `HAXEFLIXEL_LINUX_HOST=sdl` or `winit`.
 
+**Chromium canvas-upload workaround (browser lanes, both pages).** Under load,
+Chromium can upload a 2D canvas as a WebGL texture without the draws issued to
+that canvas just before it. A batch run is enough load. FlxText draws its text
+twice in a frame, so a frame could show the first draw: FlxPexParser's caption
+left-aligned, SplitScreen's "Arrow keys" white, FlxInputText with missing
+glyphs. Real Lime and lime-flight make the same calls, and both lose the race.
+The check injects [canvas-upload-commit.mjs](canvas-upload-commit.mjs) into the
+reference and the candidate page alike. It reads one pixel of a canvas before
+the canvas is uploaded, which commits its pending draws. This is a workaround
+for the browser race, not a change to either side's rendering, and thresholds
+are unchanged. lime-flight carries the same commit in its WebGL render context.
+
+A demo whose artwork depends on time and `Math.random` can opt into a seeded,
+frame-counted clock with `"frameClock": { "seed": N }`; FlxTrailArea does.
+FlxPexParser stays on real-time capture, so a startup difference remains
+visible. See [haxeflixel-clock.mjs](haxeflixel-clock.mjs).
+
 FlxClothSprite checks textured cloth and rope colors and motion before and
 after a wind click on Chromium, SDL, and Winit.
 

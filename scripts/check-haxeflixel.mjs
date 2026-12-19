@@ -10,6 +10,10 @@ import path from 'node:path';
 import { compareArtwork, compareBlendModes, compareMosaicPhases } from '../test/display-smoke/haxeflixel-artwork.mjs';
 import { prepareFlightRuntimeMacro, stageFlightRuntimeFile } from '../host/scripts/stage-flight-runtime-file.mjs';
 
+// Browser lanes inject the same Chromium canvas-upload workaround into the reference and the candidate page
+// (test/display-smoke/canvas-upload-commit.mjs): under load Chromium can upload a 2D canvas as a WebGL texture
+// without its latest draws, and real Lime and lime-flight both lose that race. It does not change either side's
+// rendering, and thresholds are unchanged. See test/display-smoke/README.md.
 const repo = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2, 8);
 const options = process.argv.slice(8);
