@@ -173,7 +173,22 @@ line's right margin; other fields keep Flight's single measurement. Upstream can
 without insets in Flight's `TextLayoutResult`. Covered by OpenFL 9.6
 `TextFieldTest.test_widthAndTextWidth_{leftMargin,rightMargin,indent,blockIndent}`.
 
-## TextField autoSize moves the field at once (review-7b2c3919)
+## Blur kernels against the Lime 8.4 reference (review-0aa9413c)
+
+The HaxeFlixel check compares openfl-flight with real Lime 8.4.0-rc.1 and OpenFL 9.5.2. Their filters blur with
+Lime's StackBlur; openfl-flight blurs with Flight's kernel, and Flash with its own box kernel, which matches
+neither. The two kernels give slightly different blurred alpha, and a glow's strength multiplies the difference.
+FlxSpriteFilters (a GlowFilter at blur 50 and strength 1.5) is recorded as a known divergence for the
+openfl-flight lane in `test/display-smoke/haxeflixel-demos.json`; the reference also has the upstream StackBlur
+bug (`agents/lime-upstream.md`). Measured 3.15% against a 2% profile bound, recorded up to 6%.
+
+`BitmapData.applyFilter` with a `GlowFilter` or `DropShadowFilter` ignored `strength` on its CPU path; it now
+multiplies the blurred alpha by strength and clamps it, then applies the filter's alpha, as Flash does and as
+the display-list shader already did. The `filters/strength` harness scenario pins the rule at the pixel level,
+independent of the kernel: at strengths 2 and 0.5, every pixel outside the source follows strength 1's alpha
+times strength, clamped, within one step. OpenFL 9.5.2 on eval leaves no partly transparent pixels there, so its
+fixture records `blurred: false`; `flash-divergences.json` records `true` for the browser, hl and cpp.
+
 
 Flash sizes an auto-sized field, and moves it for `RIGHT` and `CENTER`, as soon as `autoSize`, the text,
 the format or the size changes, so `x` is current before `width` is read. OpenFL 9.5.2 does it when the

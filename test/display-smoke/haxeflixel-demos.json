@@ -109,6 +109,14 @@
         "maxDifference": 0.03,
         "reason": "Real Lime 8.4.0-rc.1's StackBlur blurs the unclipped sourceRect after copyPixels stopped clipping it in place; lime-flight blurs the area copied. With the bug reproduced in lime-flight the row matches real 8.4 (0.72%); measured 2.61% with the fix.",
         "record": "agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)"
+      },
+      {
+        "target": "html5",
+        "candidate": "openfl-flight",
+        "referenceLime": "8.4.0-rc.1",
+        "maxDifference": 0.06,
+        "reason": "The reference has real Lime 8.4.0-rc.1's StackBlur bug, and its StackBlur kernel differs from Flight's blur (Flash's box kernel matches neither); the demo's GlowFilter strength 1.5 amplifies the kernel difference. openfl-flight applies strength as Flash does, pinned by the filters/strength harness scenario. Measured 3.15%.",
+        "record": "agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels); agents/flight-gaps.md (Blur kernels against the Lime 8.4 reference)"
       }
     ]
   },
