@@ -96,7 +96,7 @@ for lane in ("openfl-flight-web-first", "openfl-flight-web-second"):
     for e in entries:
         comparison = e.get("comparison") or {}
         rows.append((e["name"], e["reference"]["result"], e["candidate"]["result"], comparison.get("result"),
-                     comparison.get("changedPixels"), comparison.get("detail") or (e["candidate"].get("detail") if not comparison else None)))
+                     comparison.get("changedPixels"), comparison.get("detail") or (next((e[side].get("detail") for side in ("reference", "candidate") if e[side]["result"] != "PASS"), None) if not comparison else None)))
         if comparison.get("result") != "PASS" or e["name"] == "BlendModeShaders":
             for side in ("reference", "candidate"):
                 source = e[side].get("logDirectory")
