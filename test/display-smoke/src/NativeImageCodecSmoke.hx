@@ -16,8 +16,9 @@ class NativeImageCodecSmoke
 		final decoded = NativeImageCodecs.decode(png);
 		if (decoded == null || decoded.width != 2 || decoded.height != 1 || decoded.pixels.toHex() != "20406080e08040ff")
 			throw "Native PNG decode lost dimensions, RGBA bytes or straight alpha.";
-		final explicitMime = NativeImageCodecs.decodeBase64(base64, "image/png");
-		if (explicitMime == null || explicitMime.pixels.toHex() != decoded.pixels.toHex()) throw "Native explicit MIME decode failed.";
+		// Base64 images are decoded by the format their bytes show (fd86ce6c), not by a MIME type
+		final fromBase64 = NativeImageCodecs.decodeBase64(base64);
+		if (fromBase64 == null || fromBase64.pixels.toHex() != decoded.pixels.toHex()) throw "Native Base64 decode failed.";
 		final path = haxe.io.Path.join([args[0], "native-codec-sample.png"]);
 		if (sys.FileSystem.exists(path)) throw "Use an empty directory for the native image codec smoke assets.";
 		sys.io.File.saveBytes(path, png);
