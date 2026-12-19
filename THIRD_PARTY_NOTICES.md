@@ -135,9 +135,16 @@ keeps its upstream license file:
   [License](host/native/thirdparty/mbedtls/LICENSE)
 - zlib-ng (`12731092`), under the zlib license.
   [License](host/native/thirdparty/zlib-ng/LICENSE.md)
+- libpng (`cd952f49`), under the PNG Reference Library License version 2.
+  [License](host/native/thirdparty/png/LICENSE)
+- libjpeg-turbo (`8ecba364`), under the IJG License and the Modified (3-clause) BSD License; it is based in part
+  on the work of the Independent JPEG Group.
+  [License](host/native/thirdparty/jpeg/LICENSE.md) · [IJG README](host/native/thirdparty/jpeg/README.ijg)
 
 The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
 headers under `custom/`, and the cURL certificate handling
-(`lime/net/curl/CURLCertificates.cpp`) come from Lime 8.4.0-rc.1 (MIT). The
+(`lime/net/curl/CURLCertificates.cpp`) come from Lime 8.4.0-rc.1 (MIT), as do the
+PNG and JPEG settings in `host/native/imagecodec`, carried from Lime's `PNG.cpp`
+and `JPEG.cpp`. The
 bundled certificate authorities in `custom/curl/ca_certificates.h` are
 Mozilla's, from curl's `cacert.pem`, under the Mozilla Public License 2.0.
