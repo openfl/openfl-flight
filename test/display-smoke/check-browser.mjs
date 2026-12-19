@@ -692,6 +692,12 @@ async function checkFlxInvadersArtwork(send, evaluate, rect) {
 // demo's artwork, so the reference and the candidate capture the same game frame.
 async function checkSteppedArtwork(send, readFrame, step, { x, y, width, height }, profile, filename) {
   assert(!profile.gamepad, 'The frame clock does not drive gamepad demos');
+  // Declared here, not at module level: the check runs from top-level code before later declarations exist.
+  const steppedKeys = {
+    Left: ['ArrowLeft', 'ArrowLeft', 37], Right: ['ArrowRight', 'ArrowRight', 39],
+    Up: ['ArrowUp', 'ArrowUp', 38], Down: ['ArrowDown', 'ArrowDown', 40],
+    space: [' ', 'Space', 32], Return: ['Enter', 'Enter', 13],
+  };
   const hasInput = profile.actions?.length;
   const settle = framesFor(profile.settleMs ?? 4200);
   if (hasInput) {
@@ -699,7 +705,17 @@ async function checkSteppedArtwork(send, readFrame, step, { x, y, width, height 
     await waitForArtworkFrame(readFrame, step, before);
     await captureAtFrame(readFrame, step, filename.replace(/\.png$/, '-before.png'), before, settle);
     for (const action of profile.actions) {
-      assert(action.click || action.move, 'The frame clock drives pointer actions only');
+      if (action.key) {
+        assert(!action.holdUntilChange && !action.captureAfterRelease, 'The frame clock holds keys for a fixed number of frames');
+        const [key, code, windowsVirtualKeyCode] = steppedKeys[action.key] ??
+          [action.key, `Key${action.key.toUpperCase()}`, action.key.toUpperCase().charCodeAt(0)];
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode });
+        await step(framesFor(action.holdMs ?? 80));
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+        await step(framesFor(action.afterMs ?? 100));
+        continue;
+      }
+      assert(action.click || action.move, 'The frame clock drives key and pointer actions');
       const pointer = { x: x + (action.click ?? action.move)[0] * width, y: y + (action.click ?? action.move)[1] * height };
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pointer });
       if (action.click) {
@@ -718,7 +734,8 @@ async function checkSteppedArtwork(send, readFrame, step, { x, y, width, height 
 }
 
 async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
-  const step = async count => { await evaluate(`window.__flixelStep(${count})`); };
+  // After a step, wait until the compositor presents it, so a screenshot shows that frame and not the one before.
+  const step = async count => { await evaluate(`(window.__flixelStep(${count}), window.__flixelPresented())`); };
   const rect = await until(async () => (profile.frameClock ? await step(1) : null, evaluate(`(() => {
     const bounds = document.querySelector('canvas')?.getBoundingClientRect();
     return bounds?.width > 0 && bounds.height > 0 ? bounds.toJSON() : null;

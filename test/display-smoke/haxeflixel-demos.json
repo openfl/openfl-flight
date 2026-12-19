@@ -229,6 +229,7 @@
   },
   {
     "demo": "Effects/FlxTrailArea",
+    "frameClock": { "seed": 1 },
     "size": [640, 480],
     "coverage": "Live bitmap trails, color transform controls, and keyboard-driven scene switching",
     "libraries": ["flixel-addons"],
@@ -468,6 +469,7 @@
   },
   {
     "demo": "Editors/FlxPexParser",
+    "frameClock": { "seed": 1 },
     "size": [640, 480],
     "coverage": "Authored PEX fire texture and pointer-driven emitter movement",
     "libraries": ["flixel-addons"],

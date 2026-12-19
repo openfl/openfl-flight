@@ -21,6 +21,9 @@ export function frameClockScript(seed) {
   let nextId = 1;
   performance.now = () => now;
   Date.now = () => epoch + Math.floor(now);
+  // The browser's own frames still present the canvas; the check waits on them after a step.
+  const nativeFrame = window.requestAnimationFrame.bind(window);
+  window.__flixelPresented = () => new Promise(resolve => nativeFrame(() => nativeFrame(resolve)));
   window.requestAnimationFrame = callback => { const id = nextId++; queue.push([id, callback]); return id; };
   window.cancelAnimationFrame = id => { queue = queue.filter(entry => entry[0] !== id); };
   window.__flixelFrames = 0;
