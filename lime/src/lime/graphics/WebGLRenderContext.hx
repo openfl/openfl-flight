@@ -113,7 +113,18 @@ abstract WebGLRenderContext(WebGL2RenderContext)
 	#else
 	public function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Dynamic, ?format:Int, ?type:Int, ?srcData:Dynamic):Void
 	{
+		__commitCanvas(srcData ?? border);
 		this.texImage2D(target, level, internalformat, width, height, border, format, type, srcData);
+	}
+
+	// Under heavy load, Chromium can upload a 2D canvas texture without the draws issued to that canvas
+	// just before (HaxeFlixel FlxText redraws its bitmap twice in one frame, and the first draw was shown).
+	// Reading one pixel commits the canvas's pending draws first.
+	@:noCompletion private static function __commitCanvas(source:Dynamic):Void
+	{
+		if (source == null || !js.Syntax.code("({0} instanceof HTMLCanvasElement)", source) || source.width == 0 || source.height == 0) return;
+		final context:Dynamic = js.Syntax.code("{0}.__limeCommitContext || ({0}.__limeCommitContext = {0}.getContext(\"2d\"))", source);
+		if (context != null) context.getImageData(0, 0, 1, 1);
 	}
 	#end
 
@@ -126,6 +137,7 @@ abstract WebGLRenderContext(WebGL2RenderContext)
 	#else
 	public function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Dynamic, ?type:Int, ?srcData:Dynamic):Void
 	{
+		__commitCanvas(srcData ?? format);
 		this.texSubImage2D(target, level, xoffset, yoffset, width, height, format, type, srcData);
 	}
 	#end
