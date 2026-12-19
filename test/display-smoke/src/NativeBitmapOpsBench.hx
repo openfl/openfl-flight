@@ -136,6 +136,70 @@ class NativeBitmapOpsBench
 			BitmapStorage.writeRegion(b.__bitmap, rect, bytes);
 		});
 		Sys.println('setPixels mismatched pixels ${mismatch(a, b)}');
+
+		// Straight and premultiplied transfers: the overlay rows against Haxe tables over one Flight read and write.
+		final straightRows = Bytes.alloc(65536);
+		for (alpha in 0...256) for (value in 0...256)
+			straightRows.set((alpha << 8) | value, alpha == 0 || alpha == 255 ? value : BitmapData.__unpremultiplyComponent(value, alpha));
+		final premultiplyScale = [for (alpha in 0...256) flighthost.PixelAlpha.multiplier16(alpha)];
+		final straightA = BitmapStorage.create(SIZE, SIZE, 0), straightB = BitmapStorage.create(SIZE, SIZE, 0);
+		time("transfer straight", "overlay", () -> {
+			final s = NativeBitmapOperations.createBitmapRegion(source.__bitmap, 0, 0, SIZE, SIZE);
+			NativeBitmapOperations.tryTransferBitmapPixels(NativeBitmapOperations.createBitmapRegion(straightA, 0, 0, SIZE, SIZE), s, "straight");
+		});
+		time("transfer straight", "Haxe tables", () -> {
+			final bytes = BitmapStorage.readRegion(source.__bitmap, 0, 0, SIZE, SIZE);
+			var at = 0;
+			final end = SIZE * SIZE * 4;
+			while (at < end)
+			{
+				final row = bytes.get(at + 3) << 8;
+				bytes.set(at, straightRows.get(row | bytes.get(at)));
+				bytes.set(at + 1, straightRows.get(row | bytes.get(at + 1)));
+				bytes.set(at + 2, straightRows.get(row | bytes.get(at + 2)));
+				at += 4;
+			}
+			BitmapStorage.writeRegion(straightB, rect, bytes);
+		});
+		final straightBytesA = BitmapStorage.readRegion(straightA, 0, 0, SIZE, SIZE), straightBytesB = BitmapStorage.readRegion(straightB, 0, 0, SIZE, SIZE);
+		var straightDiffer = 0;
+		for (i in 0...SIZE * SIZE * 4) if (straightBytesA.get(i) != straightBytesB.get(i)) straightDiffer++;
+		Sys.println('transfer straight mismatched bytes $straightDiffer');
+
+		final premultipliedA = new BitmapData(SIZE, SIZE, true, 0), premultipliedB = new BitmapData(SIZE, SIZE, true, 0);
+		time("transfer premultiplied", "overlay", () -> {
+			NativeBitmapOperations.tryTransferBitmapPixels(NativeBitmapOperations.createBitmapRegion(premultipliedA.__bitmap, 0, 0, SIZE, SIZE),
+				NativeBitmapOperations.createBitmapRegion(straightA, 0, 0, SIZE, SIZE), "premultiplied");
+		});
+		time("transfer premultiplied", "Haxe multipliers", () -> {
+			final bytes = BitmapStorage.readRegion(straightA, 0, 0, SIZE, SIZE);
+			var at = 0;
+			final end = SIZE * SIZE * 4;
+			while (at < end)
+			{
+				final alpha = bytes.get(at + 3);
+				if (alpha != 255)
+				{
+					final scale = premultiplyScale[alpha];
+					bytes.set(at, (bytes.get(at) * scale) >> 16);
+					bytes.set(at + 1, (bytes.get(at + 1) * scale) >> 16);
+					bytes.set(at + 2, (bytes.get(at + 2) * scale) >> 16);
+				}
+				at += 4;
+			}
+			BitmapStorage.writeRegion(premultipliedB.__bitmap, rect, bytes);
+		});
+		Sys.println('transfer premultiplied mismatched pixels ${mismatch(premultipliedA, premultipliedB)}');
+		// CPU filter passes (Haxe over one Flight read and write; blur and convolution kernels are Flight effects).
+		final point = new Point();
+		for (entry in [
+			{name: "GlowFilter", filter: (new openfl.filters.GlowFilter(0xFF0000, 1, 8, 8, 2, 1):openfl.filters.BitmapFilter)},
+			{name: "GlowFilter inner", filter: (new openfl.filters.GlowFilter(0xFF0000, 1, 8, 8, 2, 1, true):openfl.filters.BitmapFilter)},
+			{name: "BevelFilter", filter: (new openfl.filters.BevelFilter(4, 45, 0xFFFFFF, 1, 0, 1, 8, 8, 1, 1):openfl.filters.BitmapFilter)},
+			{name: "ConvolutionFilter 3x3", filter: (new openfl.filters.ConvolutionFilter(3, 3, [0, -1, 0, -1, 5, -1, 0, -1, 0]):openfl.filters.BitmapFilter)},
+			{name: "DropShadowFilter", filter: (new openfl.filters.DropShadowFilter(4, 45, 0, 1, 8, 8, 1, 1):openfl.filters.BitmapFilter)}
+		])
+			timeFresh("applyFilter " + entry.name, "shipped", () -> new BitmapData(SIZE, SIZE, true, 0), b -> b.applyFilter(source, rect, point, entry.filter));
 		Sys.println("PASS bitmap ops bench");
 		window.close();
 	}
