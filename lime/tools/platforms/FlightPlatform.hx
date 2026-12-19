@@ -201,7 +201,10 @@ class FlightPlatform extends PlatformTarget
 		if (runtime == "web")
 		{
 			final index = Path.combine(bin, "index.html");
-			final layout = "<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; } canvas { display: block; }</style>";
+			// Lime's HTML5 template puts the stage in a black element when the window has a background colour, so
+			// pixels the stage leaves transparent (a SUBTRACT blend, an alpha context) show black, not the page.
+			final backing = project.windows.length > 0 && project.windows[0].background != null ? " background: #000000;" : "";
+			final layout = '<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; } canvas { display: block;$backing }</style>';
 			File.saveContent(index, StringTools.replace(File.getContent(index), "<body>", layout + "\n<body>"));
 			return;
 		}
