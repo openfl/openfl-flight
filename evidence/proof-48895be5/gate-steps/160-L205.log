@@ -1,0 +1,6 @@
+PASS native Stage fullscreen on winit
+X Error of failed request:  BadWindow (invalid Window parameter)
+  Major opcode of failed request:  12 (X_ConfigureWindow)
+  Resource id in failed request:  0x800002
+  Serial number of failed request:  27
+  Current serial number in output stream:  29

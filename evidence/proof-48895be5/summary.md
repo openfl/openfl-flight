@@ -31,3 +31,9 @@ The three runnable paired projects in each pinned OpenFL edition were Socket, UR
 | 9.6 | Chromium | 2/2 | 8/8 | 17/17 |
 
 The 9.6 SDL HashLink Socket project's `lime_cffi`-guarded test setup references `haxe.Timer.sRunningTimers`, which this compiler does not expose. The three projects and their command exits are recorded in the [paired table](openfl-net-paired.tsv), with the [Socket build log](matrix/9.6.0-dev-flight-sdl-hl/socket/build.log) preserving the compiler diagnostics.
+
+## Full gate and HTTP/1.1 wire baseline
+
+All 228 gate commands passed and the wrapper exited 0. The tally includes the 222 prior gate commands, two new wire-probe builds, and four new wire-probe executions. SDL and Winit reported `OPENFL_NATIVE_HTTP_WIRE_OK` on both HashLink and C++. The standalone cURL builds and runs reported above are outside the gate tally.
+
+The [paired gate results](gate-paired.tsv) align the unchanged commands with 71dcf77f. The [wire-probe command index](wire-probe/steps.tsv) and its six logs preserve the shared HTTP/1.1 reader baseline.
