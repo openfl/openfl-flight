@@ -2,6 +2,7 @@
 """Prepare a Lime 8.4 utest project and compare recorded test outcomes."""
 
 import argparse
+import importlib.util
 from collections import Counter, defaultdict
 from html import escape
 import json
@@ -12,6 +13,10 @@ import shutil
 
 HERE = Path(__file__).resolve().parent
 UPSTREAM = HERE / "vendor/lime-8.4.0-rc.1/tests/unit"
+# The OpenFL suite runner's method removal, shared rather than copied
+_suite_spec = importlib.util.spec_from_file_location("openfl_suite_run", HERE.parent / "openfl-suite/run.py")
+SUITE = importlib.util.module_from_spec(_suite_spec)
+_suite_spec.loader.exec_module(SUITE)
 CASE = re.compile(r"runner\.addCase\(new ([\w.]+Test)\(\)\);")
 CHILD_HOOK = re.compile(r"\t\tif \(!?([a-z]+\.[A-Za-z0-9]+Test)\.[A-Za-z]+\([^\n]*\)\)\n\t\t\{\n.*?\n\t\t\}\n", re.S)
 TEST = re.compile(r"(?m)^\s*(?:public\s+)?function ((?:test|spec)\w*)\s*\(")
@@ -21,6 +26,9 @@ EXTERNAL = {
     "net.WebSocketTest.testSecureWebSocketsTrustWhatHTTPRequestTrusts",
 }
 PREFIX = "LIME_UNIT "
+# Cases that test Lime's internals, not its behaviour, and are not applicable on lime-flight (as the OpenFL
+# suite's internal-tests.json). The candidate project leaves them out, and compare reports them as n/a.
+NOT_APPLICABLE = {entry["case"]: entry["reason"] for entry in json.loads((HERE / "not-applicable.json").read_text())}
 ENVIRONMENT_SKIP = re.compile(
     r"^.*?\.hx:\d+: ((?!(?:This OpenAL |The two windows' framebuffers )).+, so .+"
     r" (?:were|was) not (?:tested|measured)|No network to check .+)\s*$"
@@ -119,6 +127,8 @@ def prepare(args):
     main = add_before(main, "\t\tReport.create(runner);", "\t\tLimeUnitReport.attach(runner);\n")
     shutil.copytree(UPSTREAM, args.project, dirs_exist_ok=True)
     (args.project / "src/TestMain.hx").write_text(main, encoding="utf-8")
+    if not args.reference:
+        strip_not_applicable(args.project, selected)
     shutil.copyfile(HERE / "LimeUnitReport.hx", args.project / "src/LimeUnitReport.hx")
     manifest = args.project / "project.xml"
     xml = manifest.read_text(encoding="utf-8")
@@ -132,6 +142,21 @@ def prepare(args):
     print(f"Prepared {len(selected)} classes and {sum(len(cases[cls]) for cls in selected)} distinct test declarations in {args.project}")
 
 
+def strip_not_applicable(project, selected):
+    """Removes each not-applicable case of a selected class from the candidate project, with the metadata and
+    balanced conditional lines above it, as the OpenFL suite does. A listed case that no longer exists stops."""
+    for case in sorted(NOT_APPLICABLE):
+        owner, method = case.rsplit(".", 1)
+        if owner not in selected:
+            continue
+        path = project / "src" / (owner.replace(".", "/") + ".hx")
+        text = path.read_text(encoding="utf-8")
+        span = SUITE.method_span(text, method)
+        if span is None:
+            raise SystemExit(f"Stale not-applicable entry: {case} no longer exists in {path.relative_to(project)}")
+        path.write_text(text[:span[0]] + text[span[1]:].lstrip("\n"), encoding="utf-8")
+
+
 def compare(args):
     stock = {name: row for name, row in records(args.stock_log).items()
              if re.search(args.classes, name.rpartition(".")[0]) and name not in EXTERNAL}
@@ -140,7 +165,9 @@ def compare(args):
     failures = []
     for name, row in stock.items():
         count = counts[name.rpartition(".")[0]]
-        if row["state"] == "pass":
+        if row["state"] == "pass" and name in NOT_APPLICABLE:
+            count["n/a"] += 1
+        elif row["state"] == "pass":
             count["gate"] += 1
             outcome = flight.get(name)
             if outcome and outcome["state"] == "pass":
@@ -149,11 +176,13 @@ def compare(args):
                 failures.append(name + " — " + ("; ".join(outcome["detail"]) if outcome else "no candidate result"))
         else:
             count[row["state"]] += 1
-    print("| Test class | Flight pass / stock pass | Stock fail | Stock skip |")
-    print("| --- | ---: | ---: | ---: |")
+    print("| Test class | Flight pass / stock pass | Not applicable | Stock fail | Stock skip |")
+    print("| --- | ---: | ---: | ---: | ---: |")
     for name, count in sorted(counts.items()):
         matched = count["matched"] if args.flight_log else "—"
-        print(f'| `{name}` | {matched}/{count["gate"]} | {count["fail"]} | {count["skip"]} |')
+        print(f'| `{name}` | {matched}/{count["gate"]} | {count["n/a"]} | {count["fail"]} | {count["skip"]} |')
+    for name in sorted(name for name in stock if name in NOT_APPLICABLE and stock[name]["state"] == "pass"):
+        print(f"- Not applicable `{name}` — {NOT_APPLICABLE[name]}")
     for name, row in stock.items():
         if row["state"] != "pass":
             print(f'- Stock {row["state"]} `{name}` — {"; ".join(row["detail"])}')
