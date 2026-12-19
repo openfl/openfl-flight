@@ -231,7 +231,7 @@ private typedef GraphicsBitmapPaint =
 		__fillActive = true;
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightShape.appendShapeBeginGradientFill(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
-			cast __flightGradientMatrix(type, matrix), cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
+			cast __flightGradientMatrix(type, matrix, spreadMethod), cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
 		#else
 		FlightShape.appendShapeBeginGradientFill(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
 			cast spreadMethod, cast interpolationMethod, focalPointRatio);
@@ -242,10 +242,12 @@ private typedef GraphicsBitmapPaint =
 	// Flight's canvas replay draws a linear gradient between two points, so its bands are square to the
 	// gradient axis. Flash maps each point through the inverse matrix, so a skewed matrix tilts the bands.
 	// Only the first row of the inverse places a point in a linear gradient: an orthogonal matrix with the
-	// same origin and that row gives every point the same place, and Flight draws it exactly.
-	@:noCompletion private static function __flightGradientMatrix(type:GradientType, matrix:Matrix):Matrix
+	// same origin and that row gives every point the same place, and Flight draws it exactly. Only a padded
+	// gradient is drawn between two points: Flight tiles a repeating or reflecting one inside the gradient
+	// box, which the whole matrix places, and draws a skewed one correctly already.
+	@:noCompletion private static function __flightGradientMatrix(type:GradientType, matrix:Matrix, spreadMethod:SpreadMethod):Matrix
 	{
-		if (matrix == null || type != GradientType.LINEAR) return matrix;
+		if (matrix == null || type != GradientType.LINEAR || (spreadMethod != null && spreadMethod != SpreadMethod.PAD)) return matrix;
 		final determinant = matrix.a * matrix.d - matrix.b * matrix.c;
 		if (determinant == 0 || matrix.a * matrix.c + matrix.b * matrix.d == 0) return matrix;
 		final gx = matrix.d / determinant;
@@ -921,7 +923,7 @@ private typedef GraphicsBitmapPaint =
 		}
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightShape.appendShapeLineGradientStyle(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
-			cast __flightGradientMatrix(type, matrix), cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
+			cast __flightGradientMatrix(type, matrix, spreadMethod), cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
 		#else
 		FlightShape.appendShapeLineGradientStyle(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
 			cast spreadMethod, cast interpolationMethod, focalPointRatio);
