@@ -6,6 +6,8 @@ The review parcel was reconstructed in a detached worktree. The `native/`, `host
 
 The cold C++ NativeURLLoaderLoopback build exited 0 in **286.141 seconds** while other verification lanes were active. The same application built for HashLink in 43.344 seconds. Both the HashLink app's cURL binding and the C++ executable passed `ldd` and ELF dynamic-entry checks without a dependency on system `libcurl.so`. See [build timings](cold-timing.tsv), [HashLink linkage](logs/cold-hl-ldd.log), and [C++ linkage](logs/cold-cpp-ldd.log).
 
+The cold-build URLLoader binaries also passed their normal loopback on SDL and Winit under both runtimes. Their execution logs are recorded with the linkage logs.
+
 ## Lime HashLink
 
 FutureTest passed 33/33, CURLTest 3/3, CURLMultiTest 8/8, HTTPRequestMethodsTest 15/15, HTTPRequestRedirectTest 23/23, and HTTPRequestResponseTest 23/23. The previously failing invalid UTF-8 test now passes.
@@ -22,3 +24,11 @@ HTTPRequestTransferTest completed five independent build-and-run attempts. All f
 The SDL net totals include Socket 8/8, URLLoader 8/8 and URLRequest 17/17. Chromium Socket matched 2/2 and the two URL projects had the same totals as SDL. The 9.6 SDL HashLink Socket build now succeeds and all eight cases pass.
 
 The 9.6 utils project passed 83 of 88 reported cases on SDL HashLink and 86 of 91 on SDL C++. The five additional cases in each runtime were VectorTest skips, matching stock. See the [paired project table](openfl-net-paired.tsv) and the per-project results under `matrix/`.
+
+## Full gate and vendored cURL wire comparison
+
+The first per-command run passed 226 of 228 commands. The wrapper exited 0. Steps 191 and 209 stopped before running the HashLink wire probe because its gzip fixture requires `fmt.hdll`. The first retry added the cached module directory and still failed because the module's TurboJPEG and Vorbis dependencies were unavailable to the loader. Both steps passed when rerun with the same binaries and arguments plus the cached HashLink module and dependency directories. The original results and all retry logs are preserved.
+
+The expanded nine-case wire probe passed on SDL and Winit under both runtimes after those retries. C++ passed both runs on the first attempt. The ordinary NativeURLLoaderLoopback passed on all four backend and runtime combinations during the full gate. AS3 acceptance passed 22/22.
+
+See the [gate status table](gate-steps.tsv), [comparison with the 48895be5 gate](gate-paired.tsv), [HashLink retries](wire-hl-retries.tsv), and [wire-probe log index](wire-probe/steps.tsv).
