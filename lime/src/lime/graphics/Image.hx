@@ -1498,7 +1498,9 @@ class Image
 		#if (js && html5)
 		__fromFile("data:" + type + ";base64," + base64, onload);
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		if (__setDecodedImage(NativeImageCodecs.decodeBase64(base64)) && onload != null) onload(this);
+		// As Lime 8.4, invalid Base64 throws from the decode
+		final bytes = haxe.crypto.Base64.decode(base64);
+		if (__setDecodedImage(NativeImageCodecs.decode(bytes), bytes) && onload != null) onload(this);
 		#end
 	}
 
@@ -1510,7 +1512,7 @@ class Image
 		__fromBase64(Base64.encode(bytes), type, onload);
 		return true;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		if (!__setDecodedImage(NativeImageCodecs.decode(bytes))) return false;
+		if (!__setDecodedImage(NativeImageCodecs.decode(bytes), bytes)) return false;
 		if (onload != null) onload(this);
 		return true;
 		#else
@@ -1534,7 +1536,8 @@ class Image
 		});
 		return true;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		if (!__setDecodedImage(NativeImageCodecs.decodeFile(path)))
+		final bytes = try sys.io.File.getBytes(path) catch (_:Dynamic) null;
+		if (bytes == null || !__setDecodedImage(NativeImageCodecs.decode(bytes), bytes))
 		{
 			if (onerror != null) onerror();
 			return false;
@@ -1558,10 +1561,19 @@ class Image
 	#end
 
 	#if (flight >= "0.6.0" && (hl || cpp))
-	private function __setDecodedImage(decoded:DecodedImagePixels):Bool
+	// As Lime's native decoders, a PNG without alpha or a tRNS chunk, and a JPEG, decode as not transparent
+	private function __setDecodedImage(decoded:DecodedImagePixels, ?encoded:Bytes):Bool
 	{
+		if (decoded == null && encoded != null)
+		{
+			// As Lime's decoder, a JPEG whose last marker runs past the end decodes the image before it
+			final ended = lime._internal.format.ImageCodecs.endTruncatedJPEG(encoded);
+			if (ended != null) decoded = NativeImageCodecs.decode(ended);
+		}
 		if (decoded == null) return false;
-		__fromImageBuffer(new ImageBuffer(UInt8Array.fromBytes(decoded.pixels), decoded.width, decoded.height));
+		final buffer = new ImageBuffer(UInt8Array.fromBytes(decoded.pixels), decoded.width, decoded.height);
+		if (encoded != null) buffer.transparent = lime._internal.format.ImageCodecs.isTransparent(encoded);
+		__fromImageBuffer(buffer);
 		return true;
 	}
 	#end
