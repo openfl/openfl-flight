@@ -1434,9 +1434,12 @@ class TextField extends InteractiveObject
 	}
 	#end
 
+	// Flash sizes an autoSize field, and moves it for RIGHT and CENTER, as soon as its text, format or size
+	// changes, so x is current without reading width first
 	@:noCompletion private function __invalidateAutoSize():Void
 	{
 		__autoSizeDirty = __autoSize != TextFieldAutoSize.NONE;
+		__resolveAutoSize();
 	}
 
 	@:noCompletion private function __resolveAutoSize():Void
@@ -1444,7 +1447,7 @@ class TextField extends InteractiveObject
 		if (__textFormat != null && __fontRegistryRevision != Font.__registryRevision)
 		{
 			__syncFlightFormats();
-			__invalidateAutoSize();
+			__autoSizeDirty = __autoSize != TextFieldAutoSize.NONE;
 		}
 		if (!__autoSizeDirty) return;
 		__autoSizeDirty = false;

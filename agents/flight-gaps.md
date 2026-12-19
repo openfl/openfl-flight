@@ -173,7 +173,17 @@ line's right margin; other fields keep Flight's single measurement. Upstream can
 without insets in Flight's `TextLayoutResult`. Covered by OpenFL 9.6
 `TextFieldTest.test_widthAndTextWidth_{leftMargin,rightMargin,indent,blockIndent}`.
 
-## Skewed linear gradients in the browser
+## TextField autoSize moves the field at once (review-7b2c3919)
+
+Flash sizes an auto-sized field, and moves it for `RIGHT` and `CENTER`, as soon as `autoSize`, the text,
+the format or the size changes, so `x` is current before `width` is read. OpenFL 9.5.2 does it when the
+layout is next read, so its fixture shows an empty field keeping `x = 50` after `autoSize` is set, until a
+`width` read moves it. `TextField` resolves autoSize where it is invalidated. Flash reference: the
+`TextField.autoSize` documentation ("the text field is resized ... the right side remains fixed"), applied at
+the assignment. Recorded in `flash-divergences.json` as `text/text-field`
+`autoSizeMutations.{center,right}.empty.x` (108 and 166, against 50) and covered in the browser by the
+anchor rules in `harness.TextFlashRules`, which read `x` before `width` after each text change.
+
 
 Flight's canvas replay (`scene2d-canvas` `createLinearGradient`, used by the WebGL raster fallback and
 the Canvas renderer) draws a padded linear gradient between the images of (-819.2, 0) and (819.2, 0), so
