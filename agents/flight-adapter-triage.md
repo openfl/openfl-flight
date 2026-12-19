@@ -395,7 +395,7 @@ The two ACCEPT candidates (2 and 5) turned into ADAPT once measured. The origina
 Same bench, 2026-12-18, Flight 29972c0c SDK; full numbers in
 [flight-upstream.md](flight-upstream.md#hashlink-jit-and-call-granularity-performance).
 - **colorTransform** now runs the table rule in Haxe by default on native targets: hxcpp 9.5-10.2 ms against
-  9.5 ms for Flight's scale-bias in the same process, HL JIT 50-63 ms against 19-36 ms, 0 differing pixels.
+  9.5 ms for Flight's scale-bias in the same process, HL JIT 50-63 ms against 19-48 ms, 0 differing pixels.
   `-D openfl_native_color_transform` keeps Flight's path for A/B; it calls `flight.Bitmap.applyBitmapColorScaleBias`
   directly, and the overlay's colorTransform branch is deleted.
 - **Group 1 stays on Flight:** transform, composite, merge, channel copy, bounds and histogram are Flight's own

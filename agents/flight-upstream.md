@@ -210,7 +210,7 @@ bench). Every Haxe row reads and writes the region once through Flight (`extract
 
 | Path | Native (Flight or Rust) | hxcpp | HL/C | HL JIT |
 |---|---|---|---|---|
-| Colour scale-bias, per pixel (Haxe: channel tables + unpremultiply table) | 17-27 ns/px | 9.0-9.7 ns/px | 9.6 ns/px | 47-51 ns/px |
+| Colour scale-bias, per pixel (Haxe: channel tables + unpremultiply table) | 9.0-9.7 ns/px called from hxcpp, 18-46 ns/px from HashLink | 9.0-9.7 ns/px | 9.6 ns/px | 47-60 ns/px |
 | Threshold (compare, mask, write) | no exact native rule | 41-46 ns/px | 37 ns/px | 82-84 ns/px |
 | Unpremultiply a region into another (Haxe: 64K table) | 1.2-1.3 ns/px | 5.4 ns/px | not measured | 28.5 ns/px |
 | Premultiply a region into another (Haxe: per-alpha multiplier) | 1.6 ns/px | 4.2 ns/px | not measured | 24.9 ns/px |
