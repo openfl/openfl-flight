@@ -1,0 +1,50 @@
+{
+  "browser": {
+    "text/text-field": {
+      "reason": "Text measured with the browser's installed fallback for the default Times New Roman font, so values differ by machine (Liberation Serif, DejaVu Serif). The eval fixtures measure text as 0. Checked instead by TextFlashRules: autoSize width = textWidth + 4 for LEFT, CENTER and RIGHT, with the fixture's anchors; word wrap fills each line as far as measured widths allow.",
+      "keys": [
+        "fixture.autoSize.left.width",
+        "fixture.autoSize.right.width",
+        "fixture.autoSize.right.x",
+        "fixture.autoSize.center.width",
+        "fixture.autoSize.center.x",
+        "fixture.autoSizeMutations.left.first.width",
+        "fixture.autoSizeMutations.left.second.width",
+        "fixture.autoSizeMutations.right.first.width",
+        "fixture.autoSizeMutations.right.first.x",
+        "fixture.autoSizeMutations.right.second.width",
+        "fixture.autoSizeMutations.right.second.x",
+        "fixture.autoSizeMutations.center.first.width",
+        "fixture.autoSizeMutations.center.first.x",
+        "fixture.autoSizeMutations.center.second.width",
+        "fixture.autoSizeMutations.center.second.x",
+        "fixture.autoSizeWrappingAndScale.wrapped.textWidth",
+        "fixture.autoSizeWrappingAndScale.resized.textWidth",
+        "fixture.autoSizeWrappingAndScale.unwrapped.textWidth",
+        "fixture.autoSizeWrappingAndScale.unwrapped.width",
+        "fixture.autoSizeWrappingAndScale.unwrapped.x",
+        "fixture.layout.numLines",
+        "fixture.layout.maxScrollV",
+        "fixture.measurementLifecycle.first.textWidth",
+        "fixture.measurementLifecycle.multiline.textWidth",
+        "fixture.measurementLifecycle.formatted.textWidth"
+      ]
+    },
+    "text/text-field-behavior": {
+      "reason": "Text measured with the browser's installed fallback for the default Times New Roman font, so values differ by machine. The eval fixtures measure text as 0. Checked instead by TextFlashRules: letterSpacing adds (n - 1) x spacing to textWidth, as Flash distributes it between characters; character boundaries and hit tests follow the measured glyph widths; wrapped lines are contiguous and fill as far as measured widths allow.",
+      "keys": [
+        "fixture.formatMetrics.before.width",
+        "fixture.formatMetrics.after.width",
+        "fixture.hitQueries.firstBoundary.width",
+        "fixture.hitQueries.secondLineBoundary.width",
+        "fixture.hitQueries.firstCharAtPoint",
+        "fixture.lineQueries.numLines",
+        "fixture.lineQueries.lines",
+        "fixture.lineQueries.middleCharLine",
+        "fixture.lineQueries.lastCharLine",
+        "fixture.lines.line.width",
+        "fixture.metrics.textWidth"
+      ]
+    }
+  }
+}

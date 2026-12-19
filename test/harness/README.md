@@ -84,6 +84,15 @@ line proving both the declared primitive and the null source. The list never rew
 types, normalizes other paths, or accepts nondefault values. Missing/extra fields
 still fail. New entries require the same source evidence and review approval.
 
+On the browser lane, `test/fixtures/target-differences/environment-dependent.json`
+lists result paths whose values depend on the machine, such as text measured with
+the installed fallback for Times New Roman (Liberation Serif on one machine,
+DejaVu Serif on another). Any value passes for a listed path, and the scenario's
+structural rules must hold instead (`harness.TextFlashRules` for the TextField
+scenarios: autoSize width = textWidth + 4 with the fixture's anchors, letterSpacing
+between characters, and word wrap that fills each line as far as the measured widths
+allow). A scenario listed there without rules fails. The fixtures stay as captured.
+
 Validate the comparison policy separately from Flight compatibility:
 
 ```sh

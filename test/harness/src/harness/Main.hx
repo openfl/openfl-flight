@@ -54,6 +54,7 @@ class Main {
 				var expected = FixtureStore.read(scenario.name);
 				actual = scenario.run();
 				JsonAssert.equals(expected, actual, "fixture", scenario.name);
+				EnvironmentDependent.verify(scenario.name, expected, actual);
 				Host.println('PASS ${scenario.name}');
 			} catch (error:Dynamic) {
 				failures++;
