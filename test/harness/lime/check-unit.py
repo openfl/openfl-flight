@@ -13,6 +13,7 @@ import shutil
 HERE = Path(__file__).resolve().parent
 UPSTREAM = HERE / "vendor/lime-8.4.0-rc.1/tests/unit"
 CASE = re.compile(r"runner\.addCase\(new ([\w.]+Test)\(\)\);")
+CHILD_HOOK = re.compile(r"\t\tif \(!?([a-z]+\.[A-Za-z0-9]+Test)\.[A-Za-z]+\([^\n]*\)\)\n\t\t\{\n.*?\n\t\t\}\n", re.S)
 TEST = re.compile(r"(?m)^\s*(?:public\s+)?function ((?:test|spec)\w*)\s*\(")
 EXTERNAL = {
     "net.HTTPSTest.testAResetHandleTrustsWhatANewHandleTrusts",
@@ -103,6 +104,13 @@ def prepare(args):
                 f'TestChild.isChild() ? null : new EReg({json.dumps(pattern)}, ""));')
 
     main = CASE.sub(case_entry, main)
+
+    # TestMain's child-process hooks name their test classes directly. A subset leaves out the hooks of the
+    # classes it does not run, so only the selected classes are compiled, as with a full run of those classes.
+    def child_hook(match):
+        return match[0] if match[1] in selected else ""
+
+    main = CHILD_HOOK.sub(child_hook, main)
     main = add_before(main, "\tpublic function new()", "\t#if eval\n\tstatic function main():Void new TestMain();\n\t#end\n\n")
     main = add_before(main, "\t\tvar runner = new Runner();", """\t\t#if harness_lime_unit_reference
 \t\tharness.CaptureProvenance.requireLimeReference("8.4.0-rc.1");
