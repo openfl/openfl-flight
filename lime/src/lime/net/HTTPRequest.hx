@@ -127,6 +127,17 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		final transport = new NativeURLRequest();
 		function cancelRequest():Void transport.cancel();
 		abort = cancelRequest;
+		// A POST reports its upload, as Lime's does on every target; other requests report their download
+		final uploading = method == POST && request.body != null;
+		var reportedLoaded = 0;
+		var reportedTotal = 0;
+		function report(loaded:Int, total:Int):Void
+		{
+			if (abort != cancelRequest) return;
+			reportedLoaded = loaded;
+			reportedTotal = total;
+			promise.progress(loaded, total);
+		}
 		transport.start({
 			url: request.url,
 			method: method,
@@ -134,9 +145,21 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			body: request.body,
 			timeoutMs: timeout,
 			redirect: followRedirects ? "follow" : "manual",
-			manageCookies: manageCookies
-		}, promise.progress, response -> {
+			manageCookies: manageCookies,
+			uploadProgress: uploading ? report : null,
+			// As curl, which Lime's native requests are made with: credentials go to the initial origin again
+			credentialsToInitialOrigin: true
+		}, uploading ? (_, _) -> {} : report, response -> {
 			if (abort != cancelRequest) return;
+			#if (lime >= "8.4.0-rc.1")
+			// A body of no stated length, as a chunked one, ends with a report of its whole length
+			final length = response.body == null ? 0 : (response.body : Bytes).length;
+			if (!uploading && length > 0 && (reportedLoaded != length || reportedTotal != length))
+			{
+				report(length, length);
+				if (abort != cancelRequest) return;
+			}
+			#end
 			abort = null;
 			responseStatus = response.status;
 			if (enableResponseHeaders)
@@ -219,7 +242,9 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 				#if sys
 				if (name == "user-agent") hasUserAgent = true;
 				#end
-				Reflect.setField(fields, header.name, header.value);
+				// RFC 9110 section 5.3: repeated fields are sent as one, their values joined with commas
+				final previous:String = Reflect.field(fields, header.name);
+				Reflect.setField(fields, header.name, previous == null ? header.value : previous + ", " + header.value);
 			}
 		}
 		if (mimeType == null && body != null)
@@ -231,6 +256,10 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		if (!hasUserAgent && userAgent != null) Reflect.setField(fields, "User-Agent", userAgent);
 		#end
 		if (method == GET || method == HEAD) body = null;
+		#if (lime >= "8.4.0-rc.1" && (hl || cpp))
+		// A POST or PUT without content still says its length is 0 (RFC 9110 section 8.6), as curl sends it
+		else if (body == null && (method == POST || method == PUT)) body = Bytes.alloc(0);
+		#end
 		return {url: url, body: body, headers: fields};
 	}
 }
@@ -279,7 +308,15 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 
 	public override function load(uri:String = null):Future<T> return super.load(uri);
 
-	override private function fromBytes(bytes:Bytes):T return cast bytes.toString();
+	override private function fromBytes(bytes:Bytes):T
+	{
+		#if (lime >= "8.4.0-rc.1")
+		// A leading UTF-8 byte order mark marks the encoding and is not part of the text (the Encoding Standard)
+		if (bytes.length >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF)
+			return cast bytes.getString(3, bytes.length - 3);
+		#end
+		return cast bytes.toString();
+	}
 
 	#if (js && flight_esm)
 	override private function emptyResponse():T return cast "";
