@@ -137,3 +137,22 @@ A Haxe consumer of the npm package passes `Int` as an anonymous object with no n
 
 Proposal: guard these assertions with `#if !openfljs` (or `#if (flash || openfljs)` for the Flash
 values), as several tests already do with `#if !flash`.
+
+## ApplicationDomainTest expects a child domain to see no definitions
+
+9.6.0-dev's `ApplicationDomainTest` asserts that `new ApplicationDomain(ApplicationDomain.currentDomain)`
+returns null from `getDefinition("openfl.display::Sprite")` and `getDefinition("openfl.display.Sprite")`, and false
+from `hasDefinition`. 9.6.0-dev's `ApplicationDomain` implements that with `if (parentDomain != null) return null`.
+
+Flash documents the opposite: a child domain can see its parent's classes, and class lookup goes to the parent
+first. [ApplicationDomain](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html)
+OpenFL 9.5.2 agrees: its `getDefinition` resolves the class whatever the domain, which the openfl-flight fixture
+`system/capabilities` records as `childApplicationDomain.hasDefinition("openfl.system.System") == true`. The test's
+own comment ("why doesn't flash throw a reference error here?") shows the expected value was not confirmed on Flash.
+
+openfl-flight keeps the 9.5.2 and documented Flash behavior, and records the two 9.6 assertions as expected
+failures.
+
+Proposal: confirm the child-domain result on the Flash Player and AIR runtimes. If a child domain resolves its
+parent's classes there, as documented, revert the `parentDomain != null` early returns and the test's null/false
+expectations.

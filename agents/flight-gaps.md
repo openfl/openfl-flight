@@ -215,6 +215,14 @@ Flash is the behavioral standard, so they differ from Flash there. Changing them
 - **Element defaults:** not filled on npm. A grown vector holds `undefined`, where Flash holds 0 or false, because the npm vector is an untyped JavaScript array. VectorTest's `test_length` and `test_fixed` default assertions fail on npm for this reason. See the limitation in [scripts/npm/README.md](../scripts/npm/README.md).
 - **Dictionary:** the npm Haxe Dictionary uses the runtime's identity-keyed storage, so distinct object keys no longer collide.
 
+## Centred text lines are not snapped to whole pixels (review-789c7f54)
+
+OpenFL 9.5.2's TextEngine rounds a centred line's offset: `offsetX = Math.round((totalWidth - lineWidth) / 2)`. openfl-flight keeps Flight's text layout, which centres without rounding (`(containerWidth - lineW - 2 * gutter) / 2` in Flight's textlayout), so a centred line can sit on a half pixel and draw with anti-aliased edges.
+
+This follows Flash. Flash documents `GridFitType.PIXEL` as fitting text to the pixel grid only for left-aligned text, so Flash does not snap centred lines. [GridFitType](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/text/GridFitType.html)
+
+Observed: HaxeFlixel FlxPexParser's centred caption, openfl-flight against real Lime, 1.64% on the frame clock, inside the unchanged 2% threshold. No fixture or suite case asserts the rounded offset; record one here if one ever does.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and
