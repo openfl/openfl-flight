@@ -260,10 +260,10 @@ function applyKnownDivergence(testcase, target, comparison) {
   if (comparison.result === 'PASS') {
     return { ...comparison, result: 'known divergence no longer reproduces', detail: `Remove the record: ${record.record}` };
   }
-  const measured = Number(/\(([\d.]+)%\)/.exec(comparison.detail ?? '')?.[1]);
-  if (comparison.result !== 'artwork mismatch' || !(measured <= record.maxDifference * 100)) return comparison;
+  const measured = comparison.checkedChangedPixels ?? comparison.changedPixels;
+  if (comparison.result !== 'artwork mismatch' || !(measured <= record.maxDifference)) return comparison;
   return { ...comparison, result: 'KNOWN DIVERGENCE', knownDivergence: record,
-    detail: `known divergence (${measured}%, recorded up to ${record.maxDifference * 100}%): ${record.reason} See ${record.record}.` };
+    detail: `known divergence (${(measured * 100).toFixed(2)}%, recorded up to ${record.maxDifference * 100}%): ${record.reason} See ${record.record}.` };
 }
 
 function verifyArchive(filename, name) {
