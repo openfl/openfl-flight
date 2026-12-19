@@ -279,6 +279,32 @@ class FlightDesktopWindowGeometry
 		else flight.App.setWindowOpacity(flight.HostSdl.getSdlHostWindowAppearanceCapability(sdlHost), appWindow, opacity);
 	}
 
+	// Keeps the window above others or lets it go, through Flight's z-order capability, on SDL and Winit alike
+	private function setAlwaysOnTop(value:Bool):Void
+	{
+		if (appWindow == null) return;
+		if (winitHost != null) flight.App.setWindowAlwaysOnTop(flight.HostWinit.getWinitHostWindowZOrderCapability(winitHost), appWindow, value);
+		else if (sdlHost != null) flight.App.setWindowAlwaysOnTop(flight.HostSdl.getSdlHostWindowZOrderCapability(sdlHost), appWindow, value);
+	}
+
+	/**
+		Asks for the user's attention through Flight's attention capability: 1 flashes briefly, 2 until the window is
+		focused, and 0 stops it. False where there is no window.
+	**/
+	private function flash(mode:Int):Bool
+	{
+		if (appWindow == null || (winitHost == null && sdlHost == null)) return false;
+		final attention = winitHost != null ? flight.HostWinit.getWinitHostWindowAttentionCapability(winitHost)
+			: flight.HostSdl.getSdlHostWindowAttentionCapability(sdlHost);
+		switch (mode)
+		{
+			case 0: flight.App.requestWindowAttention(attention, appWindow, false);
+			case 2: flight.App.requestWindowAttention(attention, appWindow, true);
+			default: flight.App.flashWindowFrame(attention, appWindow);
+		}
+		return true;
+	}
+
 	// Flight's Winit host fills the opacity slot only on X11, and the slot cannot be queried from C, so
 	// this follows Winit's own backend choice: X11 on Linux unless a Wayland display is offered.
 	private function hasOpacity():Bool

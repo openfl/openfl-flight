@@ -46,6 +46,7 @@ typedef WindowHostAttributes =
 	@:optional var element:Dynamic;
 	@:optional var borderless:Bool;
 	@:optional var resizable:Bool;
+	@:optional var alwaysOnTop:Bool;
 }
 
 typedef WindowKey =
@@ -145,6 +146,9 @@ typedef WindowOperations =
 	@:optional final getOpacity:Void->Float;
 	@:optional final setOpacity:Float->Void;
 	@:optional final warpMouse:(Int, Int)->Void;
+	@:optional final setAlwaysOnTop:Bool->Void;
+	/** Asks for attention: 0 stops, 1 briefly, 2 until focused; whether the window could be flashed **/
+	@:optional final flash:Int->Bool;
 	/** Loses the window's render context as a driver reset would, for tests of loss and restore; false where unsupported **/
 	@:optional final forceContextLoss:Void->Bool;
 	final resize:(Int, Int)->Void;
@@ -168,6 +172,8 @@ class WindowHost
 	public var maximumSize(default, null):WindowSizeLimit;
 	public var borderless(default, null):Bool;
 	public var resizable(default, null):Bool;
+	/** Whether the window was asked to open above other windows, where the window system keeps that **/
+	public var alwaysOnTop(default, null):Bool;
 	public var cursor(default, null):WindowCursor = Auto;
 	public final operations:WindowOperations;
 	public final events:WindowEvents;
@@ -241,6 +247,7 @@ class WindowHost
 		this.stage = stage;
 		borderless = attributes?.borderless == true;
 		resizable = attributes?.resizable == true;
+		alwaysOnTop = attributes?.alwaysOnTop == true && operations.setAlwaysOnTop != null;
 		events.subscribeClose(() -> {
 			this.stage = null;
 			resized.clear();

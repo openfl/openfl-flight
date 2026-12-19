@@ -38,6 +38,22 @@ class Window
 {
 	public var application(default, null):Application;
 	public var borderless(get, set):Bool;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether the window stays above other windows. It is kept on desktop
+		native targets and AIR; elsewhere it stays `false`.
+	**/
+	public var alwaysOnTop(get, set):Bool;
+
+	/**
+		Whether the window was made transparent, where pixels drawn with alpha
+		below 1 show what is behind it. It is asked for with the `transparent`
+		window attribute, and the window is made opaque where that cannot be
+		done: with Vulkan, without a compositing window manager on Linux, and
+		on AIR. In a browser, the canvas is transparent.
+	**/
+	public var transparent(default, null):Bool = false;
+	#end
 	public var context(default, null):RenderContext;
 	public var cursor(get, set):MouseCursor;
 	public var display(get, null):Display;
@@ -78,6 +94,15 @@ class Window
 	public var onFullscreen(default, null) = new Event<Void->Void>();
 	public var onHide(default, null) = new Event<Void->Void>();
 	public var onResize(default, null) = new Event<Int->Int->Void>();
+	#if (lime >= "8.4.0-rc.1" && !lime_disable_window_scale_change)
+	/**
+		Fired when `scale` changes, as when the window moves to a display with
+		another scale, or the display's scale is changed. It is left out with
+		`lime_disable_window_scale_change`, which the tools define for projects that
+		use OpenFL 9.5.2 or earlier, unless `lime_window_scale_change` is defined.
+	**/
+	public var onDisplayScaleChange(default, null) = new Event<Void->Void>();
+	#end
 	public var onKeyDown(default, null) = new Event<KeyCode->KeyModifier->Void>();
 	public var onKeyUp(default, null) = new Event<KeyCode->KeyModifier->Void>();
 	public var onLeave(default, null) = new Event<Void->Void>();
@@ -176,8 +201,27 @@ class Window
 			};
 			event?.dispatch();
 		});
+		#if (lime >= "8.4.0-rc.1" && !lime_disable_window_scale_change)
+		// The scale comes with the window's metrics, which change as it moves to a display with another scale
+		var lastScale = host.events.closed ? 1.0 : host.operations.measure().scale;
+		function checkScale(current:Float):Void
+		{
+			if (current == lastScale) return;
+			lastScale = current;
+			onDisplayScaleChange.dispatch();
+		}
+		host.resized.subscribe(metrics -> {
+			onResize.dispatch(metrics.width, metrics.height);
+			checkScale(metrics.scale);
+		});
+		host.moved.subscribe(position -> {
+			onMove.dispatch(position.x, position.y);
+			if (!host.events.closed) checkScale(host.operations.measure().scale);
+		});
+		#else
 		host.resized.subscribe(metrics -> onResize.dispatch(metrics.width, metrics.height));
 		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
+		#end
 		host.fullscreenChanged.subscribe(fullscreen -> {
 			if (fullscreen) onFullscreen.dispatch();
 		});
@@ -552,6 +596,23 @@ class Window
 		if (!host.events.closed && host.operations.focus != null) host.operations.focus();
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Asks for the user's attention, by flashing the window's taskbar button or
+		bouncing its Dock icon. Where the window is already in front, this does
+		nothing.
+
+		Supported on native desktop targets and AIR.
+
+		@param mode How long to flash, or `CANCEL` to stop.
+		@return Whether the window could be flashed.
+	**/
+	public function flash(mode:WindowFlashMode = BRIEFLY):Bool
+	{
+		return !host.events.closed && host.operations.flash != null && host.operations.flash(mode);
+	}
+	#end
+
 	public function move(x:Int, y:Int):Void
 	{
 		if (host.events.closed) return;
@@ -724,6 +785,20 @@ class Window
 		if (!host.events.closed && host.operations.setMouseLock != null) host.operations.setMouseLock(value);
 		return value;
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	private var __alwaysOnTop:Null<Bool> = null;
+
+	private inline function get_alwaysOnTop():Bool return __alwaysOnTop ?? host.alwaysOnTop;
+
+	private function set_alwaysOnTop(value:Bool):Bool
+	{
+		// Kept where the window system can keep it; elsewhere it stays false, as Lime's does
+		if (host.events.closed || host.operations.setAlwaysOnTop == null) return __alwaysOnTop = false;
+		host.operations.setAlwaysOnTop(value);
+		return __alwaysOnTop = value;
+	}
+	#end
 
 	private inline function get_opacity():Float return host.operations.getOpacity == null ? 1.0 : host.operations.getOpacity();
 	private function set_opacity(value:Float):Float

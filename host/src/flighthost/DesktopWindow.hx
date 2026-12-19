@@ -183,6 +183,8 @@ class DesktopWindow
 	public inline function alert(message:String, title:String):Void windowGeometry?.alert(message, title);
 	public inline function getOpacity():Float return windowGeometry == null ? 1.0 : windowGeometry.getOpacity();
 	public inline function setOpacity(value:Float):Void windowGeometry?.setOpacity(value);
+	public inline function setAlwaysOnTop(value:Bool):Void windowGeometry?.setAlwaysOnTop(value);
+	public inline function flash(mode:Int):Bool return windowGeometry != null && windowGeometry.flash(mode);
 	public inline function setTextInputRect(bounds:TextInputRectangle):Void windowGeometry?.setTextInputRect(bounds);
 	#end
 

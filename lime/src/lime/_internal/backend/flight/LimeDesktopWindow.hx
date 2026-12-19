@@ -52,8 +52,14 @@ class LimeDesktopWindow
 			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
 			if (attributes.borderless == true) desktop.windowCommand(DECORATED, 0);
+			#if (lime >= "8.4.0-rc.1")
+			if (attributes.display != null) placeOnDisplay(attributes.display, attributes.x, attributes.y);
+			else
+			#end
 			if (attributes.x != null || attributes.y != null) move(attributes.x ?? bounds.x, attributes.y ?? bounds.y);
+			// After the display, so a fullscreen window fills the display it was put on
 			if (attributes.fullscreen == true) desktop.windowCommand(FULLSCREEN, 1);
+			if (attributes.alwaysOnTop == true) desktop.setAlwaysOnTop(true);
 			if (attributes.maximized == true) setPlacement(Maximized);
 			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
@@ -117,6 +123,8 @@ class LimeDesktopWindow
 				getOpacity: () -> desktop.getOpacity(),
 				setOpacity: value -> desktop.setOpacity(value),
 				warpMouse: (x, y) -> desktop.windowCommand(WARP_MOUSE, x, y),
+				setAlwaysOnTop: value -> desktop.setAlwaysOnTop(value),
+				flash: mode -> desktop.flash(mode),
 				#if (openfl_flight_desktop_context_loss && openfl_flight_test_context_loss)
 				forceContextLoss: () -> desktop.forceContextLoss(),
 				#end
@@ -267,6 +275,25 @@ class LimeDesktopWindow
 		}
 		if (failure != null) throw failure;
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Opens the window on display `index` of `System.getDisplay()`, centered unless `x` and `y` are given, as
+		Lime 8.4's `display` attribute does; a display that isn't connected means the primary one
+	**/
+	private function placeOnDisplay(index:Int, x:Null<Int>, y:Null<Int>):Void
+	{
+		final display = flighthost.FlightDesktopWindowGeometry.systemDisplay(index) ?? flighthost.FlightDesktopWindowGeometry.systemDisplay(0);
+		if (display == null || display.bounds == null)
+		{
+			if (x != null || y != null) move(x ?? bounds.x, y ?? bounds.y);
+			return;
+		}
+		final area = display.bounds;
+		final current = desktop.getBounds();
+		move(x ?? area.x + Std.int((area.width - current.width) / 2), y ?? area.y + Std.int((area.height - current.height) / 2));
+	}
+	#end
 
 	private function move(x:Int, y:Int):Void
 	{

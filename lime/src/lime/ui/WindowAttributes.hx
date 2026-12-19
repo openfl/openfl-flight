@@ -8,7 +8,14 @@ typedef WindowAttributes =
 	@:optional public var alwaysOnTop:Bool;
 	@:optional public var borderless:Bool;
 	@:optional public var context:RenderContextAttributes;
-	// @:optional public var display:Int;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The display to open the window on, as an index of `System.getDisplay()`. The window is centered
+		on it unless `x` and `y` are given, and a fullscreen window fills it. A display that isn't
+		connected opens the window on the primary display. Desktop native targets only.
+	**/
+	@:optional public var display:Int;
+	#end
 	@:optional public var element:#if (js && html5 && !doc_gen) js.html.Element #else Dynamic #end;
 	@:optional public var frameRate:Float;
 	@:optional public var fullscreen:Bool;
