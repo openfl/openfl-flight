@@ -24,10 +24,11 @@ class TextFieldAutoSizeProbe
 		field.border = true;
 		if (field.width != 150 || field.x != 120) throw "Wrapped text lost its explicit bounds.";
 		field.wordWrap = false;
-		if (field.x != 120) throw "The x getter triggered pending auto-size layout.";
+		// As in Flash, the field is resized and moved as wordWrap changes, so x is current before width is read
+		final x = field.x;
 		final width = field.width;
-		if (width <= 8 || Math.abs(width - (field.textWidth + 4) * 2) > 0.01 || Math.abs(field.x + width / 2 - 195) > 0.01)
-			throw "Right auto-size did not retain the edge of the most recently assigned bounds.";
+		if (width <= 8 || Math.abs(width - (field.textWidth + 4) * 2) > 0.01 || Math.abs(x + width / 2 - 195) > 0.01)
+			throw "Right auto-size did not move x to keep the edge of the most recently assigned bounds when wordWrap changed.";
 		field.text = "";
 		if (field.width != 8 || field.height != 6 || Math.abs(field.x - 191) > 0.01)
 			throw "An empty auto-sized field did not retain its right edge and four-pixel gutters.";
