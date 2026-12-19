@@ -89,9 +89,33 @@ class NativeBitmapOperations
 	public static function transformBitmap(dest:BitmapRegion, source:BitmapRegion, matrix:Array<Float>, edge:String, sample:String):Void
 		run("transform", source, dest, [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5], sample == "bilinear"]);
 
+	// Flight's own scale-bias, called directly: the regions carry explicit sizes, as Flight's Haxe facade cannot
+	// read a bitmap's size.
 	public static function applyBitmapColorScaleBias(dest:BitmapRegion, source:BitmapRegion, color:ColorScaleBias):Void
-		run("colorTransform", source, dest, [color.redScale, color.greenScale, color.blueScale, color.alphaScale,
-			color.redBias, color.greenBias, color.blueBias, color.alphaBias]);
+	{
+		final destination = flightRegion(dest);
+		final input = flightRegion(source);
+		final scaleBias = flight.Materials.createColorScaleBias();
+		scaleBias.redScale = color.redScale;
+		scaleBias.greenScale = color.greenScale;
+		scaleBias.blueScale = color.blueScale;
+		scaleBias.alphaScale = color.alphaScale;
+		scaleBias.redBias = color.redBias;
+		scaleBias.greenBias = color.greenBias;
+		scaleBias.blueBias = color.blueBias;
+		scaleBias.alphaBias = color.alphaBias;
+		flight.Bitmap.applyBitmapColorScaleBias(destination, input, scaleBias);
+		flight.Materials.freeColorScaleBias(scaleBias);
+		flight.Bitmap.freeBitmapRegion(input);
+		flight.Bitmap.freeBitmapRegion(destination);
+	}
+
+	private static function flightRegion(region:BitmapRegion)
+	{
+		final bounds = region.bounds;
+		if (bounds[2] == null || bounds[3] == null) throw new haxe.Exception("A direct Flight bitmap call needs the region's size");
+		return flight.Bitmap.createBitmapRegion(region.bitmap, bounds[0], bounds[1], bounds[2], bounds[3]);
+	}
 
 	public static function compositeBitmapRegion(dest:BitmapRegion, source:BitmapRegion, mode:String):Void
 		run("composite", source, dest, [mode]);

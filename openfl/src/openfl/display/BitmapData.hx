@@ -701,7 +701,8 @@ class BitmapData implements IBitmapDrawable
 		#else
 		final destination = BitmapStorage.create(regionWidth, regionHeight, 0);
 
-		FlightBitmap.applyBitmapColorScaleBias(FlightBitmap.createBitmapRegion(destination), FlightBitmap.createBitmapRegion(source), {
+		FlightBitmap.applyBitmapColorScaleBias(FlightBitmap.createBitmapRegion(destination, 0, 0, regionWidth, regionHeight),
+			FlightBitmap.createBitmapRegion(source, 0, 0, regionWidth, regionHeight), {
 			redScale: colorTransform.redMultiplier,
 			greenScale: colorTransform.greenMultiplier,
 			blueScale: colorTransform.blueMultiplier,
@@ -2465,7 +2466,8 @@ class BitmapData implements IBitmapDrawable
 			if (alpha < 1)
 			{
 				var faded = BitmapStorage.create(width, height, 0);
-				FlightBitmap.applyBitmapColorScaleBias(FlightBitmap.createBitmapRegion(faded), FlightBitmap.createBitmapRegion(transformed), {
+				FlightBitmap.applyBitmapColorScaleBias(FlightBitmap.createBitmapRegion(faded, 0, 0, width, height),
+					FlightBitmap.createBitmapRegion(transformed, 0, 0, width, height), {
 					redScale: 1.0,
 					greenScale: 1.0,
 					blueScale: 1.0,

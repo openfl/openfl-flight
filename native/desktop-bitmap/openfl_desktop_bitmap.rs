@@ -3,7 +3,6 @@ use std::sync::OnceLock;
 
 use flight_sdk::bitmap::contract::*;
 use flight_sdk::image_codec::{DecodedImage, ImageEncodeOptions};
-use flight_sdk::materials::color_scale_bias::{create_color_scale_bias, set_color_scale_bias};
 use flight_sdk::texture::{Texture, TextureUvTransform, create_clamp_linear_sampler, create_pixel_art_sampler};
 use flight_sdk::Ref;
 use serde_json::Value;
@@ -490,12 +489,6 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
             let matrix: [f64; 6] = std::array::from_fn(real);
             let sample = if args[6].as_bool() == Some(true) { BitmapResizeMode::Bilinear } else { BitmapResizeMode::Nearest };
             transform_bitmap(&mut dest, &source, &matrix, BitmapEdgeMode::Transparent, sample);
-        }
-        Some("colorTransform") => {
-            let mut color = create_color_scale_bias();
-            set_color_scale_bias(&mut color, real(0) as f32, real(1) as f32, real(2) as f32, real(3) as f32,
-                real(4) as f32, real(5) as f32, real(6) as f32, real(7) as f32);
-            apply_bitmap_color_scale_bias(&mut dest, &source, &color);
         }
         Some("composite") => composite_bitmap_region(&mut dest, &source, blend(&args[0])),
         Some("merge") => merge_bitmap(&mut dest, &source, real(0) as f32, real(1) as f32, real(2) as f32, real(3) as f32),
