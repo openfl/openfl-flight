@@ -1,0 +1,71 @@
+{
+  "demo": "Editors/FlxPexParser",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Authored PEX fire texture and pointer-driven emitter movement",
+  "libraries": [
+    "flixel-addons"
+  ],
+  "actions": [
+    {
+      "click": [
+        0.72,
+        0.67
+      ],
+      "holdMs": 250,
+      "afterMs": 650
+    }
+  ],
+  "crop": [
+    0.55,
+    0.24,
+    0.37,
+    0.59
+  ],
+  "beforeCrop": [
+    0.38,
+    0.013,
+    0.24,
+    0.065
+  ],
+  "comparisonCrop": [
+    0.22,
+    0.008,
+    0.56,
+    0.105
+  ],
+  "inputCrop": [
+    0.58,
+    0.28,
+    0.32,
+    0.45
+  ],
+  "beforeRequiredColors": [
+    [
+      "FFFFFF",
+      0.002,
+      12
+    ]
+  ],
+  "requiredColors": [
+    [
+      "CF4100",
+      0.0005,
+      55
+    ]
+  ],
+  "beforeMotionCrop": false,
+  "motionCrop": [
+    0.58,
+    0.28,
+    0.32,
+    0.45
+  ],
+  "minColors": 2,
+  "minInputChange": 0.002,
+  "maxMotion": 0.35,
+  "stableSamples": 2,
+  "captureTiming": true
+}
