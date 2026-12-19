@@ -1,0 +1,3 @@
+-cp lime/src
+-D lime_flight
+-D openfl_flight_test_context_loss
