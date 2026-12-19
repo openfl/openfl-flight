@@ -633,8 +633,7 @@ module.exports = function() {
     const gzip = gzipSync(bytes).length;
     const budget = {
       geom: { bytes: 40_000, gzip: 10_000 },
-      // 171 kB since B-9: Flash's Error.toString and ByteArray length zero-fill added about 250 bytes (gzip unchanged).
-      'byte-array': { bytes: 171_000, gzip: 46_000 },
+      'byte-array': { bytes: 170_000, gzip: 46_000 },
     }[name];
     if (budget && (bytes.length > budget.bytes || gzip > budget.gzip)) {
       throw new Error(`${name} consumer exceeds its budget: ${bytes.length} minified bytes, ${gzip} gzipped`);
