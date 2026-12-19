@@ -1535,8 +1535,12 @@ private typedef GraphicsBitmapPaint =
 			}
 		};
 
-		for (record in __records)
+		final records = __records;
+		// The HTML5 origin move that the constructor and clear() record for the cursor and bounds is not a drawing
+		// command: Flash returns no path for it.
+		for (index in #if (js && html5) 1 #else 0 #end...records.length)
 		{
+			final record = records[index];
 			var name = record.name;
 			var values = record.values;
 			var geometry = name == "moveTo" || name == "lineTo" || name == "curveTo" || name == "cubicCurveTo" || name == "drawCircle"
