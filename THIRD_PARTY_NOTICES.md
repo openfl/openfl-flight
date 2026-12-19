@@ -120,3 +120,24 @@ native-desktop 1.2.2 and Emitter 2.0.0 (MIT), and native-ipc 1.0.0,
 StageWebView 1.1.2, wsproto 1.1.2, and CrossByte 1.0.1 (Apache License 2.0).
 The archived StageWebView package also includes a NOTICE file.
 [Dependency licenses and notices](test/harness/lime/vendor/notices)
+
+## Native libraries built from source
+
+The host's native bindings link these libraries statically. Their sources are
+vendored in [host/native/thirdparty](host/native/thirdparty) at the commits
+Lime 8.4.0-rc.1 pins ([pins.json](host/native/thirdparty/pins.json)), and each
+keeps its upstream license file:
+
+- curl (`3163ec06`), under the curl license (MIT/X derivative).
+  [License](host/native/thirdparty/curl/COPYING)
+- Mbed TLS (`82e69999`), under the Apache License 2.0 (dual-licensed
+  with GPL-2.0-or-later; used here under Apache 2.0).
+  [License](host/native/thirdparty/mbedtls/LICENSE)
+- zlib-ng (`12731092`), under the zlib license.
+  [License](host/native/thirdparty/zlib-ng/LICENSE.md)
+
+The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
+headers under `custom/`, and the cURL certificate handling
+(`lime/net/curl/CURLCertificates.cpp`) come from Lime 8.4.0-rc.1 (MIT). The
+bundled certificate authorities in `custom/curl/ca_certificates.h` are
+Mozilla's, from curl's `cacert.pem`, under the Mozilla Public License 2.0.

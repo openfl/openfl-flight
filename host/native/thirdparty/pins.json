@@ -1,0 +1,6 @@
+{
+  "lime": {"version": "8.4.0-rc.1", "commit": "982bb212bd559aea48a882fe8eafde7c8407c0a5", "paths": ["project/lib/*-files.xml", "project/lib/mbedtls-flags.xml", "project/lib/custom"]},
+  "curl": {"repository": "https://github.com/curl/curl", "commit": "3163ec065643ba20709f190111f42c3e1fe95273", "license": "curl/COPYING"},
+  "mbedtls": {"repository": "https://github.com/Mbed-TLS/mbedtls", "commit": "82e69999f91126589a28b70dd75b69fbcabe2711", "license": "mbedtls/LICENSE"},
+  "zlib-ng": {"repository": "https://github.com/zlib-ng/zlib-ng", "commit": "12731092979c6d07f42da27da673a9f6c7b13586", "license": "zlib-ng/LICENSE.md"}
+}
