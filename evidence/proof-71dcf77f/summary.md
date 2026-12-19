@@ -32,3 +32,9 @@ All 188 classes were attempted using the same isolated project and generated lau
 | Methods not applicable | 3 | 3 |
 
 Seven previously unbuilt classes now build and pass all their methods. Their counts are AssetBundleTest 19/19, PackedAssetLibraryTest 22/22, HashLinkBytesTest 2/2, AudioBufferDurationTest 3/3, AudioBufferReadSamplesTest 5/5, AudioBufferStreamLoadTest 11/11, and AudioBufferTest 9/9. FutureTest improved from 32/33 to 33/33. AudioBufferDecodeTest stayed at 11/11, AudioBufferLoadTest at 5/6, and OpenGLTest at 24 passed, 12 failed, and 3 not applicable.
+
+## Full Flight app gate
+
+All 222 commands passed with wrapper exit 0. The tally contains the same 218 commands as the d754c732 baseline plus the two builds and two executions of LimeContextLossSmoke. Both SDL context-loss probes reported one loss and one restore through the public listeners. The desktop OpenFL URLLoader loopbacks passed on SDL and Winit under HashLink and C++. The AS3 acceptance command passed 22/22.
+
+The [gate comparison](gate-paired.tsv) aligns each unchanged command with its prior step. See the [per-command logs](gate-steps.tsv) and the [staged HTTP bindings](http-bindings.txt) for the application-level and direct cURL probes.
