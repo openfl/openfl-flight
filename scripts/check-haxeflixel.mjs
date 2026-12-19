@@ -20,7 +20,7 @@ const options = process.argv.slice(8);
 const expanded = options.includes('--expanded');
 const targetOption = options.find(value => value !== '--expanded');
 if (args.length !== 6 || options.length > 2 || (targetOption && !['html5', 'linux'].includes(targetOption))) {
-  throw new Error('Usage: check-haxeflixel.mjs <flixel archive> <demos archive> <reference Lime> <reference OpenFL> <Flight haxelib> <output> [html5|linux] [--expanded]');
+  throw new Error('Usage: check-haxeflixel.mjs <flixel archive> <demos archive> <reference Lime 8.4.0-rc.1 release zip> <reference OpenFL> <Flight haxelib> <output> [html5|linux] [--expanded]');
 }
 const [flixelArchive, demosArchive, limeReference, openflReference, flight, output] = args.map(value => path.resolve(value));
 const targets = targetOption ? [targetOption] : ['html5', 'linux'];
@@ -40,10 +40,33 @@ const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
   .filter(({ demo }) => !requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo)));
 assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemos}`);
 
-verifyReference(limeReference, 'lime', '8.3.2');
 verifyReference(openflReference, 'openfl', '9.5.2');
 mkdirSync(output, { recursive: true });
 const work = mkdtempSync(path.join(output, 'run-'));
+// The stock reference pair is OpenFL 9.5.2 with Lime 8.4.0-rc.1 (user decision, 2026-12-14): the pinned Lime
+// release zip, with its pinned Haxelib dependencies read from the zip's directory. A Lime 8.3.2 directory is still
+// accepted to reproduce earlier evidence. lime-flight's tools take their build-time helpers from Lime 8.3.2's
+// source either way (LIME_TOOLS_SUPPORT, or the 8.3.2 reference directory).
+const limeRelease = limeReference.endsWith('.zip');
+const referenceLimeVersion = limeRelease ? pins['lime-8.4-release'].version : '8.3.2';
+const referenceLime = limeRelease ? extractZip(limeReference, 'lime-8.4-release', 'reference-lime') : limeReference;
+verifyReference(referenceLime, 'lime', referenceLimeVersion);
+const referenceDependencies = {};
+if (limeRelease) {
+  const dependencyPins = pins['OpenFL suite Lime 8.4 dependencies'];
+  const manifest = JSON.parse(readFileSync(path.join(referenceLime, 'haxelib.json'), 'utf8'));
+  for (const [library, version] of Object.entries(manifest.dependencies ?? {})) {
+    const pin = dependencyPins[library];
+    assert.ok(pin, `No pin for the Lime 8.4 dependency ${library}`);
+    const location = extractZip(path.join(path.dirname(limeReference), pin.archive), pin, `reference-${library}`);
+    assert.equal(JSON.parse(readFileSync(path.join(location, 'haxelib.json'), 'utf8')).version, version, `${library} version`);
+    referenceDependencies[library] = location;
+  }
+}
+const limeToolsSupport = limeRelease ? process.env.LIME_TOOLS_SUPPORT : path.join(limeReference, 'src');
+assert.ok(limeToolsSupport, 'Set LIME_TOOLS_SUPPORT to the pinned Lime 8.3.2 src directory for lime-flight\'s tools');
+verifyReference(path.dirname(path.resolve(limeToolsSupport)), 'lime', '8.3.2');
+console.log(`Reference: real Lime ${referenceLimeVersion} with OpenFL 9.5.2`);
 const flixel = extract(flixelArchive, 'haxeflixel');
 const demos = extract(demosArchive, 'haxeflixel-demos');
 const openfl = path.join(work, 'candidate-openfl');
@@ -71,7 +94,7 @@ if (candidateMode === 'stock-openfl' && targets.includes('linux')) {
   console.log(`Note: native ${candidateMode} lanes run ${candidateDescription('linux')}, not stock OpenFL.`);
 }
 const profiles = {
-  reference: { lime: limeReference, openfl: openflReference, flixel },
+  reference: { lime: referenceLime, openfl: openflReference, flixel, ...referenceDependencies },
   candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight, flighthost: path.join(repo, 'host') },
 };
 const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
@@ -109,7 +132,7 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
   const env = { ...process.env, HAXELIB_PATH: registry };
   if (process.env.HXCPP_HAXELIB) libraries.hxcpp = path.resolve(process.env.HXCPP_HAXELIB);
   if (name === 'candidate') {
-    env.LIME_TOOLS_SUPPORT = path.join(limeReference, 'src');
+    env.LIME_TOOLS_SUPPORT = path.resolve(limeToolsSupport);
     for (const library of ['hxp', 'format']) {
       const archive = process.env[library.toUpperCase() + '_HAXELIB_ARCHIVE'];
       const installed = process.env[library.toUpperCase() + '_HAXELIB'];
@@ -197,6 +220,7 @@ for (const target of targets) {
           } catch (error) {
             comparison = { result: 'artwork mismatch', detail: error.message };
           }
+          comparison = applyKnownDivergence(testcase, target, comparison);
         }
         results.push({ name, target, candidateRuns: candidateDescription(target), ...(target === 'linux' ? { runtime } : {}),
           ...(expanded ? { host: target === 'html5' ? 'browser' : host, referenceHost: target === 'html5' ? 'browser' : referenceHost, comparison } : {}),
@@ -209,7 +233,7 @@ for (const target of targets) {
   }
 }
 if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS'
-  || (expanded && row.comparison?.result !== 'PASS'))) process.exitCode = 1;
+  || (expanded && !['PASS', 'KNOWN DIVERGENCE'].includes(row.comparison?.result)))) process.exitCode = 1;
 if (cppCache && !sharedCppCache && !process.exitCode) rmSync(cppCache, { recursive: true, force: true });
 
 function artworkSummary(comparison) {
@@ -226,8 +250,34 @@ function extract(filename, name) {
   return directory;
 }
 
+// A recorded divergence of a lane from the reference, such as a known bug in the pinned real Lime. A mismatch
+// within its bound is reported as a known divergence rather than a failure; a row that passes again fails, so the
+// record is removed. Thresholds are unchanged, and a mismatch above the bound still fails.
+function applyKnownDivergence(testcase, target, comparison) {
+  const record = (testcase.knownDivergences ?? []).find(entry => entry.target === target
+    && entry.candidate === candidateMode && entry.referenceLime === referenceLimeVersion);
+  if (!record) return comparison;
+  if (comparison.result === 'PASS') {
+    return { ...comparison, result: 'known divergence no longer reproduces', detail: `Remove the record: ${record.record}` };
+  }
+  const measured = Number(/\(([\d.]+)%\)/.exec(comparison.detail ?? '')?.[1]);
+  if (comparison.result !== 'artwork mismatch' || !(measured <= record.maxDifference * 100)) return comparison;
+  return { ...comparison, result: 'KNOWN DIVERGENCE', knownDivergence: record,
+    detail: `known divergence (${measured}%, recorded up to ${record.maxDifference * 100}%): ${record.reason} See ${record.record}.` };
+}
+
 function verifyArchive(filename, name) {
   assert.equal(createHash('sha256').update(readFileSync(filename)).digest('hex'), pins[name].sha256, `${name} archive checksum`);
+}
+
+// A Haxelib release zip, whose files sit at its root, checked against its pin (a vendored-sources name or entry)
+function extractZip(filename, pin, name) {
+  const entry = typeof pin === 'string' ? pins[pin] : pin;
+  assert.equal(createHash('sha256').update(readFileSync(filename)).digest('hex'), entry.sha256, `${name} archive checksum`);
+  const directory = path.join(work, name);
+  mkdirSync(directory);
+  runSetup('unzip', ['-q', filename, '-d', directory], work);
+  return directory;
 }
 
 function verifyReference(directory, name, version) {

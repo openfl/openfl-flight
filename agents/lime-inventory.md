@@ -510,14 +510,31 @@ on those targets.
 
 ## Paired HaxeFlixel demo gate
 
-Run the gate with the pinned framework and demo archives, genuine Lime and
-OpenFL source roots, and the Flight haxelib root. The optional final target
-selects just one platform. Without it, the gate runs HTML5 followed by Linux.
+Run the gate with the pinned framework and demo archives, the reference Lime,
+the genuine OpenFL source root, and the Flight haxelib root. The optional final
+target selects just one platform. Without it, the gate runs HTML5 followed by
+Linux.
+
+The reference pair is OpenFL 9.5.2 with Lime 8.4.0-rc.1 (user decision,
+2026-12-14). Pass the pinned Lime 8.4.0-rc.1 Haxelib release zip
+(`lime-8.4-release` in `test/harness/vendored-sources.json`). Its pinned
+Haxelib dependencies (native-desktop, native-ipc, StageWebView, wsproto) are read
+from the zip's directory. Set `LIME_TOOLS_SUPPORT` to the Lime 8.3.2 `src`
+directory, which lime-flight's tools still use for build-time helpers. A Lime
+8.3.2 source root is still accepted in place of the zip to reproduce earlier
+evidence; the gate prints which reference it used.
 
 ```sh
-node scripts/check-haxeflixel.mjs "$HAXEFLIXEL_ARCHIVE" "$HAXEFLIXEL_DEMOS_ARCHIVE" \
-  "$LIME_832" "$OPENFL_952" "$FLIGHT_HAXELIB" "$OUT"
+LIME_TOOLS_SUPPORT="$LIME_832/src" node scripts/check-haxeflixel.mjs \
+  "$HAXEFLIXEL_ARCHIVE" "$HAXEFLIXEL_DEMOS_ARCHIVE" \
+  "$PINS/lime-8.4.0-rc.1-haxelib.zip" "$OPENFL_952" "$FLIGHT_HAXELIB" "$OUT"
 ```
+
+A demo profile's `knownDivergences` records a lane that differs from the
+reference for a known reason, such as a bug in the pinned real Lime, with the
+largest difference measured. Within that bound the row reports
+`KNOWN DIVERGENCE` and its reason; above it the row fails as before, and a
+row that passes again fails until the record is removed.
 
 Set `HXCPP_HAXELIB` to the local hxcpp root for the default Linux C++ route.
 Set `HAXEFLIXEL_LINUX_RUNTIME=hl` to select HashLink using the installed Lime
@@ -530,7 +547,7 @@ build and run logs for each pairing.
 Add `--expanded` to run the pinned demo profiles in
 [`haxeflixel-demos.json`](../test/display-smoke/haxeflixel-demos.json).
 The gate pairs Chromium, SDL HashLink, and SDL hxcpp with genuine OpenFL 9.5.2
-and Lime 8.3.2. Winit uses the guarded SDL capture on the same runtime.
+and the reference Lime (8.4.0-rc.1; 8.3.2 for earlier evidence). Winit uses the guarded SDL capture on the same runtime.
 MosaicEffect, BlendModes, ProjectJumper, and Filters use a separate guarded
 Cairo window for their Winit pairings. See the
 [display gate README](../test/display-smoke/README.md#expanded-haxeflixel-demo-pairing).
