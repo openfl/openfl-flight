@@ -160,6 +160,8 @@ class OpenFLNpm {
 	public static var api(default, null):Dynamic;
 
 	public static function main():Void {
+		// Share this runtime's class table, so Lib.getDefinitionByName in any runtime resolves its classes.
+		openfl.utils._internal.JsClassReflection.registerClasses(js.Syntax.code("typeof $hxClasses === \"undefined\" ? null : $hxClasses"));
 		#if npm_esm_public_extras
 		api = NpmPublicModules.add({});
 		#elseif npm_esm_compat_enums

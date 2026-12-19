@@ -698,3 +698,83 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 }
 `;
 }
+
+// --- Vector -----------------------------------------------------------------------------------------
+
+// OpenFL 9.5.2's Vector overloads push and unshift with rest arguments and has an inline ofValues. The
+// published abstract forwards a single value, although the bundle's methods take any number. On Haxe 4.2
+// and later (rest arguments and overloads), the abstract gets 9.5.2's signatures; the published bodies,
+// with their fixed-length checks, stay for older compilers.
+export function vectorModule(published) {
+  const push = `\tpublic /*inline*/ function push(x:T):Int
+\t{
+\t\t// return this.push (x);
+\t\tif (!fixed)
+\t\t{
+\t\t\treturn untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.push.call")(this, x);
+\t\t}
+\t\telse
+\t\t{
+\t\t\treturn untyped #if haxe4 js.Syntax.code #else __js__ #end ("this").length;
+\t\t}
+\t}
+`;
+  const unshift = `\tpublic /*inline*/ function unshift(x:T):Void
+\t{
+\t\t// this.unshift (x);
+\t\tif (!this.fixed)
+\t\t{
+\t\t\tuntyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.unshift.call")(this, x);
+\t\t}
+\t}
+`;
+  for (const [name, text] of [['push', push], ['unshift', unshift]]) {
+    if (published.split(text).length !== 2) throw new Error(`The published Vector ${name} changed shape`);
+  }
+  // 9.5.2's constructor defaults length to 0 and fixed to false; the published one passes null through.
+  const constructor = '\tpublic function new(?length:Int, ?fixed:Bool, ?array:Array<T>):Void\n';
+  if (published.split(constructor).length !== 2) throw new Error('The published Vector constructor changed shape');
+  return published
+    .replace(constructor, '\tpublic function new(length:Null<Int> = 0, fixed:Null<Bool> = false, array:Array<T> = null):Void\n')
+    .replace(push, `\t#if (haxe_ver >= 4.2)
+\toverload extern public inline function push(value:T):Int
+\t{
+\t\treturn __pushValues([value]);
+\t}
+
+\toverload extern public inline function push(args:haxe.Rest<T>):Int
+\t{
+\t\treturn __pushValues(args.toArray());
+\t}
+
+\t@:noCompletion private function __pushValues(values:Array<T>):Int
+\t{
+\t\treturn this.fixed ? this.length : untyped js.Syntax.code("Array.prototype.push.apply")(this, values);
+\t}
+
+\tpublic inline static function ofValues<T>(...values:T):Vector<T>
+\t{
+\t\treturn new Vector<T>(null, null, values.toArray());
+\t}
+\t#else
+${push}\t#end
+`)
+    .replace(unshift, `\t#if (haxe_ver >= 4.2)
+\toverload extern public inline function unshift(value:T):Void
+\t{
+\t\t__unshiftValues([value]);
+\t}
+
+\toverload extern public inline function unshift(args:haxe.Rest<T>):Void
+\t{
+\t\t__unshiftValues(args.toArray());
+\t}
+
+\t@:noCompletion private function __unshiftValues(values:Array<T>):Void
+\t{
+\t\tif (!this.fixed) untyped js.Syntax.code("Array.prototype.unshift.apply")(this, values);
+\t}
+\t#else
+${unshift}\t#end
+`);
+}

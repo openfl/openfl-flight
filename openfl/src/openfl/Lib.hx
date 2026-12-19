@@ -151,7 +151,10 @@ class Lib
 		#end
 		final resolved = Type.resolveClass(name);
 		#if (js && openfljs)
-		return resolved == null ? openfl.utils._internal.JsClassReflection.resolveRoyaleClass(name) : resolved;
+		if (resolved != null) return resolved;
+		// Another npm runtime may own the class.
+		final shared = openfl.utils._internal.JsClassReflection.resolveSharedClass(name);
+		return shared == null ? openfl.utils._internal.JsClassReflection.resolveRoyaleClass(name) : shared;
 		#else
 		return resolved;
 		#end
@@ -168,6 +171,11 @@ class Lib
 	**/
 	public static function getQualifiedClassName(value:Dynamic):String
 	{
+		#if (js && openfljs)
+		// Flash names primitives and their classes: "int", "Number", "Boolean", "String", "null", "void".
+		final primitive = openfl.utils._internal.JsClassReflection.flashPrimitiveName(value);
+		if (primitive != null) return primitive;
+		#end
 		if (value == null) return null;
 		#if (js && openfljs)
 		final royaleName = openfl.utils._internal.JsClassReflection.royaleClassName(value);
