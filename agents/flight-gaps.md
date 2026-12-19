@@ -131,6 +131,14 @@ cases cover them. The harness records the 9.5.2 fixture values as Flash divergen
   Divergences: `display/graphics` and `display/graphics-draw` line widths.
 - **Gradients** end at their first record with ratio 255; later records never paint, not even in the
   padded area. `readGraphicsData` keeps every record.
+- **readGraphicsData has no implicit origin path.** The HTML5 build records a `moveTo(0, 0)` when Graphics is
+  created or cleared, for its cursor and bounds; readGraphicsData leaves it out, as Flash returns
+  [fill, path, endFill] for `beginFill; moveTo; lineTo; endFill`
+  ([Graphics.readGraphicsData](https://airsdk.dev/reference/actionscript/3.0/flash/display/Graphics.html#readGraphicsData())).
+  No 9.5.2 fixture or suite test expected the origin path. Found by the Royale alias probe.
+- **Event propagation flags start false in the browser too** (`isDefaultPrevented()` before any call, and after
+  `preventDefault()` on a non-cancelable event). Divergences: browser `events/event-basics` and
+  `events/construction` `preventDefault` paths, where the 9.5.2 HTML5 capture read an unassigned null.
 - **Fill and stroke matrices** are copied when a command is recorded, so reusing a matrix does not
   change earlier commands.
 - **`ByteArray.length` growth** zero-fills the new bytes, as the Flash documentation states and OpenFL

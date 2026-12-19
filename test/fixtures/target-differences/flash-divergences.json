@@ -1,5 +1,15 @@
 {
   "browser": {
+    "events/event-basics": {
+      "fixture.preventDefault.cancelableBefore": {"interp": null, "expected": false},
+      "fixture.preventDefault.nonCancelableAfter": {"interp": null, "expected": false},
+      "fixture.preventDefault.nonCancelableBefore": {"interp": null, "expected": false}
+    },
+    "events/construction": {
+      "fixture.preventDefault.cancelable.beforePrevent": {"interp": null, "expected": false},
+      "fixture.preventDefault.notCancelable.afterPrevent": {"interp": null, "expected": false},
+      "fixture.preventDefault.notCancelable.beforePrevent": {"interp": null, "expected": false}
+    },
     "text/text-field-behavior": {
       "fixture.formatMetrics.after.width": {"interp": 0, "expected": 190.267578125},
       "fixture.formatMetrics.before.width": {"interp": 0, "expected": 67.330078125}
