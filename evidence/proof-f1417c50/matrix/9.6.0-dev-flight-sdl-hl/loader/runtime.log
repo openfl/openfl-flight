@@ -1,0 +1,52 @@
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+OPENFL_SUITE_RESULT [{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_width","status":"skip"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_url","status":"pass"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_sharedEvents","status":"skip"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_sameDomain","status":"skip"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_parentAllowsChild","status":"skip"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_parameters","status":"skip"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_loaderURL","status":"skip"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_loader","status":"pass"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_height","status":"skip"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_frameRate","status":"skip"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_contentType","status":"pass"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_content","status":"pass"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_bytesTotal","status":"pass"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_bytesLoaded","status":"pass"},{"assertions":1,"details":[],"id":"LoaderInfoTest.test_bytes","status":"pass"},{"assertions":0,"details":[""],"id":"LoaderInfoTest.test_applicationDomain","status":"skip"},{"assertions":1,"details":[],"id":"UncaughtErrorEventTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"UncaughtErrorEventTest.test_info","status":"pass"},{"assertions":1,"details":[],"id":"LoaderContextTest.test_securityDomain","status":"pass"},{"assertions":1,"details":[],"id":"LoaderContextTest.test_new","status":"pass"},{"assertions":1,"details":[],"id":"LoaderContextTest.test_checkPolicyFile","status":"pass"},{"assertions":1,"details":[],"id":"LoaderContextTest.test_applicationDomain","status":"pass"},{"assertions":1,"details":[],"id":"LoaderContextTest.test_allowLoadBytesCodeExecution","status":"pass"},{"assertions":1,"details":[],"id":"LoaderContextTest.testAllowCodeImport","status":"pass"},{"assertions":1,"details":[],"id":"UncaughtErrorEventsTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_unloadAndStop","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_unload","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_uncaughtErrorEvents","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_new_","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_loadBytes","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_load","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_contentLoaderInfo","status":"pass"},{"assertions":3,"details":[],"id":"LoaderTest.test_contentHasItsLoaderInfoOffStage","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_content","status":"pass"},{"assertions":1,"details":[],"id":"LoaderTest.test_close","status":"pass"}]
+utest/ui/text/PrintReport.hx:52: 
+assertations: 37
+successes: 28
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.008
+
+results: ALL TESTS OK (success: true)
+LoaderContextTest
+  testAllowCodeImport: OK .
+  test_allowLoadBytesCodeExecution: OK .
+  test_applicationDomain: OK .
+  test_checkPolicyFile: OK .
+  test_new: OK .
+  test_securityDomain: OK .
+LoaderInfoTest
+  test_applicationDomain: OK I
+  test_bytes: OK .
+  test_bytesLoaded: OK .
+  test_bytesTotal: OK .
+  test_content: OK .
+  test_contentType: OK .
+  test_frameRate: OK I
+  test_height: OK I
+  test_loader: OK .
+  test_loaderURL: OK I
+  test_parameters: OK I
+  test_parentAllowsChild: OK I
+  test_sameDomain: OK I
+  test_sharedEvents: OK I
+  test_url: OK .
+  test_width: OK I
+LoaderTest
+  test_close: OK .
+  test_content: OK .
+  test_contentHasItsLoaderInfoOffStage: OK ...
+  test_contentLoaderInfo: OK .
+  test_load: OK .
+  test_loadBytes: OK .
+  test_new_: OK .
+  test_uncaughtErrorEvents: OK .
+  test_unload: OK .
+  test_unloadAndStop: OK .
+UncaughtErrorEventTest
+  test_info: OK .
+  test_new_: OK .
+UncaughtErrorEventsTest
+  test_new_: OK .
+

@@ -1,0 +1,7 @@
+Edition and lane	Project	Case	B-9	Current	Expected divergent on B-9	Expected divergent now
+9.6.0-dev-flight-chromium	loader	LoaderTest.test_contentHasItsLoaderInfoOffStage	fail	pass	False	False
+9.6.0-dev-flight-chromium	security	ApplicationDomainTest.test_getDefinition	fail	fail	False	True
+9.6.0-dev-flight-chromium	security	ApplicationDomainTest.test_hasDefinition	fail	fail	False	True
+9.6.0-dev-flight-sdl-hl	loader	LoaderTest.test_contentHasItsLoaderInfoOffStage	fail	pass	False	False
+9.6.0-dev-flight-sdl-hl	security	ApplicationDomainTest.test_getDefinition	fail	fail	False	True
+9.6.0-dev-flight-sdl-hl	security	ApplicationDomainTest.test_hasDefinition	fail	fail	False	True
