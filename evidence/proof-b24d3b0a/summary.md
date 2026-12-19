@@ -21,3 +21,7 @@ The three isolated C++ Window projects also compiled and then aborted at the sam
 Both catalogs launched all 43 reference and candidate demos against real Lime 8.4.0-rc.1 with OpenFL 9.5.2. The stock-over-lime-flight lane finished with 42 artwork passes and one known divergence at 2.61%. The openfl-flight lane finished with 41 artwork passes, one known divergence at 3.15%, and one mismatch. Both known divergence rows were FlxSpriteFilters and stayed within their recorded bounds.
 
 The openfl-flight BlendModeShaders comparison measured 81.59% changed pixels in the configured comparison crop. Both captures showed the same control labels, with different control-background and scene colors. The unchanged isolated replay passed with 0.00% changed pixels. The full-catalog exit remains 1. See the [stock table](stock-openfl-web.tsv), [openfl-flight table](openfl-flight-web.tsv), and [isolated replay result](openfl-flight-web-blend-shaders-control.json). Both sets of captures are preserved.
+
+## Superseded gate
+
+Review superseded this head with 23272dff before the full gate ran to completion. The first 105 completed commands passed. The C++ AssetStartupProbe build was in progress when the run stopped. See the [partial gate result](superseded-gate-steps.tsv).

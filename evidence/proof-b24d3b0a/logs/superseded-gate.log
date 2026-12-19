@@ -1,0 +1,109 @@
+RUN 001 L015 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt"
+RUN 002 L016 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
+RUN 003 L017 node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp openfl/src -cp test/harness/probes --run DnsResolverProbe
+RUN 004 L018 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
+RUN 005 L019 sh test/flight-app/check-haxelib-wrap.sh web-package "$out/consumer-wrap-package"
+RUN 006 L020 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
+RUN 007 L021 node test/flight-app/check-web.mjs "$out/web"
+RUN 008 L022 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup" test/flight-app/asset-startup
+RUN 009 L023 node test/flight-app/check-web.mjs "$out/asset-startup" --asset-startup
+RUN 010 L024 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference"
+RUN 011 L025 node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromium}" "$out/file-reference/app.mjs"
+RUN 012 L026 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes URLLoaderCancellationProbe "$out/url-loader"
+RUN 013 L027 node test/harness/native-http-host.mjs --browser "${CHROMIUM:-chromium}" "$out/url-loader/app.mjs"
+RUN 014 L028 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebXMLSocketProbe "$out/xml-socket"
+RUN 015 L029 node test/harness/web-xml-socket.mjs --browser "${CHROMIUM:-chromium}" "$out/xml-socket/app.mjs"
+RUN 016 L030 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebSoundSamplesProbe "$out/web-sound-samples"
+RUN 017 L031 node test/harness/web-sound-capture.mjs "$out/web-sound-samples/app.mjs"
+RUN 018 L032 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text" openfl/assets/fonts
+RUN 019 L033 node test/flight-app/check-web.mjs "$out/public-text" --public-text
+RUN 020 L034 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src BrowserEmbeddedFontSmoke "$out/embedded-font" openfl/assets/fonts
+RUN 021 L035 node test/flight-app/check-web.mjs "$out/embedded-font" --embedded-font
+RUN 022 L036 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
+RUN 023 L037 node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
+RUN 024 L038 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch"
+RUN 025 L039 node test/flight-app/check-web.mjs "$out/public-stage-touch" --public-stage-touch
+RUN 026 L040 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicBrowserStageContactProbe "$out/public-stage-contact"
+RUN 027 L041 node test/flight-app/check-web.mjs "$out/public-stage-contact" --public-stage-contact
+RUN 028 L042 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageFullscreenWebSmoke "$out/public-stage-fullscreen"
+RUN 029 L043 node test/flight-app/check-web.mjs "$out/public-stage-fullscreen" --public-stage-fullscreen
+RUN 030 L044 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard"
+RUN 031 L045 node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
+RUN 032 L046 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
+RUN 033 L047 node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
+RUN 034 L048 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src NativeCachedRenderEventProbe "$out/cached-render-event"
+RUN 035 L049 node test/flight-app/check-web.mjs "$out/cached-render-event" --cached-render-event
+RUN 036 L050 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src StaticTextDisplayProbe "$out/static-text-display"
+RUN 037 L051 node test/flight-app/check-web.mjs "$out/static-text-display" --public-render-event
+RUN 038 L053 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+RUN 039 L054 node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+RUN 040 L053 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+RUN 041 L054 node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+RUN 042 L053 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+RUN 043 L054 node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+RUN 044 L053 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+RUN 045 L054 node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+RUN 046 L053 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
+RUN 047 L054 node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+RUN 048 L056 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageSamplingWebSmoke "$out/PublicStageSamplingWebSmoke" openfl/assets/fonts
+RUN 049 L057 node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
+RUN 050 L058 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
+RUN 051 L059 node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
+RUN 052 L060 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DPipelineStateProbe "$out/stage3d-pipeline"
+RUN 053 L061 node test/flight-app/check-web.mjs "$out/stage3d-pipeline" --stage3d-pipeline
+RUN 054 L062 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
+RUN 055 L063 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
+RUN 056 L064 node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d-hidpi
+RUN 057 L065 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DDomProbe "$out/stage3d-dom" '' test/flight-app/lime-native-gl.hxml
+RUN 058 L066 node test/flight-app/check-web.mjs "$out/stage3d-dom" --stage3d-dom
+RUN 059 L067 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DZoomProbe "$out/stage3d-zoom"
+RUN 060 L068 node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom
+RUN 061 L069 node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom-hidpi
+RUN 062 L070 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DVideoTextureProbe "$out/stage3d-video"
+RUN 063 L071 node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
+RUN 064 L072 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
+RUN 065 L073 node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
+RUN 066 L076 sh test/flight-app/check-haxelib-wrap.sh native "$out/consumer-wrap-native"
+RUN 067 L077 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
+RUN 068 L078 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
+RUN 069 L081 LD_LIBRARY_PATH="$out/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl" "$sdl_storage"
+RUN 070 L083 xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe" "$sdl_storage"
+RUN 071 L084 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/hl"
+RUN 072 L085 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/cpp"
+RUN 073 L086 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
+RUN 074 L088 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
+RUN 075 L089 SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
+RUN 076 L091 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
+RUN 077 L092 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/hl" "" test/flight-app/lime-native-gl.hxml
+RUN 078 L093 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/cpp" "" test/flight-app/lime-native-gl.hxml
+RUN 079 L095 SDL_VIDEO_FORCE_EGL="$force_egl" LD_LIBRARY_PATH="$out/lime-native-gl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-native-gl/hl/app.hl" "$sdl_storage"
+RUN 080 L097 SDL_VIDEO_FORCE_EGL="$force_egl" xvfb-run -a "$out/lime-native-gl/cpp/LimeNativeGLSmoke" "$sdl_storage"
+RUN 081 L095 SDL_VIDEO_FORCE_EGL="$force_egl" LD_LIBRARY_PATH="$out/lime-native-gl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-native-gl/hl/app.hl" "$sdl_storage"
+RUN 082 L097 SDL_VIDEO_FORCE_EGL="$force_egl" xvfb-run -a "$out/lime-native-gl/cpp/LimeNativeGLSmoke" "$sdl_storage"
+RUN 083 L100 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeContextLossSmoke "$out/lime-context-loss/hl" "" test/flight-app/lime-context-loss.hxml
+RUN 084 L101 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeContextLossSmoke "$out/lime-context-loss/cpp" "" test/flight-app/lime-context-loss.hxml
+RUN 085 L102 OPENFL_FLIGHT_TEST_BACKEND=sdl LD_LIBRARY_PATH="$out/lime-context-loss/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-context-loss/hl/app.hl"
+RUN 086 L104 OPENFL_FLIGHT_TEST_BACKEND=sdl xvfb-run -a "$out/lime-context-loss/cpp/LimeContextLossSmoke"
+RUN 087 L105 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/hl"
+RUN 088 L106 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/cpp"
+RUN 089 L108 OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
+RUN 090 L110 OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
+RUN 091 L108 OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
+RUN 092 L110 OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
+RUN 093 L112 OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/tile-rendering/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/tile-rendering/hl/app.hl" "$sdl_storage"
+RUN 094 L114 OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/tile-rendering/cpp/NativeTileRenderingSmoke" "$sdl_storage"
+RUN 095 L115 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app NativeGraphicsConsumptionProbe "$out/graphics-consumption/hl"
+RUN 096 L116 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app NativeGraphicsConsumptionProbe "$out/graphics-consumption/cpp"
+RUN 097 L118 OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/graphics-consumption/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/graphics-consumption/hl/app.hl" "$sdl_storage"
+RUN 098 L120 OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a "$out/graphics-consumption/cpp/NativeGraphicsConsumptionProbe" "$sdl_storage"
+RUN 099 L118 OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/graphics-consumption/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/graphics-consumption/hl/app.hl" "$sdl_storage"
+RUN 100 L120 OPENFL_FLIGHT_TEST_BACKEND="$backend" xvfb-run -a "$out/graphics-consumption/cpp/NativeGraphicsConsumptionProbe" "$sdl_storage"
+RUN 101 L122 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/hl"
+RUN 102 L123 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeImageCodecSmoke "$out/image-codecs/cpp"
+RUN 103 L124 LD_LIBRARY_PATH="$out/image-codecs/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  "${FLIGHT_HL_RUNTIME:-hl}" "$out/image-codecs/hl/app.hl" "$sdl_storage"
+RUN 104 L126 "$out/image-codecs/cpp/NativeImageCodecSmoke" "$sdl_storage"
+RUN 105 L127 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/hl"
+RUN 106 L128 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup-native/cpp"
+RUN 107 L130 LD_LIBRARY_PATH="$out/asset-startup-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  "${FLIGHT_HL_RUNTIME:-hl}" "$out/asset-startup-native/hl/app.hl" "$asset_fixtures" "$PWD/openfl/assets/openfl.png"
+RUN 108 L132 "$out/asset-startup-native/cpp/AssetStartupProbe" "$asset_fixtures" "$PWD/openfl/assets/openfl.png"
+RUN 109 L133 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeBitmapOperationsSmoke "$out/bitmap-operations/hl"
