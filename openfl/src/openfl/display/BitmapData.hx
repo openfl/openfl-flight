@@ -672,6 +672,13 @@ class BitmapData implements IBitmapDrawable
 
 		final regionWidth = Std.int(clipped.width);
 		final regionHeight = Std.int(clipped.height);
+		#if ((hl || cpp) && flight >= "0.6.0" && !openfl_native_color_transform)
+		// The scale-bias rule on the premultiplied bytes, through one table per straight channel and a shared
+		// unpremultiply table: the same pixels as Flight's scale-bias, and faster than it compiled (hxcpp,
+		// HashLink/C). -D openfl_native_color_transform keeps Flight's path for A/B measurement.
+		__colorTransformPremultiplied(clipped, regionWidth, regionHeight, colorTransform);
+		return;
+		#end
 		final source = __toStraightBitmap(this, Std.int(clipped.x), Std.int(clipped.y), regionWidth, regionHeight);
 		#if (js && flight_esm && flight >= "0.6.0")
 		// Lime's byte tables floor the transformed channels on HTML5.
@@ -710,6 +717,60 @@ class BitmapData implements IBitmapDrawable
 		BitmapStorage.dispose(destination);
 		#end
 	}
+
+	#if ((hl || cpp) && flight >= "0.6.0" && !openfl_native_color_transform)
+	@:noCompletion private static var __unpremultiplyTable:haxe.io.Bytes;
+
+	@:noCompletion private function __colorTransformPremultiplied(clipped:Rectangle, regionWidth:Int, regionHeight:Int,
+			colorTransform:ColorTransform):Void
+	{
+		inline function table(multiplier:Float, offset:Float):haxe.io.Bytes
+		{
+			final values = haxe.io.Bytes.alloc(256);
+			for (value in 0...256) values.set(value, Std.int(Math.max(0, Math.min(255, Math.round(value * multiplier + offset)))));
+			return values;
+		}
+		if (__unpremultiplyTable == null)
+		{
+			// Row a, column v: channel v of a pixel with alpha a, unpremultiplied. Row 0 stays 0.
+			final unpremultiply = haxe.io.Bytes.alloc(65536);
+			for (a in 1...255) for (v in 0...256) unpremultiply.set((a << 8) | v, __unpremultiplyComponent(v, a));
+			for (v in 0...256) unpremultiply.set((255 << 8) | v, v);
+			__unpremultiplyTable = unpremultiply;
+		}
+		final unpremultiply = __unpremultiplyTable;
+		final red = table(colorTransform.redMultiplier, colorTransform.redOffset);
+		final green = table(colorTransform.greenMultiplier, colorTransform.greenOffset);
+		final blue = table(colorTransform.blueMultiplier, colorTransform.blueOffset);
+		final alpha = table(colorTransform.alphaMultiplier, colorTransform.alphaOffset);
+		final bytes = BitmapStorage.readRegion(__bitmap, Std.int(clipped.x), Std.int(clipped.y), regionWidth, regionHeight);
+		var at = 0;
+		final end = regionWidth * regionHeight * 4;
+		while (at < end)
+		{
+			final a = bytes.get(at + 3);
+			final row = a << 8;
+			final na = alpha.get(a);
+			var r = red.get(unpremultiply.get(row | bytes.get(at)));
+			var g = green.get(unpremultiply.get(row | bytes.get(at + 1)));
+			var b = blue.get(unpremultiply.get(row | bytes.get(at + 2)));
+			if (na == 0) r = g = b = 0;
+			else if (na != 255)
+			{
+				final k = flighthost.PixelAlpha.multiplier16(na);
+				r = (r * k) >> 16;
+				g = (g * k) >> 16;
+				b = (b * k) >> 16;
+			}
+			bytes.set(at, r);
+			bytes.set(at + 1, g);
+			bytes.set(at + 2, b);
+			bytes.set(at + 3, na);
+			at += 4;
+		}
+		BitmapStorage.writeRegion(__bitmap, clipped, bytes);
+	}
+	#end
 
 	#if (js && flight_esm && flight >= "0.6.0")
 	private static function __colorTransformTable(multiplier:Float, offset:Float):Array<Int>
