@@ -25,3 +25,14 @@ The second full catalog ran the same 43 demos in the same order. It recorded 41 
 ## Full Flight app gate
 
 The gate exited 0. All 228 commands returned 0, including the six URLLoader wire commands at steps 173, 174, 191, 192, 209, and 210. Every command matched the recorded 228-step baseline with the same exit code. See the [step table](gate-steps.tsv), [baseline comparison](gate-paired.tsv), and [gate log](logs/gate-final.log).
+
+## Earlier browser load flakes
+
+Review classified the intermittent results below as load or timing flakes. The openfl-flight catalogs were running alongside C++ gate builds.
+
+| Product and run ID | Demo | Observation | Recovery |
+| --- | --- | --- | --- |
+| b24d3b0a `openfl-flight-web` | BlendModeShaders | 81.59% changed pixels | `openfl-flight-web-blend-shaders-control` and both 23272dff catalogs passed at 0.00%. |
+| 23272dff `openfl-flight-web-first` | FlxClothSprite | 2.51% changed pixels | `openfl-flight-web-second` passed at 0.67%. |
+| 23272dff `openfl-flight-web-first` | Transitions | Candidate stable-frame timeout | `openfl-flight-web-second` passed at 0.00%. |
+| 23272dff `openfl-flight-web-second` | CollisionAndGrouping | Stock reference stable-frame timeout | The first replay passed. The sequential reruns below provide the follow-up. |
