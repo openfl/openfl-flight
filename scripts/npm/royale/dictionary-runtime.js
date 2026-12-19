@@ -125,5 +125,8 @@ function createDictionaryRuntime() {
     return typeof value === 'function' ? Function.prototype.bind.call(value, receiver) : value;
   }
 
-  return { Dictionary, operations: { get, set, remove, has, reference, keys, values, method } };
+  const operations = { get, set, remove, has, reference, keys, values, method };
+  // The npm Haxe externs reach the identity-keyed operations through the constructor, on UMD and ESM alike.
+  Object.defineProperty(Dictionary, Symbol.for('openfl.dictionaryOps'), { value: operations });
+  return { Dictionary, operations };
 }

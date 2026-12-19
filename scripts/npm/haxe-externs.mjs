@@ -731,6 +731,16 @@ export function vectorModule(published) {
   for (const [name, text] of [['push', push], ['unshift', unshift]]) {
     if (published.split(text).length !== 2) throw new Error(`The published Vector ${name} changed shape`);
   }
+  // Flash throws RangeError #1126 and keeps the length when a fixed vector's length is set. A JavaScript
+  // array's length cannot be intercepted, so this holds for Haxe code; JavaScript callers set it directly.
+  const setLength = '\t@:noCompletion private inline function set_length(value:Int):Int\n\t{\n\t\treturn this.length = value;\n\t}\n';
+  if (published.split(setLength).length !== 2) throw new Error('The published Vector length setter changed shape');
+  published = published.replace(setLength, `\t@:noCompletion private inline function set_length(value:Int):Int
+\t{
+\t\tif (this.fixed && value != this.length) throw new openfl.errors.RangeError("Error #1126: Cannot change the length of a fixed Vector.");
+\t\treturn this.length = value;
+\t}
+`);
   // 9.5.2's constructor defaults length to 0 and fixed to false; the published one passes null through.
   const constructor = '\tpublic function new(?length:Int, ?fixed:Bool, ?array:Array<T>):Void\n';
   if (published.split(constructor).length !== 2) throw new Error('The published Vector constructor changed shape');
@@ -777,4 +787,77 @@ ${push}\t#end
 \t#else
 ${unshift}\t#end
 `);
+}
+
+// --- Dictionary -------------------------------------------------------------------------------------
+
+// The published Dictionary extern is a plain object, so object keys are converted to strings and two
+// distinct objects collide. The module exports the runtime Dictionary, which keys objects by identity
+// (weakly when asked), as Flash does. The extern becomes OpenFL 9.5.2's abstract API over that class,
+// reaching its operations through the constructor.
+export function dictionaryModule(published) {
+  if (!/^abstract Dictionary<K, V>\(Dynamic\)$/mu.test(published)) throw new Error('The published Dictionary extern changed shape');
+  return `package openfl.utils;
+
+// Generated: OpenFL 9.5.2's Dictionary API over the runtime Dictionary, which keys objects by identity.
+@:jsRequire("openfl/utils/Dictionary", "default")
+extern class DictionaryData
+{
+\tpublic function new(weakKeys:Bool = false);
+}
+
+abstract Dictionary<K, V>(DictionaryData)
+{
+\tpublic inline function new(weakKeys:Bool = false)
+\t{
+\t\tthis = new DictionaryData(weakKeys);
+\t}
+
+\tpublic inline function exists(key:K):Bool
+\t{
+\t\treturn operations().has(key, this);
+\t}
+
+\t@:arrayAccess public inline function get(key:K):V
+\t{
+\t\treturn operations().get(this, key);
+\t}
+
+\tpublic inline function remove(key:K):Bool
+\t{
+\t\tif (!operations().has(key, this)) return false;
+\t\toperations().remove(this, key);
+\t\treturn true;
+\t}
+
+\t@:arrayAccess public inline function set(key:K, value:V):V
+\t{
+\t\treturn operations().set(this, key, value);
+\t}
+
+\tpublic inline function iterator():Iterator<K>
+\t{
+\t\tfinal keys:Array<K> = js.Syntax.code("Array.from({0})", operations().keys(this));
+\t\treturn keys.iterator();
+\t}
+
+\tpublic inline function each():Iterator<V>
+\t{
+\t\tfinal values:Array<V> = js.Syntax.code("Array.from({0})", operations().values(this));
+\t\treturn values.iterator();
+\t}
+
+\tpublic inline function keyValueIterator():KeyValueIterator<K, V>
+\t{
+\t\tfinal keys:Array<K> = js.Syntax.code("Array.from({0})", operations().keys(this));
+\t\tfinal pairs:Array<{key:K, value:V}> = [for (key in keys) {key: key, value: operations().get(this, key)}];
+\t\treturn pairs.iterator();
+\t}
+
+\t@:noCompletion private static inline function operations():Dynamic
+\t{
+\t\treturn js.Syntax.code("{0}[Symbol.for(\\"openfl.dictionaryOps\\")]", DictionaryData);
+\t}
+}
+`;
 }

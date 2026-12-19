@@ -154,6 +154,22 @@ build time, keeping the published files and their documentation:
 - `ByteArray` becomes OpenFL 9.5.2's abstract over `ByteArrayData`, the class
   the module exports. That gives it array access and the same conversions.
 
+- `Vector` keeps 9.5.2's abstract with its `haxe.Rest` overloads, `ofValues`
+  and constructor defaults. Setting a fixed vector's length throws Flash's
+  RangeError #1126 and keeps the length; JavaScript callers set the array's
+  length directly, which cannot be intercepted.
+- `Dictionary` is 9.5.2's abstract API over the runtime Dictionary, so object
+  keys are compared by identity (weakly when asked), as in Flash. The published
+  extern stored entries on a plain object, where two objects collided.
+
+**Known npm limitation: vector element defaults.** Flash fills a grown
+`Vector.<int>` and `Vector.<Number>` with 0 and `Vector.<Boolean>` with false.
+On npm a vector is a JavaScript array, and `new Vector<Int>(10)`, like
+`Vector.<int>` from openfljs, carries no element type at runtime, so new
+elements are `undefined` (read as null). Haxe consumers could get the defaults
+from a `@:multiType` extern that picks a filling constructor per element type,
+as OpenFL's own Haxe Vector does; that is not implemented.
+
 Every extern module must then type-check, and the build writes what changed to
 `haxe-externs-report.json` beside the package. Further substitution:
 

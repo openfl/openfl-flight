@@ -8,7 +8,7 @@ import { withHaxeRuntime } from '../../host/scripts/flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../../host/scripts/flight-web-bundle.mjs';
 import { flightHxCommit, flightPackageVersion } from '../flight-source-patches.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
-import { byteArrayModule, completeExterns, constantNames, constantProbeSource, vectorModule } from './haxe-externs.mjs';
+import { byteArrayModule, completeExterns, constantNames, constantProbeSource, dictionaryModule, vectorModule } from './haxe-externs.mjs';
 import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -751,6 +751,7 @@ function writeHaxeExterns() {
   if (errors.length) throw new Error(`Haxe externs:\n${errors.join('\n')}`);
   externs.set('lib/openfl/utils/ByteArray.hx', byteArrayModule(externs.get('lib/openfl/utils/ByteArray.hx'), openfl));
   externs.set('lib/openfl/Vector.hx', vectorModule(externs.get('lib/openfl/Vector.hx')));
+  externs.set('lib/openfl/utils/Dictionary.hx', dictionaryModule(externs.get('lib/openfl/utils/Dictionary.hx')));
   for (const [filename, source] of externs) put(filename, source);
   // Every extern module must type-check; the published BitmapFilterShader module declares a type of another package.
   run(process.env.HAXE_COMMAND ?? 'haxe', ['-cp', path.join(output, 'lib'), '--macro', "include('openfl', true, ['openfl.filters.BitmapFilterShader'])",

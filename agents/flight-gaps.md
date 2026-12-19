@@ -209,6 +209,12 @@ On npm (openfljs), `Lib.getQualifiedClassName` and `getQualifiedSuperclassName` 
 
 Flash is the behavioral standard, so they differ from Flash there. Changing them was left out of this item by ruling.
 
+## npm Vector and Dictionary (review-baa70f3f)
+
+- **Fixed length:** setting a fixed npm Vector's length from Haxe throws Flash's RangeError #1126 and keeps the length. This holds for the openfljs abstract and the npm extern. A JavaScript caller sets the array's own length, which cannot be intercepted.
+- **Element defaults:** not filled on npm. A grown vector holds `undefined`, where Flash holds 0 or false, because the npm vector is an untyped JavaScript array. VectorTest's `test_length` and `test_fixed` default assertions fail on npm for this reason. See the limitation in [scripts/npm/README.md](../scripts/npm/README.md).
+- **Dictionary:** the npm Haxe Dictionary uses the runtime's identity-keyed storage, so distinct object keys no longer collide.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and

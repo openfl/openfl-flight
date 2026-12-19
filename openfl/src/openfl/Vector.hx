@@ -2315,6 +2315,8 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	@:noCompletion private inline function set_length(value:Int):Int
 	{
+		// Flash keeps a fixed vector's length and throws RangeError #1126.
+		if (this.fixed && value != (cast this : Array<T>).length) throw new openfl.errors.RangeError("Error #1126: Cannot change the length of a fixed Vector.");
 		return this.length = value;
 	}
 }
