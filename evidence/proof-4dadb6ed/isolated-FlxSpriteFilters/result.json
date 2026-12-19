@@ -1,0 +1,40 @@
+[
+  {
+    "name": "FlxSpriteFilters",
+    "target": "html5",
+    "candidateRuns": "stock OpenFL 9.5.2 over lime-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "artwork mismatch",
+      "changedPixels": 0.02607421875,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-EmBeIz/reference/html5/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-4dadb6ed/stock-openfl-web-filters-single/run-EmBeIz/reference/html5/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-EmBeIz/candidate/html5/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-4dadb6ed/stock-openfl-web-filters-single/run-EmBeIz/candidate/html5/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]
