@@ -45,7 +45,6 @@ enum abstract FlightDesktopWindowCommand(Int) to Int
 private typedef GeometryHandle = hl.Bytes;
 private typedef WindowHandle = hl.Bytes;
 private typedef RecordPointer = hl.Bytes;
-private typedef DoublePointer = hl.Bytes;
 #else
 @:include("openfl_desktop_window.h")
 @:native("DesktopWindowGeometry")
@@ -55,7 +54,6 @@ private extern class NativeGeometry {}
 private typedef GeometryHandle = cpp.Star<NativeGeometry>;
 private typedef WindowHandle = cpp.ConstStar<cpp.Void>;
 private typedef RecordPointer = cpp.Star<cpp.UInt8>;
-private typedef DoublePointer = cpp.Star<cpp.Float64>;
 #end
 
 /** Accesses the host's logical window geometry outside its native event pump. */
@@ -328,15 +326,11 @@ class FlightDesktopWindowGeometry
 	private function query(kind:Int):Array<Float>
 	{
 		if (geometry == null) return null;
-		#if hl
+		// A byte buffer on both targets, which the native side fills without assuming its alignment
 		final out = haxe.io.Bytes.alloc(3 * 8);
-		final count = DesktopWindowAbi.query(geometry, kind, out.getData(), 3);
+		final data:RecordPointer = #if hl out.getData() #else cpp.Pointer.arrayElem(out.getData(), 0).ptr #end;
+		final count = DesktopWindowAbi.query(geometry, kind, data, 3);
 		return count <= 0 ? null : [for (i in 0...count) out.getDouble(i * 8)];
-		#else
-		final out:Array<Float> = [0.0, 0.0, 0.0];
-		final count = DesktopWindowAbi.query(geometry, kind, cpp.Pointer.ofArray(out).ptr, 3);
-		return count <= 0 ? null : out.slice(0, count);
-		#end
 	}
 
 	// Flight's Winit host fills the opacity slot only on X11, and the slot cannot be queried from C, so
@@ -484,7 +478,7 @@ private extern class DesktopWindowAbi
 	static function setAppearance(geometry:GeometryHandle, appearance:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_query") #else @:native("openfl_desktop_window_query") #end
-	static function query(geometry:GeometryHandle, query:Int, out:DoublePointer, capacity:Int):Int;
+	static function query(geometry:GeometryHandle, query:Int, out:RecordPointer, capacity:Int):Int;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry_free") #else @:native("openfl_desktop_window_geometry_free") #end
 	static function free(geometry:GeometryHandle):Void;

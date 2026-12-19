@@ -1324,13 +1324,14 @@ pub unsafe extern "C" fn openfl_desktop_window_mouse_rect(
     })).unwrap_or(false)
 }
 
-/// Reads one value about the window or the system into `out`, and returns how many it wrote, or -1:
+/// Reads one value about the window or the system into `out`, as doubles in native byte order that need not be
+/// aligned, and returns how many it wrote, or -1:
 /// 0, the native handle, its display and its kind (see native_handles); 1, the system's theme (0 unknown,
 /// 1 light, 2 dark); 2, the window's display scale; 3, the appearance the window's decorations were given (0 system,
 /// 1 light, 2 dark).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_query(
-    geometry: *const DesktopWindowGeometry, query: u32, out: *mut f64, capacity: i32,
+    geometry: *const DesktopWindowGeometry, query: u32, out: *mut u8, capacity: i32,
 ) -> i32 {
     unsafe extern "C" {
         fn SDL_GetSystemTheme() -> i32;
@@ -1338,8 +1339,11 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
     }
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return -1 };
     if out.is_null() || capacity < 3 { return -1; }
-    let out = unsafe { std::slice::from_raw_parts_mut(out, capacity as usize) };
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    // The values are made here and copied out unaligned: the caller's buffer may be bytes on any boundary, and a
+    // slice over it would abort the process where it is not aligned for f64
+    let mut values = [0.0f64; 3];
+    let count = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let out = &mut values;
         match query {
             0 => {
                 let (window, display, kind) = native_handles(geometry).unwrap_or((0, 0, 0));
@@ -1370,7 +1374,11 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
             }
             _ => -1,
         }
-    })).unwrap_or(-1)
+    })).unwrap_or(-1);
+    for (index, value) in values.iter().take(count.max(0) as usize).enumerate() {
+        unsafe { std::ptr::write_unaligned(out.add(index * 8) as *mut f64, *value) };
+    }
+    count
 }
 
 /// Asks for light (1) or dark (2) window decorations, or the system's own (0). On X11 a hint that window managers

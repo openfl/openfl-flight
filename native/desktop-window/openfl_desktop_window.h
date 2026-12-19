@@ -61,7 +61,7 @@ bool openfl_desktop_window_keyboard_grab(const DesktopWindowGeometry *geometry, 
 bool openfl_desktop_window_set_appearance(const DesktopWindowGeometry *geometry, int32_t appearance);
 /* Writes one value into out and returns how many doubles it wrote, or -1: 0 the native handle, its display and
    its kind; 1 the system theme (0 unknown, 1 light, 2 dark); 2 the window's display scale. out holds 3 or more. */
-int32_t openfl_desktop_window_query(const DesktopWindowGeometry *geometry, uint32_t query, double *out, int32_t capacity);
+int32_t openfl_desktop_window_query(const DesktopWindowGeometry *geometry, uint32_t query, unsigned char *out, int32_t capacity);
 void openfl_desktop_window_geometry_free(DesktopWindowGeometry *geometry);
 
 #ifdef __cplusplus
