@@ -1,0 +1,248 @@
+{
+  "record": [
+    "utils.CompressionTest",
+    false,
+    true,
+    0,
+    0,
+    1,
+    true,
+    false,
+    45,
+    44,
+    1,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibStreamsStartWithAValidHeader",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibStreamsInflateWithAnotherDecoder",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibStreamsFromOtherToolsDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibStreamsEndWithTheirAdler32",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibStreamWithAWrongAdler32FailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibStreamWithABadHeaderFailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testZlibHeaderSaysHowHardItCompressed",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testTruncatedStreamsFailToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testTheHaxeLZMADecoderReadsStreamsOfEitherSize",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testStreamsThatExpandPastAMegabyteDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testStreamsMissingTheirTrailerFailToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testStreamsDecompressOnlyAsTheirOwnFormat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testRawDeflateStreamsFromOtherToolsDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testRawDeflateHasNoHeaderOrTrailer",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testRandomDataRoundTrips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testOneByteRoundTrips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLevelsOutsideTheRangeAreClamped",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLevelZeroStoresTheData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLevelMinusOneKeepsTheOutputOfBefore",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLevelMinusOneIsTheDefaultOfBefore",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLargeDataRoundTrips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLZMAStreamsStartWithTheirProperties",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLZMAStreamsFromOtherToolsDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testLZMAStreamClaimingMoreThanItHoldsFailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [
+        "src/utils/CompressionTest.hx:709: LZMA wrote the same 32345 bytes at presets 0 and 9"
+      ],
+      "id": "utils.CompressionTest.testLZMAPresetsReachTheEncoder",
+      "state": "fail"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testHighlyCompressibleDataRoundTripsSmaller",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testHigherLevelsCompressTextNoLess",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGarbageFailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipStreamsHaveTheirMagicHeader",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipStreamsFromOtherToolsDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipStreamsEndWithTheirCRC32AndSize",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipStreamWithoutItsMagicFailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipStreamWithAWrongCRC32OrSizeFailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipOptionalHeaderFieldsAreSkipped",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testGZipHeaderSaysHowHardItCompressed",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testEveryLevelRoundTrips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testEveryLevelInflatesWithAnotherDecoder",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testEveryByteValueRoundTrips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testEmptyInputFailsToDecompress",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testEmptyBytesRoundTrip",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testDataTooShortForAMemberAfterTheLastGZipMemberIsIgnored",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testDataThatReadsAsUTF8RoundTrips",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testConcatenatedGZipMembersDecompressToTheirConcatenation",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testCompressingLeavesItsInputUnchanged",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.CompressionTest.testCompressedBytesCompareEqualToACopy",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

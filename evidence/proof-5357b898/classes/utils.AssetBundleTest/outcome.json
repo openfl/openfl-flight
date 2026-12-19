@@ -1,0 +1,116 @@
+{
+  "record": [
+    "utils.AssetBundleTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    19,
+    19,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testRegisteredBundlesLoadAsLibraries",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testReadingABundleFromAFileLetsGoOfTheFile",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testLoadingBytesThatAreNotAZipFails",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testLoadingAMissingFileFails",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testCompressedBundlesGiveTheirFilesDecompressed",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBytesThatAreNotAZipGiveNoBundle",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundlesWithoutAManifestHaveEachFileAsAnAsset",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundlesReadFromFiles",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundlesLoadFromFiles",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundlesGiveTheirFilesByPath",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundleMusicStreams",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundleLibrariesHaveTheAssetsTheirManifestLists",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundleAssetsMarkedToPreloadAreDecodedAtLoad",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testBundleAssetsAreDecodedWhenAskedFor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testAMissingFileGivesNoBundle",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testAMissingBundleIsNamedWhenItsLibraryFails",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testABundledImageOrFontThatDoesNotDecodeFailsItsLoad",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testABundledImageOrFontKeepsItsBytesOnceDecoded",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.AssetBundleTest.testABrokenBundleIsNamedWhenItsLibraryFails",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

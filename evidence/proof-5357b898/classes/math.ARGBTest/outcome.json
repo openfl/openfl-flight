@@ -1,0 +1,131 @@
+{
+  "record": [
+    "math.ARGBTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    22,
+    22,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testWriteUInt8PremultipliesWhenAsked",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testWriteUInt8PremultipliedLeavesTheColorUnchanged",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testWriteUInt8OfClearColorIsPremultipliedToZero",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testWriteUInt8InEachFormat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testUnmultiplyAlphaWithZeroAlphaStaysClear",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testUnmultiplyAlphaWithFullAlphaChangesNothing",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testUnmultiplyAlphaKeepsEachChannelInItsByte",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testUnmultiplyAlphaDividesByAlpha",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testUnmultiplyAlphaClampsChannelsFarAboveAlpha",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testReadUInt8UnmultipliesPremultipliedData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testReadUInt8OfClearPremultipliedDataIsClear",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testReadUInt8InEachFormat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testMultiplyThenUnmultiplyRoundTripsWithinTheRoundingError",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testMultiplyAlphaWithZeroAlphaClearsTheColor",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testMultiplyAlphaWithFullAlphaChangesNothing",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testMultiplyAlphaScalesByAlpha",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testMultiplyAlphaIsCloseForEveryValue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testCreateTakesAlphaRedGreenBlue",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testConvertsToRGBA",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testConvertsToBGRA",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testChannelsFollowTheDocumentedExample",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "math.ARGBTest.testChannelSettersChangeOneChannel",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

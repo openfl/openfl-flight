@@ -1,0 +1,66 @@
+{
+  "record": [
+    "utils.UInt8ArrayTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    9,
+    9,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testValues",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testSubarray",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testSetUInt8Array",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testSetUInt32Array",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testSetUInt16Array",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testSetArrayOfInts",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testElementsReadBackAsUnsignedThroughAViewWithAByteOffset",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testElementsReadBackAsUnsignedAcrossTheirRange",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.UInt8ArrayTest.testByteLength",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

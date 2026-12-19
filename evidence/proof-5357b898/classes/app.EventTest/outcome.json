@@ -1,0 +1,176 @@
+{
+  "record": [
+    "app.EventTest",
+    false,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    31,
+    31,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "app.EventTest.testTimestampUsesDispatchTime",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testRemoveLeavesTheOtherListeners",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testRemoveAllRemovesEveryListener",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testRemoveAllDuringDispatchStopsTheRemainingListeners",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenersRemovedDuringDispatchDoNotRun",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenersKeepTheirPriority",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenerThatThrowsIsStillRemoved",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenerThatCancelsIsStillRemoved",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenerRunsForOneDispatchOnly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenerIsNotCalledAgainByANestedDispatch",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenerAddingAheadIsTheOneRemoved",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testOnceListenerAddedAheadDuringDispatch",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testNextDispatchIsNotCanceled",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testNestedDispatchUsesMostRecentTimestamp",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testNestedDispatchRunsEveryListener",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenersRemovedDuringDispatchDoNotRun",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenersReceiveTheDispatchedArguments",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerRemovingItselfDoesNotSkipNext",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerRemovingEarlierListenerDoesNotRepeat",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerExceptionLeavesTheEventUsable",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerExceptionKeepsDispatchTimestamp",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerAddedTwiceIsGoneAfterOneRemove",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerAddedBehindRunsInSameDispatch",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testListenerAddedAheadDoesNotRepeatEarlierListeners",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testInstanceMethodsCanBeFoundAndRemoved",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testHigherPriorityListenersRunFirst",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testHasOnlyFindsCurrentListeners",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testExplicitTimestampIsVisible",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testEqualPriorityListenersRunInTheOrderAdded",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testCancelStopsTheRemainingListeners",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "app.EventTest.testAOnceListenerThatAddsItselfAgainRunsOncePerDispatch",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

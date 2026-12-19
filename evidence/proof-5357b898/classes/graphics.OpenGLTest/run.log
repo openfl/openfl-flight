@@ -1,0 +1,135 @@
+Running graphics.OpenGLTest.testWindowsShareTextures
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWindowsShareTextures","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2UniformVectorsTakeTheWholeArray
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2UniformVectorsTakeTheWholeArray","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2UniformVectorsTakeSrcOffsetAndSrcLength
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:534: expected array element at [0] to have 5 but it is 1 for field array[0]"],"id":"graphics.OpenGLTest.testWebGL2UniformVectorsTakeSrcOffsetAndSrcLength","state":"fail"}
+Running graphics.OpenGLTest.testWebGL2UniformMatrixTakesTheWholeArray
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2UniformMatrixTakesTheWholeArray","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2UniformMatrixTakesSrcOffsetAndSrcLengthInFloats
+LIME_UNIT {"detail":["OutsideBounds"],"id":"graphics.OpenGLTest.testWebGL2UniformMatrixTakesSrcOffsetAndSrcLengthInFloats","state":"fail"}
+Running graphics.OpenGLTest.testWebGL2ReadPixelsTakesDstOffsetInElements
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:627: expected array element at [1] to have 0 but it is 0.25 for field array[1]"],"id":"graphics.OpenGLTest.testWebGL2ReadPixelsTakesDstOffsetInElements","state":"fail"}
+Running graphics.OpenGLTest.testWebGL2ReadPixelsTakesDstOffsetInBytesForBytes
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2ReadPixelsTakesDstOffsetInBytesForBytes","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2ReadPixelsFillsTheViewFromItsStart
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2ReadPixelsFillsTheViewFromItsStart","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2ClearBufferTakesTheWholeView
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2ClearBufferTakesTheWholeView","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2ClearBufferTakesSrcOffsetInElements
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:657: cleared to 255, 255, 255, 51, not 51, 102, 153, 204"],"id":"graphics.OpenGLTest.testWebGL2ClearBufferTakesSrcOffsetInElements","state":"fail"}
+Running graphics.OpenGLTest.testWebGL2BufferSubDataWritesTheWholeView
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2BufferSubDataWritesTheWholeView","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2BufferSubDataTakesSrcOffsetAndLengthInElements
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:502: expected array element at [1] to have 20 but it is 1.14794370197489e-41 for field array[1]"],"id":"graphics.OpenGLTest.testWebGL2BufferSubDataTakesSrcOffsetAndLengthInElements","state":"fail"}
+Running graphics.OpenGLTest.testWebGL2BufferDataUploadsTheWholeView
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testWebGL2BufferDataUploadsTheWholeView","state":"pass"}
+Running graphics.OpenGLTest.testWebGL2BufferDataTakesSrcOffsetAndLengthInElements
+LIME_UNIT {"detail":["OutsideBounds"],"id":"graphics.OpenGLTest.testWebGL2BufferDataTakesSrcOffsetAndLengthInElements","state":"fail"}
+Running graphics.OpenGLTest.testTransformFeedbackVaryingsComeBackAsTheyWereNamed
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testTransformFeedbackVaryingsComeBackAsTheyWereNamed","state":"pass"}
+Running graphics.OpenGLTest.testReadPixelsReadsTheWindowItIsCalledOn
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:906: the red window read as another's pixels","src/graphics/OpenGLTest.hx:916: with a framebuffer bound, the red window didn't read as itself"],"id":"graphics.OpenGLTest.testReadPixelsReadsTheWindowItIsCalledOn","state":"fail"}
+Running graphics.OpenGLTest.testPolygonModeDrawsLinesAndPointsOnDesktopOpenGL
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testPolygonModeDrawsLinesAndPointsOnDesktopOpenGL","state":"pass"}
+Running graphics.OpenGLTest.testPointSizeSetsTheSizeOfPointsOnDesktopOpenGL
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:221: expected 4 but it is 0"],"id":"graphics.OpenGLTest.testPointSizeSetsTheSizeOfPointsOnDesktopOpenGL","state":"fail"}
+Running graphics.OpenGLTest.testImageDataIsCopiedBetweenTextures
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testImageDataIsCopiedBetweenTextures","state":"pass"}
+Running graphics.OpenGLTest.testGetUniformReturnsTheUniformAtALocationWithItsOwnType
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testGetUniformReturnsTheUniformAtALocationWithItsOwnType","state":"pass"}
+Running graphics.OpenGLTest.testGLObjectsStayRegisteredWhileOtherThreadsCollect
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testGLObjectsStayRegisteredWhileOtherThreadsCollect","state":"pass"}
+Running graphics.OpenGLTest.testGL3QueriesAndGettersWorkOnADesktopContext
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:1000: getQueryParameter() gave nothing"],"id":"graphics.OpenGLTest.testGL3QueriesAndGettersWorkOnADesktopContext","state":"fail"}
+Running graphics.OpenGLTest.testCollectingADeletedSyncLeavesTheSyncsMadeAfterIt
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testCollectingADeletedSyncLeavesTheSyncsMadeAfterIt","state":"pass"}
+Running graphics.OpenGLTest.testCollectedTransformFeedbacksAreDeleted
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testCollectedTransformFeedbacksAreDeleted","state":"pass"}
+Running graphics.OpenGLTest.testCollectedTexturesAreFreedWhetherOrNotAWindowShares
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testCollectedTexturesAreFreedWhetherOrNotAWindowShares","state":"pass"}
+Running graphics.OpenGLTest.testAttachedShadersAreTheShadersAttached
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testAttachedShadersAreTheShadersAttached","state":"pass"}
+Running graphics.OpenGLTest.testAnAttributeTakesTheFormatAndBufferBindingItIsGiven
+LIME_UNIT {"detail":["OutsideBounds"],"id":"graphics.OpenGLTest.testAnAttributeTakesTheFormatAndBufferBindingItIsGiven","state":"fail"}
+Running graphics.OpenGLTest.testAnAttributeNameLongerThanTheOldBufferComesBackWhole
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testAnAttributeNameLongerThanTheOldBufferComesBackWhole","state":"pass"}
+Running graphics.OpenGLTest.testActiveAttributesAndUniformsGiveTheirWholeNames
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testActiveAttributesAndUniformsGiveTheirWholeNames","state":"pass"}
+Running graphics.OpenGLTest.testARenderbufferAttachmentNamesTheRenderbuffer
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testARenderbufferAttachmentNamesTheRenderbuffer","state":"pass"}
+Running graphics.OpenGLTest.testAMappedBufferGivesItsPointer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:67: expected lime.utils.BytePointerData but it is lime.utils.BytePointerData"],"id":"graphics.OpenGLTest.testAMappedBufferGivesItsPointer","state":"fail"}
+Running graphics.OpenGLTest.testAFramebufferDeletedFromAnotherContextIsDeletedInItsOwn
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/graphics/OpenGLTest.hx:875: The two windows' framebuffers have different names here, so deleting this one's by mistake was not tested
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testAFramebufferDeletedFromAnotherContextIsDeletedInItsOwn","state":"pass"}
+Running graphics.OpenGLTest.testACollectedVertexArrayIsDeletedInTheContextThatMadeIt
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testACollectedVertexArrayIsDeletedInTheContextThatMadeIt","state":"pass"}
+Running graphics.OpenGLTest.testACollectedQueryIsDeletedInTheContextThatMadeIt
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testACollectedQueryIsDeletedInTheContextThatMadeIt","state":"pass"}
+Running graphics.OpenGLTest.testACollectedFramebufferIsDeletedInTheContextThatMadeIt
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"graphics.OpenGLTest.testACollectedFramebufferIsDeletedInTheContextThatMadeIt","state":"pass"}
+Running graphics.OpenGLTest.testABoundFramebufferIsFoundInTheCurrentContext
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":["src/graphics/OpenGLTest.hx:1251: this window's bound framebuffer was found as another window's"],"id":"graphics.OpenGLTest.testABoundFramebufferIsFoundInTheCurrentContext","state":"fail"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 107
+successes: 94
+errors: 3
+failures: 10
+warnings: 0
+execution time: 3.518
+
+results: SOME TESTS FAILURES (success: false)
+graphics.OpenGLTest
+  testAnAttributeTakesTheFormatAndBufferBindingItIsGiven: ERROR ...........E
+    OutsideBounds
+Called from graphics.OpenGLTest.testAnAttributeTakesTheFormatAndBufferBindingItIsGiven (graphics/OpenGLTest.hx line 183)
+Called from graphics.OpenGLTest.~__initializeUtest__.53 (graphics/OpenGLTest.hx line 116)
+  testWebGL2BufferDataTakesSrcOffsetAndLengthInElements: ERROR E
+    OutsideBounds
+Called from lime._internal.backend.native._NativeOpenGLRenderContext.$NativeOpenGLRenderContext_Impl_.getBufferSubData (lime/_internal/backend/native/NativeOpenGLRenderContext.hx line 2736)
+Called from graphics.$OpenGLTest.readArrayBuffer (graphics/OpenGLTest.hx line 1888)
+Called from graphics.OpenGLTest.testWebGL2BufferDataTakesSrcOffsetAndLengthInElements (graphics/OpenGLTest.hx line 463)
+Called from graphics.OpenGLTest.~__initializeUtest__.27 (graphics/OpenGLTest.hx line 452)
+  testWebGL2UniformMatrixTakesSrcOffsetAndSrcLengthInFloats: ERROR ...E
+    OutsideBounds
+Called from lime.graphics._WebGL2RenderContext.$WebGL2RenderContext_Impl_.uniformMatrix4fv (lime/graphics/WebGL2RenderContext.hx line 2432)
+Called from graphics.OpenGLTest.testWebGL2UniformMatrixTakesSrcOffsetAndSrcLengthInFloats (graphics/OpenGLTest.hx line 563)
+Called from graphics.OpenGLTest.~__initializeUtest__.9 (graphics/OpenGLTest.hx line 553)
+  testABoundFramebufferIsFoundInTheCurrentContext: FAILURE F
+    line: 1251, this window's bound framebuffer was found as another window's
+  testAMappedBufferGivesItsPointer: FAILURE F
+    line: 67, expected lime.utils.BytePointerData but it is lime.utils.BytePointerData
+  testGL3QueriesAndGettersWorkOnADesktopContext: FAILURE ..F........
+    line: 1000, getQueryParameter() gave nothing
+  testPointSizeSetsTheSizeOfPointsOnDesktopOpenGL: FAILURE .F.
+    line: 221, expected 4 but it is 0
+  testWebGL2BufferSubDataTakesSrcOffsetAndLengthInElements: FAILURE F
+    line: 502, expected array element at [1] to have 20 but it is 1.14794370197489e-41 for field array[1]
+  testWebGL2ClearBufferTakesSrcOffsetInElements: FAILURE F
+    line: 657, cleared to 255, 255, 255, 51, not 51, 102, 153, 204
+  testWebGL2ReadPixelsTakesDstOffsetInElements: FAILURE F
+    line: 627, expected array element at [1] to have 0 but it is 0.25 for field array[1]
+  testWebGL2UniformVectorsTakeSrcOffsetAndSrcLength: FAILURE ...F
+    line: 534, expected array element at [0] to have 5 but it is 1 for field array[0]
+  testReadPixelsReadsTheWindowItIsCalledOn: FAILURE .F.F
+    line: 906, the red window read as another's pixels
+    line: 916, with a framebuffer bound, the red window didn't read as itself
+

@@ -1,0 +1,37 @@
+Running utils.UInt32ArrayTest.testValues
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testValues","state":"pass"}
+Running utils.UInt32ArrayTest.testSubarray
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSubarray","state":"pass"}
+Running utils.UInt32ArrayTest.testSetUInt8ArrayRangeError
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetUInt8ArrayRangeError","state":"pass"}
+Running utils.UInt32ArrayTest.testSetUInt8Array
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetUInt8Array","state":"pass"}
+Running utils.UInt32ArrayTest.testSetUInt32ArrayRangeError
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetUInt32ArrayRangeError","state":"pass"}
+Running utils.UInt32ArrayTest.testSetUInt32Array
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetUInt32Array","state":"pass"}
+Running utils.UInt32ArrayTest.testSetUInt16ArrayRangeError
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetUInt16ArrayRangeError","state":"pass"}
+Running utils.UInt32ArrayTest.testSetUInt16Array
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetUInt16Array","state":"pass"}
+Running utils.UInt32ArrayTest.testSetArrayOfIntsRangeError
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetArrayOfIntsRangeError","state":"pass"}
+Running utils.UInt32ArrayTest.testSetArrayOfInts
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testSetArrayOfInts","state":"pass"}
+Running utils.UInt32ArrayTest.testElementsReadBackAsUnsignedThroughAViewWithAByteOffset
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testElementsReadBackAsUnsignedThroughAViewWithAByteOffset","state":"pass"}
+Running utils.UInt32ArrayTest.testElementsReadBackAsUnsignedAcrossTheirRange
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testElementsReadBackAsUnsignedAcrossTheirRange","state":"pass"}
+Running utils.UInt32ArrayTest.testByteLength
+LIME_UNIT {"detail":[],"id":"utils.UInt32ArrayTest.testByteLength","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 153
+successes: 153
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.002
+
+results: ALL TESTS OK (success: true)
+

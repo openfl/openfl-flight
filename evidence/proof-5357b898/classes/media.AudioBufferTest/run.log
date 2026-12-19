@@ -1,0 +1,29 @@
+Running media.AudioBufferTest.testWAVFileWithoutAnExtensionDecodesAsWAV
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testWAVFileWithoutAnExtensionDecodesAsWAV","state":"pass"}
+Running media.AudioBufferTest.testWAVFileWithAPaddedChunkDecodesAsWAV
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testWAVFileWithAPaddedChunkDecodesAsWAV","state":"pass"}
+Running media.AudioBufferTest.testWAVFileKeepsItsDecodedSamples
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testWAVFileKeepsItsDecodedSamples","state":"pass"}
+Running media.AudioBufferTest.testWAVBytesWithAPaddedChunkDecodeAsWAV
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testWAVBytesWithAPaddedChunkDecodeAsWAV","state":"pass"}
+Running media.AudioBufferTest.testWAVBytesThatEndQuietlyDecodeAsWAV
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testWAVBytesThatEndQuietlyDecodeAsWAV","state":"pass"}
+Running media.AudioBufferTest.testWAVBytesDecodeToTheirSamples
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testWAVBytesDecodeToTheirSamples","state":"pass"}
+Running media.AudioBufferTest.testVorbisFileKeepsItsDecodedSamples
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testVorbisFileKeepsItsDecodedSamples","state":"pass"}
+Running media.AudioBufferTest.testVorbisDecodesToTheToneItWasEncodedFrom
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testVorbisDecodesToTheToneItWasEncodedFrom","state":"pass"}
+Running media.AudioBufferTest.testLoadFromFilesGivesTheSameSamplesWhileTheMainThreadCollects
+LIME_UNIT {"detail":[],"id":"media.AudioBufferTest.testLoadFromFilesGivesTheSameSamplesWhileTheMainThreadCollects","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 56
+successes: 56
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.048
+
+results: ALL TESTS OK (success: true)
+

@@ -1,0 +1,66 @@
+{
+  "record": [
+    "media.AudioBufferTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    9,
+    9,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testWAVFileWithoutAnExtensionDecodesAsWAV",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testWAVFileWithAPaddedChunkDecodesAsWAV",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testWAVFileKeepsItsDecodedSamples",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testWAVBytesWithAPaddedChunkDecodeAsWAV",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testWAVBytesThatEndQuietlyDecodeAsWAV",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testWAVBytesDecodeToTheirSamples",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testVorbisFileKeepsItsDecodedSamples",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testVorbisDecodesToTheToneItWasEncodedFrom",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "media.AudioBufferTest.testLoadFromFilesGivesTheSameSamplesWhileTheMainThreadCollects",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

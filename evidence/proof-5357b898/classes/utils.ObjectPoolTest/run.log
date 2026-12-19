@@ -1,0 +1,43 @@
+Running utils.ObjectPoolTest.testSizeLimitsTheObjectsHandedOut
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testSizeLimitsTheObjectsHandedOut","state":"pass"}
+Running utils.ObjectPoolTest.testRemovingFreesRoomInAFullPool
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testRemovingFreesRoomInAFullPool","state":"pass"}
+Running utils.ObjectPoolTest.testRemovedInactiveObjectsAreNotHandedOut
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testRemovedInactiveObjectsAreNotHandedOut","state":"pass"}
+Running utils.ObjectPoolTest.testRemovedActiveObjectsAreNoLongerCounted
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testRemovedActiveObjectsAreNoLongerCounted","state":"pass"}
+Running utils.ObjectPoolTest.testReleasingTwiceCountsTheObjectOnce
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testReleasingTwiceCountsTheObjectOnce","state":"pass"}
+Running utils.ObjectPoolTest.testReleasingTwiceCleansOnce
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testReleasingTwiceCleansOnce","state":"pass"}
+Running utils.ObjectPoolTest.testReleasingAnObjectFromElsewhereIsIgnored
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testReleasingAnObjectFromElsewhereIsIgnored","state":"pass"}
+Running utils.ObjectPoolTest.testReleasedObjectsAreHandedOutAgain
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testReleasedObjectsAreHandedOutAgain","state":"pass"}
+Running utils.ObjectPoolTest.testReleaseCleansTheObject
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testReleaseCleansTheObject","state":"pass"}
+Running utils.ObjectPoolTest.testRaisingTheSizeAllowsMoreObjects
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testRaisingTheSizeAllowsMoreObjects","state":"pass"}
+Running utils.ObjectPoolTest.testLoweringTheSizeDropsInactiveObjects
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testLoweringTheSizeDropsInactiveObjects","state":"pass"}
+Running utils.ObjectPoolTest.testGetCreatesObjectsThatAreActive
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testGetCreatesObjectsThatAreActive","state":"pass"}
+Running utils.ObjectPoolTest.testCreateAndCleanCanBeReplaced
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testCreateAndCleanCanBeReplaced","state":"pass"}
+Running utils.ObjectPoolTest.testClearEmptiesThePool
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testClearEmptiesThePool","state":"pass"}
+Running utils.ObjectPoolTest.testAddingAnObjectTwiceCountsItOnce
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testAddingAnObjectTwiceCountsItOnce","state":"pass"}
+Running utils.ObjectPoolTest.testAddedObjectsAreHandedOutWithoutCreatingAny
+LIME_UNIT {"detail":[],"id":"utils.ObjectPoolTest.testAddedObjectsAreHandedOutWithoutCreatingAny","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 61
+successes: 61
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.004
+
+results: ALL TESTS OK (success: true)
+

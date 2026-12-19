@@ -16,3 +16,22 @@ The review parcel was reconstructed in a detached worktree. The `host/native/` t
 HashLink classes ran individually in the full suite. The five C++ classes ran together in one generated Lime project. The browser ImagePixelTest ran as a focused project. All listed runs reported completion and exited 0. See the [per-class table](image-results.tsv) and [C++ runtime log](logs/image-cpp-run.log).
 
 Stock OpenFL 9.5.2 over lime-flight in Chromium matched all 964 paired methods. Thirty-one projects built, with the same Functional build failure as in the prior replay. See the [paired project table](stock-chromium-paired.tsv).
+
+## Full Lime HashLink sweep
+
+All 188 classes were attempted with the same isolated project and generated launcher method as the 71dcf77f full sweep. No commands timed out. The [cumulative precffi table](../proof-lime84-precffi/classes.tsv) has the new post-imagecodec column.
+
+| Metric | 71dcf77f | 5357b898 |
+| --- | ---: | ---: |
+| Classes built and reporting completion | 121 | 118 |
+| Build failures | 67 | 70 |
+| Classes with executed methods | 70 | 76 |
+| Classes passing all executed methods with a clean exit | 53 | 62 |
+| Methods executed | 1,262 | 1,357 |
+| Methods passed | 1,189 | 1,307 |
+| Methods failed | 73 | 50 |
+| Methods not applicable | 3 | 3 |
+
+Six formerly empty net classes executed tests. Nine classes newly passed all executed methods, including ImageDecodeBufferTest, ImageDecodeOutputTest, ImageEncodeOutputTest, and ImageWorkerTest. Three net classes lost build coverage. CURLEasyTest references `CURL.getErrorBuffer`, and HTTPRequestTest and HTTPSTest reference `HTTPRequest.verifyCertificates`. HTTPRequestTransferTest's sole failure was the sandbox proxy HTTP 403 on the nonexistent-host case, consistent with the prior stock run.
+
+The [class movement table](class-movement.tsv) names the transitions. See also the [class outcomes](classes.tsv) and [first build diagnostics](build-failures.tsv).

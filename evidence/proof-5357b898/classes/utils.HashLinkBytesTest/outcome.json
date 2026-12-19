@@ -1,0 +1,31 @@
+{
+  "record": [
+    "utils.HashLinkBytesTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "utils.HashLinkBytesTest.testTheMemoryOfResultsIsFreedWithThem",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "utils.HashLinkBytesTest.testAResultThatHasMemoryAlreadyIsResized",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

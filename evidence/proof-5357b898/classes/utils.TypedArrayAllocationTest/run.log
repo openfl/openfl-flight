@@ -1,0 +1,23 @@
+Running utils.TypedArrayAllocationTest.testReadingUnsignedIntegerElementsAllocatesNothing
+LIME_UNIT {"detail":["src/utils/TypedArrayAllocationTest.hx:46: UInt8Array: reading 64 elements allocated 64 times","src/utils/TypedArrayAllocationTest.hx:46: UInt16Array: reading 64 elements allocated 64 times","src/utils/TypedArrayAllocationTest.hx:46: UInt32Array: reading 64 elements allocated 64 times"],"id":"utils.TypedArrayAllocationTest.testReadingUnsignedIntegerElementsAllocatesNothing","state":"fail"}
+Running utils.TypedArrayAllocationTest.testGetPixel32WithoutAFormatAllocatesNothing
+LIME_UNIT {"detail":["src/utils/TypedArrayAllocationTest.hx:67: straight: 64 calls allocated 256 times","src/utils/TypedArrayAllocationTest.hx:67: premultiplied: 64 calls allocated 256 times"],"id":"utils.TypedArrayAllocationTest.testGetPixel32WithoutAFormatAllocatesNothing","state":"fail"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 5
+successes: 0
+errors: 0
+failures: 5
+warnings: 0
+execution time: 0.006
+
+results: SOME TESTS FAILURES (success: false)
+utils.TypedArrayAllocationTest
+  testGetPixel32WithoutAFormatAllocatesNothing: FAILURE FF
+    line: 67, straight: 64 calls allocated 256 times
+    line: 67, premultiplied: 64 calls allocated 256 times
+  testReadingUnsignedIntegerElementsAllocatesNothing: FAILURE FFF
+    line: 46, UInt8Array: reading 64 elements allocated 64 times
+    line: 46, UInt16Array: reading 64 elements allocated 64 times
+    line: 46, UInt32Array: reading 64 elements allocated 64 times
+

@@ -1,0 +1,61 @@
+{
+  "record": [
+    "graphics.ImageWorkerTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    8,
+    8,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testTheCollectorRunsWhileAWorkerEncodesAPNG",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testTheCollectorRunsWhileAWorkerEncodesAJPEG",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testTheCollectorRunsWhileAWorkerDecodesAPNG",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testTheCollectorRunsWhileAWorkerDecodesAJPEG",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testLoadFromFileGivesTheSamePixelsAsFromBytesForALargeImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testLoadFromFileDecodesOffTheMainThread",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testALargePNGDecodesToThePixelsItWasEncodedFrom",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageWorkerTest.testALargeJPEGKeepsItsEncodedBytesAndDecodedPixels",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

@@ -1,0 +1,59 @@
+Running utils.AssetLibraryTest.testUnloadingDuringALoadIgnoresTheLoadsItStarted
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testUnloadingDuringALoadIgnoresTheLoadsItStarted","state":"pass"}
+Running utils.AssetLibraryTest.testUnloadingDropsWhatWasPreloaded
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testUnloadingDropsWhatWasPreloaded","state":"pass"}
+Running utils.AssetLibraryTest.testTextAndBinaryAssetsRead
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testTextAndBinaryAssetsRead","state":"pass"}
+Running utils.AssetLibraryTest.testPreloadedAssetsLoadWithTheLibrary
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testPreloadedAssetsLoadWithTheLibrary","state":"pass"}
+Running utils.AssetLibraryTest.testManifestLibrariesHaveEachAssetAsItsType
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testManifestLibrariesHaveEachAssetAsItsType","state":"pass"}
+Running utils.AssetLibraryTest.testLoadingFailsForAMissingPreloadedAsset
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLoadingFailsForAMissingPreloadedAsset","state":"pass"}
+Running utils.AssetLibraryTest.testLoadersGiveWhatGettersGive
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLoadersGiveWhatGettersGive","state":"pass"}
+Running utils.AssetLibraryTest.testLoadFromManifestCompletesWithALoadedLibrary
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLoadFromManifestCompletesWithALoadedLibrary","state":"pass"}
+Running utils.AssetLibraryTest.testLoadFromFileNamesAMissingManifest
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLoadFromFileNamesAMissingManifest","state":"pass"}
+Running utils.AssetLibraryTest.testLoadFromFileCompletesWithALoadedLibrary
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLoadFromFileCompletesWithALoadedLibrary","state":"pass"}
+Running utils.AssetLibraryTest.testListGivesTheIdsOfAType
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testListGivesTheIdsOfAType","state":"pass"}
+Running utils.AssetLibraryTest.testLibrariesWithNothingToPreloadLoad
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLibrariesWithNothingToPreloadLoad","state":"pass"}
+Running utils.AssetLibraryTest.testLibrariesLoadAgainAfterUnloading
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testLibrariesLoadAgainAfterUnloading","state":"pass"}
+Running utils.AssetLibraryTest.testImageFontAndSoundAssetsRead
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testImageFontAndSoundAssetsRead","state":"pass"}
+Running utils.AssetLibraryTest.testGetPathIsUnderTheRootPath
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testGetPathIsUnderTheRootPath","state":"pass"}
+Running utils.AssetLibraryTest.testFromManifestMakesTheLibraryTypeNamed
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testFromManifestMakesTheLibraryTypeNamed","state":"pass"}
+Running utils.AssetLibraryTest.testFromManifestGivesNullForNoManifest
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testFromManifestGivesNullForNoManifest","state":"pass"}
+Running utils.AssetLibraryTest.testFromManifestGivesNullForAnUnknownLibraryType
+[lime.utils.AssetLibrary] WARNING: Could not find library type: no.such.AssetLibrary
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testFromManifestGivesNullForAnUnknownLibraryType","state":"pass"}
+Running utils.AssetLibraryTest.testFromFileReadsAManifestFile
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testFromFileReadsAManifestFile","state":"pass"}
+Running utils.AssetLibraryTest.testFromFileGivesNullForAMissingFile
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testFromFileGivesNullForAMissingFile","state":"pass"}
+Running utils.AssetLibraryTest.testFromBytesReadsAManifest
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testFromBytesReadsAManifest","state":"pass"}
+Running utils.AssetLibraryTest.testExistsMatchesTheType
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testExistsMatchesTheType","state":"pass"}
+Running utils.AssetLibraryTest.testDisposedPreloadedSoundsAreNotGivenAgain
+LIME_UNIT {"detail":[],"id":"utils.AssetLibraryTest.testDisposedPreloadedSoundsAreNotGivenAgain","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 71
+successes: 71
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.57
+
+results: ALL TESTS OK (success: true)
+

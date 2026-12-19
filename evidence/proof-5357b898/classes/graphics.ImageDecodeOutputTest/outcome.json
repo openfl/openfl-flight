@@ -1,0 +1,86 @@
+{
+  "record": [
+    "graphics.ImageDecodeOutputTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    13,
+    13,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testRepeatedDecodesWhileTheCollectorRunsKeepThePixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testProgressiveJPEGKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testLoadFromFileGivesTheSamePixelsWhileTheMainThreadCollects",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testLoadFromBytesGivesTheSamePixelsWhileTheMainThreadCollects",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testJPEGWithHalvedChromaKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testJPEGWithFullChromaKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testJPEGWithChromaHalvedAcrossKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testGreyscaleJPEGKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testFourBitIndexedPNGKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testEveryRowFilterAtEachPixelSizeKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testDeflatedRGBAPNGKeepsItsPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testDecodedFilesConvertedToPremultipliedBGRAKeepTheirPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeOutputTest.testCMYKJPEGKeepsItsPixels",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

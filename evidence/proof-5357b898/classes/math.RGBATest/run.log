@@ -1,0 +1,55 @@
+Running math.RGBATest.testWriteUInt8PremultipliesWhenAsked
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testWriteUInt8PremultipliesWhenAsked","state":"pass"}
+Running math.RGBATest.testWriteUInt8PremultipliedLeavesTheColorUnchanged
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testWriteUInt8PremultipliedLeavesTheColorUnchanged","state":"pass"}
+Running math.RGBATest.testWriteUInt8OfClearColorIsPremultipliedToZero
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testWriteUInt8OfClearColorIsPremultipliedToZero","state":"pass"}
+Running math.RGBATest.testWriteUInt8InEachFormat
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testWriteUInt8InEachFormat","state":"pass"}
+Running math.RGBATest.testUnmultiplyAlphaWithZeroAlphaStaysClear
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testUnmultiplyAlphaWithZeroAlphaStaysClear","state":"pass"}
+Running math.RGBATest.testUnmultiplyAlphaWithFullAlphaChangesNothing
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testUnmultiplyAlphaWithFullAlphaChangesNothing","state":"pass"}
+Running math.RGBATest.testUnmultiplyAlphaKeepsEachChannelInItsByte
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testUnmultiplyAlphaKeepsEachChannelInItsByte","state":"pass"}
+Running math.RGBATest.testUnmultiplyAlphaDividesByAlpha
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testUnmultiplyAlphaDividesByAlpha","state":"pass"}
+Running math.RGBATest.testUnmultiplyAlphaClampsChannelsFarAboveAlpha
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testUnmultiplyAlphaClampsChannelsFarAboveAlpha","state":"pass"}
+Running math.RGBATest.testReadUInt8UnmultipliesPremultipliedData
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testReadUInt8UnmultipliesPremultipliedData","state":"pass"}
+Running math.RGBATest.testReadUInt8OfClearPremultipliedDataIsClear
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testReadUInt8OfClearPremultipliedDataIsClear","state":"pass"}
+Running math.RGBATest.testReadUInt8InEachFormat
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testReadUInt8InEachFormat","state":"pass"}
+Running math.RGBATest.testMultiplyThenUnmultiplyRoundTripsWithinTheRoundingError
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testMultiplyThenUnmultiplyRoundTripsWithinTheRoundingError","state":"pass"}
+Running math.RGBATest.testMultiplyAlphaWithZeroAlphaClearsTheColor
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testMultiplyAlphaWithZeroAlphaClearsTheColor","state":"pass"}
+Running math.RGBATest.testMultiplyAlphaWithFullAlphaChangesNothing
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testMultiplyAlphaWithFullAlphaChangesNothing","state":"pass"}
+Running math.RGBATest.testMultiplyAlphaScalesByAlpha
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testMultiplyAlphaScalesByAlpha","state":"pass"}
+Running math.RGBATest.testMultiplyAlphaIsCloseForEveryValue
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testMultiplyAlphaIsCloseForEveryValue","state":"pass"}
+Running math.RGBATest.testCreateTakesRedGreenBlueAlpha
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testCreateTakesRedGreenBlueAlpha","state":"pass"}
+Running math.RGBATest.testConvertsToBGRA
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testConvertsToBGRA","state":"pass"}
+Running math.RGBATest.testConvertsToARGB
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testConvertsToARGB","state":"pass"}
+Running math.RGBATest.testChannelsFollowTheDocumentedExample
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testChannelsFollowTheDocumentedExample","state":"pass"}
+Running math.RGBATest.testChannelSettersChangeOneChannel
+LIME_UNIT {"detail":[],"id":"math.RGBATest.testChannelSettersChangeOneChannel","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 53
+successes: 53
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.051
+
+results: ALL TESTS OK (success: true)
+

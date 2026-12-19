@@ -1,0 +1,56 @@
+{
+  "record": [
+    "graphics.ImageEncodeOutputTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    7,
+    7,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testPNGEncodingOfNoiseKeepsItsBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testPNGEncodingOfEachFormatKeepsItsBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testPNGEncodingOfAGradientKeepsItsBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testJPEGEncodingOfAGradientKeepsItsBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testJPEGEncodingAtEachQualityKeepsItsBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testEncodingTheSameImageTwiceGivesTheSameBytes",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageEncodeOutputTest.testEncodingDecodedFilesKeepsTheirBytes",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}
