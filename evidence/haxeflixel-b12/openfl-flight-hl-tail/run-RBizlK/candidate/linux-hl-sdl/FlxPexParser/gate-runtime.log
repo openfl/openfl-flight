@@ -1,0 +1,6 @@
+(node:98911) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+Demo capture /tmp/quimby-haxeflixel-b12/openfl-flight-hl-tail/run-RBizlK/candidate/linux-hl-sdl/FlxPexParser/gate-frame-before.png took 4591 ms, 2/2 scene samples, first match 4346 ms, first motion unseen ms
+Demo capture /tmp/quimby-haxeflixel-b12/openfl-flight-hl-tail/run-RBizlK/candidate/linux-hl-sdl/FlxPexParser/gate-frame.png took 1002 ms, 2/2 scene samples, first match 622 ms, first motion 998 ms
+PASS native HaxeFlixel artwork

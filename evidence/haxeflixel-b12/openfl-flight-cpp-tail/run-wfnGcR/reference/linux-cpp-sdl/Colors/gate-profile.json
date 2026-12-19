@@ -1,0 +1,76 @@
+{
+  "demo": "Features/Colors",
+  "size": [
+    800,
+    500
+  ],
+  "coverage": "Navigate from color creation to the authored preset swatches",
+  "actions": [
+    {
+      "click": [
+        0.9,
+        0.962
+      ],
+      "holdMs": 110,
+      "afterMs": 950
+    },
+    {
+      "click": [
+        0.925,
+        0.962
+      ],
+      "holdMs": 110,
+      "afterMs": 1200
+    }
+  ],
+  "beforeCrop": [
+    0.58,
+    0.18,
+    0.09,
+    0.64
+  ],
+  "beforeRequiredColors": [
+    [
+      "123456",
+      0.015,
+      10
+    ]
+  ],
+  "crop": [
+    0.145,
+    0.375,
+    0.62,
+    0.35
+  ],
+  "requiredColors": [
+    [
+      "FF0000",
+      0.004,
+      8
+    ],
+    [
+      "00FF00",
+      0.004,
+      8
+    ],
+    [
+      "0000FF",
+      0.004,
+      8
+    ]
+  ],
+  "comparisonCrop": [
+    0.42375,
+    0.408,
+    0.0225,
+    0.284
+  ],
+  "inputCrop": [
+    0.15,
+    0.38,
+    0.55,
+    0.3
+  ],
+  "minInputChange": 0.04,
+  "captureTiming": true
+}

@@ -1,0 +1,93 @@
+{
+  "demo": "UserInterface/Tooltips",
+  "size": [
+    800,
+    600
+  ],
+  "coverage": "Mouse rollover and a formatted tooltip with title, body, border, and background",
+  "libraries": [
+    "flixel-ui",
+    "flixel-addons"
+  ],
+  "crop": [
+    0.43,
+    0.4,
+    0.27,
+    0.26
+  ],
+  "beforeRequiredColors": [
+    [
+      "42444C",
+      0.25,
+      8
+    ]
+  ],
+  "requiredColors": [
+    [
+      "FF0000",
+      0.018,
+      20
+    ]
+  ],
+  "compareBefore": true,
+  "actions": [
+    {
+      "move": [
+        0.37,
+        0.78
+      ],
+      "afterMs": 200
+    },
+    {
+      "move": [
+        0.24,
+        0.365
+      ],
+      "afterMs": 600
+    }
+  ],
+  "inputCrop": [
+    0.13,
+    0.32,
+    0.48,
+    0.32
+  ],
+  "minInputChange": 0.01,
+  "afterCrop": [
+    0.3,
+    0.34,
+    0.21,
+    0.22
+  ],
+  "native": {
+    "requiredColors": [
+      [
+        "FF0000",
+        0.2,
+        8
+      ],
+      [
+        "000000",
+        0.08,
+        8
+      ],
+      [
+        "FFFFFF",
+        0.07,
+        8
+      ]
+    ],
+    "inputCrop": [
+      0.003,
+      0.34,
+      0.195,
+      0.22
+    ],
+    "afterCrop": [
+      0.003,
+      0.34,
+      0.195,
+      0.22
+    ]
+  }
+}

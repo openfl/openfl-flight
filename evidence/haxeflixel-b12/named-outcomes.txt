@@ -1,0 +1,71 @@
+openfl-flight cpp sdl new pass
+FlxPieDial
+
+openfl-flight cpp winit new pass
+FlxPieDial
+
+openfl-flight hl sdl new pass
+FlxPieDial
+
+openfl-flight hl winit new pass
+FlxPieDial
+
+openfl-flight web browser lost pass
+FlxSound, FlxTrailArea, FlxShape, FlxPexParser
+
+openfl-flight web browser new pass
+FlxClothSprite, Transitions, FlxPieDial
+
+stock-openfl cpp sdl lost pass
+BlendModes
+
+stock-openfl cpp sdl new pass
+FlxPieDial
+
+stock-openfl cpp winit lost pass
+BlendModes
+
+stock-openfl cpp winit new pass
+FlxPieDial
+
+stock-openfl hl sdl lost pass
+BlendModes
+
+stock-openfl hl sdl new pass
+FlxPieDial
+
+stock-openfl hl winit lost pass
+BlendModes
+
+stock-openfl hl winit new pass
+FlxPieDial
+
+stock-openfl web browser new pass
+Particles, FlxTextFormat, ProjectJumper, GamepadTest, Filters, FlxSpriteFilters, Pathfinding, Tooltips, BlendModeShaders, FlxEffectSprite, Transitions, Cursor, ScaleModes, Save, FlxAsepriteUtil, FlxPexParser, FlxTween, Parallax, FlxSubState
+
+openfl-flight web browser remaining failures
+FlxSound | reference PASS | candidate PASS | artwork artwork mismatch
+FlxTrailArea | reference PASS | candidate PASS | artwork artwork mismatch
+FlxShape | reference runtime failure | candidate PASS | artwork unavailable
+FlxPexParser | reference PASS | candidate PASS | artwork artwork mismatch
+
+stock-openfl cpp sdl remaining failures
+BlendModes | reference PASS | candidate PASS | artwork artwork mismatch
+
+stock-openfl cpp winit remaining failures
+BlendModes | reference PASS | candidate PASS | artwork artwork mismatch
+
+stock-openfl hl sdl remaining failures
+BlendModes | reference PASS | candidate PASS | artwork artwork mismatch
+
+stock-openfl hl winit remaining failures
+BlendModes | reference PASS | candidate PASS | artwork artwork mismatch
+
+stock-openfl web browser remaining failures
+SplitScreen | reference PASS | candidate PASS | artwork artwork mismatch
+BlendModes | reference PASS | candidate PASS | artwork artwork mismatch
+FlxInputText | reference PASS | candidate PASS | artwork artwork mismatch
+FlxSound | reference PASS | candidate PASS | artwork artwork mismatch
+FlxTrailArea | reference PASS | candidate PASS | artwork artwork mismatch
+FlxClothSprite | reference PASS | candidate PASS | artwork artwork mismatch
+

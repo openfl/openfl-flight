@@ -1,0 +1,5 @@
+(node:289292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+Captured presented FlxEffectSprite updates 32 and 35. Outline changed 53.58% after hover.
+PASS native HaxeFlixel artwork

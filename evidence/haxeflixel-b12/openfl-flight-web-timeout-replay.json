@@ -1,0 +1,39 @@
+[
+  {
+    "name": "FlxShape",
+    "target": "html5",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.030973813420621932,
+      "limit": 0.055
+    },
+    "reference": {
+      "logDirectory": "run-ivREy9/reference/html5/FlxShape",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-haxeflixel-b12/openfl-flight-web-timeout-replay/run-ivREy9/reference/html5/FlxShape/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-ivREy9/candidate/html5/FlxShape",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-haxeflixel-b12/openfl-flight-web-timeout-replay/run-ivREy9/candidate/html5/FlxShape/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

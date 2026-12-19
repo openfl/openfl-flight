@@ -1,0 +1,49 @@
+{
+  "demo": "Features/Replay",
+  "size": [
+    400,
+    300
+  ],
+  "coverage": "Tilemap playfield and real input switching the recorder to replay",
+  "actions": [
+    {
+      "key": "Right",
+      "holdMs": 500,
+      "afterMs": 2100
+    },
+    {
+      "key": "r",
+      "holdMs": 180,
+      "captureAfterRelease": true
+    }
+  ],
+  "crop": [
+    0.03,
+    0.885,
+    0.94,
+    0.115
+  ],
+  "inputCrop": [
+    0.03,
+    0.885,
+    0.94,
+    0.115
+  ],
+  "minInputChange": 0.02,
+  "minColors": 2,
+  "requiredColors": [
+    [
+      "CCCCCC",
+      0.3,
+      10
+    ]
+  ],
+  "captureTiming": true,
+  "stableSamples": 2,
+  "comparisonCrop": [
+    0.03,
+    0.02,
+    0.94,
+    0.44
+  ]
+}

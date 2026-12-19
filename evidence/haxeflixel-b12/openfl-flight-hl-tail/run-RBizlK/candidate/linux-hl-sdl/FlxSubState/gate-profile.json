@@ -1,0 +1,52 @@
+{
+  "demo": "Features/FlxSubState",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Open the persistent substate and verify its translucent overlay and Close control",
+  "actions": [
+    {
+      "click": [
+        0.09375,
+        0.0625
+      ],
+      "holdMs": 170
+    }
+  ],
+  "crop": [
+    0.2,
+    0.18,
+    0.6,
+    0.6
+  ],
+  "beforeRequiredColors": [
+    [
+      "FFFFFF",
+      0.45,
+      10
+    ]
+  ],
+  "requiredColors": [
+    [
+      "B3B3B3",
+      0.4,
+      34
+    ]
+  ],
+  "comparisonCrop": [
+    0.451,
+    0.504,
+    0.1,
+    0.028
+  ],
+  "inputCrop": [
+    0.44,
+    0.495,
+    0.12,
+    0.048
+  ],
+  "minInputChange": 0.15,
+  "maxMotion": 0.1,
+  "captureTiming": true
+}

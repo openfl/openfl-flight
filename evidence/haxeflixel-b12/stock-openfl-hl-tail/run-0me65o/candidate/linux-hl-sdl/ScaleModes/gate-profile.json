@@ -1,0 +1,60 @@
+{
+  "demo": "Features/ScaleModes",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Click the playfield to change the stage scale mode and verify the authored policy label",
+  "actions": [
+    {
+      "click": [
+        0.26,
+        0.24
+      ],
+      "holdMs": 150
+    }
+  ],
+  "crop": [
+    0.28,
+    0.047,
+    0.44,
+    0.076
+  ],
+  "motionCrop": [
+    0.25,
+    0.23,
+    0.5,
+    0.53
+  ],
+  "minInputChange": 0.02,
+  "comparisonCrop": [
+    0.267,
+    0.048,
+    0.466,
+    0.075
+  ],
+  "comparisonColor": [
+    "FFFFFF",
+    10
+  ],
+  "stabilityColor": [
+    "FFFFFF",
+    10
+  ],
+  "maxMotion": 0.06,
+  "stableSamples": 2,
+  "requiredColors": [
+    [
+      "FFFFFF",
+      0.002,
+      10
+    ]
+  ],
+  "captureTiming": true,
+  "inputCrop": [
+    0.26,
+    0.048,
+    0.48,
+    0.078
+  ]
+}

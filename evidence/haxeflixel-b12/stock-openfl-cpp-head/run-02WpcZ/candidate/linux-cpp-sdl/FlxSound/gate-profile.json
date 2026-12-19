@@ -1,0 +1,108 @@
+{
+  "demo": "Features/FlxSound",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Music playback controls and enabling the pause button",
+  "libraries": [
+    "flixel-ui",
+    "flixel-addons"
+  ],
+  "crop": [
+    0.24,
+    0.4,
+    0.245,
+    0.19
+  ],
+  "requiredColors": [
+    [
+      "6394C5",
+      0.16,
+      12
+    ]
+  ],
+  "compareBefore": true,
+  "actions": [
+    {
+      "click": [
+        0.3656,
+        0.4396
+      ],
+      "pressedCrop": [
+        0.249,
+        0.407,
+        0.22,
+        0.064
+      ],
+      "afterMs": 500
+    }
+  ],
+  "inputCrop": [
+    0.245,
+    0.506,
+    0.24,
+    0.07
+  ],
+  "minInputChange": 0.004,
+  "native": {
+    "crop": [
+      0.24,
+      0.4,
+      0.245,
+      0.19
+    ],
+    "beforeRequiredColors": [
+      [
+        "C50000",
+        0.18,
+        8
+      ],
+      [
+        "636363",
+        0.16,
+        12
+      ]
+    ],
+    "requiredColors": [
+      [
+        "6394C5",
+        0.16,
+        12
+      ]
+    ],
+    "actions": [
+      {
+        "click": [
+          0.3656,
+          0.4396
+        ],
+        "pressedCrop": [
+          0.249,
+          0.407,
+          0.22,
+          0.064
+        ],
+        "afterMs": 500
+      }
+    ],
+    "inputCrop": [
+      0.245,
+      0.506,
+      0.24,
+      0.07
+    ]
+  },
+  "beforeRequiredColors": [
+    [
+      "C50000",
+      0.18,
+      8
+    ],
+    [
+      "636363",
+      0.16,
+      12
+    ]
+  ]
+}

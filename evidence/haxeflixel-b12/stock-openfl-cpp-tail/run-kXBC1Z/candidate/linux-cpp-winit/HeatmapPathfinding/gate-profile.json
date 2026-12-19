@@ -1,0 +1,66 @@
+{
+  "demo": "Features/HeatmapPathfinding",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Close the instruction overlay and place a wall in the distance map",
+  "actions": [
+    {
+      "click": [
+        0.5,
+        0.94
+      ],
+      "holdMs": 100
+    },
+    {
+      "click": [
+        0.44,
+        0.4
+      ],
+      "holdMs": 100,
+      "afterMs": 400
+    },
+    {
+      "move": [
+        0.95,
+        0.05
+      ],
+      "afterMs": 200
+    }
+  ],
+  "beforeRequiredColors": [
+    [
+      "FFFFFF",
+      0.003,
+      10
+    ]
+  ],
+  "requiredColors": [
+    [
+      "00FF0B",
+      0.02,
+      8
+    ],
+    [
+      "729954",
+      0.0014,
+      6
+    ]
+  ],
+  "crop": [
+    0.07,
+    0.06,
+    0.86,
+    0.83
+  ],
+  "inputCrop": [
+    0.35,
+    0.32,
+    0.18,
+    0.17
+  ],
+  "minInputChange": 0.25,
+  "captureTiming": true,
+  "winitSoftware": {}
+}

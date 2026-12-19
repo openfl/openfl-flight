@@ -1,0 +1,4 @@
+[33;1mWarning:[0m [1mCould not generate *.woff web font for "/tmp/quimby-haxeflixel-b12/stock-openfl-web/run-GbUzhw/haxeflixel/assets/fonts/nokiafc22.ttf"[0m
+[33;1mWarning:[0m [1mCould not generate *.woff web font for "/tmp/quimby-haxeflixel-b12/stock-openfl-web/run-GbUzhw/haxeflixel/assets/fonts/monsterrat.ttf"[0m
+/tmp/quimby-haxeflixel-b12/stock-openfl-web/run-GbUzhw/flixel-addons/flixel/addons/effects/chainable/FlxWaveEffect.hx:168: characters 28-54 : Warning : (WDeprecated) fastSin is deprecated, use Math.sin, instead
+/tmp/quimby-haxeflixel-b12/stock-openfl-web/run-GbUzhw/flixel-addons/flixel/addons/effects/chainable/FlxWaveEffect.hx:197: characters 10-64 : Warning : (WDeprecated) fastSin is deprecated, use Math.sin, instead

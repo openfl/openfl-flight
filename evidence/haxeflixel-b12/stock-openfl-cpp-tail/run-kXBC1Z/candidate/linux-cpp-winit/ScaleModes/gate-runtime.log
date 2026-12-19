@@ -1,0 +1,5 @@
+(node:196528) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Demo capture /tmp/quimby-haxeflixel-b12/stock-openfl-cpp-tail/run-kXBC1Z/candidate/linux-cpp-winit/ScaleModes/gate-frame-before.png took 4525 ms, 2/2 scene samples, first match 4237 ms, first motion 4524 ms
+Demo capture /tmp/quimby-haxeflixel-b12/stock-openfl-cpp-tail/run-kXBC1Z/candidate/linux-cpp-winit/ScaleModes/gate-frame.png took 699 ms, 2/2 scene samples, first match 435 ms, first motion 699 ms
+PASS native HaxeFlixel artwork

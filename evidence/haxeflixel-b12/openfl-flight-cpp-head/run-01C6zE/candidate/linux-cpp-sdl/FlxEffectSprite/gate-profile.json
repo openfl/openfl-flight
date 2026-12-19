@@ -1,0 +1,118 @@
+{
+  "demo": "Effects/FlxEffectSprite",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "The moving flag, its effect controls, and the Outline toggle",
+  "libraries": [
+    "flixel-addons"
+  ],
+  "crop": [
+    0.04,
+    0.83,
+    0.92,
+    0.145
+  ],
+  "afterCrop": [
+    0.04,
+    0.83,
+    0.92,
+    0.145
+  ],
+  "beforeRequiredColors": [
+    [
+      "D8D8D8",
+      0.13,
+      30
+    ]
+  ],
+  "requiredColors": [
+    [
+      "D8D8D8",
+      0.13,
+      30
+    ]
+  ],
+  "motionCrop": [
+    0.12,
+    0.14,
+    0.74,
+    0.67
+  ],
+  "maxMotion": 0.005,
+  "afterMaxMotion": 0.005,
+  "channelTolerance": 12,
+  "maxDifference": 0.02,
+  "compareBefore": true,
+  "actions": [
+    {
+      "click": [
+        0.265625,
+        0.854167
+      ]
+    }
+  ],
+  "inputCrop": [
+    0.2,
+    0.827,
+    0.135,
+    0.055
+  ],
+  "minInputChange": 0.06,
+  "captureTiming": true,
+  "native": {
+    "crop": [
+      0.04,
+      0.83,
+      0.92,
+      0.145
+    ],
+    "afterCrop": [
+      0.04,
+      0.83,
+      0.92,
+      0.145
+    ],
+    "winitSoftware": {},
+    "flixelArtworkSteps": {
+      "motion": 16,
+      "before": 32,
+      "hover": 33,
+      "pressed": 34,
+      "after": 35
+    },
+    "requiredColors": [
+      [
+        "D8D8D8",
+        0.13,
+        30
+      ]
+    ],
+    "motionCrop": [
+      0.12,
+      0.14,
+      0.74,
+      0.67
+    ],
+    "maxMotion": 0.005,
+    "afterMaxMotion": 0.005,
+    "channelTolerance": 12,
+    "maxDifference": 0.02,
+    "inputCrop": [
+      0.2,
+      0.827,
+      0.135,
+      0.055
+    ],
+    "minInputChange": 0.06
+  },
+  "winitSoftware": {},
+  "flixelArtworkSteps": {
+    "motion": 16,
+    "before": 32,
+    "hover": 33,
+    "pressed": 34,
+    "after": 35
+  }
+}
