@@ -194,6 +194,67 @@ inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
 with a small bias against ties
 ([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
 
+## HashLink JIT and call-granularity performance
+
+**open.** Evidence for Flight to evaluate: what managed Haxe per-pixel loops cost on each native Haxe target
+against Flight's own code, and which Flight entry points would let a caller avoid them. The HashLink JIT is not a
+target this consumer ships fast on; the numbers are here as performance feedback.
+
+Setup: AMD EPYC (16 cores), Linux, Xvfb, Winit host, Flight 29972c0c SDK. Bitmaps are 1024x1024 premultiplied
+RGBA (1,048,576 pixels); times are medians of 5-6 runs. Bench: `test/display-smoke/src/NativeBitmapOpsBench.hx`,
+built with `node host/scripts/build-flight-app.mjs <hl|cpp> <SDK> test/display-smoke/src NativeBitmapOpsBench <out>`
+and run under `xvfb-run` with `OPENFL_FLIGHT_TEST_BACKEND=winit`. HL/C uses the recipe in
+[the triage](flight-adapter-triage.md#per-pixel-haxe-on-hxcpp-and-hashlinkc-review-6a552b0d) (earlier run, same
+bench). Every Haxe row reads and writes the region once through Flight (`extract_bitmap_pixels`,
+`write_bitmap_pixels`); pixels match the native row exactly (0 differing).
+
+| Path | Native (Flight or Rust) | hxcpp | HL/C | HL JIT |
+|---|---|---|---|---|
+| Colour scale-bias, per pixel (Haxe: channel tables + unpremultiply table) | 17-27 ns/px | 9.0-9.7 ns/px | 9.6 ns/px | 47-51 ns/px |
+| Threshold (compare, mask, write) | no exact native rule | 41-46 ns/px | 37 ns/px | 82-84 ns/px |
+| Unpremultiply a region into another (Haxe: 64K table) | 1.2-1.3 ns/px | 5.4 ns/px | not measured | 28.5 ns/px |
+| Premultiply a region into another (Haxe: per-alpha multiplier) | 1.6 ns/px | 4.2 ns/px | not measured | 24.9 ns/px |
+| Per-pixel read loop vs one bulk read + conversion | | 33 vs 28-29 ns/px | 66-68 vs 27-30 | 113-118 vs 83-91 |
+
+CPU filter passes, ms per 1024x1024 frame (Haxe alpha and colour passes around Flight's blur and convolution
+effects; there is no native counterpart to compare):
+
+| Filter | hxcpp | HL JIT |
+|---|---|---|
+| Glow, outer | 121 | 330 |
+| Glow, inner | 77 | 236 |
+| Bevel | 75 | 239 |
+| Convolution 3x3 | 73 | 322 |
+| Drop shadow | 124 | 383 |
+
+Call granularity, scale9 paint remap of a 40-command shape: Rust 54-57 us; hxcpp 158-161 us (about 3x);
+HL/C 265-305 us and HL JIT 269-283 us (about 5x). The cost does not move between compiled and JIT Haxe, so it is
+the number of C calls per token, not Haxe code speed
+([triage](flight-adapter-triage.md#per-pixel-haxe-on-hxcpp-and-hashlinkc-review-6a552b0d)).
+
+Reading: compiled Haxe (hxcpp, HL/C) reaches native speed on table-driven per-pixel rules, and beats the native
+scale-bias with tables. Simple conversion loops stay 3-4x behind native on hxcpp because native code moves whole
+rows with wide operations. The HashLink JIT is 3-5x slower than compiled Haxe on every loop.
+
+Flight-side changes that would help, per path:
+1. **Bitmap size and histogram readable from Haxe.** Every bitmap CPU operation already has a native entry in the
+   generated facade (`applyBitmapColorScaleBias`, `transformBitmap`, `compositeBitmapRegion`, `mergeBitmap`,
+   `copyBitmapChannel`, `copyBitmapPixels`, `getBitmapColorBoundsRectangle`, `getBitmapHistogram`). A managed caller
+   still needs native glue for two things: a `Bitmap`'s width and height (no accessor, so a region "to the bitmap's
+   size" cannot be built), and `BitmapHistogram`'s bins (an opaque handle in Haxe). With both accessors, the
+   caller's native dispatcher for these operations goes away.
+2. **Region alpha conversion as one call:** copy a source region into a destination region converting
+   premultiplied to straight, straight to premultiplied, or forcing opaque alpha. Today only whole-bitmap
+   conversion exists, so callers loop per pixel (4-20x slower than native, table above).
+3. **Premultiplied source-over of a region** with an opaque-destination flag, matching the straight-alpha
+   source-over rule `compositeBitmapRegion` already uses: the caller's native loop for this is SIMD-wide and a
+   managed loop cannot match it.
+4. **Filter alpha passes inside effects:** knockout, inner and hide-object modes for glow, shadow and bevel as
+   effect options, or a bulk alpha-mask combine of two regions. The Haxe passes above spend most of their time
+   reading alpha per pixel after Flight's blur.
+5. **Typed facades identical on hl and cpp** (open above) and the flat command buffers (answered at 29972c0c)
+   remove the per-token call cost behind the scale9 number.
+
 ## 2026-12-18 Flight 29972c0c host results and asks
 
 At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with the same outcomes as 6b9d6892. The generated `FlightC` externs match the SDK, and shared host code compiles fully on HashLink and hxcpp.

@@ -389,3 +389,21 @@ The two ACCEPT candidates (2 and 5) turned into ADAPT once measured. The origina
 4. textWidth and charBoundaries deltas between the rounded and unrounded
    shaper (piece 7).
 5. Stock bitmap round trips against the bitmap-data fixture (piece 6).
+
+## B-4: per-pixel CPU paths to Haxe (review-5ad940f0, review-fb8cd6b9)
+
+Same bench, 2026-12-18, Flight 29972c0c SDK; full numbers in
+[flight-upstream.md](flight-upstream.md#hashlink-jit-and-call-granularity-performance).
+- **colorTransform** now runs the table rule in Haxe by default on native targets: hxcpp 9.5-10.2 ms against
+  9.5 ms for Flight's scale-bias in the same process, HL JIT 50-63 ms against 19-36 ms, 0 differing pixels.
+  `-D openfl_native_color_transform` keeps Flight's path for A/B; it calls `flight.Bitmap.applyBitmapColorScaleBias`
+  directly, and the overlay's colorTransform branch is deleted.
+- **Group 1 stays on Flight:** transform, composite, merge, channel copy, bounds and histogram are Flight's own
+  algorithms. Their native entries already exist in the generated facade; the dispatcher stays only because the
+  Haxe facade cannot read a bitmap's size or a histogram's bins (asked upstream).
+- **Group 2, measured, stays native:** the overlay's straight and premultiplied transfers. Haxe tables over one bulk
+  read and write are pixel-identical but 4.4x (straight) and 2.6x (premultiplied) slower on hxcpp, about 20x on the
+  HL JIT, so they are not at parity. The overlay's premultiplied source-over and alpha-scaled sampling do strictly
+  more work per pixel over the same read and write, so they cannot reach parity either and were not ported.
+- **CPU filters** were already Haxe passes around Flight effects; their cost per frame is recorded upstream.
+
