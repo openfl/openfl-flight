@@ -904,10 +904,28 @@ int openfl_cairo_stride_for_width(int format, int width)
 
 void *openfl_cairo_create_for_data(unsigned char *pixels, int offset, int length, int format, int width, int height, int stride)
 {
-    if (!pixels || offset < 0 || offset > length || width <= 0 || height <= 0 || stride <= 0 || stride > (length - offset) / height)
-        return NULL;
+    if (!pixels || offset < 0 || offset > length) return NULL;
     OpenflCairo *image = allocate_image();
     if (!image) return NULL;
+    /* A size, format or stride Cairo refuses gives its surface in error, which never touches the pixels, as
+       Lime's cairo_image_surface_create_for_data does: its status says why, and drawing on it does nothing.
+       Cairo's checks: sizes up to 32767, a known format, and a stride of whole words that holds a row. */
+    int minimum = image->format_stride_for_width(format, width);
+    bool refused = width < 0 || height < 0 || width > 32767 || height > 32767 || minimum < 0 || (stride & 3) != 0
+        || stride < minimum;
+    if (refused) {
+        image->surface = image->image_surface_create_for_data(pixels + offset, format, width, height, stride);
+        image->context = image->create(image->surface);
+        image->width = image->image_surface_get_width(image->surface);
+        image->height = image->image_surface_get_height(image->surface);
+        return image;
+    }
+    /* Cairo reads stride bytes for each row but the last, which needs only the row's own */
+    long long needed = height == 0 ? 0 : (long long)stride * (height - 1) + minimum;
+    if (needed > (long long)(length - offset)) {
+        openfl_cairo_close(image);
+        return NULL;
+    }
     image->surface = image->image_surface_create_for_data(pixels + offset, format, width, height, stride);
     return initialize_context(image, width, height);
 }
@@ -918,6 +936,12 @@ static OpenflCairo *context_for_surface(cairo_surface_t *surface)
     OpenflCairo *image = allocate_image();
     if (!image) return NULL;
     image->surface = image->surface_reference(surface);
+    /* A surface in error gives a context in the same error, as cairo_create does */
+    if (image->surface_status(surface) != 0) {
+        image->context = image->create(image->surface);
+        image->width = image->height = 0;
+        return image;
+    }
     return initialize_context(image, image->image_surface_get_width(surface), image->image_surface_get_height(surface));
 }
 

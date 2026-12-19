@@ -329,11 +329,27 @@ abstract HBBuffer(CFFIPointer) from CFFIPointer to CFFIPointer
 
 	@:noCompletion private inline function get_segmentProperties():HBSegmentProperties
 	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		// hb_buffer_get_segment_properties: a copy of the buffer's direction, script and language
+		final properties = new HBSegmentProperties();
+		@:privateAccess properties.__direction = state().direction;
+		@:privateAccess properties.__script = state().script;
+		@:privateAccess properties.__language = state().language;
+		return properties;
+		#else
 		return null;
+		#end
 	}
 
 	@:noCompletion private inline function set_segmentProperties(value:HBSegmentProperties):HBSegmentProperties
 	{
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		// null sets the defaults, as HarfBuzz would read null as properties
+		final properties = value != null ? value : new HBSegmentProperties();
+		state().direction = @:privateAccess properties.__direction;
+		state().script = @:privateAccess properties.__script;
+		state().language = @:privateAccess properties.__language;
+		#end
 		return value;
 	}
 

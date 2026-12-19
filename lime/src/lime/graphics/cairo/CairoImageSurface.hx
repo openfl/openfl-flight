@@ -19,8 +19,12 @@ abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface from 
 	public function new(format:CairoFormat, width:Int, height:Int):CairoSurface
 	{
 		final stride = CairoImageContext.strideForWidth(format, width);
-		if (stride <= 0 || height <= 0 || stride > Std.int(0x7fffffff / height)) throw new haxe.Exception("Invalid Cairo image dimensions or format.");
-		this = create(Bytes.alloc(stride * height), format, width, height, stride);
+		// A size or format Cairo can't make gives its surface in error, as cairo_image_surface_create does: its
+		// status says why, it has no size, and drawing on it does nothing
+		if (stride < 0 || height < 0 || (height > 0 && stride > Std.int(0x7fffffff / height)))
+			this = create(Bytes.alloc(4), format, width, height, stride < 0 ? 0 : stride);
+		else
+			this = create(Bytes.alloc(Std.int(Math.max(4, stride * height))), format, width, height, stride);
 	}
 
 	public static function create(data:DataPointer, format:CairoFormat, width:Int, height:Int, stride:Int):CairoSurface

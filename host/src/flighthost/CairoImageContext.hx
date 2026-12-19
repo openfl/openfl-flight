@@ -55,8 +55,9 @@ class CairoImageContext
 			handle = CairoAbi.create(width, height);
 		}
 		if (handle == null) throw new haxe.Exception('Could not create a Cairo image surface of size ${width}x${height}.');
-		this.width = groupTarget ? CairoAbi.surfaceWidth(handle) : width;
-		this.height = groupTarget ? CairoAbi.surfaceHeight(handle) : height;
+		// Cairo's own size: a surface in error, which Cairo gives for a size or format it refuses, has none
+		this.width = groupTarget || pixels != null ? CairoAbi.surfaceWidth(handle) : width;
+		this.height = groupTarget || pixels != null ? CairoAbi.surfaceHeight(handle) : height;
 		#if cpp
 		cpp.vm.Gc.setFinalizer(this, cpp.Callable.fromStaticFunction(finalize));
 		#end
@@ -121,8 +122,9 @@ class CairoImageContext
 	public function setFontFace(face:NativeCairoFontFace):Void
 		CairoAbi.setFontFace(requireHandle(), face == null ? null : @:privateAccess face.handle);
 	public function setFontSize(size:Float):Void CairoAbi.setFontSize(requireHandle(), size);
-	public function showText(text:String):Void CairoAbi.showText(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
-	public function textPath(text:String):Void CairoAbi.textPath(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
+	// No text draws or adds nothing, as cairo_show_text and cairo_text_path do for NULL
+	public function showText(text:String):Void if (text != null) CairoAbi.showText(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
+	public function textPath(text:String):Void if (text != null) CairoAbi.textPath(requireHandle(), rawBytes(Bytes.ofString(text + "\x00")));
 
 	public function getFontOptions():NativeCairoFontOptions
 		return @:privateAccess NativeCairoFontOptions.wrap(CairoAbi.createFontOptions(requireHandle()));
@@ -403,13 +405,20 @@ class CairoImageContext
 
 	public function mask(pattern:NativeCairoPattern):Void
 	{
-		@:privateAccess CairoAbi.mask(requireHandle(), pattern.handle);
+		final handle = requireHandle();
+		leaveCollector();
+		@:privateAccess CairoAbi.mask(handle, pattern.handle);
+		enterCollector();
 	}
 
 	public function maskSurface(surface:CairoImageContext, x:Float, y:Float):Void
 	{
 		surface.synchronizeShared();
-		CairoAbi.maskSurface(requireHandle(), surface.requireHandle(), x, y);
+		final handle = requireHandle();
+		final source = surface.requireHandle();
+		leaveCollector();
+		CairoAbi.maskSurface(handle, source, x, y);
+		enterCollector();
 	}
 
 	public function setOperator(value:Int):Int
@@ -436,32 +445,65 @@ class CairoImageContext
 
 	public function fill():Void
 	{
-		CairoAbi.fill(requireHandle());
+		final handle = requireHandle();
+		leaveCollector();
+		CairoAbi.fill(handle);
+		enterCollector();
 	}
 
 	public function fillPreserve():Void
 	{
-		CairoAbi.fillPreserve(requireHandle());
+		final handle = requireHandle();
+		leaveCollector();
+		CairoAbi.fillPreserve(handle);
+		enterCollector();
 	}
 
 	public function stroke():Void
 	{
-		CairoAbi.stroke(requireHandle());
+		final handle = requireHandle();
+		leaveCollector();
+		CairoAbi.stroke(handle);
+		enterCollector();
 	}
 
 	public function strokePreserve():Void
 	{
-		CairoAbi.strokePreserve(requireHandle());
+		final handle = requireHandle();
+		leaveCollector();
+		CairoAbi.strokePreserve(handle);
+		enterCollector();
 	}
 
 	public function paint():Void
 	{
-		CairoAbi.paint(requireHandle());
+		final handle = requireHandle();
+		leaveCollector();
+		CairoAbi.paint(handle);
+		enterCollector();
 	}
 
 	public function paintWithAlpha(alpha:Float):Void
 	{
-		CairoAbi.paintWithAlpha(requireHandle(), alpha);
+		final handle = requireHandle();
+		leaveCollector();
+		CairoAbi.paintWithAlpha(handle, alpha);
+		enterCollector();
+	}
+
+	/**
+		Lets the collector run while Cairo fills, strokes, paints or masks, which can take long, as blocking native
+		calls do: the work reads only the surfaces' pixels, which this context and its sources keep alive, and
+		neither collector moves objects
+	**/
+	private static inline function leaveCollector():Void
+	{
+		#if hl hl.Gc.blocking(true); #elseif cpp cpp.vm.Gc.enterGCFreeZone(); #end
+	}
+
+	private static inline function enterCollector():Void
+	{
+		#if hl hl.Gc.blocking(false); #elseif cpp cpp.vm.Gc.exitGCFreeZone(); #end
 	}
 
 	private function requireHandle():CairoHandle
