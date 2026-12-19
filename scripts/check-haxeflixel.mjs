@@ -52,10 +52,20 @@ for (const file of readdirSync(openflLibrary)) {
   if (file !== 'haxelib.json') symlinkSync(path.join(openflLibrary, file), path.join(openfl, file));
 }
 
-// HAXEFLIXEL_CANDIDATE=stock-openfl pairs the unchanged OpenFL 9.5.2 reference with lime-flight, the
-// stock-OpenFL-over-lime-flight parity gate; the default candidate is openfl-flight.
+// HAXEFLIXEL_CANDIDATE=stock-openfl puts the unchanged OpenFL 9.5.2 library beside lime-flight. In the browser
+// that is stock OpenFL over lime-flight, the parity gate that must match real Lime. lime-flight's tools build
+// native apps with the openfl-flight frontend only, so on linux these lanes run openfl-flight built by
+// lime-flight's tools, not stock OpenFL, and follow Flash as openfl-flight does. The default candidate is
+// openfl-flight everywhere.
 const candidateMode = process.env.HAXEFLIXEL_CANDIDATE ?? 'openfl-flight';
 if (!['openfl-flight', 'stock-openfl'].includes(candidateMode)) throw new Error(`Unknown HAXEFLIXEL_CANDIDATE ${candidateMode}`);
+const runsStockOpenFL = target => candidateMode === 'stock-openfl' && target === 'html5';
+const candidateDescription = target => runsStockOpenFL(target) ? 'stock OpenFL 9.5.2 over lime-flight'
+  : candidateMode === 'stock-openfl' ? 'openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)'
+  : 'openfl-flight';
+if (candidateMode === 'stock-openfl' && targets.includes('linux')) {
+  console.log(`Note: native ${candidateMode} lanes run ${candidateDescription('linux')}, not stock OpenFL.`);
+}
 const profiles = {
   reference: { lime: limeReference, openfl: openflReference, flixel },
   candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight, flighthost: path.join(repo, 'host') },
@@ -147,9 +157,9 @@ for (const target of targets) {
             const nativeGamepad = target === 'linux' && testcase.gamepad;
             const referenceFrame = testcase.compareBefore ? reference.before : reference.frame;
             const candidateFrame = testcase.compareBefore || nativeGamepad ? candidate.before : candidate.frame;
-            // Flash is the standard for openfl-flight; stock OpenFL over lime-flight must match real Lime,
-            // so it is compared with the reference like every other demo.
-            if (testcase.guardedBlendFallbacks && candidateMode !== 'stock-openfl') {
+            // Flash is the standard for openfl-flight; stock OpenFL over lime-flight (the browser only) must
+            // match real Lime, so it is compared with the reference like every other demo.
+            if (testcase.guardedBlendFallbacks && !runsStockOpenFL(target)) {
               const assets = path.join(demos, testcase.demo, 'assets');
               const renderer = target === 'html5' ? 'browser' : referenceHost;
               comparison = compareBlendModes(referenceFrame, candidateFrame, paired, testcase.guardedBlendFallbacks[renderer],
@@ -184,7 +194,7 @@ for (const target of targets) {
             comparison = { result: 'artwork mismatch', detail: error.message };
           }
         }
-        results.push({ name, target, ...(target === 'linux' ? { runtime } : {}),
+        results.push({ name, target, candidateRuns: candidateDescription(target), ...(target === 'linux' ? { runtime } : {}),
           ...(expanded ? { host: target === 'html5' ? 'browser' : host, referenceHost: target === 'html5' ? 'browser' : referenceHost, comparison } : {}),
           reference, candidate });
         console.log(target, runtime, host, name, 'reference', reference.result, 'candidate', candidate.result,
