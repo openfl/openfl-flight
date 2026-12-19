@@ -1,0 +1,139 @@
+Running graphics.ImagePixelTest.testWritingOutsideTheImageChangesNothing
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testWritingOutsideTheImageChangesNothing","state":"pass"}
+Running graphics.ImagePixelTest.testTurningPremultipliedOnMultipliesTheData
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testTurningPremultipliedOnMultipliesTheData","state":"pass"}
+Running graphics.ImagePixelTest.testTurningPremultipliedOffUnmultipliesTheData
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testTurningPremultipliedOffUnmultipliesTheData","state":"pass"}
+Running graphics.ImagePixelTest.testSettingPremultipliedToItsValueLeavesTheDataAlone
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSettingPremultipliedToItsValueLeavesTheDataAlone","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsWritesEachBufferFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsWritesEachBufferFormat","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsWritesAPartOfABufferFromAnOffsetInEitherOrder
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsWritesAPartOfABufferFromAnOffsetInEitherOrder","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsWithNoBytesWritesNothing
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsWithNoBytesWritesNothing","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsWithBytesTooShortForTheRectWritesNothing
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsWithBytesTooShortForTheRectWritesNothing","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsTakesRGBAByDefault
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsTakesRGBAByDefault","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsStopsAtTheBottomOfTheImage
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsStopsAtTheBottomOfTheImage","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsStartsAtThePointerOffset
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsStartsAtThePointerOffset","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsReadsLittleEndianValues
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsReadsLittleEndianValues","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsReadsEachFormatInItsByteOrder
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsReadsEachFormatInItsByteOrder","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsPremultipliesForAPremultipliedImage
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsPremultipliesForAPremultipliedImage","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelsFillsTheRectRowByRow
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelsFillsTheRectRowByRow","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelOnAPremultipliedImageKeepsItsAlpha
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelOnAPremultipliedImageKeepsItsAlpha","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelKeepsTheAlphaOfThePixel
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelKeepsTheAlphaOfThePixel","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelIgnoresTheAlphaOfTheColor
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelIgnoresTheAlphaOfTheColor","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixelAndMergePlacePixelsInAWindowIntoALargerBuffer
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixelAndMergePlacePixelsInAWindowIntoALargerBuffer","state":"pass"}
+Running graphics.ImagePixelTest.testSetPixel32StoresThePixelInTheBufferFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testSetPixel32StoresThePixelInTheBufferFormat","state":"pass"}
+Running graphics.ImagePixelTest.testReadingPixelsLeavesTheImageAlone
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testReadingPixelsLeavesTheImageAlone","state":"pass"}
+Running graphics.ImagePixelTest.testReadingOutsideTheImageReturnsZero
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testReadingOutsideTheImageReturnsZero","state":"pass"}
+Running graphics.ImagePixelTest.testPixelOperationsMakeTheImageDirtyAndNewer
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testPixelOperationsMakeTheImageDirtyAndNewer","state":"pass"}
+Running graphics.ImagePixelTest.testPixelColorsDefaultToRGBA
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testPixelColorsDefaultToRGBA","state":"pass"}
+Running graphics.ImagePixelTest.testOperationsLeaveTheRectAndPointTheyAreGivenAlone
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testOperationsLeaveTheRectAndPointTheyAreGivenAlone","state":"pass"}
+Running graphics.ImagePixelTest.testLittleEndianPixelsAreTheBigEndianOnesReversed
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testLittleEndianPixelsAreTheBigEndianOnesReversed","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsWritesEachFormatLittleEndian
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsWritesEachFormatLittleEndian","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsWritesEachFormatInItsByteOrder
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsWritesEachFormatInItsByteOrder","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsWritesEachFormatBigEndian
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsWritesEachFormatBigEndian","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsUnmultipliesAPremultipliedImage
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsUnmultipliesAPremultipliedImage","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsThenSetPixelsWithTheSameEndianLeavesTheImageUnchanged
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsThenSetPixelsWithTheSameEndianLeavesTheImageUnchanged","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsThenSetPixelsCopiesARegion
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsThenSetPixelsCopiesARegion","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsReadsTheRectRowByRow
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsReadsTheRectRowByRow","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsReadsOnlyThePartOfTheRectInsideTheImage
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsReadsOnlyThePartOfTheRectInsideTheImage","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsReadsEachBufferFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsReadsEachBufferFormat","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsReadsAPartOfABufferInEitherOrder
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsReadsAPartOfABufferInEitherOrder","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelsIsBigEndianUnlessToldOtherwise
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelsIsBigEndianUnlessToldOtherwise","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelUnmultipliesAPremultipliedImage
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelUnmultipliesAPremultipliedImage","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixelLeavesOutAlpha
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixelLeavesOutAlpha","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixel32UnmultipliesAPremultipliedImage
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixel32UnmultipliesAPremultipliedImage","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixel32ReturnsWhatSetPixel32SetInEachFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixel32ReturnsWhatSetPixel32SetInEachFormat","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixel32ReadsEachBufferFormat
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixel32ReadsEachBufferFormat","state":"pass"}
+Running graphics.ImagePixelTest.testGetPixel32ConvertsBetweenColorFormats
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testGetPixel32ConvertsBetweenColorFormats","state":"pass"}
+Running graphics.ImagePixelTest.testCloneCopiesThePixelsAndSettings
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testCloneCopiesThePixelsAndSettings","state":"pass"}
+Running graphics.ImagePixelTest.testChangingTheFormatReordersTheData
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testChangingTheFormatReordersTheData","state":"pass"}
+Running graphics.ImagePixelTest.testChangingTheFormatOfAPremultipliedImageOnlyReordersTheData
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testChangingTheFormatOfAPremultipliedImageOnlyReordersTheData","state":"pass"}
+Running graphics.ImagePixelTest.testAnOpaqueImageIgnoresAlphaInSetPixel32
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAnOpaqueImageIgnoresAlphaInSetPixel32","state":"pass"}
+Running graphics.ImagePixelTest.testAnOpaqueImageIgnoresAlphaInFillRect
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAnOpaqueImageIgnoresAlphaInFillRect","state":"pass"}
+Running graphics.ImagePixelTest.testAnImageWithAnOffsetWritesOnlyItsOwnPartOfTheBuffer
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAnImageWithAnOffsetWritesOnlyItsOwnPartOfTheBuffer","state":"pass"}
+Running graphics.ImagePixelTest.testAnImageWithAnOffsetReadsItsOwnPartOfTheBuffer
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAnImageWithAnOffsetReadsItsOwnPartOfTheBuffer","state":"pass"}
+Running graphics.ImagePixelTest.testAnImageWhosePixelsAreInMemoryAlreadyIsNeverReadFrequently
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAnImageWhosePixelsAreInMemoryAlreadyIsNeverReadFrequently","state":"pass"}
+Running graphics.ImagePixelTest.testAnImageIsNotReadFrequentlyUntilItIsSaidToBe
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAnImageIsNotReadFrequentlyUntilItIsSaidToBe","state":"pass"}
+Running graphics.ImagePixelTest.testAPremultipliedImageStoresPremultipliedColors
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testAPremultipliedImageStoresPremultipliedColors","state":"pass"}
+Running graphics.ImagePixelTest.testANewImageWithoutAColorIsTransparentBlack
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testANewImageWithoutAColorIsTransparentBlack","state":"pass"}
+Running graphics.ImagePixelTest.testANewImageOverABufferTakesTheBufferSize
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testANewImageOverABufferTakesTheBufferSize","state":"pass"}
+Running graphics.ImagePixelTest.testANewImageIsFilledWithItsColorAsRGBA
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testANewImageIsFilledWithItsColorAsRGBA","state":"pass"}
+Running graphics.ImagePixelTest.testACloneHasItsOwnPixels
+LIME_UNIT {"detail":[],"id":"graphics.ImagePixelTest.testACloneHasItsOwnPixels","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 300
+successes: 300
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.009
+
+results: ALL TESTS OK (success: true)
+
+(node:659062) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:659403) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:659416) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-4dadb6ed/product/test/harness/lime/vendor/utest-1.13.2/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+src/ChildProcess.hx:25: characters 39-57 : Warning : (WDeprecated) Use programPath instead
+src/ChildProcess.hx:25: characters 80-98 : Warning : (WDeprecated) Use programPath instead
+src/ChildProcess.hx:27: characters 22-40 : Warning : (WDeprecated) Use programPath instead
+(node:659520) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:659532) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

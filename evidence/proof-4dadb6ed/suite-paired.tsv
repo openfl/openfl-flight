@@ -1,0 +1,67 @@
+Edition/lane	Project	Previous Build exit	Previous Run exit	Previous Not run	Previous Pass	Previous Total	Previous N/A cases	Current Build exit	Current Run exit	Current Not run	Current Pass	Current Total	Current N/A cases
+9.5.2-flight-lime-chromium	application	0	0		18	18	0	0	0		18	18	0
+9.5.2-flight-lime-chromium	assets	0	0		0	0	0	0	0		0	0	0
+9.5.2-flight-lime-chromium	bitmapdata	0	0		59	59	0	0	0		59	59	0
+9.5.2-flight-lime-chromium	displayobject	0	0		113	113	0	0	0		113	113	0
+9.5.2-flight-lime-chromium	errors	0	0		17	17	0	0	0		17	17	0
+9.5.2-flight-lime-chromium	eventdispatcher	0	0		25	25	0	0	0		25	25	0
+9.5.2-flight-lime-chromium	externalinterface	0	0		4	4	0	0	0		4	4	0
+9.5.2-flight-lime-chromium	filesystem	0	0		3	3	0	0	0		3	3	0
+9.5.2-flight-lime-chromium	filters	0	0		34	34	0	0	0		34	34	0
+9.5.2-flight-lime-chromium	functional	1					0	1					0
+9.5.2-flight-lime-chromium	geom	0	0		145	145	0	0	0		145	145	0
+9.5.2-flight-lime-chromium	globalization	0	0		19	19	0	0	0		19	19	0
+9.5.2-flight-lime-chromium	graphics	0	0		60	60	0	0	0		60	60	0
+9.5.2-flight-lime-chromium	input	0	0		45	45	0	0	0		45	45	0
+9.5.2-flight-lime-chromium	loader	0	0		25	25	0	0	0		25	25	0
+9.5.2-flight-lime-chromium	movieclip	0	0		27	27	0	0	0		27	27	0
+9.5.2-flight-lime-chromium	nativewindow	0	1				0	0	1				0
+9.5.2-flight-lime-chromium	renderer-dom	0	0		1	1	0	0	0		1	1	0
+9.5.2-flight-lime-chromium	security	0	0		7	7	0	0	0		7	7	0
+9.5.2-flight-lime-chromium	sensors	0	0		9	9	0	0	0		9	9	0
+9.5.2-flight-lime-chromium	shader	0	0		23	23	0	0	0		23	23	0
+9.5.2-flight-lime-chromium	sharedobject	0	0		8	8	0	0	0		8	8	0
+9.5.2-flight-lime-chromium	socket	0	0		2	2	0	0	0		2	2	0
+9.5.2-flight-lime-chromium	sound	0	0		38	38	0	0	0		38	38	0
+9.5.2-flight-lime-chromium	stage	0	0		23	23	0	0	0		23	23	0
+9.5.2-flight-lime-chromium	stage3d	0	0		14	14	0	0	0		14	14	0
+9.5.2-flight-lime-chromium	system	0	0		7	7	0	0	0		7	7	0
+9.5.2-flight-lime-chromium	textfield	0	0		102	102	0	0	0		102	102	0
+9.5.2-flight-lime-chromium	tilemap	0	0		31	31	0	0	0		31	31	0
+9.5.2-flight-lime-chromium	urlloader	0	0		8	8	0	0	0		8	8	0
+9.5.2-flight-lime-chromium	urlrequest	0	0		17	17	0	0	0		17	17	0
+9.5.2-flight-lime-chromium	utils	0	0		80	80	0	0	0		80	80	0
+9.6.0-dev-flight-sdl-hl	application	0	0		13	13	0	0	0		13	13	0
+9.6.0-dev-flight-sdl-hl	assets	0	0		1	1	0	0	0		1	1	0
+9.6.0-dev-flight-sdl-hl	bitmapdata	0	1		55	55	0	0	1		55	55	0
+9.6.0-dev-flight-sdl-hl	displayobject	0	0		156	156	0	0	0		156	156	0
+9.6.0-dev-flight-sdl-hl	errors	0	0		19	19	0	0	0		19	19	0
+9.6.0-dev-flight-sdl-hl	eventdispatcher	0	0		32	32	0	0	0		32	32	0
+9.6.0-dev-flight-sdl-hl	externalinterface	0	0		4	4	0	0	0		4	4	0
+9.6.0-dev-flight-sdl-hl	filesystem	0	0		20	20	0	0	0		20	20	0
+9.6.0-dev-flight-sdl-hl	filters	0	0		34	34	2	0	0		34	34	2
+9.6.0-dev-flight-sdl-hl	functional	1					0	1					0
+9.6.0-dev-flight-sdl-hl	geom	0	0		145	145	0	0	0		145	145	0
+9.6.0-dev-flight-sdl-hl	globalization	0	0		19	19	0	0	0		19	19	0
+9.6.0-dev-flight-sdl-hl	graphics	0	0		64	64	14	0	0		64	64	14
+9.6.0-dev-flight-sdl-hl	input	1			0	46	0	0	0		45	45	1
+9.6.0-dev-flight-sdl-hl	loader	0	0		26	26	0	0	0		26	26	0
+9.6.0-dev-flight-sdl-hl	movieclip	0	0		27	27	0	0	0		27	27	0
+9.6.0-dev-flight-sdl-hl	multiwindow	1			0	3	0	0	1		0	0	3
+9.6.0-dev-flight-sdl-hl	nativewindow	0	0		4	4	0	0	0		4	4	0
+9.6.0-dev-flight-sdl-hl	renderer-dom	0	0		1	1	0	0	0		1	1	0
+9.6.0-dev-flight-sdl-hl	security	0	1		5	5	0	0	1		5	5	0
+9.6.0-dev-flight-sdl-hl	sensors	0	0		9	9	0	0	0		9	9	0
+9.6.0-dev-flight-sdl-hl	shader	0	0		23	23	0	0	0		23	23	0
+9.6.0-dev-flight-sdl-hl	sharedobject	0	0		8	8	0	0	0		8	8	0
+9.6.0-dev-flight-sdl-hl	socket	0	0		8	8	0	0	0		8	8	0
+9.6.0-dev-flight-sdl-hl	sound	0	0		38	38	0	0	0		38	38	0
+9.6.0-dev-flight-sdl-hl	stage	0	1		23	23	0	0	1		23	23	0
+9.6.0-dev-flight-sdl-hl	stage3d	0	0		18	18	3	0	0		18	18	3
+9.6.0-dev-flight-sdl-hl	system	0	0		7	7	0	0	0		7	7	0
+9.6.0-dev-flight-sdl-hl	textfield	0	0		106	106	1	0	0		106	106	1
+9.6.0-dev-flight-sdl-hl	tilemap	0	0		31	31	0	0	0		31	31	0
+9.6.0-dev-flight-sdl-hl	urlloader	0	0		8	8	0	0	0		8	8	0
+9.6.0-dev-flight-sdl-hl	urlrequest	0	0		17	17	0	0	0		17	17	0
+9.6.0-dev-flight-sdl-hl	utils	0	0		83	83	0	0	0		83	83	0
+9.6.0-dev-flight-sdl-hl	xml	0	0		216	216	0	0	0		216	216	0
