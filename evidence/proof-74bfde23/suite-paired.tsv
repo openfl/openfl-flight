@@ -1,0 +1,34 @@
+Lane	Project	Previous build	Current build	Previous pass	Previous total	Current pass	Current total	Expected divergences	Unexpected cases
+9.5.2-flight-lime-chromium	application	0	0	18	18	18	18		
+9.5.2-flight-lime-chromium	assets	0	0	0	0	0	0		
+9.5.2-flight-lime-chromium	bitmapdata	0	0	59	59	59	59		
+9.5.2-flight-lime-chromium	displayobject	0	0	113	113	113	113		
+9.5.2-flight-lime-chromium	errors	0	0	17	17	17	17		
+9.5.2-flight-lime-chromium	eventdispatcher	0	0	25	25	25	25		
+9.5.2-flight-lime-chromium	externalinterface	0	0	4	4	4	4		
+9.5.2-flight-lime-chromium	filesystem	0	0	3	3	3	3		
+9.5.2-flight-lime-chromium	filters	0	0	34	34	34	34		
+9.5.2-flight-lime-chromium	functional	1	1						
+9.5.2-flight-lime-chromium	geom	0	0	145	145	145	145		
+9.5.2-flight-lime-chromium	globalization	0	0	19	19	19	19		
+9.5.2-flight-lime-chromium	graphics	0	0	60	60	60	60		
+9.5.2-flight-lime-chromium	input	0	0	45	45	45	45		
+9.5.2-flight-lime-chromium	loader	0	0	25	25	25	25		
+9.5.2-flight-lime-chromium	movieclip	0	0	27	27	27	27		
+9.5.2-flight-lime-chromium	nativewindow	0	0						
+9.5.2-flight-lime-chromium	renderer-dom	0	0	1	1	1	1		
+9.5.2-flight-lime-chromium	security	0	0	7	7	7	7		
+9.5.2-flight-lime-chromium	sensors	0	0	9	9	9	9		
+9.5.2-flight-lime-chromium	shader	0	0	23	23	23	23		
+9.5.2-flight-lime-chromium	sharedobject	0	0	8	8	8	8		
+9.5.2-flight-lime-chromium	socket	0	0	2	2	2	2		
+9.5.2-flight-lime-chromium	sound	0	0	38	38	38	38		
+9.5.2-flight-lime-chromium	stage	0	0	23	23	23	23		
+9.5.2-flight-lime-chromium	stage3d	0	0	14	14	14	14		
+9.5.2-flight-lime-chromium	system	0	0	7	7	7	7		
+9.5.2-flight-lime-chromium	textfield	0	0	102	102	102	102		
+9.5.2-flight-lime-chromium	tilemap	0	0	31	31	31	31		
+9.5.2-flight-lime-chromium	urlloader	0	0	8	8	8	8		
+9.5.2-flight-lime-chromium	urlrequest	0	0	17	17	17	17		
+9.5.2-flight-lime-chromium	utils	0	0	80	80	80	80		
+9.6.0-dev-flight-chromium	graphics	0	0	62	62	62	62		

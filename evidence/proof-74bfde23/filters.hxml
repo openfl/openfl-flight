@@ -1,0 +1,3 @@
+-D tools
+-D harness_compare
+-D harness_package=filters
