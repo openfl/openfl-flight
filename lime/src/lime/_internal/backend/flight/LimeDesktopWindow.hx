@@ -208,6 +208,11 @@ class LimeDesktopWindow
 		});
 	}
 
+	/** Whether the window can be seen: shown and not minimised **/
+	public var seen(get, never):Bool;
+
+	private function get_seen():Bool return visible && placement != Minimized;
+
 	public function pump(primary:Bool):Void
 	{
 		if (!desktop.pump(visible, () -> {

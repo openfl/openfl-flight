@@ -25,6 +25,9 @@ import lime.ui.Touch;
 import lime.ui.Window;
 import lime.ui.WindowAttributes;
 import lime.utils.Preloader;
+#if (lime >= "8.4.0-rc.1")
+import lime._internal.backend.flight.FramePacing;
+#end
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
 #elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
@@ -46,6 +49,29 @@ class Application extends Module
 	public var deviceOrientation(get, never):Orientation;
 	public var meta:Map<String, String>;
 	public var modules(default, null):Array<IModule>;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Advanced frame pacing options for the current application.
+		On native targets, these settings apply to the shared
+		application main loop.
+	**/
+	public var frameOptions(get, set):FrameOptions;
+
+	/**
+		The current frame pacing profile for this application.
+		On native targets, this controls the shared application
+		main loop strategy. See `FrameProfile` for how it combines with
+		`frameOptions`, `vsyncMode` and `Window.frameRate`.
+	**/
+	public var frameProfile(get, set):FrameProfile;
+
+	/**
+		The requested vertical-sync behavior for this application.
+		On native targets, this applies to the shared application
+		render loop and active windows.
+	**/
+	public var vsyncMode(get, set):VSyncMode;
+	#end
 	/** Milliseconds since the preceding update, including fractions. **/
 	public var frameDeltaTime(default, null):Float = 0;
 	/** Whole milliseconds since the preceding update, with rounding carried to the next update. **/
@@ -70,6 +96,15 @@ class Application extends Module
 	public var windows(get, null):Array<Window>;
 
 	private final __preloader:Preloader;
+	#if (lime >= "8.4.0-rc.1")
+	@:noCompletion private var __frameRate:Float = 60;
+	@:noCompletion private var __frameConfigured = false;
+	@:noCompletion private var __frameOptions:FrameOptions;
+	@:noCompletion private var __frameProfile:FrameProfile = FrameProfile.BALANCED;
+	@:noCompletion private var __vsyncMode:VSyncMode = VSyncMode.OFF;
+	// What Lime's native backend does with the configuration, for the desktop loop
+	@:noCompletion private final __pacing = new FramePacing();
+	#end
 	#if (js && html5)
 	private final accelerometer:Sensor;
 	#if (flight || flight_esm)
@@ -169,7 +204,11 @@ class Application extends Module
 		#if (js && html5 && flight_esm)
 		final host = LimeWebWindow.open(attributes ?? {});
 		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(), value -> desktopFrameRate = value)
+		#if (lime >= "8.4.0-rc.1")
+		__seedFrameConfiguration(attributes);
+		#end
+		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(),
+			value -> #if (lime >= "8.4.0-rc.1") desktopFrameRate = __setFrameRateFromWindow(value) #else desktopFrameRate = value #end)
 		catch (error:DesktopWindowCreationError)
 		{
 			var detail = error.detail ?? error.message;
@@ -247,6 +286,33 @@ class Application extends Module
 		try
 		{
 			final events = sys.thread.Thread.current().events;
+			#if (lime >= "8.4.0-rc.1")
+			// Paced as Lime 8.4's native loop is, by the frame profile, options and frame rate (FramePacing)
+			var lastFrame = __pacing.now();
+			while (desktopWindows.length > 0)
+			{
+				final primary = desktopWindows[0];
+				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
+				events.progress();
+				if (desktopWindows.length == 0) break;
+				var seen = false;
+				for (desktop in desktopWindows) if (desktop.seen) seen = true;
+				final due = __pacing.nextFrame(lastFrame, seen);
+				final now = __pacing.now();
+				if (now >= due)
+				{
+					__pacing.takeRequest();
+					desktopWindows[0].host.update.dispatch(now - lastFrame);
+					for (desktop in desktopWindows.copy()) desktop.render();
+					// A frame that ran long is not made up for with a burst: the next is due a frame after this one
+					lastFrame = now;
+				}
+				else if (desktopWindows.length > 0)
+				{
+					__pacing.wait(due);
+				}
+			}
+			#else
 			var lastFrame = haxe.Timer.stamp();
 			var nextFrame = lastFrame;
 			while (desktopWindows.length > 0)
@@ -266,6 +332,7 @@ class Application extends Module
 				final remaining = nextFrame - haxe.Timer.stamp();
 				if (remaining > 0 && desktopWindows.length > 0) Sys.sleep(Math.min(remaining, 0.008));
 			}
+			#end
 		}
 		catch (error:haxe.Exception)
 		{
@@ -635,6 +702,138 @@ class Application extends Module
 		window.onTextEdit.add(onTextEdit);
 		window.onTextInput.add(onTextInput);
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Configure the frame pacing profile, optional pacing overrides,
+		and optional vertical-sync mode at runtime.
+	**/
+	public function configureFrameTiming(profile:FrameProfile, ?options:FrameOptions, ?vsyncMode:VSyncMode):Void
+	{
+		__applyFrameConfiguration(profile, options, vsyncMode, true);
+	}
+
+	/**
+		Asks for a frame: an update, and a render of each window.
+
+		It is for applications that set `FrameOptions.idleFrameRate` to draw only
+		when something changes. The frame comes once the events being handled have
+		been, and no sooner than the frame rate allows after the last one, so asking
+		on every mouse move still draws no more than `Window.frameRate` frames a
+		second. Asking several times before the frame comes gives one frame. An
+		application that animates asks again from each update, and gets its frames
+		at the frame rate.
+
+		It can be called from any thread, which wakes an application that is
+		waiting, as when work on another thread ends with something to show.
+
+		Without an idle frame rate, frames already come as often as the frame rate
+		allows, and this changes nothing. While every window is minimised or
+		hidden, frames keep to `FrameOptions.backgroundFrameRate`. On HTML5 the
+		frame comes with the browser's next animation frame. Flash and AIR frames
+		follow the stage frame rate, where this does nothing.
+	**/
+	public function requestFrame():Void
+	{
+		__pacing.request();
+	}
+
+	@:noCompletion private inline function get_frameOptions():FrameOptions return __copyFrameOptions(__frameOptions);
+	@:noCompletion private inline function get_frameProfile():FrameProfile return __frameProfile;
+	@:noCompletion private inline function get_vsyncMode():VSyncMode return __vsyncMode;
+
+	@:noCompletion private function set_frameOptions(value:FrameOptions):FrameOptions
+	{
+		__applyFrameConfiguration(__frameProfile, value, __vsyncMode, true);
+		return __copyFrameOptions(__frameOptions);
+	}
+
+	@:noCompletion private function set_frameProfile(value:FrameProfile):FrameProfile
+	{
+		__applyFrameConfiguration(value, __frameOptions, __vsyncMode, true);
+		return __frameProfile;
+	}
+
+	@:noCompletion private function set_vsyncMode(value:VSyncMode):VSyncMode
+	{
+		__applyFrameConfiguration(__frameProfile, __frameOptions, value, true);
+		return __vsyncMode;
+	}
+
+	@:noCompletion private function __applyFrameConfiguration(profile:FrameProfile, ?options:FrameOptions, ?vsyncMode:VSyncMode, lock:Bool):Void
+	{
+		__frameProfile = (profile != null) ? profile : __frameProfile;
+		__frameOptions = __normalizeFrameOptions(options, __frameOptions);
+		__vsyncMode = (vsyncMode != null) ? vsyncMode : __vsyncMode;
+		if (lock) __frameConfigured = true;
+		__pacing.configure(__frameProfile, __frameRate, __copyFrameOptions(__frameOptions));
+		__pacing.setVSyncMode(__vsyncMode);
+	}
+
+	@:noCompletion private function __copyFrameOptions(value:FrameOptions):FrameOptions
+	{
+		if (value == null)
+		{
+			return {
+				timePrecision: TimePrecision.AUTO,
+				busyWait: BusyWaitMode.AUTO,
+				uncapMode: UncapMode.OFF,
+				backgroundFrameRate: 30,
+				idleFrameRate: 0
+			};
+		}
+
+		return {
+			timePrecision: value.timePrecision,
+			busyWait: value.busyWait,
+			uncapMode: value.uncapMode,
+			backgroundFrameRate: Reflect.hasField(value, "backgroundFrameRate") ? value.backgroundFrameRate : 30,
+			idleFrameRate: Reflect.hasField(value, "idleFrameRate") ? value.idleFrameRate : 0
+		};
+	}
+
+	@:noCompletion private function __normalizeFrameOptions(value:FrameOptions, fallback:FrameOptions):FrameOptions
+	{
+		var base = __copyFrameOptions(fallback);
+		if (value == null) return base;
+		if (Reflect.hasField(value, "timePrecision")) base.timePrecision = value.timePrecision;
+		if (Reflect.hasField(value, "busyWait")) base.busyWait = value.busyWait;
+		if (Reflect.hasField(value, "uncapMode")) base.uncapMode = value.uncapMode;
+		if (Reflect.hasField(value, "backgroundFrameRate")) base.backgroundFrameRate = value.backgroundFrameRate;
+		if (Reflect.hasField(value, "idleFrameRate")) base.idleFrameRate = value.idleFrameRate;
+		return base;
+	}
+
+	// The first window seeds the configuration, unless the application configured it already
+	@:noCompletion private function __seedFrameConfiguration(attributes:WindowAttributes):Void
+	{
+		if (__frameConfigured || attributes == null) return;
+		if (Reflect.hasField(attributes, "frameRate") && attributes.frameRate != null) __frameRate = __normalizeFrameRate(attributes.frameRate);
+		var vsyncMode:VSyncMode = null;
+		final context = attributes.context;
+		if (context != null)
+		{
+			if (Reflect.hasField(context, "vsyncMode") && context.vsyncMode != null) vsyncMode = context.vsyncMode;
+			else if (Reflect.hasField(context, "vsync") && context.vsync) vsyncMode = VSyncMode.ON;
+		}
+		__applyFrameConfiguration(attributes.frameProfile, attributes.frameOptions, vsyncMode, true);
+	}
+
+	@:noCompletion private function __setFrameRateFromWindow(value:Float):Float
+	{
+		final frameRate = __normalizeFrameRate(value);
+		// Setting the frame rate it has, as applications that set it often do, changes nothing
+		if (frameRate == __frameRate && __frameConfigured) return __frameRate;
+		__frameRate = frameRate;
+		__applyFrameConfiguration(__frameProfile, __frameOptions, __vsyncMode, true);
+		return __frameRate;
+	}
+
+	@:noCompletion private inline function __normalizeFrameRate(value:Float):Float
+	{
+		return (value > 10000) ? 10000 : value;
+	}
+	#end
 
 	@:noCompletion private inline function get_window():Window return __window;
 	@:noCompletion private inline function get_windows():Array<Window> return __windows;

@@ -19,9 +19,31 @@ typedef WindowAttributes =
 		connected opens the window on the primary display. Desktop native targets only.
 	**/
 	@:optional public var display:Int;
+
+	/**
+		The display mode for exclusive fullscreen, such as one of `display.supportedModes`. With
+		`fullscreen`, the window opens in exclusive fullscreen at this mode. Without it, this is the
+		mode the window uses when it goes fullscreen, as setting `Window.displayMode` does. Desktop
+		native targets only.
+	**/
+	@:optional public var displayMode:lime.system.DisplayMode;
 	#end
 	@:optional public var element:#if (js && html5 && !doc_gen) js.html.Element #else Dynamic #end;
 	@:optional public var frameRate:Float;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Advanced frame pacing overrides for the application loop created
+		alongside this window.
+	**/
+	@:optional public var frameOptions:lime.app.FrameOptions;
+
+	/**
+		The frame pacing profile to use when this window is created.
+		On native targets, the first window created will seed the
+		shared application frame profile.
+	**/
+	@:optional public var frameProfile:lime.app.FrameProfile;
+	#end
 	@:optional public var fullscreen:Bool;
 	@:optional public var height:Int;
 	@:optional public var hidden:Bool;
