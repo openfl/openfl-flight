@@ -92,7 +92,10 @@ package openfl.system;
 	**/
 	public function getDefinition(name:String):Class<Dynamic>
 	{
-		return Type.resolveClass(name);
+		// As OpenFL 9.6 does: a child domain sees no definitions here, and names resolve as
+		// Lib.getDefinitionByName resolves them (AS3 "package::Class" names, every npm runtime).
+		if (parentDomain != null) return null;
+		return Lib.getDefinitionByName(name);
 	}
 
 	// @:noCompletion @:dox(hide) @:require(flash11_3) function getQualifiedDefinitionNames() : openfl.Vector<String>;
@@ -108,7 +111,8 @@ package openfl.system;
 	**/
 	public function hasDefinition(name:String):Bool
 	{
-		return (Type.resolveClass(name) != null);
+		if (parentDomain != null) return false;
+		return Lib.getDefinitionByName(name) != null;
 	}
 }
 #else

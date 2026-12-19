@@ -275,6 +275,7 @@ class Loader extends DisplayObjectContainer
 			{
 				super.removeChild(content);
 			}
+			if (content != null && content.__loaderInfo == contentLoaderInfo) content.__loaderInfo = null;
 
 			content = null;
 			#if !openfl_flight_native_host
@@ -312,6 +313,8 @@ class Loader extends DisplayObjectContainer
 		if (content != null)
 		{
 			contentLoaderInfo.content = content;
+			// As in Flash, the loaded root reports this load's LoaderInfo, on the display list or not.
+			content.__loaderInfo = contentLoaderInfo;
 			LoaderInfo.__registerDefinition(content, contentLoaderInfo);
 			if (contentLoaderInfo.width == -1 || contentLoaderInfo.height == -1)
 			{
