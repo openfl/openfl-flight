@@ -975,7 +975,8 @@ class Image
 
 		return promise.future;
 		#else
-		return new Future(fromBytes.bind(bytes), true);
+		// Decoded on Lime's own decode threads, apart from the application's futures
+		return Future.__decode(fromBytes.bind(bytes));
 		#end
 	}
 
@@ -1022,7 +1023,7 @@ class Image
 
 		return promise.future;
 		#else
-		final pending = ~/^https?:/i.match(path) ? new HTTPRequest<Bytes>().load(path).then(loadFromBytes) : new Future(() -> fromFile(path), true);
+		final pending = ~/^https?:/i.match(path) ? new HTTPRequest<Bytes>().load(path).then(loadFromBytes) : Future.__decode(() -> fromFile(path));
 		return pending.then(image -> image == null ? Future.withError("") : Future.withValue(image));
 		#end
 	}

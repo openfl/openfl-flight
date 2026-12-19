@@ -369,6 +369,25 @@ import sys.thread.Thread;
 	}
 
 	/**
+		Decodes one of Lime's own assets on a background thread where threads are available. The
+		decodes have a pool of their own, so an image or sound doesn't wait behind the application's
+		futures, nor they behind it, as in Lime 8.4.
+	**/
+	@:noCompletion public static function __decode<T>(work:Void->T):Future<T>
+	{
+		#if (lime >= "8.4.0-rc.1" && lime_threads && !html5 && target.threaded)
+		final promise = new Promise<T>();
+		final future = new Future<T>();
+		promise.future = future;
+		future.__waitingForWork = true;
+		PromiseWork.runDecode(@:privateAccess FutureWork.runJob, cast work, promise.complete, promise.error);
+		return future;
+		#else
+		return new Future(work, true);
+		#end
+	}
+
+	/**
 		Creates a `Future` instance which has finished with an error value
 		@param	error	The error value to set
 		@return	A new `Future` instance
