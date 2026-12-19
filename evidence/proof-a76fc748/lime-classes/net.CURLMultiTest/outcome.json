@@ -1,0 +1,61 @@
+{
+  "record": [
+    "net.CURLMultiTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    8,
+    8,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testWaitingWithNothingToDoReturns",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testTransfersRunAtOnce",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testPerformCountsTheRunningTransfers",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testInfoReadReportsHowEachTransferEnded",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testCallbacksCanRemoveHandlesWhilePerformFlushesThem",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testARemovedTransferStopsAndIsNotReported",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testAHandleCannotBeAddedTwice",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.CURLMultiTest.testAFinishedHandleCanBeAddedAgain",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

@@ -1,0 +1,96 @@
+{
+  "record": [
+    "net.HTTPRequestMethodsTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    15,
+    15,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testTheUserAgentIsSent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testRequestsWithoutContentSendNoBody",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testPostAndPutSendTheirDataAsIs",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testPostAndPutFormDataGoesInTheBody",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testPatchFormDataGoesInTheBody",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testOtherMethodsSendTheirDataAsIs",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testGetFormDataJoinsAnExistingQuery",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testGetFormDataGoesInTheQuery",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testEachMethodSendsItsOwnRequestLine",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testCustomHeadersAreSent",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testContentTypeNamesTheData",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testAPutWithoutContentSaysItsLengthIsZero",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testAPostWithoutContentSaysItsLengthIsZero",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testAHeadRequestReadsNoBody",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "net.HTTPRequestMethodsTest.testAGetWithoutFormDataAddsNoQuery",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

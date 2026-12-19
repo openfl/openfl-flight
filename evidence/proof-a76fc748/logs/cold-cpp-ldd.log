@@ -1,0 +1,7 @@
+	linux-vdso.so.1 (0x00007f6d421e7000)
+	libflight_ffi.so => /tmp/quimby-a76fc748/cold/cpp/libflight_ffi.so (0x00007f6d3ab2d000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007f6d3a8c6000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f6d3a7d6000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f6d3a7a7000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f6d3a5b3000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f6d421e9000)

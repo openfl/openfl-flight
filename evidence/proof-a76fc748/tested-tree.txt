@@ -1,0 +1,15 @@
+Parcel tip: From a76fc748d3aa891229705aa088243a914f0cd169 Mon Sep 17 00:00:00 2001
+Reconstructed commit and tree: 1eb78768a9f7897dc1d8bbf2528f6f2e25dc9242 0031fd17d7657e4f7ae5850f995f62c944adfc4d
+Current native, host/native, host/native/thirdparty trees:
+4569f2aed7d672216e1b21b47b53ec5f9649fcba
+a48308ff7add031e60a5dbdd922cecb96fb38937
+2d7deaee80092a6df1cf3dbb31b5069f3a74d97d
+Previous native, host/native, host/native/thirdparty trees:
+4569f2aed7d672216e1b21b47b53ec5f9649fcba
+a48308ff7add031e60a5dbdd922cecb96fb38937
+2d7deaee80092a6df1cf3dbb31b5069f3a74d97d
+SDK binaries validated against 71dcf77f evidence:
+build-cache/proof-71dcf77f/desktop-sdk/native/bin/Linux64/libflight_ffi.so: OK
+build-cache/proof-71dcf77f/desktop-sdk/ndll/Linux64/flight.hdll: OK
+Reused toolkit archive:
+ba5fd2d03f0c7275c91c40584cc430e810d6bc00573733f6aaf8f816c0e576af  build-cache/proof-a76fc748/toolkit-cache/1acd2c9da47b73a4c035b29c/libflighthost_toolkit.a

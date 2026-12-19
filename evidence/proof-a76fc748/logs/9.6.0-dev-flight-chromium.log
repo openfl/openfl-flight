@@ -1,0 +1,15 @@
+127.0.0.1 - - [19/Dec/2026 05:54:26] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 05:54:26] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 05:54:27] code 404, message File not found
+127.0.0.1 - - [19/Dec/2026 05:54:27] "GET /favicon.ico HTTP/1.1" 404 -
+9.6.0-dev flight-chromium socket paired 2/2 (build 0, run 0)
+127.0.0.1 - - [19/Dec/2026 05:55:03] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 05:55:03] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 05:55:05] code 404, message File not found
+127.0.0.1 - - [19/Dec/2026 05:55:05] "GET /favicon.ico HTTP/1.1" 404 -
+9.6.0-dev flight-chromium urlloader paired 8/8 (build 0, run 0)
+127.0.0.1 - - [19/Dec/2026 05:55:30] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 05:55:30] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [19/Dec/2026 05:55:30] code 404, message File not found
+127.0.0.1 - - [19/Dec/2026 05:55:30] "GET /favicon.ico HTTP/1.1" 404 -
+9.6.0-dev flight-chromium urlrequest paired 17/17 (build 0, run 0)

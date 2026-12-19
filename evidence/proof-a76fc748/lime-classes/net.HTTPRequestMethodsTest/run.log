@@ -1,0 +1,42 @@
+Running net.HTTPRequestMethodsTest.testTheUserAgentIsSent
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testTheUserAgentIsSent","state":"pass"}
+Running net.HTTPRequestMethodsTest.testRequestsWithoutContentSendNoBody
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testRequestsWithoutContentSendNoBody","state":"pass"}
+Running net.HTTPRequestMethodsTest.testPostAndPutSendTheirDataAsIs
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testPostAndPutSendTheirDataAsIs","state":"pass"}
+Running net.HTTPRequestMethodsTest.testPostAndPutFormDataGoesInTheBody
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testPostAndPutFormDataGoesInTheBody","state":"pass"}
+Running net.HTTPRequestMethodsTest.testPatchFormDataGoesInTheBody
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testPatchFormDataGoesInTheBody","state":"pass"}
+Running net.HTTPRequestMethodsTest.testOtherMethodsSendTheirDataAsIs
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testOtherMethodsSendTheirDataAsIs","state":"pass"}
+Running net.HTTPRequestMethodsTest.testGetFormDataJoinsAnExistingQuery
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testGetFormDataJoinsAnExistingQuery","state":"pass"}
+Running net.HTTPRequestMethodsTest.testGetFormDataGoesInTheQuery
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testGetFormDataGoesInTheQuery","state":"pass"}
+Running net.HTTPRequestMethodsTest.testEachMethodSendsItsOwnRequestLine
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testEachMethodSendsItsOwnRequestLine","state":"pass"}
+Running net.HTTPRequestMethodsTest.testCustomHeadersAreSent
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testCustomHeadersAreSent","state":"pass"}
+Running net.HTTPRequestMethodsTest.testContentTypeNamesTheData
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testContentTypeNamesTheData","state":"pass"}
+Running net.HTTPRequestMethodsTest.testAPutWithoutContentSaysItsLengthIsZero
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testAPutWithoutContentSaysItsLengthIsZero","state":"pass"}
+Running net.HTTPRequestMethodsTest.testAPostWithoutContentSaysItsLengthIsZero
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testAPostWithoutContentSaysItsLengthIsZero","state":"pass"}
+Running net.HTTPRequestMethodsTest.testAHeadRequestReadsNoBody
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testAHeadRequestReadsNoBody","state":"pass"}
+Running net.HTTPRequestMethodsTest.testAGetWithoutFormDataAddsNoQuery
+LIME_UNIT {"detail":[],"id":"net.HTTPRequestMethodsTest.testAGetWithoutFormDataAddsNoQuery","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 123
+successes: 123
+errors: 0
+failures: 0
+warnings: 0
+execution time: 1.558
+
+results: ALL TESTS OK (success: true)
+
