@@ -1,0 +1,31 @@
+Running graphics.ImageDecodeBufferTest.testPNGsOnEitherSideOfTheSizeKeepTheirPixelsFromBytesAndFiles
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testPNGsOnEitherSideOfTheSizeKeepTheirPixelsFromBytesAndFiles","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testJPEGsOfKnownSamplesDecodeExactly
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testJPEGsOfKnownSamplesDecodeExactly","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testEveryPNGColourTypeAndDepthDecodesExactly
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testEveryPNGColourTypeAndDepthDecodesExactly","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testDecodesOnAWorkerWhileThisThreadCollectsKeepTheirPixels
+src/graphics/ImageDecodeBufferTest.hx:320: 11 major collections ran here while the worker decoded 56 images
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testDecodesOnAWorkerWhileThisThreadCollectsKeepTheirPixels","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testDecodesOfTheSameBytesHaveBuffersOfTheirOwn
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testDecodesOfTheSameBytesHaveBuffersOfTheirOwn","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testDecodeTimeAndMemoryOfALargeImage
+src/graphics/ImageDecodeBufferTest.hx:385: Decoding 2048x2048 (16 MB of pixels), best of 3: PNG 13.7 ms, 16 MB more held at most; JPEG 52.9 ms, 16 MB more held at most
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testDecodeTimeAndMemoryOfALargeImage","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testAPNGTooLargeForAnIntSizeIsRefused
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testAPNGTooLargeForAnIntSizeIsRefused","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testALargePNGCutShortDoesNotDecodeAndLeavesDecodingWorking
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testALargePNGCutShortDoesNotDecodeAndLeavesDecodingWorking","state":"pass"}
+Running graphics.ImageDecodeBufferTest.testAJPEGFromLimesEncoderDecodesToItsPinnedPixels
+LIME_UNIT {"detail":[],"id":"graphics.ImageDecodeBufferTest.testAJPEGFromLimesEncoderDecodesToItsPinnedPixels","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 26
+successes: 26
+errors: 0
+failures: 0
+warnings: 0
+execution time: 3.093
+
+results: ALL TESTS OK (success: true)
+

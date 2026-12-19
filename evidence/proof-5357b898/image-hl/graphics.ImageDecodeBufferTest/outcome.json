@@ -1,0 +1,66 @@
+{
+  "record": [
+    "graphics.ImageDecodeBufferTest",
+    true,
+    true,
+    0,
+    0,
+    0,
+    true,
+    false,
+    9,
+    9,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cases": [
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testPNGsOnEitherSideOfTheSizeKeepTheirPixelsFromBytesAndFiles",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testJPEGsOfKnownSamplesDecodeExactly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testEveryPNGColourTypeAndDepthDecodesExactly",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testDecodesOnAWorkerWhileThisThreadCollectsKeepTheirPixels",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testDecodesOfTheSameBytesHaveBuffersOfTheirOwn",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testDecodeTimeAndMemoryOfALargeImage",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testAPNGTooLargeForAnIntSizeIsRefused",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testALargePNGCutShortDoesNotDecodeAndLeavesDecodingWorking",
+      "state": "pass"
+    },
+    {
+      "detail": [],
+      "id": "graphics.ImageDecodeBufferTest.testAJPEGFromLimesEncoderDecodesToItsPinnedPixels",
+      "state": "pass"
+    }
+  ],
+  "notApplicable": {}
+}

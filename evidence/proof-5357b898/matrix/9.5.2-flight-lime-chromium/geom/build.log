@@ -1,0 +1,8 @@
+OPENFL_SUITE_SOURCE /tmp/quimby-5357b898/product/lime/src/lime/app/Application.hx
+OPENFL_SUITE_SOURCE /tmp/quimby-5357b898/tmp-tests/openfl-suite-qqejiw5w/openfl/src/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /tmp/quimby-5357b898/tmp-tests/openfl-suite-qqejiw5w/utest/src/utest/Runner.hx
+(node:1337059) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-5357b898/tmp-tests/openfl-suite-qqejiw5w/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+(node:1337098) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
