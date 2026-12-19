@@ -1,0 +1,14 @@
+[
+  {
+    "case": "graphics.OpenGLTest.testTheMainWindowsContextStaysCurrent",
+    "reason": "drives Lime's NativeApplication internals: Application.__backend.renderEventInfo and handleRenderEvent, which lime-flight does not have"
+  },
+  {
+    "case": "graphics.OpenGLTest.testARenderKeepsItsContextWhenAnotherWindowOpensAndCloses",
+    "reason": "drives Lime's NativeApplication internals: Application.__backend.renderEventInfo and handleRenderEvent, which lime-flight does not have"
+  },
+  {
+    "case": "graphics.OpenGLTest.testAWindowHasAContextAgainOnceItsContextIsRestored",
+    "reason": "dispatches context lost and restored through Lime's NativeApplication internals (Application.__backend.handleRenderEvent with private RenderEventType values) and writes Application.__windows"
+  }
+]
