@@ -345,7 +345,30 @@ def method_span(text, method):
         depth += {"{": 1, "}": -1}.get(text[index], 0)
         index += 1
         if depth == 0:
-            return text.rfind("\n", 0, found.start()) + 1, index
+            return method_prefix_start(text, text.rfind("\n", 0, found.start()) + 1), index
+
+
+def method_prefix_start(text, start):
+    """Moves `start` back over the metadata and conditional lines directly above a method, such as
+    `#if !lime` / `@Ignored` / `#end`, so removing the method does not leave them on the next one. Only a
+    balanced run of conditionals is taken; an `#if` that also encloses the method is left in place."""
+    lines = text[:start].split("\n")[:-1]
+    taken = []
+    while lines and re.match(r"\s*(@|#if\b|#elseif\b|#else\b|#end\b)", lines[-1]):
+        taken.insert(0, lines.pop())
+    while taken:
+        depth = 0
+        for line in taken:
+            if re.match(r"\s*#if\b", line):
+                depth += 1
+            elif re.match(r"\s*#end\b", line):
+                depth -= 1
+                if depth < 0:
+                    break
+        if depth == 0:
+            break
+        taken.pop(0)
+    return start - sum(len(line) + 1 for line in taken)
 
 
 def strip_internal_tests(project, name, internals):
