@@ -323,3 +323,25 @@ export function compareBlendModes(referenceFile, candidateFile, profile, fallbac
     changedPixels: changed, checkedChangedPixels: checkedChanged, limit, regions,
   };
 }
+
+// The frame-clock capture: `step(n)` advances the page by exactly n 60 Hz frames. Frame 0 is the first
+// frame showing the profile's artwork, so the capture lands on the same game frame for every run,
+// reference and candidate alike, however long loading took.
+export async function waitForArtworkFrame(readFrame, step, profile, limit = 1800) {
+  for (let frames = 0; frames < limit; frames++) {
+    await step(1);
+    const frame = await readFrame();
+    if (frame && containsArtwork(cropPixels(frame, profile), profile)) return frame;
+  }
+  throw new Error(`No demo artwork within ${limit} stepped frames`);
+}
+
+export async function captureAtFrame(readFrame, step, filename, profile, frames) {
+  if (frames > 0) await step(frames);
+  const frame = await readFrame();
+  writeFileSync(filename, frame);
+  if (!containsArtwork(cropPixels(frame, profile), profile)) {
+    throw new Error(`The demo artwork was not on the captured frame (${frames} frames after the last step point)`);
+  }
+  return frame;
+}

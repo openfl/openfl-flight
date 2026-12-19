@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { exerciseStarling } from './check-starling.mjs';
-import { afterInput, artworkChange, beforeInput, captureArtwork, connectedGamepad } from './haxeflixel-artwork.mjs';
+import { afterInput, artworkChange, beforeInput, captureArtwork, captureAtFrame, connectedGamepad, waitForArtworkFrame } from './haxeflixel-artwork.mjs';
+import { frameClockScript, framesFor } from './haxeflixel-clock.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -43,7 +44,8 @@ const stage3D = new Map([
     expected: 'create:standard', message: 'WebGL Stage3D profile create:standard' }],
 ]).get(process.argv[3]);
 const deviceScaleFactor = stage3D?.dpr ?? 1;
-const startupUrl = stage3D ? 'about:blank' : url;
+// A frame-clock demo starts blank so the clock is installed before any of its scripts run.
+const startupUrl = stage3D || flixelArtwork?.frameClock ? 'about:blank' : url;
 const flightApp = process.argv[3] === '--flight-app';
 const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
@@ -169,6 +171,12 @@ try {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     }
     await send('Runtime.enable');
+    if (flixelArtwork.frameClock) {
+      await send('Page.enable');
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: frameClockScript(flixelArtwork.frameClock.seed ?? 1) });
+      const navigation = await send('Page.navigate', { url });
+      assert(!navigation.errorText, navigation.errorText);
+    }
     try {
       await checkHaxeFlixelArtwork(send, expression => {
         if (demoException) throw demoException;
@@ -680,11 +688,41 @@ async function checkFlxInvadersArtwork(send, evaluate, rect) {
   })()`);
 }
 
+// The frame-clock path: every wait is a number of 60 Hz frames counted from the first frame showing the
+// demo's artwork, so the reference and the candidate capture the same game frame.
+async function checkSteppedArtwork(send, readFrame, step, { x, y, width, height }, profile, filename) {
+  assert(!profile.gamepad, 'The frame clock does not drive gamepad demos');
+  const hasInput = profile.actions?.length;
+  const settle = framesFor(profile.settleMs ?? 4200);
+  if (hasInput) {
+    const before = beforeInput(profile);
+    await waitForArtworkFrame(readFrame, step, before);
+    await captureAtFrame(readFrame, step, filename.replace(/\.png$/, '-before.png'), before, settle);
+    for (const action of profile.actions) {
+      assert(action.click || action.move, 'The frame clock drives pointer actions only');
+      const pointer = { x: x + (action.click ?? action.move)[0] * width, y: y + (action.click ?? action.move)[1] * height };
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...pointer });
+      if (action.click) {
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...pointer, button: 'left', clickCount: 1 });
+        await step(framesFor(action.holdMs ?? 80));
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...pointer, button: 'left', clickCount: 1 });
+      }
+      await step(framesFor(action.afterMs ?? 100));
+    }
+    const after = afterInput(profile);
+    await captureAtFrame(readFrame, step, filename, after, framesFor(after.settleMs));
+  } else {
+    await waitForArtworkFrame(readFrame, step, profile);
+    await captureAtFrame(readFrame, step, filename, profile, settle);
+  }
+}
+
 async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
-  const rect = await until(() => evaluate(`(() => {
+  const step = async count => { await evaluate(`window.__flixelStep(${count})`); };
+  const rect = await until(async () => (profile.frameClock ? await step(1) : null, evaluate(`(() => {
     const bounds = document.querySelector('canvas')?.getBoundingClientRect();
     return bounds?.width > 0 && bounds.height > 0 ? bounds.toJSON() : null;
-  })()`), 'HaxeFlixel canvas', renderReadinessTimeout);
+  })()`)), 'HaxeFlixel canvas', renderReadinessTimeout);
   const { x, y, width, height } = rect;
   const readFrame = async () => {
     const screenshot = await send('Page.captureScreenshot', {
@@ -692,6 +730,7 @@ async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
     });
     return Buffer.from(screenshot.data, 'base64');
   };
+  if (profile.frameClock) return checkSteppedArtwork(send, readFrame, step, rect, profile, filename);
   const hasInput = profile.gamepad || profile.actions?.length;
   let inputFrame;
   if (hasInput) {
