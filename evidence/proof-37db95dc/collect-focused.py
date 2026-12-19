@@ -94,9 +94,9 @@ for lane in ("openfl-flight-web-first", "openfl-flight-web-second"):
     shutil.copy2(result, out / f"{lane}.json")
     rows = []
     for e in entries:
-        comparison = e["comparison"] or {}
+        comparison = e.get("comparison") or {}
         rows.append((e["name"], e["reference"]["result"], e["candidate"]["result"], comparison.get("result"),
-                     comparison.get("changedPixels"), comparison.get("detail")))
+                     comparison.get("changedPixels"), comparison.get("detail") or (e["candidate"].get("detail") if not comparison else None)))
         if comparison.get("result") != "PASS" or e["name"] == "BlendModeShaders":
             for side in ("reference", "candidate"):
                 source = e[side].get("logDirectory")

@@ -15,3 +15,7 @@ The initial parallel builds in the shared hxcpp cache hit GCC internal compiler 
 The combined outcome was five passed, one failed, and seven skipped. The raw reporter labeled the seven skips as passes. The evidence collector applies the project's environmental skip pattern to the trace for each method. See [combined execution](logs/unit-window-cpp-retry-run.log) and [diagnostics](lime-diagnostics.tsv).
 
 The separate C++ retries reproduced the combined result. Fullscreen completed with two passes and three skips. Order completed with three passes and the same stacking failure. Compositor completed with four xprop skips. All three projects built successfully and provided completion markers without an abort.
+
+## Openfl-flight HaxeFlixel Chromium replays
+
+The first full catalog ran all 43 demos in the recorded order. It had 40 artwork passes, the expected FlxSpriteFilters divergence at 3.15%, and two other failures. FlxClothSprite exceeded its artwork bound at 2.51%. Transitions timed out waiting for stable, nonblank artwork. BlendModeShaders passed at 0.00% changed pixels. See the [first catalog and run order](openfl-flight-web-first.tsv).

@@ -1,0 +1,59 @@
+{
+  "demo": "Effects/Transitions",
+  "size": [
+    640,
+    480
+  ],
+  "coverage": "Authored transition control switches the scene from State A to State B",
+  "libraries": [
+    "flixel-addons",
+    "flixel-ui"
+  ],
+  "actions": [
+    {
+      "click": [
+        0.5,
+        0.844
+      ],
+      "holdMs": 185
+    }
+  ],
+  "crop": [
+    0.025,
+    0.02,
+    0.95,
+    0.87
+  ],
+  "comparisonCrop": [
+    0.025,
+    0.03,
+    0.95,
+    0.74
+  ],
+  "inputCrop": [
+    0.35,
+    0.3,
+    0.3,
+    0.39
+  ],
+  "beforeRequiredColors": [
+    [
+      "AA0000",
+      0.35,
+      4
+    ]
+  ],
+  "requiredColors": [
+    [
+      "0000AA",
+      0.35,
+      4
+    ]
+  ],
+  "minInputChange": 0.25,
+  "captureTiming": true,
+  "native": {
+    "beforeTimeoutMs": 15000,
+    "timeoutMs": 25000
+  }
+}
