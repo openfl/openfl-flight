@@ -50,6 +50,15 @@ bool openfl_stage3d_texStorage3D(int target, int levels, int format, int width, 
 int openfl_stage3d_getFramebufferAttachmentParameteri(int target, int attachment, int pname, int value);
 int openfl_stage3d_getRenderbufferParameteri(int target, int pname, int value);
 bool openfl_stage3d_vertexAttribDivisor(int index, int divisor);
+bool openfl_stage3d_polygonMode(int face, int mode);
+bool openfl_stage3d_bindVertexBuffer(int bindingindex, int buffer, double offset, int stride);
+bool openfl_stage3d_vertexAttribFormat(int attribindex, int size, int type, bool normalized, int relativeoffset);
+bool openfl_stage3d_vertexAttribIFormat(int attribindex, int size, int type, int relativeoffset);
+bool openfl_stage3d_vertexAttribLFormat(int attribindex, int size, int type, int relativeoffset);
+bool openfl_stage3d_vertexAttribBinding(int attribindex, int bindingindex);
+bool openfl_stage3d_vertexBindingDivisor(int bindingindex, int divisor);
+bool openfl_stage3d_pointSize(double size);
+bool openfl_stage3d_copyImageSubData(const int *args);
 void openfl_stage3d_getVertexAttribValues(int index, int pname, int kind, unsigned char *out);
 int openfl_stage3d_getVertexAttribOffset(int index, int pname);
 int openfl_stage3d_getStateCount(int parameter, bool indexed);

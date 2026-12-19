@@ -1322,6 +1322,55 @@ class NativeGLCommands
 		NativeGLAbi.vertexAttribPointer(index, size, type, normalized, stride, offset);
 	}
 
+	// Lime 8.4's OpenGL 4.3 vertex attribute binding and polygon mode: false where the context lacks the entry point
+	public inline function polygonMode(face:Int, mode:Int):Bool
+	{
+		return NativeGLAbi.polygonMode(face, mode);
+	}
+
+	public inline function bindVertexBuffer(bindingindex:Int, buffer:Int, offset:Float, stride:Int):Bool
+	{
+		return NativeGLAbi.bindVertexBuffer(bindingindex, buffer, offset, stride);
+	}
+
+	public inline function vertexAttribFormat(attribindex:Int, size:Int, type:Int, normalized:Bool, relativeoffset:Int):Bool
+	{
+		return NativeGLAbi.vertexAttribFormat(attribindex, size, type, normalized, relativeoffset);
+	}
+
+	public inline function vertexAttribIFormat(attribindex:Int, size:Int, type:Int, relativeoffset:Int):Bool
+	{
+		return NativeGLAbi.vertexAttribIFormat(attribindex, size, type, relativeoffset);
+	}
+
+	public inline function vertexAttribLFormat(attribindex:Int, size:Int, type:Int, relativeoffset:Int):Bool
+	{
+		return NativeGLAbi.vertexAttribLFormat(attribindex, size, type, relativeoffset);
+	}
+
+	public inline function vertexAttribBinding(attribindex:Int, bindingindex:Int):Bool
+	{
+		return NativeGLAbi.vertexAttribBinding(attribindex, bindingindex);
+	}
+
+	public inline function vertexBindingDivisor(bindingindex:Int, divisor:Int):Bool
+	{
+		return NativeGLAbi.vertexBindingDivisor(bindingindex, divisor);
+	}
+
+	public inline function pointSize(size:Float):Bool
+	{
+		return NativeGLAbi.pointSize(size);
+	}
+
+	/** glCopyImageSubData's fifteen arguments, in its order **/
+	public function copyImageSubData(args:Array<Int>):Bool
+	{
+		final packed = Bytes.alloc(args.length * 4);
+		for (index in 0...args.length) packed.setInt32(index * 4, args[index]);
+		return NativeGLAbi.copyImageSubData(pointer(packed));
+	}
+
 	public inline function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:Int):Void
 	{
 		NativeGLAbi.vertexAttribIPointer(index, size, type, stride, offset);
@@ -2487,6 +2536,34 @@ private extern class NativeGLAbi
 
 	#if hl @:hlNative("openfl_stage3d", "vertexAttribDivisor") #else @:native("openfl_stage3d_vertexAttribDivisor") #end
 	static function vertexAttribDivisor(index:Int, divisor:Int):Bool;
+
+	// OpenGL 4.3 vertex attribute binding and desktop polygon mode; each reports whether the context has it
+	#if hl @:hlNative("openfl_stage3d", "polygonMode") #else @:native("openfl_stage3d_polygonMode") #end
+	static function polygonMode(face:Int, mode:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "bindVertexBuffer") #else @:native("openfl_stage3d_bindVertexBuffer") #end
+	static function bindVertexBuffer(bindingindex:Int, buffer:Int, offset:Float, stride:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribFormat") #else @:native("openfl_stage3d_vertexAttribFormat") #end
+	static function vertexAttribFormat(attribindex:Int, size:Int, type:Int, normalized:Bool, relativeoffset:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribIFormat") #else @:native("openfl_stage3d_vertexAttribIFormat") #end
+	static function vertexAttribIFormat(attribindex:Int, size:Int, type:Int, relativeoffset:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribLFormat") #else @:native("openfl_stage3d_vertexAttribLFormat") #end
+	static function vertexAttribLFormat(attribindex:Int, size:Int, type:Int, relativeoffset:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexAttribBinding") #else @:native("openfl_stage3d_vertexAttribBinding") #end
+	static function vertexAttribBinding(attribindex:Int, bindingindex:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "vertexBindingDivisor") #else @:native("openfl_stage3d_vertexBindingDivisor") #end
+	static function vertexBindingDivisor(bindingindex:Int, divisor:Int):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "pointSize") #else @:native("openfl_stage3d_pointSize") #end
+	static function pointSize(size:Float):Bool;
+
+	#if hl @:hlNative("openfl_stage3d", "copyImageSubData") #else @:native("openfl_stage3d_copyImageSubData") #end
+	static function copyImageSubData(args:NativeGLBytes):Bool;
 
 	#if hl @:hlNative("openfl_stage3d", "drawArrays") #else @:native("openfl_stage3d_drawArrays") #end
 	static function drawArrays(mode:Int, first:Int, count:Int):Void;

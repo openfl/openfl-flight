@@ -223,6 +223,16 @@ static void (GL_CALL *glGetVertexAttribIiv)(unsigned int, unsigned int, int *);
 static void (GL_CALL *glGetVertexAttribIuiv)(unsigned int, unsigned int, unsigned int *);
 static void (GL_CALL *glGetVertexAttribPointerv)(unsigned int, unsigned int, void **);
 static void (GL_CALL *glVertexAttribDivisor)(unsigned int, unsigned int);
+/* OpenGL 4.3 vertex attribute binding and desktop polygon mode, which Lime 8.4's context exposes */
+static void (GL_CALL *glPolygonMode)(unsigned int, unsigned int);
+static void (GL_CALL *glBindVertexBuffer)(unsigned int, unsigned int, intptr_t, int);
+static void (GL_CALL *glVertexAttribFormat)(unsigned int, int, unsigned int, unsigned char, unsigned int);
+static void (GL_CALL *glVertexAttribIFormat)(unsigned int, int, unsigned int, unsigned int);
+static void (GL_CALL *glVertexAttribLFormat)(unsigned int, int, unsigned int, unsigned int);
+static void (GL_CALL *glVertexAttribBinding)(unsigned int, unsigned int);
+static void (GL_CALL *glVertexBindingDivisor)(unsigned int, unsigned int);
+static void (GL_CALL *glPointSize)(float);
+static void (GL_CALL *glCopyImageSubData)(unsigned int, unsigned int, int, int, int, int, unsigned int, unsigned int, int, int, int, int, int, int, int);
 
 bool openfl_stage3d_load(void)
 {
@@ -297,6 +307,15 @@ bool openfl_stage3d_load(void)
     glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisor");
     if (!glVertexAttribDivisor)
         glVertexAttribDivisor = (void *)find_gl(sdl, "glVertexAttribDivisorARB");
+    glPolygonMode = (void *)find_gl(sdl, "glPolygonMode");
+    glBindVertexBuffer = (void *)find_gl(sdl, "glBindVertexBuffer");
+    glVertexAttribFormat = (void *)find_gl(sdl, "glVertexAttribFormat");
+    glVertexAttribIFormat = (void *)find_gl(sdl, "glVertexAttribIFormat");
+    glVertexAttribLFormat = (void *)find_gl(sdl, "glVertexAttribLFormat");
+    glVertexAttribBinding = (void *)find_gl(sdl, "glVertexAttribBinding");
+    glVertexBindingDivisor = (void *)find_gl(sdl, "glVertexBindingDivisor");
+    glPointSize = (void *)find_gl(sdl, "glPointSize");
+    glCopyImageSubData = (void *)find_gl(sdl, "glCopyImageSubData");
     const unsigned char *version = glGetString(0x1F02);
     if (!version)
         return false;
@@ -383,6 +402,72 @@ bool openfl_stage3d_vertexAttribDivisor(int index, int divisor)
 {
     if (!glVertexAttribDivisor) return false;
     glVertexAttribDivisor(index, divisor);
+    return true;
+}
+
+/* Each reports whether the context has the entry point; where it does not, the call does nothing, as in Lime */
+bool openfl_stage3d_polygonMode(int face, int mode)
+{
+    if (!glPolygonMode) return false;
+    glPolygonMode(face, mode);
+    return true;
+}
+
+bool openfl_stage3d_bindVertexBuffer(int bindingindex, int buffer, double offset, int stride)
+{
+    if (!glBindVertexBuffer) return false;
+    glBindVertexBuffer(bindingindex, buffer, (intptr_t)offset, stride);
+    return true;
+}
+
+bool openfl_stage3d_vertexAttribFormat(int attribindex, int size, int type, bool normalized, int relativeoffset)
+{
+    if (!glVertexAttribFormat) return false;
+    glVertexAttribFormat(attribindex, size, type, normalized ? 1 : 0, relativeoffset);
+    return true;
+}
+
+bool openfl_stage3d_vertexAttribIFormat(int attribindex, int size, int type, int relativeoffset)
+{
+    if (!glVertexAttribIFormat) return false;
+    glVertexAttribIFormat(attribindex, size, type, relativeoffset);
+    return true;
+}
+
+bool openfl_stage3d_vertexAttribLFormat(int attribindex, int size, int type, int relativeoffset)
+{
+    if (!glVertexAttribLFormat) return false;
+    glVertexAttribLFormat(attribindex, size, type, relativeoffset);
+    return true;
+}
+
+bool openfl_stage3d_vertexAttribBinding(int attribindex, int bindingindex)
+{
+    if (!glVertexAttribBinding) return false;
+    glVertexAttribBinding(attribindex, bindingindex);
+    return true;
+}
+
+bool openfl_stage3d_vertexBindingDivisor(int bindingindex, int divisor)
+{
+    if (!glVertexBindingDivisor) return false;
+    glVertexBindingDivisor(bindingindex, divisor);
+    return true;
+}
+
+bool openfl_stage3d_pointSize(double size)
+{
+    if (!glPointSize) return false;
+    glPointSize((float)size);
+    return true;
+}
+
+/* The fifteen arguments of glCopyImageSubData, in its order, packed so each binding takes one buffer */
+bool openfl_stage3d_copyImageSubData(const int *args)
+{
+    if (!glCopyImageSubData || !args) return false;
+    glCopyImageSubData(args[0], args[1], args[2], args[3], args[4], args[5], args[6], args[7], args[8], args[9], args[10], args[11],
+        args[12], args[13], args[14]);
     return true;
 }
 
@@ -1357,6 +1442,15 @@ DEFINE_PRIM(_BOOL, texStorage3D, _I32 _I32 _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getFramebufferAttachmentParameteri, _I32 _I32 _I32 _I32);
 DEFINE_PRIM(_I32, getRenderbufferParameteri, _I32 _I32 _I32);
 DEFINE_PRIM(_BOOL, vertexAttribDivisor, _I32 _I32);
+DEFINE_PRIM(_BOOL, polygonMode, _I32 _I32);
+DEFINE_PRIM(_BOOL, bindVertexBuffer, _I32 _I32 _F64 _I32);
+DEFINE_PRIM(_BOOL, vertexAttribFormat, _I32 _I32 _I32 _BOOL _I32);
+DEFINE_PRIM(_BOOL, vertexAttribIFormat, _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_BOOL, vertexAttribLFormat, _I32 _I32 _I32 _I32);
+DEFINE_PRIM(_BOOL, vertexAttribBinding, _I32 _I32);
+DEFINE_PRIM(_BOOL, vertexBindingDivisor, _I32 _I32);
+DEFINE_PRIM(_BOOL, pointSize, _F64);
+DEFINE_PRIM(_BOOL, copyImageSubData, _BYTES);
 DEFINE_PRIM(_VOID, getVertexAttribValues, _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_I32, getVertexAttribOffset, _I32 _I32);
 DEFINE_PRIM(_I32, getStateCount, _I32 _BOOL);
