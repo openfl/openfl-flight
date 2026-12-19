@@ -452,5 +452,24 @@
     "member": "window",
     "routes": ["flight-npm-esm"],
     "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "input",
+    "file": "src/KeyboardTest.hx",
+    "case": "KeyboardTest.convert",
+    "kind": "shared",
+    "member": "__convertKeyCode",
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium"],
+    "reason": "tests OpenFL internals (Keyboard.__convertKeyCode, which openfl-flight keeps only for real Lime)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "input",
+    "file": "src/KeyboardTest.hx",
+    "case": "KeyboardTest.test_convertKeyCode",
+    "via": "convert",
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium"],
+    "reason": "tests OpenFL internals (Keyboard.__convertKeyCode, which openfl-flight keeps only for real Lime)"
   }
 ]
