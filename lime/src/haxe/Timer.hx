@@ -279,8 +279,9 @@ class Timer
 
 	private static function getMS():Float
 	{
-		// The clock Haxe's event loops keep, in milliseconds
-		return Sys.time() * 1000;
+		// As Lime 8.4: the clock of System.getTimer(), in milliseconds since the application started. It runs at
+		// the rate of the clock Haxe's event loops keep, which drive the timers.
+		return @:privateAccess lime.system.System.__clock();
 	}
 
 	public static function measure<T>(f:Void->T, ?pos:PosInfos):T

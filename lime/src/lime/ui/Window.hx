@@ -215,8 +215,13 @@ class Window
 	// Lime keeps its platform backend here, and frameworks reach it with @:privateAccess.
 	@:noCompletion private var __backend(get, never):lime._internal.backend.flight.LimeWindowBackend;
 	@:noCompletion private var __backendShim:lime._internal.backend.flight.LimeWindowBackend;
-	#if lime_stock_openfl
+	#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
 	@:noCompletion private var clickCount:Int = 0;
+	#end
+	#if (lime >= "8.4.0-rc.1")
+	// The display scale the window last had, as Lime keeps it: a resize or move to another scale changes it and
+	// dispatches onDisplayScaleChange
+	@:noCompletion private var __scale:Float = 1;
 	#end
 	#if (openfl_flight_native_host && (hl || cpp))
 	private final windowDisplayMode = new DisplayMode(0, 0, 0, RGBA32);
@@ -262,6 +267,19 @@ class Window
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
 		host.notifications.subscribe(notification -> {
+			#if (lime >= "8.4.0-rc.1" && !(js && html5))
+			// As Lime's native application: audio and the timers pause while a window is deactivated
+			switch (notification)
+			{
+				case Activate:
+					@:privateAccess application.__resumeTimers();
+					lime.media.AudioManager.resume();
+				case Deactivate:
+					lime.media.AudioManager.suspend();
+					@:privateAccess application.__pauseTimers();
+				default:
+			}
+			#end
 			final event = switch (notification)
 			{
 				case Activate: onActivate;
@@ -278,11 +296,11 @@ class Window
 		});
 		#if (lime >= "8.4.0-rc.1" && !lime_disable_window_scale_change)
 		// The scale comes with the window's metrics, which change as it moves to a display with another scale
-		var lastScale = host.events.closed ? 1.0 : host.operations.measure().scale;
+		__scale = host.events.closed ? 1.0 : host.operations.measure().scale;
 		function checkScale(current:Float):Void
 		{
-			if (current == lastScale) return;
-			lastScale = current;
+			if (current == __scale) return;
+			__scale = current;
 			onDisplayScaleChange.dispatch();
 		}
 		host.resized.subscribe(metrics -> {
@@ -305,6 +323,10 @@ class Window
 			@:privateAccess System.__noteUserInput();
 			#end
 			final signal = key.down ? onKeyDown : onKeyUp;
+			#if (lime >= "8.4.0-rc.1")
+			// With the time the platform took the key, where it says
+			if (key.timestamp != null) signal.__dispatchWithTimestamp(key.timestamp, key.code, key.modifier) else
+			#end
 			signal.dispatch(key.code, key.modifier);
 			if (signal.canceled && key.preventDefault != null) key.preventDefault();
 		});
@@ -403,10 +425,10 @@ class Window
 		#end
 		switch (record.action)
 		{
-			case START: Touch.onStart.dispatch(touch);
-			case MOVE: Touch.onMove.dispatch(touch);
-			case END: Touch.onEnd.dispatch(touch);
-			case CANCEL: Touch.onCancel.dispatch(touch);
+			case START: dispatchTouchEvent(Touch.onStart, touch, record.timestamp);
+			case MOVE: dispatchTouchEvent(Touch.onMove, touch, record.timestamp);
+			case END: dispatchTouchEvent(Touch.onEnd, touch, record.timestamp);
+			case CANCEL: dispatchTouchEvent(Touch.onCancel, touch, record.timestamp);
 		}
 		if (host.events.closed) return;
 		#if (js && html5)
@@ -433,12 +455,24 @@ class Window
 		}
 	}
 
+	private static inline function dispatchTouchEvent(event:Event<Touch->Void>, touch:Touch, timestamp:Null<Int>):Void
+	{
+		#if (lime >= "8.4.0-rc.1")
+		if (timestamp != null)
+		{
+			event.__dispatchWithTimestamp(timestamp, touch);
+			return;
+		}
+		#end
+		event.dispatch(touch);
+	}
+
 	private function dispatchMouse(mouse:WindowMouse):Void
 	{
 		#if (lime >= "8.4.0-rc.1")
 		@:privateAccess System.__noteUserInput();
 		#end
-		#if lime_stock_openfl
+		#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
 		clickCount = mouse.clickCount ?? 0;
 		#end
 		final canceled = switch (mouse.action)
@@ -448,15 +482,27 @@ class Window
 				signal.dispatch();
 				signal.canceled;
 			case Button(true, button, x, y):
+				#if (lime >= "8.4.0-rc.1")
+				if (mouse.timestamp != null) onMouseDown.__dispatchWithTimestamp(mouse.timestamp, x, y, button) else
+				#end
 				onMouseDown.dispatch(x, y, button);
 				onMouseDown.canceled;
 			case Button(false, button, x, y):
+				#if (lime >= "8.4.0-rc.1")
+				if (mouse.timestamp != null) onMouseUp.__dispatchWithTimestamp(mouse.timestamp, x, y, button) else
+				#end
 				onMouseUp.dispatch(x, y, button);
 				onMouseUp.canceled;
 			case Move(x, y):
+				#if (lime >= "8.4.0-rc.1")
+				if (mouse.timestamp != null) onMouseMove.__dispatchWithTimestamp(mouse.timestamp, x, y) else
+				#end
 				onMouseMove.dispatch(x, y);
 				onMouseMove.canceled;
 			case MoveRelative(x, y):
+				#if (lime >= "8.4.0-rc.1")
+				if (mouse.timestamp != null) onMouseMoveRelative.__dispatchWithTimestamp(mouse.timestamp, x, y) else
+				#end
 				onMouseMoveRelative.dispatch(x, y);
 				onMouseMoveRelative.canceled;
 			case Wheel(x, y, mode):
@@ -479,6 +525,9 @@ class Window
 					wheelRemainderX -= x;
 					wheelRemainderY -= y;
 				}
+				#end
+				#if (lime >= "8.4.0-rc.1")
+				if (mouse.timestamp != null) onMouseWheel.__dispatchWithTimestamp(mouse.timestamp, x, y, wheelMode) else
 				#end
 				onMouseWheel.dispatch(x, y, wheelMode);
 				onMouseWheel.canceled;

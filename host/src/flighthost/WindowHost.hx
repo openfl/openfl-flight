@@ -57,6 +57,8 @@ typedef WindowKey =
 	final code:KeyCode;
 	final modifier:KeyModifier;
 	@:optional final preventDefault:Void->Void;
+	/** When the platform took the input, on the clock of System.getTimer(), where it says **/
+	@:optional final timestamp:Int;
 }
 
 typedef WindowTextEdit =
@@ -88,6 +90,8 @@ typedef WindowMouse =
 	final action:WindowMouseAction;
 	final preventDefault:Void->Void;
 	@:optional final clickCount:Int;
+	/** When the platform took the input, on the clock of System.getTimer(), where it says **/
+	@:optional final timestamp:Int;
 }
 
 enum abstract WindowTouchAction(Int)
@@ -108,6 +112,8 @@ typedef WindowTouch =
 	final dx:Null<Float>;
 	final dy:Null<Float>;
 	final pressure:Float;
+	/** When the platform took the input, on the clock of System.getTimer(), where it says **/
+	@:optional final timestamp:Int;
 }
 
 typedef WindowFrameCapture =

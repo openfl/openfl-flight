@@ -85,7 +85,9 @@ class System
 	@:noCompletion private static var __lastUserInput:Float = -1;
 	#end
 
-	private static final started = haxe.Timer.stamp();
+	// When the application started, on the clock getTimer() counts from. haxe.Timer reads getTimer()'s clock, so this
+	// one does not read haxe.Timer
+	private static final started = #if sys Sys.time() #else haxe.Timer.stamp() #end;
 	private static var nativeEndianness:Endian;
 	private static final applicationEntryPoints = new Map<String, Dynamic->Void>();
 	#if sys
@@ -246,7 +248,7 @@ class System
 		#if (js && html5)
 		return js.Browser.window.performance.now();
 		#else
-		return (haxe.Timer.stamp() - started) * 1000;
+		return __clock();
 		#end
 	}
 
@@ -293,12 +295,18 @@ class System
 	}
 	#end
 
+	// Milliseconds since the application started, the clock of getTimer(), __getTimer() and Lime's haxe.Timer
+	@:noCompletion private static inline function __clock():Float
+	{
+		return (#if sys Sys.time() #else haxe.Timer.stamp() #end - started) * 1000;
+	}
+
 	public static function getTimer():Int
 	{
 		#if (js && html5)
 		return Std.int(js.Browser.window.performance.now());
 		#else
-		return Std.int((haxe.Timer.stamp() - started) * 1000);
+		return Std.int(__clock());
 		#end
 	}
 

@@ -4753,3 +4753,14 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   while it is disabled), `sensorByID` and `SensorType.GYROSCOPE` are carried. `Display.onConnect`,
   `onDisconnect` and `onMove` are declared; they are dispatched once the NativeApplication shape's display
   handler lands, fed by the desktop overlay's display events.
+- **NativeApplication shape** (review ruling, 2026-12-19). `lime._internal.backend.native.NativeApplication`,
+  internal, is `Application.__backend` on native targets, with Lime 8.4's event records carried as they are. Each
+  `handle*Event` turns its record into the window host's own signal record (`keyboard`, `mouse`, `touch`,
+  `textInput`, `resized`, `moved`, `notifications`, `render`, ...) and dispatches it there, the one path Flight's
+  SDL and Winit events take, so an injected event exercises exactly the code a real one does. Its frame timing and
+  idle callback are `FramePacing`'s, the desktop loop calls the idle callback while it waits, and `updateTimer`
+  runs the main thread's event loop, which runs the timers. What Lime's native window does on its events moved
+  into that path: a restore clears maximized, the setter dispatches entering and leaving fullscreen, the window's
+  position and size are those its events last gave, audio and timers pause while a window is deactivated, and input
+  carries the time the platform took it where it says. `haxe.Timer.stamp()` is Lime's, `System.__getTimer()` in
+  seconds since the application started.

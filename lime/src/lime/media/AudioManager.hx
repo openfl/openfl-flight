@@ -60,8 +60,16 @@ class AudioManager
 		#end
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	// Whether output is paused, as while the application's window is deactivated
+	@:noCompletion public static var __suspended(default, null):Bool = false;
+	#end
+
 	public static function resume():Void
 	{
+		#if (lime >= "8.4.0-rc.1")
+		__suspended = false;
+		#end
 		#if !lime_doc_gen
 		if (context != null && context.type == OPENAL)
 		{
@@ -106,6 +114,9 @@ class AudioManager
 
 	public static function suspend():Void
 	{
+		#if (lime >= "8.4.0-rc.1")
+		__suspended = true;
+		#end
 		#if !lime_doc_gen
 		if (context != null && context.type == OPENAL)
 		{

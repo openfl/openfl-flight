@@ -72,7 +72,8 @@ class LimeDesktopWindow
 				gl ? () -> desktop.makeGlContextCurrent() : null);
 			host = new WindowHost(desktop.input.events, {
 				measure: () -> {
-					final current = desktop.isOpen() ? desktop.getBounds() : bounds;
+					// The size the window's events last gave, as Lime keeps it, which resizing and fullscreen read again
+					final current = bounds;
 					// The display's scale, as SDL reports it for the window; 1 where it can't be read
 					final scale = desktop.isOpen() ? desktop.query(2) : null;
 					return {width: current.width, height: current.height, scale: scale == null ? 1.0 : scale[0]};
@@ -95,8 +96,7 @@ class LimeDesktopWindow
 				},
 				position: () -> {
 					if (requestedPosition != null) return requestedPosition;
-					final current = desktop.isOpen() ? desktop.getBounds() : bounds;
-					return {x: current.x, y: current.y};
+					return {x: bounds.x, y: bounds.y};
 				},
 				move: (x, y) -> move(x, y),
 				focus: () -> desktop.windowCommand(FOCUS),
@@ -106,7 +106,23 @@ class LimeDesktopWindow
 				getFullscreen: () -> desktop.isFullscreen(),
 				setFullscreen: value -> {
 					if (desktop.isFullscreen() != value) desktop.windowCommand(FULLSCREEN, value ? 1 : 0);
-					return desktop.isFullscreen();
+					if (desktop.isOpen()) bounds = desktop.getBounds();
+					final now = desktop.isFullscreen();
+					// As Lime's window, which dispatches as it sets: entering is onFullscreen, and leaving restores the
+					// window. The pump sees the state already set, and does not dispatch it again.
+					if (now != fullscreen)
+					{
+						if (now)
+						{
+							fullscreen = true;
+							host.fullscreenChanged.dispatch(true);
+						}
+						else
+						{
+							host.notifications.dispatch(Restore);
+						}
+					}
+					return now;
 				},
 				getPlacement: () -> placement,
 				setPlacement: setPlacement,
@@ -153,7 +169,10 @@ class LimeDesktopWindow
 				#end
 				setTextInputRect: bounds -> desktop.setTextInputRect(bounds),
 				#end
-				resize: (width, height) -> desktop.resize(width, height),
+				resize: (width, height) -> {
+					desktop.resize(width, height);
+					if (desktop.isOpen()) bounds = desktop.getBounds();
+				},
 				close: () -> close(),
 				exec: exec,
 				textInputEnabled: () -> textInput,
@@ -170,11 +189,18 @@ class LimeDesktopWindow
 						placement = Maximized;
 						fullscreen = false;
 					case Restore:
-						if (placement == Minimized) placement = Normal;
+						// As Lime: a restored window is neither minimized nor maximized
+						placement = Normal;
 						fullscreen = false;
 					default:
 				}
 			});
+			// The window's position and size are those its events last gave, however they came
+			host.moved.subscribe(position -> {
+				requestedPosition = null;
+				bounds = {x: position.x, y: position.y, width: bounds.width, height: bounds.height};
+			});
+			host.resized.subscribe(metrics -> bounds = {x: bounds.x, y: bounds.y, width: metrics.width, height: metrics.height});
 			desktop.input.window = host;
 			#if openfl_flight_desktop_keyboard
 			desktop.input.subscribeKeyboard(event -> {

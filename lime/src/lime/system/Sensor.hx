@@ -53,6 +53,12 @@ class Sensor
 	}
 
 	#if (lime >= "8.4.0-rc.1")
+	// A reading, which an enabled sensor reports; the platform's readings and Lime's native handler both come here
+	@:noCompletion private function __update(x:Float, y:Float, z:Float):Void
+	{
+		if (__enabled) onUpdate.dispatch(x, y, z);
+	}
+
 	@:noCompletion private function get_enabled():Bool
 	{
 		return __enabled;
@@ -60,9 +66,20 @@ class Sensor
 
 	@:noCompletion private function set_enabled(value:Bool):Bool
 	{
-		// The only sensor lime-flight reads is the browser's accelerometer, whose updates stop while it is disabled
+		// The only sensor lime-flight reads is the browser's accelerometer, whose updates stop while it is disabled. A
+		// sensor the system does not have cannot be enabled, as Lime's native library refuses it.
+		if (value && !__readable()) return __enabled;
 		__enabled = value;
 		return __enabled;
+	}
+
+	private inline function __readable():Bool
+	{
+		#if (js && html5)
+		return type == SensorType.ACCELEROMETER;
+		#else
+		return false;
+		#end
 	}
 	#end
 }

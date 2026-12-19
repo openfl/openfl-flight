@@ -96,6 +96,10 @@ class Application extends Module
 	public var windows(get, null):Array<Window>;
 
 	private final __preloader:Preloader;
+	#if (lime >= "8.4.0-rc.1" && !(js && html5))
+	// When the timers were paused, as a window was deactivated, in System.__getTimer() milliseconds; -1 while they run
+	@:noCompletion private var __timersPausedAt:Float = -1;
+	#end
 	#if (lime >= "8.4.0-rc.1")
 	@:noCompletion private var __frameRate:Float = 60;
 	@:noCompletion private var __frameConfigured = false;
@@ -108,6 +112,10 @@ class Application extends Module
 	// an idle rate it is handed over between them as well, with no update or render, by this.
 	@:noCompletion private var __onDeliver = new Event<Void->Void>();
 	#end
+	#if ((hl || cpp) && lime >= "8.4.0-rc.1")
+	// The shape of Lime's native backend, whose handlers feed the windows' hosts as Flight's events do
+	@:noCompletion private var __backend:lime._internal.backend.native.NativeApplication;
+	#end
 	#if (js && html5)
 	private final accelerometer:Sensor;
 	#if (flight || flight_esm)
@@ -115,11 +123,10 @@ class Application extends Module
 	#end
 	#end
 	@:noCompletion private var __window:Window;
-	@:noCompletion private final __windows:Array<Window> = [];
+	@:noCompletion private var __windows:Array<Window> = [];
 	@:noCompletion private var __windowCreationError:String;
-	#if lime_stock_openfl
+	// The windows by their `id`, as Lime's native backend finds the window an event is for
 	@:noCompletion private final __windowByID:Map<Int, Window> = new Map();
-	#end
 	#if (js && html5 && flight_esm)
 	private var webRunning = false;
 	#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
@@ -161,6 +168,9 @@ class Application extends Module
 		if (current == null) current = this;
 		meta = new Map();
 		modules = [];
+		#if ((hl || cpp) && lime >= "8.4.0-rc.1")
+		__backend = new lime._internal.backend.native.NativeApplication(this);
+		#end
 		AudioManager.init();
 		#if (js && html5)
 		accelerometer = Sensor.registerSensor(SensorType.ACCELEROMETER, 0);
@@ -269,9 +279,10 @@ class Application extends Module
 		if (releaseAccelerometer == null && Reflect.hasField(js.Browser.window, "Accelerometer"))
 			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> {
 				#if (lime >= "8.4.0-rc.1")
-				if (!accelerometer.enabled) return;
-				#end
+				@:privateAccess accelerometer.__update(x, y, z);
+				#else
 				accelerometer.onUpdate.dispatch(x, y, z);
+				#end
 			});
 		#end
 		#if (js && html5 && flight_esm)
@@ -297,6 +308,8 @@ class Application extends Module
 			#if (lime >= "8.4.0-rc.1")
 			// Paced as Lime 8.4's native loop is, by the frame profile, options and frame rate (FramePacing)
 			var lastFrame = __pacing.now();
+			// The idle callback runs once in each wait for a frame, and again while it asks to
+			var idleDue = true;
 			while (desktopWindows.length > 0)
 			{
 				final primary = desktopWindows[0];
@@ -316,9 +329,17 @@ class Application extends Module
 					for (desktop in desktopWindows.copy()) desktop.render();
 					// A frame that ran long is not made up for with a burst: the next is due a frame after this one
 					lastFrame = now;
+					idleDue = true;
 				}
 				else if (desktopWindows.length > 0)
 				{
+					#if (hl || cpp)
+					if (idleDue)
+					{
+						idleDue = __backend.__idle(due - now);
+						continue;
+					}
+					#end
 					__pacing.wait(due);
 				}
 			}
@@ -469,6 +490,48 @@ class Application extends Module
 	}
 	#end
 
+	#if (lime >= "8.4.0-rc.1" && !(js && html5))
+	@:noCompletion private function __pauseTimers():Void
+	{
+		// In whole milliseconds, as Lime's timer counts them
+		__timersPausedAt = Math.ffloor(@:privateAccess System.__getTimer());
+	}
+
+	// The timers keep their periods across the pause: each is put off by the time it lasted, as Lime does
+	@:noCompletion private function __resumeTimers():Void
+	{
+		if (__timersPausedAt < 0) return;
+		final offset = Math.ffloor(@:privateAccess System.__getTimer()) - __timersPausedAt;
+		__timersPausedAt = -1;
+		for (timer in @:privateAccess haxe.Timer.sRunningTimers) if (@:privateAccess timer.mRunning) @:privateAccess timer.mFireAt += offset;
+	}
+	#end
+
+	/**
+		A display's event, as Lime's native library gives them: 0 a display's orientation changed, 1 the device's, 2 a
+		display was connected, 3 disconnected, 4 moved. The platform's events and Lime's native handler both come here.
+	**/
+	@:noCompletion private function __handleDisplayEvent(type:Int, display:Int, orientation:Int):Void
+	{
+		switch (type)
+		{
+			case 0:
+				onDisplayOrientationChange.dispatch(display, cast orientation);
+			case 1:
+				onDeviceOrientationChange.dispatch(cast orientation);
+			#if (lime >= "8.4.0-rc.1")
+			case 2:
+				final connected = lime.system.System.getDisplay(display);
+				if (connected != null) lime.system.Display.onConnect.dispatch(connected);
+			case 3:
+				lime.system.Display.onDisconnect.dispatch(display);
+			case 4:
+				lime.system.Display.onMove.dispatch(display);
+			#end
+			default:
+		}
+	}
+
 	private function dispatchFrameUpdate(deltaTime:Float):Void
 	{
 		frameDeltaTime = deltaTime;
@@ -519,6 +582,7 @@ class Application extends Module
 		attachControllerCallbacks();
 		final window = new Window(this, #if lime_stock_openfl null, #end host);
 		__windows.push(window);
+		__windowByID.set(window.id, window);
 		final primary = __window == null;
 		if (primary)
 		{
@@ -534,12 +598,13 @@ class Application extends Module
 		#end
 		host.update.subscribe(deltaTime -> {
 			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
-			if (__window == window) displayOrientation?.drain((index, orientation) -> onDisplayOrientationChange.dispatch(index, cast orientation));
+			if (__window == window) displayOrientation?.drain((index, orientation) -> __handleDisplayEvent(0, index, orientation));
 			#end
 			dispatchFrameUpdate(deltaTime);
 		});
 		host.events.subscribeClose(() -> {
 			__windows.remove(window);
+			__windowByID.remove(window.id);
 			if (__window == window) bindPrimary(__windows[0]);
 			if (__windows.length == 0)
 			{
