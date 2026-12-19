@@ -1,5 +1,9 @@
 {
   "browser": {
+    "filters/strength": {
+      "fixture.glow.blurred": {"interp": false, "expected": true},
+      "fixture.dropShadow.blurred": {"interp": false, "expected": true}
+    },
     "events/event-basics": {
       "fixture.preventDefault.cancelableBefore": {"interp": null, "expected": false},
       "fixture.preventDefault.nonCancelableAfter": {"interp": null, "expected": false},
@@ -166,6 +170,10 @@
     }
   },
   "hl": {
+    "filters/strength": {
+      "fixture.glow.blurred": {"interp": false, "expected": true},
+      "fixture.dropShadow.blurred": {"interp": false, "expected": true}
+    },
     "text/text-field": {
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
@@ -297,6 +305,10 @@
     }
   },
   "cpp": {
+    "filters/strength": {
+      "fixture.glow.blurred": {"interp": false, "expected": true},
+      "fixture.dropShadow.blurred": {"interp": false, "expected": true}
+    },
     "text/text-field": {
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}

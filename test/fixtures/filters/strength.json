@@ -1,0 +1,12 @@
+{
+  "glow": {
+    "halved": true,
+    "doubled": true,
+    "blurred": false
+  },
+  "dropShadow": {
+    "halved": true,
+    "doubled": true,
+    "blurred": false
+  }
+}

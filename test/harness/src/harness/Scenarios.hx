@@ -377,6 +377,10 @@ class Scenarios {
 				run: harness.scenarios.FilterScenario.run
 			},
 			{
+				name: "filters/strength",
+				run: harness.scenarios.FilterStrengthScenario.run
+			},
+			{
 				name: "text/text-field",
 				run: harness.scenarios.TextFieldScenario.run
 			},

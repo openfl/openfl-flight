@@ -231,14 +231,14 @@ class BitmapData implements IBitmapDrawable
 				var radians = shadow.angle * Math.PI / 180;
 				var point = new Point(destPoint.x + Std.int(shadow.distance * Math.cos(radians)), destPoint.y + Std.int(shadow.distance * Math.sin(radians)));
 				__applyBitmapBlur(filtered, sourceBitmapData, sourceRect, point, shadow.blurX, shadow.blurY, shadow.quality);
-				__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha);
+				__colorizeFilterBitmap(filtered, shadow.color, shadow.alpha, shadow.strength);
 				lastBitmap = filtered;
 			}
 			else if (Std.isOfType(filter, GlowFilter))
 			{
 				var glow:GlowFilter = cast filter;
 				__applyBitmapBlur(filtered, sourceBitmapData, sourceRect, destPoint, glow.blurX, glow.blurY, glow.quality);
-				__colorizeFilterBitmap(filtered, glow.color, glow.alpha);
+				__colorizeFilterBitmap(filtered, glow.color, glow.alpha, glow.strength);
 				lastBitmap = filtered;
 			}
 			#if (openfl_flight_native_host && (hl || cpp))
@@ -638,7 +638,8 @@ class BitmapData implements IBitmapDrawable
 		};
 	}
 
-	@:noCompletion private static function __colorizeFilterBitmap(bitmap:BitmapData, color:Int, alpha:Float):Void
+	// As in Flash, the blurred alpha is multiplied by the filter's strength and clamped, then by its alpha
+	@:noCompletion private static function __colorizeFilterBitmap(bitmap:BitmapData, color:Int, alpha:Float, strength:Float = 1):Void
 	{
 		var rgb = color & 0xFFFFFF;
 		for (y in 0...bitmap.height)
@@ -646,7 +647,8 @@ class BitmapData implements IBitmapDrawable
 			for (x in 0...bitmap.width)
 			{
 				var sourceAlpha = BitmapStorage.read(bitmap.__bitmap, x, y) & 0xFF;
-				var opacity = Std.int(Math.max(0, Math.min(255, Math.floor(sourceAlpha * alpha))));
+				var strengthened = Math.max(0, Math.min(255, sourceAlpha * strength));
+				var opacity = Std.int(Math.max(0, Math.min(255, Math.floor(strengthened * alpha))));
 				__writeFilterPixel(bitmap, x, y, (rgb << 8) | opacity);
 			}
 		}

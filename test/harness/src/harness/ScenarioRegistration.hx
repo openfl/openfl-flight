@@ -113,7 +113,7 @@ class ScenarioRegistration {
 		return switch (name) {
 			case "display/screen-window" if (!Context.defined("openfl_flight_desktop_screens")):
 				"Requires the native display enumeration binding";
-			case "filters/properties" if (!Context.defined("openfl_flight_desktop_filters")):
+			case "filters/properties" | "filters/strength" if (!Context.defined("openfl_flight_desktop_filters")):
 				"Requires the native desktop filter descriptors";
 			case "geom/transform" if (!Context.defined("openfl_flight_desktop_bitmap_version")):
 				"Requires native BitmapData cache inputs for the color composition probe";
