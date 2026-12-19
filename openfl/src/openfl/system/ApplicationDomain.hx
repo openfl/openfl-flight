@@ -92,9 +92,9 @@ package openfl.system;
 	**/
 	public function getDefinition(name:String):Class<Dynamic>
 	{
-		// As OpenFL 9.6 does: a child domain sees no definitions here, and names resolve as
-		// Lib.getDefinitionByName resolves them (AS3 "package::Class" names, every npm runtime).
-		if (parentDomain != null) return null;
+		// Names resolve as Lib.getDefinitionByName resolves them: AS3 "package::Class" names, and classes
+		// from every npm runtime. A child domain still sees the definitions, as the OpenFL 9.5.2 fixture
+		// records; OpenFL 9.6 returns null there instead.
 		return Lib.getDefinitionByName(name);
 	}
 
@@ -111,7 +111,6 @@ package openfl.system;
 	**/
 	public function hasDefinition(name:String):Bool
 	{
-		if (parentDomain != null) return false;
 		return Lib.getDefinitionByName(name) != null;
 	}
 }
