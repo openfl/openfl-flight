@@ -1,0 +1,94 @@
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+import shutil
+
+root = Path(__file__).resolve().parent
+repo = root.parent.parent
+out = repo / "evidence/proof-b24d3b0a"
+
+def write_table(name, headings, rows):
+    target = out / name
+    target.parent.mkdir(exist_ok=True, parents=True)
+    with target.open("w", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(headings)
+        writer.writerows(rows)
+
+def get_results(path):
+    outcomes = {}
+    complete = False
+    for line in path.read_text(errors="replace").splitlines():
+        if not line.startswith("LIME_UNIT "):
+            continue
+        result = json.loads(line.removeprefix("LIME_UNIT "))
+        if result.get("complete"):
+            complete = True
+        elif result["id"] not in outcomes or outcomes[result["id"]]["state"] != "fail":
+            outcomes[result["id"]] = result
+    return complete, outcomes
+
+for item in (root / "logs").iterdir():
+    if item.name.startswith(("unit-", "flixel-", "link-", "rebuild")):
+        shutil.copy2(item, out / "logs")
+classes = []
+failures = []
+groups = []
+for lane in ("hl", "cpp"):
+    for group in ("cairo", "window", "frame"):
+        label = f"unit-{group}-{lane}"
+        marker = root / "logs" / f"{label}-launch.exit"
+        if not marker.exists():
+            continue
+        build = root / "logs" / f"{label}-build.exit"
+        run = root / "logs" / f"{label}-run.exit"
+        source = root / "logs" / f"{label}-run.log"
+        built = int(build.read_text()) if build.exists() else None
+        ran = int(run.read_text()) if run.exists() else None
+        complete, recorded = get_results(source) if source.exists() else (False, {})
+        counts = {}
+        for name, row in recorded.items():
+            test_class, method = name.rsplit(".", 1)
+            if method.startswith(("test", "spec")):
+                counts.setdefault(test_class, Counter())[row["state"]] += 1
+            if row["state"] == "fail":
+                failures.append((lane, group, name, json.dumps(row["detail"], ensure_ascii=False)))
+        for name, count in sorted(counts.items()):
+            classes.append((lane, group, name, count["pass"], count["fail"], count["skip"]))
+        total = sum(counts.values(), Counter())
+        groups.append((lane, group, built, ran, complete, total["pass"], total["fail"], total["skip"]))
+        print("Lime", groups[-1])
+write_table("lime-groups.tsv", ("Lane","Group","Build exit","Run exit","Completion","Passed","Failed","Skipped"), groups)
+write_table("lime-classes.tsv", ("Lane","Group","Class","Passed","Failed","Skipped"), classes)
+write_table("lime-failures.tsv", ("Lane","Group","Method","Detail"), failures)
+
+for lane in ("stock-openfl-web", "openfl-flight-web"):
+    exit_marker = root / f"{lane}.exit"
+    if not exit_marker.exists():
+        continue
+    bundle = root / "runs" / lane
+    result = bundle / "result.json"
+    shutil.copy2(root / f"{lane}.log", out)
+    shutil.copy2(exit_marker, out)
+    if not result.is_file():
+        print("Flixel", lane, "no result, exit", exit_marker.read_text().strip())
+        continue
+    entries = json.loads(result.read_text())
+    shutil.copy2(result, out / f"{lane}.json")
+    rows = []
+    for e in entries:
+        comparison = e["comparison"] or {}
+        rows.append((e["name"], e["reference"]["result"], e["candidate"]["result"], comparison.get("result"),
+                     comparison.get("changedPixels"), comparison.get("detail")))
+        if comparison.get("result") != "PASS":
+            for side in ("reference", "candidate"):
+                source = e[side].get("logDirectory")
+                if source is not None:
+                    directory = out / "flixel" / lane / e["name"] / side
+                    directory.mkdir(exist_ok=True, parents=True)
+                    for file in (bundle / source).glob("gate-*"):
+                        if file.is_file() and file.suffix in (".png",".txt",".json",".log"):
+                            shutil.copy2(file, directory)
+    write_table(f"{lane}.tsv", ("Demo","Reference","Candidate","Artwork","Changed pixels","Detail"), rows)
+    print("Flixel", lane, len(rows), Counter(row[1:4] for row in rows), "exit", exit_marker.read_text().strip())

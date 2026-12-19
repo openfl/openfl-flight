@@ -1,0 +1,4 @@
+000000000059bac0 T FT_Init_FreeType
+00000000006b2e20 t cairo_image_surface_create
+00000000005f75c0 t hb_buffer_create
+0000000000522200 T pixman_image_create_bits

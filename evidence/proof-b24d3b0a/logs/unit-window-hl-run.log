@@ -1,0 +1,64 @@
+Running ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame","state":"pass"}
+Running ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt","state":"pass"}
+Running ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne","state":"pass"}
+Running ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor","state":"pass"}
+Running ui.WindowFullscreenStateTest.testSDLSaysWhatWasSet
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"ui.WindowFullscreenStateTest.testSDLSaysWhatWasSet","state":"pass"}
+Running ui.WindowFullscreenStateTest.testAWindowThatIsNotFullscreenIsNotOnceMaximizedOrRestored
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowFullscreenStateTest.hx:274: No maximize event came within 10 seconds, so the fullscreen state after it was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowFullscreenStateTest.testAWindowThatIsNotFullscreenIsNotOnceMaximizedOrRestored","state":"pass"}
+Running ui.WindowFullscreenStateTest.testAWindowSetBackFromFullscreenIsNot
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"ui.WindowFullscreenStateTest.testAWindowSetBackFromFullscreenIsNot","state":"pass"}
+Running ui.WindowFullscreenStateTest.testAMaximizedWindowSetFullscreenStaysFullscreen
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowFullscreenStateTest.hx:274: No maximize event came within 10 seconds, so the fullscreen state after it was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowFullscreenStateTest.testAMaximizedWindowSetFullscreenStaysFullscreen","state":"pass"}
+Running ui.WindowFullscreenStateTest.testAFullscreenWindowIsStillFullscreenWhileMinimizedAndOnceRestored
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowFullscreenStateTest.hx:274: No minimize event came within 10 seconds, so the fullscreen state after it was not tested
+LIME_UNIT {"detail":[],"id":"ui.WindowFullscreenStateTest.testAFullscreenWindowIsStillFullscreenWhileMinimizedAndOnceRestored","state":"pass"}
+Running ui.WindowOrderTest.testWindowsAreStackedAsAsked
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":["src/ui/WindowOrderTest.hx:175: window a is not above the other after a.orderAbove(b)","src/ui/WindowOrderTest.hx:175: window a is not above the other after b.orderBelow(a)"],"id":"ui.WindowOrderTest.testWindowsAreStackedAsAsked","state":"fail"}
+Running ui.WindowOrderTest.testMovingAndResizingNeedTheButtonHeld
+LIME_UNIT {"detail":[],"id":"ui.WindowOrderTest.testMovingAndResizingNeedTheButtonHeld","state":"pass"}
+Running ui.WindowOrderTest.testEdgesCombineIntoCorners
+LIME_UNIT {"detail":[],"id":"ui.WindowOrderTest.testEdgesCombineIntoCorners","state":"pass"}
+Running ui.WindowOrderTest.testAWindowIsNotOrderedAgainstItselfOrNothing
+LIME_UNIT {"detail":[],"id":"ui.WindowOrderTest.testAWindowIsNotOrderedAgainstItselfOrNothing","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 32
+successes: 30
+errors: 0
+failures: 2
+warnings: 0
+execution time: 39.812
+
+results: SOME TESTS FAILURES (success: false)
+ui.WindowOrderTest
+  testWindowsAreStackedAsAsked: FAILURE .F.F
+    line: 175, window a is not above the other after a.orderAbove(b)
+    line: 175, window a is not above the other after b.orderBelow(a)
+

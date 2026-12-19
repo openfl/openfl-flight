@@ -1,0 +1,46 @@
+{
+  "schema": "flight-native-artifacts/1",
+  "platform": "Linux64",
+  "triple": "x86_64-unknown-linux-gnu",
+  "profile": "dev",
+  "source": {
+    "repository": "https://github.com/flighthq/flight",
+    "commit": "29972c0c719f6bbd7fb211d4d73f637a16d21c18",
+    "patches": [
+      {
+        "path": "patches/flight/openfl-desktop-text-canvas.patch",
+        "sha256": "eb9a1a09e7c7825c22ebcda6aa9a5cc50566a2d692d51b9b21cbaf5253de7103"
+      },
+      {
+        "path": "patches/flight/openfl-desktop.patch",
+        "sha256": "88f8588f6ea35c13094c60fc8b0b95056469a780a71cf593de03cf7c5809e4af"
+      }
+    ]
+  },
+  "toolchain": {
+    "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+    "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "externProvenanceSha256": "37c1f4c9c4d267d5cdeb4d49a346720be611748087a9da4ecb1f29fbb6ec9b82",
+  "hashLink": true,
+  "hashLinkSdkHeaderSha256": "a0c84c525425e35ccbdb46834a870c72d521968238f62a72bdf18f074ed3f73d",
+  "files": [
+    {
+      "path": "native/include/flight_ffi.h",
+      "size": 4096288,
+      "sha256": "f5d090a27747128dd647435311ca1e63862e0c8d0f1d83a34fde3ddbed54942f"
+    },
+    {
+      "path": "native/bin/Linux64/libflight_ffi.so",
+      "size": 161766040,
+      "sha256": "10a2b900a656077239bd259a81db67da3ee84ed0f8a74aeb8274c9a7f2668e10"
+    },
+    {
+      "path": "ndll/Linux64/flight.hdll",
+      "size": 23322144,
+      "sha256": "c26158d3e12b748729751e2b61c1cadb15b5ab6e9fc2f2ab14a194dd17cfd103"
+    }
+  ]
+}
