@@ -348,12 +348,20 @@ class Image
 	**/
 	public function copyChannel(sourceImage:Image, sourceRect:Rectangle, destPoint:Vector2, sourceChannel:ImageChannel, destChannel:ImageChannel):Void
 	{
-		sourceRect = __clipRect(sourceRect);
-		if (buffer == null || sourceRect == null) return;
+		if (buffer == null || sourceImage == null || sourceRect == null || destPoint == null) return;
 		if (destChannel == ALPHA && !transparent) return;
-		if (sourceRect.width <= 0 || sourceRect.height <= 0) return;
-		if (sourceRect.x + sourceRect.width > sourceImage.width) sourceRect.width = sourceImage.width - sourceRect.x;
-		if (sourceRect.y + sourceRect.height > sourceImage.height) sourceRect.height = sourceImage.height - sourceRect.y;
+
+		var clippedPoint = new Vector2();
+		sourceRect = __clipCopy(sourceImage, sourceRect, destPoint, clippedPoint);
+		if (sourceRect == null) return;
+		destPoint = clippedPoint;
+
+		if (sourceImage == this && destPoint.x < sourceRect.right && destPoint.y < sourceRect.bottom
+			&& destPoint.x + sourceRect.width > sourceRect.x && destPoint.y + sourceRect.height > sourceRect.y)
+		{
+			// Overlapping rects within one image read the pixels as they were
+			sourceImage = clone();
+		}
 
 		switch (type)
 		{
@@ -388,8 +396,7 @@ class Image
 				sourceRect.offset(sourceImage.offsetX, sourceImage.offsetY);
 				destPoint.offset(offsetX, offsetY);
 
-				buffer.__srcBitmapData.copyChannel(sourceImage.buffer.src, sourceRect.__toFlashRectangle(), destPoint.__toFlashPoint(), srcChannel,
-					dstChannel);
+				buffer.__srcBitmapData.copyChannel(sourceImage.buffer.src, sourceRect.__toFlashRectangle(), destPoint.__toFlashPoint(), srcChannel, dstChannel);
 
 			default:
 		}
@@ -1077,6 +1084,27 @@ class Image
 	**/
 	public function resize(newWidth:Int, newHeight:Int):Void
 	{
+		if (buffer == null) return;
+
+		if (offsetX != 0 || offsetY != 0 || width != buffer.width || height != buffer.height)
+		{
+			// A window into a larger buffer is resized from its own pixels, in a buffer of its own, where it
+			// sampled the buffer from its start and replaced it under every other image over it (#2645)
+			var own = new Image(null, 0, 0, width, height, 0, type);
+
+			if (own.buffer != null)
+			{
+				own.buffer.format = buffer.format;
+				own.buffer.premultiplied = buffer.premultiplied;
+				own.buffer.transparent = buffer.transparent;
+				own.copyPixels(this, new Rectangle(0, 0, width, height), new Vector2());
+
+				buffer = own.buffer;
+				offsetX = 0;
+				offsetY = 0;
+			}
+		}
+
 		switch (type)
 		{
 			case CANVAS:
@@ -1128,7 +1156,16 @@ class Image
 				copyPixels(this, rect, new Vector2(x, y));
 
 			case FLASH:
-				buffer.__srcBitmapData.scroll(x + offsetX, y + offsetX);
+				// BitmapData.scroll moves the whole bitmap, so an image that is part of a
+				// larger one keeps to its own rectangle as the DATA path does
+				if (offsetX == 0 && offsetY == 0 && width == buffer.__srcBitmapData.width && height == buffer.__srcBitmapData.height)
+				{
+					buffer.__srcBitmapData.scroll(x, y);
+				}
+				else
+				{
+					copyPixels(this, rect, new Vector2(x, y));
+				}
 
 			default:
 		}
@@ -1165,7 +1202,7 @@ class Image
 					default: (color : RGBA);
 				}
 
-				buffer.__srcBitmapData.setPixel(x + offsetX, y + offsetX, argb);
+				buffer.__srcBitmapData.setPixel(x + offsetX, y + offsetY, argb);
 
 			default:
 		}
