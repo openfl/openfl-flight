@@ -35,3 +35,9 @@ All 188 classes were attempted with the same isolated project and generated laun
 Six formerly empty net classes executed tests. Nine classes newly passed all executed methods, including ImageDecodeBufferTest, ImageDecodeOutputTest, ImageEncodeOutputTest, and ImageWorkerTest. Three net classes lost build coverage. CURLEasyTest references `CURL.getErrorBuffer`, and HTTPRequestTest and HTTPSTest reference `HTTPRequest.verifyCertificates`. HTTPRequestTransferTest's sole failure was the sandbox proxy HTTP 403 on the nonexistent-host case, consistent with the prior stock run.
 
 The [class movement table](class-movement.tsv) names the transitions. See also the [class outcomes](classes.tsv) and [first build diagnostics](build-failures.tsv).
+
+## Full Flight app gate
+
+All 228 gate commands passed in the initial run. The wrapper exited 0. Steps 191 and 209 passed on the first attempt with the standard gate environment, and no HashLink `fmt.hdll` retry was needed. The nine-case URLLoader wire probe passed on SDL and Winit under both runtimes. AS3 acceptance passed 22/22.
+
+See the [per-command gate results](gate-steps.tsv), [comparison with a76fc748](gate-paired.tsv), and [wire-probe logs](wire-probe/steps.tsv).
