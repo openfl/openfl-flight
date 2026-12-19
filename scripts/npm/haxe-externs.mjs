@@ -1,0 +1,586 @@
+// Completes the Haxe externs the npm package ships. The published OpenFL 9.5.2 externs are kept, with
+// their documentation, and reconciled with the OpenFL 9.5.2 JavaScript public API snapshot and the bundle:
+// - a snapshot member the extern lacks is generated from its snapshot declaration, if the bundle has it;
+// - a member whose parameters the published extern truncates is replaced by the snapshot's;
+// - a public member neither the snapshot nor the bundle has is removed (the snapshot alone misses
+//   members that macros or the openfljs build add, such as a shader's inputs);
+// - a type the package ships as a JavaScript module but has no extern for is generated whole;
+// - every inline constant takes the value openfl-flight compiles for the bundle (-D openfljs), so an
+//   extern constant equals what the runtime compares against.
+// A snapshot member the bundle lacks is an error: the bundle must ship the 9.5.2 public API.
+
+const builtinTypes = new Set(['Any', 'Array', 'Bool', 'Class', 'Dynamic', 'Float', 'Int', 'Iterator', 'KeyValueIterator',
+  'Map', 'Null', 'String', 'UInt', 'Void', 'Date', 'EReg', 'Math', 'Std', 'Type', 'Xml', 'Enum', 'EnumValue',
+  'T', 'K', 'V']);
+
+// A member as the snapshot declares it, rewritten in the extern conventions the published files use.
+export function externDeclaration(snapshotDeclaration) {
+  let text = snapshotDeclaration.replace(/\s*\[@[^\]]*\]\s*$/u, '');
+  text = text.replace(/\boverride\s+/u, 'override ');
+  const property = text.match(/^(.*\bvar\s+\w+)\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)(.*)$/u);
+  if (property) {
+    const [, head, read, write, tail] = property;
+    const writable = !['never', 'null'].includes(write);
+    text = writable ? `${head}${tail}` : `${head}(default, null)${tail}`;
+    if (read === 'null') text = `${head}${tail}`;
+  }
+  return compact(text) + ';';
+}
+
+// Joins the snapshot's spaced tokens back into ordinary Haxe.
+function compact(text) {
+  return text
+    .replace(/\s*([(),:<>=?])\s*/gu, '$1')
+    .replace(/,/gu, ', ')
+    .replace(/:/gu, ':')
+    .replace(/=/gu, ' = ')
+    .replace(/\)\s*:/gu, '):')
+    .replace(/(\w)\(/gu, '$1(')
+    .replace(/\s+/gu, ' ')
+    .replace(/= - (\d)/gu, '= -$1')
+    .replace(/\(\. \. \. /gu, '(...')
+    .trim();
+}
+
+function isTypeDeclaration(declaration) {
+  return /\b(?:class|interface|abstract|enum|typedef)\b/u.test(declaration.split('[')[0]) && !/\b(?:var|function)\b/u.test(declaration);
+}
+
+// An inline function needs a body, so it cannot be an extern member: it belongs to an abstract.
+function isInlineFunction(declaration) {
+  return /\binline\b[^(]*\bfunction\b/u.test(declaration);
+}
+
+export function memberName(declaration) {
+  return declaration.match(/\b(?:var|function|final)\s+(\w+)/u)?.[1];
+}
+
+function parameterNames(declaration) {
+  const open = declaration.indexOf('(');
+  if (open < 0 || !/\bfunction\b/u.test(declaration)) return null;
+  let depth = 0;
+  let end = open;
+  for (; end < declaration.length; end++) {
+    if (declaration[end] === '(') depth++;
+    else if (declaration[end] === ')' && --depth === 0) break;
+  }
+  const inner = declaration.slice(open + 1, end);
+  const names = [];
+  depth = 0;
+  let current = '';
+  for (const character of inner) {
+    if ('<({['.includes(character)) depth++;
+    if ('>)}]'.includes(character)) depth--;
+    if (character === ',' && depth === 0) { names.push(current); current = ''; } else current += character;
+  }
+  if (current.trim()) names.push(current);
+  return names.map(parameter => parameter.trim().replace(/^\?/u, '').split(/[\s:=]/u)[0]).filter(Boolean);
+}
+
+// Tracks `#if flash` regions line by line, including their `#else` branches, which do compile on js.
+function flashTracker() {
+  const stack = [];
+  return line => {
+    const trimmed = line.trim();
+    if (/^#if\b/u.test(trimmed)) {
+      stack.push({ flash: /^#if\s*\(?\s*!?\s*flash\b(?!\s*\|\|)/u.test(trimmed) && !/^#if\s*\(?\s*!\s*flash\b/u.test(trimmed), negated: /^#if\s*\(?\s*!\s*flash\b/u.test(trimmed), branch: 0 });
+    } else if (/^#(?:else|elseif)\b/u.test(trimmed) && stack.length) {
+      const top = stack.at(-1);
+      top.branch++;
+      if (top.flash) top.flash = false;
+      else if (top.negated && /^#else\b/u.test(trimmed)) top.flash = true;
+    } else if (/^#end\b/u.test(trimmed)) {
+      stack.pop();
+    }
+    return stack.some(entry => entry.flash);
+  };
+}
+
+// The extern class body: its brace span, and every member declared at its top level outside `#if flash`.
+export function parseExtern(source) {
+  const header = source.match(/^[ \t]*(?:@[\w:.]+(?:\([^)\n]*\))?\s+)*extern\s+(?:class|interface)\s+(\w+)[^{]*\{/mu);
+  if (!header) return null;
+  const bodyStart = header.index + header[0].length;
+  let depth = 1;
+  let index = bodyStart;
+  const members = [];
+  let statementStart = bodyStart;
+  const inFlash = flashTracker();
+  let flashDepth = 0;
+  while (index < source.length && depth > 0) {
+    const lineStart = source.lastIndexOf('\n', index - 1) + 1;
+    if (index === lineStart) {
+      const end = source.indexOf('\n', lineStart);
+      flashDepth = inFlash(source.slice(lineStart, end < 0 ? source.length : end)) ? 1 : 0;
+    }
+    const character = source[index];
+    if (source.startsWith('/*', index)) {
+      index = source.indexOf('*/', index) + 2;
+      if (depth === 1) statementStart = index;
+      continue;
+    }
+    if (source.startsWith('//', index)) {
+      index = source.indexOf('\n', index);
+      if (depth === 1) statementStart = index;
+      continue;
+    }
+    if (character === '"') {
+      index = source.indexOf('"', index + 1) + 1;
+      continue;
+    }
+    if (character === '{') depth++;
+    if (character === '}') {
+      depth--;
+      if (depth === 0) break;
+    }
+    // A member ends at `;`, or at the `}` closing a function body that brings the class back to depth 1.
+    if ((character === ';' && depth === 1) || (character === '}' && depth === 1 && /\bfunction\b/u.test(source.slice(statementStart, index)))) {
+      const raw = source.slice(statementStart, index + 1);
+      const leading = raw.length - raw.trimStart().length;
+      const start = statementStart + leading;
+      let text = source.slice(start, index + 1);
+      // Preprocessor lines between members belong to neither neighbour.
+      const preprocessor = text.match(/^(?:#[^\n]*\n\s*)+/u);
+      const offset = preprocessor ? preprocessor[0].length : 0;
+      text = text.slice(offset);
+      const name = memberName(text);
+      if (name && !flashDepth) {
+        const isPublic = /^(?:@[\w:.]+(?:\([^)]*\))?\s+)*(?:(?:static|override|dynamic|inline|extern|macro)\s+)*public\b/u.test(text)
+          || /\bpublic\s+(?:static\s+|override\s+|inline\s+)*(?:var|function|final)\b/u.test(text);
+        members.push({ name, text, start: start + offset, end: index + 1, isPublic, isStatic: /\bstatic\b/u.test(text) });
+      }
+      statementStart = index + 1;
+    }
+    index++;
+  }
+  return { name: header[1], bodyStart, bodyEnd: index, members };
+}
+
+// The fully qualified supertypes of a snapshot type, nearest first.
+export function supertypes(typeName, declarations) {
+  const chain = [];
+  let current = typeName;
+  while (current) {
+    const header = declarations[current]?.[0]?.split('[')[0] ?? '';
+    const parent = header.match(/\bextends\s+([\w.]+)/u)?.[1];
+    const interfaces = [...header.matchAll(/\bimplements\s+([\w.]+)/gu)].map(match => match[1]);
+    const resolve = name => resolveType(name, current, declarations);
+    for (const name of interfaces) {
+      const resolved = resolve(name);
+      if (resolved) chain.push(resolved);
+    }
+    current = parent ? resolve(parent) : null;
+    if (current) chain.push(current);
+  }
+  return chain;
+}
+
+// A simple or qualified type name, as written in `owner`'s module, resolved against the snapshot's types.
+export function resolveType(name, owner, declarations) {
+  const plain = name.replace(/\s+/gu, '').replace(/<.*$/u, '');
+  if (declarations[plain]) return plain;
+  const ownerPackage = owner.split('.').slice(0, -1).join('.');
+  if (declarations[`${ownerPackage}.${plain}`]) return `${ownerPackage}.${plain}`;
+  const candidates = Object.keys(declarations).filter(key => key.endsWith('.' + plain) && /^\w*\s*(?:class|interface|abstract|enum|typedef)\b|^(?:extern |final |@)/u.test(declarations[key][0])
+    && !key.slice(0, -plain.length - 1).split('.').some(part => /^[A-Z]/u.test(part)));
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+// The number of supertypes a type names, resolved or not: fewer resolved ones means a supertype lies outside
+// the snapshot (such as haxe.Exception), whose members the snapshot cannot list.
+function superclassCount(typeName, declarations) {
+  let count = 0;
+  let current = typeName;
+  while (current) {
+    const header = declarations[current]?.[0]?.split('[')[0] ?? '';
+    count += [...header.matchAll(/\bimplements\s+[\w.]+/gu)].length;
+    const parent = header.match(/\bextends\s+([\w.]+)/u)?.[1];
+    if (!parent) break;
+    count++;
+    current = resolveType(parent, current, declarations);
+  }
+  return count;
+}
+
+// Compares one extern with the snapshot entries of its type.
+export function reconcile(typeName, source, declarations) {
+  const parsed = parseExtern(source);
+  if (!parsed) return null;
+  const expected = new Map();
+  for (const [key, values] of Object.entries(declarations)) {
+    if (!key.startsWith(typeName + '.')) continue;
+    const member = key.slice(typeName.length + 1);
+    if (member.includes('.')) continue;
+    if (isTypeDeclaration(values[0])) continue;
+    expected.set(member, values[0]);
+  }
+  const present = new Map(parsed.members.filter(member => member.isPublic).map(member => [member.name, member]));
+  // A published private declaration (such as InteractiveObject's constructor) is deliberate: keep it.
+  const declared = new Set(parsed.members.map(member => member.name));
+  const added = [];
+  const replaced = [];
+  const removed = [];
+  const skipped = [];
+  for (const [name, declaration] of expected) {
+    if (isInlineFunction(declaration)) {
+      if (!present.has(name)) skipped.push({ name, declaration, reason: 'inline helper' });
+      continue;
+    }
+    const member = present.get(name);
+    if (!member) {
+      if (!declared.has(name)) added.push({ name, declaration: externDeclaration(declaration) });
+      continue;
+    }
+    const want = parameterNames(declaration);
+    const have = parameterNames(member.text);
+    if (want && have && !member.text.includes('#') && want.join(',') !== have.join(',') && want.length > have.length
+        && have.every((parameter, index) => parameter === want[index])) {
+      replaced.push({ name, member, declaration: externDeclaration(declaration) });
+    }
+  }
+  const inherited = new Set(supertypes(typeName, declarations).flatMap(type => Object.keys(declarations)
+    .filter(key => key.startsWith(type + '.') && !key.slice(type.length + 1).includes('.'))
+    .map(key => key.slice(type.length + 1))));
+  const outside = supertypes(typeName, declarations).length < superclassCount(typeName, declarations);
+  for (const [name, member] of present) {
+    // A member with a body (a published inline helper) is self-contained: it needs nothing from the bundle.
+    if (!expected.has(name) && !inherited.has(name) && name !== 'new' && !member.text.includes('{')) removed.push({ name, member, outside });
+  }
+  return { parsed, added, replaced, removed, skipped };
+}
+
+// --- Bundle surface ---------------------------------------------------------------------------------
+
+// Whether the bundle exposes a member: 'yes', 'no', or 'unknown' for an instance field of a class that
+// cannot be constructed without arguments.
+export function bundleHas(openfl, typeName, name, isStatic) {
+  const parts = typeName.split('.').slice(1);
+  const type = parts.reduce((object, part) => object?.[part], openfl) ?? openfl[parts.at(-1)];
+  if (!type) return 'no-type';
+  if (name === 'new') return 'yes';
+  if (isStatic) return name in type ? 'yes' : 'no';
+  for (let prototype = type.prototype; prototype; prototype = Object.getPrototypeOf(prototype)) {
+    if (Object.getOwnPropertyDescriptor(prototype, name)) return 'yes';
+  }
+  try {
+    return name in new type() ? 'yes' : 'no';
+  } catch {
+    return 'unknown';
+  }
+}
+
+export function bundleStatic(openfl, typeName, name) {
+  const parts = typeName.split('.').slice(1);
+  const type = parts.reduce((object, part) => object?.[part], openfl) ?? openfl[parts.at(-1)];
+  const value = type?.[name];
+  return ['string', 'number', 'boolean'].includes(typeof value) ? value : undefined;
+}
+
+// --- Constants --------------------------------------------------------------------------------------
+
+// Each top-level constant of an extern or extern abstract, outside `#if flash`: `var NAME = value;`.
+export function constants(source) {
+  const found = [];
+  const inFlash = flashTracker();
+  let comment = false;
+  let offset = 0;
+  for (const line of source.split('\n')) {
+    const trimmed = line.trim();
+    const wasComment = comment;
+    // Code samples in documentation comments are not declarations.
+    if (comment) comment = !line.includes('*/');
+    else if (line.includes('/*') && !line.slice(line.indexOf('/*')).includes('*/')) comment = true;
+    const flash = inFlash(line);
+    if (!wasComment && !line.trimStart().startsWith('/*') && !trimmed.startsWith('#') && !flash) {
+      const match = line.match(/^(\s*(?:@[\w:.]+(?:\([^)]*\))?\s+)*public\s+(?:static\s+)?(?:inline\s+)?var\s+(\w+)(?:\s*:\s*[^=;]+?)?\s*=\s*)([^;]+?)(\s*;.*)$/u);
+      if (match) found.push({ name: match[2], value: match[3], start: offset, end: offset + line.length, line, prefix: match[1], suffix: match[4] });
+    }
+    offset += line.length + 1;
+  }
+  return found;
+}
+
+// The probe expression for every constant in the externs, so the build can read their openfljs values.
+export function constantNames(externs) {
+  const names = [];
+  for (const [filename, source] of externs) {
+    const type = typeOf(filename);
+    for (const constant of constants(source)) names.push(`${type}.${constant.name}`);
+  }
+  return names;
+}
+
+// A Haxe compile-time probe: it types each named constant as the bundle compiles it, reads the literal its
+// inline value reduces to, and writes the values as JSON. A name that openfl-flight does not define, or
+// that is not a compile-time constant, is left out. Its build passes -D const_probe_names=<names file>
+// and -D const_probe_out=<result file>, with --no-output.
+export const constantProbeSource = `class ConstProbe {
+\tstatic function main():Void {
+\t\tvalues();
+\t}
+
+\tmacro static function values():haxe.macro.Expr {
+\t\tfinal names:Array<String> = haxe.Json.parse(sys.io.File.getContent(haxe.macro.Context.definedValue("const_probe_names")));
+\t\tfinal result = new haxe.DynamicAccess<Dynamic>();
+\t\tfor (name in names) {
+\t\t\tfinal typed = try haxe.macro.Context.typeExpr(haxe.macro.Context.parse(name, haxe.macro.Context.currentPos())) catch (_:Dynamic) null;
+\t\t\tfinal value = typed == null ? null : constant(typed);
+\t\t\tif (value != null) result.set(name, value);
+\t\t}
+\t\tsys.io.File.saveContent(haxe.macro.Context.definedValue("const_probe_out"), haxe.Json.stringify(result));
+\t\treturn macro null;
+\t}
+
+\t#if macro
+\tstatic function constant(expr:haxe.macro.Type.TypedExpr):Dynamic {
+\t\treturn switch (expr.expr) {
+\t\t\tcase TConst(TString(value)): value;
+\t\t\tcase TConst(TInt(value)): value;
+\t\t\tcase TConst(TFloat(value)): Std.parseFloat(value);
+\t\t\tcase TConst(TBool(value)): value;
+\t\t\tcase TUnop(OpNeg, false, inner): switch (constant(inner)) { case null: null; case value: -value; };
+\t\t\tcase TCast(inner, _) | TParenthesis(inner) | TMeta(_, inner): constant(inner);
+\t\t\tdefault: null;
+\t\t}
+\t}
+\t#end
+}
+`;
+
+function literal(value) {
+  return typeof value === 'string' ? JSON.stringify(value) : String(value);
+}
+
+function typeOf(filename) {
+  return filename.replace(/^lib\//u, '').replace(/\.hx$/u, '').replaceAll('/', '.');
+}
+
+// --- Imports ----------------------------------------------------------------------------------------
+
+const standardTypes = new Map([
+  ['Int64', 'haxe.Int64'], ['Bytes', 'haxe.io.Bytes'], ['BytesData', 'haxe.io.BytesData'],
+  ['ArrayBuffer', 'js.lib.ArrayBuffer'], ['ArrayBufferView', 'js.lib.ArrayBufferView'],
+  ['Uint8Array', 'js.lib.Uint8Array'], ['Float32Array', 'js.lib.Float32Array'], ['Int16Array', 'js.lib.Int16Array'],
+  ['Element', 'js.html.Element'], ['PosInfos', 'haxe.PosInfos'], ['Promise', 'js.lib.Promise'], ['Function', 'haxe.Constraints.Function'],
+]);
+
+function addImports(source, typeName, declarations, texts, errors) {
+  const ownPackage = typeName.split('.').slice(0, -1).join('.');
+  const imported = new Set([...source.matchAll(/^\s*import\s+([\w.]+)\s*;/gmu)].map(match => match[1].split('.').at(-1)));
+  const declared = new Set([...source.matchAll(/\b(?:class|interface|abstract|typedef|enum)\s+(\w+)/gu)].map(match => match[1]));
+  const needed = new Map();
+  for (const text of texts) {
+    const parameters = new Set([...text.matchAll(/<\s*([A-Z]\w*)(?:\s*,\s*([A-Z]\w*))*\s*>\s*\(/gu)].flatMap(match => match.slice(1).filter(Boolean)));
+    for (const [, name] of text.matchAll(/(?<![\w.])([A-Z]\w*)\b/gu)) {
+      if (builtinTypes.has(name) || parameters.has(name) || imported.has(name) || declared.has(name) || needed.has(name)) continue;
+      if (/^[A-Z0-9_]+$/u.test(name) && name.length > 1) continue;
+      if (declarations[`${ownPackage}.${name}`]) continue;
+      const resolved = standardTypes.get(name) ?? resolveType(name, typeName, declarations);
+      if (resolved) needed.set(name, resolved);
+      else errors.push(`${typeName}: cannot resolve type ${name} for a generated member`);
+    }
+  }
+  if (!needed.size) return source;
+  const lines = [...needed.values()].sort().map(type => `import ${type};`).join('\n') + '\n';
+  const lastImport = [...source.matchAll(/^\s*import\s+[\w.]+\s*;[^\n]*\n/gmu)].at(-1);
+  if (lastImport) return source.slice(0, lastImport.index + lastImport[0].length) + lines + source.slice(lastImport.index + lastImport[0].length);
+  const packageLine = source.match(/^package[^;]*;[^\n]*\n/mu);
+  const at = packageLine ? packageLine.index + packageLine[0].length : 0;
+  return source.slice(0, at) + '\n' + lines + source.slice(at);
+}
+
+// --- Generated types --------------------------------------------------------------------------------
+
+function generatedExtern(typeName, declarations, values, errors) {
+  const header = declarations[typeName][0].split('[')[0].trim().replace(/\s+/gu, ' ');
+  const name = typeName.split('.').at(-1);
+  const packageName = typeName.split('.').slice(0, -1).join('.');
+  const members = Object.entries(declarations)
+    .filter(([key, list]) => key.startsWith(typeName + '.') && !key.slice(typeName.length + 1).includes('.')
+      && !isTypeDeclaration(list[0]))
+    .map(([key, list]) => [key.slice(typeName.length + 1), list[0]]);
+  const module = typeName.replaceAll('.', '/');
+  let body;
+  if (/^(?:enum )?abstract\b/u.test(header)) {
+    const entries = members.map(([member]) => [member, values.get(`${typeName}.${member}`)]).filter(([, value]) => value !== undefined);
+    if (!entries.length) {
+      errors.push(`${typeName}: no openfljs constant values for a generated enum`);
+      return null;
+    }
+    const base = entries.every(([, value]) => typeof value === 'string') ? 'String' : 'Int';
+    body = `#if (haxe_ver >= 4.0) enum #else @:enum #end abstract ${name}(${base}) from ${base} to ${base}\n{\n`
+      + entries.map(([member, value]) => `\tpublic var ${member} = ${literal(value)};\n`).join('') + '}\n';
+  } else if (/^(?:class|interface)\b/u.test(header)) {
+    const kind = header.startsWith('interface') ? 'interface' : 'class';
+    const declarationsText = members
+      .filter(([, declaration]) => !isInlineFunction(declaration))
+      .map(([member, declaration]) => withConstantValue(externDeclaration(declaration), `${typeName}.${member}`, values, null, typeName, member))
+      .filter(Boolean)
+      .map(declaration => `\t${declaration}\n`);
+    // A supertype outside this package's Lime-free API (such as lime.ui.Window) is not part of the extern.
+    const resolvedHeader = header.replace(/\s+extends\s+([\w. ]+?)(?=\s+implements\b|$)/u, (match, parent) =>
+      resolveType(parent.replace(/\s+/gu, ''), typeName, declarations) ? match.replace(/\s+/gu, ' ') : '');
+    const text = /\bextends\b/u.test(resolvedHeader) ? declarationsText : declarationsText.map(line => line.replace(/\boverride\s+/u, ''));
+    body = `@:jsRequire("${module}", "default")\nextern ${resolvedHeader.replace(/^(?:class|interface)\s+\w+/u, `${kind} ${name}`)}\n{\n${text.join('')}}\n`;
+  } else {
+    errors.push(`${typeName}: no extern generator for "${header}"`);
+    return null;
+  }
+  const source = `package ${packageName};\n\n// Generated from the OpenFL 9.5.2 public API snapshot: the published package has no extern for this module.\n${body}`;
+  return addImports(source, typeName, declarations, [body], errors);
+}
+
+// The snapshot interfaces and enum abstracts that some extern names (by simple name in its package or by import) but no extern declares.
+function referencedInterfaces(externs, declarations) {
+  const found = new Set();
+  for (const [filename, source] of externs) {
+    const typeName = typeOf(filename);
+    const ownPackage = typeName.split('.').slice(0, -1).join('.');
+    for (const [, name] of source.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/(?<![\w.])([A-Z]\w*)\b/gu)) {
+      for (const candidate of [`${ownPackage}.${name}`, ...[...source.matchAll(new RegExp(`import\\s+([\\w.]+\\.${name})\\s*;`, 'gu'))].map(match => match[1])]) {
+        if (/^(?:interface|(?:enum )?abstract)\b/u.test(declarations[candidate]?.[0] ?? '') && !externs.has(`lib/${candidate.replaceAll('.', '/')}.hx`)) found.add(candidate);
+      }
+    }
+  }
+  return found;
+}
+
+// The snapshot classes a declaration names that have neither an extern nor a JavaScript module. Interfaces
+// and enum abstracts are generated on demand, so they always count as expressible.
+function inexpressibleTypes(declaration, typeName, declarations, externs, modules) {
+  const missing = [];
+  for (const [, name] of declaration.matchAll(/(?<![\w.])([A-Z]\w*)\b/gu)) {
+    if (builtinTypes.has(name) || standardTypes.has(name) || (/^[A-Z0-9_]+$/u.test(name) && name.length > 1)) continue;
+    const resolved = resolveType(name, typeName, declarations);
+    if (!resolved || /^(?:interface|(?:enum )?abstract)\b/u.test(declarations[resolved]?.[0] ?? '')) continue;
+    if (externs.has(`lib/${resolved.replaceAll('.', '/')}.hx`) || [...modules].includes(resolved)) continue;
+    if (!missing.includes(resolved)) missing.push(resolved);
+  }
+  return missing;
+}
+
+// The snapshot does not record initializers, so an inline constant takes its openfljs value (or the bundle's).
+function withConstantValue(declaration, key, values, openfl, typeName, name) {
+  if (!/\binline\s+var\b/u.test(declaration) || /=/u.test(declaration)) return declaration;
+  const value = values.has(key) ? values.get(key) : openfl ? bundleStatic(openfl, typeName, name) : undefined;
+  if (value === undefined) return null;
+  return declaration.replace(/;$/u, ` = ${literal(value)};`);
+}
+
+// --- Completion -------------------------------------------------------------------------------------
+
+// `externs` maps package paths (lib/openfl/…/Name.hx) to published sources. `modules` lists the types the
+// package ships as JavaScript modules; `values` maps constant names to their openfljs values.
+export function completeExterns({ externs, declarations, secondaryTypes = [], openfl, modules, values, handled = new Set() }) {
+  const output = new Map(externs);
+  const errors = [];
+  const report = { added: [], replaced: [], removed: [], kept: [], constants: [], generated: [], unshipped: [], inexpressible: [] };
+  const moduleSet = new Set(modules);
+  for (const [filename, original] of externs) {
+    const typeName = typeOf(filename);
+    if (handled.has(typeName)) continue;
+    let source = original;
+    // A published extern for a type the bundle does not ship (no module, no namespace entry) stays as published.
+    const shipped = bundleHas(openfl, typeName, 'new', false) !== 'no-type';
+    if (!shipped && parseExtern(source)) report.unshipped.push(typeName);
+    const result = shipped ? reconcile(typeName, source, declarations) : null;
+    if (result) {
+      const edits = [];
+      for (const { name, member, declaration } of result.replaced) {
+        edits.push({ start: member.start, end: member.end, text: declaration });
+        report.replaced.push(`${typeName}.${name}`);
+      }
+      for (const { name, member, outside } of result.removed) {
+        const isConstant = /\binline\s+var\b|^\s*public\s+var\s+[A-Z0-9_]+\s*=/u.test(member.text);
+        const present = isConstant ? 'no' : bundleHas(openfl, typeName, name, member.isStatic);
+        if (present === 'no' && !outside) {
+          const before = source.slice(0, member.start);
+          const doc = before.match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/u);
+          edits.push({ start: doc ? doc.index : member.start, end: member.end, text: '' });
+          report.removed.push(`${typeName}.${name}`);
+        } else {
+          report.kept.push(`${typeName}.${name} (${outside ? 'inherited from outside the snapshot' : `bundle: ${present}`})`);
+        }
+      }
+      const added = [];
+      for (const { name, declaration: generated } of result.added) {
+        const declaration = withConstantValue(generated, `${typeName}.${name}`, values, openfl, typeName, name);
+        if (!declaration) {
+          report.inexpressible.push(`${typeName}.${name} (an inline constant with no openfljs or bundle value)`);
+          continue;
+        }
+        const missing = inexpressibleTypes(declaration, typeName, declarations, externs, modules);
+        if (missing.length) {
+          report.inexpressible.push(`${typeName}.${name} (names ${missing.join(', ')}, which the package ships no module or extern for)`);
+          continue;
+        }
+        const present = bundleHas(openfl, typeName, name, /\bstatic\b/u.test(declaration));
+        if (present === 'no' || present === 'no-type') {
+          errors.push(`${typeName}.${name} is OpenFL 9.5.2 public API but the bundle lacks it (${present})`);
+          continue;
+        }
+        added.push(declaration);
+        report.added.push(`${typeName}.${name}`);
+      }
+      edits.sort((left, right) => right.start - left.start);
+      for (const edit of edits) source = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+      if (added.length) {
+        const parsed = parseExtern(source);
+        const insertion = parsed.bodyEnd;
+        const lineStart = source.lastIndexOf('\n', insertion - 1) + 1;
+        const block = added.map(declaration => `\t${declaration}\n`).join('');
+        source = source.slice(0, lineStart) + '\n\t// Generated from the OpenFL 9.5.2 public API snapshot.\n' + block + source.slice(lineStart);
+      }
+      const introduced = [...added, ...result.replaced.map(({ declaration }) => declaration)];
+      if (introduced.length) source = addImports(source, typeName, declarations, introduced, errors);
+    }
+    for (const constant of constants(source).reverse()) {
+      const key = `${typeName}.${constant.name}`;
+      // A static the openfljs build does not inline is read from the bundle itself.
+      const runtimeValue = bundleStatic(openfl, typeName, constant.name);
+      if (!values.has(key) && runtimeValue !== undefined && declarations[key]) values.set(key, runtimeValue);
+      if (!values.has(key)) {
+        if (!declarations[key]) {
+          const before = source.slice(0, constant.start);
+          const doc = before.match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/u);
+          const start = doc ? doc.index : constant.start;
+          source = source.slice(0, start) + source.slice(constant.end + 1);
+          report.removed.push(key);
+        } else {
+          errors.push(`${key} is OpenFL 9.5.2 public API but has no openfljs value`);
+        }
+        continue;
+      }
+      const value = literal(values.get(key));
+      if (value !== constant.value.trim() && JSON.stringify(values.get(key)) !== constant.value.trim()
+          && Number(constant.value) !== values.get(key)) {
+        source = source.slice(0, constant.start) + constant.prefix + value + constant.suffix + source.slice(constant.end);
+        report.constants.push(`${key}: ${constant.value.trim()} -> ${value}`);
+      }
+    }
+    output.set(filename, source);
+  }
+  const secondary = new Set(secondaryTypes);
+  // Interfaces and enum abstracts have no JavaScript module, but a generated member may name one: give it an extern too.
+  for (let pass = 0; pass < 3; pass++) {
+    for (const typeName of referencedInterfaces(output, declarations)) {
+      const filename = `lib/${typeName.replaceAll('.', '/')}.hx`;
+      if (output.has(filename) || secondary.has(typeName)) continue;
+      const source = generatedExtern(typeName, declarations, values, errors);
+      if (source) {
+        output.set(filename, source.replace(/@:jsRequire\([^)]*\)\n/u, ''));
+        report.generated.push(typeName);
+      }
+    }
+  }
+  for (const typeName of modules) {
+    const filename = `lib/${typeName.replaceAll('.', '/')}.hx`;
+    if (output.has(filename) || secondary.has(typeName) || !declarations[typeName]) continue;
+    const source = generatedExtern(typeName, declarations, values, errors);
+    if (source) {
+      output.set(filename, source);
+      report.generated.push(typeName);
+    }
+  }
+  return { externs: output, report, errors };
+}

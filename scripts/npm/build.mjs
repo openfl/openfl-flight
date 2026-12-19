@@ -8,6 +8,8 @@ import { withHaxeRuntime } from '../../host/scripts/flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../../host/scripts/flight-web-bundle.mjs';
 import { flightHxCommit, flightPackageVersion } from '../flight-source-patches.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
+import { completeExterns, constantNames, constantProbeSource } from './haxe-externs.mjs';
+import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const [flightArg, referenceArg, outputArg = path.join(root, 'build/npm/openfl')] = process.argv.slice(2);
@@ -409,7 +411,8 @@ try {
 
   const royaleEmbedRuntime = readFileSync(new URL('./royale/embed-runtime.js', import.meta.url), 'utf8');
   const dictionaryRuntime = readFileSync(new URL('./royale/dictionary-runtime.js', import.meta.url), 'utf8');
-  await compile('umd', [...new Set([...types, ...classes, 'openfl.utils.Future'])], 'npm_public_extras');
+  // Lib is a root module, outside the package groups; the UMD namespace exposes all of its statics.
+  await compile('umd', [...new Set([...types, ...classes, 'openfl.Lib', 'openfl.utils.Future'])], 'npm_public_extras');
   for (const minify of [false, true]) {
     const filename = `dist/openfl${minify ? '.min' : ''}.js`;
     const { outputFiles } = await build({
@@ -594,9 +597,7 @@ module.exports = function() {
   rootExports.push('export { default as Vector } from "./Vector";');
   put('lib/openfl/index.js', "module.exports = require('../../dist/openfl.min.js');\n");
   put('lib/openfl/index.d.ts', rootExports.join('\n') + '\n');
-  for (const filename of haxeExterns(path.join(reference, 'lib/openfl'))) {
-    put(filename, readDeclaration(filename, haxeOverrides));
-  }
+  writeHaxeExterns();
   copy('LICENSE.md');
   copy('bin/openfl.js');
   copy('bin/tools.js');
@@ -718,6 +719,59 @@ function relativeDeclaration(filename, specifier) {
   const barrel = path.normalize(path.join(directory, stem, 'index.d.ts'));
   if (existsSync(path.join(reference, barrel))) return { file: barrel, specifier: stem + '/index.js' };
   return null;
+}
+
+// The published Haxe externs, completed against the OpenFL 9.5.2 public API and the built bundle.
+function writeHaxeExterns() {
+  const published = new Map(haxeExterns(path.join(reference, 'lib/openfl')).map(filename => [filename, readDeclaration(filename, haxeOverrides)]));
+  const snapshot = JSON.parse(readFileSync(path.join(root, 'test/fixtures/openfl-9.5.2-public-api.json'), 'utf8')).profiles.javascript;
+  const declarations = snapshot.declarations;
+  const modules = moduleTypes(path.join(output, 'lib/openfl'));
+  // Every snapshot abstract's members, so an enum generated for a module or a reference has its openfljs values.
+  const generatedEnums = Object.keys(declarations).filter(type => /^(?:enum )?abstract\b/u.test(declarations[type][0]))
+    .flatMap(type => Object.keys(declarations).filter(key => key.startsWith(type + '.') && !key.slice(type.length + 1).includes('.')));
+  const values = probeConstants([...constantNames(published), ...generatedEnums]);
+  const openfl = createRequire(import.meta.url)(path.join(output, 'dist/openfl.min.js'));
+  const { externs, report, errors } = completeExterns({
+    externs: published, declarations, secondaryTypes: snapshot.secondaryTypes, openfl, modules, values,
+    handled: new Set(['openfl.utils.ByteArray']),
+  });
+  if (errors.length) throw new Error(`Haxe externs:\n${errors.join('\n')}`);
+  for (const [filename, source] of externs) put(filename, source);
+  // Every extern module must type-check; the published BitmapFilterShader module declares a type of another package.
+  run(process.env.HAXE_COMMAND ?? 'haxe', ['-cp', path.join(output, 'lib'), '--macro', "include('openfl', true, ['openfl.filters.BitmapFilterShader'])",
+    '-D', 'html5', '-js', path.join(temporary, 'externs-check.js'), '--no-output'], temporary);
+  // Beside the package, not in it: what the completion changed, for review.
+  writeFileSync(path.join(path.dirname(output), 'haxe-externs-report.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(`Haxe externs: ${report.added.length} members added, ${report.replaced.length} replaced, ${report.removed.length} removed, `
+    + `${report.constants.length} constants corrected, ${report.generated.length} types generated`);
+}
+
+// The openfljs value of each named constant, from a probe compiled with the bundle's defines.
+function probeConstants(names) {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'openfl-npm-constants-'));
+  try {
+    writeFileSync(path.join(directory, 'ConstProbe.hx'), constantProbeSource);
+    writeFileSync(path.join(directory, 'names.json'), JSON.stringify(names));
+    const values = path.join(directory, 'values.json');
+    run(process.env.HAXE_COMMAND ?? 'haxe', [
+      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'host/src'), '-cp', directory,
+      '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
+      '-D', `flight=${flightPackageVersion}`, '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'html5',
+      '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
+      '-D', `const_probe_names=${path.join(directory, 'names.json')}`, '-D', `const_probe_out=${values}`,
+      '-main', 'ConstProbe', '-js', path.join(directory, 'probe.js'), '--no-output',
+    ], directory);
+    return new Map(Object.entries(JSON.parse(readFileSync(values, 'utf8'))));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function moduleTypes(directory, prefix = 'openfl') {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory()
+    ? moduleTypes(path.join(directory, entry.name), `${prefix}.${entry.name}`)
+    : entry.name.endsWith('.js') && entry.name !== 'index.js' ? [`${prefix}.${entry.name.slice(0, -3)}`] : []);
 }
 
 function haxeExterns(directory) {
