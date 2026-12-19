@@ -15,3 +15,9 @@ The combined C++ Window project compiled. During its first WindowOrderTest case,
 `ldd` and ELF dynamic entries show no system Cairo, FreeType, HarfBuzz, or pixman libraries for the HashLink `openfl_cairo.hdll` binding or the C++ Cairo test runner. `nm` found definitions of representative symbols for all four libraries in both artifacts. See [HashLink symbols](logs/link-hl-nm-defined.log), [C++ symbols](logs/link-cpp-nm-defined.log), [HashLink dependencies](logs/link-hl-ldd.log), and [C++ dependencies](logs/link-cpp-ldd.log).
 
 The three isolated C++ Window projects also compiled and then aborted at the same overlay check before reporting a method result. The order diagnostic build excluded the first stacking case to check whether the remaining methods could report. It aborted in its first remaining case. See the [fullscreen log](logs/unit-fullscreen-cpp-run.log), [compositor log](logs/unit-compositor-cpp-run.log), and [remaining order log](logs/unit-order-cpp-run.log).
+
+## Expanded HaxeFlixel Chromium catalogs
+
+Both catalogs launched all 43 reference and candidate demos against real Lime 8.4.0-rc.1 with OpenFL 9.5.2. The stock-over-lime-flight lane finished with 42 artwork passes and one known divergence at 2.61%. The openfl-flight lane finished with 41 artwork passes, one known divergence at 3.15%, and one mismatch. Both known divergence rows were FlxSpriteFilters and stayed within their recorded bounds.
+
+The openfl-flight BlendModeShaders comparison measured 81.59% changed pixels in the configured comparison crop. Both captures showed the same control labels, with different control-background and scene colors. The unchanged isolated replay passed with 0.00% changed pixels. The full-catalog exit remains 1. See the [stock table](stock-openfl-web.tsv), [openfl-flight table](openfl-flight-web.tsv), and [isolated replay result](openfl-flight-web-blend-shaders-control.json). Both sets of captures are preserved.
