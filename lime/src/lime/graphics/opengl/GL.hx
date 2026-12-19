@@ -1351,6 +1351,62 @@ class GL
 		context.vertexAttribDivisor(index, divisor);
 	}
 
+	#if (openfl_flight_native_host && (hl || cpp))
+	/** Whether `polygonMode` draws lines and points, which desktop OpenGL does and OpenGL ES does not **/
+	public static var supportsPolygonMode(get, never):Bool;
+
+	@:noCompletion private static function get_supportsPolygonMode():Bool
+	{
+		return context != null && context.type == RenderContextType.OPENGL;
+	}
+
+	public static inline function polygonMode(face:Int, mode:Int):Void
+	{
+		context.polygonMode(face, mode);
+	}
+
+	public static inline function pointSize(size:Float):Void
+	{
+		context.pointSize(size);
+	}
+
+	public static inline function copyImageSubData(srcName:GLTexture, srcTarget:Int, srcLevel:Int, srcX:Int, srcY:Int, srcZ:Int, dstName:GLTexture,
+			dstTarget:Int, dstLevel:Int, dstX:Int, dstY:Int, dstZ:Int, srcWidth:Int, srcHeight:Int, srcDepth:Int):Void
+	{
+		context.copyImageSubData(srcName, srcTarget, srcLevel, srcX, srcY, srcZ, dstName, dstTarget, dstLevel, dstX, dstY, dstZ, srcWidth, srcHeight, srcDepth);
+	}
+
+	public static inline function bindVertexBuffer(bindingIndex:Int, buffer:GLBuffer, offset:DataPointer, stride:Int):Void
+	{
+		context.bindVertexBuffer(bindingIndex, buffer, offset, stride);
+	}
+
+	public static inline function vertexAttribFormat(attribIndex:Int, size:Int, type:Int, normalized:Bool, relativeOffset:Int):Void
+	{
+		context.vertexAttribFormat(attribIndex, size, type, normalized, relativeOffset);
+	}
+
+	public static inline function vertexAttribIFormat(attribIndex:Int, size:Int, type:Int, relativeOffset:Int):Void
+	{
+		context.vertexAttribIFormat(attribIndex, size, type, relativeOffset);
+	}
+
+	public static inline function vertexAttribLFormat(attribIndex:Int, size:Int, type:Int, relativeOffset:Int):Void
+	{
+		context.vertexAttribLFormat(attribIndex, size, type, relativeOffset);
+	}
+
+	public static inline function vertexAttribBinding(attribIndex:Int, bindingIndex:Int):Void
+	{
+		context.vertexAttribBinding(attribIndex, bindingIndex);
+	}
+
+	public static inline function vertexBindingDivisor(bindingIndex:Int, divisor:Int):Void
+	{
+		context.vertexBindingDivisor(bindingIndex, divisor);
+	}
+	#end
+
 	public static inline function vertexAttribIPointer(index:Int, size:Int, type:Int, stride:Int, offset:DataPointer):Void
 	{
 		context.vertexAttribIPointer(index, size, type, stride, offset);
@@ -2794,10 +2850,19 @@ class GLObject
 	private final id:Int;
 	private final handle:NativeGLObject;
 
-	private function new(handle:NativeGLObject)
+	// A host handle, or, as Lime's GLObject is made, a raw GL name in the current context
+	private function new(handle:Dynamic)
 	{
-		this.handle = handle;
-		id = @:privateAccess handle.id;
+		if (Std.isOfType(handle, Int))
+		{
+			this.handle = null;
+			id = handle;
+		}
+		else
+		{
+			this.handle = handle;
+			id = @:privateAccess this.handle.id;
+		}
 	}
 
 	public static function fromInt(type:GLObjectType, id:Int):GLObject
