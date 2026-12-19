@@ -691,7 +691,28 @@ those classes without it. It calls the existing lime-flight `Image`, `Font`
 and `ImageBuffer` loaders and `lime._internal.format.Base64`.
 [Lime 8.3.2 source](https://github.com/openfl/lime/blob/8.3.2/src/lime/_internal/macros/AssetsMacro.hx)
 
-## Lime tools and text declarations
+## Lime 8.4 image codecs and pixel math on Flight (b18)
+
+lime-flight's native builds define `lime_cffi` and `lime_opengl` as real Lime does (user decision, 2026-12-19).
+The image paths Lime serves through CFFI are served from Flight:
+
+- `lime._internal.format.PNG` and `JPEG` (Lime 8.4's internal codecs, which the 8.4 suite calls directly) decode
+  with Flight's decoder through `Image.fromBytes` and encode through `Image.encode`. With `decodeData` false
+  they give an image holding only the size, as Lime's decoders do.
+- Flight's decoder gives straight RGBA pixels and no transparency. `lime._internal.format.ImageCodecs` reads it
+  from the bytes as Lime's native decoders report it: a PNG with an alpha colour type or a `tRNS` chunk is
+  transparent, a JPEG is not.
+- **Flight gap:** a JPEG whose last marker segment claims more bytes than are left (in place of its end of image)
+  does not decode in Flight; libjpeg-turbo, Lime's decoder, reads the end of the bytes as the end of the image.
+  lime-flight ends the file at that marker and decodes again. Upstream candidate: the same in Flight's decoder.
+- Carried from Lime 8.4 unchanged: the BMP encoder (rows padded to four bytes, icon AND masks to 32 bits), the
+  `RGBA`, `ARGB` and `BGRA` premultiply and unmultiply rounding, `ImageBuffer.clone`, and `Image.copyChannel`,
+  `resize`, `scroll` and `setPixel`. `RGBA` keeps Flight's `PixelAlpha.multiplier16` table where 8.4 still uses
+  its 16-bit table.
+
+Lime 8.4 suite on lime-flight HashLink: `graphics.ImageCodecTest` 374/374 assertions, and
+`graphics.ImageOperationOutputTest` 198/198 (from 117).
+
 
 Lime registers the HTML5 accelerometer at application startup. Its dispatcher
 and OpenFL's accelerometer observe the same Flight browser motion source.
