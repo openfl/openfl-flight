@@ -225,7 +225,9 @@ class NativeBitmapOperationsSmoke
 
 		final cases:Array<{filter:BitmapFilter, corner:Int, center:Int}> = [
 			{filter: new BlurFilter(2, 2, 1), corner: 0x0E371200, center: 0x38898D9F},
-			{filter: new BevelFilter(0, 0, 0xFFFFFF, 1, 0, 1, 2, 2, 1, 1), corner: 0x0E371200, center: 0xFFFFFFFF},
+			// Flash's inner bevel leaves the transparent corner alone (filters/properties records the same pixels);
+			// OpenFL 9.5.2 only blurred
+			{filter: new BevelFilter(0, 0, 0xFFFFFF, 1, 0, 1, 2, 2, 1, 1), corner: 0x00000000, center: 0xFFFFFFFF},
 			{filter: new GlowFilter(0x336699, 0.5, 2, 2, 1, 1), corner: 0x07246D92, center: 0xFFFFFFFF},
 			{filter: new DropShadowFilter(1, 0, 0x336699, 0.5, 2, 2, 1, 1), corner: 0x00000000, center: 0xFFFFFFFF}
 		];
