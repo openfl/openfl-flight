@@ -29,7 +29,10 @@ class NativeBindingBuild
 			final headers = [for (file in FileSystem.readDirectory(directory)) if (Path.extension(file) == "h") file];
 			headers.sort(Reflect.compare);
 			final dependencies = headers.map(file -> '<depend name="$escaped/${StringTools.htmlEscape(file, true)}" />').join("");
-			final feature = flightDefine == null ? "" : '<compilerflag value="-D$flightDefine" />';
+			var feature = flightDefine == null ? "" : '<compilerflag value="-D$flightDefine" />';
+			if (toolkit != null)
+				for (include in NativeToolkit.includeDirectories(root, toolkit))
+					feature += '<compilerflag value="-I${StringTools.htmlEscape(include, true)}" />';
 			var xml = '<files id="haxe"><compilerflag value="-I$escaped" />$feature<file name="$escaped/$module.c">$dependencies</file></files>'
 				+ '<target id="haxe"><lib name="-ldl" if="linux" /></target>';
 			if (sources.length > 0)
@@ -103,6 +106,7 @@ class NativeBindingBuild
 		}
 		if (toolkit != null && toolkit.length > 0)
 		{
+			for (include in NativeToolkit.includeDirectories(root, toolkit)) arguments.push("-I" + include);
 			final archive = NativeToolkit.archive(root, toolkit, position);
 			arguments.push(archive.path);
 			for (flag in archive.linkFlags) arguments.push(flag);

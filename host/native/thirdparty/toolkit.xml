@@ -4,43 +4,77 @@
 	     Lime 8.4.0-rc.1 pins (pins.json), with Lime's own file lists (*-files.xml, MIT) and configuration headers
 	     (custom/). hxcpp includes this file for C++; flighthost.NativeToolkit reads it for HashLink and builds each
 	     library once into a cached static archive. A binding sets FLIGHTHOST_TOOLKIT_<LIBRARY> for each library it
-	     links. NATIVE_TOOLKIT_PATH is this directory. -->
+	     links. NATIVE_TOOLKIT_PATH is this directory.
+
+	     Several bindings in one hxcpp build each include this file, so each library's list is read, and its groups
+	     linked, only once: FLIGHTHOST_TOOLKIT_<LIBRARY>_LINKED marks one that has been. -->
 
 	<set name="NATIVE_TOOLKIT_HAVE_MBEDTLS" value="1" if="FLIGHTHOST_TOOLKIT_MBEDTLS" />
 
-	<include name="${this_dir}/zlib-files.xml" if="FLIGHTHOST_TOOLKIT_ZLIB" />
-	<include name="${this_dir}/mbedtls-files.xml" if="FLIGHTHOST_TOOLKIT_MBEDTLS" />
-	<include name="${this_dir}/curl-files.xml" if="FLIGHTHOST_TOOLKIT_CURL" />
-
-	<!-- Lime's certificate handling for curl (lime/net/curl, MIT): the platform's trusted roots and Lime's bundled
-	     ones, as curl built with mbedTLS has no store of its own -->
-	<files id="flighthost-toolkit-curl-certificates" if="FLIGHTHOST_TOOLKIT_CURL">
-		<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/curl/include/" />
-		<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/custom/curl/" />
-		<compilerflag value="-DCURL_STATICLIB" />
-		<file name="${NATIVE_TOOLKIT_PATH}/lime/net/curl/CURLCertificates.cpp">
-			<depend name="${NATIVE_TOOLKIT_PATH}/custom/curl/ca_certificates.h" />
-		</file>
-		<file name="${NATIVE_TOOLKIT_PATH}/lime/net/curl/lime_curl_certificates.cpp" />
-	</files>
-
 	<!-- As Lime's Build.xml links them -->
-	<target id="haxe">
-		<files id="native-toolkit-curl" if="FLIGHTHOST_TOOLKIT_CURL" />
-		<files id="flighthost-toolkit-curl-certificates" if="FLIGHTHOST_TOOLKIT_CURL" />
-		<vflag name="-framework" value="Security" if="FLIGHTHOST_TOOLKIT_CURL mac" />
-		<vflag name="-framework" value="CoreFoundation" if="FLIGHTHOST_TOOLKIT_CURL mac" />
-		<lib name="crypt32.lib" if="FLIGHTHOST_TOOLKIT_CURL windows" />
-		<files id="native-toolkit-mbedtls" if="FLIGHTHOST_TOOLKIT_MBEDTLS" />
-		<files id="native-toolkit-zlib" if="FLIGHTHOST_TOOLKIT_ZLIB" />
-		<files id="native-toolkit-zlib-sse2" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_X86" />
-		<files id="native-toolkit-zlib-ssse3" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_X86" />
-		<files id="native-toolkit-zlib-sse41" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_X86" />
-		<files id="native-toolkit-zlib-sse42" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_X86" />
-		<files id="native-toolkit-zlib-pclmul" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_X86" />
-		<files id="native-toolkit-zlib-avx2" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_X86" />
-		<files id="native-toolkit-zlib-neon" if="FLIGHTHOST_TOOLKIT_ZLIB" unless="LIME_ZLIB_X86 || rpi || emscripten" />
-		<files id="native-toolkit-zlib-armv8" if="FLIGHTHOST_TOOLKIT_ZLIB LIME_ZLIB_ARM64" />
-	</target>
+	<section if="FLIGHTHOST_TOOLKIT_ZLIB" unless="FLIGHTHOST_TOOLKIT_ZLIB_LINKED">
+		<include name="${this_dir}/zlib-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-zlib" />
+			<files id="native-toolkit-zlib-sse2" if="LIME_ZLIB_X86" />
+			<files id="native-toolkit-zlib-ssse3" if="LIME_ZLIB_X86" />
+			<files id="native-toolkit-zlib-sse41" if="LIME_ZLIB_X86" />
+			<files id="native-toolkit-zlib-sse42" if="LIME_ZLIB_X86" />
+			<files id="native-toolkit-zlib-pclmul" if="LIME_ZLIB_X86" />
+			<files id="native-toolkit-zlib-avx2" if="LIME_ZLIB_X86" />
+			<files id="native-toolkit-zlib-neon" unless="LIME_ZLIB_X86 || rpi || emscripten" />
+			<files id="native-toolkit-zlib-armv8" if="LIME_ZLIB_ARM64" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_ZLIB_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_MBEDTLS" unless="FLIGHTHOST_TOOLKIT_MBEDTLS_LINKED">
+		<include name="${this_dir}/mbedtls-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-mbedtls" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_MBEDTLS_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_CURL" unless="FLIGHTHOST_TOOLKIT_CURL_LINKED">
+		<include name="${this_dir}/curl-files.xml" />
+
+		<!-- Lime's certificate handling for curl (lime/net/curl, MIT): the platform's trusted roots and Lime's
+		     bundled ones, as curl built with mbedTLS has no store of its own -->
+		<files id="flighthost-toolkit-curl-certificates">
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/curl/include/" />
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/custom/curl/" />
+			<compilerflag value="-DCURL_STATICLIB" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/net/curl/CURLCertificates.cpp">
+				<depend name="${NATIVE_TOOLKIT_PATH}/custom/curl/ca_certificates.h" />
+			</file>
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/net/curl/lime_curl_certificates.cpp" />
+		</files>
+
+		<target id="haxe">
+			<files id="native-toolkit-curl" />
+			<files id="flighthost-toolkit-curl-certificates" />
+			<vflag name="-framework" value="Security" if="mac" />
+			<vflag name="-framework" value="CoreFoundation" if="mac" />
+			<lib name="crypt32.lib" if="windows" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_CURL_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_PNG" unless="FLIGHTHOST_TOOLKIT_PNG_LINKED">
+		<include name="${this_dir}/png-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-png" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_PNG_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_JPEG" unless="FLIGHTHOST_TOOLKIT_JPEG_LINKED">
+		<include name="${this_dir}/jpeg-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-jpeg" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_JPEG_LINKED" value="1" />
+	</section>
 
 </xml>

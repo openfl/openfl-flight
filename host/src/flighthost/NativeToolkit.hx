@@ -72,6 +72,44 @@ class NativeToolkit
 		return {path: archivePath, linkFlags: linkFlags};
 	}
 
+	/**
+		The directories a binding includes the headers of `libraries` from: each library's own and its configuration
+		in custom/, as Lime's lists give them. libpng's headers include zlib's.
+	**/
+	public static function includeDirectories(root:String, libraries:Array<String>):Array<String>
+	{
+		final toolkit = FileSystem.absolutePath(Path.join([root, "native", "thirdparty"]));
+		final directories:Array<String> = [];
+		function add(relative:String):Void
+		{
+			final path = Path.join([toolkit, relative]);
+			if (FileSystem.exists(path) && !directories.contains(path)) directories.push(path);
+		}
+		for (library in libraries)
+		{
+			switch (library)
+			{
+				case "zlib":
+					add("custom/zlib-ng");
+					add("zlib-ng");
+				case "png":
+					add("custom/png");
+					add("png");
+					add("custom/zlib-ng");
+					add("zlib-ng");
+				case "jpeg":
+					add("custom/jpeg");
+					add("jpeg");
+				case "curl":
+					add("curl/include");
+				default:
+					add("custom/" + library);
+					add(library);
+			}
+		}
+		return directories;
+	}
+
 	/** FLIGHTHOST_NATIVE_CACHE, or flighthost/native in the user's cache directory **/
 	public static function cacheDirectory():String
 	{
