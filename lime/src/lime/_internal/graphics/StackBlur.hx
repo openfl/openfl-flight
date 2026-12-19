@@ -31,7 +31,19 @@ class StackBlur
 	public static function blur(dest:Image, source:Image, sourceRect:Rectangle, destPoint:Vector2, blurX:Float, blurY:Float, quality:Int)
 	{
 		dest.copyPixels(source, sourceRect, destPoint);
-		__stackBlurCanvasRGBA(dest, Std.int(sourceRect.width), Std.int(sourceRect.height), blurX, blurY, quality);
+		// Blur the area copyPixels wrote. Lime 8.3.2's copyPixels clipped sourceRect in place, which this read;
+		// since Lime 8.4 it leaves the caller's rectangle alone, so the clipped size is worked out here, as 8.3.2 clipped it
+		var x = sourceRect.x, y = sourceRect.y, width = sourceRect.width, height = sourceRect.height;
+		var destX = destPoint.x, destY = destPoint.y;
+		if (x + width > source.width) width = source.width - x;
+		if (y + height > source.height) height = source.height - y;
+		if (x < 0) width += x;
+		if (y < 0) height += y;
+		if (destX + width > dest.width) width = dest.width - destX;
+		if (destY + height > dest.height) height = dest.height - destY;
+		if (destX < 0) width += destX;
+		if (destY < 0) height += destY;
+		__stackBlurCanvasRGBA(dest, Std.int(width), Std.int(height), blurX, blurY, quality);
 	}
 
 	private static function __stackBlurCanvasRGBA(image:Image, width:Int, height:Int, blurX:Float, blurY:Float, quality:Int)

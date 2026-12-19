@@ -110,3 +110,21 @@ with that case excluded segfaulted in
 Run the two untouched cases in separate child processes and retain each
 child's exit status. This would let the suite preserve evidence from other
 classes when a native finalizer test terminates the process.
+
+## StackBlur blurs the unclipped rectangle after copyPixels
+
+In Lime 8.4.0-rc.1, `Image.copyPixels` clips a copy of `sourceRect` and leaves
+the caller's rectangle alone. `StackBlur.blur` and `StackBlur.blurAlpha` still
+call `dest.copyPixels(source, sourceRect, destPoint)` and then blur
+`Std.int(sourceRect.width)` by `Std.int(sourceRect.height)`. In 8.3.2 that size
+was the clipped one, because `copyPixels` clipped `sourceRect` in place. In
+8.4, when the rectangle extends past the source or the destination, the blur
+covers more than was copied, and its row stride no longer matches the image.
+OpenFL 9.5.2's `BlurFilter`, `GlowFilter` and `DropShadowFilter` reach it
+through `ImageDataUtil.gaussianBlur`. HaxeFlixel's FlxSpriteFilters demo on
+stock OpenFL over lime-flight moved from 0.72% to 2.61% against the Lime 8.3.2
+reference. Proposed fix: blur the size that was copied, clipped as
+`copyPixels` clips it. lime-flight works out that size in `StackBlur.blur`.
+A test would apply `ImageDataUtil.gaussianBlur` with a `sourceRect` wider than
+the destination and compare the result with the same blur on a fitting
+rectangle.
