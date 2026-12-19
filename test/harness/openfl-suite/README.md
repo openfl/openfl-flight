@@ -98,6 +98,13 @@ case. The runner stops if the class no longer exists or is no longer compiled on
 An entry may add `routes`, a list of route names, to apply only there. The npm ESM route compiles
 against the Haxe externs the package ships, so a private member such as `TextField.__offsetX` is
 absent there while the routes that compile openfl-flight's source still reach it and run the test.
+A whole class that names a missing type at file level, such as an `_internal` import or a Lime type,
+is listed once with `"kind": "class"`, the class name as `case`, that type as `member`, and `routes`.
+The runner deletes the class file and its one `runner.addCase(new …())` line from the copy, and reports
+the class's stock cases not applicable. A test entry may also name an `import` that only it used: the
+runner removes that import line after removing the listed tests, and stops if the remaining file still
+names the type. Lime-only public API, such as `Stage.window`, uses the same entries with a
+"requires Lime (…)" reason, because the npm package carries no Lime.
 
 For a measured Flash difference, add an entry to `flash-divergences.json`
 with `edition`, `project`, `case`, `routes`, `details`, `reference`, `reason`

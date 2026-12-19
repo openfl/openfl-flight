@@ -297,7 +297,10 @@ def internal_tests(edition, route):
     the private `member` it reads, or `via`, the shared helper it calls; a `shared` entry names a helper,
     setup or teardown method and the member it reads. A `requires-define` entry names a whole test class
     compiled only under a define, such as Lime's `lime_cairo`: nothing is removed, and its cases are not
-    applicable only on a route whose build does not set that define. An entry with `routes` applies only
+    applicable only on a route whose build does not set that define. A `class` entry removes a whole test
+    class that names the private `member` (such as an `_internal` type) at file level, with its
+    `addCase` registration; it must be scoped with `routes`. A test entry may add
+    `import`, a type it imports that is removed once the remaining file no longer names it. An entry with `routes` applies only
     on those routes: the npm ESM route compiles against the package's Haxe externs, which omit private
     members that the routes compiling openfl-flight's source still reach."""
     if route.startswith("stock-"):
@@ -307,6 +310,9 @@ def internal_tests(edition, route):
         if entry.get("kind") == "requires-define":
             incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason", "define")) \
                 or entry.get("member") or entry.get("via") or "." in entry["case"]
+        elif entry.get("kind") == "class":
+            incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason", "member", "routes")) \
+                or entry.get("via") or "." in entry["case"]
         else:
             incomplete = not all(entry.get(field) for field in ("edition", "project", "file", "case", "reason")) \
                 or bool(entry.get("member")) == bool(entry.get("via")) or (entry.get("kind") == "shared" and not entry.get("member"))
@@ -345,7 +351,10 @@ def strip_internal_tests(project, name, internals):
     for case, entry in entries:
         if entry.get("kind") == "requires-define":
             check_requires_define(project, case, entry)
-    entries = [(case, entry) for case, entry in entries if entry.get("kind") != "requires-define"]
+    for case, entry in entries:
+        if entry.get("kind") == "class":
+            strip_internal_class(project, case, entry)
+    entries = [(case, entry) for case, entry in entries if entry.get("kind") not in ("requires-define", "class")]
     for case, entry in sorted(entries, key=lambda item: item[1].get("kind") == "shared"):
         path = project / entry["file"]
         text = path.read_text()
@@ -367,6 +376,38 @@ def strip_internal_tests(project, name, internals):
                         and (name, f"{owner}.{test}") not in internals:
                     raise ValueError(f"Shared internal {case} is used by {owner}.{test}, which is not listed")
         path.write_text(text[:span[0]] + text[span[1]:])
+    for case, entry in sorted(entries, key=lambda item: item[0]):
+        if not entry.get("import"):
+            continue
+        path = project / entry["file"]
+        text = path.read_text()
+        line = re.compile(r"^[ \t]*import\s+" + re.escape(entry["import"]) + r"\s*;[ \t]*\n", re.M)
+        if not line.search(text):
+            if any(other.get("import") == entry["import"] and other["file"] == entry["file"] for _, other in entries if other is not entry):
+                continue
+            raise ValueError(f"Stale internal test entry: {entry['file']} no longer imports {entry['import']}")
+        text = line.sub("", text, count=1)
+        if re.search(r"\b" + re.escape(entry["import"].rsplit(".", 1)[-1]) + r"\b", text):
+            raise ValueError(f"{entry['import']} is still used in {entry['file']} by a test that is not listed")
+        path.write_text(text)
+
+
+def strip_internal_class(project, owner, entry):
+    """Deletes a whole test class and the one `addCase` line that registers it."""
+    path = project / entry["file"]
+    if path.stem != owner or not path.is_file():
+        raise ValueError(f"Stale internal test entry: class {owner} no longer exists in {entry['file']}")
+    if not re.search(r"\b" + re.escape(entry["member"]) + r"\b", path.read_text()):
+        raise ValueError(f"Stale internal test entry: class {owner} no longer references {entry['member']}")
+    registration = re.compile(r"^[ \t]*runner\.addCase\(\s*new\s+" + re.escape(owner) + r"\s*\(\s*\)\s*\);[ \t]*\n", re.M)
+    found = [(source, match) for source in sorted(project.rglob("*.hx")) if source != path
+             for match in registration.finditer(source.read_text())]
+    if len(found) != 1:
+        raise ValueError(f"Internal test class {owner} needs exactly one addCase registration, found {len(found)}")
+    source, match = found[0]
+    text = source.read_text()
+    source.write_text(text[:match.start()] + text[match.end():])
+    path.unlink()
 
 
 def check_requires_define(project, owner, entry):
@@ -432,6 +473,9 @@ def compared(stock, candidate, project, divergences, internals, defines=frozense
             excluded[case] = {"status": "not-applicable", "reason": entry["reason"], "member": entry.get("member") or entry["via"]}
             continue
         owner = internals.get((project, case.rsplit(".", 1)[0]))
+        if owner and owner.get("kind") == "class":
+            excluded[case] = {"status": "not-applicable", "reason": owner["reason"], "member": owner["member"]}
+            continue
         if owner and owner.get("kind") == "requires-define" and owner["define"] not in defines:
             excluded[case] = {"status": "not-applicable", "reason": owner["reason"], "define": owner["define"]}
             continue

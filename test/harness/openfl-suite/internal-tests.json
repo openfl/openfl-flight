@@ -126,6 +126,7 @@
     "file": "src/TextFieldTest.hx",
     "case": "TextFieldTest.test_missingFontNameIsNotLoadedAgain",
     "member": "__missingFontFiles",
+    "import": "openfl.text._internal.TextEngine",
     "reason": "tests OpenFL internals"
   },
   {
@@ -154,5 +155,162 @@
     "member": "clippingLayer",
     "routes": ["flight-npm-esm"],
     "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "eventdispatcher",
+    "file": "src/EventTest.hx",
+    "case": "EventTest.test_clone",
+    "member": "__isCanceled",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "eventdispatcher",
+    "file": "src/EventTest.hx",
+    "case": "EventTest.test_stopImmediatePropagation",
+    "member": "__isCanceled",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "eventdispatcher",
+    "file": "src/EventTest.hx",
+    "case": "EventTest.test_stopPropagation",
+    "member": "__isCanceled",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "eventdispatcher",
+    "file": "src/EventDispatcherTest.hx",
+    "case": "EventDispatcherTest.test_redispatchEventFromListener",
+    "member": "__isCanceled",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage",
+    "file": "src/StageTest.hx",
+    "case": "StageTest.test_application",
+    "member": "application",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.application)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage",
+    "file": "src/StageTest.hx",
+    "case": "StageTest.test_window",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage",
+    "file": "src/StageTest.hx",
+    "case": "StageTest.test_mouseDownEventStageTargetPhases",
+    "member": "__renderAfterEvent",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "stage3d",
+    "file": "src/AGALConverterTest.hx",
+    "case": "AGALConverterTest",
+    "kind": "class",
+    "member": "openfl.display3D._internal.AGALConverter",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "displayobject",
+    "file": "src/DrawCommandTest.hx",
+    "case": "DrawCommandTest",
+    "kind": "class",
+    "member": "openfl.display._internal.DrawCommandBuffer",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "displayobject",
+    "file": "src/DisplayObjectTest.hx",
+    "case": "DisplayObjectTest.test_mouseX",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "displayobject",
+    "file": "src/DisplayObjectTest.hx",
+    "case": "DisplayObjectTest.test_mouseY",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "displayobject",
+    "file": "src/DisplayObjectContainerTest.hx",
+    "case": "DisplayObjectContainerTest.test_redispatchEventFromListener",
+    "member": "__isCanceled",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "displayobject",
+    "file": "src/InteractiveObjectTest.hx",
+    "case": "InteractiveObjectTest",
+    "kind": "class",
+    "member": "lime.ui.Touch",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window and lime.ui.Touch input)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "textfield",
+    "file": "src/TextFieldRestrictTest.hx",
+    "case": "TextFieldRestrictTest",
+    "kind": "class",
+    "member": "openfl.text._internal.TextEngine",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_mouseDownAndMouseUpEventAtSamePosition",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_mouseDownMouseMoveAndMouseUpEvent",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0-dev",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_setSelectionBetweenMouseDownAndMouseUp",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
   }
 ]
