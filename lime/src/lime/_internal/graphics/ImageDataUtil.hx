@@ -156,7 +156,7 @@ class ImageDataUtil
 		return (1.0 - x) * v0 + x * v1;
 	}
 
-	#if (js && html5)
+	// On every target, as Lime 8.4's: its Haxe StackBlur path writes the same bytes as its native blur
 	public static function gaussianBlur(image:Image, sourceImage:Image, sourceRect:Rectangle, destPoint:Vector2, blurX:Float = 4, blurY:Float = 4,
 			quality:Int = 1, strength:Float = 1, color:Null<Int> = null, alphaOnly:Bool = false):Image
 	{
@@ -212,7 +212,6 @@ class ImageDataUtil
 
 		return image;
 	}
-	#end
 
 	public static function colorTransform(image:Image, rect:Rectangle, colorMatrix:ColorMatrix):Void
 	{

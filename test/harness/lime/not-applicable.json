@@ -10,5 +10,9 @@
   {
     "case": "graphics.OpenGLTest.testAWindowHasAContextAgainOnceItsContextIsRestored",
     "reason": "dispatches context lost and restored through Lime's NativeApplication internals (Application.__backend.handleRenderEvent with private RenderEventType values) and writes Application.__windows"
+  },
+  {
+    "case": "graphics.ImageBlurNativeTest.testNativeBlurWritesTheBytesStackBlurWrites",
+    "reason": "compares Lime's native blur (NativeCFFI.lime_image_data_util_gaussian_blur, a CFFI binding) with its Haxe StackBlur blur; lime-flight's gaussianBlur is that Haxe blur on every target, so there is no native blur to compare"
   }
 ]
