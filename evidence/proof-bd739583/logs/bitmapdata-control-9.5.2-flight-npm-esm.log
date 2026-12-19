@@ -1,0 +1,7 @@
+Detached @Ignored annotation immediately above BitmapDataTest.test_new_ in the temporary project copy.
+127.0.0.1 - - [18/Dec/2026 18:52:27] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 18:52:27] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 18:52:28] "GET /openfl-base64.txt HTTP/1.1" 200 -
+127.0.0.1 - - [18/Dec/2026 18:52:28] code 404, message File not found
+127.0.0.1 - - [18/Dec/2026 18:52:28] "GET /favicon.ico HTTP/1.1" 404 -
+9.5.2 flight-npm-esm bitmapdata paired 56/56 with 1 expected-divergent and 2 not applicable (requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)) (build 0, run 0)

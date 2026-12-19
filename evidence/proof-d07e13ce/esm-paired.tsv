@@ -1,0 +1,67 @@
+Edition	Project	Old pass	Old total	New pass	New total	Old unexpected cases	New unexpected cases	Comparison changed
+9.5.2	application	15	18	15	18	LibTest.test_getDefinitionByName; LibTest.test_getQualifiedClassName; LibTest.test_getQualifiedSuperclassName	LibTest.test_getDefinitionByName; LibTest.test_getQualifiedClassName; LibTest.test_getQualifiedSuperclassName	False
+9.5.2	assets	0	0	0	0			False
+9.5.2	bitmapdata	55	56	56	56	BitmapDataTest.test_new_		True
+9.5.2	displayobject	70	70	70	70			False
+9.5.2	errors	17	17	17	17			False
+9.5.2	eventdispatcher	25	25	25	25			False
+9.5.2	externalinterface	4	4	4	4			False
+9.5.2	filesystem	2	2	2	2			False
+9.5.2	filters	34	34	34	34			False
+9.5.2	functional							False
+9.5.2	geom	145	145	145	145			False
+9.5.2	globalization	19	19	19	19			False
+9.5.2	graphics	60	60	60	60			False
+9.5.2	input	45	45	45	45			False
+9.5.2	loader	25	25	25	25			False
+9.5.2	movieclip	27	27	27	27			False
+9.5.2	nativewindow							False
+9.5.2	renderer-dom	1	1	1	1			False
+9.5.2	security	7	7	7	7			False
+9.5.2	sensors	9	9	9	9			False
+9.5.2	shader	23	23	23	23			False
+9.5.2	sharedobject	8	8	8	8			False
+9.5.2	socket	1	1	1	1			False
+9.5.2	sound	38	38	38	38			False
+9.5.2	stage	23	23	23	23			False
+9.5.2	stage3d	14	14	14	14			False
+9.5.2	system	7	7	7	7			False
+9.5.2	textfield	87	87	87	87			False
+9.5.2	tilemap	31	31	31	31			False
+9.5.2	urlloader	8	8	8	8			False
+9.5.2	urlrequest	17	17	17	17			False
+9.5.2	utils							False
+9.6.0-dev	application	15	18	15	18	LibTest.test_getDefinitionByName; LibTest.test_getQualifiedClassName; LibTest.test_getQualifiedSuperclassName	LibTest.test_getDefinitionByName; LibTest.test_getQualifiedClassName; LibTest.test_getQualifiedSuperclassName	False
+9.6.0-dev	assets	0	0	0	0			False
+9.6.0-dev	bitmapdata	55	56	56	56	BitmapDataTest.test_new_		True
+9.6.0-dev	displayobject	85	85	85	85			False
+9.6.0-dev	errors	19	19	19	19			False
+9.6.0-dev	eventdispatcher	28	28	28	28			False
+9.6.0-dev	externalinterface	4	4	4	4			False
+9.6.0-dev	filesystem	2	2	2	2			False
+9.6.0-dev	filters	34	34	34	34			False
+9.6.0-dev	functional							False
+9.6.0-dev	geom	145	145	145	145			False
+9.6.0-dev	globalization	19	19	19	19			False
+9.6.0-dev	graphics	62	62	62	62			False
+9.6.0-dev	input	45	46	45	46	KeyboardTest.test_convertKeyCode	KeyboardTest.test_convertKeyCode	False
+9.6.0-dev	loader	25	26	25	26	LoaderTest.test_contentHasItsLoaderInfoOffStage	LoaderTest.test_contentHasItsLoaderInfoOffStage	False
+9.6.0-dev	movieclip	27	27	27	27			False
+9.6.0-dev	multiwindow							False
+9.6.0-dev	nativewindow							False
+9.6.0-dev	renderer-dom	1	1	1	1			False
+9.6.0-dev	security	5	7	5	7	ApplicationDomainTest.test_getDefinition; ApplicationDomainTest.test_hasDefinition	ApplicationDomainTest.test_getDefinition; ApplicationDomainTest.test_hasDefinition	False
+9.6.0-dev	sensors	9	9	9	9			False
+9.6.0-dev	shader	23	23	23	23			False
+9.6.0-dev	sharedobject	8	8	8	8			False
+9.6.0-dev	socket	1	1	1	1			False
+9.6.0-dev	sound	38	38	38	38			False
+9.6.0-dev	stage	21	21	21	21			False
+9.6.0-dev	stage3d	14	14	14	14			False
+9.6.0-dev	system	7	7	7	7			False
+9.6.0-dev	textfield	91	91	91	91			False
+9.6.0-dev	tilemap	31	31	31	31			False
+9.6.0-dev	urlloader	8	8	8	8			False
+9.6.0-dev	urlrequest	17	17	17	17			False
+9.6.0-dev	utils							False
+9.6.0-dev	xml	0	0	0	0			False

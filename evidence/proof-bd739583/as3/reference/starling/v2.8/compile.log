@@ -1,0 +1,287 @@
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+MXMLJSC
+-source-path+=/tmp/quimby-bd739583/product/scripts/npm/royale/bridges
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-compiler.targets=JS
+-output=/tmp/quimby-bd739583/as3/reference/starling/v2.8
+-html-template=/tmp/quimby-bd739583/as3/reference/starling/v2.8/template.html
+-debug=true
+-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js/libs/XMLJS.swc
+-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js/libs/CoreJS.swc
+-external-library-path=/tmp/quimby-bd739583/as3/.royale-aliases-7M1jsw/js-externs.swc
+-external-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/js/libs/GCL.swc
+-external-library-path+=/tmp/quimby-bd739583/as3/.royale-aliases-7M1jsw/flash-externs.swc
+-external-library-path+=/tmp/integration-openfl-npm/reference/dist/openfl.swc
+-source-path+=/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_web/src
+-source-path+=/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_mobile/src
+-source-path+=/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_mobile/assets
+-source-path+=/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_mobile/system
+-source-path+=/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src
+-js-getter-prefix=get_
+-js-setter-prefix=set_
+-keep-as3-metadata+=Embed
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_web/src/Demo_Web.as
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_mobile/src/Game.as(47): col: 20 Error: Call to a possibly undefined method pauseForGCIfCollectionImminent through a reference with static type System.
+
+            System.pauseForGCIfCollectionImminent(0);
+                   ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/samples/demo_web/src/Demo_Web.as(82): col: 24 Error: Call to a possibly undefined method pauseForGCIfCollectionImminent through a reference with static type System.
+
+                System.pauseForGCIfCollectionImminent(0);
+                       ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/assets/BitmapTextureFactory.as(9): col: 12 Warning: Definition openfl.system.ImageDecodingPolicy could not be found.
+
+    import flash.system.ImageDecodingPolicy;
+           ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/assets/BitmapTextureFactory.as(140): col: 49 Error: Access of possibly undefined property ImageDecodingPolicy.
+
+            loaderContext.imageDecodingPolicy = ImageDecodingPolicy.ON_LOAD;
+                                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/assets/BitmapTextureFactory.as(140): col: 27 Error: Access of possibly undefined property imageDecodingPolicy through a reference with static type openfl.system.LoaderContext.
+
+            loaderContext.imageDecodingPolicy = ImageDecodingPolicy.ON_LOAD;
+                          ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/core/Starling.as(283): col: 65 Error: Implicit coercion of a value with static type Object to a possibly unrelated type uint.
+
+            _stage = new Stage(viewPort.width, viewPort.height, stage.color);
+                                                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/core/Starling.as(350): col: 52 Error: Access of possibly undefined property BROWSER_ZOOM_CHANGE through a reference with static type Event.
+
+            _nativeStage.removeEventListener(Event.BROWSER_ZOOM_CHANGE, onBrowserZoomChange, false);
+                                                   ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/core/Starling.as(502): col: 77 Error: Access of possibly undefined property browserZoomFactor through a reference with static type Stage.
+
+                if (_supportBrowserZoom) contentScaleFactor *= _nativeStage.browserZoomFactor;
+                                                                            ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/core/Starling.as(699): col: 65 Error: Access of possibly undefined property browserZoomFactor through a reference with static type Stage.
+
+                _nativeStage.contentsScaleFactor * _nativeStage.browserZoomFactor);
+                                                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/core/Starling.as(1104): col: 27 Error: Access of possibly undefined property BROWSER_ZOOM_CHANGE through a reference with static type Event.
+
+                    Event.BROWSER_ZOOM_CHANGE, onBrowserZoomChange, false, 0, true);
+                          ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/core/Starling.as(1106): col: 27 Error: Access of possibly undefined property BROWSER_ZOOM_CHANGE through a reference with static type Event.
+
+                    Event.BROWSER_ZOOM_CHANGE, onBrowserZoomChange, false);
+                          ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/display/Canvas.as(228): col: 49 Error: Implicit coercion of a value of type openfl.Vector to an unrelated type Vector.<Number>.
+
+                    var data:Vector.<Number> = (graphicsProperties as GraphicsPath).data;
+                                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/BlurFilter.as(265): col: 85 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.VERTEX,   4, sOffsets);
+                                                                                    ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/BlurFilter.as(266): col: 85 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, sWeights);
+                                                                                    ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/ColorMatrixFilter.as(242): col: 81 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+        context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, _shaderMatrix);
+                                                                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/ColorMatrixFilter.as(243): col: 81 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+        context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 5, MIN_COLOR);
+                                                                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/CompositeFilter.as(356): col: 91 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+                context.setProgramConstantsFromVector(Context3DProgramType.VERTEX, i + 4, sOffset);
+                                                                                          ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/CompositeFilter.as(357): col: 89 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+                context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, i, sColor);
+                                                                                        ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/DisplacementMapFilter.as(354): col: 85 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 0, sOffset);
+                                                                                    ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/DisplacementMapFilter.as(355): col: 85 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 1, sInputClamp);
+                                                                                    ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/DisplacementMapFilter.as(356): col: 85 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.FRAGMENT, 2, _mapClamp);
+                                                                                    ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/filters/DisplacementMapFilter.as(410): col: 29 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+        out.copyRawDataFrom(sMatrixData);
+                            ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/rendering/MeshEffect.as(114): col: 83 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.VERTEX, 4, sRenderAlpha);
+                                                                                  ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/styles/DistanceFieldStyle.as(695): col: 83 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.VERTEX, 5, sVector);
+                                                                                  ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/styles/DistanceFieldStyle.as(701): col: 83 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            context.setProgramConstantsFromVector(Context3DProgramType.VERTEX, 6, sVector);
+                                                                                  ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/textures/ConcreteTexture.as(16): col: 12 Warning: Definition openfl.media.Camera could not be found.
+
+    import flash.media.Camera;
+           ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/textures/ConcreteTexture.as(154): col: 45 Error: Type was not found or was not a compile-time constant: Camera.
+
+        public function attachCamera(camera:Camera, onComplete:Function=null):void
+                                            ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/textures/ConcreteVideoTexture.as(49): col: 27 Error: Call to a possibly undefined method attachCamera through a reference with static type VideoTexture.
+
+                videoBase.attachCamera(null);
+                          ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/textures/Texture.as(23): col: 12 Warning: Definition openfl.media.Camera could not be found.
+
+    import flash.media.Camera;
+           ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/textures/Texture.as(448): col: 50 Error: Type was not found or was not a compile-time constant: Camera.
+
+        public static function fromCamera(camera:Camera, scale:Number=1,
+                                                 ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/utils/MatrixUtil.as(47): col: 33 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            out.copyRawDataFrom(sRawData);
+                                ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/utils/MatrixUtil.as(57): col: 36 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            matrix3D.copyRawDataTo(sRawData2);
+                                   ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/utils/MatrixUtil.as(79): col: 34 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            matrix.copyRawDataTo(data);
+                                 ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/utils/MatrixUtil.as(123): col: 34 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            matrix.copyRawDataTo(sRawData2);
+                                 ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/utils/MatrixUtil.as(220): col: 34 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            matrix.copyRawDataTo(sRawData2);
+                                 ^
+
+/tmp/quimby-bd739583/as3/.starling-source-qmpyfH/starling/src/starling/utils/MatrixUtil.as(361): col: 33 Error: Implicit coercion of a value of type Vector.<Number> to an unrelated type openfl.Vector.
+
+            out.copyRawDataFrom(sMatrixData);
+                                ^
+
+4.420535561 seconds
+
+Starling compiler failure diagnostics
+{
+  "code": 2,
+  "signal": null,
+  "timedOut": false,
+  "heapArgs": [],
+  "envHeapArgs": [],
+  "heap": [
+    "size_t InitialHeapSize                          = 390070272                                 {product} {ergonomic}",
+    "double InitialRAMPercentage                     = 1.562500                                  {product} {default}",
+    "size_t MaxHeapSize                              = 6178209792                                {product} {ergonomic}",
+    "double MaxRAMPercentage                         = 25.000000                                 {product} {default}",
+    "double MinRAMPercentage                         = 50.000000                                 {product} {default}"
+  ],
+  "jvmFlagStatus": 0,
+  "start": {
+    "time": "2026-12-19T02:50:29.667Z",
+    "freeMiB": 21710,
+    "totalMiB": 23567,
+    "load": [
+      19.08,
+      8.03,
+      3.01
+    ],
+    "relevantProcesses": [
+      "    680     478 codex-code-mode",
+      " 362576  362565 xvfb-run",
+      " 362587  362576 Xvfb",
+      " 362599  362576 node",
+      " 363718  362566 xvfb-run",
+      " 363728  363718 Xvfb",
+      " 363999  363997 xvfb-run",
+      " 364287  363999 Xvfb",
+      " 364300  363999 node",
+      " 365448  365441 xvfb-run",
+      " 365460  365448 Xvfb",
+      " 385361  385360 haxe",
+      " 386196  385361 haxe",
+      " 386289  386285 node",
+      " 386307  386289 haxe",
+      " 387662  363762 haxe",
+      " 387693  365463 node",
+      "2512589       1 Xvfb",
+      "2648774       1 Xvfb",
+      "2717374       1 Xvfb",
+      "2858531       1 Xvfb"
+    ],
+    "processListStatus": 0
+  },
+  "end": {
+    "time": "2026-12-19T02:50:34.341Z",
+    "freeMiB": 21962,
+    "totalMiB": 23567,
+    "load": [
+      19.39,
+      8.28,
+      3.12
+    ],
+    "relevantProcesses": [
+      "    680     478 codex-code-mode",
+      " 362576  362565 xvfb-run",
+      " 362587  362576 Xvfb",
+      " 362599  362576 node",
+      " 363718  362566 xvfb-run",
+      " 363728  363718 Xvfb",
+      " 363999  363997 xvfb-run",
+      " 364287  363999 Xvfb",
+      " 364300  363999 node",
+      " 365448  365441 xvfb-run",
+      " 365460  365448 Xvfb",
+      " 388288  362599 node",
+      " 388407  363762 node",
+      " 388498  365463 haxe",
+      "2512589       1 Xvfb",
+      "2648774       1 Xvfb",
+      "2717374       1 Xvfb",
+      "2858531       1 Xvfb"
+    ],
+    "processListStatus": 0
+  },
+  "oom": []
+}

@@ -1,0 +1,19 @@
+(node:364080) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Royale SWC JSModule retention and minified OpenFL browser consumer
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+args:
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-external-library-path=/tmp/quimby-bd739583/tmp/openfl-royale-ky66CQ/alias-compiler/js-externs.swc
+-include-sources=/tmp/quimby-bd739583/product/scripts/npm/royale/externs
+-compiler.targets=SWF
+-output=/tmp/quimby-bd739583/tmp/openfl-royale-ky66CQ/alias-compiler/flash-externs.swc
+COMPC
+Loading configuration: /tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+
+1387 bytes written to /tmp/quimby-bd739583/tmp/openfl-royale-ky66CQ/alias-compiler/flash-externs.swc in 0.757 seconds
+2.139943695 seconds
+PASS Royale font glyphs, ByteArray bytes, synchronous Bitmap pixels and MP3 decoding
+PASS Royale Flash identity, numeric Vector interop, Error hierarchy, RegExp results, checked non-strict lookups and inherited accessors
+PASS paired Royale ownership checks in Chromium

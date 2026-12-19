@@ -1,0 +1,40 @@
+(node:364300) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+args:
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-external-library-path=/tmp/quimby-bd739583/as3/.royale-aliases-7M1jsw/js-externs.swc
+-include-sources=/tmp/quimby-bd739583/product/scripts/npm/royale/externs
+-compiler.targets=SWF
+-output=/tmp/quimby-bd739583/as3/.royale-aliases-7M1jsw/flash-externs.swc
+COMPC
+Loading configuration: /tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+
+1387 bytes written to /tmp/quimby-bd739583/as3/.royale-aliases-7M1jsw/flash-externs.swc in 0.457 seconds
+1.369195865 seconds
+PASS demos/BunnyMark Royale build and Chromium canvas startup
+PASS demos/HerokuShaders Royale build and Chromium canvas startup
+PASS demos/NyanCat Royale build and Chromium SWFLite asset display
+PASS demos/PiratePig Royale build and Chromium canvas startup
+PASS features/display/AddingAnimation Royale build and Chromium canvas startup
+PASS features/display/CustomRendering Royale build and Chromium canvas startup
+PASS features/display/DisplayingABitmap Royale build and Chromium canvas startup
+PASS features/display/DrawingShapes Royale build and Chromium canvas startup
+PASS features/display/SimpleTilemap Royale build and Chromium canvas startup
+PASS features/display/UsingBitmapData Royale build and Chromium canvas startup
+PASS features/display/UsingSWFAssets Royale build and Chromium SWFLite asset display
+PASS features/display3D/HelloTriangle Royale build and Chromium canvas startup
+PASS features/display3D/Stage3DCamera Royale build and Chromium canvas startup
+PASS features/display3D/Stage3DMipmap Royale build and Chromium canvas startup
+PASS features/events/CreatingAMainLoop Royale build and Chromium canvas startup
+PASS features/events/CreatingCustomEvents Royale build and Chromium canvas startup
+PASS features/events/HandlingKeyboardEvents Royale build and Chromium canvas startup
+PASS features/events/HandlingMouseEvents Royale build and Chromium canvas startup
+PASS features/media/PlayingSound Royale build and Chromium canvas startup
+PASS features/media/PlayingVideo Royale build and Chromium canvas startup
+PASS features/text/AddingText Royale build and Chromium canvas startup
+PASS generator-openfl/as3 Royale build and Chromium canvas startup
+PASS starling/v2.8 Royale build and Chromium Starling main menu after asset loading
+Flight AS3 acceptance: 23/23 passed
+Reference AS3 acceptance: 17/23 passed

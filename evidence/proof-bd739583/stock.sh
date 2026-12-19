@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+p=$(cd "$(dirname "$0")" && pwd)
+mount --bind "$p/runs" /tmp/quimby-bd739583
+bash "$p/run-demo.sh" stock-openfl html5 web

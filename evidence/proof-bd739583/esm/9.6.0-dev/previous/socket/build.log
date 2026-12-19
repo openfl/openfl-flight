@@ -1,0 +1,5 @@
+OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/control-package/lib/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/tmp-tests/openfl-suite-fimsnndq/utest/src/utest/Runner.hx
+/tmp/quimby-bd739583/tmp-tests/openfl-suite-fimsnndq/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+src/DatagramSocketTest.hx:3: characters 8-45 : Type not found : openfl.events.DatagramSocketDataEvent
+src/DatagramSocketTest.hx:4: characters 8-33 : Type not found : openfl.net.DatagramSocket

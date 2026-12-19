@@ -1,0 +1,36 @@
+OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/control-package/lib/openfl/Lib.hx
+OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/tmp-tests/openfl-suite-kqp61exb/utest/src/utest/Runner.hx
+/tmp/quimby-bd739583/tmp-tests/openfl-suite-kqp61exb/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+src/NamespaceTest.hx:3: characters 8-26 : Type not found : openfl.utils.QName
+src/NamespaceTest.hx:4: characters 8-30 : Type not found : openfl.utils.Namespace
+src/QNameTest.hx:3: characters 8-26 : Type not found : openfl.utils.QName
+src/QNameTest.hx:4: characters 8-30 : Type not found : openfl.utils.Namespace
+src/VectorTest.hx:182: characters 18-19 : Too many arguments
+src/VectorTest.hx:225: characters 21-22 : Too many arguments
+src/VectorTest.hx:405: characters 23-31 : Abstract<openfl.Vector> has no field ofValues
+src/QNameTest.hx:12: characters 19-24 : Type not found : QName
+src/QNameTest.hx:19: characters 19-24 : Type not found : QName
+src/QNameTest.hx:26: characters 19-24 : Type not found : QName
+src/QNameTest.hx:33: characters 16-25 : Type not found : Namespace
+src/QNameTest.hx:34: characters 19-24 : Type not found : QName
+src/QNameTest.hx:41: characters 19-24 : Type not found : QName
+src/QNameTest.hx:48: characters 19-24 : Type not found : QName
+src/QNameTest.hx:55: characters 25-30 : Type not found : QName
+src/QNameTest.hx:56: characters 19-24 : Type not found : QName
+src/QNameTest.hx:63: characters 19-24 : Type not found : QName
+src/QNameTest.hx:70: characters 19-24 : Type not found : QName
+src/NamespaceTest.hx:12: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:19: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:26: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:33: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:40: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:47: characters 22-31 : Type not found : Namespace
+src/NamespaceTest.hx:48: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:55: characters 19-24 : Type not found : QName
+src/NamespaceTest.hx:56: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:63: characters 19-24 : Type not found : QName
+src/NamespaceTest.hx:64: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:71: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:84: characters 16-25 : Type not found : Namespace
+src/NamespaceTest.hx:91: characters 16-25 : Type not found : Namespace
+src/ByteArrayTest.hx:1126: characters 14-32 : Class<openfl.Lib> has no field registerClassAlias
