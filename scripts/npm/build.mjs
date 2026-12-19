@@ -333,7 +333,7 @@ try {
       'errors/ArgumentError', 'errors/IllegalOperationError', 'events/ActivityEvent',
       'events/FullScreenEvent', 'events/TouchEvent', 'filters/BitmapFilterShader', 'media/Camera', 'net/Responder',
       'system/ApplicationDomain', 'system/LoaderContext', 'system/SecurityDomain', 'text/TextLineMetrics',
-      'utils/AssetCache', 'utils/IAssetCache'],
+      'utils/AssetCache', 'utils/IAssetCache', 'utils/Namespace', 'utils/QName'],
   }).flatMap(([module, paths]) => paths.map(subpath => [subpath, module])));
   function runtimeOwner(group, name) {
     const subpath = [group.replaceAll('.', '/'), name].filter(Boolean).join('/');
@@ -732,6 +732,18 @@ function writeHaxeExterns() {
     .flatMap(type => Object.keys(declarations).filter(key => key.startsWith(type + '.') && !key.slice(type.length + 1).includes('.')));
   const values = probeConstants([...constantNames(published), ...generatedEnums]);
   const openfl = createRequire(import.meta.url)(path.join(output, 'dist/openfl.min.js'));
+  // Each enum module holds the values the runtime stores and compares, as the openfljs build defines them.
+  const enumMismatches = [];
+  for (const type of modules.filter(type => /^(?:enum )?abstract\b/u.test(declarations[type]?.[0] ?? ''))) {
+    const parts = type.split('.').slice(1);
+    const exported = parts.reduce((object, part) => object?.[part], openfl) ?? openfl[parts.at(-1)];
+    if (!exported || typeof exported !== 'object') continue;
+    for (const [name, value] of Object.entries(exported)) {
+      const expected = values.get(`${type}.${name}`);
+      if (expected !== undefined && expected !== value) enumMismatches.push(`${type}.${name}: module ${JSON.stringify(value)}, runtime ${JSON.stringify(expected)}`);
+    }
+  }
+  if (enumMismatches.length) throw new Error(`Enum modules disagree with the runtime:\n${enumMismatches.join('\n')}`);
   const { externs, report, errors } = completeExterns({
     externs: published, declarations, secondaryTypes: snapshot.secondaryTypes, openfl, modules, values,
     handled: new Set(['openfl.utils.ByteArray']),

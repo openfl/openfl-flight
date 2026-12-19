@@ -16,7 +16,9 @@ export function publishedModules(root, suffix) {
 export function publicRuntimeModules(ts, reference, source, packaged) {
   const directory = path.join(reference, 'lib/openfl');
   const modules = [];
-  const paths = [...publishedModules(directory, '.js'), 'security/X500DistinguishedName.js', 'security/X509Certificate.js'];
+  // Public 9.5.2 API the published package declares (.d.ts) without a public JavaScript module.
+  const paths = [...publishedModules(directory, '.js'), 'security/X500DistinguishedName.js', 'security/X509Certificate.js',
+    'utils/Namespace.js', 'utils/QName.js'];
   for (const file of paths) {
     const subpath = file.slice(0, -3);
     const parts = subpath.split('/');

@@ -568,8 +568,10 @@ async function testEsmIdentity() {
     runtime.Mouse.cursor = runtime.MouseCursor.IBEAM;
     assert.equal(runtime.Mouse.cursor, runtime.MouseCursor.IBEAM);
     runtime.Mouse.cursor = cursor;
-    assert.equal(runtime.StageAlign.BOTTOM_LEFT, 'bottomLeft');
-    assert.equal(runtime.Context3DWrapMode.CLAMP_U_REPEAT_V, 'clamp_u_repeat_y');
+    // The constant modules hold the values the runtime stores and compares: Flash's for StageAlign.
+    assert.equal(runtime.StageAlign.BOTTOM_LEFT, 'BL');
+    assert.equal(runtime.StageAlign.TOP_LEFT, 'TL');
+    assert.equal(runtime.Context3DWrapMode.CLAMP_U_REPEAT_V, 'clamp_u_repeat_v');
     assert.equal(typeof runtime.Lib.getTimer, 'function');
     assert.equal(typeof runtime.AssetLibrary.loadFromFile, 'function');
     assert.equal(typeof runtime.AssetLibrary.loadFromManifest, 'function');
