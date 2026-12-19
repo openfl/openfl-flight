@@ -15,3 +15,6 @@ hl	concurrency	initial	system.ThreadPoolTest	17	0	0
 cpp	window	private-cache	ui.WindowCompositorTest	0	0	4
 cpp	window	private-cache	ui.WindowFullscreenStateTest	2	0	3
 cpp	window	private-cache	ui.WindowOrderTest	3	1	0
+cpp	fullscreen	private-cache	ui.WindowFullscreenStateTest	2	0	3
+cpp	compositor	private-cache	ui.WindowCompositorTest	0	0	4
+cpp	order	private-cache	ui.WindowOrderTest	3	1	0

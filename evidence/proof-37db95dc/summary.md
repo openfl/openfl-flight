@@ -13,3 +13,5 @@ The initial parallel builds in the shared hxcpp cache hit GCC internal compiler 
 > xprop is not installed here, so what windows ask of the compositor was not tested
 
 The combined outcome was five passed, one failed, and seven skipped. The raw reporter labeled the seven skips as passes. The evidence collector applies the project's environmental skip pattern to the trace for each method. See [combined execution](logs/unit-window-cpp-retry-run.log) and [diagnostics](lime-diagnostics.tsv).
+
+The separate C++ retries reproduced the combined result. Fullscreen completed with two passes and three skips. Order completed with three passes and the same stacking failure. Compositor completed with four xprop skips. All three projects built successfully and provided completion markers without an abort.

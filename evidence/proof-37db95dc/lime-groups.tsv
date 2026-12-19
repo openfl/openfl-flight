@@ -4,5 +4,8 @@ hl	concurrency	initial	0	0	True	87	0	0
 cpp	window	initial	1		False	0	0	0
 cpp	window	private-cache	0	1	True	5	1	7
 cpp	fullscreen	initial	1		False	0	0	0
+cpp	fullscreen	private-cache	0	0	True	2	0	3
 cpp	compositor	initial	1		False	0	0	0
+cpp	compositor	private-cache	0	0	True	0	0	4
 cpp	order	initial	1		False	0	0	0
+cpp	order	private-cache	0	1	True	3	1	0
