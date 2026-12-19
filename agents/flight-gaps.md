@@ -223,6 +223,45 @@ This follows Flash. Flash documents `GridFitType.PIXEL` as fitting text to the p
 
 Observed: HaxeFlixel FlxPexParser's centred caption, openfl-flight against real Lime, 1.64% on the frame clock, inside the unchanged 2% threshold. No fixture or suite case asserts the rounded offset; record one here if one ever does.
 
+## Chromium canvas-upload race (review-e4a82479)
+
+Under CPU or browser load, Chromium can upload a 2D canvas as a WebGL texture without the draws issued to that canvas just before. HaxeFlixel FlxText draws its text twice in one frame, the second time after a later change, so a frame could show the first draw:
+- FlxPexParser's caption left-aligned;
+- SplitScreen's "Arrow keys" white instead of red;
+- FlxInputText with missing glyphs.
+
+Real Lime and lime-flight make the same calls in the same order, and both lose the race. This was reproduced with 14 busy processes on a 16-core host. Real Lime dropped three FlxInputText fields entirely.
+
+Mitigations:
+- lime-flight's `WebGLRenderContext.texImage2D`/`texSubImage2D` read one pixel of a canvas source (`getImageData(0, 0, 1, 1)`) before uploading it.
+- The HaxeFlixel check injects the same commit into both pages (test/display-smoke/canvas-upload-commit.mjs).
+- With both, FlxPexParser, SplitScreen and FlxInputText pass under load at their isolated values (0.00%, 1.16%, 0.13%), twice. The FlxInputText "2 px row offset" under load was the same race and is gone.
+
+Cheaper flushes were tested under the same load, with the check's injection off:
+
+| Flush | Result |
+|---|---|
+| `getImageData` (1 px) | fixes it |
+| `drawImage` of 1 px into a scratch canvas | does not fix it: the candidate stayed stale in FlxPexParser and SplitScreen |
+| `willReadFrequently: true` (CPU-backed) Lime canvases, no commit | does not fix it: the candidate stayed stale in most runs |
+
+So only a pixel read commits whatever Chromium is holding back.
+
+Cost, from agents/chromium-canvas-upload-race.html. The table gives median ms per frame with 40 text canvases drawn and uploaded per frame; fresh = new canvases per upload. Each cell is one 240-frame run in headless Chromium under Xvfb (Chrome for Testing 159 class build), no load:
+
+| Flush | Reused canvases | Fresh canvases |
+|---|---|---|
+| none | 1.7–2.5 | 9.7–17.8 |
+| `getImageData` | 11.8–20.6 | 38.4–52.8 |
+| `drawImage` | 1.6–2.5 | 7.9–17.2 |
+| CPU-backed canvases | 2.0 | 12.5 |
+
+- The `getImageData` commit costs roughly 0.25–0.5 ms per uploaded canvas idle, and more under load (busy, reused canvases: 32.6 against 2.0 ms per frame).
+- It applies only when a BitmapData's version changed, so a demo that redraws a few texts per frame pays a fraction of a millisecond.
+- Chromium does not report whether it moved a read-back canvas to the CPU. The CPU-backed variant above shows that being moved there would not slow text canvases down.
+
+The standalone page has not reproduced the race: 0 stale uploads in 9,600 checks per run, idle and busy, with reused or fresh canvases and the intermediate copy FlxText makes. So the trigger needs more of the demo's environment. See agents/chromium-canvas-upload-race.md.
+
 ## Flash ByteArray defaults and packed zlib
 
 The npm package initializes `ByteArray` in big-endian order on CJS, ESM and

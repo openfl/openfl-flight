@@ -194,6 +194,34 @@ inverse matrix. openfl-flight offsets the inverse matrix by half a pixel,
 with a small bias against ties
 ([PortableBitmapDraw](../src/openfl/display/_internal/PortableBitmapDraw.hx)).
 
+## Canvas texture uploads can miss the canvas's latest draws in Chromium
+
+**open.** Under CPU or browser load, Chromium can upload a 2D canvas as a WebGL texture without the draws issued
+to that canvas just before. Flight's WebGL renderer uploads canvas sources directly:
+- `render-gl` `glDraw.ts` uploads canvas-backed shapes and text with `texImage2D(..., imageSource)`;
+- `glTextureUpload.ts` `uploadGlTextureElement` uploads decoded DOM elements.
+
+So a canvas that is drawn and uploaded in the same frame can show stale content under load. This was observed in an
+application on another renderer: the same calls, with text redrawn twice in a frame and the first draw shown.
+
+Tested under the same load:
+
+| Flush before the upload | Result |
+|---|---|
+| `getImageData(0, 0, 1, 1)` on the canvas | prevents it |
+| a one-pixel `drawImage` of the canvas into a scratch canvas | does not prevent it |
+| a CPU-backed (`willReadFrequently`) canvas | does not prevent it |
+
+The pixel read costs a synchronous readback, roughly 0.25–0.5 ms per upload.
+
+Ask:
+- an option in the web host or `render-gl` that commits a canvas source before uploading it;
+- or a documented hook that lets a caller wrap the context's `texImage2D`/`texSubImage2D`.
+
+Workaround here: the host layer wraps those two methods on the context instance it gets from
+`createWebGlContext` (`host/src/flighthost/WebGlCanvasCommit.hx`). A standalone repro is drafted for the browser
+vendor in agents/chromium-canvas-upload-race.md.
+
 ## HashLink JIT and call-granularity performance
 
 **open.** Evidence for Flight to evaluate: what managed Haxe per-pixel loops cost on each native Haxe target

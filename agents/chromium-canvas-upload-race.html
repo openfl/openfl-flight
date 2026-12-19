@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canvas upload race</title>
+<!--
+  Minimal repro: a 2D canvas is drawn, copied into a second canvas, redrawn and copied again, then the second
+  canvas is uploaded with texImage2D. The texture should hold the second draw. Under heavy CPU load, Chromium
+  sometimes uploads the first. Open with ?mode=none|getImageData|drawImage|cpu&fresh=0|1&canvases=N&frames=N; the result is in
+  document.title and window.result.
+-->
+<body>
+<script>
+const params = new URLSearchParams(location.search);
+const mode = params.get('mode') ?? 'none';
+const canvases = Number(params.get('canvases') ?? 40);
+const frames = Number(params.get('frames') ?? 240);
+// fresh=1 creates new canvases for every upload, as a new text field's bitmap is: its first upload is the one that raced.
+const fresh = params.get('fresh') === '1';
+const W = 128, H = 16;
+
+const gl = document.body.appendChild(document.createElement('canvas')).getContext('webgl2');
+const scratch = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+const commit = canvas => {
+  if (mode === 'getImageData') canvas.getContext('2d').getImageData(0, 0, 1, 1);
+  else if (mode === 'drawImage') scratch.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+};
+
+// One "text field": a source canvas it draws into, and a bitmap canvas it copies the source into (as FlxText does).
+// mode=cpu creates the canvases with willReadFrequently, which keeps them on the CPU.
+const options = mode === 'cpu' ? { willReadFrequently: true } : {};
+const newCanvases = field => {
+  field.source = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', options);
+  field.bitmap = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', options);
+  field.copy = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', options);
+  return field;
+};
+const fields = Array.from({ length: canvases }, () => newCanvases({ texture: gl.createTexture() }));
+const framebuffer = gl.createFramebuffer();
+const pixel = new Uint8Array(4 * W);
+
+function draw(field, x) {
+  field.source.clearRect(0, 0, W, H);
+  field.source.fillStyle = '#fff';
+  field.source.font = '12px sans-serif';
+  field.source.fillText('Drag to move', x, 12);
+  field.bitmap.clearRect(0, 0, W, H);
+  field.bitmap.drawImage(field.source.canvas, 0, 0);
+}
+
+let stale = 0, checked = 0, frame = 0;
+const times = [];
+function step() {
+  const start = performance.now();
+  for (const field of fields) {
+    if (fresh) newCanvases(field);
+    draw(field, 2);   // first layout
+    // FlxText's frame copies the bitmap between the two draws: Chromium snapshots the bitmap canvas here.
+    field.copy.clearRect(0, 0, W, H);
+    field.copy.drawImage(field.bitmap.canvas, 0, 0);
+    draw(field, 60);  // the change that must win
+    commit(field.bitmap.canvas);
+    gl.bindTexture(gl.TEXTURE_2D, field.texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, field.bitmap.canvas);
+  }
+  times.push(performance.now() - start);
+  // Read back what each texture holds: lit pixels must start at x >= 60, not at x = 2.
+  for (const field of fields) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, field.texture, 0);
+    gl.readPixels(0, 8, W, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    let left = -1;
+    for (let x = 0; x < W; x++) if (pixel[x * 4 + 3] > 128) { left = x; break; }
+    checked++;
+    if (left >= 0 && left < 50) stale++;
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (++frame < frames) requestAnimationFrame(step);
+  else {
+    times.sort((a, b) => a - b);
+    window.result = { mode, fresh, canvases, frames, checked, stale, medianMs: +times[times.length >> 1].toFixed(3), p95Ms: +times[Math.floor(times.length * 0.95)].toFixed(3) };
+    document.title = JSON.stringify(window.result);
+  }
+}
+requestAnimationFrame(step);
+</script>
