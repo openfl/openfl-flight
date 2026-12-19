@@ -716,8 +716,17 @@ The image paths Lime serves through CFFI are served from Flight:
   own JPEG decode, so `lime._internal.format.JPEG` and `Image` decode match Lime byte for byte; openfl-flight keeps
   Flight's decoder (review ruling, 2026-12-19). Flight may want to match libjpeg-turbo's IDCT and upsampling.
 
-Lime 8.4 suite on lime-flight HashLink: `graphics.ImageCodecTest` 374/374 assertions, and
-`graphics.ImageOperationOutputTest` 198/198 (from 117).
+- **Flight gap (long Ogg Vorbis streams):** Flight's audio decoder (`flight_load_audio_resource_from_bytes`) returns
+  no resource for long Ogg Vorbis streams (the Lime 8.4 suite's 600 and 4800 repeated pages of `tone.ogg`; 100
+  decode). Lime 8.4 decodes them through SDL_sound. lime-flight's `AudioBuffer.fromBytes` decodes Ogg Vorbis whole
+  with the host's vendored libvorbis (`lime.media.vorbis.VorbisFile`) to 16-bit samples, trimmed to the length the
+  stream declares (`pcmTotal`, its last granule position), as Lime's decoder gives, and makes the playback
+  resource from those samples. Upstream candidate: decode long streams in Flight.
+- WAV: Lime 8.4 decodes every PCM sound to 16-bit samples through SDL_sound; lime-flight converts the samples it
+  exposes the same way (8-bit as `(s - 128) * 256`, 24- and 32-bit keeping their top 16 bits).
+
+Lime 8.4 suite on lime-flight HashLink: `graphics.ImageCodecTest` 374/374 assertions,
+`graphics.ImageOperationOutputTest` 198/198 (from 117), and `media.AudioBufferDecodeTest` 18/18 (from 4/17).
 
 
 Lime registers the HTML5 accelerometer at application startup. Its dispatcher
