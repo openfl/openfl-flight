@@ -2582,8 +2582,23 @@ adapter does not add a new method for it.
   order. The current native Flight
   package exposes the HTTP host in Haxe. Sending requests through that host
   still needs the native C completion and request bindings in the Haxe facade.
-  Native HashLink and hxcpp builds share Haxe's HTTP client, TLS sockets and
-  file reads, with the OpenFL request mapping and event lifecycle. The Flight
+  Native HashLink and hxcpp builds share the host's HTTP/1.1 exchange
+  (`flighthost.NativeURLRequest`, over Haxe's TLS sockets), file reads, and the
+  OpenFL request mapping and event lifecycle. It replaced Haxe's `sys.Http`,
+  which misread chunk extensions and trailers, took a 1xx interim response as
+  the response, split a header value at its first colon when no space followed,
+  and reported no upload progress (Lime 8.4 suite, review ruling 2026-12-19).
+  The host reads each interim response and the final one, chunked bodies with
+  extensions and trailers (RFC 9112 section 7.1), header values per RFC 9112
+  section 5.1, and sends `Content-Length` with any content, even none. A 303, or
+  a 301 or 302 after a POST, follows with GET and leaves the content headers
+  behind, as Fetch does. Credentials in the URL are sent as Basic authorization,
+  as XMLHttpRequest and curl send them. Credentials go only to the initial
+  origin: openfl-flight drops them once a redirect leaves it, as Fetch does;
+  lime-flight asks for curl's rule, which sends them again on a redirect back.
+  URLLoader drops a leading UTF-8 byte order mark from text, as Flash and the
+  browser's decoding do. `NativeURLLoaderWireProbe` checks each of these
+  against byte-exact responses on HashLink and hxcpp. The Flight
   desktop host dispatches worker callbacks on its owning thread. This
   transport and its process-wide session cookie store are migration
   candidates for Flight's Haxe request bindings. Native `manageCookies`

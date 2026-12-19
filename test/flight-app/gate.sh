@@ -218,6 +218,8 @@ node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/hl"
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderWireProbe "$out/url-loader-wire/hl"
+node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderWireProbe "$out/url-loader-wire/cpp"
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/hl"
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeSocketLoopback "$out/socket-native/cpp"
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeDatagramSocketLoopback "$out/datagram-native/hl"
@@ -240,6 +242,10 @@ for backend in sdl winit; do
     node test/harness/native-http-host.mjs xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/url-loader-native/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     node test/harness/native-http-host.mjs xvfb-run -a "$out/url-loader-native/cpp/NativeURLLoaderLoopback"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/url-loader-wire/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/url-loader-wire/hl/app.hl" "$out/url-loader-wire"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    xvfb-run -a "$out/url-loader-wire/cpp/NativeURLLoaderWireProbe" "$out/url-loader-wire"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/socket-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/socket-native/hl/app.hl" "$out/socket-native"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \

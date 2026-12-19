@@ -436,7 +436,7 @@ class URLLoader extends EventDispatcher
 				}
 
 			default:
-				var text = body == null ? null : Std.isOfType(body, Bytes) ? (cast body : Bytes).toString() : Std.string(body);
+				var text = body == null ? null : Std.isOfType(body, Bytes) ? __decodeText(cast body) : Std.string(body);
 				if (dataFormat == URLLoaderDataFormat.VARIABLES)
 				{
 					var variables:URLVariables = cast {};
@@ -518,6 +518,17 @@ class URLLoader extends EventDispatcher
 		return __netHost;
 	}
 	#end
+
+	/**
+		Text as Flash reads it: a leading UTF-8 byte order mark marks the encoding and is not part of the text,
+		as the browser's decoding drops it on the web.
+	**/
+	@:noCompletion private static function __decodeText(bytes:Bytes):String
+	{
+		if (bytes.length >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF)
+			return bytes.getString(3, bytes.length - 3);
+		return bytes.toString();
+	}
 
 	@:noCompletion private static function __encodeData(value:Dynamic):String
 	{
