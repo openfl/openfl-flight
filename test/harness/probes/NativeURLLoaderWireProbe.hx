@@ -1,7 +1,6 @@
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
 import flighthost.NativeURLRequest.NativeCurl;
-import haxe.crypto.Crc32;
 import openfl.events.Event;
 import openfl.events.ProgressEvent;
 import openfl.events.HTTPStatusEvent;
@@ -270,18 +269,11 @@ nMAM6s3fEJVLipp5LJigXKpo9NWsyXzk3RwjlEZdCpFCH1YSyCxFZEsB
 		}
 	}
 
-	/** A gzip member (RFC 1952) of `text`: its raw deflate stream between the header and the CRC-32 and length **/
-	static function gzip(text:String):Bytes
-	{
-		var data = Bytes.ofString(text);
-		var zlib = haxe.zip.Compress.run(data, 9);
-		var buffer = new BytesBuffer();
-		for (byte in [0x1F, 0x8B, 8, 0, 0, 0, 0, 0, 0, 0xFF]) buffer.addByte(byte);
-		buffer.addBytes(zlib, 2, zlib.length - 6);
-		buffer.addInt32(Crc32.make(data));
-		buffer.addInt32(data.length);
-		return buffer.getBytes();
-	}
+	/**
+		GZIP_TEXT as a gzip member (RFC 1952), made once with Python's gzip at level 9 and mtime 0. It is held as bytes,
+		as haxe.zip's compressor is HashLink's fmt.hdll, which needs libturbojpeg and libvorbis that no app here ships.
+	**/
+	static inline var GZIP_HEX = "1f8b08000000000002ff5dd6b16dd8301400d13e5378041d4589e4408161c0085267fa74c15dbadffd93203df2f3cfd7ef8fefaf5f3f3fae1f9fff66340fcdb7e6a9f9d1fc6a5e9ab7e6e35d59eccd7835de8d97e3ed783dde8f0370c170c1c8b3bb60b860b860b860b860b860b860b8e076c1ed823bafdf05b70b6e17dc2eb85d70bbe076c174c174c174c1cc17e082e982e982e982e982e982c7058f0b1e173c2e78f211bae071c1e382c7058f0b5e17bc2e785df0bae075c19bffc005af0b5e17bc2e582e582e582e582e582e582e58f9155db05cb05cb05db05db05db05db05db05db05db0a3810bb60b8e0b8e0b8e0b8e0b8e0b8e0b8e0b8e0b4e40aa4821e98a495750baa2d21596aeb87405a62b325da1e94acb7f3ca6a54056c81259238b64952c93719240c9a8d5698995044ba225e1927849c0246212328999dc3d38d21236899b044e2227a193d849f0247a123e993dc5d2124109a1c45082285194304a1c25901249797aa4a62598124d09a7c453022a1195904a4c25a8f2f67c4f4b5c25b0125909adc456822bd195f04a7c65f5b29196104b8c25c8126509b3c459022d919650cbeecd272dd196704bbc25e0127109b9c45c822e5197d36bd8f90b28103c7c810a0000";
 
 	static function respond(path:String):Bytes
 	{
@@ -309,7 +301,7 @@ nMAM6s3fEJVLipp5LJigXKpo9NWsyXzk3RwjlEZdCpFCH1YSyCxFZEsB
 			case "/headers":
 				text("200 OK", ["X-Tight:value", "X-Note: one: two"], "ok");
 			case "/gzip":
-				var content = gzip(GZIP_TEXT);
+				var content = Bytes.ofHex(GZIP_HEX);
 				var buffer = new BytesBuffer();
 				buffer.addString("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Encoding: gzip\r\nContent-Length: " + content.length
 					+ "\r\nConnection: close\r\n\r\n");
