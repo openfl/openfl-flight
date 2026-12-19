@@ -9,7 +9,12 @@ import sys.FileSystem;
 
 class NativeBindingBuild
 {
-	public static function link(subdirectory:String, module:String, ?flightDefine:String, ?sourceDirectories:Array<String>):Array<Field>
+	/**
+		`toolkit` names vendored third-party libraries (native/thirdparty) the binding links: hxcpp builds them from
+		their file lists for C++, and HashLink links them from a cached static archive (flighthost.NativeToolkit).
+	**/
+	public static function link(subdirectory:String, module:String, ?flightDefine:String, ?sourceDirectories:Array<String>,
+			?toolkit:Array<String>):Array<Field>
 	{
 		final source = Context.resolvePath("flighthost/NativeBindingBuild.hx");
 		// The flighthost library root: native binding sources live in its native/ directory.
@@ -35,17 +40,25 @@ class NativeBindingBuild
 					+ '<compilerflag name="-x" value="c" unless="windows" />'
 					+ '$files</files><target id="haxe"><files id="$group" /></target>';
 			}
+			if (toolkit != null && toolkit.length > 0)
+			{
+				final toolkitPath = StringTools.htmlEscape(FileSystem.absolutePath(Path.join([root, "native", "thirdparty"])), true);
+				xml += '<set name="NATIVE_TOOLKIT_PATH" value="$toolkitPath" />';
+				for (library in toolkit) xml += '<set name="FLIGHTHOST_TOOLKIT_${library.toUpperCase()}" value="1" />';
+				xml += '<include name="$toolkitPath/toolkit.xml" />';
+			}
 			Context.getLocalClass().get().meta.add(":buildXml", [macro $v{xml}], Context.currentPos());
 		}
 		else
 		{
 			final position = Context.currentPos();
-			Context.onAfterGenerate(() -> buildHashLink(directory, module, flightDefine, sources, position));
+			Context.onAfterGenerate(() -> buildHashLink(directory, module, flightDefine, sources, position, root, toolkit));
 		}
 		return Context.getBuildFields();
 	}
 
-	private static function buildHashLink(directory:String, module:String, flightDefine:String, sources:Array<String>, position:Position):Void
+	private static function buildHashLink(directory:String, module:String, flightDefine:String, sources:Array<String>, position:Position,
+			root:String, toolkit:Array<String>):Void
 	{
 		final customInclude = Sys.getEnv("HASHLINK_INCLUDE");
 		final runtime = Sys.getEnv("FLIGHT_HL_RUNTIME");
@@ -87,6 +100,13 @@ class NativeBindingBuild
 				arguments.push("-lflight_ffi");
 				arguments.push(mac ? "-Wl,-rpath,@loader_path" : '-Wl,-rpath,$$ORIGIN');
 			}
+		}
+		if (toolkit != null && toolkit.length > 0)
+		{
+			final archive = NativeToolkit.archive(root, toolkit, position);
+			arguments.push(archive.path);
+			for (flag in archive.linkFlags) arguments.push(flag);
+			if (Sys.systemName() != "Windows") arguments.push("-lpthread");
 		}
 		if (Sys.command(Sys.getEnv("CC") ?? "cc", arguments) != 0)
 			Context.fatalError('The HashLink library $module could not be compiled.', position);
