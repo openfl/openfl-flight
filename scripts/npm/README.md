@@ -126,8 +126,36 @@ Each substitution requires the original declaration to occur exactly once.
 ## Haxe extern compatibility
 
 The package ships the Haxe externs from `lib/` of the published openfl 9.5.2
-package, so Haxe projects built with `-D openfljs` compile against it. One
-substitution applies, and it must match exactly once:
+package, so Haxe projects built with `-D openfljs` compile against it. The
+published externs hide or misstate some 9.5.2 public API that the bundle has,
+which is a defect in the package rather than part of the contract (review
+ruling, 2026-12-18). [haxe-externs.mjs](haxe-externs.mjs) completes them at
+build time, keeping the published files and their documentation:
+
+- It adds each member of the OpenFL 9.5.2 JavaScript public API snapshot
+  (`test/fixtures/openfl-9.5.2-public-api.json`) that an extern lacks. The
+  declaration comes from the snapshot, so it cannot drift. The build fails if
+  the bundle lacks a member the snapshot lists. A member whose type the package
+  ships no extern or module for, such as `TextField.styleSheet`, is reported
+  and left out.
+- It replaces a signature the published extern truncates, such as `Tile`'s
+  constructor without `originX` and `originY`.
+- It removes a public member that neither the snapshot nor the bundle has, such
+  as `Keyboard.NEXT`. It keeps one the bundle has even when the snapshot omits
+  it, because macros and the openfljs build add members the snapshot cannot see
+  (a shader's inputs, `Stage.element`).
+- Every inline constant takes the value openfl-flight compiles for the bundle
+  with `-D openfljs`, read by a compile-time probe. For example `StageAlign`
+  uses Flash's `"TL"`, which `Stage.align` returns, and `Context3DWrapMode`
+  uses `"clamp_u_repeat_v"`.
+- It generates externs for public types that the package ships as modules but
+  the published package has no extern for, such as the `globalization` classes.
+  It also generates the interfaces and enums that generated members name.
+- `ByteArray` becomes OpenFL 9.5.2's abstract over `ByteArrayData`, the class
+  the module exports. That gives it array access and the same conversions.
+
+Every extern module must then type-check, and the build writes what changed to
+`haxe-externs-report.json` beside the package. Further substitution:
 
 - `PerspectiveProjection.TO_RADIAN` is restored as a `@:noCompletion` inline
   constant. It is public in the 9.5.2 Haxe API, and the upstream `geom` tests
