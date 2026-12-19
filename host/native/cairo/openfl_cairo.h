@@ -119,6 +119,7 @@ int openfl_cairo_get_line_join(void *context);
 int openfl_cairo_status(void *context);
 bool openfl_cairo_has_current_point(void *context);
 void openfl_cairo_get_current_point(void *context, unsigned char *destination);
+void openfl_cairo_get_extents(void *context, int kind, unsigned char *destination);
 double openfl_cairo_get_line_width(void *context);
 void openfl_cairo_set_line_width(void *context, double width);
 void openfl_cairo_fill(void *context);

@@ -1932,7 +1932,20 @@ checks that the default paints the tint and explicit `ADD` remains additive.
 
 ## Native Cairo image drawing
 
-- `CairoImageContext` loads Cairo at runtime and owns an image surface and
+Cairo, pixman, FreeType and HarfBuzz are built from source, vendored in `host/native/thirdparty` at the
+commits Lime 8.4.0-rc.1 pins (Cairo 018b3424 and pixman 9cc163c9 from gitlab.freedesktop.org, user-approved
+2026-12-19; FreeType 0a0221a1 and HarfBuzz c7a7457b), with Lime's file lists and configuration (`custom/`), and
+linked into the Cairo binding as Lime links them (review ruling, option A, 2026-12-19). The toolkit sets
+Lime's `NATIVE_TOOLKIT_HAVE_FREETYPE`, `_HARFBUZZ`, `_CAIRO` and `_PNG`: HarfBuzz shapes with FreeType's
+fonts (`HAVE_FREETYPE`), FreeType's autohinter uses HarfBuzz and its colour bitmaps libpng, Cairo draws
+FreeType's fonts (`CAIRO_HAS_FT_FONT`), and FreeType uses the toolkit's zlib-ng. The three runtime loaders
+(`dlopen` of `libcairo`, `libfreetype` and `libharfbuzz`) are gone: the binding keeps its own ABI-compatible
+declarations and fills its tables from the linked symbols, so every machine draws and shapes with the same
+library. `lime-cairo` and `lime-harfbuzz` are defined on native lime-flight builds with them. Only the files
+the lists build, and the headers they include, are vendored. On HashLink and hxcpp the binding links no
+system Cairo, FreeType, HarfBuzz or pixman.
+
+- `CairoImageContext` uses Cairo linked into the binding and owns an image surface and
   drawing context. It provides path, clipping and paint operations and exposes
   premultiplied RGBA bytes for Flight's native bitmap representation.
   `CairoRenderer.applyMatrix` follows OpenFL 9.5.2 for the active context and

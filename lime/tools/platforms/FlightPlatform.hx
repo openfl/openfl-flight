@@ -261,10 +261,12 @@ class FlightPlatform extends PlatformTarget
 		// CFFI-guarded paths from Flight. FlightPlatform builds only Linux and HTML5 (CommandLineTools), so a
 		// native build here is always a desktop one; mobile and wasm would take lime-opengles, as FlightDefines does. A native
 		// C-library define is turned on in the change that vendors its library, and only then (review ruling, 2026-12-19):
-		// lime-curl (curl, Mbed TLS and zlib-ng in host/native/thirdparty). lime-openal, lime-vorbis, lime-cairo and
-		// lime-harfbuzz stay out until theirs are vendored.
+		// lime-curl (curl, Mbed TLS and zlib-ng in host/native/thirdparty), and lime-cairo and lime-harfbuzz (Cairo,
+		// pixman, FreeType and HarfBuzz there, linked as Lime links them with LIME_FREETYPE). lime-openal and
+		// lime-vorbis stay out until theirs are vendored.
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
-			: ["lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl"];
+			: ["lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl", "lime-cairo",
+				"lime-harfbuzz"];
 		if (stockOpenFL)
 		{
 			kept.push("lime-stock-openfl");

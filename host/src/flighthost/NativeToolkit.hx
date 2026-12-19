@@ -102,6 +102,25 @@ class NativeToolkit
 					add("jpeg");
 				case "curl":
 					add("curl/include");
+				case "freetype":
+					add("custom/freetype/include");
+					add("freetype/include");
+				case "harfbuzz":
+					add("harfbuzz/src");
+				case "pixman":
+					add("custom/pixman/pixman");
+					add("pixman/pixman");
+				case "cairo":
+					// Cairo's configuration for this platform, as cairo-files.xml picks it
+					add("custom/cairo/src");
+					add("custom/cairo/configs/" + switch (Sys.systemName())
+					{
+						case "Windows": "windows";
+						case "Mac": "mac";
+						case "Linux": "linux";
+						default: "default";
+					});
+					add("cairo/src");
 				default:
 					add("custom/" + library);
 					add(library);

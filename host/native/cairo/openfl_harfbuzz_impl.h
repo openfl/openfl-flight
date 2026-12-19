@@ -55,20 +55,14 @@ static struct { HB_FUNCTIONS(HB_FIELD) } hb;
 #undef HB_FIELD
 static bool openfl_hb_available;
 
+/* HarfBuzz is linked in, built with FreeType (HAVE_FREETYPE), as for Cairo and FreeType above */
+#define HB_DECLARE(result, name, parameters) extern result hb_##name parameters;
+HB_FUNCTIONS(HB_DECLARE)
+#undef HB_DECLARE
+
 static void load_harfbuzz(void)
 {
-#ifdef _WIN32
-    void *library = open_library("libharfbuzz-0.dll");
-    if (!library) library = open_library("harfbuzz.dll");
-#elif defined(__APPLE__)
-    void *library = open_library("libharfbuzz.0.dylib");
-#else
-    void *library = open_library("libharfbuzz.so.0");
-#endif
-    if (!library) return;
-#define HB_LOAD(result, name, parameters) \
-    hb.name = (result (*) parameters)load_symbol(library, "hb_" #name); \
-    if (!hb.name) { close_library(library); return; }
+#define HB_LOAD(result, name, parameters) hb.name = hb_##name;
     HB_FUNCTIONS(HB_LOAD)
 #undef HB_LOAD
     openfl_hb_available = true;

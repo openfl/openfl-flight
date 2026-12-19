@@ -10,6 +10,13 @@
 	     linked, only once: FLIGHTHOST_TOOLKIT_<LIBRARY>_LINKED marks one that has been. -->
 
 	<set name="NATIVE_TOOLKIT_HAVE_MBEDTLS" value="1" if="FLIGHTHOST_TOOLKIT_MBEDTLS" />
+	<!-- As Lime's Build.xml, with LIME_CAIRO, LIME_FREETYPE and LIME_HARFBUZZ set: the libraries read these to build
+	     against each other. FreeType draws on HarfBuzz for its autohinter and on libpng for colour bitmaps, HarfBuzz
+	     shapes with FreeType's fonts (HAVE_FREETYPE), and Cairo draws FreeType's fonts (CAIRO_HAS_FT_FONT) -->
+	<set name="NATIVE_TOOLKIT_HAVE_FREETYPE" value="1" if="FLIGHTHOST_TOOLKIT_FREETYPE" />
+	<set name="NATIVE_TOOLKIT_HAVE_HARFBUZZ" value="1" if="FLIGHTHOST_TOOLKIT_HARFBUZZ" />
+	<set name="NATIVE_TOOLKIT_HAVE_CAIRO" value="1" if="FLIGHTHOST_TOOLKIT_CAIRO" />
+	<set name="NATIVE_TOOLKIT_HAVE_PNG" value="1" if="FLIGHTHOST_TOOLKIT_PNG" />
 
 	<!-- As Lime's Build.xml links them -->
 	<section if="FLIGHTHOST_TOOLKIT_ZLIB" unless="FLIGHTHOST_TOOLKIT_ZLIB_LINKED">
@@ -67,6 +74,38 @@
 			<files id="native-toolkit-png" />
 		</target>
 		<set name="FLIGHTHOST_TOOLKIT_PNG_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_PIXMAN" unless="FLIGHTHOST_TOOLKIT_PIXMAN_LINKED">
+		<include name="${this_dir}/pixman-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-pixman" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_PIXMAN_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_FREETYPE" unless="FLIGHTHOST_TOOLKIT_FREETYPE_LINKED">
+		<include name="${this_dir}/freetype-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-freetype" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_FREETYPE_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_HARFBUZZ" unless="FLIGHTHOST_TOOLKIT_HARFBUZZ_LINKED">
+		<include name="${this_dir}/harfbuzz-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-harfbuzz" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_HARFBUZZ_LINKED" value="1" />
+	</section>
+
+	<section if="FLIGHTHOST_TOOLKIT_CAIRO" unless="FLIGHTHOST_TOOLKIT_CAIRO_LINKED">
+		<include name="${this_dir}/cairo-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-cairo" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_CAIRO_LINKED" value="1" />
 	</section>
 
 	<section if="FLIGHTHOST_TOOLKIT_JPEG" unless="FLIGHTHOST_TOOLKIT_JPEG_LINKED">

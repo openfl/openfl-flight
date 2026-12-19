@@ -13,7 +13,6 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
-#include <dlfcn.h>
 #include <pthread.h>
 #endif
 
@@ -175,53 +174,38 @@ typedef struct OpenflCairo {
 #undef DECLARE_FUNCTION
 } OpenflCairo;
 
-static void *open_library(const char *name)
-{
-#ifdef _WIN32
-    return LoadLibraryA(name);
-#else
-    return dlopen(name, RTLD_LOCAL | RTLD_NOW);
-#endif
-}
+/* Cairo, FreeType and HarfBuzz are linked in from the sources vendored in native/thirdparty at the commits Lime
+   8.4 pins, as Lime links them, so every machine draws with the same library. The binding keeps its own
+   ABI-compatible declarations instead of the libraries' headers, and its tables are filled from the linked symbols. */
+#define DECLARE_CAIRO(result, name, arguments) extern result cairo_##name arguments;
+CAIRO_FUNCTIONS(DECLARE_CAIRO)
+#undef DECLARE_CAIRO
 
-static void close_library(void *library)
-{
-    if (!library) return;
-#ifdef _WIN32
-    FreeLibrary((HMODULE)library);
-#else
-    dlclose(library);
-#endif
-}
+/* The FreeType functions and the one Cairo FreeType function the binding calls through casts at each use */
+#define LINKED_SYMBOLS(X) \
+    X(FT_Init_FreeType) X(FT_New_Memory_Face) X(FT_Done_FreeType) X(FT_Done_Face) X(FT_Set_Char_Size) \
+    X(FT_Load_Glyph) X(FT_Render_Glyph) X(FT_Set_Transform) X(FT_Set_Charmap) X(FT_Get_First_Char) \
+    X(FT_Get_Next_Char) X(FT_Outline_Decompose) X(FT_Get_Kerning) X(cairo_ft_font_face_create_for_ft_face)
+#define DECLARE_LINKED(name) extern void name(void);
+LINKED_SYMBOLS(DECLARE_LINKED)
+#undef DECLARE_LINKED
 
-static void *load_symbol(void *library, const char *name)
+static void *load_symbol(const char *name)
 {
-#ifdef _WIN32
-    return (void *)GetProcAddress((HMODULE)library, name);
-#else
-    return dlsym(library, name);
-#endif
+#define FIND_LINKED(symbol) if (strcmp(name, #symbol) == 0) return (void *)symbol;
+    LINKED_SYMBOLS(FIND_LINKED)
+#undef FIND_LINKED
+    return NULL;
 }
 
 static OpenflCairo cairo_api;
 
 static void load_cairo(void)
 {
-#ifdef _WIN32
-    void *library = open_library("libcairo-2.dll");
-#elif defined(__APPLE__)
-    void *library = open_library("libcairo.2.dylib");
-#else
-    void *library = open_library("libcairo.so.2");
-#endif
-    if (!library) return;
-
-#define LOAD_FUNCTION(result, name, arguments) \
-    cairo_api.name = (result (*) arguments)load_symbol(library, "cairo_" #name); \
-    if (!cairo_api.name) { close_library(library); return; }
+#define LOAD_FUNCTION(result, name, arguments) cairo_api.name = cairo_##name;
     CAIRO_FUNCTIONS(LOAD_FUNCTION)
 #undef LOAD_FUNCTION
-    cairo_api.library = library;
+    cairo_api.library = &cairo_api;
 }
 
 #ifdef _WIN32
@@ -287,7 +271,6 @@ static OpenflCairo *allocate_image(void)
 }
 
 typedef struct {
-    void *module;
     void *library;
     void *face;
     unsigned char *bytes;
@@ -304,7 +287,6 @@ static void close_free_type_face(void *data)
     if (font->face) font->done_face(font->face);
     if (font->library) font->done_library(font->library);
     free(font->bytes);
-    close_library(font->module);
     free(font);
 }
 
@@ -313,21 +295,11 @@ static FreeTypeFace *open_free_type_face(const unsigned char *bytes, int length,
     if (!bytes || length <= 0) return NULL;
     FreeTypeFace *font = calloc(1, sizeof(*font));
     if (!font) return NULL;
-#ifdef _WIN32
-    font->module = open_library("libfreetype-6.dll");
-    if (!font->module) font->module = open_library("freetype.dll");
-#elif defined(__APPLE__)
-    font->module = open_library("libfreetype.6.dylib");
-#else
-    font->module = open_library("libfreetype.so.6");
-#endif
-    if (!font->module) goto failed;
-
-    int (*init)(void **) = (int (*)(void **))load_symbol(font->module, "FT_Init_FreeType");
+    int (*init)(void **) = (int (*)(void **))load_symbol("FT_Init_FreeType");
     int (*new_face)(void *, const unsigned char *, long, long, void **) =
-        (int (*)(void *, const unsigned char *, long, long, void **))load_symbol(font->module, "FT_New_Memory_Face");
-    font->done_library = (int (*)(void *))load_symbol(font->module, "FT_Done_FreeType");
-    font->done_face = (int (*)(void *))load_symbol(font->module, "FT_Done_Face");
+        (int (*)(void *, const unsigned char *, long, long, void **))load_symbol("FT_New_Memory_Face");
+    font->done_library = (int (*)(void *))load_symbol("FT_Done_FreeType");
+    font->done_face = (int (*)(void *))load_symbol("FT_Done_Face");
     if (!init || !new_face || !font->done_library || !font->done_face || init(&font->library) != 0) goto failed;
 
     if (copy) {
@@ -349,7 +321,7 @@ void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, i
     OpenflCairo *image = allocate_image();
     if (!image) return NULL;
     cairo_font_face_t *(*create_face)(void *, int) =
-        (cairo_font_face_t *(*)(void *, int))load_symbol(image->library, "cairo_ft_font_face_create_for_ft_face");
+        (cairo_font_face_t *(*)(void *, int))load_symbol("cairo_ft_font_face_create_for_ft_face");
     FreeTypeFace *font = create_face ? open_free_type_face(bytes, length, true) : NULL;
     if (!font) {
         openfl_cairo_close(image);
@@ -434,7 +406,7 @@ static bool set_free_type_size(FreeTypeFace *font, int point_size, unsigned int 
 {
     if (point_size < 0 || point_size > INT32_MAX / 64) return false;
     int (*set_char_size)(void *, long, long, unsigned int, unsigned int) =
-        (int (*)(void *, long, long, unsigned int, unsigned int))load_symbol(font->module, "FT_Set_Char_Size");
+        (int (*)(void *, long, long, unsigned int, unsigned int))load_symbol("FT_Set_Char_Size");
     return set_char_size && set_char_size(font->face, 0, (long)point_size * 64, dpi, dpi) == 0;
 }
 
@@ -445,7 +417,7 @@ static void *load_free_type_glyph(FreeTypeFace *font, int glyph, int font_size, 
     if (glyph < 0) return NULL;
     if (font_size >= 0 && !set_free_type_size(font, font_size, 96)) return NULL;
     int (*load_glyph)(void *, unsigned int, int32_t) =
-        (int (*)(void *, unsigned int, int32_t))load_symbol(font->module, "FT_Load_Glyph");
+        (int (*)(void *, unsigned int, int32_t))load_symbol("FT_Load_Glyph");
     if (!load_glyph || load_glyph(font->face, (unsigned int)glyph, flags) != 0) return NULL;
 
     FreeTypeFaceRecord face;
@@ -505,9 +477,9 @@ void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int g
     if (!font) return NULL;
     FreeTypeGlyphPixels *image = NULL;
     FreeTypeCoverage coverage[3] = {{0}};
-    int (*render_glyph)(void *, int) = (int (*)(void *, int))load_symbol(font->module, "FT_Render_Glyph");
+    int (*render_glyph)(void *, int) = (int (*)(void *, int))load_symbol("FT_Render_Glyph");
     void (*set_transform)(void *, const void *, const FreeTypeVector *) =
-        (void (*)(void *, const void *, const FreeTypeVector *))load_symbol(font->module, "FT_Set_Transform");
+        (void (*)(void *, const void *, const FreeTypeVector *))load_symbol("FT_Set_Transform");
     if (!render_glyph || !set_transform || !set_free_type_size(font, font_size, 96)) goto done;
 
     // Lime uses Harmony's three shifted grayscale samples even when the system FreeType uses LCD filtering.
@@ -659,15 +631,15 @@ static int outline_cubic(const FreeTypeVector *first, const FreeTypeVector *seco
 
 static bool decompose_free_type_face(FreeTypeFace *font, FreeTypeOutlineData *data, FreeTypeOutlineData *indices)
 {
-    int (*set_charmap)(void *, void *) = (int (*)(void *, void *))load_symbol(font->module, "FT_Set_Charmap");
+    int (*set_charmap)(void *, void *) = (int (*)(void *, void *))load_symbol("FT_Set_Charmap");
     unsigned long (*first_character)(void *, unsigned int *) =
-        (unsigned long (*)(void *, unsigned int *))load_symbol(font->module, "FT_Get_First_Char");
+        (unsigned long (*)(void *, unsigned int *))load_symbol("FT_Get_First_Char");
     unsigned long (*next_character)(void *, unsigned long, unsigned int *) =
-        (unsigned long (*)(void *, unsigned long, unsigned int *))load_symbol(font->module, "FT_Get_Next_Char");
+        (unsigned long (*)(void *, unsigned long, unsigned int *))load_symbol("FT_Get_Next_Char");
     int (*decompose)(FreeTypeOutline *, const FreeTypeOutlineCallbacks *, void *) =
-        (int (*)(FreeTypeOutline *, const FreeTypeOutlineCallbacks *, void *))load_symbol(font->module, "FT_Outline_Decompose");
+        (int (*)(FreeTypeOutline *, const FreeTypeOutlineCallbacks *, void *))load_symbol("FT_Outline_Decompose");
     int (*get_kerning)(void *, unsigned int, unsigned int, unsigned int, FreeTypeVector *) =
-        (int (*)(void *, unsigned int, unsigned int, unsigned int, FreeTypeVector *))load_symbol(font->module, "FT_Get_Kerning");
+        (int (*)(void *, unsigned int, unsigned int, unsigned int, FreeTypeVector *))load_symbol("FT_Get_Kerning");
     if (!set_charmap || !first_character || !next_character || !decompose || !get_kerning || !set_free_type_size(font, 320, 72))
         return false;
 
@@ -1298,6 +1270,17 @@ EXTENTS(clip_extents)
 EXTENTS(fill_extents)
 EXTENTS(stroke_extents)
 
+/* The clip (0), fill (1) or stroke (2) extents, as x1, y1, x2 and y2 */
+void openfl_cairo_get_extents(void *handle, int kind, unsigned char *destination)
+{
+    OpenflCairo *image = handle;
+    double extents[4] = {0, 0, 0, 0};
+    if (kind == 0) image->clip_extents(image->context, &extents[0], &extents[1], &extents[2], &extents[3]);
+    else if (kind == 1) image->fill_extents(image->context, &extents[0], &extents[1], &extents[2], &extents[3]);
+    else if (kind == 2) image->stroke_extents(image->context, &extents[0], &extents[1], &extents[2], &extents[3]);
+    memcpy(destination, extents, sizeof(extents));
+}
+
 bool openfl_cairo_get_dash(void *handle, unsigned char *destination, int count)
 {
     OpenflCairo *image = handle;
@@ -1465,4 +1448,5 @@ DEFINE_PRIM(_I32, get_line_join, _BYTES);
 DEFINE_PRIM(_I32, get_operator, _BYTES);
 DEFINE_PRIM(_BOOL, has_current_point, _BYTES);
 DEFINE_PRIM(_VOID, get_current_point, _BYTES _BYTES);
+DEFINE_PRIM(_VOID, get_extents, _BYTES _I32 _BYTES);
 #endif

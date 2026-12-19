@@ -189,6 +189,14 @@ class CairoImageContext
 			throw new haxe.Exception("Could not allocate the native Cairo glyph array.");
 	}
 
+	/** The clip (0), fill (1) or stroke (2) extents in user space, as x1, y1, x2 and y2 **/
+	public function extents(kind:Int):Array<Float>
+	{
+		final bytes = Bytes.alloc(32);
+		CairoAbi.getExtents(requireHandle(), kind, rawBytes(bytes));
+		return [for (index in 0...4) bytes.getDouble(index * 8)];
+	}
+
 	public function currentPoint():{x:Float, y:Float}
 	{
 		final bytes = Bytes.alloc(16);
@@ -755,7 +763,7 @@ class NativeHarfBuzzFont
 	}
 }
 
-@:build(flighthost.NativeBindingBuild.link("native/cairo", "openfl_cairo"))
+@:build(flighthost.NativeBindingBuild.link("native/cairo", "openfl_cairo", null, null, ["cairo", "pixman", "freetype", "harfbuzz", "png", "zlib"]))
 #if cpp
 @:include("openfl_cairo.h")
 #end
@@ -1006,6 +1014,9 @@ private extern class CairoAbi
 
 	#if hl @:hlNative("openfl_cairo", "get_current_point") #else @:native("openfl_cairo_get_current_point") #end
 	static function getCurrentPoint(context:CairoHandle, destination:PixelPointer):Void;
+
+	#if hl @:hlNative("openfl_cairo", "get_extents") #else @:native("openfl_cairo_get_extents") #end
+	static function getExtents(context:CairoHandle, kind:Int, destination:PixelPointer):Void;
 
 	#if hl @:hlNative("openfl_cairo", "rotate") #else @:native("openfl_cairo_rotate") #end
 	static function rotate(context:CairoHandle, amount:Float):Void;

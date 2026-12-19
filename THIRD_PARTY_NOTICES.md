@@ -140,6 +140,18 @@ keeps its upstream license file:
 - libjpeg-turbo (`8ecba364`), under the IJG License and the Modified (3-clause) BSD License; it is based in part
   on the work of the Independent JPEG Group.
   [License](host/native/thirdparty/jpeg/LICENSE.md) · [IJG README](host/native/thirdparty/jpeg/README.ijg)
+- Cairo (`018b3424`), under the GNU Lesser General Public License version 2.1 or the Mozilla Public License
+  version 1.1, at the licensee's option.
+  [License](host/native/thirdparty/cairo/COPYING) · [LGPL 2.1](host/native/thirdparty/cairo/COPYING-LGPL-2.1) ·
+  [MPL 1.1](host/native/thirdparty/cairo/COPYING-MPL-1.1)
+- pixman (`9cc163c9`), under the MIT license.
+  [License](host/native/thirdparty/pixman/COPYING)
+- FreeType (`0a0221a1`), under the FreeType License (FTL) or the GNU General Public License version 2, at the
+  licensee's option. Portions of this software are copyright © The FreeType Project
+  (www.freetype.org). All rights reserved.
+  [License](host/native/thirdparty/freetype/LICENSE.TXT) · [FTL](host/native/thirdparty/freetype/docs/FTL.TXT)
+- HarfBuzz (`c7a7457b`), under the Old MIT license.
+  [License](host/native/thirdparty/harfbuzz/COPYING)
 
 The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
 headers under `custom/`, and the cURL certificate handling
