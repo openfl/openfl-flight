@@ -3,6 +3,14 @@ package lime.system;
 abstract Locale(String) from String to String
 {
 	@:isVar public static var currentLocale(get, set):Locale;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The languages the user prefers, most preferred first, such as `en-US` or
+		`fr`. It is read each time, as the user can change it while the
+		application runs, and is empty where the platform doesn't say.
+	**/
+	public static var preferredLocales(get, never):Array<Locale>;
+	#end
 	public static var systemLocale(get, never):Locale;
 	private static var __systemLocale:Locale;
 
@@ -72,6 +80,43 @@ abstract Locale(String) from String to String
 		initialize();
 		return currentLocale = value;
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	private static function get_preferredLocales():Array<Locale>
+	{
+		final locales:Array<Locale> = [];
+		#if flash
+		locales.push(flash.system.Capabilities.language);
+		#elseif (js && html5)
+		var languages:Array<String> = untyped navigator.languages;
+		if (languages == null) languages = [untyped navigator.language];
+		for (language in languages) if (language != null) locales.push(language);
+		#elseif (sys && !android && !windows && !mac && !ios)
+		// As SDL_GetPreferredLocales on Linux, which Lime reads: LANG, then the languages LANGUAGE lists to fall back
+		// on, each without its encoding or modifier, as language-REGION. C and POSIX name no language.
+		final names:Array<String> = [];
+		final lang = Sys.getEnv("LANG");
+		if (lang != null && lang != "") names.push(lang);
+		final language = Sys.getEnv("LANGUAGE");
+		if (language != null && language != "") for (name in language.split(":")) names.push(name);
+		for (name in names)
+		{
+			var value = name;
+			for (separator in [".", "@"])
+			{
+				final index = value.indexOf(separator);
+				if (index >= 0) value = value.substr(0, index);
+			}
+			if (value == "" || value == "C" || value == "POSIX") continue;
+			locales.push(StringTools.replace(value, "_", "-"));
+		}
+		#elseif (windows && openfl_flight_desktop_locale)
+		final preferred = flighthost.NativeDesktopLocale.get();
+		if (preferred != null) locales.push(preferred);
+		#end
+		return locales;
+	}
+	#end
 
 	private static function get_systemLocale():Locale
 	{

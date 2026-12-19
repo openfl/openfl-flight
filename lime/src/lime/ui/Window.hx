@@ -271,6 +271,9 @@ class Window
 			if (fullscreen) onFullscreen.dispatch();
 		});
 		host.keyboard.subscribe(key -> {
+			#if (lime >= "8.4.0-rc.1")
+			@:privateAccess System.__noteUserInput();
+			#end
 			final signal = key.down ? onKeyDown : onKeyUp;
 			signal.dispatch(key.code, key.modifier);
 			if (signal.canceled && key.preventDefault != null) key.preventDefault();
@@ -365,6 +368,9 @@ class Window
 		touch.y = record.y;
 		touch.pressure = record.pressure;
 
+		#if (lime >= "8.4.0-rc.1")
+		@:privateAccess System.__noteUserInput();
+		#end
 		switch (record.action)
 		{
 			case START: Touch.onStart.dispatch(touch);
@@ -399,6 +405,9 @@ class Window
 
 	private function dispatchMouse(mouse:WindowMouse):Void
 	{
+		#if (lime >= "8.4.0-rc.1")
+		@:privateAccess System.__noteUserInput();
+		#end
 		#if lime_stock_openfl
 		clickCount = mouse.clickCount ?? 0;
 		#end

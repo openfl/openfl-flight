@@ -22,6 +22,28 @@ class NativeCFFI
 		(window.context.gl : NativeGLCommands).makeCurrent();
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The directory of `type` (Lime's SystemDirectory) for `company` and `file`, as Lime's binding: the suite's
+		CacheDirectoryTest reads the cache directory through it after changing XDG_CACHE_HOME, which System, keeping
+		the path it read first, would not see. The cache directory (6) and application storage (1) are given.
+	**/
+	public static function lime_system_get_directory(type:Int, company:String, file:String):#if hl hl.Bytes #else String #end
+	{
+		final path = switch (type)
+		{
+			case 6: flighthost.SystemPaths.cacheDirectory(null, company, file);
+			case 1: flighthost.SystemPaths.applicationStorageDirectory(["company" => company, "file" => file]);
+			default: null;
+		}
+		#if hl
+		return path == null ? null : @:privateAccess path.toUtf8();
+		#else
+		return path;
+		#end
+	}
+	#end
+
 	/** Raw deflate at `level` (-1 for the default), as Lime's binding; `result` only lends memory there **/
 	public static function lime_deflate_compress_level(data:haxe.io.Bytes, result:haxe.io.Bytes, level:Int):haxe.io.Bytes
 	{

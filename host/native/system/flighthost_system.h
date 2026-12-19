@@ -1,0 +1,20 @@
+#ifndef FLIGHTHOST_SYSTEM_H
+#define FLIGHTHOST_SYSTEM_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Paths are UTF-8 and end with a zero byte */
+double flighthost_system_free_space(const unsigned char *path);
+int flighthost_system_is_hidden(const unsigned char *path);
+int flighthost_system_is_symbolic_link(const unsigned char *path);
+int flighthost_system_move_to_trash(const unsigned char *path);
+double flighthost_system_private_memory(void);
+double flighthost_system_x11_idle_time(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

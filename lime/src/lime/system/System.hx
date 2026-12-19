@@ -20,6 +20,24 @@ class System
 
 	public static var applicationDirectory(get, never):String;
 	public static var applicationStorageDirectory(get, never):String;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The path to the directory where this application keeps files that can be
+		made again, such as downloads and decoded assets, which the system may
+		clear when it needs the space.
+
+		Like `applicationStorageDirectory`, it is named after the company and
+		file name of the project, and is made if it does not exist:
+		`%LOCALAPPDATA%\Company\File\` on Windows, `~/Library/Caches/Company/File/`
+		on macOS, `$XDG_CACHE_HOME/Company/File/` (or `~/.cache/Company/File/`) on
+		Linux, the application's `Library/Caches/Company/File/` on iOS, and the
+		application's own cache directory on Android. In Adobe AIR, it is
+		`File.cacheDirectory`.
+
+		It is `null` where there is no such directory, as on HTML5.
+	**/
+	public static var cacheDirectory(get, never):String;
+	#end
 	public static var desktopDirectory(get, never):String;
 	public static var deviceModel(get, never):String;
 	public static var deviceVendor(get, never):String;
@@ -28,10 +46,44 @@ class System
 	public static var endianness(get, never):Endian;
 	public static var fontsDirectory(get, never):String;
 	public static var numDisplays(get, never):Int;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The memory of this process that belongs to it alone and is held in
+		physical memory, in bytes. Unlike the garbage collector's figures, it
+		counts native libraries, decoded images and sounds, and graphics
+		drivers' memory in the process.
+
+		Each system measures it its own way: the private working set on Windows,
+		as Task Manager's Memory column shows it (or the private bytes, where
+		Windows does not report that), the physical footprint on macOS and iOS,
+		as Activity Monitor and Xcode show it, and the resident anonymous memory
+		on Linux and Android. In Adobe AIR, it is `System.privateMemory`.
+
+		It is `0` where the platform does not report it, as on HTML5.
+	**/
+	public static var privateMemory(get, never):Float;
+	#end
 	public static var platformLabel(get, never):String;
 	public static var platformName(get, never):String;
 	public static var platformVersion(get, never):String;
 	public static var userDirectory(get, never):String;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The time in milliseconds since the user last used the keyboard, the
+		mouse, a touch screen or a game controller.
+
+		On Windows and macOS, this is the system's own idle time, so input to
+		any application counts, and on Linux under X11 (with libXss) too while
+		`allowScreenTimeout` is `true`, as keeping the screen saver off resets
+		X11's idle time. Elsewhere, as on Android, iOS, HTML5 and Wayland, only
+		input to this application counts, from when it started. In Adobe AIR,
+		it is `NativeApplication.timeSinceLastUserInput`.
+	**/
+	public static var userIdleTime(get, never):Float;
+
+	// When the user last gave this application input, in __getTimer's milliseconds; -1 before any
+	@:noCompletion private static var __lastUserInput:Float = -1;
+	#end
 
 	private static final started = haxe.Timer.stamp();
 	private static var nativeEndianness:Endian;
@@ -101,6 +153,143 @@ class System
 		#else
 		return null;
 		#end
+	}
+	#end
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The space left for this user on the volume that holds `path`, in bytes,
+		or `-1` when it cannot be found. `path` can be a folder or a file, and
+		on Windows a file or folder that does not exist yet, whose nearest
+		existing folder is asked about. Space kept for the system, which this
+		user cannot use, is left out.
+
+		Available on native targets.
+	**/
+	public static function getFreeSpace(path:String):Float
+	{
+		#if ((hl || cpp) && !macro)
+		return flighthost.SystemFiles.freeSpace(path);
+		#else
+		return -1;
+		#end
+	}
+
+	/**
+		Whether the file or folder at `path` is hidden. On Windows, that is
+		whether it has the hidden attribute. Elsewhere, it is whether its name
+		starts with a dot, and on macOS and iOS also whether it has the hidden
+		flag that `chflags hidden` sets. A path that does not exist is not
+		hidden.
+
+		Available on native targets.
+	**/
+	public static function isHidden(path:String):Bool
+	{
+		#if ((hl || cpp) && !macro)
+		return flighthost.SystemFiles.isHidden(path);
+		#else
+		return false;
+		#end
+	}
+
+	/**
+		Whether `path` is a symbolic link, without following it. On Windows,
+		junctions and other reparse points count too, as they do for AIR's
+		`File.isSymbolicLink`. A path that does not exist is not a link.
+
+		Available on native targets.
+	**/
+	public static function isSymbolicLink(path:String):Bool
+	{
+		#if ((hl || cpp) && !macro)
+		return flighthost.SystemFiles.isSymbolicLink(path);
+		#else
+		return false;
+		#end
+	}
+
+	/**
+		Moves the file or folder at `path` to the system's trash, from where
+		the user can restore it, and returns whether it went there. It does not
+		delete what cannot go to the trash, as on a drive without one.
+
+		Windows uses the Recycle Bin, macOS the Trash, and Linux GIO's trash,
+		or else the freedesktop.org trash in the user's home, for files on the
+		same drive. Other targets return `false`.
+
+		It can take a moment for large folders; `moveToTrashAsync` does it on
+		a background thread.
+	**/
+	public static function moveToTrash(path:String):Bool
+	{
+		#if ((hl || cpp) && !macro)
+		return flighthost.SystemFiles.moveToTrash(path);
+		#else
+		return false;
+		#end
+	}
+
+	/**
+		Moves the file or folder at `path` to the system's trash on a
+		background thread, as `moveToTrash` does, and completes with whether it
+		went there.
+	**/
+	public static function moveToTrashAsync(path:String):lime.app.Future<Bool>
+	{
+		return new lime.app.Future<Bool>(function() return moveToTrash(path), true);
+	}
+
+	@:noCompletion private static function __getTimer():Float
+	{
+		// The timer behind getTimer(), as a Float that keeps counting past 2^31 ms
+		#if (js && html5)
+		return js.Browser.window.performance.now();
+		#else
+		return (haxe.Timer.stamp() - started) * 1000;
+		#end
+	}
+
+	// Input from the user to this application, for userIdleTime where the system does not report its own
+	@:noCompletion private static function __noteUserInput():Void
+	{
+		__lastUserInput = __getTimer();
+	}
+
+	private static function get_cacheDirectory():String
+	{
+		#if sys
+		// With a separator at the end, as Lime's directories have
+		final path = flighthost.SystemPaths.cacheDirectory(lime.app.Application.current?.meta);
+		return path == null ? null : haxe.io.Path.addTrailingSlash(path);
+		#else
+		return null;
+		#end
+	}
+
+	private static function get_privateMemory():Float
+	{
+		#if ((hl || cpp) && !macro)
+		final memory = flighthost.SystemFiles.privateMemory();
+		return memory > 0 ? memory : 0;
+		#else
+		return 0;
+		#end
+	}
+
+	private static function get_userIdleTime():Float
+	{
+		var idleTime = -1.0;
+		#if ((hl || cpp) && !macro && linux)
+		// While the screen saver is kept off, X11's idle time is reset every 30 seconds, so only this
+		// application's input counts then
+		if (allowScreenTimeout) idleTime = flighthost.SystemFiles.x11IdleTime();
+		#end
+		if (idleTime < 0)
+		{
+			idleTime = __getTimer() - (__lastUserInput < 0 ? 0 : __lastUserInput);
+		}
+		return idleTime > 0 ? idleTime : 0;
 	}
 	#end
 

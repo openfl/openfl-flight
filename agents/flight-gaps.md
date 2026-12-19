@@ -4717,3 +4717,25 @@ the overlap. Flight preserves `804020` at the exposed pixel and shows `685048`
 in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
 [Pinned Ruffle ALPHA shader](https://github.com/ruffle-rs/ruffle/blob/v0.8.0/render/wgpu/shaders/blend/alpha.wgsl) ·
 [ActionScript ALPHA](https://airsdk.dev/reference/actionscript/3.0/flash/display/BlendMode.html#ALPHA)
+
+## Lime 8.4 system and frame pacing (item 3, 2026-12-19)
+
+- **Frame pacing.** Lime 8.4's `FrameProfile`, `FrameOptions`, `BusyWaitMode`, `TimePrecision`, `UncapMode` and
+  `VSyncMode` are carried as they are, with `Application`'s configuration code (`frameProfile`, `frameOptions`,
+  `vsyncMode`, `configureFrameTiming`, `requestFrame`, and the window attributes that seed them). Lime's
+  `NativeApplication` paces its C++ main loop; lime-flight's desktop loop is Haxe (`Application.runDesktop`), so
+  `lime._internal.backend.flight.FramePacing` paces it by the same configuration: the profiles' busy-waiting and
+  wake-up intervals, the uncapped modes, the background and idle frame rates, `requestFrame` from any thread, and
+  millisecond time precision. Flight has no wait-for-event call the loop can use, so it looks for events at the
+  profile's interval (1 ms precision, 2 ms balanced, 8 ms low energy) instead of being woken by them. `vsyncMode`
+  is kept but not yet applied to the swap interval.
+- **Files, the trash and memory** (`host/native/system`, `flighthost.SystemFiles`). `System.getFreeSpace`,
+  `isHidden` and `isSymbolicLink` carry Lime 8.4's `project/src/system/SystemFiles.cpp`. `privateMemory` and the
+  X11 idle time behind `userIdleTime` carry its `SDLSystem.cpp`, loading libX11 and libXss at run time as Lime
+  does through SDL. `moveToTrash` carries native-desktop 1.2.2's Linux trash (`Trash.cpp`, MIT): GIO's
+  `g_file_trash`, loaded at run time, or else the freedesktop.org home trash for files on the same file system.
+  The Recycle Bin and the macOS Trash are not carried, as lime-flight's native builds are Linux ones.
+  `userIdleTime` otherwise counts from this application's last keyboard, mouse, touch or game controller input,
+  as Lime does where the system does not report its own idle time. `cacheDirectory` follows Lime's paths,
+  `Locale.preferredLocales` follows SDL's reading of `LANG` and `LANGUAGE`, and `NativeCFFI` gains
+  `lime_system_get_directory`, which CacheDirectoryTest calls.

@@ -85,9 +85,15 @@ class Gamepad
 				devices.remove(id);
 				gamepad.onDisconnect.dispatch();
 			case Axis(id, index, value):
+				#if (lime >= "8.4.0-rc.1")
+				@:privateAccess lime.system.System.__noteUserInput();
+				#end
 				final gamepad = devices.get(id);
 				if (gamepad != null) gamepad.onAxisMove.dispatch(index, value);
 			case Button(id, index, down):
+				#if (lime >= "8.4.0-rc.1")
+				@:privateAccess lime.system.System.__noteUserInput();
+				#end
 				final gamepad = devices.get(id);
 				if (gamepad != null) (down ? gamepad.onButtonDown : gamepad.onButtonUp).dispatch(index);
 			case Reset:

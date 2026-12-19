@@ -1,0 +1,90 @@
+package flighthost;
+
+#if (hl || cpp)
+import haxe.io.Bytes;
+
+#if hl
+private typedef BytePointer = hl.Bytes;
+#else
+private typedef BytePointer = cpp.Star<cpp.UInt8>;
+#end
+
+/**
+	Files, the trash and the process's memory, as Lime 8.4's native library reports them (native/system): the space
+	left on a path's volume, whether a path is hidden or a symbolic link, the trash, the private memory and X11's
+	idle time. Paths go to the native side as UTF-8.
+**/
+@:noCompletion
+class SystemFiles
+{
+	/** The space this user can use on the volume holding `path`, in bytes, or -1 **/
+	public static function freeSpace(path:String):Float
+	{
+		return path == null || path == "" ? -1 : SystemAbi.freeSpace(text(path));
+	}
+
+	public static function isHidden(path:String):Bool
+	{
+		return path != null && path != "" && SystemAbi.isHidden(text(path));
+	}
+
+	public static function isSymbolicLink(path:String):Bool
+	{
+		return path != null && path != "" && SystemAbi.isSymbolicLink(text(path));
+	}
+
+	/** Moves `path` to the trash; whether it went there **/
+	public static function moveToTrash(path:String):Bool
+	{
+		if (path == null || path == "") return false;
+		final bytes = Bytes.ofString(path + "\x00");
+		#if cpp
+		// A large folder takes a while, during which the collector may run; HashLink's side does the same
+		cpp.vm.Gc.enterGCFreeZone();
+		final result = SystemAbi.moveToTrash(pointer(bytes));
+		cpp.vm.Gc.exitGCFreeZone();
+		return result;
+		#else
+		return SystemAbi.moveToTrash(pointer(bytes));
+		#end
+	}
+
+	/** The process's own resident memory, in bytes, or -1 **/
+	public static function privateMemory():Float return SystemAbi.privateMemory();
+
+	/** X11's idle time in milliseconds, or -1 where it cannot be read, as under Wayland **/
+	public static function x11IdleTime():Float return SystemAbi.x11IdleTime();
+
+	private static inline function text(value:String):BytePointer return pointer(Bytes.ofString(value + "\x00"));
+
+	private static inline function pointer(bytes:Bytes):BytePointer
+	{
+		return #if hl bytes.getData().bytes #else cpp.Pointer.arrayElem(bytes.getData(), 0).ptr #end;
+	}
+}
+
+@:build(flighthost.NativeBindingBuild.link("native/system", "flighthost_system"))
+#if cpp
+@:include("flighthost_system.h")
+#end
+private extern class SystemAbi
+{
+	#if hl @:hlNative("flighthost_system", "free_space") #else @:native("flighthost_system_free_space") #end
+	static function freeSpace(path:BytePointer):Float;
+
+	#if hl @:hlNative("flighthost_system", "is_hidden") #else @:native("flighthost_system_is_hidden") #end
+	static function isHidden(path:BytePointer):Bool;
+
+	#if hl @:hlNative("flighthost_system", "is_symbolic_link") #else @:native("flighthost_system_is_symbolic_link") #end
+	static function isSymbolicLink(path:BytePointer):Bool;
+
+	#if hl @:hlNative("flighthost_system", "move_to_trash") #else @:native("flighthost_system_move_to_trash") #end
+	static function moveToTrash(path:BytePointer):Bool;
+
+	#if hl @:hlNative("flighthost_system", "private_memory") #else @:native("flighthost_system_private_memory") #end
+	static function privateMemory():Float;
+
+	#if hl @:hlNative("flighthost_system", "x11_idle_time") #else @:native("flighthost_system_x11_idle_time") #end
+	static function x11IdleTime():Float;
+}
+#end

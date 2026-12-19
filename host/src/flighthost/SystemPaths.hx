@@ -40,6 +40,32 @@ class SystemPaths
 		return directory;
 	}
 
+	/**
+		The directory for files the application can make again, named after its company and file name and made if it
+		does not exist, as Lime 8.4's cache directory: `%LOCALAPPDATA%` on Windows, `~/Library/Caches` on macOS, and
+		`$XDG_CACHE_HOME` (when it is an absolute path) or `~/.cache` on Linux. Null where there is none.
+	**/
+	public static function cacheDirectory(?metadata:Map<String, String>, ?company:String, ?file:String):String
+	{
+		company ??= metadata?.get("company") ?? "MyCompany";
+		file ??= metadata?.get("file") ?? "MyApplication";
+		final base = switch (Sys.systemName())
+		{
+			case "Windows": Sys.getEnv("LOCALAPPDATA");
+			case "Mac":
+				final home = Sys.getEnv("HOME");
+				home == null ? null : Path.join([home, "Library", "Caches"]);
+			default:
+				final cacheHome = Sys.getEnv("XDG_CACHE_HOME");
+				final home = Sys.getEnv("HOME");
+				cacheHome != null && StringTools.startsWith(cacheHome, "/") ? cacheHome : home == null ? null : Path.join([home, ".cache"]);
+		}
+		if (base == null || base == "") return null;
+		final directory = Path.join([base, company, file]);
+		try sys.FileSystem.createDirectory(directory) catch (_:haxe.Exception) return null;
+		return directory;
+	}
+
 	public static function fontsDirectory():String
 	{
 		#if android
