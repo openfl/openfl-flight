@@ -36,3 +36,7 @@ Review classified the intermittent results below as load or timing flakes. The o
 | 23272dff `openfl-flight-web-first` | FlxClothSprite | 2.51% changed pixels | `openfl-flight-web-second` passed at 0.67%. |
 | 23272dff `openfl-flight-web-first` | Transitions | Candidate stable-frame timeout | `openfl-flight-web-second` passed at 0.00%. |
 | 23272dff `openfl-flight-web-second` | CollisionAndGrouping | Stock reference stable-frame timeout | The first replay passed. The sequential reruns below provide the follow-up. |
+
+## Sequential browser reruns after the gate
+
+The stock OpenFL catalog started at 20:33:14 UTC on December 19, after the gate exited. It finished at 20:53:30 UTC with 42 artwork passes, one known FlxSpriteFilters divergence at 2.61%, and exit 0. Both reference and candidate ran successfully for every demo. The OpenFL Flight catalog started as soon as stock exited. See the [stock catalog](stock-openfl-web-quiet.tsv).
