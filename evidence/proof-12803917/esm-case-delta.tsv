@@ -1,0 +1,5 @@
+Edition	Project	Test	Previous status	Current status	Previous classification	Current classification
+9.6.0-dev	loader	LoaderTest.test_contentHasItsLoaderInfoOffStage	fail	pass	failures	
+9.6.0-dev	security	ApplicationDomainTest.test_getDefinition	fail	fail	failures	expectedDivergent
+9.6.0-dev	security	ApplicationDomainTest.test_hasDefinition	fail	fail	failures	expectedDivergent
+9.6.0-dev	utils	DictionaryTest.testWeakKeysOfAnyType	fail	pass	failures	
