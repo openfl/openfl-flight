@@ -104,6 +104,9 @@ class Application extends Module
 	@:noCompletion private var __vsyncMode:VSyncMode = VSyncMode.OFF;
 	// What Lime's native backend does with the configuration, for the desktop loop
 	@:noCompletion private final __pacing = new FramePacing();
+	// What threads hand to the main thread is handed over in each update. Where frames come at
+	// an idle rate it is handed over between them as well, with no update or render, by this.
+	@:noCompletion private var __onDeliver = new Event<Void->Void>();
 	#end
 	#if (js && html5)
 	private final accelerometer:Sensor;
@@ -264,7 +267,12 @@ class Application extends Module
 		#end
 		#if (js && html5 && (flight || flight_esm))
 		if (releaseAccelerometer == null && Reflect.hasField(js.Browser.window, "Accelerometer"))
-			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> accelerometer.onUpdate.dispatch(x, y, z));
+			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> {
+				#if (lime >= "8.4.0-rc.1")
+				if (!accelerometer.enabled) return;
+				#end
+				accelerometer.onUpdate.dispatch(x, y, z);
+			});
 		#end
 		#if (js && html5 && flight_esm)
 		webRunning = true;
@@ -299,6 +307,8 @@ class Application extends Module
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;
 				final due = __pacing.nextFrame(lastFrame, seen);
 				final now = __pacing.now();
+				// What threads handed over is delivered as soon as it is asked for, between frames as well
+				if (__pacing.takeDelivery()) __onDeliver.dispatch();
 				if (now >= due)
 				{
 					__pacing.takeRequest();
@@ -736,6 +746,13 @@ class Application extends Module
 	public function requestFrame():Void
 	{
 		__pacing.request();
+	}
+
+	// Asks for `__onDeliver`, for something that waits to be handed over on the main thread.
+	// From any thread. It brings no frame: a listener that changes what is drawn asks for one.
+	@:noCompletion private function __requestDelivery():Void
+	{
+		__pacing.requestDelivery();
 	}
 
 	@:noCompletion private inline function get_frameOptions():FrameOptions return __copyFrameOptions(__frameOptions);

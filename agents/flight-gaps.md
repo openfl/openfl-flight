@@ -4739,3 +4739,13 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   as Lime does where the system does not report its own idle time. `cacheDirectory` follows Lime's paths,
   `Locale.preferredLocales` follows SDL's reading of `LANG` and `LANGUAGE`, and `NativeCFFI` gains
   `lime_system_get_directory`, which CacheDirectoryTest calls.
+- **Threads and delivery.** Lime 8.4's `ThreadPool`, `WorkOutput` and `BackgroundWorker` are carried whole: they
+  are pure Haxe, and 8.4 reworked idle threads (`idleTimeout`) and hands work to the main thread through
+  `Application.__onDeliver` and `__requestDelivery`. lime-flight's desktop loop delivers as soon as a delivery is
+  asked for, between frames as well, as Lime's TIMER event does. lime-flight's own `BackgroundWorker` is replaced.
+  `haxe.Timer` made on a thread with no event loop (`Thread.create`) now runs on the main thread's loop, as every
+  Lime 8.4 timer runs from the application's loop, where it used to throw.
+- **Sensors and displays.** `Sensor.enabled` (only the browser's accelerometer is read, and its updates stop
+  while it is disabled), `sensorByID` and `SensorType.GYROSCOPE` are carried. `Display.onConnect`,
+  `onDisconnect` and `onMove` are declared; they are dispatched once the NativeApplication shape's display
+  handler lands, fed by the desktop overlay's display events.

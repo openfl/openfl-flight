@@ -28,9 +28,10 @@ class FramePacing
 	public var idleFrameRate(default, null):Float = 0;
 	public var vsyncMode(default, null):VSyncMode = OFF;
 
-	// A frame asked for, from any thread
+	// A frame, or a delivery between frames, asked for from any thread
 	private final requestLock = new sys.thread.Mutex();
 	private var requested = false;
+	private var deliveryRequested = false;
 
 	public function new() {}
 
@@ -56,6 +57,24 @@ class FramePacing
 		requestLock.acquire();
 		requested = true;
 		requestLock.release();
+	}
+
+	/** Asks for what threads handed over to be delivered on the main thread, from any thread **/
+	public function requestDelivery():Void
+	{
+		requestLock.acquire();
+		deliveryRequested = true;
+		requestLock.release();
+	}
+
+	/** Whether a delivery was asked for since the last, which the caller now makes **/
+	public function takeDelivery():Bool
+	{
+		requestLock.acquire();
+		final result = deliveryRequested;
+		deliveryRequested = false;
+		requestLock.release();
+		return result;
 	}
 
 	/** Whether a frame was asked for since the last one, which this one answers **/

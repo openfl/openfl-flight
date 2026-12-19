@@ -201,6 +201,7 @@ class Timer {
 }
 #else
 #if target.threaded
+import sys.thread.EventLoop;
 import sys.thread.EventLoop.EventHandler;
 import sys.thread.Mutex;
 import sys.thread.Thread;
@@ -217,6 +218,8 @@ class Timer
 	private static var sRunningTimers:Array<Timer> = [];
 	#if target.threaded
 	private static final sLock = new Mutex();
+	// The thread the application starts on, whose loop runs the timers of threads that have none
+	private static final sMainThread = Thread.current();
 	#end
 
 	private var mTime:Float;
@@ -238,8 +241,17 @@ class Timer
 		sLock.acquire();
 		sRunningTimers.push(this);
 		sLock.release();
+		// A thread made with Thread.create has no event loop; as in Lime 8.4, where every timer runs from the
+		// application's loop, its timers run on the main thread's
 		thread = Thread.current();
-		eventHandler = thread.events.repeat(__fire, Std.int(Math.max(1, Math.ceil(time))));
+		var events:EventLoop = null;
+		try events = thread.events catch (_:Dynamic) {}
+		if (events == null)
+		{
+			thread = sMainThread;
+			events = thread.events;
+		}
+		eventHandler = events.repeat(__fire, Std.int(Math.max(1, Math.ceil(time))));
 		#else
 		sRunningTimers.push(this);
 		var interval = Math.max(1, time) / 1000;
