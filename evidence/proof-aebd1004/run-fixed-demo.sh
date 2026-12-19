@@ -10,7 +10,7 @@ mode=$1 target=$2 runtime=$3 shard=${4:-}
 export FLIGHT_HX_ROOT="$prior/Flight-hx"
 export LIME_TOOLS_SUPPORT=/tmp/integration-flight-hx/.haxelib/lime/8,3,2/src
 export FLIGHT_DESKTOP_HAXELIB="$base/build-cache/haxeflixel-layout/desktop-sdk"
-export CHROMIUM="$p/fixed-product/test/harness/chromium-flight.sh" CHROMIUM_BINARY=/tmp/integration-chromium
+export CHROMIUM="$p/followup-product/test/harness/chromium-flight.sh" CHROMIUM_BINARY=/tmp/integration-chromium
 export npm_config_cache="$prior/npm-cache" npm_config_offline=true
 export HXCPP_COMPILE_THREADS=2
 unset HAXELIB_PATH HAXEFLIXEL_DEMO HAXEFLIXEL_LINUX_HOST HAXEFLIXEL_LINUX_RUNTIME HAXEFLIXEL_CANDIDATE
@@ -29,5 +29,5 @@ mkdir -p "$TMPDIR"
 cd /tmp/quimby-aebd1004
 for dir in / /tmp "$PWD"; do test ! -e "${dir%/}/.haxelib"; done
 code=0
-xvfb-run -a node "$p/fixed-product/scripts/check-haxeflixel.mjs"  "$pins/haxeflixel.tar.gz" "$pins/haxeflixel-demos.tar.gz"  "$pins/lime-8.4.0-rc.1-haxelib.zip" "$base/../lime-reference-work.6RgGPL/openfl"  "$FLIGHT_HX_ROOT" "$PWD/$label" "$target" --expanded > "$p/$label.log" 2>&1 || code=$?
+xvfb-run -a node "$p/followup-product/scripts/check-haxeflixel.mjs"  "$pins/haxeflixel.tar.gz" "$pins/haxeflixel-demos.tar.gz"  "$pins/lime-8.4.0-rc.1-haxelib.zip" "$base/../lime-reference-work.6RgGPL/openfl"  "$FLIGHT_HX_ROOT" "$PWD/$label" "$target" --expanded > "$p/$label.log" 2>&1 || code=$?
 printf '%s\n' "$code" > "$p/$label.exit"

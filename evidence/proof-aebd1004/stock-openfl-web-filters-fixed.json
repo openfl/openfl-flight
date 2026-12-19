@@ -1,0 +1,49 @@
+[
+  {
+    "name": "FlxSpriteFilters",
+    "target": "html5",
+    "candidateRuns": "stock OpenFL 9.5.2 over lime-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "KNOWN DIVERGENCE",
+      "changedPixels": 0.02607421875,
+      "limit": 0.02,
+      "knownDivergence": {
+        "target": "html5",
+        "candidate": "stock-openfl",
+        "referenceLime": "8.4.0-rc.1",
+        "maxDifference": 0.03,
+        "reason": "Real Lime 8.4.0-rc.1's StackBlur blurs the unclipped sourceRect after copyPixels stopped clipping it in place; lime-flight blurs the area copied. With the bug reproduced in lime-flight the row matches real 8.4 (0.72%); measured 2.61% with the fix.",
+        "record": "agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)"
+      },
+      "detail": "known divergence (2.607421875%, recorded up to 3%): Real Lime 8.4.0-rc.1's StackBlur blurs the unclipped sourceRect after copyPixels stopped clipping it in place; lime-flight blurs the area copied. With the bug reproduced in lime-flight the row matches real 8.4 (0.72%); measured 2.61% with the fix. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)."
+    },
+    "reference": {
+      "logDirectory": "run-hwLDwG/reference/html5/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-aebd1004/stock-openfl-web-filters-fixed/run-hwLDwG/reference/html5/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-hwLDwG/candidate/html5/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-aebd1004/stock-openfl-web-filters-fixed/run-hwLDwG/candidate/html5/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]
