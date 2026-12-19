@@ -126,6 +126,9 @@ pub struct DesktopWindowGeometry {
     // Winit mouse lock as requested by the app. It survives focus loss; the grab follows focus.
     mouse_lock_requested: Arc<AtomicBool>,
     render_loss_subscription: RefCell<Option<AppUnsubscribe>>,
+    // A fullscreen change SDL did not apply before SDL_SyncWindow gave up, as on X11 without a window manager. It is
+    // reported as applied, as SDL 2 reported a request, until SDL's own flags agree with it.
+    pending_fullscreen: std::cell::Cell<Option<bool>>,
 }
 
 struct DesktopCloseRequests {
@@ -685,6 +688,7 @@ pub extern "C" fn openfl_desktop_window_geometry(
             context_lost,
             mouse_lock_requested,
             render_loss_subscription: RefCell::new(render_loss_subscription),
+            pending_fullscreen: std::cell::Cell::new(None),
         };
         return Box::into_raw(Box::new(geometry));
     })
@@ -827,6 +831,17 @@ pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWi
 pub unsafe extern "C" fn openfl_desktop_window_fullscreen(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        // An SDL window says what SDL has applied, as Lime reads SDL_GetWindowFlags; Flight's own state follows only
+        // once the window's events have been pumped
+        if let Some(window) = geometry.sdl_window() {
+            unsafe extern "C" { fn SDL_GetWindowFlags(window: *mut c_void) -> u64; }
+            const SDL_WINDOW_FULLSCREEN: u64 = 0x1;
+            let applied = unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_FULLSCREEN != 0;
+            return match geometry.pending_fullscreen.get() {
+                Some(requested) if requested != applied => requested,
+                _ => { geometry.pending_fullscreen.set(None); applied }
+            };
+        }
         geometry.host.fullscreen.as_ref()
             .and_then(|fullscreen| flight_sdk::get_window_fullscreen_state(fullscreen, &geometry.window))
             .unwrap_or(false)
@@ -888,6 +903,21 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
                                 .is_some_and(|apply| apply(window, *screen, mode))
                     });
                 if !exclusive { (fullscreen.set_fullscreen)(window, first != 0); }
+                // Flight queues the change for its next pump, and SDL 3 applies it asynchronously on X11. An SDL
+                // window is given it now and waited for, so it reads back the state it was given at once, as SDL 2
+                // did. Flight's queued command then finds it applied.
+                if let Some(sdl) = geometry.sdl_window() {
+                    unsafe extern "C" {
+                        fn SDL_SetWindowFullscreenMode(window: *mut c_void, mode: *const c_void) -> bool;
+                        fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
+                        fn SDL_SyncWindow(window: *mut c_void) -> bool;
+                    }
+                    let requested = exclusive
+                        || (unsafe { SDL_SetWindowFullscreenMode(sdl, std::ptr::null()) }
+                            && unsafe { SDL_SetWindowFullscreen(sdl, first != 0) });
+                    let applied = !requested || unsafe { SDL_SyncWindow(sdl) };
+                    geometry.pending_fullscreen.set(if applied { None } else { Some(first != 0) });
+                }
             }
             3 => {
                 let visible = host.visibility.as_ref()?;
@@ -1027,4 +1057,348 @@ pub unsafe extern "C" fn openfl_desktop_pump_winit_host(host: *mut crate::FfiWin
         return unsafe { crate::flight_pump_winit_host(host, std::ptr::null_mut()) };
     }
     crate::ffi_pump_one_native_window(entry.window.get()).map_or(2, |(status, _)| status)
+}
+
+// Window stacking, moving and resizing on X11, through the window manager's EWMH messages, as native-desktop 1.2.2
+// does them (MIT): libX11 is loaded at run time, as an X11 host already has it.
+#[cfg(target_os = "linux")]
+mod x11_window_control {
+    use std::ffi::{CStr, c_char, c_long, c_ulong, c_void};
+    use std::sync::OnceLock;
+
+    unsafe extern "C" {
+        fn SDL_LoadObject(path: *const c_char) -> *mut c_void;
+        fn SDL_LoadFunction(library: *mut c_void, name: *const c_char) -> Option<unsafe extern "C" fn()>;
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct ClientMessage {
+        kind: i32,
+        serial: c_ulong,
+        send_event: i32,
+        display: *mut c_void,
+        window: c_ulong,
+        message_type: c_ulong,
+        format: i32,
+        data: [c_long; 5],
+    }
+
+    #[repr(C)]
+    union Event {
+        client_message: ClientMessage,
+        padding: [c_long; 24],
+    }
+
+    struct Library {
+        intern_atom: unsafe extern "C" fn(*mut c_void, *const c_char, i32) -> c_ulong,
+        default_root_window: unsafe extern "C" fn(*mut c_void) -> c_ulong,
+        send_event: unsafe extern "C" fn(*mut c_void, c_ulong, i32, c_long, *mut Event) -> i32,
+        flush: unsafe extern "C" fn(*mut c_void) -> i32,
+        ungrab_pointer: unsafe extern "C" fn(*mut c_void, c_ulong) -> i32,
+        lower_window: unsafe extern "C" fn(*mut c_void, c_ulong) -> i32,
+        query_pointer: unsafe extern "C" fn(*mut c_void, c_ulong, *mut c_ulong, *mut c_ulong, *mut i32, *mut i32, *mut i32, *mut i32, *mut u32) -> i32,
+        change_property: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong, c_ulong, i32, i32, *const u8, i32) -> i32,
+        delete_property: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong) -> i32,
+        get_window_property: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong, c_long, c_long, i32, c_ulong, *mut c_ulong, *mut i32,
+            *mut c_ulong, *mut c_ulong, *mut *mut u8) -> i32,
+        free: unsafe extern "C" fn(*mut c_void) -> i32,
+    }
+
+    unsafe impl Send for Library {}
+    unsafe impl Sync for Library {}
+
+    fn library() -> Option<&'static Library> {
+        static LIBRARY: OnceLock<Option<Library>> = OnceLock::new();
+        LIBRARY.get_or_init(|| unsafe {
+            let handle = SDL_LoadObject(c"libX11.so.6".as_ptr());
+            if handle.is_null() { return None; }
+            let symbol = |name: &CStr| SDL_LoadFunction(handle, name.as_ptr());
+            Some(Library {
+                intern_atom: std::mem::transmute(symbol(c"XInternAtom")?),
+                default_root_window: std::mem::transmute(symbol(c"XDefaultRootWindow")?),
+                send_event: std::mem::transmute(symbol(c"XSendEvent")?),
+                flush: std::mem::transmute(symbol(c"XFlush")?),
+                ungrab_pointer: std::mem::transmute(symbol(c"XUngrabPointer")?),
+                lower_window: std::mem::transmute(symbol(c"XLowerWindow")?),
+                query_pointer: std::mem::transmute(symbol(c"XQueryPointer")?),
+                change_property: std::mem::transmute(symbol(c"XChangeProperty")?),
+                delete_property: std::mem::transmute(symbol(c"XDeleteProperty")?),
+                get_window_property: std::mem::transmute(symbol(c"XGetWindowProperty")?),
+                free: std::mem::transmute(symbol(c"XFree")?),
+            })
+        }).as_ref()
+    }
+
+    const CLIENT_MESSAGE: i32 = 33;
+    const SUBSTRUCTURE_REDIRECT_MASK: c_long = 1 << 20;
+    const SUBSTRUCTURE_NOTIFY_MASK: c_long = 1 << 19;
+    const BUTTON1_MASK: u32 = 1 << 8;
+
+    // A message to the window manager about the window, sent to the root window as EWMH asks
+    fn send(display: *mut c_void, window: u64, atom: &CStr, data: [c_long; 5]) -> bool {
+        let Some(x11) = library() else { return false };
+        unsafe {
+            let root = (x11.default_root_window)(display);
+            let mut event = Event { padding: [0; 24] };
+            event.client_message = ClientMessage {
+                kind: CLIENT_MESSAGE, serial: 0, send_event: 0, display, window: window as c_ulong,
+                message_type: (x11.intern_atom)(display, atom.as_ptr(), 0), format: 32, data,
+            };
+            let sent = (x11.send_event)(display, root, 0, SUBSTRUCTURE_REDIRECT_MASK | SUBSTRUCTURE_NOTIFY_MASK, &mut event) != 0;
+            (x11.flush)(display);
+            sent
+        }
+    }
+
+    // _NET_RESTACK_WINDOW: the source (2 for an application acting for the user), the sibling, Above (0) or Below (1)
+    pub fn restack(display: *mut c_void, window: u64, sibling: u64, below: bool) -> bool {
+        sibling != 0 && sibling != window && send(display, window, c"_NET_RESTACK_WINDOW", [2, sibling as c_long, below as c_long, 0, 0])
+    }
+
+    // The decoration hint GTK window managers read for a light or dark frame, as Lime 8.4's WindowAppearance.cpp
+    // sets it (MIT): _GTK_THEME_VARIANT, removed for the system's own (0), "light" (1) or "dark" (2)
+    pub fn set_appearance(display: *mut c_void, window: u64, appearance: i32) -> bool {
+        let Some(x11) = library() else { return false };
+        unsafe {
+            let property = (x11.intern_atom)(display, c"_GTK_THEME_VARIANT".as_ptr(), 0);
+            if appearance == 0 {
+                (x11.delete_property)(display, window as c_ulong, property);
+            } else {
+                let theme: &[u8] = if appearance == 2 { b"dark" } else { b"light" };
+                let utf8 = (x11.intern_atom)(display, c"UTF8_STRING".as_ptr(), 0);
+                (x11.change_property)(display, window as c_ulong, property, utf8, 8, 0, theme.as_ptr(), theme.len() as i32);
+            }
+            (x11.flush)(display);
+        }
+        true
+    }
+
+    pub fn appearance(display: *mut c_void, window: u64) -> i32 {
+        let Some(x11) = library() else { return 0 };
+        unsafe {
+            let property = (x11.intern_atom)(display, c"_GTK_THEME_VARIANT".as_ptr(), 0);
+            let (mut kind, mut format, mut count, mut remaining, mut value) = (0, 0, 0, 0, std::ptr::null_mut());
+            let mut result = 0;
+            // AnyPropertyType is 0
+            if (x11.get_window_property)(display, window as c_ulong, property, 0, 16, 0, 0, &mut kind, &mut format, &mut count,
+                &mut remaining, &mut value) == 0 && !value.is_null() && format == 8 {
+                let text = std::slice::from_raw_parts(value, count as usize);
+                if text == b"dark" { result = 2; }
+                if text == b"light" { result = 1; }
+            }
+            if !value.is_null() { (x11.free)(value.cast()); }
+            result
+        }
+    }
+
+    pub fn lower(display: *mut c_void, window: u64) -> bool {
+        let Some(x11) = library() else { return false };
+        unsafe {
+            (x11.lower_window)(display, window as c_ulong);
+            (x11.flush)(display);
+        }
+        true
+    }
+
+    // _NET_WM_MOVERESIZE: where the pointer is, the direction (0 to 7 for the edges and corners from the top left,
+    // clockwise, and 8 to move), the button and the source. The window manager then follows the pointer, which
+    // needs the first button down.
+    pub fn move_resize(display: *mut c_void, window: u64, direction: c_long) -> bool {
+        let Some(x11) = library() else { return false };
+        let (root_x, root_y) = unsafe {
+            let mut root = (x11.default_root_window)(display);
+            let (mut child, mut root_x, mut root_y, mut window_x, mut window_y, mut mask) = (0, 0, 0, 0, 0, 0u32);
+            if (x11.query_pointer)(display, root, &mut root, &mut child, &mut root_x, &mut root_y, &mut window_x, &mut window_y, &mut mask) == 0
+                || mask & BUTTON1_MASK == 0 { return false; }
+            // SDL holds the pointer while a button is down, which would keep it from the window manager
+            (x11.ungrab_pointer)(display, 0);
+            (root_x, root_y)
+        };
+        send(display, window, c"_NET_WM_MOVERESIZE", [root_x as c_long, root_y as c_long, direction, 1, 1])
+    }
+}
+
+// The window's native handle, its display, and the kind of handle, numbered as Lime's WindowHandleType numbers them
+// (0 none, 1 Windows, 2 Cocoa, 3 X11, 4 Wayland), for SDL and Winit hosts alike
+fn native_handles(geometry: &DesktopWindowGeometry) -> Option<(u64, u64, i32)> {
+    use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
+    fn read(window: RawWindowHandle, display: Option<RawDisplayHandle>) -> Option<(u64, u64, i32)> {
+        let display_pointer = |display: Option<RawDisplayHandle>| -> u64 {
+            match display {
+                Some(RawDisplayHandle::Xlib(xlib)) => xlib.display.map_or(0, |pointer| pointer.as_ptr() as u64),
+                Some(RawDisplayHandle::Wayland(wayland)) => wayland.display.as_ptr() as u64,
+                _ => 0,
+            }
+        };
+        match window {
+            RawWindowHandle::Xlib(xlib) => Some((xlib.window as u64, display_pointer(display), 3)),
+            RawWindowHandle::Xcb(xcb) => Some((u64::from(xcb.window.get()), display_pointer(display), 3)),
+            RawWindowHandle::Wayland(wayland) => Some((wayland.surface.as_ptr() as u64, display_pointer(display), 4)),
+            RawWindowHandle::Win32(win32) => Some((win32.hwnd.get() as u64, 0, 1)),
+            RawWindowHandle::AppKit(appkit) => Some((appkit.ns_view.as_ptr() as u64, 0, 2)),
+            _ => None,
+        }
+    }
+    with_window_host(geometry.native_window, geometry.winit,
+        |host| read(host.window_handle().ok()?.as_raw(), host.display_handle().ok().map(|handle| handle.as_raw())),
+        |host| read(host.window_handle().ok()?.as_raw(), host.display_handle().ok().map(|handle| handle.as_raw())),
+    ).flatten()
+}
+
+#[cfg(target_os = "linux")]
+fn x11_window(geometry: &DesktopWindowGeometry) -> Option<(*mut c_void, u64)> {
+    let (window, display, kind) = native_handles(geometry)?;
+    (kind == 3 && display != 0 && window != 0).then_some((display as *mut c_void, window))
+}
+
+/// Puts the window just above (`above`) or below `other`, or at the back of all windows with no `other`, without
+/// activating it. False where the window system has no way to, or did not take the request.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_order(
+    geometry: *const DesktopWindowGeometry,
+    other: *const DesktopWindowGeometry,
+    above: bool,
+) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    let other = unsafe { other.as_ref() };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(target_os = "linux")]
+        {
+            let Some((display, window)) = x11_window(geometry) else { return false };
+            return match other {
+                None => x11_window_control::lower(display, window),
+                Some(other) => x11_window(other).is_some_and(|(_, sibling)| {
+                    x11_window_control::restack(display, window, sibling, !above)
+                }),
+            };
+        }
+        #[allow(unreachable_code)]
+        { let _ = (geometry, other, above); false }
+    })).unwrap_or(false)
+}
+
+/// Hands moving (`edges` 0) or resizing from the given edges (1 top, 2 bottom, 4 left, 8 right, combined for the
+/// corners) to the window manager, which follows the pointer while its first button is down
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_move_resize(geometry: *const DesktopWindowGeometry, edges: i32) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(target_os = "linux")]
+        {
+            let (top, bottom, left, right) = (edges & 1 != 0, edges & 2 != 0, edges & 4 != 0, edges & 8 != 0);
+            let direction = match (top, bottom, left, right) {
+                _ if edges == 0 => 8,
+                (true, _, true, _) => 0,
+                (true, _, _, true) => 2,
+                (_, true, _, true) => 4,
+                (_, true, true, _) => 6,
+                (true, _, _, _) => 1,
+                (_, _, _, true) => 3,
+                (_, true, _, _) => 5,
+                (_, _, true, _) => 7,
+                _ => return false,
+            };
+            let Some((display, window)) = x11_window(geometry) else { return false };
+            return x11_window_control::move_resize(display, window, direction);
+        }
+        #[allow(unreachable_code)]
+        { let _ = (geometry, edges); false }
+    })).unwrap_or(false)
+}
+
+/// Confines the pointer to the rectangle, in window coordinates, or frees it with a width or height of 0 or less.
+/// SDL windows only.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_mouse_rect(
+    geometry: *const DesktopWindowGeometry, x: i32, y: i32, width: i32, height: i32,
+) -> bool {
+    unsafe extern "C" {
+        fn SDL_SetWindowMouseRect(window: *mut c_void, rect: *const TextInputBounds) -> bool;
+    }
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(window) = geometry.sdl_window() else { return false };
+        let rect = TextInputBounds { x, y, width, height };
+        unsafe { SDL_SetWindowMouseRect(window, if width > 0 && height > 0 { &rect } else { std::ptr::null() }) }
+    })).unwrap_or(false)
+}
+
+/// Reads one value about the window or the system into `out`, and returns how many it wrote, or -1:
+/// 0, the native handle, its display and its kind (see native_handles); 1, the system's theme (0 unknown,
+/// 1 light, 2 dark); 2, the window's display scale; 3, the appearance the window's decorations were given (0 system,
+/// 1 light, 2 dark).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_query(
+    geometry: *const DesktopWindowGeometry, query: u32, out: *mut f64, capacity: i32,
+) -> i32 {
+    unsafe extern "C" {
+        fn SDL_GetSystemTheme() -> i32;
+        fn SDL_GetWindowDisplayScale(window: *mut c_void) -> f32;
+    }
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return -1 };
+    if out.is_null() || capacity < 3 { return -1; }
+    let out = unsafe { std::slice::from_raw_parts_mut(out, capacity as usize) };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        match query {
+            0 => {
+                let (window, display, kind) = native_handles(geometry).unwrap_or((0, 0, 0));
+                out[0] = window as f64;
+                out[1] = display as f64;
+                out[2] = f64::from(kind);
+                3
+            }
+            1 => {
+                out[0] = f64::from(unsafe { SDL_GetSystemTheme() });
+                1
+            }
+            2 => {
+                let Some(window) = geometry.sdl_window() else { return -1 };
+                let scale = unsafe { SDL_GetWindowDisplayScale(window) };
+                if scale <= 0.0 { return -1; }
+                out[0] = f64::from(scale);
+                1
+            }
+            3 => {
+                #[cfg(target_os = "linux")]
+                {
+                    out[0] = x11_window(geometry).map_or(0.0, |(display, window)| f64::from(x11_window_control::appearance(display, window)));
+                    return 1;
+                }
+                #[allow(unreachable_code)]
+                { out[0] = 0.0; 1 }
+            }
+            _ => -1,
+        }
+    })).unwrap_or(-1)
+}
+
+/// Asks for light (1) or dark (2) window decorations, or the system's own (0). On X11 a hint that window managers
+/// may ignore. False where there is no way to ask.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_set_appearance(geometry: *const DesktopWindowGeometry, appearance: i32) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    if !(0..=2).contains(&appearance) { return false; }
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(target_os = "linux")]
+        {
+            let Some((display, window)) = x11_window(geometry) else { return false };
+            return x11_window_control::set_appearance(display, window, appearance);
+        }
+        #[allow(unreachable_code)]
+        { let _ = (geometry, appearance); false }
+    })).unwrap_or(false)
+}
+
+/// Grabs the keyboard for the window, so system shortcuts reach it, or lets it go. SDL windows only.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_keyboard_grab(geometry: *const DesktopWindowGeometry, grab: bool) -> bool {
+    unsafe extern "C" {
+        fn SDL_SetWindowKeyboardGrab(window: *mut c_void, grabbed: bool) -> bool;
+    }
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(window) = geometry.sdl_window() else { return false };
+        unsafe { SDL_SetWindowKeyboardGrab(window, grab) }
+    })).unwrap_or(false)
 }

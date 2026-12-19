@@ -19,6 +19,31 @@ and allow applications to retry. Separate fields would let adapters
 reuse the message without parsing the formatted SDL explanation, and
 give the Winit route equivalent diagnostic information.
 
+## Desktop window operations SDL 3 and X11 have but Flight's host does not expose
+
+**workaround** (native/desktop-window overlay, 2026-12-19). Lime 8.4's Window needs these, and openfl-flight's
+overlay now does them itself with the SDL window or the X11 display and window behind Flight's raw window
+handle. Each is small and neutral, and each could be a Flight host capability instead:
+
+- **Stacking:** put a window just above or below another, or at the back, without activating it
+  (`openfl_desktop_window_order`). X11 sends the window manager `_NET_RESTACK_WINDOW`, or calls `XLowerWindow`
+  for the back, as native-desktop 1.2.2 does. SDL 3 has no stacking call. Flight's z-order capability only has
+  always-on-top.
+- **Interactive move and resize:** hand a move, or a resize from an edge or corner, to the window manager
+  while the first button is down (`openfl_desktop_window_move_resize`). X11 sends `_NET_WM_MOVERESIZE` after
+  releasing SDL's pointer grab. Winit has `drag_window` and `drag_resize_window`, which a capability could
+  map to.
+- **Keyboard grab and pointer confinement:** `SDL_SetWindowKeyboardGrab` and `SDL_SetWindowMouseRect`
+  (`openfl_desktop_window_keyboard_grab`, `openfl_desktop_window_mouse_rect`). Winit has no keyboard grab,
+  and only whole-window cursor confinement.
+- **Native handle:** the window, its display connection and their kind, from the raw window and display
+  handles (`openfl_desktop_window_query` 0), for SDL and Winit alike.
+- **Decoration appearance and system theme:** X11's `_GTK_THEME_VARIANT` hint, set and read back as Lime 8.4
+  does (`openfl_desktop_window_set_appearance`, query 3); `SDL_GetSystemTheme` (query 1).
+- **Display scale:** `SDL_GetWindowDisplayScale` (query 2). Flight's window metrics report no scale.
+- **Synchronous fullscreen:** after a fullscreen change on an SDL window, `SDL_SyncWindow`, so the window reads
+  back its new state at once. SDL 3 applies it asynchronously on X11, where SDL 2 did not.
+
 ## Per-draw immediate data for custom draws
 
 **API landed at 29972c0c (4ee1e6188); unusable until a desktop host requests `wgpu::Features::IMMEDIATES`** (see B-10 below). Original ask: A custom draw can change per-draw values only by binding a different bind group

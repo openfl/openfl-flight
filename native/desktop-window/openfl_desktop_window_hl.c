@@ -128,6 +128,36 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_alert)(const vbyte *geometry, const v
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_alert, _BYTES _BYTES _I32);
 
+HL_PRIM bool HL_NAME(openfl_desktop_window_order)(vbyte *geometry, vbyte *other, bool above) {
+    return openfl_desktop_window_order((const DesktopWindowGeometry *)geometry, (const DesktopWindowGeometry *)other, above);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_order, _BYTES _BYTES _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_move_resize)(vbyte *geometry, int edges) {
+    return openfl_desktop_window_move_resize((const DesktopWindowGeometry *)geometry, edges);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_move_resize, _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_mouse_rect)(vbyte *geometry, int x, int y, int width, int height) {
+    return openfl_desktop_window_mouse_rect((const DesktopWindowGeometry *)geometry, x, y, width, height);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_mouse_rect, _BYTES _I32 _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_keyboard_grab)(vbyte *geometry, bool grab) {
+    return openfl_desktop_window_keyboard_grab((const DesktopWindowGeometry *)geometry, grab);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_keyboard_grab, _BYTES _BOOL);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_set_appearance)(vbyte *geometry, int appearance) {
+    return openfl_desktop_window_set_appearance((const DesktopWindowGeometry *)geometry, appearance);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_set_appearance, _BYTES _I32);
+
+HL_PRIM int HL_NAME(openfl_desktop_window_query)(vbyte *geometry, int query, vbyte *out, int capacity) {
+    return openfl_desktop_window_query((const DesktopWindowGeometry *)geometry, (uint32_t)query, (double *)out, capacity);
+}
+DEFINE_PRIM(_I32, openfl_desktop_window_query, _BYTES _I32 _BYTES _I32);
+
 HL_PRIM bool HL_NAME(openfl_desktop_window_command)(vbyte *geometry, int command, int first, int second) {
     return openfl_desktop_window_command((const DesktopWindowGeometry *)geometry, command, first, second);
 }

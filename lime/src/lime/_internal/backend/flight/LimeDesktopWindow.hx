@@ -60,6 +60,10 @@ class LimeDesktopWindow
 			// After the display, so a fullscreen window fills the display it was put on
 			if (attributes.fullscreen == true) desktop.windowCommand(FULLSCREEN, 1);
 			if (attributes.alwaysOnTop == true) desktop.setAlwaysOnTop(true);
+			#if (lime >= "8.4.0-rc.1")
+			// An omitted appearance leaves the platform's default; one given is applied at once, as Lime's is
+			if (attributes.appearance != null) desktop.setAppearance(attributes.appearance == lime.ui.WindowAppearance.DARK ? 2 : attributes.appearance == lime.ui.WindowAppearance.LIGHT ? 1 : 0);
+			#end
 			if (attributes.maximized == true) setPlacement(Maximized);
 			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
@@ -69,7 +73,9 @@ class LimeDesktopWindow
 			host = new WindowHost(desktop.input.events, {
 				measure: () -> {
 					final current = desktop.isOpen() ? desktop.getBounds() : bounds;
-					return {width: current.width, height: current.height, scale: 1.0};
+					// The display's scale, as SDL reports it for the window; 1 where it can't be read
+					final scale = desktop.isOpen() ? desktop.query(2) : null;
+					return {width: current.width, height: current.height, scale: scale == null ? 1.0 : scale[0]};
 				},
 				context: () -> renderContext,
 				getFrameRate: () -> frameRate,
@@ -125,6 +131,20 @@ class LimeDesktopWindow
 				warpMouse: (x, y) -> desktop.windowCommand(WARP_MOUSE, x, y),
 				setAlwaysOnTop: value -> desktop.setAlwaysOnTop(value),
 				flash: mode -> desktop.flash(mode),
+				identity: desktop,
+				order: (other, above) -> desktop.isOpen() && desktop.order(Std.downcast(other, DesktopWindow), above),
+				startMoveResize: edges -> desktop.isOpen() && desktop.moveResize(edges),
+				setMouseRect: (x, y, width, height) -> desktop.isOpen() && desktop.setMouseRect(x, y, width, height),
+				setKeyboardGrab: value -> desktop.isOpen() && desktop.setKeyboardGrab(value),
+				setAppearance: value -> desktop.isOpen() && desktop.setAppearance(value),
+				getAppearance: () -> {
+					final value = desktop.isOpen() ? desktop.query(3) : null;
+					return value == null ? 0 : Std.int(value[0]);
+				},
+				nativeHandle: () -> {
+					final value = desktop.isOpen() ? desktop.query(0) : null;
+					return value == null || value[2] == 0 ? null : {handle: value[0], display: value[1], kind: Std.int(value[2])};
+				},
 				#if (openfl_flight_desktop_context_loss && openfl_flight_test_context_loss)
 				forceContextLoss: () -> desktop.forceContextLoss(),
 				#end

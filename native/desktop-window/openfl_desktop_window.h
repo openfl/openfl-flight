@@ -50,6 +50,18 @@ bool openfl_desktop_window_set_mouse_lock(const DesktopWindowGeometry *geometry,
 bool openfl_desktop_window_text_input_area(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);
 bool openfl_desktop_window_alert(const DesktopWindowGeometry *geometry, const uint8_t *text, int32_t length);
 bool openfl_desktop_window_command(const DesktopWindowGeometry *geometry, uint32_t command, int32_t first, int32_t second);
+/* Puts the window just above or below other, or at the back with no other, without activating it. */
+bool openfl_desktop_window_order(const DesktopWindowGeometry *geometry, const DesktopWindowGeometry *other, bool above);
+/* Hands moving (edges 0) or resizing from edges (1 top, 2 bottom, 4 left, 8 right) to the window manager. */
+bool openfl_desktop_window_move_resize(const DesktopWindowGeometry *geometry, int32_t edges);
+/* Confines the pointer to the rectangle, or frees it with a width or height of 0 or less. */
+bool openfl_desktop_window_mouse_rect(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);
+bool openfl_desktop_window_keyboard_grab(const DesktopWindowGeometry *geometry, bool grab);
+/* Asks for light (1) or dark (2) decorations, or the system's own (0). */
+bool openfl_desktop_window_set_appearance(const DesktopWindowGeometry *geometry, int32_t appearance);
+/* Writes one value into out and returns how many doubles it wrote, or -1: 0 the native handle, its display and
+   its kind; 1 the system theme (0 unknown, 1 light, 2 dark); 2 the window's display scale. out holds 3 or more. */
+int32_t openfl_desktop_window_query(const DesktopWindowGeometry *geometry, uint32_t query, double *out, int32_t capacity);
 void openfl_desktop_window_geometry_free(DesktopWindowGeometry *geometry);
 
 #ifdef __cplusplus

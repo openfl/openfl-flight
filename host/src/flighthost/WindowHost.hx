@@ -47,6 +47,8 @@ typedef WindowHostAttributes =
 	@:optional var borderless:Bool;
 	@:optional var resizable:Bool;
 	@:optional var alwaysOnTop:Bool;
+	/** "system", "light" or "dark", as the window was asked to open with **/
+	@:optional var appearance:String;
 }
 
 typedef WindowKey =
@@ -149,6 +151,20 @@ typedef WindowOperations =
 	@:optional final setAlwaysOnTop:Bool->Void;
 	/** Asks for attention: 0 stops, 1 briefly, 2 until focused; whether the window could be flashed **/
 	@:optional final flash:Int->Bool;
+	/** The object behind the window, which `order` of another window of the same kind takes **/
+	@:optional final identity:Dynamic;
+	/** Puts the window just above or below another's `identity`, or behind all windows with null; whether it moved **/
+	@:optional final order:(Dynamic, Bool)->Bool;
+	/** Hands moving (0) or resizing from edges (1 top, 2 bottom, 4 left, 8 right) to the window manager **/
+	@:optional final startMoveResize:Int->Bool;
+	/** Confines the pointer to the rectangle, or frees it with a width or height of 0 **/
+	@:optional final setMouseRect:(Int, Int, Int, Int)->Bool;
+	@:optional final setKeyboardGrab:Bool->Bool;
+	/** Light (1) or dark (2) decorations, or the system's own (0) **/
+	@:optional final setAppearance:Int->Bool;
+	@:optional final getAppearance:Void->Int;
+	/** The system's own window, its display and its kind (Lime's WindowHandleType numbering), or null **/
+	@:optional final nativeHandle:Void->{handle:Float, display:Float, kind:Int};
 	/** Loses the window's render context as a driver reset would, for tests of loss and restore; false where unsupported **/
 	@:optional final forceContextLoss:Void->Bool;
 	final resize:(Int, Int)->Void;
@@ -174,6 +190,7 @@ class WindowHost
 	public var resizable(default, null):Bool;
 	/** Whether the window was asked to open above other windows, where the window system keeps that **/
 	public var alwaysOnTop(default, null):Bool;
+	public var appearance(default, null):String;
 	public var cursor(default, null):WindowCursor = Auto;
 	public final operations:WindowOperations;
 	public final events:WindowEvents;
@@ -248,6 +265,7 @@ class WindowHost
 		borderless = attributes?.borderless == true;
 		resizable = attributes?.resizable == true;
 		alwaysOnTop = attributes?.alwaysOnTop == true && operations.setAlwaysOnTop != null;
+		appearance = attributes?.appearance;
 		events.subscribeClose(() -> {
 			this.stage = null;
 			resized.clear();

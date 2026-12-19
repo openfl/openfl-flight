@@ -45,6 +45,7 @@ enum abstract FlightDesktopWindowCommand(Int) to Int
 private typedef GeometryHandle = hl.Bytes;
 private typedef WindowHandle = hl.Bytes;
 private typedef RecordPointer = hl.Bytes;
+private typedef DoublePointer = hl.Bytes;
 #else
 @:include("openfl_desktop_window.h")
 @:native("DesktopWindowGeometry")
@@ -54,6 +55,7 @@ private extern class NativeGeometry {}
 private typedef GeometryHandle = cpp.Star<NativeGeometry>;
 private typedef WindowHandle = cpp.ConstStar<cpp.Void>;
 private typedef RecordPointer = cpp.Star<cpp.UInt8>;
+private typedef DoublePointer = cpp.Star<cpp.Float64>;
 #end
 
 /** Accesses the host's logical window geometry outside its native event pump. */
@@ -305,6 +307,38 @@ class FlightDesktopWindowGeometry
 		return true;
 	}
 
+	/** Puts the window just above or below `other`, or behind all windows with no `other`, without activating it **/
+	private function order(other:FlightDesktopWindowGeometry, above:Bool):Bool
+	{
+		if (geometry == null || (other != null && other.geometry == null)) return false;
+		return DesktopWindowAbi.order(geometry, other == null ? null : other.geometry, above);
+	}
+
+	/** Hands moving (0) or resizing from edges (1 top, 2 bottom, 4 left, 8 right) to the window manager **/
+	private inline function moveResize(edges:Int):Bool return geometry != null && DesktopWindowAbi.moveResize(geometry, edges);
+
+	private inline function setMouseRect(x:Int, y:Int, width:Int, height:Int):Bool
+		return geometry != null && DesktopWindowAbi.mouseRect(geometry, x, y, width, height);
+
+	private inline function setKeyboardGrab(grab:Bool):Bool return geometry != null && DesktopWindowAbi.keyboardGrab(geometry, grab);
+
+	private inline function setAppearance(appearance:Int):Bool return geometry != null && DesktopWindowAbi.setAppearance(geometry, appearance);
+
+	/** One value the window or system reports (see openfl_desktop_window_query), or null where it can't be read **/
+	private function query(kind:Int):Array<Float>
+	{
+		if (geometry == null) return null;
+		#if hl
+		final out = haxe.io.Bytes.alloc(3 * 8);
+		final count = DesktopWindowAbi.query(geometry, kind, out.getData(), 3);
+		return count <= 0 ? null : [for (i in 0...count) out.getDouble(i * 8)];
+		#else
+		final out:Array<Float> = [0.0, 0.0, 0.0];
+		final count = DesktopWindowAbi.query(geometry, kind, cpp.Pointer.ofArray(out).ptr, 3);
+		return count <= 0 ? null : out.slice(0, count);
+		#end
+	}
+
 	// Flight's Winit host fills the opacity slot only on X11, and the slot cannot be queried from C, so
 	// this follows Winit's own backend choice: X11 on Linux unless a Wayland display is offered.
 	private function hasOpacity():Bool
@@ -433,6 +467,24 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_command") #else @:native("openfl_desktop_window_command") #end
 	static function command(geometry:GeometryHandle, operation:Int, first:Int, second:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_order") #else @:native("openfl_desktop_window_order") #end
+	static function order(geometry:GeometryHandle, other:GeometryHandle, above:Bool):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_move_resize") #else @:native("openfl_desktop_window_move_resize") #end
+	static function moveResize(geometry:GeometryHandle, edges:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_mouse_rect") #else @:native("openfl_desktop_window_mouse_rect") #end
+	static function mouseRect(geometry:GeometryHandle, x:Int, y:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_keyboard_grab") #else @:native("openfl_desktop_window_keyboard_grab") #end
+	static function keyboardGrab(geometry:GeometryHandle, grab:Bool):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_set_appearance") #else @:native("openfl_desktop_window_set_appearance") #end
+	static function setAppearance(geometry:GeometryHandle, appearance:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_query") #else @:native("openfl_desktop_window_query") #end
+	static function query(geometry:GeometryHandle, query:Int, out:DoublePointer, capacity:Int):Int;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_geometry_free") #else @:native("openfl_desktop_window_geometry_free") #end
 	static function free(geometry:GeometryHandle):Void;

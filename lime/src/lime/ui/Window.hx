@@ -53,6 +53,51 @@ class Window
 		on AIR. In a browser, the canvas is transparent.
 	**/
 	public var transparent(default, null):Bool = false;
+
+	/**
+		Preferred appearance of the window decorations. Defaults to `SYSTEM`.
+		An omitted creation attribute preserves the platform's existing default behavior.
+		Assigning `SYSTEM` explicitly follows system appearance where supported.
+		Windows desktop applies the preference to the frame and Lime menus; high contrast
+		takes precedence. macOS 10.14+ applies a per-window Aqua or Dark Aqua appearance.
+		X11 sets a decoration hint that window managers may ignore; GTK context menus request
+		the current theme's light or dark variant when available. HTML5 sets `color-scheme`.
+		This does not recolor application content or change global toolkit settings.
+		Unsupported platforms retain the requested preference without changing their UI.
+	**/
+	public var appearance(get, set):WindowAppearance;
+
+	/**
+		The applied window appearance, or `SYSTEM` when the backend cannot determine it.
+		On X11 this reports the decoration hint, which the window manager may ignore.
+	**/
+	public var effectiveAppearance(get, never):WindowAppearance;
+
+	/**
+		Whether keys the system would otherwise take, such as Alt+Tab or the
+		Windows key, go to this window while it has the focus.
+
+		Supported on native desktop targets.
+	**/
+	public var keyboardGrab(get, set):Bool;
+
+	/**
+		Keeps the mouse cursor within this area of the window, in window
+		coordinates, while the window has the focus. `null` lets it move freely.
+
+		Supported on native desktop targets.
+	**/
+	public var mouseRect(get, set):Rectangle;
+
+	/**
+		The system's own window behind this one, for native code that works with
+		it directly, or `null` where there is none: on web targets, and once the
+		window has closed.
+
+		Read it on the main thread when it is needed, and do not keep it. On
+		Android the window changes whenever the surface is recreated.
+	**/
+	public var nativeHandle(get, never):WindowHandle;
 	#end
 	public var context(default, null):RenderContext;
 	public var cursor(get, set):MouseCursor;
@@ -611,6 +656,80 @@ class Window
 	{
 		return !host.events.closed && host.operations.flash != null && host.operations.flash(mode);
 	}
+
+	/**
+		Puts this window just above `window`, without activating it. Returns
+		whether the system moved it.
+
+		Supported on Windows, macOS and X11. On X11 the window manager decides,
+		and may not do it. On macOS a window that is hidden or minimised is not
+		ordered, nor ordered against one that is, as the system would show it.
+	**/
+	public function orderAbove(window:Window):Bool
+	{
+		return __order(window, true);
+	}
+
+	/**
+		Puts this window just below `window`, without activating it. Returns
+		whether the system moved it.
+
+		Supported on Windows, macOS and X11, as `orderAbove` describes.
+	**/
+	public function orderBelow(window:Window):Bool
+	{
+		return __order(window, false);
+	}
+
+	/**
+		Puts this window behind the application's other windows and those of
+		other applications. Returns whether the system moved it.
+
+		Supported on Windows, macOS and X11. On macOS a window that is hidden or
+		minimised is not ordered, as `orderAbove` describes.
+	**/
+	public function orderToBack():Bool
+	{
+		return !host.events.closed && host.operations.order != null && host.operations.order(null, false);
+	}
+
+	/**
+		Moves the window with the pointer until the left button is released, as
+		dragging its title bar does, for a window without one or a custom title
+		bar. Call it from `onMouseDown`, while the button is down; it returns
+		`false` when the button is already up.
+
+		On Windows and macOS this returns once the button is released, and the
+		release is still dispatched. On X11 the window manager moves the window
+		after this returns.
+
+		Supported on Windows, macOS and X11.
+	**/
+	public function startMove():Bool
+	{
+		return !host.events.closed && host.operations.startMoveResize != null && host.operations.startMoveResize(0);
+	}
+
+	/**
+		Resizes the window from `edge` with the pointer until the left button
+		is released, as dragging that edge or corner does. Call it from
+		`onMouseDown`, as `startMove` describes. macOS keeps the window within
+		its minimum and maximum size.
+
+		Supported on Windows, macOS and X11.
+	**/
+	public function startResize(edge:WindowEdge):Bool
+	{
+		if ((edge : Int) <= 0) return false;
+		return !host.events.closed && host.operations.startMoveResize != null && host.operations.startMoveResize(edge);
+	}
+
+	private function __order(window:Window, above:Bool):Bool
+	{
+		if (window == null || window == this || host.events.closed || window.host.events.closed || host.operations.order == null) return false;
+		final other = window.host.operations.identity;
+		return other != null && host.operations.order(other, above);
+	}
 	#end
 
 	public function move(x:Int, y:Int):Void
@@ -787,6 +906,69 @@ class Window
 	}
 
 	#if (lime >= "8.4.0-rc.1")
+	private var __appearance:WindowAppearance = null;
+	private var __keyboardGrab = false;
+	private var __mouseRect:Rectangle = null;
+
+	private function get_appearance():WindowAppearance
+	{
+		if (__appearance == null) __appearance = switch (host.appearance)
+		{
+			case "light": LIGHT;
+			case "dark": DARK;
+			default: SYSTEM;
+		}
+		return __appearance;
+	}
+
+	private function set_appearance(value:WindowAppearance):WindowAppearance
+	{
+		if (value != SYSTEM && value != LIGHT && value != DARK) return __appearance;
+		__appearance = value;
+		if (!host.events.closed && host.operations.setAppearance != null)
+			host.operations.setAppearance(value == DARK ? 2 : value == LIGHT ? 1 : 0);
+		return value;
+	}
+
+	private function get_effectiveAppearance():WindowAppearance
+	{
+		if (host.events.closed || host.operations.getAppearance == null) return SYSTEM;
+		return switch (host.operations.getAppearance())
+		{
+			case 1: LIGHT;
+			case 2: DARK;
+			default: SYSTEM;
+		}
+	}
+
+	private inline function get_keyboardGrab():Bool return __keyboardGrab;
+
+	private function set_keyboardGrab(value:Bool):Bool
+	{
+		// Kept where the window system grabbed the keyboard; elsewhere it stays false
+		if (host.events.closed || host.operations.setKeyboardGrab == null) return __keyboardGrab = false;
+		return __keyboardGrab = host.operations.setKeyboardGrab(value) ? value : false;
+	}
+
+	private inline function get_mouseRect():Rectangle return __mouseRect == null ? null : __mouseRect.clone();
+
+	private function set_mouseRect(value:Rectangle):Rectangle
+	{
+		if (host.events.closed || host.operations.setMouseRect == null) return value;
+		final applied = value == null || value.width <= 0 || value.height <= 0 ? host.operations.setMouseRect(0, 0, 0, 0)
+			: host.operations.setMouseRect(Std.int(value.x), Std.int(value.y), Std.int(value.width), Std.int(value.height));
+		__mouseRect = value == null || value.width <= 0 || value.height <= 0 || !applied ? null : value.clone();
+		return value;
+	}
+
+	private function get_nativeHandle():WindowHandle
+	{
+		if (host.events.closed || host.operations.nativeHandle == null) return null;
+		final value = host.operations.nativeHandle();
+		if (value == null) return null;
+		return @:privateAccess new WindowHandle(value.kind, haxe.Int64.fromFloat(value.handle), haxe.Int64.fromFloat(value.display));
+	}
+
 	private var __alwaysOnTop:Null<Bool> = null;
 
 	private inline function get_alwaysOnTop():Bool return __alwaysOnTop ?? host.alwaysOnTop;

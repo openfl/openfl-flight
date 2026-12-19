@@ -6,6 +6,10 @@ typedef WindowAttributes =
 {
 	@:optional public var allowHighDPI:Bool;
 	@:optional public var alwaysOnTop:Bool;
+	#if (lime >= "8.4.0-rc.1")
+	/** Preferred native window appearance; omitted attributes retain platform defaults. **/
+	@:optional public var appearance:WindowAppearance;
+	#end
 	@:optional public var borderless:Bool;
 	@:optional public var context:RenderContextAttributes;
 	#if (lime >= "8.4.0-rc.1")
@@ -25,6 +29,14 @@ typedef WindowAttributes =
 	@:optional public var minimized:Bool;
 	@:optional public var parameters:Dynamic;
 	@:optional public var resizable:Bool;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether to make the window transparent, so pixels drawn with alpha below
+		1 show what is behind it. `false` by default. `Window.transparent` says
+		whether it was made so, and where it can't be.
+	**/
+	@:optional public var transparent:Bool;
+	#end
 	@:optional public var title:String;
 	@:optional public var width:Int;
 	@:optional public var x:Int;

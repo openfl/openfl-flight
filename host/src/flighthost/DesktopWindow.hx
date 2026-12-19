@@ -185,6 +185,15 @@ class DesktopWindow
 	public inline function setOpacity(value:Float):Void windowGeometry?.setOpacity(value);
 	public inline function setAlwaysOnTop(value:Bool):Void windowGeometry?.setAlwaysOnTop(value);
 	public inline function flash(mode:Int):Bool return windowGeometry != null && windowGeometry.flash(mode);
+	public inline function order(other:DesktopWindow, above:Bool):Bool
+		return windowGeometry != null && windowGeometry.order(other == null ? null : other.windowGeometry, above);
+	public inline function moveResize(edges:Int):Bool return windowGeometry != null && windowGeometry.moveResize(edges);
+	public inline function setMouseRect(x:Int, y:Int, width:Int, height:Int):Bool
+		return windowGeometry != null && windowGeometry.setMouseRect(x, y, width, height);
+	public inline function setKeyboardGrab(grab:Bool):Bool return windowGeometry != null && windowGeometry.setKeyboardGrab(grab);
+	public inline function setAppearance(appearance:Int):Bool return windowGeometry != null && windowGeometry.setAppearance(appearance);
+	/** See openfl_desktop_window_query: 0 the native handle, its display and kind; 1 the system theme; 2 the display scale; 3 the appearance **/
+	public inline function query(kind:Int):Array<Float> return windowGeometry == null ? null : windowGeometry.query(kind);
 	public inline function setTextInputRect(bounds:TextInputRectangle):Void windowGeometry?.setTextInputRect(bounds);
 	#end
 
