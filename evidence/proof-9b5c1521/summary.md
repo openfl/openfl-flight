@@ -13,3 +13,7 @@ The method counts apply the checked-in harness's environmental skip classificati
 ## Lime 8.4 hxcpp checks
 
 The six focused classes built with exit 0 and reported all 66 methods without an abort. The outcome for every method matched HashLink. There were 57 passes, four failures, and five environmental skips. Utest reported 152/156 passing assertions and exit 1. See the [C++ runtime log](logs/unit-focused-cpp-run.log) and [class counts for both runtimes](lime-classes.tsv).
+
+## Full gate first attempt
+
+The shared filesystem reached zero free space while linking the C++ LimeContextLossSmoke probe at step 84. The linker reported “No space left on device.” Step 86 then could not launch that executable. I stopped the gate while step 87 was running. Of the 86 completed commands, 84 returned 0 and two failed as described. Step 83 is the last consecutive successful checkpoint. See the [partial step table](gate-interrupted-steps.tsv) and [linker log](logs/gate-interrupted-L101.log).
