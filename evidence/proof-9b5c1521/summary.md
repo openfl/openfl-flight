@@ -1,3 +1,11 @@
 # Verification of 9b5c1521
 
 The test tree was reconstructed from the exact squashed Review parcel applied to its declared seed. The Linux64 Flight desktop SDK was rebuilt offline from that tree with stock Stage3D and Flight-hx a659a6e6. The rebuild exited 0 and produced the desktop package used by the Lime and Flight app checks. See the [tested tree](tested-tree.txt), [build log](logs/rebuild.log), and [SDK manifest](rebuilt-sdk-Linux64.json).
+
+## Lime 8.4 HashLink checks
+
+The six focused classes reported all 66 methods. Of these, 57 passed, four failed, and five had environmental skip traces. Utest reported 152/156 passing assertions. The four failing methods covered a frame drawn during application backgrounding, exclusive fullscreen at the requested display mode, fallback to software after two GL pixel format refusals, and transparent native window creation. The initial runner built the binary but a concurrent script edit interrupted the launch. The runtime-only retry used that binary and completed with exit 1. See the [class counts](lime-classes.tsv), [method outcomes](lime-methods.tsv), and [runtime log](logs/unit-focused-hl-run.log).
+
+All registered app, system, and ui classes were selected. The combined 65-class build exited 1 and identified 16 classes with compile errors. A second build removed those 16 test classes from the selector and compiled all 49 remaining classes. The runtime reported 286 methods from 36 classes, with 256 passes, 12 failures, and 18 environmental skips. The other 13 compiled classes emitted no method records on HashLink/Linux. Utest reported 708/723 passing assertions and exit 1. The runtime reproduced the four focused failures and added seven UserDirectoryTest methods whose expected directories resolved to null and the previously observed WindowOrderTest stacking failure. See the [65-class report](lime-regression-classes.tsv), [combined compile diagnostics](logs/unit-regression-hl-build.log), and [49-class runtime log](logs/unit-regression-available-hl-run.log).
+
+The method counts apply the checked-in harness's environmental skip classification. The assertion totals are Utest's raw counters. A method with a skip trace may already have performed some assertions.

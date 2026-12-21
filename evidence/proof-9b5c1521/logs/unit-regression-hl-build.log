@@ -1,0 +1,604 @@
+(node:1840211) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-9b5c1521/product/test/harness/lime/vendor/utest-1.13.2/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+src/app/FrameLoopTest.hx:12: characters 8-26 : Type not found : lime.net.WebSocket
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/app/FrameLoopTest.hx:13: characters 8-32 : Type not found : lime.net.WebSocketServer
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/app/FrameLoopTest.hx:18: characters 8-23 : Type not found : lime.ui.WebView
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/ClipboardFormatTest.hx:5: characters 8-35 : Type not found : lime.system.ClipboardFormat
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:5: characters 8-31 : Type not found : lime.system.Geolocation
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:6: characters 8-39 : Type not found : lime.system.GeolocationAccuracy
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:7: characters 8-36 : Type not found : lime.system.GeolocationError
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:8: characters 8-39 : Type not found : lime.system.GeolocationPosition
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:9: characters 8-36 : Type not found : lime.system.PermissionStatus
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:17: characters 8-55 : Type not found : lime._internal.backend.native.NativeGeolocation
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/GeolocationTest.hx:51: characters 32-48 : Type not found : PermissionStatus
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/SecureStorageTest.hx:6: characters 8-33 : Type not found : lime.system.SecureStorage
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/system/StorageVolumeTest.hx:3: characters 8-33 : Type not found : lime.system.StorageVolume
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/DesktopMisuseTest.hx:6: characters 8-35 : Type not found : lime.system.ClipboardFormat
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/DragDropTest.hx:5: characters 8-35 : Type not found : lime.system.ClipboardFormat
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/DragDropTest.hx:6: characters 8-24 : Type not found : lime.ui.DragData
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/DragDropTest.hx:7: characters 8-26 : Type not found : lime.ui.DropAction
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/DragDropTest.hx:470: characters 126-136 : Type not found : DropAction
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/PlatformFallbackTest.hx:5: characters 8-24 : Type not found : lime.ui.DockIcon
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/PlatformFallbackTest.hx:6: characters 8-20 : Type not found : lime.ui.Menu
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/PlatformFallbackTest.hx:7: characters 8-24 : Type not found : lime.ui.MenuItem
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/GamepadTest.hx:6: characters 8-33 : Type not found : lime.ui.GamepadSensorType
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/GamepadTest.hx:7: characters 8-27 : Type not found : lime.ui.GamepadType
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/InputEventTest.hx:12: characters 8-20 : Type not found : lime.ui.Menu
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/InputEventTest.hx:13: characters 8-24 : Type not found : lime.ui.MenuItem
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/MenuTest.hx:5: characters 8-20 : Type not found : lime.ui.Menu
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/MenuTest.hx:6: characters 8-24 : Type not found : lime.ui.MenuItem
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/MenuTest.hx:11: characters 8-48 : Type not found : lime._internal.backend.native.NativeMenu
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/MenuOpenCloseTest.hx:5: characters 8-20 : Type not found : lime.ui.Menu
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/MenuOpenCloseTest.hx:6: characters 8-24 : Type not found : lime.ui.MenuItem
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/MenuOpenCloseTest.hx:13: characters 8-48 : Type not found : lime._internal.backend.native.NativeMenu
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/TrayIconTest.hx:6: characters 8-24 : Type not found : lime.ui.TrayIcon
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/TrayIconTest.hx:21: characters 23-31 : Type not found : TrayIcon
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/WebViewTest.hx:5: characters 8-23 : Type not found : lime.ui.WebView
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/WebViewTest.hx:16: characters 19-26 : Type not found : WebView
+/tmp/quimby-9b5c1521/unit-regression-hl/bin/hl/haxe/ApplicationMain.hx:21: characters 23-48 : ... Called from macro here
+src/ui/ScreenKeyboardTest.hx:117: characters 25-47 : Class<lime.ui.Window> has no field supportsScreenKeyboard
+src/ui/ScreenKeyboardTest.hx:129: characters 25-44 : lime.ui.Window has no field screenKeyboardShown
+src/ui/ScreenKeyboardTest.hx:130: characters 40-58 : lime.ui.Window has no field screenKeyboardRect
+src/ui/ScreenKeyboardTest.hx:361: characters 60-79 : lime.ui.Window has no field screenKeyboardShown
+src/ui/ScreenKeyboardTest.hx:361: characters 100-118 : lime.ui.Window has no field screenKeyboardRect
+src/ui/ScreenKeyboardTest.hx:362: characters 60-79 : lime.ui.Window has no field screenKeyboardShown
+src/ui/ScreenKeyboardTest.hx:362: characters 100-118 : lime.ui.Window has no field screenKeyboardRect
+src/ui/ScreenKeyboardTest.hx:363: characters 10-30 : lime.ui.Window has no field onScreenKeyboardShow
+src/ui/ScreenKeyboardTest.hx:364: characters 10-30 : lime.ui.Window has no field onScreenKeyboardHide
+src/ui/ScreenKeyboardTest.hx:367: characters 11-31 : lime.ui.Window has no field onScreenKeyboardShow
+src/ui/ScreenKeyboardTest.hx:368: characters 11-31 : lime.ui.Window has no field onScreenKeyboardHide
+src/ui/ScreenKeyboardTest.hx:172: characters 25-44 : lime.ui.Window has no field screenKeyboardShown
+src/ui/ScreenKeyboardTest.hx:173: characters 48-66 : lime.ui.Window has no field screenKeyboardRect
+src/ui/ScreenKeyboardTest.hx:199: characters 26-45 : lime.ui.Window has no field screenKeyboardShown
+src/ui/ScreenKeyboardTest.hx:302: characters 21-39 : lime.ui.Window has no field screenKeyboardRect
+src/ui/ScreenKeyboardTest.hx:305: characters 46-64 : lime.ui.Window has no field screenKeyboardRect
+src/ui/ScreenKeyboardTest.hx:323: characters 25-44 : lime.ui.Window has no field screenKeyboardShown
+src/ui/MenuOpenCloseTest.hx:35: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:36: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:41: characters 21-25 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:42: characters 19-27 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:43: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:44: characters 19-27 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:51: characters 20-28 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:60: characters 33-37 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:61: characters 36-40 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:63: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:64: characters 35-39 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:69: characters 18-22 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:78: characters 36-40 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:84: characters 18-22 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:85: characters 28-36 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:86: characters 20-24 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:88: characters 30-38 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:90: characters 19-27 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:91: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:95: characters 37-45 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:96: characters 35-43 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:97: characters 30-40 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:108: characters 24-34 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:109: characters 24-34 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:110: characters 27-37 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:111: characters 29-39 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:116: characters 18-22 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:117: characters 16-24 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:118: characters 19-27 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:119: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:120: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:123: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:124: characters 15-25 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:125: characters 19-29 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:126: characters 21-31 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:127: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:128: characters 15-25 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:130: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:140: characters 17-21 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:141: characters 18-22 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:142: characters 16-24 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:144: characters 18-22 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:145: characters 16-24 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:148: characters 19-27 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:149: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:150: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:471: characters 27-42 : lime._internal.backend.native.NativeApplication has no field handleMenuEvent (Suggestions: handleTextEvent, handleKeyEvent, handleSensorEvent, handleRenderEvent, handleMouseEvent, handleDropEvent, handleWindowEvent, handleTouchEvent)
+src/ui/MenuOpenCloseTest.hx:163: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:170: characters 23-27 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:171: characters 21-29 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:172: characters 28-36 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:173: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:174: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:176: characters 21-25 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:177: characters 19-27 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:178: characters 26-34 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:179: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:180: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:191: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:200: characters 38-62 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:206: characters 17-24 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/ui/MenuOpenCloseTest.hx:208: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:209: characters 17-25 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:212: characters 20-28 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:213: characters 4-14 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:214: characters 4-14 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:217: characters 17-24 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/ui/MenuOpenCloseTest.hx:222: characters 17-24 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/ui/MenuOpenCloseTest.hx:224: characters 4-14 : Type not found : NativeMenu
+src/ui/MenuOpenCloseTest.hx:232: characters 21-25 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:233: characters 19-23 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:234: characters 47-55 : Type not found : MenuItem
+src/ui/MenuOpenCloseTest.hx:237: characters 36-40 : Type not found : Menu
+src/ui/MenuOpenCloseTest.hx:240: characters 35-39 : Type not found : Menu
+src/ui/MenuTest.hx:64: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:65: characters 28-36 : Type not found : MenuItem
+src/ui/MenuTest.hx:66: characters 28-36 : Type not found : MenuItem
+src/ui/MenuTest.hx:67: characters 35-43 : Type not found : MenuItem
+src/ui/MenuTest.hx:79: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:80: characters 34-42 : Type not found : MenuItem
+src/ui/MenuTest.hx:81: characters 35-43 : Type not found : MenuItem
+src/ui/MenuTest.hx:89: characters 20-24 : Type not found : Menu
+src/ui/MenuTest.hx:90: characters 20-24 : Type not found : Menu
+src/ui/MenuTest.hx:91: characters 29-37 : Type not found : MenuItem
+src/ui/MenuTest.hx:101: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:102: characters 28-36 : Type not found : MenuItem
+src/ui/MenuTest.hx:103: characters 29-37 : Type not found : MenuItem
+src/ui/MenuTest.hx:117: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:118: characters 28-36 : Type not found : MenuItem
+src/ui/MenuTest.hx:119: characters 29-37 : Type not found : MenuItem
+src/ui/MenuTest.hx:130: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:132: characters 21-25 : Type not found : Menu
+src/ui/MenuTest.hx:143: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:144: characters 21-25 : Type not found : Menu
+src/ui/MenuTest.hx:147: characters 18-26 : Type not found : MenuItem
+src/ui/MenuTest.hx:156: characters 18-26 : Type not found : MenuItem
+src/ui/MenuTest.hx:173: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:174: characters 21-25 : Type not found : Menu
+src/ui/MenuTest.hx:176: characters 30-38 : Type not found : MenuItem
+src/ui/MenuTest.hx:190: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:191: characters 21-25 : Type not found : Menu
+src/ui/MenuTest.hx:193: characters 30-38 : Type not found : MenuItem
+src/ui/MenuTest.hx:202: characters 26-30 : Type not found : Menu
+src/ui/MenuTest.hx:203: characters 36-44 : Type not found : MenuItem
+src/ui/MenuTest.hx:214: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:215: characters 16-24 : Type not found : MenuItem
+src/ui/MenuTest.hx:223: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:224: characters 27-35 : Type not found : MenuItem
+src/ui/MenuTest.hx:229: characters 20-24 : Type not found : Menu
+src/ui/MenuTest.hx:231: characters 30-38 : Type not found : MenuItem
+src/ui/MenuTest.hx:236: characters 19-27 : Type not found : MenuItem
+src/ui/MenuTest.hx:237: characters 30-40 : Type not found : NativeMenu
+src/ui/MenuTest.hx:248: characters 24-34 : Type not found : NativeMenu
+src/ui/MenuTest.hx:249: characters 17-27 : Type not found : NativeMenu
+src/ui/MenuTest.hx:250: characters 17-27 : Type not found : NativeMenu
+src/ui/MenuTest.hx:255: characters 18-22 : Type not found : Menu
+src/ui/MenuTest.hx:256: characters 27-35 : Type not found : MenuItem
+src/ui/MenuTest.hx:260: characters 21-25 : Type not found : Menu
+src/ui/MenuTest.hx:262: characters 32-40 : Type not found : MenuItem
+src/ui/MenuTest.hx:266: characters 19-27 : Type not found : MenuItem
+src/ui/MenuTest.hx:267: characters 3-13 : Type not found : NativeMenu
+src/ui/MenuTest.hx:269: characters 23-33 : Type not found : NativeMenu
+src/ui/MenuTest.hx:270: characters 17-27 : Type not found : NativeMenu
+src/ui/MenuTest.hx:271: characters 25-35 : Type not found : NativeMenu
+src/ui/MenuTest.hx:275: characters 17-27 : Type not found : NativeMenu
+src/ui/MenuTest.hx:277: characters 17-27 : Type not found : NativeMenu
+src/ui/MenuTest.hx:282: characters 17-21 : Type not found : Menu
+src/ui/MenuTest.hx:283: characters 17-21 : Type not found : Menu
+src/ui/MenuTest.hx:284: characters 26-34 : Type not found : MenuItem
+src/ui/MenuTest.hx:288: characters 49-53 : Type not found : Menu
+src/ui/MenuTest.hx:291: characters 25-33 : Type not found : MenuItem
+src/ui/MenuTest.hx:295: characters 14-24 : Type not found : NativeMenu
+src/ui/InputEventTest.hx:91: characters 11-22 : lime.ui.Window has no field onDropStart
+src/ui/InputEventTest.hx:92: characters 11-21 : lime.ui.Window has no field onDropText
+src/ui/InputEventTest.hx:93: characters 11-20 : lime.ui.Window has no field onDropEnd
+src/ui/InputEventTest.hx:96: characters 15-19 : lime.ui.Window has no field menu
+src/ui/InputEventTest.hx:96: characters 36-40 : lime.ui.Window has no field menu
+src/ui/InputEventTest.hx:488: characters 15-27 : Class<lime.ui.Window> has no field supportsMenu
+src/ui/InputEventTest.hx:495: characters 18-22 : Type not found : Menu
+src/ui/InputEventTest.hx:496: characters 18-22 : Type not found : Menu
+src/ui/InputEventTest.hx:498: characters 27-35 : Type not found : MenuItem
+src/ui/InputEventTest.hx:501: characters 10-14 : lime.ui.Window has no field menu
+src/ui/InputEventTest.hx:1305: characters 10-21 : lime.ui.Window has no field onDropStart
+src/ui/InputEventTest.hx:1307: characters 10-20 : lime.ui.Window has no field onDropText
+src/ui/InputEventTest.hx:1308: characters 10-19 : lime.ui.Window has no field onDropEnd
+src/ui/GamepadTest.hx:28: characters 23-50 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_gamepad_attach_virtual
+src/ui/GamepadTest.hx:32: characters 21-23 : Int should be flighthost.GamepadDevice
+src/ui/GamepadTest.hx:32: characters 21-23 : ... For function argument 'device'
+src/ui/GamepadTest.hx:35: characters 17-36 : Type not found : GamepadType
+src/ui/GamepadTest.hx:37: characters 25-31 : Null<lime.ui.Gamepad> has no field hasLED
+src/ui/GamepadTest.hx:38: characters 25-31 : Null<lime.ui.Gamepad> has no field setLED
+src/ui/GamepadTest.hx:40: characters 25-41 : Null<lime.ui.Gamepad> has no field hasTriggerRumble
+src/ui/GamepadTest.hx:41: characters 25-39 : Null<lime.ui.Gamepad> has no field rumbleTriggers
+src/ui/GamepadTest.hx:44: characters 26-35 : Null<lime.ui.Gamepad> has no field hasSensor
+src/ui/GamepadTest.hx:44: characters 36-45 : Unknown identifier : GYROSCOPE
+src/ui/GamepadTest.hx:44: characters 36-45 : ... For function argument 'value'
+src/ui/GamepadTest.hx:45: characters 26-42 : Null<lime.ui.Gamepad> has no field setSensorEnabled
+src/ui/GamepadTest.hx:45: characters 43-52 : Unknown identifier : GYROSCOPE
+src/ui/GamepadTest.hx:45: characters 43-52 : ... For function argument 'value'
+src/ui/GamepadTest.hx:47: characters 35-66 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_gamepad_get_virtual_output
+src/ui/GamepadTest.hx:48: characters 14-41 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_gamepad_detach_virtual
+src/ui/GamepadTest.hx:49: characters 11-23 : Class<lime.ui.Gamepad> has no field __disconnect (Suggestion: __connect)
+src/ui/GamepadTest.hx:62: characters 17-36 : Type not found : GamepadType
+src/ui/GamepadTest.hx:63: characters 26-32 : lime.ui.Gamepad has no field hasLED
+src/ui/GamepadTest.hx:64: characters 26-32 : lime.ui.Gamepad has no field setLED
+src/ui/GamepadTest.hx:65: characters 26-40 : lime.ui.Gamepad has no field rumbleTriggers
+src/ui/GamepadTest.hx:144: characters 21-23 : Int should be flighthost.GamepadDevice
+src/ui/GamepadTest.hx:144: characters 21-23 : ... For function argument 'device'
+src/ui/GamepadTest.hx:72: characters 11-25 : lime.ui.Gamepad has no field onSensorUpdate
+src/ui/GamepadTest.hx:72: characters 46-63 : Type not found : GamepadSensorType
+src/ui/GamepadTest.hx:160: characters 27-45 : lime._internal.backend.native.NativeApplication has no field handleGamepadEvent
+src/ui/GamepadTest.hx:74: characters 18-45 : Type not found : GamepadSensorType
+src/ui/GamepadTest.hx:75: characters 11-23 : Class<lime.ui.Gamepad> has no field __disconnect (Suggestion: __connect)
+src/ui/GamepadTest.hx:84: characters 11-25 : lime.ui.Gamepad has no field onTouchpadDown
+src/ui/GamepadTest.hx:85: characters 11-25 : lime.ui.Gamepad has no field onTouchpadMove
+src/ui/GamepadTest.hx:86: characters 11-23 : lime.ui.Gamepad has no field onTouchpadUp
+src/ui/GamepadTest.hx:91: characters 11-23 : Class<lime.ui.Gamepad> has no field __disconnect (Suggestion: __connect)
+src/ui/GamepadTest.hx:105: characters 11-25 : lime.ui.Gamepad has no field onSensorUpdate
+src/ui/GamepadTest.hx:105: characters 46-63 : Type not found : GamepadSensorType
+src/ui/GamepadTest.hx:106: characters 11-25 : lime.ui.Gamepad has no field onTouchpadDown
+src/ui/GamepadTest.hx:107: characters 11-25 : lime.ui.Gamepad has no field onTouchpadMove
+src/ui/GamepadTest.hx:108: characters 11-23 : lime.ui.Gamepad has no field onTouchpadUp
+src/ui/GamepadTest.hx:119: characters 12-24 : Class<lime.ui.Gamepad> has no field __disconnect (Suggestion: __connect)
+src/ui/PlatformFallbackTest.hx:51: characters 18-26 : Type not found : DockIcon
+src/ui/PlatformFallbackTest.hx:54: characters 18-22 : Type not found : Menu
+src/ui/PlatformFallbackTest.hx:55: characters 16-24 : Type not found : MenuItem
+src/ui/PlatformFallbackTest.hx:59: characters 4-12 : Type not found : DockIcon
+src/ui/PlatformFallbackTest.hx:60: characters 4-12 : Type not found : DockIcon
+src/ui/PlatformFallbackTest.hx:61: characters 4-12 : Type not found : DockIcon
+src/ui/PlatformFallbackTest.hx:62: characters 4-12 : Type not found : DockIcon
+src/ui/PlatformFallbackTest.hx:63: characters 4-12 : Type not found : DockIcon
+src/ui/PlatformFallbackTest.hx:64: characters 4-12 : Type not found : DockIcon
+src/ui/DesktopMisuseTest.hx:60: characters 19-31 : Type not found : lime.ui.Menu
+src/ui/DesktopMisuseTest.hx:61: characters 17-33 : Type not found : lime.ui.MenuItem
+src/ui/DesktopMisuseTest.hx:76: characters 47-51 : lime.ui.Window has no field menu
+src/ui/DesktopMisuseTest.hx:77: characters 45-49 : lime.ui.Window has no field menu
+src/ui/DesktopMisuseTest.hx:84: characters 51-61 : lime.ui.Window has no field dropTarget
+src/ui/DesktopMisuseTest.hx:87: characters 20-36 : Type not found : lime.ui.DragData
+src/ui/DesktopMisuseTest.hx:88: characters 18-38 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:89: characters 12-22 : lime.ui.Window has no field doDragDrop
+src/ui/DesktopMisuseTest.hx:99: characters 12-22 : lime.ui.Window has no field dropTarget
+src/ui/DesktopMisuseTest.hx:113: characters 9-25 : Type not found : lime.ui.TrayIcon
+src/ui/DesktopMisuseTest.hx:120: characters 19-31 : Type not found : lime.ui.Menu
+src/ui/DesktopMisuseTest.hx:121: characters 17-33 : Type not found : lime.ui.MenuItem
+src/ui/DesktopMisuseTest.hx:122: characters 19-35 : Type not found : lime.ui.TrayIcon
+src/ui/DesktopMisuseTest.hx:139: characters 9-24 : Type not found : lime.ui.WebView
+src/ui/DesktopMisuseTest.hx:145: characters 19-34 : Type not found : lime.ui.WebView
+src/ui/DesktopMisuseTest.hx:174: characters 44-49 : Class<lime.system.Clipboard> has no field clear
+src/ui/DesktopMisuseTest.hx:176: characters 75-82 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:176: characters 83-104 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:177: characters 82-89 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:177: characters 90-110 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:178: characters 80-87 : Class<lime.system.Clipboard> has no field getData
+src/ui/DesktopMisuseTest.hx:178: characters 88-108 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:180: characters 44-49 : Class<lime.system.Clipboard> has no field clear
+src/ui/DesktopMisuseTest.hx:181: characters 78-85 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:181: characters 86-111 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:182: characters 77-84 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:182: characters 85-104 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:184: characters 44-49 : Class<lime.system.Clipboard> has no field clear
+src/ui/DesktopMisuseTest.hx:185: characters 76-83 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:185: characters 84-109 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:186: characters 82-89 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:186: characters 90-110 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:189: characters 78-94 : Type not found : lime.ui.DragData
+src/ui/DesktopMisuseTest.hx:191: characters 44-49 : Class<lime.system.Clipboard> has no field clear
+src/ui/DesktopMisuseTest.hx:192: characters 73-80 : Class<lime.system.Clipboard> has no field getData
+src/ui/DesktopMisuseTest.hx:193: characters 75-84 : Class<lime.system.Clipboard> has no field hasFormat
+src/ui/DesktopMisuseTest.hx:194: characters 73-80 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:195: characters 82-89 : Class<lime.system.Clipboard> has no field setData
+src/ui/DesktopMisuseTest.hx:195: characters 90-110 : Type not found : ClipboardFormat
+src/ui/DesktopMisuseTest.hx:197: characters 44-49 : Class<lime.system.Clipboard> has no field clear
+src/system/StorageVolumeTest.hx:35: characters 18-31 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:36: characters 18-31 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:38: characters 34-47 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:39: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:40: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:41: characters 17-30 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:42: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:43: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:44: characters 18-31 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:49: characters 7-20 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:55: characters 17-30 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:391: characters 7-20 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:65: characters 17-30 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:70: characters 18-25 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/system/StorageVolumeTest.hx:104: characters 18-31 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:126: characters 15-28 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:135: characters 18-31 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:163: characters 34-47 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:164: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:165: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:166: characters 34-47 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:168: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:169: characters 3-16 : Type not found : StorageVolume
+src/system/StorageVolumeTest.hx:174: characters 34-47 : Type not found : StorageVolume
+src/system/SecureStorageTest.hx:486: characters 8-21 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:493: characters 3-16 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:497: characters 14-39 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_secure_storage_clear
+src/system/SecureStorageTest.hx:497: characters 50-63 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:83: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:87: characters 84-97 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:99: characters 7-20 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:107: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:108: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:109: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:110: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:475: characters 7-20 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:120: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:121: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:132: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:133: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:134: characters 22-35 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:135: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:136: characters 23-36 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:143: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:144: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:145: characters 15-28 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:147: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:148: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:158: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:161: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:165: characters 16-29 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:169: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:170: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:171: characters 29-42 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:178: characters 15-28 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:197: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:198: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:202: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:203: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:212: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:213: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:220: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:221: characters 30-43 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:447: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:452: characters 40-53 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:259: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:262: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:263: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:267: characters 35-48 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:281: characters 19-32 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:282: characters 15-28 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:284: characters 19-32 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:287: characters 13-26 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:290: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:291: characters 18-31 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:292: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:306: characters 19-32 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:308: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:310: characters 25-48 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_secure_storage_get
+src/system/SecureStorageTest.hx:313: characters 28-51 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_secure_storage_set
+src/system/SecureStorageTest.hx:314: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:315: characters 28-54 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_secure_storage_remove
+src/system/SecureStorageTest.hx:316: characters 21-34 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:317: characters 14-39 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_secure_storage_clear
+src/system/SecureStorageTest.hx:336: characters 17-30 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:366: characters 10-23 : Type not found : SecureStorage
+src/system/SecureStorageTest.hx:343: characters 21-34 : Type not found : SecureStorage
+src/system/ResourceLeakTest.hx:914: characters 60-93 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_system_test_read_icc_profile
+src/system/ResourceLeakTest.hx:919: characters 61-94 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_system_test_read_icc_profile
+src/system/ResourceLeakTest.hx:151: characters 8-20 : Type not found : lime.ui.Menu
+src/system/ResourceLeakTest.hx:168: characters 21-33 : Type not found : lime.ui.Menu
+src/system/ResourceLeakTest.hx:169: characters 21-33 : Type not found : lime.ui.Menu
+src/system/ResourceLeakTest.hx:170: characters 19-35 : Type not found : lime.ui.MenuItem
+src/system/ResourceLeakTest.hx:172: characters 19-35 : Type not found : lime.ui.MenuItem
+src/system/ResourceLeakTest.hx:174: characters 19-35 : Type not found : lime.ui.MenuItem
+src/system/ResourceLeakTest.hx:175: characters 13-17 : lime.ui.Window has no field menu
+src/system/ResourceLeakTest.hx:176: characters 13-17 : lime.ui.Window has no field menu
+src/system/ResourceLeakTest.hx:185: characters 8-24 : Type not found : lime.ui.TrayIcon
+src/system/ResourceLeakTest.hx:202: characters 21-37 : Type not found : lime.ui.TrayIcon
+src/system/ResourceLeakTest.hx:216: characters 8-23 : Type not found : lime.ui.WebView
+src/system/ResourceLeakTest.hx:247: characters 21-36 : Type not found : lime.ui.WebView
+src/system/ResourceLeakTest.hx:256: characters 48-76 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_web_view_process_events
+src/system/ResourceLeakTest.hx:257: characters 68-84 : Class<lime._internal.backend.native.NativeApplication> has no field __updateWebViews
+src/system/ResourceLeakTest.hx:274: characters 8-30 : Type not found : lime.media.VideoSource
+src/system/ResourceLeakTest.hx:282: characters 19-40 : Type not found : lime.media.VideoFrame
+src/system/ResourceLeakTest.hx:293: characters 21-43 : Type not found : lime.media.VideoSource
+src/system/ResourceLeakTest.hx:928: characters 17-40 : Type not found : lime.media.VideoDecoder
+src/system/ResourceLeakTest.hx:317: characters 19-40 : Type not found : lime.media.VideoFrame
+src/system/ResourceLeakTest.hx:328: characters 19-42 : Type not found : lime.media.VideoDecoder
+src/system/ResourceLeakTest.hx:345: characters 49-71 : Type not found : lime.media.CameraInput
+src/system/ResourceLeakTest.hx:353: characters 19-40 : Type not found : lime.media.VideoFrame
+src/system/ResourceLeakTest.hx:364: characters 22-44 : Type not found : lime.media.CameraInput
+src/system/ResourceLeakTest.hx:427: characters 42-48 : lime.system.FileWatcher has no field handle
+src/system/ResourceLeakTest.hx:458: characters 14-21 : lime.system.FileWatcher has no field dispose
+src/system/ResourceLeakTest.hx:467: characters 8-28 : Type not found : lime.net.LocalSocket
+src/system/ResourceLeakTest.hx:475: characters 68-92 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_local_socket_update
+src/system/ResourceLeakTest.hx:485: characters 23-43 : Type not found : lime.net.LocalServer
+src/system/ResourceLeakTest.hx:486: characters 16-36 : Type not found : lime.net.LocalSocket
+src/system/ResourceLeakTest.hx:490: characters 23-43 : Type not found : lime.net.LocalSocket
+src/system/ResourceLeakTest.hx:508: characters 20-44 : Type not found : lime.net.WebSocketServer
+src/system/ResourceLeakTest.hx:509: characters 19-37 : Type not found : lime.net.WebSocket
+src/system/ResourceLeakTest.hx:520: characters 65-83 : Class<lime._internal.backend.native.NativeApplication> has no field __updateWebSockets
+src/system/ResourceLeakTest.hx:531: characters 23-41 : Type not found : lime.net.WebSocket
+src/system/ResourceLeakTest.hx:540: characters 21-26 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/system/ResourceLeakTest.hx:591: characters 11-35 : lime.text.Font has no field renderGlyphWithLoadFlags
+src/system/ResourceLeakTest.hx:602: characters 88-113 : Type not found : lime.net.NetworkInterface
+src/system/ResourceLeakTest.hx:648: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ResourceLeakTest.hx:648: characters 38-70 : Type not found : lime.system.ClipboardFormat
+src/system/ResourceLeakTest.hx:649: characters 28-35 : Class<lime.system.Clipboard> has no field getData
+src/system/ResourceLeakTest.hx:649: characters 36-73 : Type not found : lime.system.ClipboardFormat
+src/system/ResourceLeakTest.hx:659: characters 28-35 : Class<lime.system.Clipboard> has no field setData
+src/system/ResourceLeakTest.hx:659: characters 36-69 : Type not found : lime.system.ClipboardFormat
+src/system/ResourceLeakTest.hx:660: characters 28-35 : Class<lime.system.Clipboard> has no field getData
+src/system/ResourceLeakTest.hx:660: characters 36-69 : Type not found : lime.system.ClipboardFormat
+src/system/ClipboardFormatTest.hx:27: characters 21-41 : Type not found : ClipboardFormat
+src/system/ClipboardFormatTest.hx:28: characters 21-41 : Type not found : ClipboardFormat
+src/system/ClipboardFormatTest.hx:29: characters 21-46 : Type not found : ClipboardFormat
+src/system/ClipboardFormatTest.hx:30: characters 21-40 : Type not found : ClipboardFormat
+src/system/ClipboardFormatTest.hx:31: characters 21-46 : Type not found : ClipboardFormat
+src/system/ClipboardFormatTest.hx:32: characters 21-42 : Type not found : ClipboardFormat
+src/system/ClipboardFormatTest.hx:37: characters 28-35 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:37: characters 36-40 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:37: characters 36-40 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:59: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:60: characters 27-34 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:60: characters 35-39 : Unknown identifier : TEXT
+src/system/ClipboardFormatTest.hx:60: characters 35-39 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:61: characters 38-45 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:61: characters 46-50 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:61: characters 46-50 : ... For function argument 'set'
+src/system/ClipboardFormatTest.hx:63: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:63: characters 37-41 : Unknown identifier : TEXT
+src/system/ClipboardFormatTest.hx:63: characters 37-41 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:64: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:64: characters 37-41 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:64: characters 37-41 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:65: characters 37-44 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:65: characters 45-49 : Unknown identifier : TEXT
+src/system/ClipboardFormatTest.hx:65: characters 45-49 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:67: characters 44-51 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:67: characters 52-56 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:67: characters 52-56 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:68: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:68: characters 38-43 : Unknown identifier : IMAGE
+src/system/ClipboardFormatTest.hx:68: characters 38-43 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:78: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:79: characters 38-45 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:79: characters 46-55 : Unknown identifier : RICH_TEXT
+src/system/ClipboardFormatTest.hx:79: characters 46-55 : ... For function argument 'set'
+src/system/ClipboardFormatTest.hx:80: characters 27-34 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:80: characters 35-38 : Unknown identifier : URL
+src/system/ClipboardFormatTest.hx:80: characters 35-38 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:82: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:82: characters 37-46 : Unknown identifier : RICH_TEXT
+src/system/ClipboardFormatTest.hx:82: characters 37-46 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:83: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:83: characters 37-40 : Unknown identifier : URL
+src/system/ClipboardFormatTest.hx:83: characters 37-40 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:84: characters 32-39 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:84: characters 40-49 : Unknown identifier : RICH_TEXT
+src/system/ClipboardFormatTest.hx:84: characters 40-49 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:85: characters 32-39 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:85: characters 40-43 : Unknown identifier : URL
+src/system/ClipboardFormatTest.hx:85: characters 40-43 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:100: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:101: characters 23-30 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:101: characters 31-40 : Unknown identifier : FILE_LIST
+src/system/ClipboardFormatTest.hx:105: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:105: characters 38-47 : Unknown identifier : FILE_LIST
+src/system/ClipboardFormatTest.hx:105: characters 38-47 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:106: characters 41-48 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:106: characters 49-58 : Unknown identifier : FILE_LIST
+src/system/ClipboardFormatTest.hx:107: characters 93-99 : You can't iterate on a Dynamic value, please specify Iterator or Iterable
+src/system/ClipboardFormatTest.hx:132: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:133: characters 37-44 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:133: characters 45-54 : Unknown identifier : FILE_LIST
+src/system/ClipboardFormatTest.hx:133: characters 45-54 : ... For function argument 'set'
+src/system/ClipboardFormatTest.hx:164: characters 65-88 : Class<lime._internal.backend.native.NativeCFFI> has no field lime_clipboard_get_text
+src/system/ClipboardFormatTest.hx:194: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:195: characters 38-45 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:195: characters 46-50 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:195: characters 46-50 : ... For function argument 'set'
+src/system/ClipboardFormatTest.hx:198: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:198: characters 38-42 : Unknown identifier : TEXT
+src/system/ClipboardFormatTest.hx:198: characters 38-42 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:199: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:199: characters 37-41 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:199: characters 37-41 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:200: characters 42-49 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:200: characters 50-54 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:200: characters 50-54 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:215: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:216: characters 38-45 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:216: characters 46-51 : Unknown identifier : IMAGE
+src/system/ClipboardFormatTest.hx:216: characters 46-51 : ... For function argument 'set'
+src/system/ClipboardFormatTest.hx:218: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:218: characters 37-42 : Unknown identifier : IMAGE
+src/system/ClipboardFormatTest.hx:218: characters 37-42 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:219: characters 32-39 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:219: characters 40-45 : Unknown identifier : IMAGE
+src/system/ClipboardFormatTest.hx:226: characters 91-97 : Unknown identifier : RGBA32
+src/system/ClipboardFormatTest.hx:226: characters 91-97 : ... For function argument 'n'
+src/system/ClipboardFormatTest.hx:233: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:234: characters 38-45 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:234: characters 46-50 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:234: characters 46-50 : ... For function argument 'set'
+src/system/ClipboardFormatTest.hx:235: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:235: characters 37-41 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:235: characters 37-41 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:238: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:238: characters 38-42 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:238: characters 38-42 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:239: characters 40-47 : Class<lime.system.Clipboard> has no field getData
+src/system/ClipboardFormatTest.hx:239: characters 48-52 : Unknown identifier : TEXT
+src/system/ClipboardFormatTest.hx:239: characters 48-52 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:242: characters 27-34 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:242: characters 35-38 : Unknown identifier : URL
+src/system/ClipboardFormatTest.hx:242: characters 35-38 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:243: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:243: characters 38-42 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:243: characters 38-42 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:244: characters 27-36 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:244: characters 37-40 : Unknown identifier : URL
+src/system/ClipboardFormatTest.hx:244: characters 37-40 : ... For function argument 'cond'
+src/system/ClipboardFormatTest.hx:251: characters 13-20 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:251: characters 21-25 : Unknown identifier : TEXT
+src/system/ClipboardFormatTest.hx:252: characters 29-36 : Class<lime.system.Clipboard> has no field setData
+src/system/ClipboardFormatTest.hx:252: characters 37-41 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:253: characters 13-18 : Class<lime.system.Clipboard> has no field clear
+src/system/ClipboardFormatTest.hx:255: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:255: characters 38-42 : Unknown identifier : HTML
+src/system/ClipboardFormatTest.hx:255: characters 38-42 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:256: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:256: characters 38-41 : Unknown identifier : URL
+src/system/ClipboardFormatTest.hx:256: characters 38-41 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:257: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:257: characters 38-43 : Unknown identifier : IMAGE
+src/system/ClipboardFormatTest.hx:257: characters 38-43 : ... For function argument 'value'
+src/system/ClipboardFormatTest.hx:258: characters 28-37 : Class<lime.system.Clipboard> has no field hasFormat
+src/system/ClipboardFormatTest.hx:258: characters 38-47 : Unknown identifier : FILE_LIST
+src/system/ClipboardFormatTest.hx:258: characters 38-47 : ... For function argument 'value'
+src/app/FrameLoopTest.hx:772: characters 84-105 : Class<lime._internal.backend.native.NativeApplication> has no field __webSocketsPollDelay
+src/app/FrameLoopTest.hx:776: characters 39-84 : Type not found : lime._internal.backend.native.NativeWebSocket
+src/app/FrameLoopTest.hx:1488: characters 8-23 : Type not found : WebSocketServer
+src/app/FrameLoopTest.hx:1495: characters 20-35 : Type not found : WebSocketServer
+src/app/FrameLoopTest.hx:1496: characters 20-29 : Type not found : WebSocket
+src/app/FrameLoopTest.hx:1497: characters 16-25 : Type not found : WebSocket
+src/app/FrameLoopTest.hx:1526: characters 8-15 : Type not found : WebView
+src/app/FrameLoopTest.hx:1534: characters 18-25 : Type not found : WebView
+file:///tmp/quimby-9b5c1521/product/host/scripts/build-flight-app.mjs:218
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                 ^
+
+Error: haxe failed (1)
+    at run (file:///tmp/quimby-9b5c1521/product/host/scripts/build-flight-app.mjs:218:34)
+    at file:///tmp/quimby-9b5c1521/product/host/scripts/build-flight-app.mjs:208:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.0

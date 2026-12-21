@@ -1,0 +1,66 @@
+Class	Method declarations	Status	Pass	Fail	Skip
+app.ApplicationBackgroundTest	1	Reported	0	1	0
+app.ApplicationTest	7	Reported	1	0	4
+app.EventTest	31	Reported	31	0	0
+app.FrameLoopTest	46	Compile error	0	0	0
+app.FrameOptionsTest	4	Reported	4	0	0
+app.FrameSwapCollectorTest	1	Reported	1	0	0
+app.FutureTest	33	Reported	33	0	0
+app.HTML5FrameRateTest	9	No method reported	0	0	0
+app.HTML5FrameTest	6	No method reported	0	0	0
+app.HarnessExitTest	1	No method reported	0	0	0
+app.PromiseTest	20	Reported	20	0	0
+app.QuitRequestTest	2	No method reported	0	0	0
+app.TimerThreadTest	1	Reported	1	0	0
+app.WorkerPromiseTest	7	Reported	6	0	0
+system.BackgroundWorkerTest	6	Reported	6	0	0
+system.CacheDirectoryTest	5	Reported	4	0	0
+system.ClipboardFormatTest	16	Compile error	0	0	0
+system.DisplayTest	4	Reported	4	0	0
+system.FileSystemInfoTest	10	Reported	8	0	0
+system.FinalizerTest	7	Reported	1	0	0
+system.FullPathTest	1	Reported	1	0	0
+system.GeolocationTest	30	Compile error	0	0	0
+system.HTML5ThreadPoolTest	4	No method reported	0	0	0
+system.JNITest	2	No method reported	0	0	0
+system.LocaleTest	2	Reported	2	0	0
+system.NativeBytesThreadTest	3	Reported	3	0	0
+system.NativeStringTest	5	Reported	3	0	0
+system.PrivateMemoryTest	3	Reported	2	0	0
+system.ProcessTest	1	Reported	1	0	0
+system.ResourceLeakTest	22	Compile error	0	0	0
+system.SecureStorageTest	19	Compile error	0	0	0
+system.SensorTest	4	Reported	3	0	0
+system.StorageVolumeTest	8	Compile error	0	0	0
+system.SystemOpenTest	6	Reported	0	0	2
+system.ThreadPoolTest	17	Reported	17	0	0
+system.TimerTest	6	Reported	6	0	0
+system.TrashTest	9	Reported	8	0	0
+system.UserDirectoryTest	8	Reported	1	7	0
+system.UserIdleTimeTest	1	Reported	1	0	0
+ui.DesktopMisuseTest	5	Compile error	0	0	0
+ui.DragDropTest	21	Compile error	0	0	0
+ui.FileDialogTest	6	No method reported	0	0	0
+ui.GamepadTest	5	Compile error	0	0	0
+ui.HTML5KeyEventTest	14	No method reported	0	0	0
+ui.HTML5TouchEventTest	7	No method reported	0	0	0
+ui.HTML5WindowScaleTest	7	No method reported	0	0	0
+ui.HighDPITest	3	No method reported	0	0	0
+ui.InputEventTest	45	Compile error	0	0	0
+ui.KeyCodeTest	16	Reported	16	0	0
+ui.KeyModifierTest	14	Reported	14	0	0
+ui.MenuOpenCloseTest	13	Compile error	0	0	0
+ui.MenuTest	17	Compile error	0	0	0
+ui.MouseLockTest	7	No method reported	0	0	0
+ui.PlatformFallbackTest	2	Compile error	0	0	0
+ui.ScreenKeyboardTest	17	Compile error	0	0	0
+ui.TrayIconTest	2	Compile error	0	0	0
+ui.WebViewTest	21	Compile error	0	0	0
+ui.WindowCompositorTest	4	Reported	0	0	4
+ui.WindowDisplayTest	13	Reported	8	1	3
+ui.WindowEventTest	26	Reported	26	0	0
+ui.WindowFullscreenStateTest	5	Reported	2	0	3
+ui.WindowFullscreenTest	3	No method reported	0	0	0
+ui.WindowOrderTest	5	Reported	3	1	0
+ui.WindowStateTest	7	Reported	4	1	2
+ui.WindowTest	21	Reported	15	1	0

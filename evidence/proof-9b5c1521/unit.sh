@@ -27,6 +27,7 @@ export TMPDIR="$p/tmp-unit-$label"
 case "$group" in
   focused) selected='^(system\.Display|app\.ApplicationBackground|ui\.(Window|WindowDisplay|WindowEvent|WindowState))Test$' ;;
   regression) selected='^(app|system|ui)\.' ;;
+  regression-available) selected='^(?!(?:app\.FrameLoopTest|system\.ClipboardFormatTest|system\.GeolocationTest|system\.ResourceLeakTest|system\.SecureStorageTest|system\.StorageVolumeTest|ui\.DesktopMisuseTest|ui\.DragDropTest|ui\.GamepadTest|ui\.InputEventTest|ui\.MenuOpenCloseTest|ui\.MenuTest|ui\.PlatformFallbackTest|ui\.ScreenKeyboardTest|ui\.TrayIconTest|ui\.WebViewTest)$)(app|system|ui)\.' ;;
 esac
 record() {
   local name=$1 code=0
