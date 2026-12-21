@@ -12,6 +12,24 @@ use futures::FutureExt;
 
 use super::openfl_desktop_input::{set_winit_window_metrics, winit_pointer_grab, with_sdl_host_mut, with_window_host};
 use super::openfl_desktop_display::x11;
+use flight_host_platform_native::desktop::{DesktopTheme, DesktopWindow, PointerRectangle, ResizeEdge, StackPosition};
+
+// Flight's desktop window operations on the window's SDL or Winit host. Reads borrow the host shared, so they also
+// work while Flight's pump holds it so; changes borrow it alone.
+fn with_desktop<T>(geometry: &DesktopWindowGeometry, call: impl FnOnce(&dyn DesktopWindow) -> T) -> Option<T> {
+    // One of the two runs, so the call moves into whichever does.
+    let call = std::cell::Cell::new(Some(call));
+    with_window_host(geometry.native_window, geometry.winit,
+        |host| call.take().map(|call| call(host)), |host| call.take().map(|call| call(host))).flatten()
+}
+
+fn with_desktop_mut<T>(geometry: &DesktopWindowGeometry, call: impl FnOnce(&mut dyn DesktopWindow) -> T) -> Option<T> {
+    if geometry.winit {
+        let entry = crate::ffi_find_winit_host(geometry.native_window.addr())?;
+        return crate::ffi_with_winit_host_mut(entry, |host| Some(call(host)));
+    }
+    with_sdl_host_mut(geometry.native_window, |host| call(host))
+}
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_request_sdl_stencil(
@@ -23,17 +41,13 @@ pub unsafe extern "C" fn openfl_desktop_window_request_sdl_stencil(
     attributes.stencil.get_or_insert(true);
 }
 
-/// Makes the SDL window transparent where the platform composites windows, with an alpha channel in its GL
-/// framebuffer (Lime's `transparent` window attribute).
+/// Makes the SDL window transparent where the platform composites windows (Lime's `transparent` window attribute),
+/// through Flight's host option, which also gives its GL framebuffer an alpha channel.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_request_sdl_transparent(
     options: *mut flight_host_sdl::SdlHostOptions,
 ) {
-    let Some(options) = (unsafe { options.as_mut() }) else { return };
-    options.transparent = true;
-    let context = options.gl_context_options.get_or_insert_default();
-    let attributes = context.context_attributes.get_or_insert_default();
-    attributes.alpha = Some(true);
+    unsafe { crate::flight_set_sdl_host_options_transparent(options, true) };
 }
 
 unsafe extern "C" {
@@ -140,10 +154,22 @@ pub struct DesktopWindowGeometry {
     // A fullscreen change SDL did not apply before SDL_SyncWindow gave up, as on X11 without a window manager. It is
     // reported as applied, as SDL 2 reported a request, until SDL's own flags agree with it.
     pending_fullscreen: std::cell::Cell<Option<bool>>,
-    // The last cursor made from an image, which cursor style 12 shows again, owned here
-    custom_cursor: std::cell::Cell<*mut c_void>,
+    // The last cursor made from an image, which cursor style 12 shows again
+    custom_cursor: RefCell<Option<CustomCursor>>,
     // Whether the window keeps out of minimizing when it loses focus in exclusive fullscreen
     keep_on_focus_loss: std::cell::Cell<bool>,
+    // A cursor area set while the window could not take it (an X11 window that is not viewable cannot grab the
+    // pointer). SDL 2 kept the area and applied it once it could, so it is applied when the window is next polled
+    // viewable.
+    pending_mouse_rect: std::cell::Cell<Option<PointerRectangle>>,
+}
+
+struct CustomCursor {
+    rgba: Vec<u8>,
+    width: u16,
+    height: u16,
+    hot_x: u16,
+    hot_y: u16,
 }
 
 struct DesktopCloseRequests {
@@ -260,7 +286,17 @@ impl DesktopWindowGeometry {
         Some(())
     }
 
+    fn show_custom_cursor(&self, cursor: &CustomCursor) -> bool {
+        with_desktop_mut(self, |host| host.set_pixel_cursor(&cursor.rgba, cursor.width, cursor.height, cursor.hot_x, cursor.hot_y))
+            .unwrap_or(false)
+    }
+
     fn set_cursor(&self, style: i32) -> bool {
+        // The last cursor made from an image
+        if style == 12 {
+            let custom = self.custom_cursor.borrow();
+            return custom.as_ref().is_some_and(|cursor| self.show_custom_cursor(cursor));
+        }
         if self.winit {
             let cursor = match style {
                 -1 => "none",
@@ -285,11 +321,6 @@ impl DesktopWindowGeometry {
         }
         if style == -1 {
             return unsafe { SDL_HideCursor() };
-        }
-        // The last cursor made from an image
-        if style == 12 {
-            let custom = self.custom_cursor.get();
-            return !custom.is_null() && unsafe { SDL_SetCursor(custom) && SDL_ShowCursor() };
         }
         let mut cursors = self.sdl_cursors.borrow_mut();
         let Some(cursor) = cursors.get_mut(style as usize) else { return false };
@@ -490,8 +521,6 @@ impl Drop for DesktopWindowGeometry {
             unsafe { SDL_DestroyCursor(cursor) };
         }
         unsafe { SDL_ShowCursor() };
-        let custom = self.custom_cursor.replace(std::ptr::null_mut());
-        if !custom.is_null() { unsafe { SDL_DestroyCursor(custom) }; }
     }
 }
 
@@ -637,20 +666,22 @@ fn find_window(
                     dropped(DROP_FILE, path);
                 }))
             };
+            // On X11 the overlay's notice source reports exposure, visibility and placement in Lime's order, which
+            // Flight's X11 window state observer does not match.
+            #[cfg(target_os = "linux")]
+            let native = winit_x11_window_id(host)
+                .and_then(|id| x11_window_control::watch_notices(window.addr(), id, Arc::clone(&notification)));
+            #[cfg(not(target_os = "linux"))]
+            let native: Option<AppUnsubscribe> = None;
+            let x11 = native.is_some();
+            let app = subscribe_app_notices(capabilities, flight_host_winit::get_winit_host_lifecycle_capability(host),
+                !x11, Arc::clone(&notification));
             let [drop_file, notices] = subscribe_window(capabilities, drops,
                 flight_host_winit::get_winit_host_input_focus_capability(host),
                 flight_host_winit::get_winit_host_input_target(host),
                 Arc::clone(&notification),
-                {
-                    // On X11 the private notice source reports exposure, visibility and placement in
-                    // Lime's order, which Flight's X11 window state observer does not yet match.
-                    let x11 = winit_x11_window_id(host).is_some();
-                    let app = subscribe_app_notices(capabilities, flight_host_winit::get_winit_host_lifecycle_capability(host),
-                        !x11, Arc::clone(&notification));
-                    let native = host.on_x11_window_notice(Arc::clone(&notification));
-                    Arc::new(move || { app(); native(); })
-                },
-                winit_x11_window_id(host).is_some());
+                Arc::new(move || { app(); if let Some(native) = &native { native(); } }),
+                x11);
             (capabilities.clone(), [drop_file, Arc::new(move || { relock(); notices(); })])
         },
     )
@@ -747,8 +778,9 @@ pub extern "C" fn openfl_desktop_window_geometry(
             mouse_lock_requested,
             render_loss_subscription: RefCell::new(render_loss_subscription),
             pending_fullscreen: std::cell::Cell::new(None),
-            custom_cursor: std::cell::Cell::new(std::ptr::null_mut()),
+            custom_cursor: RefCell::new(None),
             keep_on_focus_loss: std::cell::Cell::new(false),
+            pending_mouse_rect: std::cell::Cell::new(None),
         };
         return Box::into_raw(Box::new(geometry));
     })
@@ -777,6 +809,15 @@ pub unsafe extern "C" fn openfl_desktop_window_watch_wgpu_loss(
 pub unsafe extern "C" fn openfl_desktop_window_poll_context_loss(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if geometry.context_lost.swap(false, Ordering::AcqRel) { return true; }
+    #[cfg(target_os = "linux")]
+    if let Some(rect) = geometry.pending_mouse_rect.get() {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if x11_window(geometry).is_some_and(|(display, window)| x11_window_control::viewable(display, window))
+                && with_desktop_mut(geometry, |host| host.set_pointer_rectangle(Some(rect))).unwrap_or(false) {
+                geometry.pending_mouse_rect.set(None);
+            }
+        }));
+    }
     let lost = if geometry.winit {
         // The OS event pump does not drive wgpu callbacks. The promise covers Destroyed
         // and loss before the first render state, so poll the device without waiting for work.
@@ -900,12 +941,9 @@ pub unsafe extern "C" fn openfl_desktop_window_active(geometry: *const DesktopWi
 pub unsafe extern "C" fn openfl_desktop_window_fullscreen(geometry: *const DesktopWindowGeometry) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        // An SDL window says what SDL has applied, as Lime reads SDL_GetWindowFlags; Flight's own state follows only
-        // once the window's events have been pumped
-        if let Some(window) = geometry.sdl_window() {
-            unsafe extern "C" { fn SDL_GetWindowFlags(window: *mut c_void) -> u64; }
-            const SDL_WINDOW_FULLSCREEN: u64 = 0x1;
-            let applied = unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_FULLSCREEN != 0;
+        // Flight reads back what the window system has applied, as Lime reads SDL_GetWindowFlags, before its own
+        // state follows the window's pumped events
+        if let Some(applied) = with_desktop(geometry, |host| host.desktop_fullscreen()).flatten() {
             return match geometry.pending_fullscreen.get() {
                 Some(requested) if requested != applied => requested,
                 _ => { geometry.pending_fullscreen.set(None); applied }
@@ -995,6 +1033,8 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
             }
             3 => {
                 let visible = host.visibility.as_ref()?;
+                #[cfg(target_os = "linux")]
+                if geometry.winit { x11_window_control::request_visible(geometry.native_window.addr(), first != 0); }
                 if first != 0 { (visible.show)(window); } else { (visible.hide)(window); }
             }
             4 => (host.state.as_ref()?.minimize)(window),
@@ -1090,6 +1130,7 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
     width: u32,
     height: u32,
     visible: bool,
+    transparent: bool,
     power_preference: u32,
 ) -> *mut crate::FfiWinitHostHandle {
     let mut event_loop = WINIT_EVENT_LOOP.with(|cell| cell.get());
@@ -1101,7 +1142,8 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
         WINIT_EVENT_LOOP.with(|cell| cell.set(event_loop));
     }
     let window = unsafe {
-        crate::flight_create_winit_native_window(event_loop, title, width, height, visible, power_preference, std::ptr::null_mut())
+        crate::flight_create_winit_native_window_with_transparency(event_loop, title, width, height, visible, transparent, power_preference,
+            std::ptr::null_mut())
     };
     if window.is_null() {
         return std::ptr::null_mut();
@@ -1127,14 +1169,16 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_pump_winit_host(host: *mut crate::FfiWinitHostHandle) -> u32 {
     let Some(entry) = crate::ffi_find_winit_host(host.addr()) else { return 2 };
+    #[cfg(target_os = "linux")]
+    x11_window_control::poll_notices(host.addr());
     if !entry.event_loop.get().is_null() {
         return unsafe { crate::flight_pump_winit_host(host, std::ptr::null_mut()) };
     }
     crate::ffi_pump_one_native_window(entry.window.get()).map_or(2, |(status, _)| status)
 }
 
-// Window stacking, moving and resizing on X11, through the window manager's EWMH messages, as native-desktop 1.2.2
-// does them (MIT): libX11 is loaded at run time, as an X11 host already has it.
+// What Flight does not give on X11, with libX11 loaded at run time, as an X11 host already has it: the decoration
+// hint GTK window managers read for a light or dark frame, and window notices in Lime's order.
 #[cfg(target_os = "linux")]
 mod x11_window_control {
     use std::ffi::{CStr, c_char, c_long, c_ulong, c_void};
@@ -1145,38 +1189,31 @@ mod x11_window_control {
         fn SDL_LoadFunction(library: *mut c_void, name: *const c_char) -> Option<unsafe extern "C" fn()>;
     }
 
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    struct ClientMessage {
-        kind: i32,
-        serial: c_ulong,
-        send_event: i32,
-        display: *mut c_void,
-        window: c_ulong,
-        message_type: c_ulong,
-        format: i32,
-        data: [c_long; 5],
-    }
-
-    #[repr(C)]
-    union Event {
-        client_message: ClientMessage,
-        padding: [c_long; 24],
-    }
-
     struct Library {
         intern_atom: unsafe extern "C" fn(*mut c_void, *const c_char, i32) -> c_ulong,
-        default_root_window: unsafe extern "C" fn(*mut c_void) -> c_ulong,
-        send_event: unsafe extern "C" fn(*mut c_void, c_ulong, i32, c_long, *mut Event) -> i32,
         flush: unsafe extern "C" fn(*mut c_void) -> i32,
-        ungrab_pointer: unsafe extern "C" fn(*mut c_void, c_ulong) -> i32,
-        lower_window: unsafe extern "C" fn(*mut c_void, c_ulong) -> i32,
-        query_pointer: unsafe extern "C" fn(*mut c_void, c_ulong, *mut c_ulong, *mut c_ulong, *mut i32, *mut i32, *mut i32, *mut i32, *mut u32) -> i32,
         change_property: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong, c_ulong, i32, i32, *const u8, i32) -> i32,
         delete_property: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong) -> i32,
         get_window_property: unsafe extern "C" fn(*mut c_void, c_ulong, c_ulong, c_long, c_long, i32, c_ulong, *mut c_ulong, *mut i32,
             *mut c_ulong, *mut c_ulong, *mut *mut u8) -> i32,
         free: unsafe extern "C" fn(*mut c_void) -> i32,
+        open_display: unsafe extern "C" fn(*const c_char) -> *mut c_void,
+        close_display: unsafe extern "C" fn(*mut c_void) -> i32,
+        select_input: unsafe extern "C" fn(*mut c_void, c_ulong, c_long) -> i32,
+        get_window_attributes: unsafe extern "C" fn(*mut c_void, c_ulong, *mut XEvent) -> i32,
+        pending: unsafe extern "C" fn(*mut c_void) -> i32,
+        next_event: unsafe extern "C" fn(*mut c_void, *mut XEvent) -> i32,
+        check_typed_window_event: unsafe extern "C" fn(*mut c_void, c_ulong, i32, *mut XEvent) -> i32,
+    }
+
+    // Room for an XEvent, and for XWindowAttributes, with the LP64 field offsets read below
+    #[repr(C, align(8))]
+    struct XEvent([u8; 192]);
+
+    impl XEvent {
+        fn new() -> Self { XEvent([0; 192]) }
+        fn int(&self, offset: usize) -> i32 { i32::from_ne_bytes(self.0[offset..offset + 4].try_into().unwrap()) }
+        fn ulong(&self, offset: usize) -> c_ulong { u64::from_ne_bytes(self.0[offset..offset + 8].try_into().unwrap()) as c_ulong }
     }
 
     unsafe impl Send for Library {}
@@ -1190,44 +1227,20 @@ mod x11_window_control {
             let symbol = |name: &CStr| SDL_LoadFunction(handle, name.as_ptr());
             Some(Library {
                 intern_atom: std::mem::transmute(symbol(c"XInternAtom")?),
-                default_root_window: std::mem::transmute(symbol(c"XDefaultRootWindow")?),
-                send_event: std::mem::transmute(symbol(c"XSendEvent")?),
                 flush: std::mem::transmute(symbol(c"XFlush")?),
-                ungrab_pointer: std::mem::transmute(symbol(c"XUngrabPointer")?),
-                lower_window: std::mem::transmute(symbol(c"XLowerWindow")?),
-                query_pointer: std::mem::transmute(symbol(c"XQueryPointer")?),
                 change_property: std::mem::transmute(symbol(c"XChangeProperty")?),
                 delete_property: std::mem::transmute(symbol(c"XDeleteProperty")?),
                 get_window_property: std::mem::transmute(symbol(c"XGetWindowProperty")?),
                 free: std::mem::transmute(symbol(c"XFree")?),
+                open_display: std::mem::transmute(symbol(c"XOpenDisplay")?),
+                close_display: std::mem::transmute(symbol(c"XCloseDisplay")?),
+                select_input: std::mem::transmute(symbol(c"XSelectInput")?),
+                get_window_attributes: std::mem::transmute(symbol(c"XGetWindowAttributes")?),
+                pending: std::mem::transmute(symbol(c"XPending")?),
+                next_event: std::mem::transmute(symbol(c"XNextEvent")?),
+                check_typed_window_event: std::mem::transmute(symbol(c"XCheckTypedWindowEvent")?),
             })
         }).as_ref()
-    }
-
-    const CLIENT_MESSAGE: i32 = 33;
-    const SUBSTRUCTURE_REDIRECT_MASK: c_long = 1 << 20;
-    const SUBSTRUCTURE_NOTIFY_MASK: c_long = 1 << 19;
-    const BUTTON1_MASK: u32 = 1 << 8;
-
-    // A message to the window manager about the window, sent to the root window as EWMH asks
-    fn send(display: *mut c_void, window: u64, atom: &CStr, data: [c_long; 5]) -> bool {
-        let Some(x11) = library() else { return false };
-        unsafe {
-            let root = (x11.default_root_window)(display);
-            let mut event = Event { padding: [0; 24] };
-            event.client_message = ClientMessage {
-                kind: CLIENT_MESSAGE, serial: 0, send_event: 0, display, window: window as c_ulong,
-                message_type: (x11.intern_atom)(display, atom.as_ptr(), 0), format: 32, data,
-            };
-            let sent = (x11.send_event)(display, root, 0, SUBSTRUCTURE_REDIRECT_MASK | SUBSTRUCTURE_NOTIFY_MASK, &mut event) != 0;
-            (x11.flush)(display);
-            sent
-        }
-    }
-
-    // _NET_RESTACK_WINDOW: the source (2 for an application acting for the user), the sibling, Above (0) or Below (1)
-    pub fn restack(display: *mut c_void, window: u64, sibling: u64, below: bool) -> bool {
-        sibling != 0 && sibling != window && send(display, window, c"_NET_RESTACK_WINDOW", [2, sibling as c_long, below as c_long, 0, 0])
     }
 
     // The decoration hint GTK window managers read for a light or dark frame, as Lime 8.4's WindowAppearance.cpp
@@ -1248,6 +1261,14 @@ mod x11_window_control {
         true
     }
 
+    // Whether the window and all its ancestors are mapped, which a pointer grab on it needs
+    pub fn viewable(display: *mut c_void, window: u64) -> bool {
+        let Some(x11) = library() else { return false };
+        let mut attributes = XEvent::new();
+        // XWindowAttributes.map_state; IsViewable is 2
+        unsafe { (x11.get_window_attributes)(display, window as c_ulong, &mut attributes) != 0 && attributes.int(100) == 2 }
+    }
+
     pub fn appearance(display: *mut c_void, window: u64) -> i32 {
         let Some(x11) = library() else { return 0 };
         unsafe {
@@ -1266,37 +1287,203 @@ mod x11_window_control {
         }
     }
 
-    pub fn lower(display: *mut c_void, window: u64) -> bool {
-        let Some(x11) = library() else { return false };
-        unsafe {
-            (x11.lower_window)(display, window as c_ulong);
-            (x11.flush)(display);
-        }
-        true
+    // Exposure, visibility and placement notices for a Winit window on X11, in Lime's (SDL 2's) order: "show",
+    // "hide", "minimize", "maximize", "restore" and "expose". A transient reparent reports nothing. Flight's X11
+    // window state observer orders and names these differently, so they are read here from a private X connection,
+    // whose event masks leave Winit's own selection intact.
+    struct Notices {
+        library: &'static Library,
+        display: *mut c_void,
+        window: c_ulong,
+        state: c_ulong,
+        hidden: c_ulong,
+        maximized_horizontal: c_ulong,
+        maximized_vertical: c_ulong,
+        requested_visible: bool,
+        pending_visibility: std::collections::VecDeque<bool>,
+        mapped: bool,
+        wm_hidden: bool,
+        wm_maximized: bool,
+        shown: bool,
+        minimized: bool,
+        maximized: bool,
+        notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>,
     }
 
-    // _NET_WM_MOVERESIZE: where the pointer is, the direction (0 to 7 for the edges and corners from the top left,
-    // clockwise, and 8 to move), the button and the source. The window manager then follows the pointer, which
-    // needs the first button down.
-    pub fn move_resize(display: *mut c_void, window: u64, direction: c_long) -> bool {
-        let Some(x11) = library() else { return false };
-        let (root_x, root_y) = unsafe {
-            let mut root = (x11.default_root_window)(display);
-            let (mut child, mut root_x, mut root_y, mut window_x, mut window_y, mut mask) = (0, 0, 0, 0, 0, 0u32);
-            if (x11.query_pointer)(display, root, &mut root, &mut child, &mut root_x, &mut root_y, &mut window_x, &mut window_y, &mut mask) == 0
-                || mask & BUTTON1_MASK == 0 { return false; }
-            // SDL holds the pointer while a button is down, which would keep it from the window manager
-            (x11.ungrab_pointer)(display, 0);
-            (root_x, root_y)
-        };
-        send(display, window, c"_NET_WM_MOVERESIZE", [root_x as c_long, root_y as c_long, direction, 1, 1])
+    const EXPOSE: i32 = 12;
+    const UNMAP_NOTIFY: i32 = 18;
+    const MAP_NOTIFY: i32 = 19;
+    const REPARENT_NOTIFY: i32 = 21;
+    const PROPERTY_NOTIFY: i32 = 28;
+    const XA_ATOM: c_ulong = 4;
+
+    impl Notices {
+        fn new(window: c_ulong, notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>) -> Option<Self> {
+            let library = library()?;
+            let display = unsafe { (library.open_display)(std::ptr::null()) };
+            if display.is_null() { return None; }
+            let atom = |name: &CStr| unsafe { (library.intern_atom)(display, name.as_ptr(), 0) };
+            let mut source = Notices {
+                library, display, window,
+                state: atom(c"_NET_WM_STATE"),
+                hidden: atom(c"_NET_WM_STATE_HIDDEN"),
+                maximized_horizontal: atom(c"_NET_WM_STATE_MAXIMIZED_HORZ"),
+                maximized_vertical: atom(c"_NET_WM_STATE_MAXIMIZED_VERT"),
+                requested_visible: true,
+                pending_visibility: std::collections::VecDeque::new(),
+                mapped: false, wm_hidden: false, wm_maximized: false,
+                shown: false, minimized: false, maximized: false,
+                notify,
+            };
+            // ExposureMask, StructureNotifyMask and PropertyChangeMask
+            unsafe { (library.select_input)(display, window, (1 << 15) | (1 << 17) | (1 << 22)) };
+            let mut attributes = XEvent::new();
+            if unsafe { (library.get_window_attributes)(display, window, &mut attributes) } == 0 { return None; }
+            // XWindowAttributes.map_state; IsUnmapped is 0
+            source.mapped = attributes.int(100) != 0;
+            source.read_placement();
+            source.shown = source.mapped && !source.wm_hidden;
+            source.minimized = source.wm_hidden;
+            source.maximized = source.wm_maximized && !source.minimized;
+            source.requested_visible = source.mapped || source.wm_hidden;
+            Some(source)
+        }
+
+        fn request_visible(&mut self, visible: bool) {
+            if self.pending_visibility.back().copied().unwrap_or(self.mapped) == visible {
+                if self.pending_visibility.is_empty() { self.requested_visible = visible; }
+            } else {
+                self.pending_visibility.push_back(visible);
+            }
+        }
+
+        fn observe_map(&mut self, mapped: bool) {
+            if self.pending_visibility.front() == Some(&mapped) {
+                self.pending_visibility.pop_front();
+                self.requested_visible = mapped;
+            } else if mapped {
+                self.requested_visible = true;
+            }
+            self.mapped = mapped;
+        }
+
+        fn read_placement(&mut self) {
+            let (mut kind, mut format, mut count, mut remaining) = (0, 0, 0, 0);
+            let mut data = std::ptr::null_mut();
+            unsafe {
+                let status = (self.library.get_window_property)(self.display, self.window, self.state, 0, 64, 0, XA_ATOM,
+                    &mut kind, &mut format, &mut count, &mut remaining, &mut data);
+                if status == 0 {
+                    // Format 32 properties are returned as native longs
+                    let atoms = if kind == XA_ATOM && format == 32 && !data.is_null() {
+                        std::slice::from_raw_parts(data.cast::<c_ulong>(), count as usize)
+                    } else {
+                        &[]
+                    };
+                    self.wm_hidden = atoms.contains(&self.hidden);
+                    self.wm_maximized = atoms.contains(&self.maximized_horizontal) && atoms.contains(&self.maximized_vertical);
+                }
+                if !data.is_null() { (self.library.free)(data.cast()); }
+            }
+        }
+
+        fn update_state(&mut self, notices: &mut Vec<&'static str>) {
+            let shown = self.mapped && !self.wm_hidden;
+            let minimized = !shown && self.requested_visible;
+            let maximized = self.wm_maximized && !minimized;
+            if self.shown && !shown { notices.push("hide"); }
+            if minimized && !self.minimized {
+                notices.push("minimize");
+            } else if !minimized {
+                if self.minimized || (self.maximized && !maximized) { notices.push("restore"); }
+                if !self.maximized && maximized { notices.push("maximize"); }
+            }
+            if !self.shown && shown { notices.push("show"); }
+            self.shown = shown;
+            self.minimized = minimized;
+            self.maximized = maximized;
+        }
+
+        fn poll(&mut self) -> Vec<&'static str> {
+            let mut notices = Vec::new();
+            unsafe {
+                while (self.library.pending)(self.display) > 0 {
+                    let mut event = XEvent::new();
+                    (self.library.next_event)(self.display, &mut event);
+                    match event.int(0) {
+                        MAP_NOTIFY => self.observe_map(true),
+                        UNMAP_NOTIFY => {
+                            // Reparenting transiently unmaps and maps the client, leaving visibility and placement
+                            let mut paired = XEvent::new();
+                            if (self.library.check_typed_window_event)(self.display, self.window, REPARENT_NOTIFY, &mut paired) != 0 {
+                                (self.library.check_typed_window_event)(self.display, self.window, MAP_NOTIFY, &mut paired);
+                                continue;
+                            }
+                            self.observe_map(false);
+                        }
+                        // XPropertyEvent.atom
+                        PROPERTY_NOTIFY if event.ulong(40) == self.state => self.read_placement(),
+                        // XExposeEvent.count
+                        EXPOSE if event.int(56) == 0 => {
+                            notices.push("expose");
+                            continue;
+                        }
+                        _ => continue,
+                    }
+                    self.update_state(&mut notices);
+                }
+            }
+            notices
+        }
+    }
+
+    impl Drop for Notices {
+        fn drop(&mut self) {
+            unsafe { (self.library.close_display)(self.display) };
+        }
+    }
+
+    thread_local! {
+        static NOTICES: std::cell::RefCell<Vec<(usize, Notices)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    // Watches the X11 window of the Winit host `host` until the returned call
+    pub fn watch_notices(host: usize, window: u64, notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>)
+        -> Option<flight_sdk::AppUnsubscribe>
+    {
+        let source = Notices::new(window as c_ulong, notify)?;
+        NOTICES.with(|sources| sources.borrow_mut().push((host, source)));
+        Some(std::sync::Arc::new(move || {
+            let _ = NOTICES.try_with(|sources| sources.borrow_mut().retain(|(watched, _)| *watched != host));
+        }))
+    }
+
+    // Reports what the X server said since the last pump of the Winit host `host`
+    pub fn poll_notices(host: usize) {
+        let polled = NOTICES.with(|sources| {
+            let mut sources = sources.borrow_mut();
+            let (_, source) = sources.iter_mut().find(|(watched, _)| *watched == host)?;
+            Some((source.poll(), source.notify.clone()))
+        });
+        if let Some((notices, notify)) = polled {
+            for notice in notices { notify(notice); }
+        }
+    }
+
+    // A show or hide asked of the Winit host `host`, so the unmap it makes is not taken for minimizing
+    pub fn request_visible(host: usize, visible: bool) {
+        NOTICES.with(|sources| {
+            if let Some((_, source)) = sources.borrow_mut().iter_mut().find(|(watched, _)| *watched == host) {
+                source.request_visible(visible);
+            }
+        });
     }
 }
 
 // The window's native handle, its display, and the kind of handle, numbered as Lime's WindowHandleType numbers them
 // (0 none, 1 Windows, 2 Cocoa, 3 X11, 4 Wayland), for SDL and Winit hosts alike
 fn native_handles(geometry: &DesktopWindowGeometry) -> Option<(u64, u64, i32)> {
-    use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
+    use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
     fn read(window: RawWindowHandle, display: Option<RawDisplayHandle>) -> Option<(u64, u64, i32)> {
         let display_pointer = |display: Option<RawDisplayHandle>| -> u64 {
             match display {
@@ -1314,10 +1501,10 @@ fn native_handles(geometry: &DesktopWindowGeometry) -> Option<(u64, u64, i32)> {
             _ => None,
         }
     }
-    with_window_host(geometry.native_window, geometry.winit,
-        |host| read(host.window_handle().ok()?.as_raw(), host.display_handle().ok().map(|handle| handle.as_raw())),
-        |host| read(host.window_handle().ok()?.as_raw(), host.display_handle().ok().map(|handle| handle.as_raw())),
-    ).flatten()
+    with_desktop(geometry, |host| {
+        let handles = host.desktop_handles()?;
+        read(handles.window.as_raw(), Some(handles.display.as_raw()))
+    }).flatten()
 }
 
 #[cfg(target_os = "linux")]
@@ -1327,7 +1514,8 @@ fn x11_window(geometry: &DesktopWindowGeometry) -> Option<(*mut c_void, u64)> {
 }
 
 /// Puts the window just above (`above`) or below `other`, or at the back of all windows with no `other`, without
-/// activating it. False where the window system has no way to, or did not take the request.
+/// activating it, through Flight's stacking (X11 only; verified upstream on Linux X11). False where the window system
+/// has no way to, or did not take the request.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_order(
     geometry: *const DesktopWindowGeometry,
@@ -1337,64 +1525,59 @@ pub unsafe extern "C" fn openfl_desktop_window_order(
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     let other = unsafe { other.as_ref() };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        #[cfg(target_os = "linux")]
-        {
-            let Some((display, window)) = x11_window(geometry) else { return false };
-            return match other {
-                None => x11_window_control::lower(display, window),
-                Some(other) => x11_window(other).is_some_and(|(_, sibling)| {
-                    x11_window_control::restack(display, window, sibling, !above)
-                }),
-            };
-        }
-        #[allow(unreachable_code)]
-        { let _ = (geometry, other, above); false }
+        with_desktop(geometry, |host| match other {
+            None => host.stack_window(StackPosition::Back),
+            Some(other) => with_desktop(other, |peer| {
+                host.stack_window(if above { StackPosition::Above(peer) } else { StackPosition::Below(peer) })
+            }).unwrap_or(false),
+        }).unwrap_or(false)
     })).unwrap_or(false)
 }
 
 /// Hands moving (`edges` 0) or resizing from the given edges (1 top, 2 bottom, 4 left, 8 right, combined for the
-/// corners) to the window manager, which follows the pointer while its first button is down
+/// corners) to the window manager, which follows the pointer while its first button is down, through Flight's
+/// interactive move and resize
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_move_resize(geometry: *const DesktopWindowGeometry, edges: i32) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    let (top, bottom, left, right) = (edges & 1 != 0, edges & 2 != 0, edges & 4 != 0, edges & 8 != 0);
+    let edge = match (top, bottom, left, right) {
+        _ if edges == 0 => None,
+        (true, _, true, _) => Some(ResizeEdge::NorthWest),
+        (true, _, _, true) => Some(ResizeEdge::NorthEast),
+        (_, true, _, true) => Some(ResizeEdge::SouthEast),
+        (_, true, true, _) => Some(ResizeEdge::SouthWest),
+        (true, _, _, _) => Some(ResizeEdge::North),
+        (_, _, _, true) => Some(ResizeEdge::East),
+        (_, true, _, _) => Some(ResizeEdge::South),
+        (_, _, true, _) => Some(ResizeEdge::West),
+        _ => return false,
+    };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        #[cfg(target_os = "linux")]
-        {
-            let (top, bottom, left, right) = (edges & 1 != 0, edges & 2 != 0, edges & 4 != 0, edges & 8 != 0);
-            let direction = match (top, bottom, left, right) {
-                _ if edges == 0 => 8,
-                (true, _, true, _) => 0,
-                (true, _, _, true) => 2,
-                (_, true, _, true) => 4,
-                (_, true, true, _) => 6,
-                (true, _, _, _) => 1,
-                (_, _, _, true) => 3,
-                (_, true, _, _) => 5,
-                (_, _, true, _) => 7,
-                _ => return false,
-            };
-            let Some((display, window)) = x11_window(geometry) else { return false };
-            return x11_window_control::move_resize(display, window, direction);
-        }
-        #[allow(unreachable_code)]
-        { let _ = (geometry, edges); false }
+        with_desktop(geometry, |host| host.begin_window_drag(edge)).unwrap_or(false)
     })).unwrap_or(false)
 }
 
-/// Confines the pointer to the rectangle, in window coordinates, or frees it with a width or height of 0 or less.
-/// SDL windows only.
+/// Confines the pointer to the rectangle, in window coordinates, or frees it with a width or height of 0 or less,
+/// through Flight's pointer confinement
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_mouse_rect(
     geometry: *const DesktopWindowGeometry, x: i32, y: i32, width: i32, height: i32,
 ) -> bool {
-    unsafe extern "C" {
-        fn SDL_SetWindowMouseRect(window: *mut c_void, rect: *const TextInputBounds) -> bool;
-    }
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    let rect = (width > 0 && height > 0).then(|| PointerRectangle { x, y, width: width as u32, height: height as u32 });
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let Some(window) = geometry.sdl_window() else { return false };
-        let rect = TextInputBounds { x, y, width, height };
-        unsafe { SDL_SetWindowMouseRect(window, if width > 0 && height > 0 { &rect } else { std::ptr::null() }) }
+        geometry.pending_mouse_rect.set(None);
+        if with_desktop_mut(geometry, |host| host.set_pointer_rectangle(rect)).unwrap_or(false) { return true; }
+        // Kept for when the window can take it, as SDL 2 kept it
+        #[cfg(target_os = "linux")]
+        if let (Some(rect), Some((display, window))) = (rect, x11_window(geometry)) {
+            if !x11_window_control::viewable(display, window) {
+                geometry.pending_mouse_rect.set(Some(rect));
+                return true;
+            }
+        }
+        false
     })).unwrap_or(false)
 }
 
@@ -1410,10 +1593,6 @@ pub unsafe extern "C" fn openfl_desktop_window_mouse_rect(
 pub unsafe extern "C" fn openfl_desktop_window_query(
     geometry: *const DesktopWindowGeometry, query: u32, out: *mut u8, capacity: i32,
 ) -> i32 {
-    unsafe extern "C" {
-        fn SDL_GetSystemTheme() -> i32;
-        fn SDL_GetWindowDisplayScale(window: *mut c_void) -> f32;
-    }
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return -1 };
     if out.is_null() || capacity < 3 { return -1; }
     // The values are made here and copied out unaligned: the caller's buffer may be bytes on any boundary, and a
@@ -1430,33 +1609,33 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
                 3
             }
             1 => {
-                out[0] = f64::from(unsafe { SDL_GetSystemTheme() });
+                // Flight's system theme; live theme switching was not exercised upstream
+                out[0] = match with_desktop(geometry, |host| host.desktop_theme()).flatten() {
+                    Some(DesktopTheme::Light) => 1.0,
+                    Some(DesktopTheme::Dark) => 2.0,
+                    None => 0.0,
+                };
                 1
             }
             2 => {
-                let Some(window) = geometry.sdl_window() else { return -1 };
-                let scale = unsafe { SDL_GetWindowDisplayScale(window) };
-                if scale <= 0.0 { return -1; }
-                out[0] = f64::from(scale);
+                let Some(metrics) = with_desktop(geometry, |host| host.desktop_metrics()).flatten() else { return -1 };
+                if !(metrics.display_scale > 0.0) { return -1; }
+                out[0] = metrics.display_scale;
                 1
             }
             4 => {
-                let Some(window) = geometry.sdl_window() else { return -1 };
-                unsafe extern "C" { fn SDL_GetWindowFlags(window: *mut c_void) -> u64; }
-                const SDL_WINDOW_TRANSPARENT: u64 = 0x4000_0000;
-                out[0] = if unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_TRANSPARENT != 0 { 1.0 } else { 0.0 };
+                let Some(transparent) = with_window_host(geometry.native_window, geometry.winit,
+                    |host| flight_host_sdl::is_sdl_host_transparent(host),
+                    |host| flight_host_winit::is_winit_host_transparent(host)) else { return -1 };
+                out[0] = if transparent { 1.0 } else { 0.0 };
                 1
             }
             5 => {
-                let Some(window) = geometry.sdl_window() else { return -1 };
-                unsafe extern "C" {
-                    fn SDL_GetWindowFlags(window: *mut c_void) -> u64;
-                    fn SDL_GetWindowFullscreenMode(window: *mut c_void) -> *const c_void;
-                }
-                const SDL_WINDOW_FULLSCREEN: u64 = 0x1;
-                let fullscreen = unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_FULLSCREEN != 0;
-                // SDL 3 is in exclusive fullscreen where the window has a display mode of its own
-                let exclusive = !unsafe { SDL_GetWindowFullscreenMode(window) }.is_null();
+                let Some(fullscreen) = with_desktop(geometry, |host| host.desktop_fullscreen()).flatten() else { return -1 };
+                // SDL 3 is in exclusive fullscreen where the window has a display mode of its own, which Flight does
+                // not report
+                unsafe extern "C" { fn SDL_GetWindowFullscreenMode(window: *mut c_void) -> *const c_void; }
+                let exclusive = geometry.sdl_window().is_some_and(|window| !unsafe { SDL_GetWindowFullscreenMode(window) }.is_null());
                 out[0] = if !fullscreen { 0.0 } else if exclusive { f64::from(0x1) } else { f64::from(0x1001) };
                 1
             }
@@ -1545,33 +1724,26 @@ pub unsafe extern "C" fn openfl_desktop_window_set_appearance(geometry: *const D
     })).unwrap_or(false)
 }
 
-/// Grabs the keyboard for the window, so system shortcuts reach it, or lets it go. SDL windows only.
-/// Makes a cursor of RGBA pixels with its hot spot and shows it, as `SDL_CreateColorCursor` does; cursor style 12
-/// shows it again. SDL windows only: Winit reports it unsupported.
+/// Makes a cursor of RGBA pixels with its hot spot and shows it, through Flight's pixel cursor; cursor style 12
+/// shows it again
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_custom_cursor(
     geometry: *const DesktopWindowGeometry, pixels: *const u8, width: i32, height: i32, stride: i32, hot_x: i32, hot_y: i32,
 ) -> bool {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     if pixels.is_null() || width <= 0 || height <= 0 || stride < width * 4 { return false; }
+    let (Ok(width), Ok(height), Ok(hot_x), Ok(hot_y)) = (u16::try_from(width), u16::try_from(height), u16::try_from(hot_x), u16::try_from(hot_y))
+        else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let Some(_) = geometry.sdl_window() else { return false };
-        unsafe extern "C" {
-            fn SDL_CreateSurfaceFrom(width: i32, height: i32, format: u32, pixels: *mut c_void, pitch: i32) -> *mut c_void;
-            fn SDL_DestroySurface(surface: *mut c_void);
-            fn SDL_CreateColorCursor(surface: *mut c_void, hot_x: i32, hot_y: i32) -> *mut c_void;
+        // Flight takes rows packed tightly
+        let row = usize::from(width) * 4;
+        let mut rgba = Vec::with_capacity(row * usize::from(height));
+        for y in 0..usize::from(height) {
+            rgba.extend_from_slice(unsafe { std::slice::from_raw_parts(pixels.add(y * stride as usize), row) });
         }
-        // SDL_PIXELFORMAT_RGBA32, bytes in R, G, B, A order; SDL premultiplies what X11 needs
-        const SDL_PIXELFORMAT_RGBA32: u32 = if cfg!(target_endian = "little") { 0x16762004 } else { 0x16462004 };
-        let surface = unsafe { SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, pixels as *mut c_void, stride) };
-        if surface.is_null() { return false; }
-        let cursor = unsafe { SDL_CreateColorCursor(surface, hot_x, hot_y) };
-        unsafe { SDL_DestroySurface(surface) };
-        if cursor.is_null() { return false; }
-        // The new cursor is shown before the last is freed, which SDL would otherwise replace with its default
-        unsafe { SDL_SetCursor(cursor); SDL_ShowCursor(); }
-        let previous = geometry.custom_cursor.replace(cursor);
-        if !previous.is_null() { unsafe { SDL_DestroyCursor(previous) }; }
+        let cursor = CustomCursor { rgba, width, height, hot_x, hot_y };
+        if !geometry.show_custom_cursor(&cursor) { return false; }
+        geometry.custom_cursor.replace(Some(cursor));
         true
     })).unwrap_or(false);
 }
@@ -1598,14 +1770,11 @@ pub unsafe extern "C" fn openfl_desktop_window_minimize_on_focus_loss(geometry: 
     minimize
 }
 
+/// Grabs the keyboard for the window, so system shortcuts reach it, or lets it go, through Flight's keyboard grab.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_keyboard_grab(geometry: *const DesktopWindowGeometry, grab: bool) -> bool {
-    unsafe extern "C" {
-        fn SDL_SetWindowKeyboardGrab(window: *mut c_void, grabbed: bool) -> bool;
-    }
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let Some(window) = geometry.sdl_window() else { return false };
-        unsafe { SDL_SetWindowKeyboardGrab(window, grab) }
+        with_desktop_mut(geometry, |host| host.set_keyboard_grab(grab)).unwrap_or(false)
     })).unwrap_or(false)
 }
