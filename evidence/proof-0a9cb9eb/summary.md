@@ -7,3 +7,7 @@ The [text](text-selector.txt) and [27-class regression](regression-selector.txt)
 ## SDK and patch verification
 
 The new Linux64 desktop SDK rebuilt offline with stock Stage3D enabled and exit 0. The independent source patch check exited 0. It reported PASS for both `native/desktop-window/sdl-transparent-window.patch` and the `sdl3-src-wm-name.patch` crate patch against sdl3-src 3.4.22. See the [build log](logs/sdk-build.log), [SDK manifest](sdk-Linux64.json), and [source patch check](logs/source-patches-launch.log).
+
+## Full gate
+
+All 228 commands returned 0 and the wrapper exited 0. Steps 106–117 passed on the first run without the reported NativeToolkit mount-sync error. Clipboard step 165 and all six URLLoader wire commands passed. npm, SWC, Royale and standard AS3 acceptance (22/22) passed. See the [per-command results](gate-steps.tsv) and [AS3 acceptance log](gate-steps/228-L280.log). The gate output was cleared after preserving its logs.
