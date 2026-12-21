@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -119,6 +120,10 @@ typedef struct cairo_matrix {
     X(void, font_face_destroy, (cairo_font_face_t *face)) \
     X(int, font_face_status, (cairo_font_face_t *face)) \
     X(int, font_face_set_user_data, (cairo_font_face_t *face, const cairo_user_data_key_t *key, void *data, void (*destroy)(void *))) \
+    X(void *, font_face_get_user_data, (cairo_font_face_t *face, const cairo_user_data_key_t *key)) \
+    X(int, font_face_get_type, (cairo_font_face_t *face)) \
+    X(const char *, font_options_get_variations, (cairo_font_options_t *options)) \
+    X(void, font_options_set_variations, (cairo_font_options_t *options, const char *variations)) \
     X(void, set_font_size, (cairo_t *context, double size)) \
     X(void, show_glyphs, (cairo_t *context, const cairo_glyph_t *glyphs, int count)) \
     X(void, show_text, (cairo_t *context, const char *text)) \
@@ -185,7 +190,9 @@ CAIRO_FUNCTIONS(DECLARE_CAIRO)
 #define LINKED_SYMBOLS(X) \
     X(FT_Init_FreeType) X(FT_New_Memory_Face) X(FT_Done_FreeType) X(FT_Done_Face) X(FT_Set_Char_Size) \
     X(FT_Load_Glyph) X(FT_Render_Glyph) X(FT_Set_Transform) X(FT_Set_Charmap) X(FT_Get_First_Char) \
-    X(FT_Get_Next_Char) X(FT_Outline_Decompose) X(FT_Get_Kerning) X(cairo_ft_font_face_create_for_ft_face)
+    X(FT_Get_Next_Char) X(FT_Outline_Decompose) X(FT_Get_Kerning) X(cairo_ft_font_face_create_for_ft_face) \
+    X(FT_Get_Char_Index) X(FT_Get_MM_Var) X(FT_Get_Var_Design_Coordinates) X(FT_Set_Var_Design_Coordinates) \
+    X(FT_Done_MM_Var) X(FT_Property_Set)
 #define DECLARE_LINKED(name) extern void name(void);
 LINKED_SYMBOLS(DECLARE_LINKED)
 #undef DECLARE_LINKED
@@ -276,6 +283,8 @@ typedef struct {
     unsigned char *bytes;
     int (*done_library)(void *library);
     int (*done_face)(void *face);
+    /* A face can be shared by a Lime Font, the HarfBuzz fonts made from it and the Cairo faces that wrap it */
+    unsigned int references;
 } FreeTypeFace;
 
 static const cairo_user_data_key_t free_type_key = {0};
@@ -283,18 +292,19 @@ static const cairo_user_data_key_t free_type_key = {0};
 static void close_free_type_face(void *data)
 {
     FreeTypeFace *font = data;
-    if (!font) return;
+    if (!font || --font->references > 0) return;
     if (font->face) font->done_face(font->face);
     if (font->library) font->done_library(font->library);
     free(font->bytes);
     free(font);
 }
 
-static FreeTypeFace *open_free_type_face(const unsigned char *bytes, int length, bool copy)
+static FreeTypeFace *open_free_type_face_at(const unsigned char *bytes, int length, bool copy, int index)
 {
-    if (!bytes || length <= 0) return NULL;
+    if (!bytes || length <= 0 || index < 0) return NULL;
     FreeTypeFace *font = calloc(1, sizeof(*font));
     if (!font) return NULL;
+    font->references = 1;
     int (*init)(void **) = (int (*)(void **))load_symbol("FT_Init_FreeType");
     int (*new_face)(void *, const unsigned char *, long, long, void **) =
         (int (*)(void *, const unsigned char *, long, long, void **))load_symbol("FT_New_Memory_Face");
@@ -308,7 +318,7 @@ static FreeTypeFace *open_free_type_face(const unsigned char *bytes, int length,
         memcpy(font->bytes, bytes, (size_t)length);
         bytes = font->bytes;
     }
-    if (new_face(font->library, bytes, length, 0, &font->face) != 0) goto failed;
+    if (new_face(font->library, bytes, length, index, &font->face) != 0) goto failed;
     return font;
 
 failed:
@@ -316,25 +326,9 @@ failed:
     return NULL;
 }
 
-void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags)
+static FreeTypeFace *open_free_type_face(const unsigned char *bytes, int length, bool copy)
 {
-    OpenflCairo *image = allocate_image();
-    if (!image) return NULL;
-    cairo_font_face_t *(*create_face)(void *, int) =
-        (cairo_font_face_t *(*)(void *, int))load_symbol("cairo_ft_font_face_create_for_ft_face");
-    FreeTypeFace *font = create_face ? open_free_type_face(bytes, length, true) : NULL;
-    if (!font) {
-        openfl_cairo_close(image);
-        return NULL;
-    }
-    image->font_face = create_face(font->face, load_flags);
-    if (image->font_face && image->font_face_status(image->font_face) == 0
-        && image->font_face_set_user_data(image->font_face, &free_type_key, font, close_free_type_face) == 0)
-        return image;
-
-    openfl_cairo_close(image);
-    close_free_type_face(font);
-    return NULL;
+    return open_free_type_face_at(bytes, length, copy, 0);
 }
 
 /* Public FreeType ABI prefixes used to read the active slot without development headers. */
@@ -398,7 +392,11 @@ enum {
     FREE_TYPE_LOAD_FORCE_AUTOHINT = 1 << 5,
     FREE_TYPE_FACE_KERNING = 1 << 6,
     FREE_TYPE_RENDER_NORMAL = 0,
+    FREE_TYPE_PIXEL_MODE_MONO = 1,
     FREE_TYPE_PIXEL_MODE_GRAY = 2,
+    FREE_TYPE_PIXEL_MODE_LCD = 5,
+    FREE_TYPE_PIXEL_MODE_BGRA = 7,
+    FREE_TYPE_LOAD_NO_HINTING = 1 << 1,
     FREE_TYPE_FORMAT_OUTLINE = 0x6f75746c,
 };
 
@@ -411,6 +409,7 @@ static bool set_free_type_size(FreeTypeFace *font, int point_size, unsigned int 
 }
 
 #include "openfl_harfbuzz_impl.h"
+#include "openfl_system_fonts_impl.h"
 
 static void *load_free_type_glyph(FreeTypeFace *font, int glyph, int font_size, int32_t flags)
 {
@@ -423,23 +422,6 @@ static void *load_free_type_glyph(FreeTypeFace *font, int glyph, int font_size, 
     FreeTypeFaceRecord face;
     memcpy(&face, font->face, sizeof(face));
     return face.glyph;
-}
-
-bool openfl_cairo_read_sized_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *destination)
-{
-    if (!destination) return false;
-    FreeTypeFace *font = open_free_type_face(bytes, length, false);
-    if (!font) return false;
-    void *glyph_slot = load_free_type_glyph(font, glyph, font_size, FREE_TYPE_LOAD_NO_BITMAP | FREE_TYPE_LOAD_FORCE_AUTOHINT);
-    if (glyph_slot) {
-        FreeTypeGlyphSlotRecord slot;
-        memcpy(&slot, glyph_slot, sizeof(slot));
-        const int32_t metrics[] = {(int32_t)slot.height, (int32_t)slot.horizontal_x, (int32_t)slot.horizontal_y,
-            (int32_t)slot.horizontal_advance, (int32_t)slot.vertical_x, (int32_t)slot.vertical_y, (int32_t)slot.vertical_advance};
-        memcpy(destination, metrics, sizeof(metrics));
-    }
-    close_free_type_face(font);
-    return glyph_slot != NULL;
 }
 
 typedef struct {
@@ -470,20 +452,91 @@ static bool copy_free_type_coverage(FreeTypeCoverage *coverage, const FreeTypeGl
     return true;
 }
 
-void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *bounds)
+/* A glyph the font gives as a bitmap of its own, which FreeType loads in place of the outline where the font has one
+   at the size, as Lime renders it: 1-bit, grey, LCD or BGRA, as RGBA. `white` gives white with the coverage as alpha,
+   as Lime's renderGlyphWithLoadFlags() does, where renderGlyph() gives the coverage in every component. */
+static FreeTypeGlyphPixels *copy_free_type_bitmap(const FreeTypeGlyphSlotRecord *slot, bool white, unsigned char *bounds)
 {
-    if (font_size < 0 || !bounds) return NULL;
-    FreeTypeFace *font = open_free_type_face(bytes, length, false);
-    if (!font) return NULL;
+    const FreeTypeBitmap *bitmap = &slot->bitmap;
+    int width;
+    switch (bitmap->pixel_mode) {
+    case FREE_TYPE_PIXEL_MODE_LCD: width = (int)(bitmap->width / 3); break;
+    case FREE_TYPE_PIXEL_MODE_MONO:
+    case FREE_TYPE_PIXEL_MODE_GRAY:
+    case FREE_TYPE_PIXEL_MODE_BGRA: width = (int)bitmap->width; break;
+    default: return NULL;
+    }
+    int height = (int)bitmap->rows;
+    if (width <= 0 || height <= 0 || !bitmap->buffer || width > (INT32_MAX / 4) / height) return NULL;
+    int pixel_length = width * height * 4;
+    FreeTypeGlyphPixels *image = calloc(1, sizeof(*image) + (size_t)pixel_length);
+    if (!image) return NULL;
+    image->length = pixel_length;
+    const int32_t geometry[] = {width, height, slot->bitmap_left, slot->bitmap_top};
+    memcpy(bounds, geometry, sizeof(geometry));
+    int pitch = bitmap->pitch;
+    for (int y = 0; y < height; y++) {
+        /* A negative pitch has the bottom row first */
+        const unsigned char *row = pitch >= 0 ? bitmap->buffer + (ptrdiff_t)y * pitch : bitmap->buffer + (ptrdiff_t)(height - 1 - y) * -pitch;
+        unsigned char *pixel = image->rgba + (size_t)y * width * 4;
+        for (int x = 0; x < width; x++, pixel += 4) {
+            unsigned char r, g, b, a;
+            switch (bitmap->pixel_mode) {
+            case FREE_TYPE_PIXEL_MODE_LCD:
+                r = row[x * 3];
+                g = row[x * 3 + 1];
+                b = row[x * 3 + 2];
+                a = (unsigned char)((r + g + b) / 3);
+                if (white) r = g = b = 255;
+                break;
+            case FREE_TYPE_PIXEL_MODE_MONO:
+                a = (row[x >> 3] & (0x80 >> (x & 7))) ? 255 : 0;
+                r = g = b = white ? 255 : a;
+                break;
+            case FREE_TYPE_PIXEL_MODE_GRAY:
+                a = row[x];
+                r = g = b = white ? 255 : a;
+                break;
+            default:
+                b = row[x * 4];
+                g = row[x * 4 + 1];
+                r = row[x * 4 + 2];
+                a = row[x * 4 + 3];
+                break;
+            }
+            pixel[0] = r;
+            pixel[1] = g;
+            pixel[2] = b;
+            pixel[3] = a;
+        }
+    }
+    return image;
+}
+
+/* renderGlyph(): the glyph at the face's size as Lime renders it for LCD, shifted right `subpixel` 64ths of a pixel */
+static FreeTypeGlyphPixels *render_lime_glyph(FreeTypeFace *font, int glyph, long subpixel, unsigned char *bounds)
+{
+    if (!bounds) return NULL;
     FreeTypeGlyphPixels *image = NULL;
     FreeTypeCoverage coverage[3] = {{0}};
     int (*render_glyph)(void *, int) = (int (*)(void *, int))load_symbol("FT_Render_Glyph");
     void (*set_transform)(void *, const void *, const FreeTypeVector *) =
         (void (*)(void *, const void *, const FreeTypeVector *))load_symbol("FT_Set_Transform");
-    if (!render_glyph || !set_transform || !set_free_type_size(font, font_size, 96)) goto done;
+    if (!render_glyph || !set_transform) return NULL;
+
+    /* A font's own bitmap is given as it is, which the shifted samples below can't take */
+    void *loaded = load_free_type_glyph(font, glyph, -1, FREE_TYPE_LOAD_FORCE_AUTOHINT);
+    if (!loaded) return NULL;
+    FreeTypeGlyphSlotRecord first;
+    memcpy(&first, loaded, sizeof(first));
+    if (first.format != FREE_TYPE_FORMAT_OUTLINE) {
+        if (render_glyph(loaded, FREE_TYPE_RENDER_NORMAL) != 0) return NULL;
+        memcpy(&first, loaded, sizeof(first));
+        return copy_free_type_bitmap(&first, false, bounds);
+    }
 
     // Lime uses Harmony's three shifted grayscale samples even when the system FreeType uses LCD filtering.
-    const FreeTypeVector offsets[] = {{21, 0}, {0, 0}, {-21, 0}};
+    const FreeTypeVector offsets[] = {{21 + subpixel, 0}, {subpixel, 0}, {-21 + subpixel, 0}};
     int64_t left = INT64_MAX, right = INT64_MIN, bottom = INT64_MAX, top = INT64_MIN;
     for (int channel = 0; channel < 3; channel++) {
         set_transform(font->face, NULL, &offsets[channel]);
@@ -528,9 +581,28 @@ void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int g
     }
 
 done:
+    set_transform(font->face, NULL, NULL);
     for (int channel = 0; channel < 3; channel++) free(coverage[channel].pixels);
-    close_free_type_face(font);
     return image;
+}
+
+/* renderGlyphWithLoadFlags() with flags: Lime's FT_LOAD_NO_BITMAP | FT_LOAD_DEFAULT | flags, rendered normally, or in
+   the mode the flags' load target names where they ask FT_LOAD_RENDER */
+static FreeTypeGlyphPixels *render_glyph_with_flags(FreeTypeFace *font, int glyph, int flags, long subpixel, unsigned char *bounds)
+{
+    if (!bounds) return NULL;
+    int (*render_glyph)(void *, int) = (int (*)(void *, int))load_symbol("FT_Render_Glyph");
+    void (*set_transform)(void *, const void *, const FreeTypeVector *) =
+        (void (*)(void *, const void *, const FreeTypeVector *))load_symbol("FT_Set_Transform");
+    if (!render_glyph || !set_transform) return NULL;
+    const FreeTypeVector delta = {subpixel, 0};
+    if (subpixel != 0) set_transform(font->face, NULL, &delta);
+    void *loaded = load_free_type_glyph(font, glyph, -1, FREE_TYPE_LOAD_NO_BITMAP | flags);
+    if (subpixel != 0) set_transform(font->face, NULL, NULL);
+    if (!loaded || render_glyph(loaded, FREE_TYPE_RENDER_NORMAL) != 0) return NULL;
+    FreeTypeGlyphSlotRecord slot;
+    memcpy(&slot, loaded, sizeof(slot));
+    return copy_free_type_bitmap(&slot, true, bounds);
 }
 
 bool openfl_cairo_copy_ft_glyph(void *handle, unsigned char *destination, int length)
@@ -595,9 +667,11 @@ static bool append_outline_int(FreeTypeOutlineData *data, int32_t value)
     return append_outline_data(data, &value, sizeof(value));
 }
 
+/* A string as its length and its bytes, or a length of -1 for none */
 static bool append_outline_string(FreeTypeOutlineData *data, const char *value)
 {
-    size_t length = value ? strlen(value) : 0;
+    if (!value) return append_outline_int(data, -1);
+    size_t length = strlen(value);
     return length <= INT32_MAX && append_outline_int(data, (int32_t)length) && append_outline_data(data, value, length);
 }
 
@@ -629,7 +703,7 @@ static int outline_cubic(const FreeTypeVector *first, const FreeTypeVector *seco
     return append_outline_command(data, 4, points, 3);
 }
 
-static bool decompose_free_type_face(FreeTypeFace *font, FreeTypeOutlineData *data, FreeTypeOutlineData *indices)
+static bool decompose_free_type_face(FreeTypeFace *font, FreeTypeOutlineData *data, FreeTypeOutlineData *indices, bool hinted)
 {
     int (*set_charmap)(void *, void *) = (int (*)(void *, void *))load_symbol("FT_Set_Charmap");
     unsigned long (*first_character)(void *, unsigned int *) =
@@ -663,7 +737,8 @@ static bool decompose_free_type_face(FreeTypeFace *font, FreeTypeOutlineData *da
     unsigned int glyph;
     for (unsigned long character = first_character(font->face, &glyph); glyph != 0;
         character = next_character(font->face, character, &glyph)) {
-        void *glyph_slot = load_free_type_glyph(font, (int)glyph, -1, FREE_TYPE_LOAD_NO_BITMAP | FREE_TYPE_LOAD_FORCE_AUTOHINT);
+        void *glyph_slot = load_free_type_glyph(font, (int)glyph, -1,
+            FREE_TYPE_LOAD_NO_BITMAP | (hinted ? FREE_TYPE_LOAD_FORCE_AUTOHINT : FREE_TYPE_LOAD_NO_HINTING));
         if (!glyph_slot) continue;
         FreeTypeGlyphSlotRecord slot;
         memcpy(&slot, glyph_slot, sizeof(slot));
@@ -702,16 +777,12 @@ static bool decompose_free_type_face(FreeTypeFace *font, FreeTypeOutlineData *da
     return true;
 }
 
-void *openfl_cairo_decompose_ft_font(const unsigned char *bytes, int length, unsigned char *result_length)
+static FreeTypeOutlineData *decompose_lime_font(FreeTypeFace *font, bool hinted, unsigned char *result_length)
 {
-    if (!result_length) return NULL;
-    FreeTypeFace *font = open_free_type_face(bytes, length, false);
-    if (!font) return NULL;
     FreeTypeOutlineData *data = calloc(1, sizeof(*data));
     FreeTypeOutlineData indices = {0};
-    bool ok = data && decompose_free_type_face(font, data, &indices);
+    bool ok = data && decompose_free_type_face(font, data, &indices, hinted);
     free(indices.bytes);
-    close_free_type_face(font);
     if (!ok) {
         openfl_cairo_free_ft_font(data);
         return NULL;
@@ -737,6 +808,346 @@ void openfl_cairo_free_ft_font(void *handle)
     free(data);
 }
 
+/* A Lime Font's FreeType face, kept for the font's life as Lime keeps it: its size, its variation's design
+   coordinates and its library's stem darkening are the font's, and HarfBuzz and Cairo draw with the same face */
+typedef struct {
+#ifdef OPENFL_HASHLINK
+    void (*finalize)(void *);
+#endif
+    FreeTypeFace *face;
+} OpenflFtFont;
+
+/* FT_Var_Axis and FT_MM_Var, whose layout FreeType keeps */
+typedef struct {
+    char *name;
+    long minimum, def, maximum;
+    unsigned long tag;
+    unsigned int strid;
+} FreeTypeVarAxis;
+
+typedef struct {
+    unsigned int num_axis, num_designs, num_namedstyles;
+    FreeTypeVarAxis *axis;
+    void *namedstyle;
+} FreeTypeMMVar;
+
+enum {
+    FREE_TYPE_STYLE_ITALIC = 1,
+    FREE_TYPE_STYLE_BOLD = 2,
+};
+
+void openfl_cairo_ft_font_close(void *handle)
+{
+    OpenflFtFont *font = handle;
+    if (!font || !font->face) return;
+    close_free_type_face(font->face);
+    font->face = NULL;
+#ifndef OPENFL_HASHLINK
+    free(font);
+#endif
+}
+
+void *openfl_cairo_ft_font_open(const unsigned char *bytes, int length, int index)
+{
+    FreeTypeFace *face = open_free_type_face_at(bytes, length, true, index);
+    if (!face) return NULL;
+#ifdef OPENFL_HASHLINK
+    OpenflFtFont *font = hl_gc_alloc_finalizer(sizeof(*font));
+    if (font) font->finalize = openfl_cairo_ft_font_close;
+#else
+    OpenflFtFont *font = calloc(1, sizeof(*font));
+#endif
+    if (!font) {
+        close_free_type_face(face);
+        return NULL;
+    }
+    font->face = face;
+    return font;
+}
+
+static FreeTypeFace *ft_font_face(void *handle)
+{
+    OpenflFtFont *font = handle;
+    return font ? font->face : NULL;
+}
+
+/* destination: face flags, style flags, glyph count, units per em, ascender, descender, height, underline position
+   and thickness, and the number of faces in the file, as ten 32-bit integers */
+bool openfl_cairo_ft_font_info(void *handle, unsigned char *destination)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font || !destination) return false;
+    FreeTypeFaceRecord face;
+    memcpy(&face, font->face, sizeof(face));
+    const int32_t info[] = {(int32_t)face.face_flags, (int32_t)face.style_flags, (int32_t)face.num_glyphs, face.units_per_em,
+        face.ascender, face.descender, face.height, face.underline_position, face.underline_thickness, (int32_t)face.num_faces};
+    memcpy(destination, info, sizeof(info));
+    return true;
+}
+
+/* The family name as FreeType reads it, its UTF-8 length returned and as much as fits copied */
+int openfl_cairo_ft_font_family_name(void *handle, unsigned char *destination, int capacity)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font) return -1;
+    FreeTypeFaceRecord face;
+    memcpy(&face, font->face, sizeof(face));
+    if (!face.family_name) return -1;
+    size_t length = strlen(face.family_name);
+    if (length > INT32_MAX) return -1;
+    if (destination && capacity > 0) memcpy(destination, face.family_name, length < (size_t)capacity ? length : (size_t)capacity);
+    return (int)length;
+}
+
+int openfl_cairo_ft_font_glyph_index(void *handle, int character)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    unsigned int (*char_index)(void *, unsigned long) = (unsigned int (*)(void *, unsigned long))load_symbol("FT_Get_Char_Index");
+    if (!font || !char_index || character < 0) return 0;
+    return (int)char_index(font->face, (unsigned long)character);
+}
+
+/* Lime's Font.__setSize(): a failure, as at a size a bitmap font hasn't, keeps the size before */
+void openfl_cairo_ft_font_set_size(void *handle, int size, int dpi)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (font && dpi > 0) set_free_type_size(font, size, (unsigned int)dpi);
+}
+
+/* destination: seven 32-bit integers, as openfl_cairo_read_sized_ft_glyph_metrics() gives, at the face's size */
+bool openfl_cairo_ft_font_glyph_metrics(void *handle, int glyph, unsigned char *destination)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font || !destination) return false;
+    void *glyph_slot = load_free_type_glyph(font, glyph, -1, FREE_TYPE_LOAD_NO_BITMAP | FREE_TYPE_LOAD_FORCE_AUTOHINT);
+    if (!glyph_slot) return false;
+    FreeTypeGlyphSlotRecord slot;
+    memcpy(&slot, glyph_slot, sizeof(slot));
+    const int32_t metrics[] = {(int32_t)slot.height, (int32_t)slot.horizontal_x, (int32_t)slot.horizontal_y,
+        (int32_t)slot.horizontal_advance, (int32_t)slot.vertical_x, (int32_t)slot.vertical_y, (int32_t)slot.vertical_advance};
+    memcpy(destination, metrics, sizeof(metrics));
+    return true;
+}
+
+/* At the face's size: flags -1 renders as renderGlyph() does, others as renderGlyphWithLoadFlags() with them. subpixel
+   shifts the outline right, in 64ths of a pixel. The result is copied and freed as openfl_cairo_render_ft_glyph()'s. */
+void *openfl_cairo_ft_font_render_glyph(void *handle, int glyph, int flags, int subpixel, unsigned char *bounds)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font || !bounds || glyph < 0) return NULL;
+    return flags == -1 ? render_lime_glyph(font, glyph, subpixel, bounds) : render_glyph_with_flags(font, glyph, flags, subpixel, bounds);
+}
+
+void *openfl_cairo_ft_font_decompose(void *handle, bool hinted, unsigned char *result_length)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font || !result_length) return NULL;
+    return decompose_lime_font(font, hinted, result_length);
+}
+
+static FreeTypeMMVar *get_free_type_axes(FreeTypeFace *font)
+{
+    int (*get_mm_var)(void *, FreeTypeMMVar **) = (int (*)(void *, FreeTypeMMVar **))load_symbol("FT_Get_MM_Var");
+    FreeTypeMMVar *axes = NULL;
+    if (!get_mm_var || get_mm_var(font->face, &axes) != 0) return NULL;
+    return axes;
+}
+
+static void done_free_type_axes(FreeTypeFace *font, FreeTypeMMVar *axes)
+{
+    int (*done_mm_var)(void *, FreeTypeMMVar *) = (int (*)(void *, FreeTypeMMVar *))load_symbol("FT_Done_MM_Var");
+    if (axes && done_mm_var) done_mm_var(font->library, axes);
+}
+
+/* The face's design coordinates, or the axes' defaults where FreeType gives none */
+static long *get_free_type_coordinates(FreeTypeFace *font, const FreeTypeMMVar *axes)
+{
+    int (*get_coordinates)(void *, unsigned int, long *) =
+        (int (*)(void *, unsigned int, long *))load_symbol("FT_Get_Var_Design_Coordinates");
+    long *coordinates = calloc(axes->num_axis ? axes->num_axis : 1, sizeof(long));
+    if (!coordinates) return NULL;
+    if (!get_coordinates || get_coordinates(font->face, axes->num_axis, coordinates) != 0)
+        for (unsigned int i = 0; i < axes->num_axis; i++) coordinates[i] = axes->axis[i].def;
+    return coordinates;
+}
+
+#define FREE_TYPE_TAG(a, b, c, d) (((unsigned long)(a) << 24) | ((unsigned long)(b) << 16) | ((unsigned long)(c) << 8) | (unsigned long)(d))
+
+/* Lime's Font.setVariation(): the axis tagged `tag` set to `coordinate`, within its bounds, the others kept. The
+   face is bold from a weight of 600 and italic for an italic or slanted design where the font varies them. */
+bool openfl_cairo_ft_font_set_variation(void *handle, int tag, double coordinate)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    int (*set_coordinates)(void *, unsigned int, long *) =
+        (int (*)(void *, unsigned int, long *))load_symbol("FT_Set_Var_Design_Coordinates");
+    if (!font || !set_coordinates) return false;
+    FreeTypeMMVar *axes = get_free_type_axes(font);
+    if (!axes) return false;
+    long *coordinates = get_free_type_coordinates(font, axes);
+    bool found = false;
+    for (unsigned int i = 0; coordinates && i < axes->num_axis; i++) {
+        if (axes->axis[i].tag != (unsigned long)(unsigned int)tag) continue;
+        double fixed = coordinate * 65536.0;
+        if (fixed < (double)axes->axis[i].minimum) fixed = (double)axes->axis[i].minimum;
+        if (fixed > (double)axes->axis[i].maximum) fixed = (double)axes->axis[i].maximum;
+        coordinates[i] = (long)fixed;
+        found = true;
+        break;
+    }
+    bool applied = found && set_coordinates(font->face, axes->num_axis, coordinates) == 0;
+    if (applied) {
+        FreeTypeFaceRecord *face = font->face;
+        bool has_weight = false, has_italic = false, bold = false, italic = false;
+        for (unsigned int i = 0; i < axes->num_axis; i++) {
+            unsigned long axis = axes->axis[i].tag;
+            if (axis == FREE_TYPE_TAG('w', 'g', 'h', 't')) {
+                has_weight = true;
+                bold = coordinates[i] >= 600L * 65536L;
+            }
+            if (axis == FREE_TYPE_TAG('i', 't', 'a', 'l')) {
+                has_italic = true;
+                italic = italic || coordinates[i] >= 32768;
+            }
+            if (axis == FREE_TYPE_TAG('s', 'l', 'n', 't')) {
+                has_italic = true;
+                italic = italic || coordinates[i] != 0;
+            }
+        }
+        if (has_weight) face->style_flags = bold ? face->style_flags | FREE_TYPE_STYLE_BOLD : face->style_flags & ~FREE_TYPE_STYLE_BOLD;
+        if (has_italic) face->style_flags = italic ? face->style_flags | FREE_TYPE_STYLE_ITALIC : face->style_flags & ~FREE_TYPE_STYLE_ITALIC;
+    }
+    free(coordinates);
+    done_free_type_axes(font, axes);
+    return applied;
+}
+
+int openfl_cairo_ft_font_style_flags(void *handle)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font) return 0;
+    FreeTypeFaceRecord face;
+    memcpy(&face, font->face, sizeof(face));
+    return (int)face.style_flags;
+}
+
+/* The face's design coordinates as Cairo's font options take them, "wght=700.0000000000000000,opsz=...", written
+   exactly and with a point whatever the locale, or an empty string for a face that doesn't vary */
+static bool free_type_variations(FreeTypeFace *font, char *text, size_t capacity)
+{
+    text[0] = 0;
+    FreeTypeMMVar *axes = get_free_type_axes(font);
+    if (!axes) return false;
+    long *coordinates = get_free_type_coordinates(font, axes);
+    size_t length = 0;
+    for (unsigned int i = 0; coordinates && i < axes->num_axis; i++) {
+        unsigned long tag = axes->axis[i].tag;
+        long value = coordinates[i];
+        unsigned long long magnitude = value < 0 ? (unsigned long long)(-(long long)value) : (unsigned long long)value;
+        int written = snprintf(text + length, capacity - length, "%s%c%c%c%c=%s%llu.%016llu", i > 0 ? "," : "",
+            (char)((tag >> 24) & 0xFF), (char)((tag >> 16) & 0xFF), (char)((tag >> 8) & 0xFF), (char)(tag & 0xFF),
+            value < 0 ? "-" : "", magnitude >> 16, (magnitude & 0xFFFF) * 152587890625ULL);
+        if (written < 0 || (size_t)written >= capacity - length) {
+            text[0] = 0;
+            break;
+        }
+        length += (size_t)written;
+    }
+    free(coordinates);
+    done_free_type_axes(font, axes);
+    return text[0] != 0;
+}
+
+/* Lime's Font.stemDarkening, set on the font's own FreeType library for each driver that darkens */
+void openfl_cairo_ft_font_set_stem_darkening(void *handle, bool enable)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    int (*property_set)(void *, const char *, const char *, const void *) =
+        (int (*)(void *, const char *, const char *, const void *))load_symbol("FT_Property_Set");
+    if (!font || !property_set) return;
+    unsigned char no_darkening = enable ? 0 : 1;
+    static const char *const modules[] = {"cff", "autofitter", "t1cid", "type1"};
+    for (int i = 0; i < 4; i++) property_set(font->library, modules[i], "no-stem-darkening", &no_darkening);
+}
+
+/* Lime's Font.stemDarkeningParameters: eight 32-bit integers */
+void openfl_cairo_ft_font_set_stem_darkening_parameters(void *handle, const unsigned char *parameters)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    int (*property_set)(void *, const char *, const char *, const void *) =
+        (int (*)(void *, const char *, const char *, const void *))load_symbol("FT_Property_Set");
+    if (!font || !property_set || !parameters) return;
+    int values[8];
+    memcpy(values, parameters, sizeof(values));
+    static const char *const modules[] = {"cff", "autofitter", "t1cid", "type1"};
+    for (int i = 0; i < 4; i++) property_set(font->library, modules[i], "darkening-parameters", values);
+}
+
+/* CairoFTFontFace.create(): a Cairo face over the font's own FreeType face, which it keeps while Cairo does */
+void *openfl_cairo_ft_font_cairo_face(void *handle, int load_flags)
+{
+    FreeTypeFace *font = ft_font_face(handle);
+    if (!font) return NULL;
+    cairo_font_face_t *(*create_face)(void *, int) =
+        (cairo_font_face_t *(*)(void *, int))load_symbol("cairo_ft_font_face_create_for_ft_face");
+    OpenflCairo *image = create_face ? allocate_image() : NULL;
+    if (!image) return NULL;
+    image->font_face = create_face(font->face, load_flags);
+    ++font->references;
+    if (image->font_face && image->font_face_status(image->font_face) == 0
+        && image->font_face_set_user_data(image->font_face, &free_type_key, font, close_free_type_face) == 0)
+        return image;
+    close_free_type_face(font);
+    openfl_cairo_close(image);
+    return NULL;
+}
+
+/* HBFTFont: a HarfBuzz font over the font's own FreeType face, so it takes up the face's size and variation */
+void *openfl_cairo_ft_font_hb_font(void *handle)
+{
+    FreeTypeFace *face = ft_font_face(handle);
+    if (!face || !has_harfbuzz()) return NULL;
+    OpenflHbFreeType *ft = calloc(1, sizeof(*ft));
+    if (!ft) return NULL;
+    ++face->references;
+    ft->face = face;
+    OpenflHbFont *font = wrap_hb_font(hb.ft_font_create_referenced(face->face), ft);
+    if (!font) {
+        close_free_type_face(face);
+        free(ft);
+    }
+    return font;
+}
+
+/* hb_ft_font_changed(), for a HarfBuzz font over a FreeType face whose size has changed */
+void openfl_cairo_hb_ft_font_changed(void *value)
+{
+    OpenflHbFont *font = value;
+    if (font && font->ft) hb.ft_font_changed(font->font);
+}
+
+/* Cairo copies a FreeType face's design coordinates when it first draws with it, and puts that copy back on the face
+   for each glyph it loads, so a Font.setVariation() since then changed nothing Cairo drew and was undone for the
+   Font too. The face's coordinates are given to the context as its font options' variations, which Cairo applies
+   over its copy, as Lime does (#2562) */
+static void apply_cairo_font_variations(OpenflCairo *context)
+{
+    enum { CAIRO_FONT_TYPE_FT = 1 };
+    cairo_font_face_t *face = context->get_font_face(context->context);
+    if (!face || context->font_face_get_type(face) != CAIRO_FONT_TYPE_FT) return;
+    FreeTypeFace *font = context->font_face_get_user_data(face, &free_type_key);
+    char variations[1024];
+    if (!font || !free_type_variations(font, variations, sizeof(variations))) return;
+    cairo_font_options_t *options = context->font_options_create();
+    if (!options) return;
+    context->get_font_options(context->context, options);
+    const char *current = context->font_options_get_variations(options);
+    if (!current || strcmp(current, variations) != 0) {
+        context->font_options_set_variations(options, variations);
+        context->set_font_options(context->context, options);
+    }
+    context->font_options_destroy(options);
+}
+
 void *openfl_cairo_get_font_face(void *handle)
 {
     OpenflCairo *context = handle;
@@ -751,6 +1162,7 @@ void openfl_cairo_set_font_face(void *handle, void *font_handle)
     OpenflCairo *context = handle;
     OpenflCairo *font = font_handle;
     context->set_font_face(context->context, font ? font->font_face : NULL);
+    apply_cairo_font_variations(context);
 }
 
 int openfl_cairo_font_face_status(void *handle)
@@ -762,6 +1174,9 @@ int openfl_cairo_font_face_status(void *handle)
 void openfl_cairo_set_font_size(void *handle, double size)
 {
     OpenflCairo *context = handle;
+    // Only Cairo's size is set: sizing the Lime Font's face as well left it at another size than the one Cairo had
+    // set and remembered, so a scaled context drew its text at the wrong size (#2576)
+    apply_cairo_font_variations(context);
     context->set_font_size(context->context, size);
 }
 
@@ -1369,12 +1784,23 @@ DEFINE_PRIM(_I32, surface_height, _BYTES);
 DEFINE_PRIM(_I32, surface_stride, _BYTES);
 DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
-DEFINE_PRIM(_BYTES, create_ft_font_face, _BYTES _I32 _I32);
-DEFINE_PRIM(_BOOL, read_sized_ft_glyph_metrics, _BYTES _I32 _I32 _I32 _BYTES);
-DEFINE_PRIM(_BYTES, render_ft_glyph, _BYTES _I32 _I32 _I32 _BYTES);
 DEFINE_PRIM(_BOOL, copy_ft_glyph, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, free_ft_glyph, _BYTES);
-DEFINE_PRIM(_BYTES, decompose_ft_font, _BYTES _I32 _BYTES);
+DEFINE_PRIM(_ABSTRACT(openfl_ft_font), ft_font_open, _BYTES _I32 _I32);
+DEFINE_PRIM(_BOOL, ft_font_info, _ABSTRACT(openfl_ft_font) _BYTES);
+DEFINE_PRIM(_I32, ft_font_family_name, _ABSTRACT(openfl_ft_font) _BYTES _I32);
+DEFINE_PRIM(_I32, ft_font_glyph_index, _ABSTRACT(openfl_ft_font) _I32);
+DEFINE_PRIM(_VOID, ft_font_set_size, _ABSTRACT(openfl_ft_font) _I32 _I32);
+DEFINE_PRIM(_BOOL, ft_font_glyph_metrics, _ABSTRACT(openfl_ft_font) _I32 _BYTES);
+DEFINE_PRIM(_BYTES, ft_font_render_glyph, _ABSTRACT(openfl_ft_font) _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_BYTES, ft_font_decompose, _ABSTRACT(openfl_ft_font) _BOOL _BYTES);
+DEFINE_PRIM(_BOOL, ft_font_set_variation, _ABSTRACT(openfl_ft_font) _I32 _F64);
+DEFINE_PRIM(_I32, ft_font_style_flags, _ABSTRACT(openfl_ft_font));
+DEFINE_PRIM(_VOID, ft_font_set_stem_darkening, _ABSTRACT(openfl_ft_font) _BOOL);
+DEFINE_PRIM(_VOID, ft_font_set_stem_darkening_parameters, _ABSTRACT(openfl_ft_font) _BYTES);
+DEFINE_PRIM(_BYTES, ft_font_cairo_face, _ABSTRACT(openfl_ft_font) _I32);
+DEFINE_PRIM(_ABSTRACT(openfl_harfbuzz_font), ft_font_hb_font, _ABSTRACT(openfl_ft_font));
+DEFINE_PRIM(_VOID, hb_ft_font_changed, _ABSTRACT(openfl_harfbuzz_font));
 DEFINE_PRIM(_BOOL, copy_ft_font, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, free_ft_font, _BYTES);
 DEFINE_PRIM(_BYTES, get_font_face, _BYTES);

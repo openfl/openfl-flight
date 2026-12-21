@@ -1,8 +1,7 @@
 package lime.graphics.cairo;
 
 #if (hl || cpp)
-import flighthost.CairoImageContext.NativeCairoFontFace;
-import haxe.io.Bytes;
+import flighthost.CairoImageContext.NativeFreeTypeFont;
 import lime.system.CFFIPointer;
 import lime.text.Font;
 
@@ -17,8 +16,9 @@ abstract CairoFTFontFace(CairoFontFace) from CairoFontFace to CairoFontFace from
 
 	public static function create(face:Font, loadFlags:Int):CairoFTFontFace
 	{
-		if (face == null || !Std.isOfType(face.src, Bytes)) return cast null;
-		return cast NativeCairoFontFace.fromFreeType(cast face.src, loadFlags);
+		// Over the font's own FreeType face, as Lime makes it, so Cairo draws the font's variation
+		final ft = face == null ? null : Std.downcast(face.src, NativeFreeTypeFont);
+		return ft == null ? cast null : cast ft.cairoFace(loadFlags);
 	}
 }
 #elseif ((js && html5) || eval)

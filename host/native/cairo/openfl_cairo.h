@@ -18,17 +18,33 @@ int openfl_cairo_surface_stride(void *context);
 int openfl_cairo_stride_for_width(int format, int width);
 void openfl_cairo_close(void *context);
 void openfl_cairo_flush(void *context);
-void *openfl_cairo_create_ft_font_face(const unsigned char *bytes, int length, int load_flags);
-/* destination must have space for seven 32-bit integers. */
-bool openfl_cairo_read_sized_ft_glyph_metrics(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *destination);
-/* bounds must have space for width, height, left and top as 32-bit integers. */
-void *openfl_cairo_render_ft_glyph(const unsigned char *bytes, int length, int glyph, int font_size, unsigned char *bounds);
+/* Copies and frees the pixels openfl_cairo_ft_font_render_glyph() gives, and the outlines of openfl_cairo_ft_font_decompose() */
 bool openfl_cairo_copy_ft_glyph(void *handle, unsigned char *destination, int length);
 void openfl_cairo_free_ft_glyph(void *handle);
-/* result_length must have space for one 32-bit integer. */
-void *openfl_cairo_decompose_ft_font(const unsigned char *bytes, int length, unsigned char *result_length);
 bool openfl_cairo_copy_ft_font(void *handle, unsigned char *destination, int length);
 void openfl_cairo_free_ft_font(void *handle);
+/* A Lime Font's own FreeType face, kept with its size, variation and stem darkening (see openfl_cairo.c) */
+void *openfl_cairo_ft_font_open(const unsigned char *bytes, int length, int index);
+void openfl_cairo_ft_font_close(void *font);
+bool openfl_cairo_ft_font_info(void *font, unsigned char *destination);
+int openfl_cairo_ft_font_family_name(void *font, unsigned char *destination, int capacity);
+int openfl_cairo_ft_font_glyph_index(void *font, int character);
+void openfl_cairo_ft_font_set_size(void *font, int size, int dpi);
+bool openfl_cairo_ft_font_glyph_metrics(void *font, int glyph, unsigned char *destination);
+void *openfl_cairo_ft_font_render_glyph(void *font, int glyph, int flags, int subpixel, unsigned char *bounds);
+void *openfl_cairo_ft_font_decompose(void *font, bool hinted, unsigned char *result_length);
+bool openfl_cairo_ft_font_set_variation(void *font, int tag, double coordinate);
+int openfl_cairo_ft_font_style_flags(void *font);
+void openfl_cairo_ft_font_set_stem_darkening(void *font, bool enable);
+void openfl_cairo_ft_font_set_stem_darkening_parameters(void *font, const unsigned char *parameters);
+void *openfl_cairo_ft_font_cairo_face(void *font, int load_flags);
+void *openfl_cairo_ft_font_hb_font(void *font);
+void openfl_cairo_hb_ft_font_changed(void *font);
+/* Installed fonts (see openfl_system_fonts_impl.h): each gives its answer's length, or -1 for none */
+int openfl_cairo_system_font_find(const unsigned char *family, bool bold, bool italic, unsigned char *destination, int capacity);
+int openfl_cairo_system_font_fallback(const unsigned char *text, const unsigned char *family, bool bold, bool italic,
+    const unsigned char *language, unsigned char *destination, int capacity);
+int openfl_cairo_system_font_names(unsigned char *destination, int capacity);
 void *openfl_cairo_get_font_face(void *context);
 void openfl_cairo_set_font_face(void *context, void *font);
 int openfl_cairo_font_face_status(void *font);
@@ -135,6 +151,7 @@ void openfl_cairo_hb_font_close(void *font);
 bool openfl_cairo_hb_font_immutable(void *font);
 void openfl_cairo_hb_font_freeze(void *font);
 void openfl_cairo_hb_font_get_scale(void *font, unsigned char *result);
+void openfl_cairo_hb_font_get_ppem(void *font, unsigned char *result);
 void openfl_cairo_hb_font_set_scale(void *font, int x, int y, bool ppem);
 int openfl_cairo_hb_font_get_load_flags(void *font);
 void openfl_cairo_hb_font_set_load_flags(void *font, int flags);
@@ -142,7 +159,7 @@ int openfl_cairo_hb_font_glyph_from_string(void *font, const unsigned char *text
 int openfl_cairo_hb_font_glyph_to_string(void *font, int glyph, unsigned char *result, int capacity);
 void openfl_cairo_hb_font_glyph_vector(void *font, int operation, int glyph, int second, int direction, unsigned char *result);
 void *openfl_cairo_hb_shape(void *font, const unsigned char *items, int length, int direction, int script, const unsigned char *language,
-    int cluster_level, int flags, int replacement, unsigned char *size);
+    int cluster_level, int flags, int replacement, const unsigned char *features, int feature_count, unsigned char *size);
 void openfl_cairo_hb_shape_copy(void *result, unsigned char *destination, int length);
 void openfl_cairo_hb_shape_free(void *result);
 

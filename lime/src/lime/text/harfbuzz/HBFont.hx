@@ -61,7 +61,13 @@ abstract HBFont(CFFIPointer) from CFFIPointer to CFFIPointer
 
 	public function glyphFromString(s:String):Int
 	{
-		return #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro) nativeFont()?.glyphFromString(s) ?? 0 #else 0 #end;
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final glyph = nativeFont()?.glyphFromString(s) ?? -1;
+		// Lime 8.4 gives -1 where HarfBuzz reads no glyph, where 8.3 gave 0
+		return #if (lime >= "8.4.0-rc.1") glyph #else glyph < 0 ? 0 : glyph #end;
+		#else
+		return 0;
+		#end
 	}
 
 	public function glyphToString(codepoint:Int):String
@@ -101,8 +107,17 @@ abstract HBFont(CFFIPointer) from CFFIPointer to CFFIPointer
 
 	@:noCompletion private inline function get_ppem():Vector2
 	{
-		// The pinned binding reads scale for both getters.
+		#if (lime >= "8.4.0-rc.1")
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		final value = nativeFont()?.ppem();
+		return value == null ? null : new Vector2(value.x, value.y);
+		#else
+		return null;
+		#end
+		#else
+		// Lime 8.3's binding reads scale for both getters.
 		return get_scale();
+		#end
 	}
 
 	@:noCompletion private function set_ppem(value:Vector2):Vector2

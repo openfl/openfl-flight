@@ -31,8 +31,10 @@ abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
 		}
 		else
 		{
-			if (memoryMode == HBMemoryMode.DUPLICATE) data = DataPointer.fromBytes(Bytes.__fromNativePointer(data, length));
-			this = new CFFIPointer(new BlobState(data, length));
+			final duplicate = memoryMode == HBMemoryMode.DUPLICATE;
+			if (duplicate) data = DataPointer.fromBytes(Bytes.__fromNativePointer(data, length));
+			// HarfBuzz writes to its own copy, or to data given as writable, and copies read-only data before writing
+			this = new CFFIPointer(new BlobState(data, length, false, duplicate || memoryMode == HBMemoryMode.WRITABLE));
 		}
 		#else
 		this = null;
@@ -76,10 +78,28 @@ abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
 		#end
 	}
 
-	@:noCompletion private inline function get_dataWritable():DataPointer
+	@:noCompletion private #if (lime < "8.4.0-rc.1") inline #end function get_dataWritable():DataPointer
 	{
-		// Lime exposes HarfBuzz's read accessor for both getters.
+		#if (lime >= "8.4.0-rc.1")
+		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		// hb_blob_get_data_writable(): none once the blob is immutable, and read-only data is copied first, the
+		// blob then reading the copy
+		final blob = state();
+		final none:DataPointer = 0;
+		if (blob.immutable || blob.length == 0) return none;
+		if (!blob.writable)
+		{
+			blob.data = DataPointer.fromBytes(Bytes.__fromNativePointer(blob.data, blob.length));
+			blob.writable = true;
+		}
+		return blob.data;
+		#else
+		return 0;
+		#end
+		#else
+		// Lime 8.3 exposes HarfBuzz's read accessor for both getters.
 		return get_data();
+		#end
 	}
 
 	private static inline function get_empty():HBBlob
@@ -115,16 +135,18 @@ private class BlobState extends ManagedHandle
 {
 	public static final EMPTY = new BlobState(0, 0, true);
 
-	public final data:DataPointer;
+	public var data:DataPointer;
 	public final length:Int;
 	public var immutable:Bool;
+	public var writable:Bool;
 
-	public function new(data:DataPointer, length:Int, immutable:Bool = false)
+	public function new(data:DataPointer, length:Int, immutable:Bool = false, writable:Bool = false)
 	{
 		super();
 		this.data = data;
 		this.length = length;
 		this.immutable = immutable;
+		this.writable = writable;
 	}
 }
 #end

@@ -26,6 +26,7 @@ typedef struct {
     X(void, font_get_scale, (void *, int *, int *)) \
     X(void, font_set_scale, (void *, int, int)) \
     X(void, font_set_ppem, (void *, unsigned int, unsigned int)) \
+    X(void, font_get_ppem, (void *, unsigned int *, unsigned int *)) \
     X(int, font_glyph_from_string, (void *, const char *, int, uint32_t *)) \
     X(void, font_glyph_to_string, (void *, uint32_t, char *, unsigned int)) \
     X(void, font_get_glyph_advance_for_direction, (void *, uint32_t, int, int32_t *, int32_t *)) \
@@ -34,6 +35,7 @@ typedef struct {
     X(void *, ft_font_create_referenced, (void *)) \
     X(int, ft_font_get_load_flags, (void *)) \
     X(void, ft_font_set_load_flags, (void *, int)) \
+    X(void, ft_font_changed, (void *)) \
     X(void *, buffer_create, (void)) \
     X(void, buffer_destroy, (void *)) \
     X(void, buffer_add, (void *, uint32_t, unsigned int)) \
@@ -196,6 +198,15 @@ void openfl_cairo_hb_font_get_scale(void *value, unsigned char *result)
     memcpy(result, scale, sizeof(scale));
 }
 
+void openfl_cairo_hb_font_get_ppem(void *value, unsigned char *result)
+{
+    OpenflHbFont *font = value;
+    unsigned int ppem[2] = {0};
+    if (font) hb.font_get_ppem(font->font, &ppem[0], &ppem[1]);
+    const int32_t values[2] = {(int32_t)ppem[0], (int32_t)ppem[1]};
+    memcpy(result, values, sizeof(values));
+}
+
 void openfl_cairo_hb_font_set_scale(void *value, int x, int y, bool ppem)
 {
     OpenflHbFont *font = value;
@@ -220,7 +231,8 @@ int openfl_cairo_hb_font_glyph_from_string(void *value, const unsigned char *tex
 {
     OpenflHbFont *font = value;
     uint32_t glyph = 0;
-    return font && text && hb.font_glyph_from_string(font->font, (const char *)text, length, &glyph) ? (int)glyph : 0;
+    /* -1 where HarfBuzz reads no glyph from the text, as Lime 8.4 gives */
+    return font && text && hb.font_glyph_from_string(font->font, (const char *)text, length, &glyph) ? (int)glyph : -1;
 }
 
 int openfl_cairo_hb_font_glyph_to_string(void *value, int glyph, unsigned char *result, int capacity)
@@ -246,8 +258,10 @@ void openfl_cairo_hb_font_glyph_vector(void *value, int operation, int glyph, in
     memcpy(result, vector, sizeof(vector));
 }
 
+/* features: feature_count records of hb_feature_t's tag, value, start and end, each 32 bits, an end of -1 being
+   HB_FEATURE_GLOBAL_END */
 void *openfl_cairo_hb_shape(void *value, const unsigned char *items, int length, int direction, int script, const unsigned char *language,
-    int cluster_level, int flags, int replacement, unsigned char *size)
+    int cluster_level, int flags, int replacement, const unsigned char *features, int feature_count, unsigned char *size)
 {
     OpenflHbFont *font = value;
     if (!font || !items || length <= 0 || length % 8 != 0) return NULL;
@@ -264,7 +278,13 @@ void *openfl_cairo_hb_shape(void *value, const unsigned char *items, int length,
         memcpy(item, items + i, sizeof(item));
         hb.buffer_add(buffer, item[0], item[1]);
     }
-    hb.shape(font->font, buffer, NULL, 0);
+    uint32_t *feature_records = NULL;
+    if (features && feature_count > 0 && feature_count <= INT32_MAX / 16) {
+        feature_records = malloc((size_t)feature_count * 16);
+        if (feature_records) memcpy(feature_records, features, (size_t)feature_count * 16);
+    }
+    hb.shape(font->font, buffer, feature_records, feature_records ? (unsigned int)feature_count : 0);
+    free(feature_records);
     unsigned int count = 0;
     const OpenflHbGlyphInfo *info = hb.buffer_get_glyph_infos(buffer, &count);
     const OpenflHbGlyphPosition *positions = hb.buffer_get_glyph_positions(buffer, NULL);
@@ -302,13 +322,14 @@ DEFINE_PRIM(HB_FONT, hb_sub_font, HB_FONT);
 DEFINE_PRIM(_BOOL, hb_font_immutable, HB_FONT);
 DEFINE_PRIM(_VOID, hb_font_freeze, HB_FONT);
 DEFINE_PRIM(_VOID, hb_font_get_scale, HB_FONT _BYTES);
+DEFINE_PRIM(_VOID, hb_font_get_ppem, HB_FONT _BYTES);
 DEFINE_PRIM(_VOID, hb_font_set_scale, HB_FONT _I32 _I32 _BOOL);
 DEFINE_PRIM(_I32, hb_font_get_load_flags, HB_FONT);
 DEFINE_PRIM(_VOID, hb_font_set_load_flags, HB_FONT _I32);
 DEFINE_PRIM(_I32, hb_font_glyph_from_string, HB_FONT _BYTES _I32);
 DEFINE_PRIM(_I32, hb_font_glyph_to_string, HB_FONT _I32 _BYTES _I32);
 DEFINE_PRIM(_VOID, hb_font_glyph_vector, HB_FONT _I32 _I32 _I32 _I32 _BYTES);
-DEFINE_PRIM(_BYTES, hb_shape, HB_FONT _BYTES _I32 _I32 _I32 _BYTES _I32 _I32 _I32 _BYTES);
+DEFINE_PRIM(_BYTES, hb_shape, HB_FONT _BYTES _I32 _I32 _I32 _BYTES _I32 _I32 _I32 _BYTES _I32 _BYTES);
 DEFINE_PRIM(_VOID, hb_shape_copy, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, hb_shape_free, _BYTES);
 #undef HB_FONT

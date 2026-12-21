@@ -144,6 +144,37 @@ class NativeCFFI
 	}
 	#end
 
+	#if (hl || cpp)
+	/**
+		Lime's binding behind `Font.renderGlyphs()`: each glyph at the face's size as `renderGlyph()` renders it, as a
+		count and then, for each glyph with pixels, its index, width, height, left and top and its RGBA pixels
+	**/
+	public static function lime_font_render_glyphs(src:Dynamic, indices:#if hl hl.NativeArray<Int> #else Array<Int> #end, bytes:haxe.io.Bytes):haxe.io.Bytes
+	{
+		final face = Std.downcast(src, flighthost.CairoImageContext.NativeFreeTypeFont);
+		if (face == null || indices == null) return bytes;
+		final output = new haxe.io.BytesBuffer();
+		var count = 0;
+		for (i in 0...indices.length)
+		{
+			final raster = face.renderGlyph(indices[i], -1, 0);
+			if (raster == null) continue;
+			output.addInt32(indices[i]);
+			output.addInt32(raster.width);
+			output.addInt32(raster.height);
+			output.addInt32(raster.x);
+			output.addInt32(raster.y);
+			output.add(raster.pixels);
+			count++;
+		}
+		if (count == 0) return bytes;
+		final result = haxe.io.Bytes.alloc(4 + output.length);
+		result.setInt32(0, count);
+		result.blit(4, output.getBytes(), 0, result.length - 4);
+		return result;
+	}
+	#end
+
 	/** Raw deflate at `level` (-1 for the default), as Lime's binding; `result` only lends memory there **/
 	public static function lime_deflate_compress_level(data:haxe.io.Bytes, result:haxe.io.Bytes, level:Int):haxe.io.Bytes
 	{

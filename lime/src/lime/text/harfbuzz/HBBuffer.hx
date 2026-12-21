@@ -133,7 +133,7 @@ abstract HBBuffer(CFFIPointer) from CFFIPointer to CFFIPointer
 
 	#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 	@:allow(lime.text.harfbuzz.HB)
-	private function shape(font:NativeHarfBuzzFont):Void
+	private function shape(font:NativeHarfBuzzFont, ?features:Bytes):Void
 	{
 		final buffer = state();
 		if (buffer.glyphs.length == 0 || buffer.contentType == GLYPHS) return;
@@ -145,7 +145,7 @@ abstract HBBuffer(CFFIPointer) from CFFIPointer to CFFIPointer
 			items.setInt32(i * 8 + 4, glyph.cluster);
 		}
 		final result = font.shape(items, buffer.direction, buffer.script, buffer.language?.toString(), buffer.clusterLevel, buffer.flags,
-			buffer.replacementCodepoint);
+			buffer.replacementCodepoint, features);
 		if (result == null)
 		{
 			buffer.allocated = false;
