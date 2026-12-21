@@ -1307,7 +1307,8 @@ mod x11_window_control {
         shown: bool,
         minimized: bool,
         maximized: bool,
-        notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>,
+        // Everyone watching the window: OpenFL and Lime may both watch one borrowed window
+        listeners: Vec<(u64, std::sync::Arc<dyn Fn(&'static str) + Send + Sync>)>,
     }
 
     const EXPOSE: i32 = 12;
@@ -1318,7 +1319,7 @@ mod x11_window_control {
     const XA_ATOM: c_ulong = 4;
 
     impl Notices {
-        fn new(window: c_ulong, notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>) -> Option<Self> {
+        fn new(window: c_ulong) -> Option<Self> {
             let library = library()?;
             let display = unsafe { (library.open_display)(std::ptr::null()) };
             if display.is_null() { return None; }
@@ -1333,7 +1334,7 @@ mod x11_window_control {
                 pending_visibility: std::collections::VecDeque::new(),
                 mapped: false, wm_hidden: false, wm_maximized: false,
                 shown: false, minimized: false, maximized: false,
-                notify,
+                listeners: Vec::new(),
             };
             // ExposureMask, StructureNotifyMask and PropertyChangeMask
             unsafe { (library.select_input)(display, window, (1 << 15) | (1 << 17) | (1 << 22)) };
@@ -1445,16 +1446,34 @@ mod x11_window_control {
 
     thread_local! {
         static NOTICES: std::cell::RefCell<Vec<(usize, Notices)>> = const { std::cell::RefCell::new(Vec::new()) };
+        static NEXT_LISTENER: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     }
 
-    // Watches the X11 window of the Winit host `host` until the returned call
+    // Watches the X11 window of the Winit host `host` until the returned call. One source serves every watcher of
+    // the window, so each hears every notice.
     pub fn watch_notices(host: usize, window: u64, notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>)
         -> Option<flight_sdk::AppUnsubscribe>
     {
-        let source = Notices::new(window as c_ulong, notify)?;
-        NOTICES.with(|sources| sources.borrow_mut().push((host, source)));
+        let id = NEXT_LISTENER.with(|next| { let id = next.get(); next.set(id + 1); id });
+        NOTICES.with(|sources| {
+            let mut sources = sources.borrow_mut();
+            if let Some((_, source)) = sources.iter_mut().find(|(watched, _)| *watched == host) {
+                source.listeners.push((id, notify));
+                return Some(());
+            }
+            let mut source = Notices::new(window as c_ulong)?;
+            source.listeners.push((id, notify));
+            sources.push((host, source));
+            Some(())
+        })?;
         Some(std::sync::Arc::new(move || {
-            let _ = NOTICES.try_with(|sources| sources.borrow_mut().retain(|(watched, _)| *watched != host));
+            let _ = NOTICES.try_with(|sources| {
+                let mut sources = sources.borrow_mut();
+                for (_, source) in sources.iter_mut().filter(|(watched, _)| *watched == host) {
+                    source.listeners.retain(|(listener, _)| *listener != id);
+                }
+                sources.retain(|(_, source)| !source.listeners.is_empty());
+            });
         }))
     }
 
@@ -1463,10 +1482,14 @@ mod x11_window_control {
         let polled = NOTICES.with(|sources| {
             let mut sources = sources.borrow_mut();
             let (_, source) = sources.iter_mut().find(|(watched, _)| *watched == host)?;
-            Some((source.poll(), source.notify.clone()))
+            let notices = source.poll();
+            Some((notices, source.listeners.iter().map(|(_, notify)| notify.clone()).collect::<Vec<_>>()))
         });
-        if let Some((notices, notify)) = polled {
-            for notice in notices { notify(notice); }
+        // Called outside the borrow, as a listener may watch or stop watching
+        if let Some((notices, listeners)) = polled {
+            for notice in notices {
+                for notify in &listeners { notify(notice); }
+            }
         }
     }
 
