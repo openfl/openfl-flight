@@ -413,6 +413,10 @@ The five-class stock run had no failures or skips.
   curl, `lime-curl` defined) completes the transfer, all 40,960 bytes, then segfaults in `Assert.equals` on the
   `Int` popped from the `Deque` the finished download thread filled, under hxcpp 4.3.2. Recorded as a stock failure,
   not as not applicable (review ruling, 2026-12-19).
+- fail · `net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`. "Memory exhausted" in the test's forced collections,
+  as in the stock hxcpp recovery run above. With it and the case above excluded, the three curl classes pass 314
+  assertions on hxcpp after streaming `perform()` (2026-12-21). `net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread`
+  missed its 10 s limit once in four runs under load and passed alone twice.
 
 ##### Chromium
 
