@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 108eece2d..716d3ddab 100644
+index 6c18806d..23e024f0 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1759,6 +1759,7 @@ dependencies = [
+@@ -1804,6 +1804,7 @@ dependencies = [
   "futures",
   "wgpu",
   "winit",
@@ -11,10 +11,10 @@ index 108eece2d..716d3ddab 100644
  ]
  
 diff --git a/crates/flight-host-winit/Cargo.toml b/crates/flight-host-winit/Cargo.toml
-index d7e5b382e..0429bbb8b 100644
+index 29b5d444..6cf93d29 100644
 --- a/crates/flight-host-winit/Cargo.toml
 +++ b/crates/flight-host-winit/Cargo.toml
-@@ -27,6 +27,7 @@ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"]
+@@ -30,6 +30,7 @@ wgpu = { version = "30.0.1", default-features = true, features = ["std", "wgsl"]
  winit = "0.30"
  
  [target.'cfg(target_os = "linux")'.dependencies]
@@ -23,10 +23,10 @@ index d7e5b382e..0429bbb8b 100644
  
  [target.'cfg(target_os = "android")'.dependencies]
 diff --git a/crates/flight-host-winit/src/winit_host.rs b/crates/flight-host-winit/src/winit_host.rs
-index d9b9bbf8b..c8088f1c4 100644
+index 55f538be..aaa3ef2c 100644
 --- a/crates/flight-host-winit/src/winit_host.rs
 +++ b/crates/flight-host-winit/src/winit_host.rs
-@@ -234,6 +234,9 @@ struct ProviderState {
+@@ -239,6 +239,9 @@ struct ProviderState {
      // The cursor is shown only when the cursor backend has not hidden it and the pointer is not
      // locked; either owner restores visibility without overriding the other.
      cursor_hidden: AtomicBool,
@@ -36,7 +36,7 @@ index d9b9bbf8b..c8088f1c4 100644
      pointer_locked: AtomicBool,
      // Set while the lock is the X11 confine fallback, under which the X server delivers each raw
      // motion twice; `last_raw_motion` holds the first copy so its twin can be dropped.
-@@ -395,6 +398,36 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
+@@ -402,6 +405,36 @@ fn create_app_loop_capability(state: &Arc<ProviderState>) -> HostAppLoopCapabili
      };
  }
  
@@ -73,7 +73,7 @@ index d9b9bbf8b..c8088f1c4 100644
  fn create_element_fullscreen_capability(
      state: &Arc<ProviderState>,
      target: &Ref<FullscreenTargetHandle>,
-@@ -1311,6 +1344,9 @@ fn create_host_for_window(
+@@ -1347,6 +1380,9 @@ fn create_host_for_window(
              pointer_buttons: AtomicU32::new(0),
              fullscreen: AtomicBool::new(false),
              cursor_hidden: AtomicBool::new(false),
@@ -83,7 +83,7 @@ index d9b9bbf8b..c8088f1c4 100644
              pointer_locked: AtomicBool::new(false),
              pointer_motion_doubled: AtomicBool::new(false),
              last_raw_motion: Mutex::new(None),
-@@ -1926,6 +1962,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
+@@ -2036,6 +2072,16 @@ pub fn pump_winit_host(host: &mut WinitHost) -> Result<WinitPumpStatus, WinitHos
          return Ok(WinitPumpStatus::Unavailable);
      };
      host.application.frame_fired = false;
@@ -100,7 +100,7 @@ index d9b9bbf8b..c8088f1c4 100644
      // Both copies of a confined raw motion arrive in one batch; an unmatched copy left from an
      // earlier batch must not swallow this batch's first fresh movement.
      *host.application.state.last_raw_motion.lock().unwrap() = None;
-@@ -2067,6 +2113,168 @@ fn unavailable_input() -> InputIngressAttach {
+@@ -2184,6 +2230,168 @@ fn unavailable_input() -> InputIngressAttach {
  
  // Display modes are physical pixels, as the display is switched; refresh rates are reported in
  // millihertz.
@@ -269,7 +269,7 @@ index d9b9bbf8b..c8088f1c4 100644
  fn video_mode_to_screen_mode(mode: &winit::monitor::VideoModeHandle) -> ScreenMode {
      let mut out = create_screen_mode();
      let size = mode.size();
-@@ -2488,6 +2696,8 @@ impl ProviderState {
+@@ -2624,6 +2832,8 @@ impl ProviderState {
      fn release_native(&self) {
          self.alive.store(false, Ordering::Release);
          self.frame_callbacks.lock().unwrap().clear();
@@ -278,7 +278,7 @@ index d9b9bbf8b..c8088f1c4 100644
          drop(self.surface.write().unwrap().take());
          drop(self.window.write().unwrap().take());
      }
-@@ -2563,10 +2773,24 @@ impl ProviderState {
+@@ -2699,10 +2909,24 @@ impl ProviderState {
          }
      }
  

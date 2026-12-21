@@ -31,8 +31,6 @@ unsafe extern "C" {
     fn SDL_CreateSurfaceFrom(width: i32, height: i32, format: u32, pixels: *mut c_void, pitch: i32) -> *mut c_void;
     fn SDL_DestroySurface(surface: *mut c_void);
     fn SDL_SetWindowIcon(window: *mut c_void, icon: *mut c_void) -> bool;
-    fn SDL_GetWindowRelativeMouseMode(window: *mut c_void) -> bool;
-    fn SDL_SetWindowRelativeMouseMode(window: *mut c_void, enabled: bool) -> bool;
     fn SDL_ShowCursor() -> bool;
     fn SDL_HideCursor() -> bool;
     fn SDL_WarpMouseInWindow(window: *mut c_void, x: f32, y: f32);
@@ -363,8 +361,7 @@ pub unsafe extern "C" fn openfl_desktop_window_mouse_lock(geometry: *const Deskt
     if geometry.winit {
         return geometry.winit_mouse_lock();
     }
-    let Some(window) = geometry.sdl_window() else { return false };
-    unsafe { SDL_GetWindowRelativeMouseMode(window) }
+    geometry.mouse_lock_requested.load(Ordering::Acquire)
 }
 
 #[unsafe(no_mangle)]
@@ -375,8 +372,20 @@ pub unsafe extern "C" fn openfl_desktop_window_set_mouse_lock(
     if geometry.winit {
         return geometry.set_winit_mouse_lock(enabled);
     }
-    let Some(window) = geometry.sdl_window() else { return false };
-    unsafe { SDL_SetWindowRelativeMouseMode(window, enabled) }
+    // On the creator thread Flight's SDL pointer lock applies relative mouse mode in the call (902aa13c).
+    let applied = with_window_host(geometry.native_window, false, |host| {
+        let lock = flight_host_sdl::get_sdl_host_input_pointer_lock_capability(host);
+        if enabled {
+            let target = flight_host_sdl::get_sdl_host_pointer_lock_target(host).read().unwrap();
+            (lock.request)(&target).now_or_never()
+                .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockRequestReason::Ok)
+        } else {
+            (lock.exit)().now_or_never()
+                .is_some_and(|outcome| outcome.reason == flight_sdk::InputPointerLockExitReason::Ok)
+        }
+    }, |_| false).unwrap_or(false);
+    if applied { geometry.mouse_lock_requested.store(enabled, Ordering::Release); }
+    applied
 }
 
 #[unsafe(no_mangle)]

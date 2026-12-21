@@ -19,6 +19,29 @@ class LimeDesktopWindow
 {
 	public final host:WindowHost;
 	private final desktop:DesktopWindow;
+	#if openfl_flight_desktop_window_mouse_lock
+	// As Lime 8.4 (#2578): one mouse lock for the process. Locking through a window moves it there, and unlocking
+	// through any window releases it, as SDL's relative mouse mode was one for the process.
+	private static var mouseLockWindow:Null<DesktopWindow>;
+
+	private static function getProcessMouseLock():Bool
+		return mouseLockWindow != null && mouseLockWindow.getMouseLock();
+
+	private static function setProcessMouseLock(window:DesktopWindow, value:Bool):Void
+	{
+		final held = mouseLockWindow;
+		if (held != null && (!value || held != window))
+		{
+			held.setMouseLock(false);
+			mouseLockWindow = null;
+		}
+		if (value)
+		{
+			window.setMouseLock(true);
+			if (window.getMouseLock()) mouseLockWindow = window;
+		}
+	}
+	#end
 	private final services:DesktopServices;
 	private var renderContext:RenderContext;
 	private final contextAttributes:Dynamic;
@@ -152,8 +175,8 @@ class LimeDesktopWindow
 				capture: desktop.captureOperations(),
 				#end
 				#if openfl_flight_desktop_window_mouse_lock
-				getMouseLock: () -> desktop.getMouseLock(),
-				setMouseLock: value -> desktop.setMouseLock(value),
+				getMouseLock: () -> getProcessMouseLock(),
+				setMouseLock: value -> setProcessMouseLock(desktop, value),
 				#end
 				#if openfl_flight_desktop_window_controls
 				alert: (message, title) -> desktop.alert(message, title),

@@ -1039,8 +1039,8 @@ patches land to determine whether those four need changes.
 | `fullscreen-state.patch` (removed in the [27d25647 migration](flight-repin-27d2.md)) | `flight-host-sdl/src/sdl_host.rs`, `flight-host-winit/src/winit_host.rs` | Report fullscreen from the native window before changing public Stage state | `156f4dca` | `PublicStageFullscreenDesktopProbe` on SDL GLX/EGL and Winit |
 | [Desktop window adapter](../native/desktop-window/openfl_desktop_window.rs) | Flight Winit `CursorBackend`, `HostInputPointerLockCapability`, `HostInputFocusCapability` | Map SDL-style system cursor requests on Winit. Keep Lime's Winit mouse-lock request across focus loss: release the grab on blur and request it again on focus | `d1878d01` | `PublicStageTouchProbe`, `LimeMouseLockProbe` on Winit with `--focus-change` |
 | [winit-x11-notices.patch](../native/desktop-window/winit-x11-notices.patch) | `flight-host-winit/src/winit_host.rs` | Forward X11 window visibility, exposure and placement changes | `156f4dca` | `LimeX11WindowNotificationsProbe` on X11 |
-| [winit-focus-request.patch](../native/desktop-window/winit-focus-request.patch) | `flight-host-winit/src/winit_host.rs`, `flight-host-winit/src/winit_host/x11_window_state.rs` | On X11, hold a focus request until the window is mapped, and activate through `_NET_ACTIVE_WINDOW` when the window manager supports it, otherwise by raising and `XSetInputFocus` (as SDL does) | `29972c0c` | `NativeWindowTest.test_activate` on Winit HL and cpp |
-| [wgpu-compressed-edge-blocks.patch](../native/desktop-stage3d-wgpu/wgpu-compressed-edge-blocks.patch) | `flight-render-wgpu/src/wgpu_custom_draw_resources.rs` | `write_wgpu_texture` accepts a block-compressed region that reaches the level's edge, then passes its logical extent to wgpu, which copies only whole blocks; every mip level smaller than a block (2x2, 1x1) was refused. Round such an extent up to whole blocks | `29972c0c` | `NativeStage3DWgpuResourcesProbe` mipmapped BC upload on Winit (stock Stage3D lane) |
+| `winit-focus-request.patch` (removed at Flight 524eb196: c395dc8d holds a focus request until the X11 window is viewable and activates through a supported protocol) | `flight-host-winit/src/winit_host.rs`, `flight-host-winit/src/winit_host/x11_window_state.rs` | On X11, hold a focus request until the window is mapped, and activate through `_NET_ACTIVE_WINDOW` when the window manager supports it, otherwise by raising and `XSetInputFocus` (as SDL does) | `29972c0c` | `NativeWindowTest.test_activate` on Winit HL and cpp |
+| `wgpu-compressed-edge-blocks.patch` (removed at Flight 524eb196: d2df1897 writes and copies sub-block compressed mip levels at whole-block size) | `flight-render-wgpu/src/wgpu_custom_draw_resources.rs` | `write_wgpu_texture` accepts a block-compressed region that reaches the level's edge, then passes its logical extent to wgpu, which copies only whole blocks; every mip level smaller than a block (2x2, 1x1) was refused. Round such an extent up to whole blocks | `29972c0c` | `NativeStage3DWgpuResourcesProbe` mipmapped BC upload on Winit (stock Stage3D lane) |
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml`, `flight-scene2d-gl/src/gl_rich_text.rs` | Build the overlay's tiny-skia canvas and draw rich text into caller pixels for BitmapData.draw | `afc19e5d` | `PublicDesktopTextProbe` on SDL and Winit |
 
 When landing or re-pinning a producer patch, update the register and
@@ -1779,7 +1779,11 @@ checks that the default paints the tint and explicit `ADD` remains additive.
 - The overlay passes a straight RGBA icon to SDL or Winit. Lime supplies
   the full backing image, which matches the guarded 8.3.2 X11 icon. The
   browser uses the same backing image to update the document favicon.
-- Lime's SDL `mouseLock` queries and changes relative mouse mode directly.
+- Lime's `mouseLock` goes through Flight's pointer-lock capability on SDL
+  (relative mouse mode, settled in the call since 524eb196) and on Winit.
+  As Lime 8.4 (#2578) there is one lock for the process: locking through a
+  window moves it there and unlocking through any window releases it
+  (`WindowStateTest.testUnlockingTheMouseThroughAnotherWindowUnlocksIt`).
   Winit X11 confines the pointer and subscribes to raw motion on a separate
   XInput connection. The grabbing connection can deliver the same raw event
   twice. The probe checks each full delta after the window coordinates have

@@ -310,6 +310,52 @@ Flight-side changes that would help, per path:
 5. **Typed facades identical on hl and cpp** (open above) and the flat command buffers (answered at 29972c0c)
    remove the per-token call cost behind the scale9 number.
 
+## 2026-12-21 Flight 524eb196 re-pin (flight-hx dfbafe0a)
+
+Flight-hx dfbafe0a pins Flight develop 524eb196, 41 commits past 29972c0c. The generated `FlightC` externs match the
+new SDK with no change. Each item review asked about, adopted or skipped:
+
+- **Winit X11 focus (c395dc8d): adopted; `winit-focus-request.patch` is deleted.** Flight now holds a focus request
+  until the window is viewable and activates through `_NET_ACTIVE_WINDOW` or input focus, which is what the patch
+  did. OpenFL's `NativeWindowTest.test_activate` passes on Winit HashLink without it. `test_closing` failed once on
+  Winit HashLink under load and passed on two idle reruns; the old SDK (29972c0c) shows the same flake.
+- **Winit X11 iconify (b472e936): adopted, but `winit-x11-notices.patch` stays.** Minimize and restore now come
+  from ICCCM `WM_STATE`. With Flight's state, visibility and expose observers alone (an SDK built without the
+  patch), `LimeX11WindowNotificationsProbe -D borrow_openfl_window` on Winit (xvfb, no window manager) receives
+  `hide,show,expose,expose,expose,maximize,expose,restore,hide,show,expose,expose,expose` for unmap, map, expose,
+  maximize, normalize, minimize, restore and reparent. Lime expects
+  `hide,minimize,restore,show,expose,expose,maximize,expose,restore,expose,hide,minimize,restore,show,expose,expose,expose`.
+  With no window manager nothing writes `WM_STATE`, so neither a withdrawn window nor the driver's iconify is
+  reported minimized, the following maps are not reported restored, and the normalize gets no expose. With the
+  patch the probe passes. Asks, unchanged in substance: report an unmapped window as minimized and its map as
+  restored, as SDL does, and expose after a maximized window is restored. The patch re-applies with context
+  changes only.
+- **SDL pointer lock (902aa13c): adopted; answers the pointer-lock ask.** On the creator thread the lock now settles
+  in the call, so `openfl_desktop_window_set_mouse_lock` uses Flight's pointer-lock capability on SDL as it already
+  did on Winit. The overlay no longer calls `SDL_SetWindowRelativeMouseMode` or `SDL_GetWindowRelativeMouseMode`.
+  `LimeMouseLockProbe` passes on SDL and Winit, plain and across a focus change, and Lime's `WindowStateTest` passes
+  its mouse-lock cases with `LIME_TEST_MOUSE_LOCK=1` once lime-flight keeps one lock for the process (Lime #2578).
+- **Winit surface alpha mode (f15c1eb8): noted, no change.** It makes an opaque Winit surface require a supported
+  alpha mode and reports the configured one. It does not give a transparent window, so the transparent-window
+  work (builder queue item d) is unchanged.
+- **Transparent GL chain pixels (d8c6c535): adopted with the pin.** It applies inside the GL effect chains the
+  filter runner already uses (B-10 f); no code here changes.
+- **Rich text into caller-owned pixels (379fb030): not yet adopted.** It draws through the Canvas renderer's rich
+  text painter with a host-lent canvas surface. `BitmapData.draw` of a text field draws through the GL renderer's
+  painter on the overlay's tiny-skia canvas (`flight-canvas.patch`) so it matches the stage. Replacing it needs
+  pixel parity on `PublicDesktopTextProbe`, to be measured.
+- **Region alpha, premultiplied composite, alpha-mask combine (a73ec129) and bitmap size and histogram bins
+  (bbee57a4): answer asks 1 to 4 of the bitmap operations list above.** Adoption is measured separately: the
+  overlay's `copy_packed_region` carries Flash rounding rules for compositing over opaque and solid black that
+  Flight's generic composite must match first.
+- **Compressed mip edges (d2df1897): adopted; `wgpu-compressed-edge-blocks.patch` is deleted.**
+  `NativeStage3DWgpuResourcesProbe` (mipmapped BC and cube ATF uploads) passes on Winit WGPU in the overlay lane and
+  the stock lane without it, and on SDL.
+- **FFI validation fixes (cf818fe9, ae87ff06, d969101c, 3518f6f7, 784aaa10, 607539f6): adopted with the pin.**
+  The overlays build against them unchanged.
+- **Checks at this pin.** Native gate 153 pass, 6 fail (the npm and Royale setup steps 154 to 159, as before). The
+  Lime app/system/ui regression set: 227 tests, 571 assertions pass and the same 4 fail as at 29972c0c.
+
 ## 2026-12-18 Flight 29972c0c host results and asks
 
 At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with the same outcomes as 6b9d6892. The generated `FlightC` externs match the SDK, and shared host code compiles fully on HashLink and hxcpp.
