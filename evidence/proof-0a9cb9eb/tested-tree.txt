@@ -1,0 +1,7 @@
+Requested and tested commit and tree
+0a9cb9eb59495f9fc9aabcba13eab4bd3079dd5a
+c4a67191faa7922a13e9a598ea6d2a67d7106f05
+
+Native patch hashes
+a4c0e0be9f8f85b8f5b304bf00cf7fd0930e99b3f7892a46dda63877c6274226  native/desktop-window/sdl-transparent-window.patch
+98a1df020c5aeaa5faf8b4513abfc33efd6da6bdb306aae2e845d80f9b40b4d3  native/desktop-window/sdl3-src-wm-name.patch
