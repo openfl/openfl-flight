@@ -4876,9 +4876,18 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   `lime._internal.backend.flight.WindowDragDrop` carries the HTML5 window's drag handling; the shared host's
   `WebInput` gives it the window's DOM drag events (`WindowHost.webDragHandler`) and handles those it leaves as
   before, and `WindowHost.webCanvas` names the canvas for Lime's `__backend.canvas`. On native targets a drag's data
-  comes from a `DragSource` the drop target lends while its event runs. No Flight host gives a window drags over it
-  or out of it yet, so `DragData.isSupported` is `false` there and windows stay no drop targets, as Lime does
-  without native-desktop's drag and drop; files and text dropped still reach `onDropFile` and `onDropText`.
+  comes from a `DragSource` the drop target lends while its event runs.
+- **X11 drag and drop** (`host/native/dragdrop`, `flighthost.DesktopDragDrop`). Neither Flight host takes drags
+  with their actions or starts them, so native-desktop 1.2.2's XDND (`DragDropLinux.cpp`, MIT), which Lime 8.4 uses
+  on Linux, is carried in C: its own X connection and hidden window, `XdndProxy` on each target window (so SDL's and
+  Winit's own drops stop on it while it is a target, as with Lime), and a pointer grab for drags out, polled from
+  the desktop loop on both window backends. Events are handed out one at a time and answered with the listeners'
+  action, which goes back to the source in `XdndStatus` or `XdndFinished`. A drag's data comes as MIME types,
+  which `WindowDragDrop`'s X11 source reads in the clipboard's formats; images are PNG through lime-flight's codec
+  instead of gdk-pixbuf. libX11 is loaded at run time, as Lime loads it, and it needs the SDK's clipboard formats
+  (`openfl_flight_desktop_clipboard_formats`) for the format helpers it shares. Wayland windows, macOS and Windows
+  are not carried: `DragData.isSupported` is `false` there and windows stay no drop targets, while files and text
+  dropped still reach `onDropFile` and `onDropText`.
 - **Frame pacing in the browser.** `FramePacing` made a `sys.thread.Mutex` and called `Sys.sleep` on every target,
   so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
   desktop loop sleeps.

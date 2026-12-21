@@ -111,8 +111,11 @@ the format cases pass with stock's trace that only text was tested. Under Xvfb a
 hxcpp, and on Chromium, where the headless browser refuses the page's write and that case traces it, as on stock.
 
 `ui.DragDropTest` passes on HashLink, hxcpp and Chromium. On native targets its drags go through
-`NativeApplication.handleDragEvent`, as Lime's suite drives them, and `DragData.isSupported` is `false` until a
-host gives windows real drags.
+`NativeApplication.handleDragEvent`, as Lime's suite drives them. Real X11 drags are checked by
+`test/display-smoke/check-native-lime-drag.sh` with `test/flight-app/LimeDragProbe`: text and files dragged onto
+its drop target by `xdnd-send.py`, which sends to the target's `XdndProxy`, and text dragged out of one of its
+windows onto the other with xdotool's pointer. It passes under Xvfb on SDL with HashLink and hxcpp, and on Winit
+with HashLink.
 
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window

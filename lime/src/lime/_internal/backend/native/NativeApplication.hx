@@ -144,6 +144,9 @@ class NativeApplication
 	}
 
 	#if (lime >= "8.4.0-rc.1")
+	// What the system lends of the drag being dispatched, as native-desktop's handler is given it
+	private var dragSource:lime._internal.backend.flight.DragSource;
+
 	// Dispatched while the system waits for the action a drop would take, which is read back from dragEventInfo
 	private function handleDragEvent():Void
 	{
@@ -186,7 +189,7 @@ class NativeApplication
 			case DRAG_ENTER:
 				window.dropAction = DropAction.NONE;
 
-				var data = DragData.__fromSystem(allowedActions);
+				var data = DragData.__fromSystem(allowedActions, dragSource);
 				window.onDragEnter.dispatch(data, info.x, info.y);
 				data.__active = false;
 
@@ -198,7 +201,7 @@ class NativeApplication
 				return;
 
 			case DRAG_DROP:
-				var data = DragData.__fromSystem(allowedActions);
+				var data = DragData.__fromSystem(allowedActions, dragSource);
 				window.onDrop.dispatch(data, info.x, info.y);
 
 				if ((window.dropAction : Int) & (allowedActions : Int) != 0)

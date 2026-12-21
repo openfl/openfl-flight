@@ -4,10 +4,14 @@ package lime._internal.backend.flight;
 import lime.app.Future;
 import lime.app.Promise;
 import lime.graphics.Image;
+import lime.system.Clipboard;
 import lime.system.ClipboardFormat;
 import lime.ui.DragData;
 import lime.ui.DropAction;
 import lime.ui.Window;
+#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+import lime._internal.backend.native.NativeWindow;
+#end
 #if (js && html5)
 import js.Browser;
 import js.html.CanvasElement;
@@ -22,25 +26,85 @@ import js.html.Element;
 	In the browser the window's DOM drag events reach it from the shared host's `WebInput`, which leaves them to it
 	while the window is a drop target or a drag out is waiting to start, and otherwise handles drops as before.
 
-	On native targets drags are dispatched through `NativeApplication.handleDragEvent`, as Lime's are; no host gives
-	this backend a drag yet, so `DragData.isSupported` is `false` there, a window stays no drop target, and drags out
-	give `NONE`, as Lime does where native-desktop has no drag and drop.
+	On native targets drags are dispatched through `NativeApplication.handleDragEvent`, as Lime's are. On X11 they
+	come from the shared host's `DesktopDragDrop` (native-desktop's XDND, carried), which the desktop loop polls with
+	`pump`; a drag's data is read from it while its event runs, in the clipboard's formats. Elsewhere
+	`DragData.isSupported` is `false`, a window stays no drop target, and drags out give `NONE`, as Lime does where
+	native-desktop has no drag and drop.
 
-	Carried from Lime 8.4.0-rc.1 (MIT): the HTML5 window's drag handling. Recorded in agents/flight-gaps.md.
+	Carried from Lime 8.4.0-rc.1 (MIT): the HTML5 window's drag handling, and `NativeWindow`'s drag out. Recorded in
+	agents/flight-gaps.md.
 **/
 @:noCompletion
 @:access(lime.ui.DragData)
 @:access(lime.ui.Window)
+#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+@:access(lime.app.Application)
+@:access(lime._internal.backend.native.NativeApplication)
+@:access(lime._internal.backend.native.NativeWindow)
+#end
 class WindowDragDrop
 {
 	public static function isSupported():Bool
 	{
 		#if (js && html5)
 		return true;
+		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+		return flighthost.DesktopDragDrop.isSupported();
 		#else
 		return false;
 		#end
 	}
+
+	#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+	/**
+		Dispatches the drags the window system gave since it was last called, through
+		`NativeApplication.handleDragEvent`, and answers each with the action its listeners chose
+	**/
+	public static function pump(application:lime.app.Application):Void
+	{
+		final backend = application.__backend;
+		if (backend == null) return;
+		var event = flighthost.DesktopDragDrop.next();
+		while (event != null)
+		{
+			final info = backend.dragEventInfo;
+			info.type = cast event.type;
+			info.windowID = event.type == 5 ? event.drag : event.window;
+			info.x = event.x;
+			info.y = event.y;
+			info.allowedActions = event.allowed;
+			info.action = event.action;
+			final answered = event.type == 1 || event.type == 2 || event.type == 4;
+			backend.dragSource = answered ? X11DragSource.instance : null;
+			try
+			{
+				backend.handleDragEvent();
+			}
+			catch (error:Dynamic)
+			{
+				backend.dragSource = null;
+				if (answered) flighthost.DesktopDragDrop.respond(0);
+				throw error;
+			}
+			backend.dragSource = null;
+			if (answered) flighthost.DesktopDragDrop.respond(info.action);
+			event = flighthost.DesktopDragDrop.next();
+		}
+	}
+
+	// The window's X11 window and display, or null where it is not an X11 window
+	private function x11Handle():{window:Float, display:Float}
+	{
+		final host = parent.host;
+		if (host == null || host.events.closed || host.operations.nativeHandle == null) return null;
+		final handle = host.operations.nativeHandle();
+		if (handle == null || handle.kind != 3 || handle.handle == 0) return null;
+		return {window: handle.handle, display: handle.display};
+	}
+
+	private var closeListened = false;
+	#end
 
 	private final parent:Window;
 	private var dropTarget = false;
@@ -68,6 +132,18 @@ class WindowDragDrop
 		#if (js && html5)
 		dropTarget = value;
 		dragDepth = 0;
+		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+		final handle = x11Handle();
+		if (handle != null && value != dropTarget && flighthost.DesktopDragDrop.setTarget(handle.window, parent.id, value))
+		{
+			dropTarget = value;
+			if (value && !closeListened)
+			{
+				closeListened = true;
+				// The system keeps a drop target registered until it is given back
+				parent.onClose.add(() -> if (dropTarget) setDropTarget(false), false, 10000);
+			}
+		}
 		#end
 		return dropTarget;
 	}
@@ -83,6 +159,26 @@ class WindowDragDrop
 		dragOut = {data: data, image: image, offsetX: offsetX, offsetY: offsetY, actions: actions, promise: promise, started: false};
 		element.draggable = true;
 		return promise.future;
+		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+		final handle = x11Handle();
+		if (handle != null)
+		{
+			final id = NativeWindow.nextDragID++;
+			final promise = new Promise<DropAction>();
+			NativeWindow.dragPromises.set(id, promise);
+
+			final result = flighthost.DesktopDragDrop.start(handle.window, handle.display, X11DragSource.encode(data.__items), actions, id);
+
+			// -1 when the drag ends later, with a complete event carrying id
+			if (result >= 0)
+			{
+				NativeWindow.dragPromises.remove(id);
+				promise.complete(result);
+			}
+
+			return promise.future;
+		}
+		return Future.withValue(DropAction.NONE);
 		#else
 		return Future.withValue(DropAction.NONE);
 		#end
@@ -343,4 +439,120 @@ class WindowDragDrop
 	}
 	#end
 }
+
+#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+/**
+	The data of a drag over a window on X11, which the source gives as MIME types while the drag's event runs, read in
+	the clipboard's formats and types as native-desktop reads them
+**/
+@:noCompletion
+@:access(lime.system.Clipboard)
+private class X11DragSource implements DragSource
+{
+	public static final instance = new X11DragSource();
+
+	private static final textTypes = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain", "STRING"];
+	private static final htmlTypes = ["text/html"];
+	private static final richTextTypes = ["text/rtf", "application/rtf"];
+	private static final imageTypes = ["image/png"];
+
+	private function new() {}
+
+	private static function typesOf(format:ClipboardFormat):Array<String>
+	{
+		return switch (format)
+		{
+			case TEXT: textTypes;
+			case HTML: htmlTypes;
+			case RICH_TEXT: richTextTypes;
+			case IMAGE: imageTypes;
+			default: [];
+		}
+	}
+
+	// The lines of the drag's text/uri-list, without its comments, or null
+	private static function uriList():Array<String>
+	{
+		final data = flighthost.DesktopDragDrop.get("text/uri-list");
+		if (data == null) return null;
+		final lines = [];
+		for (line in data.toString().split("\n"))
+		{
+			if (StringTools.endsWith(line, "\r")) line = line.substr(0, line.length - 1);
+			if (line != "" && !StringTools.startsWith(line, "#")) lines.push(line);
+		}
+		return lines;
+	}
+
+	public function hasFormat(format:ClipboardFormat):Bool
+	{
+		if (format == URL || format == FILE_LIST)
+		{
+			if (!flighthost.DesktopDragDrop.offers("text/uri-list")) return false;
+			final lines = uriList();
+			if (lines == null || lines.length == 0) return false;
+			final files = StringTools.startsWith(lines[0], "file://");
+			return format == FILE_LIST ? files : !files;
+		}
+		for (type in typesOf(format))
+			if (flighthost.DesktopDragDrop.offers(type)) return true;
+		return false;
+	}
+
+	public function getData(format:ClipboardFormat):Dynamic
+	{
+		switch (format)
+		{
+			case URL:
+				final lines = uriList();
+				if (lines == null || lines.length == 0 || StringTools.startsWith(lines[0], "file://")) return null;
+				return lines[0];
+			case FILE_LIST:
+				final data = flighthost.DesktopDragDrop.get("text/uri-list");
+				if (data == null) return null;
+				final files = Clipboard.__readFileList("text/uri-list", data);
+				return files.length == 0 ? null : files;
+			case IMAGE:
+				final data = flighthost.DesktopDragDrop.get("image/png");
+				return data == null || data.length == 0 ? null : Clipboard.__readImage(data);
+			default:
+				for (type in typesOf(format))
+				{
+					if (!flighthost.DesktopDragDrop.offers(type)) continue;
+					final data = flighthost.DesktopDragDrop.get(type);
+					if (data != null) return data.toString();
+				}
+				return null;
+		}
+	}
+
+	/** A drag's items under the types X11 applications read, as native-desktop offers them **/
+	public static function encode(items:Map<Int, Dynamic>):Array<{mime:String, data:haxe.io.Bytes}>
+	{
+		final encoded = [];
+		var uris = "";
+		for (format in items.keys())
+		{
+			final value:Dynamic = items.get(format);
+			switch ((format : ClipboardFormat))
+			{
+				case URL:
+					uris += Std.string(value) + "\r\n";
+				case FILE_LIST:
+					final files:Array<String> = value;
+					for (file in files) uris += "file://" + Clipboard.__escapePath(file) + "\r\n";
+				case IMAGE:
+					final image:Image = value;
+					final png = image.encode(PNG);
+					if (png != null) encoded.push({mime: "image/png", data: png});
+				default:
+					final data = haxe.io.Bytes.ofString(Std.string(value));
+					for (type in typesOf(format)) encoded.push({mime: type, data: data});
+			}
+		}
+		if (uris != "") encoded.push({mime: "text/uri-list", data: haxe.io.Bytes.ofString(uris)});
+		return encoded;
+	}
+}
+#end
 #end

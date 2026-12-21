@@ -160,3 +160,8 @@ PNG and JPEG settings in `host/native/imagecodec`, carried from Lime's `PNG.cpp`
 and `JPEG.cpp`. The
 bundled certificate authorities in `custom/curl/ca_certificates.h` are
 Mozilla's, from curl's `cacert.pem`, under the Mozilla Public License 2.0.
+
+`host/native/dragdrop` carries native-desktop 1.2.2's X11 drag and drop
+(`project/src/DragDropLinux.cpp`, MIT), and `host/native/system` its Linux
+trash (`project/src/Trash.cpp`, MIT).
+[License](test/harness/lime/vendor/notices/native-desktop-1.2.2)

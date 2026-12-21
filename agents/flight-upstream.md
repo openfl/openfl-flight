@@ -1119,6 +1119,17 @@ the probes for each replacement.
   (`DroppedFile`, after `HoveredFile`), takes only `text/uri-list` and drops paths that don't resolve on disk, so a
   Winit host could only give `File` parts there until Winit reports text drops.
 
+## Hosts: drag and drop with actions (2026-12-21)
+
+- **Need.** Lime 8.4's `Window.dropTarget`, `onDragEnter`/`Over`/`Leave`/`onDrop` with a chosen `dropAction`, and
+  `doDragDrop`. Neither host lets a window answer a drag with an action, read its data in several types while it
+  hovers, or start a drag out.
+- **Workaround.** `host/native/dragdrop` speaks XDND itself on X11 (carried from native-desktop), beside the host,
+  through `XdndProxy`.
+- **Ask.** A drag capability in `flight-input`: enter, over, leave and drop with the source's actions and offered
+  MIME types, a synchronous answer with the action, data read by type while the event runs, and a drag-out call
+  that ends with the action taken. SDL 3 gives none of this; Winit reports only files.
+
 ## Template for new entries
 
 ```markdown

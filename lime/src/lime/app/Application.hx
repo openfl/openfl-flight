@@ -322,6 +322,10 @@ class Application extends Module
 			{
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
+				#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_clipboard_formats)
+				// Drags over and out of windows, which X11 gives on a connection of their own
+				lime._internal.backend.flight.WindowDragDrop.pump(this);
+				#end
 				events.progress();
 				if (desktopWindows.length == 0) break;
 				var seen = false;
@@ -360,6 +364,10 @@ class Application extends Module
 			{
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
+				#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_clipboard_formats)
+				// Drags over and out of windows, which X11 gives on a connection of their own
+				lime._internal.backend.flight.WindowDragDrop.pump(this);
+				#end
 				events.progress();
 				final now = haxe.Timer.stamp();
 				if (desktopWindows.length == 0) break;

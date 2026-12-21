@@ -21,6 +21,8 @@ X.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
 X.XChangeProperty.argtypes = [ctypes.c_void_p, c_ulong, c_ulong, c_ulong, c_int, c_int, ctypes.c_char_p, c_int]
 X.XGetAtomName.restype = ctypes.c_char_p
 X.XGetAtomName.argtypes = [ctypes.c_void_p, c_ulong]
+X.XGetWindowProperty.argtypes = [ctypes.c_void_p, c_ulong, c_ulong, c_long, c_long, c_int, c_ulong, ctypes.POINTER(c_ulong),
+                                 ctypes.POINTER(c_int), ctypes.POINTER(c_ulong), ctypes.POINTER(c_ulong), ctypes.POINTER(ctypes.c_void_p)]
 X.XTranslateCoordinates.argtypes = [ctypes.c_void_p, c_ulong, c_ulong, c_int, c_int, ctypes.POINTER(c_int), ctypes.POINTER(c_int), ctypes.POINTER(c_ulong)]
 
 class ClientMessage(ctypes.Structure):
@@ -57,13 +59,20 @@ def main():
     else:
         payload = args[0].encode("utf-8")
         types = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"]
+    # Messages go to the window XdndProxy names, when the target has one, as XDND asks
+    proxy = target
+    kind_ret, fmt, count, left, data = c_ulong(), c_int(), c_ulong(), c_ulong(), ctypes.c_void_p()
+    if X.XGetWindowProperty(dpy, target, atom("XdndProxy"), 0, 1, 0, 33, ctypes.byref(kind_ret), ctypes.byref(fmt),
+                            ctypes.byref(count), ctypes.byref(left), ctypes.byref(data)) == 0 and count.value and data.value:
+        proxy = ctypes.cast(data, ctypes.POINTER(c_ulong))[0]
+        print("proxy", hex(proxy))
     src = X.XCreateSimpleWindow(dpy, root, 0, 0, 1, 1, 0, 0, 0)
     X.XSetSelectionOwner(dpy, atom("XdndSelection"), src, 0)
     def send(msg, l):
         ev = XEvent(); ev.xclient.type = ClientMessageType; ev.xclient.window = target
         ev.xclient.message_type = atom(msg); ev.xclient.format = 32
         for i, v in enumerate(l): ev.xclient.l[i] = v
-        X.XSendEvent(dpy, target, 0, 0, ctypes.byref(ev)); X.XFlush(dpy)
+        X.XSendEvent(dpy, proxy, 0, 0, ctypes.byref(ev)); X.XFlush(dpy)
     rx, ry, child = c_int(), c_int(), c_ulong()
     X.XTranslateCoordinates(dpy, target, root, 20, 40, ctypes.byref(rx), ctypes.byref(ry), ctypes.byref(child))
     tatoms = [atom(t) for t in types] + [0, 0, 0]
