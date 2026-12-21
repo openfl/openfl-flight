@@ -1596,28 +1596,28 @@ and overrides and records the hook sequence with a test backend.
   and the bounds of the complete drawing. The desktop bridge maps retained
   shape commands through the same Flight operation. The Stage probes check
   the fixed corner bands and scaled center using rectangle and path commands.
-- Desktop scale9 copies map geometry and paints in one Rust call
-  (`openfl_desktop_graphics_map_scale9`). The Haxe paint remap
-  (`FlightDesktopScale9Paint`), its geometry-only and texture-size helpers and
-  their FlightRaw token forwarders were removed at Flight 29972c0c: per 40-command
-  mapping the Rust path takes 55–57 µs against 257–308 µs (HashLink) and
-  158–238 µs (hxcpp) for the Haxe one. Flight's value-based mapper
-  (`flight_create_shape_scale9_mapper_from_grid`, 272497596) applies the same
-  axis rule, but `flight_map_scale9_shape_commands` passes no bounds state, so
-  the per-shape remaps registered for `drawTriangles` would not run through it.
-  At Flight 524eb196 the Haxe remap is back as a second path
-  (`FlightDesktopScale9Remap`, `-D openfl_flight_desktop_scale9_haxe`) over
-  Flight's flat command buffers. Two overlay calls carry it:
-  `openfl_desktop_graphics_scale9_export` (Flight's map without bounds state,
-  then `write_shape_command_buffer` of both lists with their texture table and
-  sizes) and `openfl_desktop_graphics_scale9_import`
-  (`read_shape_command_buffer`, then the scale9 raster mark). Haxe applies the
-  `drawTriangles` vertex rule and the paint rules. It is pixel-identical to the
-  Rust remap and slower (452–522 µs HashLink, 286–287 µs hxcpp, against
-  56–103 µs); `agents/flight-adapter-triage.md` has the breakdown. The Rust
-  remap stays the default. Asks: a C way to collect the texture table of a
-  command list for `write_shape_command_buffer`, and bounds state on
-  `flight_map_scale9_shape_commands`.
+- Desktop scale9 copies map in one Rust call (`openfl_desktop_graphics_map_scale9`). Since Flight 211bba2d,
+  Flight maps the geometry: `create_shape_scale9_mapper_from_grid` (a refused grid or scale draws the shape
+  unsliced, as before) and `map_scale9_shape_commands` under one host-wide bounds state with
+  `register_shape_draw_triangles`. The overlay then applies OpenFL 9.5.2's paint rules (`map_scale9_paints`:
+  endpoint-mapped padded gradients, bitmap fill and stroke matrices, triangle UV basis, shader fills and quads).
+  56–58 µs per 40-command mapping on HashLink and hxcpp, SDL and Winit. The Haxe remap, its
+  `-D openfl_flight_desktop_scale9_haxe` flag and the export/import round trip are deleted, and with them the asks
+  for a C texture-table listing and for bounds state on the C mapping (both now moot).
+- **Open: nine-slice paint model.** Flight's paint mapping (`register_scale9_shape_paint_commands`) slices the
+  geometry under a gradient or bitmap paint at the grid and gives each of the nine regions its own paint transform.
+  OpenFL 9.5.2 (`CairoGraphics`, `CanvasGraphics`) maps one paint across the whole shape: gradient endpoints
+  remapped and padded, bitmap fill matrices scaled with the fill bounds keeping the texture phase. The fixtures
+  are 9.5.2 captures and fail on Flight's model (all five `StageScale9*` probes), so the 9.5.2 rules stay. There is
+  no documented Flash reference for this. The common AS3 nine-slice `beginBitmapFill` technique, which relies on
+  the bitmap stretching per region, suggests Flash may be per region. Open until a Flash capture of the five probe
+  scenes settles it; if Flash is per region, the overlay can pass Flight's paint state instead
+  (review-a7b0718d).
+- **Scale9 assertion.** `openfl_desktop_graphics_explain_scale9` (behind `-D openfl_flight_desktop_scale9_explain`)
+  combines Flight's `explain_scale9_shape_paint` under a paint-registered state with a census of the mapping: the
+  geometry commands, `drawTriangles` commands and shader quads must all survive. Flight's explanation alone
+  reported complete for shapes whose triangles the paint split had dropped. `Scale9PaintCheck` applies it in the
+  five `StageScale9*` probes before they report ready.
 - Triangle commands preserve authored indices, UVs, and culling while the
   scale9 copy remaps vertex positions. WebGL sends explicit-UV bitmap fills
   through Flight's Canvas rasterizer. The native rasterizer derives the
@@ -1629,7 +1629,9 @@ and overrides and records the hook sequence with a test backend.
   `StageScale9GradientFixture` draws two gradients with opposite directions
   and samples the same border and center pixels as the guarded release.
 - Browser scale9 graphics keep the original gradient transform for linear
-  `REPEAT` and `REFLECT` fills and strokes. The Canvas rasterizer projects each
+  `REPEAT` and `REFLECT` fills and strokes. Since Flight 211bba2d (64537e7da) a skewed linear gradient's bands
+  follow its matrix's y axis, so the tile matrix that `FlightWebCanvasCommands` passes to
+  `createGradientPattern` keeps the paint's y axis. The Canvas rasterizer projects each
   tiled gradient through that transform with smoothing. Fills also apply the
   pattern origin translation. The native adapter maps both endpoints and pads
   the gradient, matching the guarded Cairo capture for both spread methods.

@@ -385,7 +385,7 @@ Measured on Linux x64, xvfb, lavapipe (the only GPU here), HashLink and hxcpp, S
 
 - **Pointer lock status (9f7c8fea6, then c48528bd5's pending read): not adopted.** On SDL a lock or release request is queued and settles at the next pump (Flight's `sdl_window_controls.c`: poll is -1 until `flight_pump_sdl_host`). Lime's `mouseLock` getter must report the new state at once, so the overlay keeps SDL relative mouse mode. Winit's capability completes synchronously and was already used. Ask stays open: apply SDL pointer lock synchronously on the creator thread, or expose the applied state.
 - **Windowless locale and user folders (c48528bd5): adopted; answers the ask above.** `NativeDesktopLocale` calls `getSdlServicePreferredLocale` / `getSdlServiceUserFolder` before any window exists; `native/desktop-locale` is deleted. `NativeLocaleSmoke` (zh-TW, pt-BR) and `NativeUserFoldersProbe` pass on HashLink and hxcpp. Generator note: the top-level `flight.HostSdlServices.getSdlServiceUserFolder` types its folder kind as `SdlServiceGamepadEventKind`; the `_fn` wrapper is typed `Int`.
-- **Nine-slice mapper from values (272497596): answered, not adopted.** It applies the same axis rule as the overlay, but `flight_map_scale9_shape_commands` passes no bounds state, so per-shape registered remaps (OpenFL's `drawTriangles`) do not run through it, and the overlay already maps geometry in Rust. "Keep the fastest" kept the Rust remap and deleted the Haxe one: per 40-command mapping, Rust 55–57 µs (HashLink SDL/Winit), 55–97 µs (hxcpp); Haxe 257–308 µs (HashLink), 158–238 µs (hxcpp).
+- **Nine-slice mapper from values (272497596): answered, not adopted** (adopted for geometry at Flight 211bba2d, below). It applies the same axis rule as the overlay, but `flight_map_scale9_shape_commands` passes no bounds state, so per-shape registered remaps (OpenFL's `drawTriangles`) do not run through it, and the overlay already maps geometry in Rust. "Keep the fastest" kept the Rust remap and deleted the Haxe one: per 40-command mapping, Rust 55–57 µs (HashLink SDL/Winit), 55–97 µs (hxcpp); Haxe 257–308 µs (HashLink), 158–238 µs (hxcpp).
 - **Flat shape command streams (5dd82d689): adopted.** Graphics commands reach the overlay in Flight's buffer format instead of JSON (see flight-gaps). `GraphicsCommandBench`, µs per public Graphics command: HashLink 6.6–7.4 → 3.9–4.5, hxcpp 2.8–3.2 → 1.7–2.1, on SDL and Winit.
 - **Shaped glyph read and reposition (5ddb77346): half the ask.** `getShapedRunGlyphInto` / `setShapedRunGlyphPosition` are bound, but the whole-pixel rounding runs inside the shaper's measure callback during layout, and `flight_create_text_measure_function` still has no native-Haxe binding. `round_desktop_text_advances` stays in Rust.
 - **Device limits and downlevel flags (de11e5bda, 223ce88bc): adopted; answers "WGPU device limits from C".** The stock Stage3D lane chooses storage arrays from `vertex_storage`, `max_storage_buffers_per_shader_stage` and `max_inter_stage_shader_variables` instead of building a probe pipeline. The reads take the host's device carrier, not the render state (passing the state crashed). Storage is chosen on Winit; 1000 varying draws: 10.8 ms Stage3D / 17.2 ms frame, as before.
@@ -1154,6 +1154,43 @@ pixel cursors, theme, scale, transparency) is known good on X11 and untested by 
   canvas, but computed as `x / drawnWidth * backingWidth`, so a whole-pixel position on an unscaled canvas came out
   as 110.00000000000001 and a stage coordinate as 15.000000000000007 (`PublicStageWebSmoke` scaled pointer).
   The patch multiplies first. Ask: take it.
+
+## Flight 211bba2d re-pin (2026-12-21)
+
+Flight-hx 4718ecaf pins Flight develop 211bba2d. All four carried source patches apply unchanged:
+`flight-canvas.patch`, `sdl-drop-events.patch`, `bindgen-generic-pointer.patch` and
+`web-pointer-exact-position.patch`. Like 4c413c7d, upstream verified this pin on Linux X11 only.
+
+- **Nine-slice geometry mapping: adopted.** The desktop overlay maps scale9 geometry with
+  `create_shape_scale9_mapper_from_grid` and `map_scale9_shape_commands` under one host-wide bounds state carrying
+  `register_shape_draw_triangles`. Our Rust geometry remap and the Haxe remap are deleted. The asks for bounds state
+  on the C mapping and for a C listing of the textures in a command list are **resolved** (the round trip that
+  needed them is gone).
+- **Nine-slice paint mapping: not adopted.** Flight's per-region paint model does not match the OpenFL 9.5.2
+  fixtures, and no Flash reference settles which is right (see flight-gaps, "Open: nine-slice paint model"). The
+  overlay keeps the 9.5.2 paint rules after Flight's geometry mapping. Three findings for upstream follow; the
+  repro is `evidence/scale9-211bba2d/scale9_repro.rs`, an example against `flight-shape` alone, grid
+  (8, 6, 16, 8) on bounds 32×20 at scale 2×1.5.
+  1. **The line split drops the stroke thickness.** `split_line_paint` keeps only the last line command and
+     re-emits it after each `endStroke`. For `lineStyle(4, …)` then `lineTextureStyle(texture, null)` then
+     `drawRectangle`, the mapped stream is `lineStyle, lineTextureStyle, endStroke, lineTextureStyle, drawPath,
+     endStroke, …`: no `lineStyle` follows the first `endStroke`, so the texture stroke has no thickness and draws
+     nothing. Ask: re-emit the full line state (the `lineStyle` and its paint) before each region's pieces.
+  2. **The fill split drops triangle geometry, and the explanation misses it.** `split_fill_paint` flattens a fill
+     group's geometry through `append_shape_geometry_command`, which has no `drawTriangles` path.
+     `beginTextureFill, drawTriangles, endFill` maps to `moveTo, endFill`, while `explain_scale9_shape_paint`
+     reports `complete`. A `drawPath` carrying a fourth argument also lost its geometry in our adapter (not yet
+     reproduced against Flight alone). Ask: leave UV-mapped triangles to the vertex rule (their paint follows
+     the UVs) or split them, and have the explanation report geometry the split cannot carry.
+  3. **Cost.** With paint registered, a 40-command shape (8 rows of a gradient fill, a radial gradient stroke, a
+     bitmap fill and triangles) maps in 1038–1180 µs per call (HashLink and hxcpp, SDL and Winit; our desktop
+     SDK). The same shape maps in 56–58 µs with Flight's geometry mapping plus our Rust paint rules, which are
+     doing the full work while the paint split drops the triangles. In the release-build repro, 56 commands take
+     210 µs with paint and 9 µs geometry-only. Ask: profile the split. The flattening at a tenth of a unit under
+     the largest region scale, and the per-region `clip_contours` over every contour, look like the cost.
+- **Adapted: Canvas skewed linear gradients (64537e7da).** Flight now places a skewed linear gradient's end point on
+  the normal of the matrix's y axis. Our Canvas repeat/reflect scale9 tile built its gradient with a y axis of
+  (0, 1), so its bands turned. The tile matrix now keeps the paint's y axis. No Flight change.
 
 ## Hosts: drag and drop with actions (2026-12-21)
 

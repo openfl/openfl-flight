@@ -225,6 +225,12 @@ remaps are kept. The Rust remap (`openfl_desktop_graphics_map_scale9`) stays the
   gap, does not hold for this shape: encoding both lists natively and decoding them in Haxe costs
   more than the token calls it replaced.
 
+- **Outcome at Flight 211bba2d (2026-12-21).** The Haxe remap, `-D openfl_flight_desktop_scale9_haxe` and the
+  export/import round trip are deleted. Flight maps the geometry (with its `drawTriangles` vertex rule) and the
+  overlay applies the 9.5.2 paint rules: 56–58 µs per mapping on HashLink and hxcpp, SDL and Winit. Flight's own
+  paint mapping measured 1038–1180 µs on the same shape and does not match the fixtures; see the
+  [Flight 211bba2d re-pin](flight-upstream.md#flight-211bba2d-re-pin-2026-12-21).
+
 ## Whole-pixel advances: blocked on two C gaps (review-b8b6c57d step 3)
 
 Not moved. The Haxe measure provider the step asks for needs a C callback that flight-hx does not
