@@ -112,6 +112,26 @@ class CURLMulti
 		#end
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Waits for activity on the transfers' sockets, as `wait()` does, until `timeoutMS` passes or
+		`wakeup()` is called from another thread. Unlike `wait()`, it waits the whole time even
+		when there are no transfers.
+	**/
+	public function poll(timeoutMS:Int):CURLMultiCode
+	{
+		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) state == null ? BAD_HANDLE : cast state.native.poll(timeoutMS) #else cast 0 #end;
+	}
+
+	/**
+		Ends a `poll()` in progress at once, or the next one if none is. Safe to call from any thread.
+	**/
+	public function wakeup():CURLMultiCode
+	{
+		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) state == null ? BAD_HANDLE : cast state.native.wakeup() #else cast 0 #end;
+	}
+	#end
+
 	public function wait(timeoutMS:Int):CURLMultiCode
 	{
 		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) state == null ? BAD_HANDLE : cast state.native.wait(timeoutMS) #else cast 0 #end;

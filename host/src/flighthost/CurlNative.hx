@@ -260,6 +260,16 @@ class CurlNativeMulti
 		return code;
 	}
 
+	public function poll(timeout:Int):Int
+	{
+		#if hl hl.Gc.blocking(true); #elseif cpp cpp.vm.Gc.enterGCFreeZone(); #end
+		final code = CurlAbi.multiPoll(handle, timeout);
+		#if hl hl.Gc.blocking(false); #elseif cpp cpp.vm.Gc.exitGCFreeZone(); #end
+		return code;
+	}
+
+	public function wakeup():Int return CurlAbi.multiWakeup(handle);
+
 	public function read(members:Array<CurlNative>):{curl:CurlNative, code:Int}
 	{
 		final completed = CurlAbi.multiRead(handle, CurlNative.pointer(result));
@@ -373,6 +383,12 @@ private extern class CurlAbi
 
 	#if hl @:hlNative("flighthost_curl", "multi_wait") #else @:native("flighthost_curl_multi_wait") #end
 	static function multiWait(multi:MultiHandle, timeout:Int):Int;
+
+	#if hl @:hlNative("flighthost_curl", "multi_poll") #else @:native("flighthost_curl_multi_poll") #end
+	static function multiPoll(multi:MultiHandle, timeout:Int):Int;
+
+	#if hl @:hlNative("flighthost_curl", "multi_wakeup") #else @:native("flighthost_curl_multi_wakeup") #end
+	static function multiWakeup(multi:MultiHandle):Int;
 
 	#if hl @:hlNative("flighthost_curl", "multi_running") #else @:native("flighthost_curl_multi_running") #end
 	static function multiRunning(multi:MultiHandle):Int;

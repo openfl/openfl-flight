@@ -69,6 +69,8 @@ typedef struct {
     X(int, multi_remove_handle, (void *, void *)) \
     X(int, multi_perform, (void *, int *)) \
     X(int, multi_wait, (void *, void *, unsigned int, int, int *)) \
+    X(int, multi_poll, (void *, void *, unsigned int, int, int *)) \
+    X(int, multi_wakeup, (void *)) \
     X(int, multi_setopt, (void *, int, ...)) \
     X(CurlMessage *, multi_info_read, (void *, int *))
 
@@ -763,6 +765,21 @@ int flighthost_curl_multi_wait(FlighthostCurlMulti *multi, int timeout)
     return curl_api.multi_wait(multi->multi, NULL, 0, timeout, &descriptors);
 }
 
+/* As curl_multi_wait, but waits the whole timeout with no transfers, and ends early on curl_multi_wakeup */
+int flighthost_curl_multi_poll(FlighthostCurlMulti *multi, int timeout)
+{
+    if (!multi || !multi->multi) return CURL_MULTI_BAD_HANDLE;
+    int descriptors = 0;
+    return curl_api.multi_poll(multi->multi, NULL, 0, timeout, &descriptors);
+}
+
+/* Ends a curl_multi_poll in progress, or the next one; libcurl allows it from any thread */
+int flighthost_curl_multi_wakeup(FlighthostCurlMulti *multi)
+{
+    if (!multi || !multi->multi) return CURL_MULTI_BAD_HANDLE;
+    return curl_api.multi_wakeup(multi->multi);
+}
+
 int flighthost_curl_multi_running(FlighthostCurlMulti *multi)
 {
     return multi && multi->multi ? multi->running : 0;
@@ -831,6 +848,8 @@ DEFINE_PRIM(_I32, multi_add, MULTI EASY);
 DEFINE_PRIM(_I32, multi_remove, MULTI EASY);
 DEFINE_PRIM(_I32, multi_perform, MULTI);
 DEFINE_PRIM(_I32, multi_wait, MULTI _I32);
+DEFINE_PRIM(_I32, multi_poll, MULTI _I32);
+DEFINE_PRIM(_I32, multi_wakeup, MULTI);
 DEFINE_PRIM(_I32, multi_running, MULTI);
 DEFINE_PRIM(_I32, multi_set_number, MULTI _I32 _F64);
 DEFINE_PRIM(EASY, multi_read, MULTI _BYTES);

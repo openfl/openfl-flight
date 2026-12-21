@@ -111,6 +111,57 @@ Run the two untouched cases in separate child processes and retain each
 child's exit status. This would let the suite preserve evidence from other
 classes when a native finalizer test terminates the process.
 
+## Cover CURLMulti.poll and CURLMulti.wakeup
+
+Lime 8.4 adds `CURLMulti.poll(timeoutMS)` and `CURLMulti.wakeup()` over
+`curl_multi_poll` and `curl_multi_wakeup`, and no test in the 8.4.0-rc.1 suite
+calls either. These cases for `net.CURLMultiTest` check what libcurl documents
+for them: `poll` waits its whole timeout with no transfers, a `wakeup` from
+another thread ends a `poll` under way, and a `wakeup` made before a `poll` ends
+the next one at once. They pass on lime-flight on HashLink and hxcpp.
+
+```haxe
+#if (lime_cffi && lime_curl && sys && target.threaded && lime >= "8.4.0-rc.1")
+// poll() waits its whole timeout with no transfers, where wait() returns at once (curl_multi_poll)
+public function testPollWaitsWithNoTransfers():Void
+{
+	var multi = new CURLMulti();
+	var start = Timer.stamp();
+	Assert.equals(CURLMultiCode.OK, multi.poll(300));
+	var waited = Timer.stamp() - start;
+	Assert.isTrue(waited >= 0.25, "poll(300) returned after " + waited + " s");
+}
+
+// wakeup() from another thread ends a poll() under way (curl_multi_wakeup)
+public function testWakeupFromAnotherThreadEndsAPoll():Void
+{
+	var multi = new CURLMulti();
+	var woken = new Lock();
+	Thread.create(function()
+	{
+		Sys.sleep(0.2);
+		multi.wakeup();
+		woken.release();
+	});
+	var start = Timer.stamp();
+	Assert.equals(CURLMultiCode.OK, multi.poll(10000));
+	var waited = Timer.stamp() - start;
+	woken.wait(5);
+	Assert.isTrue(waited < 5, "poll(10000) was not woken: it returned after " + waited + " s");
+}
+
+// A wakeup() before poll() ends the next one at once
+public function testAWakeupEndsTheNextPoll():Void
+{
+	var multi = new CURLMulti();
+	Assert.equals(CURLMultiCode.OK, multi.wakeup());
+	var start = Timer.stamp();
+	Assert.equals(CURLMultiCode.OK, multi.poll(10000));
+	Assert.isTrue(Timer.stamp() - start < 5, "the earlier wakeup() did not end poll()");
+}
+#end
+```
+
 ## StackBlur blurs the unclipped rectangle after copyPixels
 
 In Lime 8.4.0-rc.1, `Image.copyPixels` clips a copy of `sourceRect` and leaves

@@ -44,6 +44,8 @@ int flighthost_curl_multi_add(FlighthostCurlMulti *multi, FlighthostCurl *curl);
 int flighthost_curl_multi_remove(FlighthostCurlMulti *multi, FlighthostCurl *curl);
 int flighthost_curl_multi_perform(FlighthostCurlMulti *multi);
 int flighthost_curl_multi_wait(FlighthostCurlMulti *multi, int timeout);
+int flighthost_curl_multi_poll(FlighthostCurlMulti *multi, int timeout);
+int flighthost_curl_multi_wakeup(FlighthostCurlMulti *multi);
 int flighthost_curl_multi_running(FlighthostCurlMulti *multi);
 int flighthost_curl_multi_set_number(FlighthostCurlMulti *multi, int option, double value);
 FlighthostCurl *flighthost_curl_multi_read(FlighthostCurlMulti *multi, unsigned char *result);
