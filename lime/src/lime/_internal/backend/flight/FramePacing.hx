@@ -28,8 +28,9 @@ class FramePacing
 	public var idleFrameRate(default, null):Float = 0;
 	public var vsyncMode(default, null):VSyncMode = OFF;
 
-	// A frame, or a delivery between frames, asked for from any thread
-	private final requestLock = new sys.thread.Mutex();
+	// A frame, or a delivery between frames, asked for from any thread. Single-threaded targets, such as HTML5, need
+	// no lock
+	private final requestLock = new RequestLock();
 	private var requested = false;
 	private var deliveryRequested = false;
 
@@ -169,8 +170,24 @@ class FramePacing
 			while (now() < due) {}
 			return;
 		}
-		// A frame asked for while waiting ends an idle wait at the next look
+		// A frame asked for while waiting ends an idle wait at the next look. Only the desktop loop waits; the
+		// browser's animation frames pace HTML5
+		#if sys
 		Sys.sleep(Math.min(busyWaits ? remaining - 0.001 : remaining, pollInterval));
+		#end
 	}
+}
+#end
+
+#if target.threaded
+private typedef RequestLock = sys.thread.Mutex;
+#else
+private class RequestLock
+{
+	public function new() {}
+
+	public inline function acquire():Void {}
+
+	public inline function release():Void {}
 }
 #end
