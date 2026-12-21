@@ -1061,6 +1061,20 @@ the probes for each replacement.
   state (`openfl_desktop_window_query` kind 6) and skips the render.
 - **Ask.** Take the background events in an event watch in Flight's SDL host, as the patch does.
 
+## SDL host: a gamepad gone before its addition is read (2026-12-21)
+
+- **Patch.** `native/desktop-gamepad/sdl-gamepad-vanished.patch` (`flight-host-sdl`). Before it opens a device
+  named by `SDL_EVENT_GAMEPAD_ADDED` or `SDL_EVENT_JOYSTICK_ADDED`, the SDL window host and the gamepad service ask
+  SDL whether it still lists the joystick (`SDL_GetJoysticks`), and pass over one it doesn't. Its removal follows in
+  the same queue. No OpenFL or Lime names.
+- **Why.** Opening a device that has already gone fails, and the host returned that failure from the whole pump, so
+  `flight_pump_sdl_host` answered -1 and the application ended. A controller unplugged between two pumps does it,
+  and so does Lime 8.4's `ui.GamepadTest`, which attaches and detaches a virtual gamepad within one test: whichever
+  test ran next on a frame loop ended the run (HashLink and hxcpp alike). The pump also left no reason for
+  `flight_explain_sdl_host_failure`.
+- **Ask.** Skip, or report as a disconnect, a device addition SDL can no longer open, rather than failing the pump;
+  and record the pump's failure where `flight_explain_sdl_host_failure` reads it.
+
 ## Template for new entries
 
 ```markdown

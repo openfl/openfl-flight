@@ -8,4 +8,5 @@ export const nativeManifestPatches = [
 export const nativeOverlayPatches = [
   'native/desktop-window/winit-x11-notices.patch',
   'native/desktop-window/sdl-background-watch.patch',
+  'native/desktop-gamepad/sdl-gamepad-vanished.patch',
 ];

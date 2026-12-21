@@ -72,6 +72,17 @@ At 9076b2ad it gives 4 known failing assertions: the transparent window not bypa
 the compositor, the OpenGL software fallback hook, and two in window
 stacking order (one test).
 
+The classes run in an order utest picks, which differs between runs and
+targets, so a test that leaves state behind shows in whichever class follows
+it. `ui.GamepadTest` attaches and detaches a virtual gamepad within one test;
+before `native/desktop-gamepad/sdl-gamepad-vanished.patch`, the stale device
+addition failed the SDL host's next pump and ended the run in the next class
+on a frame loop. When `ui.GamepadTest` runs first, its tests run before
+`exec()` has made the SDL host, so SDL is not initialised and
+`testSDLsSensorAndTouchpadEventsReachTheGamepad` can't push its events; stock
+Lime initialises SDL as the application is constructed. That is an open
+difference, not an environment limit.
+
 #### Measured unit results
 
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
