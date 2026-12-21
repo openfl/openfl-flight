@@ -25,3 +25,9 @@ The gate resumed at step 84 with the first 83 successful commands and outputs re
 The completed per-command gate recorded 227 successes and one failure over all 228 steps. The wrapper exited 0. Its only nonzero command was the HashLink public clipboard probe at step 165. The probe reported “Clipboard did not observe the external replacement” after its peer reported success. The corresponding hxcpp step and all six URLLoader wire steps passed. An isolated post-gate rerun of the same HashLink command and binary returned 0. See the [per-command results](gate-steps.tsv), [failure log](gate-steps/165-L212.log), and [clipboard rerun](logs/gate-clipboard-retry-L212.log).
 
 No HaxeFlixel catalog ran on this head.
+
+## Workspace disk usage
+
+I measured 82.38 GiB in repo/build-cache during the initial inventory. After cleanup, it measured 69.51 GiB. The evidence tree measured 319.7 MiB and the Quimby cache directory was empty apart from its 4 KiB directory allocation. I staged and cleared 20.01 GiB by allocated size through Quimby, covering finished hxcpp caches and regenerated Flight runtime library copies. The initial inventory overlapped the first cleanup. Hardlinked library copies can share allocation with the preserved SDK.
+
+The completed 9b5c1521 gate output measured 1.83 GiB before clearing its duplicate runtime copies. The reused gate hxcpp cache measured 1.02 GiB at cleanup. The separate hxcpp caches for the previous serial Window retries and the current focused run measured 100.1 MiB and 95.5 MiB, respectively. The desktop SDK build used the 544 MiB offline Cargo registry cache, which remains available. I preserved logs, screenshots, evidence tables, and offline input bundles.
