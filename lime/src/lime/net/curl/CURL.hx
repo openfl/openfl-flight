@@ -4,6 +4,7 @@ package lime.net.curl;
 import lime.system.CFFIPointer;
 #if (lime_cffi && lime_curl && (hl || cpp) && !macro)
 import flighthost.CurlNative;
+import flighthost.CurlNative.CurlNativeMulti;
 import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
 #end
@@ -110,9 +111,7 @@ class CURL
 	{
 		#if (lime_cffi && lime_curl && (hl || cpp) && !macro)
 		if (state == null) return FAILED_INIT;
-		final status = state.native.perform();
-		state.flush();
-		return cast status;
+		return cast state.perform();
 		#else
 		return cast 0;
 		#end
@@ -264,29 +263,87 @@ class CurlState extends ManagedHandle
 		transfer = null;
 	}
 
+	// Set when the write function took less than it was given, which ends the transfer as WRITE_ERROR
+	private var aborted = false;
+
+	/**
+		Runs the transfer as Lime 8.4's `curl_easy_perform` does, handing the headers and body to their functions as
+		they arrive (#2605). The handle runs on a multi handle of its own, and the functions are called from Haxe
+		between curl's turns, never from inside curl, so they may call any method of the handle, `cleanup()` included.
+	**/
+	public function perform():Int
+	{
+		// A handle a CURLMulti holds, or one cleaned up, is refused by curl itself
+		if (owner != null || !native.available()) return native.perform();
+		final multi = new CurlNativeMulti();
+		if (multi.add(native) != 0)
+		{
+			final status = native.perform();
+			flush();
+			return status;
+		}
+		aborted = false;
+		var status = -1;
+		try
+		{
+			while (status < 0)
+			{
+				multi.perform();
+				flush();
+				// cleanup() from one of the functions closed the handle, which left the multi handle with it
+				if (!native.available()) return ABORTED_BY_CALLBACK;
+				if (aborted) status = WRITE_ERROR;
+				else
+				{
+					final done = multi.read([native]);
+					if (done != null) status = done.code;
+					else multi.wait(1000);
+				}
+			}
+		}
+		catch (error:Dynamic)
+		{
+			// A function that throws leaves the handle free to use again, not held by a multi handle nobody has
+			if (native.available()) multi.remove(native);
+			throw error;
+		}
+		multi.remove(native);
+		return status;
+	}
+
+	private static inline var WRITE_ERROR = 23;
+	private static inline var ABORTED_BY_CALLBACK = 42;
+	private static inline var WRITEFUNC_PAUSE = 0x10000001;
+
 	public function flush():Void
 	{
 		if (header != null)
 		{
-			final callback = header;
 			final text = native.read(true)?.toString();
 			if (text != null && text.length > 0)
 			{
 				var start = 0;
 				var end = text.indexOf("\n");
-				while (end >= 0)
+				// The function is read again for each line, so cleanup() or reset() from it stops the lines after
+				while (end >= 0 && header != null)
 				{
-					callback(text.substring(start, end + 1));
+					header(text.substring(start, end + 1));
 					start = end + 1;
 					end = text.indexOf("\n", start);
 				}
-				if (start < text.length) callback(text.substr(start));
+				if (start < text.length && header != null) header(text.substr(start));
 			}
 		}
 		if (write != null)
 		{
 			final bytes = native.read(false);
-			if (bytes != null && bytes.length > 0) write(bytes);
+			// Lime's write function returns what it took: anything else ends the transfer, as curl's does
+			if (bytes != null && bytes.length > 0)
+			{
+				final taken = write(bytes);
+				// CURL_WRITEFUNC_PAUSE asks for a pause rather than an end
+				if (taken != bytes.length && taken != WRITEFUNC_PAUSE) aborted = true;
+			}
 		}
 		if (progress != null)
 			progress(native.progress(false, 0), native.progress(false, 1), native.progress(false, 2), native.progress(false, 3));

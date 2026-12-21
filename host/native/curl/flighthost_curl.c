@@ -513,8 +513,8 @@ FlighthostCurl *flighthost_curl_clone(FlighthostCurl *source)
     if (!source || !source->easy) return NULL;
     FlighthostCurl *copy = wrap_easy(curl_api.easy_duphandle(source->easy));
     if (!copy) return NULL;
-    /* The copy would write to the source's error buffer; it has none until it is turned on for it */
-    if (source->error_buffer) curl_api.easy_setopt(copy->easy, OPT_ERROR_BUFFER, (char *)NULL);
+    /* The copy would write to the source's error buffer, so it is given one of its own, as Lime 8.4 gives it */
+    if (source->error_buffer && flighthost_curl_set_error_buffer(copy, 1) != CURL_OK) goto fail;
     copy->posted_length = source->posted_length;
     copy->callbacks = source->callbacks;
     if ((copy->callbacks & CALLBACK_BODY) && curl_api.easy_setopt(copy->easy, OPT_WRITE_DATA, copy) != CURL_OK) goto fail;

@@ -848,8 +848,12 @@ The cURL option, status, information, and version enums preserve Lime's
 values and integer conversions for code that accepts the raw constants.
 `CURL` and `CURLMulti` use curl through the shared native addon.
 It retains upload storage and request headers independently when duplicating
-handles. The addon buffers native progress, header and body callbacks, then
-dispatches them from Haxe after each `perform` call, as Lime does. curl,
+handles. The addon buffers native progress, header and body callbacks, and
+Haxe hands them to Lime's functions as data arrives: `CURL.perform()` runs the
+handle on a multi handle of its own and dispatches between curl's turns, and
+`CURLMulti.perform()` dispatches after each turn, so no Haxe runs inside curl
+and a function may clean up its own handle (Lime #2605, #2592). A write function
+that takes less than it was given ends the transfer as `WRITE_ERROR`. curl,
 Mbed TLS and zlib-ng are built from source, vendored in
 `host/native/thirdparty` at the commits Lime 8.4.0-rc.1 pins, with Lime's file
 lists and configuration (review ruling, 2026-12-19); no system libcurl is
