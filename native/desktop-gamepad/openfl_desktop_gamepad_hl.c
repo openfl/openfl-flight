@@ -39,3 +39,13 @@ HL_PRIM int HL_NAME(openfl_desktop_gamepad_add_mappings)(vbyte *mappings, int le
     return openfl_add_desktop_gamepad_mappings(mappings, length);
 }
 DEFINE_PRIM(_I32, openfl_desktop_gamepad_add_mappings, _BYTES _I32);
+
+HL_PRIM int HL_NAME(openfl_desktop_gamepad_control)(int id, int operation, int a, int b, int c) {
+    return openfl_desktop_gamepad_control(id, operation, a, b, c);
+}
+DEFINE_PRIM(_I32, openfl_desktop_gamepad_control, _I32 _I32 _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_gamepad_push_event)(int type, int which, int index, int finger, double x, double y, double z) {
+    return openfl_desktop_gamepad_push_event(type, which, index, finger, x, y, z);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_gamepad_push_event, _I32 _I32 _I32 _I32 _F64 _F64 _F64);

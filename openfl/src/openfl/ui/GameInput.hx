@@ -325,6 +325,8 @@ import openfl.events.GameInputEvent;
 			case Axis(id, index, value): __onGamepadAxisMove(id, index, value);
 			case Button(id, index, down): __onGamepadButton(id, index, down);
 			case Reset: __clearNativeDevices();
+			// Flash's GameInput has no motion sensors or touchpads; they are Lime's Gamepad events
+			case Sensor(_, _, _, _, _) | Touchpad(_, _, _, _, _):
 		}
 	}
 

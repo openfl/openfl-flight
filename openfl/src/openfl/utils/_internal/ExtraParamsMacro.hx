@@ -151,6 +151,8 @@ class ExtraParamsMacro
 					Compiler.define("openfl_flight_desktop_joystick");
 				if (gamepadApi.indexOf("openfl_attach_desktop_gamepad(FlightSdlServiceHost") != -1)
 					Compiler.define("openfl_flight_desktop_gamepad_service");
+				if (gamepadApi.indexOf("openfl_desktop_gamepad_control(") != -1)
+					Compiler.define("openfl_flight_desktop_gamepad_control");
 			}
 			// Stage filter passes run as Flight custom shader effects (GL; WGPU opts in with
 			// openfl_flight_desktop_filter_effects_wgpu). openfl_flight_desktop_filters_runner keeps the runner's own passes.

@@ -13,6 +13,10 @@ enum GamepadInputEvent
 	Disconnect(id:Int);
 	Axis(id:Int, index:Int, value:Float);
 	Button(id:Int, index:Int, down:Bool);
+	/** A motion sensor's readings, with the sensor as SDL and Lime number it (1 accelerometer, 2 gyroscope, ...) **/
+	Sensor(id:Int, sensor:Int, x:Float, y:Float, z:Float);
+	/** A touchpad finger, with `phase` 0 down, 1 moved and 2 up, and where it is from 0 to 1 across and down **/
+	Touchpad(id:Int, phase:Int, finger:Int, x:Float, y:Float);
 	Reset;
 }
 

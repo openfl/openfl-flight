@@ -51,10 +51,44 @@ class NativeCFFI
 			case 0x302, 0x305:
 				final desktop = desktopWindow(a);
 				desktop != null && desktop.pushEvent(type, b, c, text);
+			#if openfl_flight_desktop_gamepad_control
+			// A gamepad's touchpad (0x656 to 0x658: a the gamepad, b the touchpad, c the finger, z the pressure) or
+			// sensor (0x659: b the sensor, x, y and z its readings)
+			case 0x656, 0x657, 0x658, 0x659:
+				flighthost.DesktopGamepadInput.pushEvent(type, a, b, c, x, y, z);
+			#end
 			default:
 				false;
 		}
 	}
+
+	#if openfl_flight_desktop_gamepad_control
+	/** Attaches a virtual gamepad, which keeps the light color and rumble it is told to use, and gives its id, or -1 **/
+	public static function lime_gamepad_attach_virtual():Int
+	{
+		return flighthost.DesktopGamepadInput.control(-1, flighthost.DesktopGamepadInput.GamepadControl.ATTACH_VIRTUAL);
+	}
+
+	public static function lime_gamepad_detach_virtual(id:Int):Void
+	{
+		flighthost.DesktopGamepadInput.control(id, flighthost.DesktopGamepadInput.GamepadControl.DETACH_VIRTUAL);
+	}
+
+	/** What a virtual gamepad was told, as Lime gives it: led, lowRumble, highRumble, leftRumble and rightRumble **/
+	public static function lime_gamepad_get_virtual_output(id:Int):Dynamic
+	{
+		final input = flighthost.DesktopGamepadInput;
+		final led = input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_LED);
+		if (led < -1) return null;
+		return {
+			led: led,
+			lowRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_LOW_RUMBLE),
+			highRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_HIGH_RUMBLE),
+			leftRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_LEFT_RUMBLE),
+			rightRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_RIGHT_RUMBLE)
+		};
+	}
+	#end
 
 	/**
 		The window's fullscreen as SDL 2 flagged it, which Lime's suite reads: 0x1 exclusive fullscreen at a display mode,

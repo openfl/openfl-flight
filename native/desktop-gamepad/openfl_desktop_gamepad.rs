@@ -10,6 +10,10 @@ enum GamepadEvent {
     Disconnect(i32),
     Axis(i32, i32, f32),
     Button(i32, i32, bool),
+    // A motion sensor's readings: the sensor, as SDL and Lime number it, and x, y and z
+    Sensor(i32, i32, [f32; 3]),
+    // A touchpad finger: 0 down, 1 moved, 2 up, then the finger and where it is
+    Touchpad(i32, i32, i32, f32, f32),
 }
 
 pub struct DesktopGamepadInput {
@@ -48,6 +52,8 @@ enum Observation {
     Axis(u32, bool, u8, i16),
     Button(u32, bool, u8, bool),
     Hat(u32, u8, u8),
+    Sensor(u32, i32, [f32; 3]),
+    Touchpad(u32, i32, i32, f32, f32),
 }
 
 type ObservationQueue = Mutex<Vec<Observation>>;
@@ -60,7 +66,13 @@ unsafe extern "C" fn observe_sdl_event(userdata: *mut c_void, event: *mut u8) ->
     let read_u8 = |offset: usize| unsafe { event.add(offset).read() };
     let which = read_u32(16);
     let axis = || i16::from_le_bytes([read_u8(24), read_u8(25)]);
+    let read_i32 = |offset: usize| read_u32(offset) as i32;
+    let read_f32 = |offset: usize| f32::from_bits(read_u32(offset));
     let observation = match read_u32(0) {
+        // SDL_GamepadTouchpadEvent: which at 16, touchpad at 20, finger at 24, then x, y and pressure
+        kind @ 0x656..=0x658 => Observation::Touchpad(which, (kind - 0x656) as i32, read_i32(24), read_f32(28), read_f32(32)),
+        // SDL_GamepadSensorEvent: which at 16, sensor at 20, then its three readings
+        0x659 => Observation::Sensor(which, read_i32(20), [read_f32(24), read_f32(28), read_f32(32)]),
         0x600 => Observation::Axis(which, false, read_u8(20), axis()),
         0x602 => Observation::Hat(which, read_u8(20), read_u8(21)),
         0x603 => Observation::Button(which, false, read_u8(20), true),
@@ -257,6 +269,11 @@ impl DesktopGamepadInput {
                 Observation::Button(id, false, button, down) => {
                     if self.joysticks.connect(host, id) { self.joysticks.events.push_back(JoystickEvent::Button(id, button, down)); }
                 }
+                // Sensors and touchpads are Lime's only, and go to the gamepad of that id whoever opened it
+                Observation::Sensor(id, sensor, data) => self.events.push_back(GamepadEvent::Sensor(id as i32, sensor, data)),
+                Observation::Touchpad(id, phase, finger, x, y) => {
+                    self.events.push_back(GamepadEvent::Touchpad(id as i32, phase, finger, x, y));
+                }
                 Observation::Hat(id, hat, position) => {
                     if self.joysticks.connect(host, id) { self.joysticks.events.push_back(JoystickEvent::Hat(id, hat, position)); }
                 }
@@ -345,11 +362,22 @@ pub unsafe extern "C" fn openfl_read_desktop_gamepad(
 ) -> i32 {
     let Some(input) = (unsafe { input.as_mut() }) else { return 0 };
     let Some(event) = input.events.front() else { return 0 };
+    let mut extra = [0u8; 8];
     let (kind, device, control, value, name) = match event {
         GamepadEvent::Connect(id, name) => (1i32, *id, 0i32, 0.0f32, name.as_bytes()),
         GamepadEvent::Disconnect(id) => (2, *id, 0, 0.0, &[][..]),
         GamepadEvent::Axis(id, axis, value) => (3, *id, *axis, *value, &[][..]),
         GamepadEvent::Button(id, button, pressed) => (4, *id, *button, f32::from(u8::from(*pressed)), &[][..]),
+        // Kinds 5 to 8 carry two more floats after the value: y and z, or y and nothing
+        GamepadEvent::Sensor(id, sensor, data) => {
+            extra[..4].copy_from_slice(&data[1].to_le_bytes());
+            extra[4..].copy_from_slice(&data[2].to_le_bytes());
+            (5, *id, *sensor, data[0], &extra[..])
+        }
+        GamepadEvent::Touchpad(id, phase, finger, x, y) => {
+            extra[..4].copy_from_slice(&y.to_le_bytes());
+            (6 + *phase, *id, *finger, *x, &extra[..])
+        }
     };
     let size = 16 + name.len();
     if dest.is_null() || capacity < size as i32 {
@@ -414,6 +442,228 @@ pub unsafe extern "C" fn openfl_rumble_desktop_gamepad(
         let Some(slot) = flight_connection(host, id as u32).map(|data| data.gamepad) else { return false };
         (service::get_sdl_service_gamepad_rumble_capability(host).play)(slot, &options)
     }).unwrap_or(false)
+}
+
+// Lime 8.4's gamepad controls, which Flight's gamepad service does not give: the light, trigger rumble, motion
+// sensors and the controller's kind, by SDL instance id as Lime gives them, and a virtual controller for its suite.
+unsafe extern "C" {
+    fn SDL_OpenGamepad(id: u32) -> *mut c_void;
+    fn SDL_CloseGamepad(gamepad: *mut c_void);
+    fn SDL_GetGamepadProperties(gamepad: *mut c_void) -> u32;
+    fn SDL_GetBooleanProperty(props: u32, name: *const c_char, default: bool) -> bool;
+    fn SDL_SetGamepadLED(gamepad: *mut c_void, red: u8, green: u8, blue: u8) -> bool;
+    fn SDL_RumbleGamepad(gamepad: *mut c_void, low: u16, high: u16, duration: u32) -> bool;
+    fn SDL_RumbleGamepadTriggers(gamepad: *mut c_void, left: u16, right: u16, duration: u32) -> bool;
+    fn SDL_GamepadHasSensor(gamepad: *mut c_void, sensor: i32) -> bool;
+    fn SDL_SetGamepadSensorEnabled(gamepad: *mut c_void, sensor: i32, enabled: bool) -> bool;
+    fn SDL_GetGamepadType(gamepad: *mut c_void) -> i32;
+    fn SDL_GetGamepadVendor(gamepad: *mut c_void) -> u16;
+    fn SDL_GetGamepadProduct(gamepad: *mut c_void) -> u16;
+    fn SDL_IsJoystickVirtual(id: u32) -> bool;
+    fn SDL_AttachVirtualJoystick(desc: *const VirtualJoystickDesc) -> u32;
+    fn SDL_DetachVirtualJoystick(id: u32) -> bool;
+    fn SDL_PushEvent(event: *mut u8) -> bool;
+}
+
+// SDL 3.4's SDL_VirtualJoystickDesc
+#[repr(C)]
+struct VirtualJoystickDesc {
+    version: u32,
+    kind: u16,
+    padding: u16,
+    vendor_id: u16,
+    product_id: u16,
+    naxes: u16,
+    nbuttons: u16,
+    nballs: u16,
+    nhats: u16,
+    ntouchpads: u16,
+    nsensors: u16,
+    padding2: [u16; 2],
+    button_mask: u32,
+    axis_mask: u32,
+    name: *const c_char,
+    touchpads: *const c_void,
+    sensors: *const c_void,
+    userdata: *mut c_void,
+    update: Option<unsafe extern "C" fn(*mut c_void)>,
+    set_player_index: Option<unsafe extern "C" fn(*mut c_void, i32)>,
+    rumble: Option<unsafe extern "C" fn(*mut c_void, u16, u16) -> bool>,
+    rumble_triggers: Option<unsafe extern "C" fn(*mut c_void, u16, u16) -> bool>,
+    set_led: Option<unsafe extern "C" fn(*mut c_void, u8, u8, u8) -> bool>,
+    send_effect: Option<unsafe extern "C" fn(*mut c_void, *const c_void, i32) -> bool>,
+    set_sensors_enabled: Option<unsafe extern "C" fn(*mut c_void, bool) -> bool>,
+    cleanup: Option<unsafe extern "C" fn(*mut c_void)>,
+}
+
+// What a virtual controller was told, -1 where it was told nothing: its light, then its low, high, left and right motors
+struct VirtualOutput([std::sync::atomic::AtomicI32; 5]);
+
+struct VirtualGamepad {
+    gamepad: usize,
+    output: Box<VirtualOutput>,
+}
+
+static VIRTUAL_GAMEPADS: Mutex<BTreeMap<u32, VirtualGamepad>> = Mutex::new(BTreeMap::new());
+
+unsafe extern "C" fn virtual_rumble(userdata: *mut c_void, low: u16, high: u16) -> bool {
+    let output = unsafe { &*userdata.cast::<VirtualOutput>() };
+    output.0[1].store(i32::from(low), std::sync::atomic::Ordering::Relaxed);
+    output.0[2].store(i32::from(high), std::sync::atomic::Ordering::Relaxed);
+    true
+}
+
+unsafe extern "C" fn virtual_rumble_triggers(userdata: *mut c_void, left: u16, right: u16) -> bool {
+    let output = unsafe { &*userdata.cast::<VirtualOutput>() };
+    output.0[3].store(i32::from(left), std::sync::atomic::Ordering::Relaxed);
+    output.0[4].store(i32::from(right), std::sync::atomic::Ordering::Relaxed);
+    true
+}
+
+unsafe extern "C" fn virtual_set_led(userdata: *mut c_void, red: u8, green: u8, blue: u8) -> bool {
+    let output = unsafe { &*userdata.cast::<VirtualOutput>() };
+    output.0[0].store(i32::from(red) << 16 | i32::from(green) << 8 | i32::from(blue), std::sync::atomic::Ordering::Relaxed);
+    true
+}
+
+// SDL 3's gamepad kinds as Lime's GamepadType, which keeps SDL 2's numbering; SDL 3 reports no Amazon Luna, Google
+// Stadia or NVIDIA SHIELD kind, so those are told by their USB ids as SDL 2 told them
+fn lime_gamepad_type(gamepad: *mut c_void, id: u32) -> i32 {
+    if unsafe { SDL_IsJoystickVirtual(id) } { return 6; }
+    match (unsafe { SDL_GetGamepadVendor(gamepad) }, unsafe { SDL_GetGamepadProduct(gamepad) }) {
+        (0x1949, 0x0419) => return 8,
+        (0x18d1, 0x9400) => return 9,
+        (0x0955, 0x7210 | 0x7214) => return 10,
+        _ => {}
+    }
+    match unsafe { SDL_GetGamepadType(gamepad) } {
+        2 => 1,
+        3 => 2,
+        4 => 3,
+        5 => 4,
+        6 => 7,
+        7 => 5,
+        8 => 11,
+        9 => 12,
+        10 => 13,
+        _ => 0,
+    }
+}
+
+/// A controller operation by SDL instance id, as `GamepadControl` in DesktopGamepadInput.hx numbers them: 1 or 0
+/// for a yes-or-no answer or whether it was done, a value where one is asked for, and -1 where there is no such
+/// controller. A virtual controller's output is -2 where `id` is none.
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_gamepad_control(id: i32, operation: i32, a: i32, b: i32, c: i32) -> i32 {
+    std::panic::catch_unwind(|| {
+        let id = id as u32;
+        match operation {
+            8 => return attach_virtual_gamepad(),
+            9 => {
+                if let Some(device) = VIRTUAL_GAMEPADS.lock().ok().and_then(|mut list| list.remove(&id)) {
+                    unsafe { SDL_CloseGamepad(device.gamepad as *mut c_void) };
+                    unsafe { SDL_DetachVirtualJoystick(id) };
+                }
+                return 1;
+            }
+            10..=14 => {
+                let Ok(list) = VIRTUAL_GAMEPADS.lock() else { return -2 };
+                return list.get(&id).map_or(-2, |device| device.output.0[(operation - 10) as usize].load(std::sync::atomic::Ordering::Relaxed));
+            }
+            _ => {}
+        }
+        let gamepad = unsafe { SDL_GetGamepadFromID(id) };
+        if gamepad.is_null() { return if operation == 0 { 0 } else { -1 }; }
+        let answer = |value: bool| i32::from(value);
+        let motor = |value: i32| value.clamp(0, i32::from(u16::MAX)) as u16;
+        match operation {
+            0 => lime_gamepad_type(gamepad, id),
+            1 => answer(unsafe { SDL_GetBooleanProperty(SDL_GetGamepadProperties(gamepad), c"SDL.joystick.cap.rgb_led".as_ptr(), false) }),
+            2 => answer(unsafe { SDL_SetGamepadLED(gamepad, (a >> 16) as u8, (a >> 8) as u8, a as u8) }),
+            3 => answer(unsafe { SDL_GetBooleanProperty(SDL_GetGamepadProperties(gamepad), c"SDL.joystick.cap.trigger_rumble".as_ptr(), false) }),
+            4 => answer(unsafe { SDL_RumbleGamepadTriggers(gamepad, motor(a), motor(b), c.max(0) as u32) }),
+            5 => answer(unsafe { SDL_GamepadHasSensor(gamepad, a) }),
+            6 => answer(unsafe { SDL_SetGamepadSensorEnabled(gamepad, a, b != 0) }),
+            7 => answer(unsafe { SDL_RumbleGamepad(gamepad, motor(a), motor(b), c.max(0) as u32) }),
+            _ => -1,
+        }
+    }).unwrap_or(-1)
+}
+
+fn attach_virtual_gamepad() -> i32 {
+    use std::sync::atomic::AtomicI32;
+    let output = Box::new(VirtualOutput([AtomicI32::new(-1), AtomicI32::new(-1), AtomicI32::new(-1), AtomicI32::new(-1), AtomicI32::new(-1)]));
+    let desc = VirtualJoystickDesc {
+        version: std::mem::size_of::<VirtualJoystickDesc>() as u32,
+        // SDL_JOYSTICK_TYPE_GAMEPAD, with SDL 3's 6 axes and 26 buttons, as Lime's SDL 2 controller
+        kind: 1,
+        padding: 0,
+        vendor_id: 0,
+        product_id: 0,
+        naxes: 6,
+        nbuttons: 26,
+        nballs: 0,
+        nhats: 0,
+        ntouchpads: 0,
+        nsensors: 0,
+        padding2: [0; 2],
+        button_mask: 0,
+        axis_mask: 0,
+        name: c"Lime Virtual Gamepad".as_ptr(),
+        touchpads: std::ptr::null(),
+        sensors: std::ptr::null(),
+        userdata: std::ptr::from_ref(output.as_ref()).cast_mut().cast(),
+        update: None,
+        set_player_index: None,
+        rumble: Some(virtual_rumble),
+        rumble_triggers: Some(virtual_rumble_triggers),
+        set_led: Some(virtual_set_led),
+        send_effect: None,
+        set_sensors_enabled: None,
+        cleanup: None,
+    };
+    let id = unsafe { SDL_AttachVirtualJoystick(&desc) };
+    if id == 0 { return -1; }
+    // Opened here, as Lime opens it, so it can be told things before the service host's pump sees it
+    let gamepad = unsafe { SDL_OpenGamepad(id) };
+    if gamepad.is_null() {
+        unsafe { SDL_DetachVirtualJoystick(id) };
+        return -1;
+    }
+    let Ok(mut list) = VIRTUAL_GAMEPADS.lock() else { return -1 };
+    list.insert(id, VirtualGamepad { gamepad: gamepad as usize, output });
+    id as i32
+}
+
+/// Pushes a gamepad touchpad (0x656 to 0x658) or sensor (0x659) event as SDL queues it, for Lime's suite: `index` the
+/// touchpad or sensor, `finger` the finger, and `x`, `y` and `z` the position and pressure or the three readings.
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_gamepad_push_event(
+    event_type: i32, which: i32, index: i32, finger: i32, x: f64, y: f64, z: f64,
+) -> bool {
+    let mut event = [0u8; 128];
+    let mut put = |offset: usize, bytes: [u8; 4]| event[offset..offset + 4].copy_from_slice(&bytes);
+    match event_type {
+        0x656..=0x658 => {
+            put(0, (event_type as u32).to_ne_bytes());
+            put(16, (which as u32).to_ne_bytes());
+            put(20, index.to_ne_bytes());
+            put(24, finger.to_ne_bytes());
+            put(28, (x as f32).to_ne_bytes());
+            put(32, (y as f32).to_ne_bytes());
+            put(36, (z as f32).to_ne_bytes());
+        }
+        0x659 => {
+            put(0, (event_type as u32).to_ne_bytes());
+            put(16, (which as u32).to_ne_bytes());
+            put(20, index.to_ne_bytes());
+            put(24, (x as f32).to_ne_bytes());
+            put(28, (y as f32).to_ne_bytes());
+            put(32, (z as f32).to_ne_bytes());
+        }
+        _ => return false,
+    }
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe { SDL_PushEvent(event.as_mut_ptr()) })).unwrap_or(false)
 }
 
 #[unsafe(no_mangle)]

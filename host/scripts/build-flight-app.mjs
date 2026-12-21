@@ -124,6 +124,8 @@ try {
         args.push('-D', 'openfl_flight_desktop_joystick');
       if (gamepadApi.includes('openfl_attach_desktop_gamepad(FlightSdlServiceHost'))
         args.push('-D', 'openfl_flight_desktop_gamepad_service');
+      if (gamepadApi.includes('openfl_desktop_gamepad_control('))
+        args.push('-D', 'openfl_flight_desktop_gamepad_control');
     }
     if (existsSync(path.join(flight, 'native/include/openfl_desktop_keyboard.h')))
       args.push('-D', 'openfl_flight_desktop_keyboard');

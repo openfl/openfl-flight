@@ -143,6 +143,29 @@ class NativeApplication
 		}
 	}
 
+	private function handleGamepadEvent():Void
+	{
+		// Through the gamepad host's signal, which Flight's controllers reach Lime's Gamepad and OpenFL's GameInput by
+		final info = gamepadEventInfo;
+		final events = flighthost.GamepadHost.events;
+		switch (info.type)
+		{
+			case AXIS_MOVE: events.dispatch(Axis(info.id, info.axis, info.axisValue));
+			case BUTTON_DOWN: events.dispatch(Button(info.id, info.button, true));
+			case BUTTON_UP: events.dispatch(Button(info.id, info.button, false));
+			// A connection the host made has its device there; one given here has only its id, as in Lime
+			case CONNECT: @:privateAccess lime.ui.Gamepad.__connect(info.id);
+			case DISCONNECT: events.dispatch(Disconnect(info.id));
+			// The sensor comes in axis, and its readings in x, y and z
+			case SENSOR_UPDATE: events.dispatch(Sensor(info.id, info.axis, info.x, info.y, info.z));
+			// The finger comes in button, and where it is in x and y
+			case TOUCHPAD_DOWN: events.dispatch(Touchpad(info.id, 0, info.button, info.x, info.y));
+			case TOUCHPAD_MOVE: events.dispatch(Touchpad(info.id, 1, info.button, info.x, info.y));
+			case TOUCHPAD_UP: events.dispatch(Touchpad(info.id, 2, info.button, info.x, info.y));
+			default:
+		}
+	}
+
 	private function handleKeyEvent():Void
 	{
 		final window = parent.__windowByID.get(keyEventInfo.windowID);
