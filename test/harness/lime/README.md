@@ -60,6 +60,18 @@ and the appropriate Lime source on the class path. For stock eval also add
 the harness source and `-D harness_lime_unit_reference`. Use `--classes` with
 `prepare` and `compare` to reproduce a class subset.
 
+The builder's app/system/ui regression set (23 classes, 227 tests on
+HashLink, run with `OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_AUDIO_DRIVER=dummy`
+under `xvfb-run -a`) is prepared with:
+
+```sh
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/regression --classes '^(app\.(EventTest|FrameOptionsTest|FrameSwapCollectorTest|FutureTest|PromiseTest|TimerThreadTest|WorkerPromiseTest)|system\.(BackgroundWorkerTest|CacheDirectoryTest|FileSystemInfoTest|LocaleTest|SensorTest|ThreadPoolTest|TimerTest|TrashTest|UserIdleTimeTest)|ui\.(KeyCodeTest|KeyModifierTest|WindowCompositorTest|WindowEventTest|WindowFullscreenStateTest|WindowOrderTest|WindowStateTest))$'
+```
+
+At 9076b2ad it gives 4 known failing assertions: the transparent window not bypassing
+the compositor, the OpenGL software fallback hook, and two in window
+stacking order (one test).
+
 #### Measured unit results
 
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
