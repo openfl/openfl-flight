@@ -1,0 +1,3 @@
+PASS native embedded bitmap construction and independent pixels
+PASS startup assets, lazy loading, and unload
+PASS native bitmap asset reload after disposal
