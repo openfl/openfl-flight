@@ -1,0 +1,10 @@
+Requested follow-up fb2ab59cd4ebbae6803487fa619944cf5c636d8b
+Parcel review-3180decb
+Reconstructed commit and tree
+7a5217f56add92f665992b62f6597d763b4235f9
+da6cf61f52fbc8a202f966232bc5cf247bd8964a
+
+Changes relative to the verified re-pin under the product trees
+ openfl/src/openfl/display/BitmapData.hx              | 11 ++---------
+ openfl/src/openfl/display/_internal/BitmapStorage.hx | 20 ++++++++++++++++++++
+ 2 files changed, 22 insertions(+), 9 deletions(-)

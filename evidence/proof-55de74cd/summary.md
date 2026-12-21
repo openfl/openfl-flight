@@ -19,3 +19,9 @@ Both runtimes reported all 227 methods with the exact 23-class selector in the c
 The stock OpenFL catalog ran from 11:21:50 to 11:43:14 UTC. The OpenFL Flight catalog followed from 11:43:14 to 12:04:36 UTC. Both ran all 43 demos, with 42 artwork passes, one expected FlxSpriteFilters divergence, and exit 0. BlendModeShaders matched at 0.00% changed pixels in each lane. See the [stock catalog](flixel-stock-openfl.tsv), [OpenFL Flight catalog](flixel-openfl-flight.tsv), and [serial run log](logs/flixel-launch.log).
 
 The first NativeWindow matrix picked up a stale local Haxelib registry through the temporary directory's parent. The first standalone C++ resource and mouse-lock builds lacked an explicit Haxelib registry. The HashLink resource and plain mouse-lock probes passed on SDL and Winit. The local probe wrapper used xdotool to locate the target X11 window because xwininfo is absent.
+
+## NativeWindow, Stage3D resources, and mouse lock
+
+After correcting the isolated Haxelib registry and temporary-directory path, the OpenFL 9.6 development NativeWindow catalog passed 4/4 on SDL HashLink, SDL hxcpp, Winit HashLink, and Winit hxcpp. Winit HashLink's closing case passed on its first successful build. The Stage3D resource probe passed on both backends and both runtimes, covering uploads, independent samplers, mipmaps, compressed cube ATF, and disposal.
+
+The plain mouse-lock probe passed on both HashLink lanes and Winit hxcpp. SDL hxcpp reached READY and LOCKED but received empty absolute and relative motion arrays. Both isolated replays of the original executable reproduced the result with exit 1. The original run also had an Xvfb cleanup error and returned 5. The optional focus-change variants require xmessage, which is absent. See the [first SDL hxcpp result](logs/retry-LimeMouseLockProbe-cpp-sdl-plain.log) and [isolated reproduction](logs/isolated-LimeMouseLockProbe-cpp-sdl-1.log).

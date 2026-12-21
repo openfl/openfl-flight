@@ -1,0 +1,31 @@
+PASS display/bounds
+PASS display/graphics-draw
+PASS display/graphics-values
+PASS display/graphics-data
+PASS display/graphics
+PASS display/value-types
+PASS display/composition
+PASS display/rendering-composition
+PASS display/hit-test
+PASS display/transform
+BLOCKED display/screen-window: Requires the native display enumeration binding
+PASS display/shader-types
+PASS display/shape-bitmap
+PASS display/loader
+PASS display/loader-info
+PASS display/stage
+PASS display/stage-layout
+PASS display/focus
+PASS display/advanced
+PASS display/render-invalidation
+PASS display/movie-clip
+PASS display/timeline
+PASS display/tiles
+PASS display/display-object
+PASS display/interactive-object
+PASS display/sprite
+PASS display/simple-button
+PASS display/property-edges
+PASS display/container
+PASS display/bitmap-data
+29 passed, 0 failed, 1 blocked
