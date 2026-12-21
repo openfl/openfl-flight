@@ -140,7 +140,8 @@ class CURL
 			case ERRORBUFFER:
 				// As Lime 8.4: any value but false or null turns the handle's error buffer on, for getErrorBuffer.
 				// The buffer is the handle's own, never the caller's value.
-				cast state.native.setErrorBuffer(parameter != null && parameter != false);
+				// The test is by type: hxcpp compares a Dynamic string with false by its value, so "xxxx" equalled it.
+				cast state.native.setErrorBuffer(parameter != null && !(Std.isOfType(parameter, Bool) && !(parameter : Bool)));
 			case READDATA:
 				parameter == null || Std.isOfType(parameter, Bytes) ? cast state.native.setBytes(option, parameter) : BAD_FUNCTION_ARGUMENT;
 			case POSTFIELDS | COPYPOSTFIELDS:
