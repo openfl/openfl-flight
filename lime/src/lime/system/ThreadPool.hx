@@ -479,13 +479,17 @@ class ThreadPool extends WorkOutput
 		if (Application.current != null && !Application.current.onUpdate.has(__update))
 		{
 			Application.current.onUpdate.add(__update);
+			#if (lime >= "8.4.0-rc.1")
 			Application.current.__onDeliver.add(__deliver);
+			#end
 		}
 
 		// The pool's own work is done in updates: a job on the main thread is run there, and
 		// one for a thread may be handed to it there. With an idle frame rate the next may be
 		// a long way off, so it is asked to be done between frames.
+		#if (lime >= "8.4.0-rc.1")
 		if (Application.current != null) Application.current.__requestDelivery();
+		#end
 
 		return job.id;
 	}
@@ -860,14 +864,18 @@ class ThreadPool extends WorkOutput
 		#end
 
 		// A job on the main thread is run a part at a time, an update after another
+		#if (lime >= "8.4.0-rc.1")
 		if (__singleThreadedJobs.length > 0 && Application.current != null) Application.current.__requestDelivery();
+		#end
 
 		// Keep updating while idle threads wait out `idleTimeout`
 		if (activeJobs #if lime_threads + __queuedExitEvents #if lime_threads_deque + __queuedWorkEvents #end #end
 			<= 0 #if lime_threads && idleThreads <= minThreads #end && Application.current != null)
 		{
 			Application.current.onUpdate.remove(__update);
+			#if (lime >= "8.4.0-rc.1")
 			Application.current.__onDeliver.remove(__deliver);
+			#end
 		}
 	}
 

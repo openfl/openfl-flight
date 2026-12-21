@@ -124,7 +124,9 @@ class BackgroundWorker
 		if (Application.current != null && !Application.current.onUpdate.has(__update))
 		{
 			Application.current.onUpdate.add(__update);
+			#if (lime >= "8.4.0-rc.1")
 			Application.current.__onDeliver.add(__deliver);
+			#end
 		}
 		#else
 		__doWork();
@@ -191,13 +193,17 @@ class BackgroundWorker
 	// worker's thread.
 	@:noCompletion private static inline function __requestDelivery():Void
 	{
+		#if (lime >= "8.4.0-rc.1")
 		if (Application.current != null) Application.current.__requestDelivery();
+		#end
 	}
 
 	@:noCompletion private function __stopListening():Void
 	{
 		Application.current.onUpdate.remove(__update);
+		#if (lime >= "8.4.0-rc.1")
 		Application.current.__onDeliver.remove(__deliver);
+		#end
 	}
 
 	// The same as an update hears, between frames, where they come at an idle rate

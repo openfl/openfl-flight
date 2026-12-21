@@ -79,22 +79,30 @@ class NativeApplication
 
 	public function configureFrameTiming(profile:FrameProfile, frameRate:Float, options:FrameOptions):Void
 	{
+		#if (lime >= "8.4.0-rc.1")
 		parent.__pacing.configure(profile, frameRate, options);
+		#end
 	}
 
 	public function setVSyncMode(mode:VSyncMode):Void
 	{
+		#if (lime >= "8.4.0-rc.1")
 		parent.__pacing.setVSyncMode(mode);
+		#end
 	}
 
 	public function requestFrame():Void
 	{
+		#if (lime >= "8.4.0-rc.1")
 		parent.__pacing.request();
+		#end
 	}
 
 	public function requestDelivery():Void
 	{
+		#if (lime >= "8.4.0-rc.1")
 		parent.__pacing.requestDelivery();
+		#end
 	}
 
 	private function __setIdleCallback(callback:Void->Void):Void
@@ -251,7 +259,9 @@ class NativeApplication
 			case TIMER:
 				throwDeferredException();
 				updateTimer();
+				#if (lime >= "8.4.0-rc.1")
 				parent.__onDeliver.dispatch();
+				#end
 			case IDLE:
 				if (__idleCallback != null) __idleCallback();
 				// The loop reads the answer from deltaTime: below zero asks for another idle event before the frame
@@ -371,8 +381,14 @@ class NativeApplication
 
 	private function handleSensorEvent():Void
 	{
+		#if (lime >= "8.4.0-rc.1")
 		final sensor = Sensor.sensorByID.get(sensorEventInfo.id);
 		if (sensor != null) sensor.__update(sensorEventInfo.x, sensorEventInfo.y, sensorEventInfo.z);
+		#else
+		// Lime 8.3.2 dispatches every reading to the sensor with the event's ID
+		for (sensor in Sensor.sensors)
+			if (sensor.id == sensorEventInfo.id) sensor.onUpdate.dispatch(sensorEventInfo.x, sensorEventInfo.y, sensorEventInfo.z);
+		#end
 	}
 
 	private function handleTextEvent():Void
