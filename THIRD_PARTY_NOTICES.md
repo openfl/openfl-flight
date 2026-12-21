@@ -161,6 +161,12 @@ and `JPEG.cpp`. The
 bundled certificate authorities in `custom/curl/ca_certificates.h` are
 Mozilla's, from curl's `cacert.pem`, under the Mozilla Public License 2.0.
 
+`host/native/fmt` carries HashLink's `libs/fmt`, `include/mikktspace` and `include/minimp3` at
+`c3f2a156`, the commit Lime 8.4.0-rc.1 pins (MIT, [License](host/native/fmt/LICENSE); mikktspace under
+Morten S. Mikkelsen's zlib-style license in its header; minimp3 under CC0,
+[License](host/native/fmt/minimp3.LICENSE)), and the TurboJPEG API and its BMP and PPM image I/O from
+libjpeg-turbo `8ecba364` (license above).
+
 `host/native/dragdrop` carries native-desktop 1.2.2's X11 drag and drop
 (`project/src/DragDropLinux.cpp`, MIT), and `host/native/system` its Linux
 trash (`project/src/Trash.cpp`, MIT).

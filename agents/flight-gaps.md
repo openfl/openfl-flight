@@ -4893,9 +4893,23 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   (`openfl_flight_desktop_clipboard_formats`) for the format helpers it shares. Wayland windows, macOS and Windows
   are not carried: `DragData.isSupported` is `false` there and windows stay no drop targets, while files and text
   dropped still reach `onDropFile` and `onDropText`.
-- **Compression levels without fmt** (`host/native/zlib`, `flighthost.ZlibDeflate`). Lime 8.4's
-  `Bytes.compress` with a level went through `haxe.zip.Compress`, which on HashLink is `hl.Format` from the fmt
-  library that Lime does not ship, so a HashLink build failed to load without `fmt.hdll`. Flight's deflate encoder
+- **HashLink's fmt library from source** (`host/native/fmt`, `flighthost.HashLinkFormat`). `haxe.crypto.Md5` and
+  `Sha1`, `haxe.zip.Compress` and `Uncompress`, and `hl.Format` bind HashLink's fmt library, and a HashLink module
+  that holds any of them fails to load without `fmt.hdll` (`module.c(373) : FATAL ERROR : Failed to load library
+  fmt.hdll`). Stock Lime 8.4.0-rc.1 ships `fmt.hdll` beside the HashLink it bundles (`templates/bin/hl/Linux64`,
+  built by `project/BuildHashlink.xml`), linked against the system's libpng16, libturbojpeg, libvorbisfile and zlib.
+  lime-flight runs on whichever HashLink is installed (`FLIGHT_HL_RUNTIME`), and a HashLink built from source
+  without its optional libraries has none, so the Lime unit tests that hash with `Md5` and `AssetBundle`'s zip
+  reading stopped there. The application now carries its own: HashLink's `libs/fmt` at the commit Lime 8.4.0-rc.1
+  pins, with the TurboJPEG API from the pinned libjpeg-turbo, linked with the vendored libpng, libjpeg-turbo,
+  zlib-ng, libogg and libvorbis and no system libraries. It exports the same 22 primitives as stock's. It is built
+  once into the native cache and copied beside a HashLink application whose generated code still binds `fmt`
+  after dead code elimination, from lime-flight's `FlightDefines`, openfl-flight's `ExtraParamsMacro` and
+  `build-flight-app.mjs`. Every lime-flight application binds it, as stock Lime's do. Gate: `HashLinkFormatSmoke`
+  on a copy of the runtime with no `fmt.hdll`.
+- **Compression levels through zlib-ng** (`host/native/zlib`, `flighthost.ZlibDeflate`). Lime 8.4's
+  `Bytes.compress` with a level went through `haxe.zip.Compress`, which on HashLink is the fmt library above.
+  Flight's deflate encoder
   has no levels (one fixed-Huffman block), so native builds deflate through the zlib-ng Lime 8.4 builds, already
   vendored for the image codec, with `deflateInit`'s settings (window 15, memory level 8), raw streams with the
   window bits negated. The collector runs during it, as with Lime's binding. Still open on HashLink and hxcpp
