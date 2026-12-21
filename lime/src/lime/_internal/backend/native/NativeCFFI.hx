@@ -88,7 +88,8 @@ class NativeCFFI
 	/**
 		The directory of `type` (Lime's SystemDirectory) for `company` and `file`, as Lime's binding: the suite's
 		CacheDirectoryTest reads the cache directory through it after changing XDG_CACHE_HOME, which System, keeping
-		the path it read first, would not see. The cache directory (6) and application storage (1) are given.
+		the path it read first, would not see. The cache directory (6), application storage (1), the desktop (2) and
+		documents (3) folders, which UserDirectoryTest reads the same way, and the user folder (5) are given.
 	**/
 	public static function lime_system_get_directory(type:Int, company:String, file:String):#if hl hl.Bytes #else String #end
 	{
@@ -96,6 +97,9 @@ class NativeCFFI
 		{
 			case 6: flighthost.SystemPaths.cacheDirectory(null, company, file);
 			case 1: flighthost.SystemPaths.applicationStorageDirectory(["company" => company, "file" => file]);
+			case 2: flighthost.SystemPaths.specialDirectory("Desktop");
+			case 3: flighthost.SystemPaths.specialDirectory("Documents");
+			case 5: flighthost.SystemPaths.specialDirectory();
 			default: null;
 		}
 		#if hl
