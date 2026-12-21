@@ -333,6 +333,8 @@ class Application extends Module
 				if (now >= due)
 				{
 					__pacing.takeRequest();
+					// What a listener threw where the system would have dropped it comes out of the next update
+					lime._internal.backend.native.NativeApplication.throwDeferredException();
 					desktopWindows[0].host.update.dispatch(now - lastFrame);
 					for (desktop in desktopWindows.copy()) desktop.render();
 					// A frame that ran long is not made up for with a burst: the next is due a frame after this one
@@ -363,6 +365,8 @@ class Application extends Module
 				if (desktopWindows.length == 0) break;
 				if (now >= nextFrame)
 				{
+					// What a listener threw where the system would have dropped it comes out of the next update
+					lime._internal.backend.native.NativeApplication.throwDeferredException();
 					desktopWindows[0].host.update.dispatch((now - lastFrame) * 1000);
 					for (desktop in desktopWindows.copy()) desktop.render();
 					lastFrame = now;

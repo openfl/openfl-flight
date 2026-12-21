@@ -8,6 +8,9 @@ import flighthost.WindowHost.WindowTouch;
 import flighthost.WindowHost.WindowWheelMode;
 import lime.app.Application;
 import lime.app.Event;
+#if (lime >= "8.4.0-rc.1")
+import lime.app.Future;
+#end
 import lime.graphics.Image;
 import lime.graphics.RenderContext;
 import lime.math.Rectangle;
@@ -34,6 +37,9 @@ typedef Stage = Dynamic;
 
 @:allow(lime.app.Application)
 @:access(lime.system.DisplayMode)
+#if (lime >= "8.4.0-rc.1")
+@:access(lime.ui.DragData)
+#end
 class Window
 {
 	public var application(default, null):Application;
@@ -103,6 +109,30 @@ class Window
 	public var cursor(get, set):MouseCursor;
 	public var display(get, null):Display;
 	public var displayMode(get, set):DisplayMode;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether the window takes drags from other windows and applications,
+		dispatching `onDragEnter`, `onDragOver`, `onDragLeave` and `onDrop`.
+
+		Off by default, when files dropped on the window still go to
+		`onDropFile` as before. While on, a drop is taken only when the
+		listeners set `dropAction`, and it is then also dispatched with
+		`onDropStart`, `onDropFile` or `onDropText`, and `onDropEnd`.
+
+		Supported where `DragData.isSupported` is `true`: Windows, macOS and
+		Linux on X11, and HTML5. Setting it elsewhere leaves it `false`.
+	**/
+	public var dropTarget(get, set):Bool;
+
+	/**
+		The action a drop on the window takes. Listeners of `onDragEnter` and
+		`onDragOver` set it to one of the drag's `allowedActions` to accept the
+		drag, or to `NONE` to refuse it, and the system shows the pointer for
+		it. It is reset to `NONE` as each drag enters, and `onDrop` listeners
+		can read it.
+	**/
+	public var dropAction:DropAction = NONE;
+	#end
 	public var element(default, null):#if (js && html5) Element #else Dynamic #end;
 	public var frameRate(get, set):Float;
 	public var fullscreen(get, set):Bool;
@@ -157,6 +187,34 @@ class Window
 	public var onActivate(default, null) = new Event<Void->Void>();
 	public var onClose(default, null) = new Event<Void->Void>();
 	public var onDeactivate(default, null) = new Event<Void->Void>();
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Dispatched as a drag enters the window, with its data and the position
+		in the window, while `dropTarget` is on. Set `dropAction` to accept it.
+		The data can only be read while the listener runs.
+	**/
+	public var onDragEnter(default, null) = new Event<DragData->Float->Float->Void>();
+
+	/**
+		Dispatched as a drag leaves the window without dropping, or is
+		canceled.
+	**/
+	public var onDragLeave(default, null) = new Event<Void->Void>();
+
+	/**
+		Dispatched as a drag moves over the window, with its position. Setting
+		`dropAction` changes the action, such as for the part of the window
+		under the pointer.
+	**/
+	public var onDragOver(default, null) = new Event<Float->Float->Void>();
+
+	/**
+		Dispatched as a drag the window accepted is dropped on it, with its
+		data and position. `dropAction` holds the action the drop takes, and
+		the data can only be read while the listener runs.
+	**/
+	public var onDrop(default, null) = new Event<DragData->Float->Float->Void>();
+	#end
 	public var onDropFile(default, null) = new Event<String->Void>();
 	#if (lime >= "8.4.0-rc.1")
 
@@ -951,6 +1009,37 @@ class Window
 	}
 	#end
 
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Drags `data` out of the window, to another of its windows or another
+		application. Call it while the left mouse button is down, as from an
+		`onMouseDown` or `onMouseMove` listener.
+
+		Supported where `DragData.isSupported` is `true`. On HTML5 the browser
+		starts the drag as the mouse moves, and carries text, HTML and URLs
+		only; call it from `onMouseDown` there. `image` and the offsets are used
+		where the browser allows.
+
+		On Windows the system runs the drag in a loop of its own, so this call
+		returns once the drag has ended. Frames
+		and timers go on during the drag, as they do while a window is resized.
+
+		@param data The data to drag, made with `new DragData()`.
+		@param image What follows the pointer, or `null` for the system's own.
+		@param offsetX Where the pointer is in `image`, from its left.
+		@param offsetY Where the pointer is in `image`, from its top.
+		@param actions The actions a drop target may take, as `DropAction` flags.
+		@return The action the drop took, or `NONE` when the drag was canceled,
+		refused, or could not start.
+	**/
+	public function doDragDrop(data:DragData, image:Image = null, offsetX:Int = 0, offsetY:Int = 0, actions:DropAction = COPY):Future<DropAction>
+	{
+		if (data == null || data.__items == null) return Future.withValue(DropAction.NONE);
+		return __backend.drag.doDragDrop(data, image, offsetX, offsetY, actions);
+	}
+
+	#end
+
 	public function move(x:Int, y:Int):Void
 	{
 		if (host.events.closed) return;
@@ -1240,6 +1329,18 @@ class Window
 	private inline function get_width():Int return host.operations.measure().width;
 	private inline function get_height():Int return host.operations.measure().height;
 	private inline function get_scale():Float return host.operations.measure().scale;
+	#if (lime >= "8.4.0-rc.1")
+	@:noCompletion private function get_dropTarget():Bool
+	{
+		return __backend.drag.getDropTarget();
+	}
+
+	@:noCompletion private function set_dropTarget(value:Bool):Bool
+	{
+		return __backend.drag.setDropTarget(value);
+	}
+	#end
+
 	@:noCompletion private function get___backend():lime._internal.backend.flight.LimeWindowBackend
 	{
 		if (__backendShim == null) __backendShim = new lime._internal.backend.flight.LimeWindowBackend(this);

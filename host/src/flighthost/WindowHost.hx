@@ -226,6 +226,16 @@ class WindowHost
 	public final fileDropped = new HostSignal<String>();
 	/** Every part of a drop, where the host reports them; the files also go to `fileDropped` **/
 	public final drops = new HostSignal<WindowDrop>();
+	#if js
+	/**
+		A facade's own handling of the window's DOM drag events, as a drop target or a drag's source: it returns
+		whether it took the event, and the host handles the events it leaves as it otherwise does
+	**/
+	public var webDragHandler:Null<js.html.DragEvent->Bool>;
+
+	/** The canvas whose input reaches the window, set as a `WebInput` is given the window **/
+	public var webCanvas(default, null):Null<js.html.CanvasElement>;
+	#end
 	public final mouse = new HostSignal<WindowMouse>();
 	public final touch = new HostSignal<WindowTouch>();
 	public final textInput = new HostSignal<String>();

@@ -110,6 +110,10 @@ Clipboard formats (`system.ClipboardFormatTest` with `LIME_TEST_CLIPBOARD=1`) ne
 the format cases pass with stock's trace that only text was tested. Under Xvfb all of them pass on HashLink and
 hxcpp, and on Chromium, where the headless browser refuses the page's write and that case traces it, as on stock.
 
+`ui.DragDropTest` passes on HashLink, hxcpp and Chromium. On native targets its drags go through
+`NativeApplication.handleDragEvent`, as Lime's suite drives them, and `DragData.isSupported` is `false` until a
+host gives windows real drags.
+
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
 with `xdotool search --name`. A desktop SDK built with `native/desktop-window/sdl3-src-wm-name.patch` types

@@ -27,10 +27,10 @@ class WebInput
 {
 	private static final sources = new WeakMap<WebInput>();
 	private static final touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
-	private static final dragTypes = ["dragstart", "dragover", "drop"];
+	private static final dragTypes = ["dragstart", "dragend", "dragenter", "dragleave", "dragover", "drop"];
 
 	public final events = new WindowEvents();
-	public var window:WindowHost;
+	public var window(default, set):WindowHost;
 	public final manager:InputManager;
 	public final canvas:CanvasElement;
 	private final eventElement:Element;
@@ -45,6 +45,12 @@ class WebInput
 	private var browserKey:KeyboardEvent;
 
 	public static function forCanvas(canvas:CanvasElement):Null<WebInput> return sources.get(canvas);
+
+	private function set_window(value:WindowHost):WindowHost
+	{
+		if (value != null) @:privateAccess value.webCanvas = canvas;
+		return window = value;
+	}
 
 	public function new(canvas:CanvasElement, ?eventElement:Element)
 	{
@@ -142,6 +148,8 @@ class WebInput
 
 	private function onDrag(event:DragEvent):Void
 	{
+		final handler = window?.webDragHandler;
+		if (handler != null && handler(event)) return;
 		switch (event.type)
 		{
 			case "dragstart":

@@ -11,6 +11,10 @@ import lime.system.Display;
 import lime.system.Sensor;
 import lime.system.System;
 import lime.ui.Window;
+#if (lime >= "8.4.0-rc.1")
+import lime.ui.DragData;
+import lime.ui.DropAction;
+#end
 
 /**
 	The shape of Lime 8.4's native application backend (`Application.__backend`), internal, as Lime's own suite and
@@ -32,6 +36,10 @@ import lime.ui.Window;
 @:access(lime.app.Application)
 @:access(lime.system.Sensor)
 @:access(lime.ui.Window)
+#if (lime >= "8.4.0-rc.1")
+@:access(lime.ui.DragData)
+@:access(lime._internal.backend.native.NativeWindow)
+#end
 class NativeApplication
 {
 	private var applicationEventInfo = new ApplicationEventInfo(UPDATE);
@@ -108,15 +116,137 @@ class NativeApplication
 		return applicationEventInfo.deltaTime < 0;
 	}
 
+	private static var deferredException:Dynamic;
+	private static var deferredExceptionPending = false;
+
+	private static function deferException(exception:Dynamic):Void
+	{
+		// The first one thrown explains the rest
+		if (deferredExceptionPending) return;
+
+		deferredException = exception;
+		deferredExceptionPending = true;
+	}
+
+	/**
+		Throws what a listener threw where the system would have dropped it, such as while it waits on a drag, from
+		the application's next update, as Lime 8.4 does; the desktop loop calls it before each frame
+	**/
+	@:allow(lime.app.Application)
+	private static function throwDeferredException():Void
+	{
+		if (!deferredExceptionPending) return;
+
+		var exception = deferredException;
+		deferredException = null;
+		deferredExceptionPending = false;
+		throw exception;
+	}
+
+	#if (lime >= "8.4.0-rc.1")
+	// Dispatched while the system waits for the action a drop would take, which is read back from dragEventInfo
+	private function handleDragEvent():Void
+	{
+		// The system's drag and drop calls this, and native code there drops what is thrown
+		try
+		{
+			dispatchDragEvent();
+		}
+		catch (exception:Dynamic)
+		{
+			deferException(exception);
+		}
+	}
+
+	private function dispatchDragEvent():Void
+	{
+		var info = dragEventInfo;
+
+		if (info.type == DRAG_COMPLETE)
+		{
+			// A drag out ended, with the ID it started with
+			var promise = NativeWindow.dragPromises.get(info.windowID);
+
+			if (promise != null)
+			{
+				NativeWindow.dragPromises.remove(info.windowID);
+				promise.complete(info.action);
+			}
+
+			return;
+		}
+
+		var window = parent.__windowByID.get(info.windowID);
+		var allowedActions:DropAction = info.allowedActions;
+		info.action = DropAction.NONE;
+		if (window == null) return;
+
+		switch (info.type)
+		{
+			case DRAG_ENTER:
+				window.dropAction = DropAction.NONE;
+
+				var data = DragData.__fromSystem(allowedActions);
+				window.onDragEnter.dispatch(data, info.x, info.y);
+				data.__active = false;
+
+			case DRAG_OVER:
+				window.onDragOver.dispatch(info.x, info.y);
+
+			case DRAG_LEAVE:
+				window.onDragLeave.dispatch();
+				return;
+
+			case DRAG_DROP:
+				var data = DragData.__fromSystem(allowedActions);
+				window.onDrop.dispatch(data, info.x, info.y);
+
+				if ((window.dropAction : Int) & (allowedActions : Int) != 0)
+				{
+					// The window takes drops in place of SDL, so its file and text drops are dispatched from here
+					var files:Array<String> = data.getData(FILE_LIST);
+					var text:String = files == null || files.length == 0 ? data.getData(TEXT) : null;
+
+					if ((files != null && files.length > 0) || text != null)
+					{
+						window.onDropStart.dispatch();
+
+						if (files != null && files.length > 0)
+						{
+							for (file in files)
+							{
+								window.onDropFile.dispatch(file);
+							}
+						}
+						else
+						{
+							window.onDropText.dispatch(text);
+						}
+
+						window.onDropEnd.dispatch();
+					}
+				}
+
+				data.__active = false;
+
+			default:
+		}
+
+		info.action = (window.dropAction : Int) & (allowedActions : Int);
+	}
+	#end
+
 	private function handleApplicationEvent():Void
 	{
 		switch (applicationEventInfo.type)
 		{
 			case UPDATE:
+				throwDeferredException();
 				updateTimer();
 				final window = parent.__window;
 				if (window != null && !window.host.events.closed) window.host.update.dispatch(applicationEventInfo.deltaTime);
 			case TIMER:
+				throwDeferredException();
 				updateTimer();
 				parent.__onDeliver.dispatch();
 			case IDLE:

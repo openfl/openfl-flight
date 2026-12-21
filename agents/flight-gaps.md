@@ -4869,6 +4869,16 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   set. `Application.__retainDesktopServices` now holds them from the first clipboard use (and the screen timeout's,
   which held them the same way), so the clipboard is the system's before a window opens, until the application
   exits. `NativeCFFI.lime_clipboard_get_text`, which ClipboardFormatTest calls on HashLink, reads it.
+- **Drag and drop.** Lime 8.4's `DragData` and `DropAction`, `Window.dropTarget`, `dropAction`, `onDragEnter`,
+  `onDragOver`, `onDragLeave`, `onDrop` and `doDragDrop` are carried, with `NativeApplication.handleDragEvent`
+  (and the deferred exceptions it gives the next update, which the desktop loop now throws before each frame) and
+  `NativeWindow.dragPromises`, which Lime's DragDropTest drives. In the browser,
+  `lime._internal.backend.flight.WindowDragDrop` carries the HTML5 window's drag handling; the shared host's
+  `WebInput` gives it the window's DOM drag events (`WindowHost.webDragHandler`) and handles those it leaves as
+  before, and `WindowHost.webCanvas` names the canvas for Lime's `__backend.canvas`. On native targets a drag's data
+  comes from a `DragSource` the drop target lends while its event runs. No Flight host gives a window drags over it
+  or out of it yet, so `DragData.isSupported` is `false` there and windows stay no drop targets, as Lime does
+  without native-desktop's drag and drop; files and text dropped still reach `onDropFile` and `onDropText`.
 - **Frame pacing in the browser.** `FramePacing` made a `sys.thread.Mutex` and called `Sys.sleep` on every target,
   so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
   desktop loop sleeps.
