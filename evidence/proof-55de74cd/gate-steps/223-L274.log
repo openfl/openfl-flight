@@ -1,0 +1,4 @@
+(node:2020122) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Haxe externs: 171 members added, 7 replaced, 7 removed, 10 constants corrected, 18 types generated
+Built OpenFL npm package in /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/build-cache/gate-output/npm
