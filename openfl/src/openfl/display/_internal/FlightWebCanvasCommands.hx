@@ -249,7 +249,9 @@ class FlightWebCanvasCommands
 		final step = 1 / steps;
 		final half = 819.2;
 		final extent = determinant / (matrix.c * matrix.c + matrix.d * matrix.d) * steps;
-		final paintMatrix = Geometry.createMatrix(matrix.d * extent, -matrix.c * extent, 0, 1, matrix.tx, matrix.ty);
+		// The bands run along the paint's y axis (Flight places a skewed linear gradient's end point on that axis's
+		// normal), so the tile keeps the paint's y axis and runs its x axis along that normal.
+		final paintMatrix = Geometry.createMatrix(matrix.d * extent, -matrix.c * extent, matrix.c, matrix.d, matrix.tx, matrix.ty);
 		final tiledColors:Array<Float> = [];
 		final tiledRatios:Array<Float> = [];
 		function addStop(index:Int, ratio:Float):Void
