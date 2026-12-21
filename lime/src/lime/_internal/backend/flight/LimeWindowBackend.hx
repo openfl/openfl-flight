@@ -22,7 +22,8 @@ class LimeWindowBackend
 	/** The window itself, which `NativeCFFI.lime_window_context_make_current` takes as Lime's native handle **/
 	public var handle(get, never):Window;
 
-	private inline function get_handle():Window return window;
+	// None once the window is closed, as Lime's native handle is released then
+	private inline function get_handle():Window return @:privateAccess window.host.events.closed ? null : window;
 
 	public function setTextInputEnabled(value:Bool):Bool
 	{

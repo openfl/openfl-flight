@@ -161,9 +161,10 @@ class NativeApplication
 		final window = parent.__windowByID.get(mouseEventInfo.windowID);
 		if (window == null || window.host.events.closed) return;
 		final info = mouseEventInfo;
-		function send(action:WindowMouseAction):Void
+		function send(action:WindowMouseAction, ?steps:{x:Float, y:Float}):Void
 		{
-			window.host.mouse.dispatch({action: action, preventDefault: () -> {}, clickCount: info.clickCount, timestamp: info.timestamp});
+			window.host.mouse.dispatch({action: action, preventDefault: () -> {}, clickCount: info.clickCount, timestamp: info.timestamp,
+				wheelSteps: steps});
 		}
 		switch (info.type)
 		{
@@ -175,10 +176,10 @@ class NativeApplication
 				send(Move(info.x, info.y));
 				send(MoveRelative(info.movementX, info.movementY));
 			case MOUSE_WHEEL:
-				// Lime's native library gives whole steps in x and y and the wheel's own fractions in movementX and
-				// movementY; the window adds fractions up into steps itself, unless preciseMouseWheel
+				// Lime's native library gives SDL's whole steps in x and y and the wheel's own fractions in movementX and
+				// movementY: the window takes the fractions where preciseMouseWheel is set, and the steps otherwise
 				final precise = info.movementX != 0 || info.movementY != 0;
-				send(Wheel(precise ? info.movementX : info.x, precise ? info.movementY : info.y, UNKNOWN));
+				send(Wheel(precise ? info.movementX : info.x, precise ? info.movementY : info.y, UNKNOWN), {x: info.x, y: info.y});
 			default:
 		}
 	}

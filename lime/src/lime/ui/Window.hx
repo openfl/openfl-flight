@@ -219,6 +219,10 @@ class Window
 	@:noCompletion private var clickCount:Int = 0;
 	#end
 	#if (lime >= "8.4.0-rc.1")
+	// The frames still to dispatch onExpose in, after the window entered or left fullscreen, and whether it was
+	// fullscreen, as Lime's native window keeps them
+	@:noCompletion private var __exposeFrames = 0;
+	private var wasFullscreen = false;
 	// The display scale the window last had, as Lime keeps it: a resize or move to another scale changes it and
 	// dispatches onDisplayScaleChange
 	@:noCompletion private var __scale:Float = 1;
@@ -266,7 +270,19 @@ class Window
 			#end
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
+		#if (lime >= "8.4.0-rc.1")
+		wasFullscreen = !host.events.closed && host.operations.getFullscreen != null && host.operations.getFullscreen();
+		#end
 		host.notifications.subscribe(notification -> {
+			#if (lime >= "8.4.0-rc.1")
+			// As Lime: a fullscreen window that is restored, as one that comes back after it was minimized or left
+			// for another, or one that leaves fullscreen, is exposed in the next frames
+			if (notification == Restore)
+			{
+				if (wasFullscreen) __exposeFrames = 2;
+				wasFullscreen = !host.events.closed && host.operations.getFullscreen != null && host.operations.getFullscreen();
+			}
+			#end
 			#if (lime >= "8.4.0-rc.1" && !(js && html5))
 			// As Lime's native application: audio and the timers pause while a window is deactivated
 			switch (notification)
@@ -316,6 +332,11 @@ class Window
 		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
 		#end
 		host.fullscreenChanged.subscribe(fullscreen -> {
+			#if (lime >= "8.4.0-rc.1")
+			// A window that enters or leaves fullscreen is exposed in the next frames
+			if (fullscreen != wasFullscreen) __exposeFrames = 2;
+			wasFullscreen = fullscreen;
+			#end
 			if (fullscreen) onFullscreen.dispatch();
 		});
 		host.keyboard.subscribe(key -> {
@@ -337,6 +358,13 @@ class Window
 			final current = wrapContext(value);
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 			if (GL.supports(current)) GL.use(current);
+			#end
+			#if (lime >= "8.4.0-rc.1")
+			if (__exposeFrames > 0)
+			{
+				__exposeFrames--;
+				onExpose.dispatch();
+			}
 			#end
 			onRender.dispatch(current);
 		});
@@ -516,7 +544,13 @@ class Window
 				#if (lime >= "8.4.0-rc.1" && !(js && html5))
 				// Whole steps, adding the fractions touchpads and smooth wheels give up until they make one, unless the
 				// application takes the fractions
-				if (!preciseMouseWheel)
+				if (!preciseMouseWheel && mouse.wheelSteps != null)
+				{
+					// The platform's own whole steps
+					x = mouse.wheelSteps.x;
+					y = mouse.wheelSteps.y;
+				}
+				else if (!preciseMouseWheel)
 				{
 					wheelRemainderX += x;
 					wheelRemainderY += y;

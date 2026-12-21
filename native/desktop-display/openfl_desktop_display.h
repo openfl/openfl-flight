@@ -9,8 +9,10 @@ extern "C" {
 
 typedef struct DisplayOrientationEvents DisplayOrientationEvents;
 DisplayOrientationEvents *openfl_desktop_display_watch_orientation(void);
-/* Writes the Lime display index and orientation as two little-endian 32-bit integers. */
+/* Writes the Lime display index, the orientation and Lime's display event type (0 orientation, 2 connected,
+   3 disconnected, 4 moved) as three little-endian 32-bit integers. */
 bool openfl_desktop_display_take_orientation(const DisplayOrientationEvents *pending, uint8_t *destination);
+bool openfl_desktop_display_push_event(int32_t kind, int32_t display, int32_t data);
 void openfl_desktop_display_unwatch_orientation(DisplayOrientationEvents *pending);
 
 typedef struct FlightSdlServiceHost FlightSdlServiceHost;

@@ -90,6 +90,8 @@ typedef WindowMouse =
 	final action:WindowMouseAction;
 	final preventDefault:Void->Void;
 	@:optional final clickCount:Int;
+	/** For a wheel, the whole steps the platform counted from its fractions, where it counts them itself **/
+	@:optional final wheelSteps:{x:Float, y:Float};
 	/** When the platform took the input, on the clock of System.getTimer(), where it says **/
 	@:optional final timestamp:Int;
 }

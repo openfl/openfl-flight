@@ -12,6 +12,7 @@ import lime.ui.Window;
 	its HashLinkBytesTest calls directly.
 **/
 @:noCompletion
+@:access(lime.ui.Window)
 class NativeCFFI
 {
 	/** Makes the OpenGL context of the window whose backend handle is given current, as Lime's binding does **/
@@ -21,6 +22,67 @@ class NativeCFFI
 		if (window == null || window.context == null || window.context.gl == null) return;
 		(window.context.gl : NativeGLCommands).makeCurrent();
 	}
+
+	#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_window)
+	/**
+		Pushes an event as SDL would queue it, which the application's loop then takes as it takes SDL's own, as
+		Lime's binding does for its suite. SDL 2's numbers are taken: display events (0x150, with `a` the display, `b`
+		the kind and `c` the orientation) go to SDL's queue for the display watch; text editing (0x302 and 0x305, with
+		`a` the Lime window ID, `b` the start, `c` the length and `text`) and the application's background and foreground
+		events (0x101 to 0x106) go to SDL's queue for Flight's host. Other events are not pushed.
+	**/
+	public static function lime_application_test_push_event(type:Int, a:Int, b:Int, c:Int, x:Float, y:Float, z:Float, text:String):Bool
+	{
+		return switch (type)
+		{
+			#if openfl_flight_desktop_display_orientation
+			case 0x150:
+				// SDL 2's display events: 1 orientation, 2 connected, 3 disconnected, 4 moved
+				final kind = switch (b)
+				{
+					case 1: 0;
+					case 2, 3, 4: b;
+					default: -1;
+				};
+				kind >= 0 && flighthost.DesktopDisplayOrientation.push(kind, a, c);
+			#end
+			case 0x101, 0x102, 0x103, 0x104, 0x105, 0x106:
+				flighthost.FlightDesktopWindowGeometry.pushApplicationEvent(type);
+			case 0x302, 0x305:
+				final desktop = desktopWindow(a);
+				desktop != null && desktop.pushEvent(type, b, c, text);
+			default:
+				false;
+		}
+	}
+
+	/**
+		The window's fullscreen as SDL 2 flagged it, which Lime's suite reads: 0x1 exclusive fullscreen at a display mode,
+		0x1001 fullscreen on the desktop, 0 none
+	**/
+	public static function lime_application_test_window_flags(windowID:Int):Int
+	{
+		final desktop = desktopWindow(windowID);
+		final flags = desktop == null ? null : desktop.query(5);
+		return flags == null ? 0 : Std.int(flags[0]);
+	}
+
+	/** Whether SDL made the window whose backend handle is given transparent **/
+	public static function lime_window_get_transparent(handle:Dynamic):Bool
+	{
+		final window = Std.downcast(handle, Window);
+		final desktop = window == null ? null : Std.downcast(window.host.operations.identity, flighthost.DesktopWindow);
+		final transparent = desktop == null ? null : desktop.query(4);
+		return transparent != null && transparent[0] == 1;
+	}
+
+	private static function desktopWindow(windowID:Int):flighthost.DesktopWindow
+	{
+		final application = lime.app.Application.current;
+		final window = application == null ? null : @:privateAccess application.__windowByID.get(windowID);
+		return window == null ? null : Std.downcast(window.host.operations.identity, flighthost.DesktopWindow);
+	}
+	#end
 
 	#if (lime >= "8.4.0-rc.1")
 	/**

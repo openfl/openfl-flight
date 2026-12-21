@@ -1342,7 +1342,9 @@ pub unsafe extern "C" fn openfl_desktop_window_mouse_rect(
 /// aligned, and returns how many it wrote, or -1:
 /// 0, the native handle, its display and its kind (see native_handles); 1, the system's theme (0 unknown,
 /// 1 light, 2 dark); 2, the window's display scale; 3, the appearance the window's decorations were given (0 system,
-/// 1 light, 2 dark).
+/// 1 light, 2 dark); 4, whether SDL made the window transparent (1) or not (0); 5, the window's fullscreen as SDL 2
+/// flagged it, which Lime's suite reads: 0x1 exclusive fullscreen at a display mode, 0x1001 fullscreen on the
+/// desktop, 0 none.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_query(
     geometry: *const DesktopWindowGeometry, query: u32, out: *mut u8, capacity: i32,
@@ -1377,6 +1379,26 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
                 out[0] = f64::from(scale);
                 1
             }
+            4 => {
+                let Some(window) = geometry.sdl_window() else { return -1 };
+                unsafe extern "C" { fn SDL_GetWindowFlags(window: *mut c_void) -> u64; }
+                const SDL_WINDOW_TRANSPARENT: u64 = 0x4000_0000;
+                out[0] = if unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_TRANSPARENT != 0 { 1.0 } else { 0.0 };
+                1
+            }
+            5 => {
+                let Some(window) = geometry.sdl_window() else { return -1 };
+                unsafe extern "C" {
+                    fn SDL_GetWindowFlags(window: *mut c_void) -> u64;
+                    fn SDL_GetWindowFullscreenMode(window: *mut c_void) -> *const c_void;
+                }
+                const SDL_WINDOW_FULLSCREEN: u64 = 0x1;
+                let fullscreen = unsafe { SDL_GetWindowFlags(window) } & SDL_WINDOW_FULLSCREEN != 0;
+                // SDL 3 is in exclusive fullscreen where the window has a display mode of its own
+                let exclusive = !unsafe { SDL_GetWindowFullscreenMode(window) }.is_null();
+                out[0] = if !fullscreen { 0.0 } else if exclusive { f64::from(0x1) } else { f64::from(0x1001) };
+                1
+            }
             3 => {
                 #[cfg(target_os = "linux")]
                 {
@@ -1393,6 +1415,48 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
         unsafe { std::ptr::write_unaligned(out.add(index * 8) as *mut f64, *value) };
     }
     count
+}
+
+/// Pushes an event as SDL would queue it, for Lime's suite (`lime_application_test_push_event`), which Flight's SDL
+/// host then takes from the queue as it takes SDL's own: SDL 2's text editing (0x302, or 0x305 as SDL 2.0.22 gave
+/// long text) to the window, with `start` and `length`, and the application's background and foreground events
+/// (0x101 to 0x106, which SDL 3 numbers as SDL 2 did). Returns false for other events.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_push_event(
+    geometry: *const DesktopWindowGeometry, event_type: i32, start: i32, length: i32, text: *const u8, text_length: i32,
+) -> bool {
+    unsafe extern "C" {
+        fn SDL_PushEvent(event: *mut c_void) -> bool;
+        fn SDL_GetWindowID(window: *mut c_void) -> u32;
+    }
+    // The text an event points to is SDL's caller's, so it lives until the next push
+    static TEXT: std::sync::Mutex<Option<std::ffi::CString>> = std::sync::Mutex::new(None);
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut event = [0u8; 128];
+        match event_type {
+            0x101..=0x106 => {
+                event[..4].copy_from_slice(&(event_type as u32).to_ne_bytes());
+            }
+            0x302 | 0x305 => {
+                let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+                let Some(window) = geometry.sdl_window() else { return false };
+                if text.is_null() && text_length != 0 { return false; }
+                let bytes = if text_length <= 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(text, text_length as usize) } };
+                let Ok(owned) = std::ffi::CString::new(bytes.to_vec()) else { return false };
+                let Ok(mut held) = TEXT.lock() else { return false };
+                // SDL_TextEditingEvent: type, reserved, timestamp, windowID, text, start, length
+                const SDL_EVENT_TEXT_EDITING: u32 = 0x302;
+                event[..4].copy_from_slice(&SDL_EVENT_TEXT_EDITING.to_ne_bytes());
+                event[16..20].copy_from_slice(&unsafe { SDL_GetWindowID(window) }.to_ne_bytes());
+                event[24..32].copy_from_slice(&(owned.as_ptr() as usize as u64).to_ne_bytes());
+                event[32..36].copy_from_slice(&start.to_ne_bytes());
+                event[36..40].copy_from_slice(&length.to_ne_bytes());
+                *held = Some(owned);
+            }
+            _ => return false,
+        }
+        unsafe { SDL_PushEvent(event.as_mut_ptr().cast()) }
+    })).unwrap_or(false)
 }
 
 /// Asks for light (1) or dark (2) window decorations, or the system's own (0). On X11 a hint that window managers

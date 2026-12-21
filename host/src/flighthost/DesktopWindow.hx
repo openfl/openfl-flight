@@ -193,6 +193,8 @@ class DesktopWindow
 	public inline function setKeyboardGrab(grab:Bool):Bool return windowGeometry != null && windowGeometry.setKeyboardGrab(grab);
 	public inline function setCustomCursor(pixels:haxe.io.Bytes, offset:Int, width:Int, height:Int, stride:Int, hotX:Int, hotY:Int):Bool
 		return windowGeometry != null && @:privateAccess windowGeometry.setCustomCursor(pixels, offset, width, height, stride, hotX, hotY);
+	public inline function pushEvent(type:Int, start:Int, length:Int, text:String):Bool
+		return windowGeometry != null && @:privateAccess windowGeometry.pushEvent(type, start, length, text);
 	public inline function minimizeOnFocusLoss(value:Int):Bool return windowGeometry == null || @:privateAccess windowGeometry.minimizeOnFocusLoss(value);
 	public inline function setAppearance(appearance:Int):Bool return windowGeometry != null && windowGeometry.setAppearance(appearance);
 	/** See openfl_desktop_window_query: 0 the native handle, its display and kind; 1 the system theme; 2 the display scale; 3 the appearance **/

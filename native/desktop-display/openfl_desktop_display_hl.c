@@ -44,3 +44,8 @@ HL_PRIM bool HL_NAME(openfl_desktop_display_set_mode)(const vbyte *geometry, int
     return openfl_desktop_display_set_mode((const DesktopWindowGeometry *)geometry, width, height, refresh_rate, pixel_format);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_display_set_mode, _BYTES _I32 _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_display_push_event)(int kind, int display, int data) {
+    return openfl_desktop_display_push_event(kind, display, data);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_display_push_event, _I32 _I32 _I32);

@@ -598,7 +598,7 @@ class Application extends Module
 		#end
 		host.update.subscribe(deltaTime -> {
 			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
-			if (__window == window) displayOrientation?.drain((index, orientation) -> __handleDisplayEvent(0, index, orientation));
+			if (__window == window) displayOrientation?.drain((kind, index, orientation) -> __handleDisplayEvent(kind, index, orientation));
 			#end
 			dispatchFrameUpdate(deltaTime);
 		});

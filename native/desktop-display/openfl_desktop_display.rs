@@ -10,6 +10,12 @@ use super::openfl_desktop_window::DesktopWindowGeometry;
 
 const SDL_INIT_VIDEO: u32 = 0x20;
 const SDL_EVENT_DISPLAY_ORIENTATION: u32 = 0x151;
+const SDL_EVENT_DISPLAY_ADDED: u32 = 0x152;
+const SDL_EVENT_DISPLAY_REMOVED: u32 = 0x153;
+const SDL_EVENT_DISPLAY_MOVED: u32 = 0x154;
+// A display event pushed for Lime's suite names a display by its Lime index with this mark, as a display that is
+// not connected has no SDL ID to give
+const LIME_DISPLAY_INDEX: u32 = 0x4000_0000;
 
 #[repr(C)]
 struct SdlDisplayEvent {
@@ -23,7 +29,10 @@ struct SdlDisplayEvent {
 
 type SdlEventWatch = unsafe extern "C" fn(*mut c_void, *const u32) -> bool;
 
-pub struct DisplayOrientationEvents(Mutex<VecDeque<(u32, i32)>>);
+/// The display events SDL gave, in order, as (Lime's display event type, Lime display index, orientation), and the
+/// displays as SDL last listed them, which give a display's index as the event comes: one that was removed is no
+/// longer in SDL's list by the time the queue is read
+pub struct DisplayOrientationEvents(Mutex<(VecDeque<(i32, i32, i32)>, Vec<u32>)>);
 
 #[derive(Clone, Copy, Default, PartialEq)]
 #[repr(C)]
@@ -130,15 +139,70 @@ unsafe extern "C" {
     fn SDL_RemoveEventWatch(watch: SdlEventWatch, data: *mut c_void);
 }
 
+/// Watches SDL's display events, as Lime's native library dispatches them: 0 a display's orientation changed (with
+/// SDL's orientation), 2 a display was connected, 3 disconnected, 4 moved
 unsafe extern "C" fn watch_orientation(data: *mut c_void, event: *const u32) -> bool {
-    if unsafe { *event } == SDL_EVENT_DISPLAY_ORIENTATION {
-        let event = unsafe { &*event.cast::<SdlDisplayEvent>() };
-        let pending = unsafe { &*data.cast::<DisplayOrientationEvents>() };
-        if let Ok(mut queue) = pending.0.lock() {
-            queue.push_back((event.display, event.data1));
+    let kind = match unsafe { *event } {
+        SDL_EVENT_DISPLAY_ORIENTATION => 0,
+        SDL_EVENT_DISPLAY_ADDED => 2,
+        SDL_EVENT_DISPLAY_REMOVED => 3,
+        SDL_EVENT_DISPLAY_MOVED => 4,
+        _ => return true,
+    };
+    let event = unsafe { &*event.cast::<SdlDisplayEvent>() };
+    let pending = unsafe { &*data.cast::<DisplayOrientationEvents>() };
+    if let Ok(mut state) = pending.0.lock() {
+        let (queue, displays) = &mut *state;
+        // SDL3 names displays by stable IDs, while Lime dispatches the display's SDL2 index
+        let index = if event.display & 0xC000_0000 == LIME_DISPLAY_INDEX {
+            Some((event.display & 0xFFFF) as i32)
+        } else {
+            let mut found = displays.iter().position(|&id| id == event.display);
+            if found.is_none() {
+                *displays = sdl_displays();
+                found = displays.iter().position(|&id| id == event.display);
+            }
+            found.map(|index| index as i32)
+        };
+        if let Some(index) = index {
+            queue.push_back((kind, index, if kind == 0 { event.data1 } else { 0 }));
         }
+        if kind != 0 { *displays = sdl_displays(); }
     }
     true
+}
+
+/// Pushes a display event as SDL would queue it, for Lime's suite (`lime_application_test_push_event`): `kind` is
+/// Lime's (0 orientation, 2 connected, 3 disconnected, 4 moved), and `display` a Lime index. The application's loop
+/// then takes it as it takes SDL's own.
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_push_event(kind: i32, display: i32, data: i32) -> bool {
+    unsafe extern "C" { fn SDL_PushEvent(event: *mut c_void) -> bool; }
+    let event_type = match kind {
+        0 => SDL_EVENT_DISPLAY_ORIENTATION,
+        2 => SDL_EVENT_DISPLAY_ADDED,
+        3 => SDL_EVENT_DISPLAY_REMOVED,
+        4 => SDL_EVENT_DISPLAY_MOVED,
+        _ => return false,
+    };
+    if !(0..=0xFFFF).contains(&display) { return false; }
+    if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } == 0 {
+        if std::env::var_os("OPENFL_FLIGHT_DEBUG_PUSH").is_some() { eprintln!("openfl_desktop_display_push_event: SDL video is not initialized"); }
+        return false;
+    }
+    // An SDL_Event is a 128-byte union
+    let mut event = [0u8; 128];
+    let display_event = SdlDisplayEvent {
+        event_type, reserved: 0, timestamp: 0, display: LIME_DISPLAY_INDEX | display as u32, data1: data, data2: 0,
+    };
+    unsafe { std::ptr::write_unaligned(event.as_mut_ptr().cast::<SdlDisplayEvent>(), display_event) };
+    let pushed = unsafe { SDL_PushEvent(event.as_mut_ptr().cast()) };
+    if !pushed && std::env::var_os("OPENFL_FLIGHT_DEBUG_PUSH").is_some() {
+        unsafe extern "C" { fn SDL_GetError() -> *const c_char; }
+        let error = unsafe { CStr::from_ptr(SDL_GetError()) }.to_string_lossy();
+        eprintln!("openfl_desktop_display_push_event: SDL_PushEvent({event_type:#x}) failed: {error}");
+    }
+    pushed
 }
 
 #[unsafe(no_mangle)]
@@ -146,7 +210,7 @@ pub extern "C" fn openfl_desktop_display_watch_orientation() -> *mut DisplayOrie
     if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } == 0 {
         return std::ptr::null_mut();
     }
-    let mut pending = Box::new(DisplayOrientationEvents(Mutex::new(VecDeque::new())));
+    let mut pending = Box::new(DisplayOrientationEvents(Mutex::new((VecDeque::new(), sdl_displays()))));
     if unsafe { SDL_AddEventWatch(watch_orientation, std::ptr::from_mut(pending.as_mut()).cast()) } {
         Box::into_raw(pending)
     } else {
@@ -160,18 +224,13 @@ pub unsafe extern "C" fn openfl_desktop_display_take_orientation(
 ) -> bool {
     let Some(pending) = (unsafe { pending.as_ref() }) else { return false };
     if destination.is_null() { return false; }
-    let Ok(mut queue) = pending.0.lock() else { return false };
-    if queue.is_empty() { return false; }
-    let displays = sdl_displays();
-    while let Some((display, orientation)) = queue.pop_front() {
-        // SDL3 uses stable IDs, while Lime dispatches the display's SDL2 index.
-        let Some(index) = displays.iter().position(|&id| id == display) else { continue };
-        let bytes = unsafe { std::slice::from_raw_parts_mut(destination, 8) };
-        bytes[..4].copy_from_slice(&(index as i32).to_le_bytes());
-        bytes[4..].copy_from_slice(&orientation.to_le_bytes());
-        return true;
-    }
-    false
+    let Ok(mut state) = pending.0.lock() else { return false };
+    let Some((kind, index, orientation)) = state.0.pop_front() else { return false };
+    let bytes = unsafe { std::slice::from_raw_parts_mut(destination, 12) };
+    bytes[..4].copy_from_slice(&index.to_le_bytes());
+    bytes[4..8].copy_from_slice(&orientation.to_le_bytes());
+    bytes[8..].copy_from_slice(&kind.to_le_bytes());
+    true
 }
 
 #[unsafe(no_mangle)]

@@ -57,6 +57,20 @@ class LimeDesktopWindow
 			else
 			#end
 			if (attributes.x != null || attributes.y != null) move(attributes.x ?? bounds.x, attributes.y ?? bounds.y);
+			#if (lime >= "8.4.0-rc.1")
+			// The mode for exclusive fullscreen, as setting Window.displayMode gives it: with fullscreen, the window
+			// opens at it, and without, it is the mode the window takes when it goes fullscreen
+			if (attributes.displayMode != null)
+			{
+				final mode = attributes.displayMode;
+				desktop.displayOperations()?.setMode({
+					width: mode.width,
+					height: mode.height,
+					refreshRate: mode.refreshRate,
+					pixelFormat: cast mode.pixelFormat
+				});
+			}
+			#end
 			// After the display, so a fullscreen window fills the display it was put on
 			if (attributes.fullscreen == true) desktop.windowCommand(FULLSCREEN, 1);
 			if (attributes.alwaysOnTop == true) desktop.setAlwaysOnTop(true);
@@ -119,6 +133,7 @@ class LimeDesktopWindow
 						}
 						else
 						{
+							fullscreen = false;
 							host.notifications.dispatch(Restore);
 						}
 					}
@@ -182,16 +197,17 @@ class LimeDesktopWindow
 			host.notifications.subscribe(notification -> {
 				switch (notification)
 				{
+					// As Lime, which reads whether the window is still fullscreen as its state changes
 					case Minimize:
 						placement = Minimized;
-						fullscreen = false;
+						fullscreen = desktop.isOpen() && desktop.isFullscreen();
 					case Maximize:
 						placement = Maximized;
-						fullscreen = false;
+						fullscreen = desktop.isOpen() && desktop.isFullscreen();
 					case Restore:
-						// As Lime: a restored window is neither minimized nor maximized
+						// A restored window is neither minimized nor maximized
 						placement = Normal;
-						fullscreen = false;
+						fullscreen = desktop.isOpen() && desktop.isFullscreen();
 					default:
 				}
 			});

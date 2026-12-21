@@ -328,6 +328,17 @@ class FlightDesktopWindowGeometry
 		return DesktopWindowAbi.customCursor(geometry, data, width, height, stride, hotX, hotY);
 	}
 
+	/** Pushes an event as SDL would queue it, for Lime's suite: see openfl_desktop_window_push_event **/
+	private function pushEvent(type:Int, start:Int, length:Int, text:String):Bool
+	{
+		final bytes = text == null ? haxe.io.Bytes.alloc(1) : haxe.io.Bytes.ofString(text);
+		final data:RecordPointer = #if hl bytes.getData() #else cpp.Pointer.arrayElem(bytes.getData(), 0).ptr #end;
+		return DesktopWindowAbi.pushEvent(geometry, type, start, length, data, text == null ? 0 : bytes.length);
+	}
+
+	/** Pushes the application's background and foreground events (0x101 to 0x106), which name no window **/
+	public static function pushApplicationEvent(type:Int):Bool return DesktopWindowAbi.pushEvent(null, type, 0, 0, null, 0);
+
 	/** Sets whether the window minimizes on focus loss in exclusive fullscreen (`value` 0 or 1), or applies it again (-1) **/
 	private inline function minimizeOnFocusLoss(value:Int):Bool return geometry == null || DesktopWindowAbi.minimizeOnFocusLoss(geometry, value);
 
@@ -481,6 +492,9 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_mouse_rect") #else @:native("openfl_desktop_window_mouse_rect") #end
 	static function mouseRect(geometry:GeometryHandle, x:Int, y:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_push_event") #else @:native("openfl_desktop_window_push_event") #end
+	static function pushEvent(geometry:GeometryHandle, type:Int, start:Int, length:Int, text:RecordPointer, textLength:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_custom_cursor") #else @:native("openfl_desktop_window_custom_cursor") #end
 	static function customCursor(geometry:GeometryHandle, pixels:RecordPointer, width:Int, height:Int, stride:Int, hotX:Int, hotY:Int):Bool;

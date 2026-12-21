@@ -143,6 +143,11 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_mouse_rect)(vbyte *geometry, int x, i
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_mouse_rect, _BYTES _I32 _I32 _I32 _I32);
 
+HL_PRIM bool HL_NAME(openfl_desktop_window_push_event)(vbyte *geometry, int event_type, int start, int length, vbyte *text, int text_length) {
+    return openfl_desktop_window_push_event((const DesktopWindowGeometry *)geometry, event_type, start, length, text, text_length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_push_event, _BYTES _I32 _I32 _I32 _BYTES _I32);
+
 HL_PRIM bool HL_NAME(openfl_desktop_window_custom_cursor)(vbyte *geometry, vbyte *pixels, int width, int height, int stride, int hot_x, int hot_y) {
     return openfl_desktop_window_custom_cursor((const DesktopWindowGeometry *)geometry, pixels, width, height, stride, hot_x, hot_y);
 }

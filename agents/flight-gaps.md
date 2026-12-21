@@ -4764,3 +4764,11 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   position and size are those its events last gave, audio and timers pause while a window is deactivated, and input
   carries the time the platform took it where it says. `haxe.Timer.stamp()` is Lime's, `System.__getTimer()` in
   seconds since the application started.
+  Display events come from the desktop-display overlay's SDL event watch (orientation, added, removed, moved, with
+  the display's index as Lime numbers it) and reach `Display.onConnect`, `onDisconnect`, `onMove` and the
+  orientation signal through `Application`'s one display handler. Lime's suite injects events through
+  `lime_application_test_push_event`, which pushes them into SDL's own queue (display, window and text-editing
+  events) so they arrive through the same pump; `OPENFL_FLIGHT_DEBUG_PUSH` prints why SDL refused one. Also carried:
+  expose frames after entering or leaving fullscreen and after a restore from it, whole wheel steps when
+  `preciseMouseWheel` is off, the creation attribute `displayMode` applied before fullscreen, the window's SDL
+  flags and transparency read for the suite, and a closed window's `handle` being null.
