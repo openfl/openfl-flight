@@ -315,6 +315,9 @@ Flight-side changes that would help, per path:
 Flight-hx dfbafe0a pins Flight develop 524eb196, 41 commits past 29972c0c. The generated `FlightC` externs match the
 new SDK with no change. Each item review asked about, adopted or skipped:
 
+- **Winit surface alpha (f15c1eb8): `winit-surface-alpha.patch` is deleted.** It had left the applied list at
+  7ce83179 (Flight db412ead) but stayed on disk, and it no longer applies. Flight now configures the Winit surface
+  with an alpha mode the surface supports (`get_opaque_window_composite_alpha_mode`), which is what the patch did.
 - **Winit X11 focus (c395dc8d): adopted; `winit-focus-request.patch` is deleted.** Flight now holds a focus request
   until the window is viewable and activates through `_NET_ACTIVE_WINDOW` or input focus, which is what the patch
   did. OpenFL's `NativeWindowTest.test_activate` passes on Winit HashLink without it. `test_closing` failed once on
