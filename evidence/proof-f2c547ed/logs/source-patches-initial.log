@@ -1,0 +1,11 @@
+(node:2452166) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+file:///tmp/quimby-f2c547ed/verify-cdc3934c/product/scripts/check-flight-source-patches.mjs:19
+  throw new Error('Flight-hx and Flight must be clean and match the OpenFL patch pins.');
+        ^
+
+Error: Flight-hx and Flight must be clean and match the OpenFL patch pins.
+    at file:///tmp/quimby-f2c547ed/verify-cdc3934c/product/scripts/check-flight-source-patches.mjs:19:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+
+Node.js v22.23.0
