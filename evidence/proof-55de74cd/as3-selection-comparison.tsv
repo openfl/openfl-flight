@@ -1,0 +1,24 @@
+Project	Prior AS3 plus Starling	Current full gate
+demos/BunnyMark	PASS	PASS
+demos/HerokuShaders	PASS	PASS
+demos/NyanCat	PASS	PASS
+demos/PiratePig	PASS	PASS
+features/display/AddingAnimation	PASS	PASS
+features/display/CustomRendering	PASS	PASS
+features/display/DisplayingABitmap	PASS	PASS
+features/display/DrawingShapes	PASS	PASS
+features/display/SimpleTilemap	PASS	PASS
+features/display/UsingBitmapData	PASS	PASS
+features/display/UsingSWFAssets	PASS	PASS
+features/display3D/HelloTriangle	PASS	PASS
+features/display3D/Stage3DCamera	PASS	PASS
+features/display3D/Stage3DMipmap	PASS	PASS
+features/events/CreatingAMainLoop	PASS	PASS
+features/events/CreatingCustomEvents	PASS	PASS
+features/events/HandlingKeyboardEvents	PASS	PASS
+features/events/HandlingMouseEvents	PASS	PASS
+features/media/PlayingSound	PASS	PASS
+features/media/PlayingVideo	PASS	PASS
+features/text/AddingText	PASS	PASS
+generator-openfl/as3	PASS	PASS
+starling/v2.8	PASS	
