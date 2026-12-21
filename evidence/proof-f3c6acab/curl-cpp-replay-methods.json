@@ -1,0 +1,258 @@
+{
+  "net.CURLMultiTest.testWaitingWithNothingToDoReturns": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testWaitingWithNothingToDoReturns",
+    "detail": []
+  },
+  "net.CURLMultiTest.testTransfersRunAtOnce": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testTransfersRunAtOnce",
+    "detail": []
+  },
+  "net.CURLMultiTest.testPerformCountsTheRunningTransfers": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testPerformCountsTheRunningTransfers",
+    "detail": []
+  },
+  "net.CURLMultiTest.testInfoReadReportsHowEachTransferEnded": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testInfoReadReportsHowEachTransferEnded",
+    "detail": []
+  },
+  "net.CURLMultiTest.testCallbacksCanRemoveHandlesWhilePerformFlushesThem": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testCallbacksCanRemoveHandlesWhilePerformFlushesThem",
+    "detail": []
+  },
+  "net.CURLMultiTest.testARemovedTransferStopsAndIsNotReported": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testARemovedTransferStopsAndIsNotReported",
+    "detail": []
+  },
+  "net.CURLMultiTest.testAHandleCannotBeAddedTwice": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testAHandleCannotBeAddedTwice",
+    "detail": []
+  },
+  "net.CURLMultiTest.testAFinishedHandleCanBeAddedAgain": {
+    "state": "pass",
+    "id": "net.CURLMultiTest.testAFinishedHandleCanBeAddedAgain",
+    "detail": []
+  },
+  "net.CURLTest.testNamesAreLookedUpOnAThreadOfTheirOwn": {
+    "state": "pass",
+    "id": "net.CURLTest.testNamesAreLookedUpOnAThreadOfTheirOwn",
+    "detail": []
+  },
+  "net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread": {
+    "state": "pass",
+    "id": "net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread",
+    "detail": []
+  },
+  "net.CURLEasyTest.testVersionInfoDescribesTheLibrary": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testVersionInfoDescribesTheLibrary",
+    "detail": []
+  },
+  "net.CURLEasyTest.testUnescapeDecodesPercentEncoding": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testUnescapeDecodesPercentEncoding",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheWriteFunctionGetsTheWholeBody": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheWriteFunctionGetsTheWholeBody",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheTransferInfoFunctionReportsProgress": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheTransferInfoFunctionReportsProgress",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheTransferInfoFunctionIsNotCalledWithProgressOff": {
+    "state": "skip",
+    "id": "net.CURLEasyTest.testTheTransferInfoFunctionIsNotCalledWithProgressOff",
+    "detail": [
+      "Waiting on #2202"
+    ]
+  },
+  "net.CURLEasyTest.testTheTransferInfoFunctionAbortsWhenItReturnsNonZero": {
+    "state": "skip",
+    "id": "net.CURLEasyTest.testTheTransferInfoFunctionAbortsWhenItReturnsNonZero",
+    "detail": [
+      "Waiting on #2202"
+    ]
+  },
+  "net.CURLEasyTest.testTheResponseCodeIsZeroBeforeAResponse": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheResponseCodeIsZeroBeforeAResponse",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheHeaderFunctionGetsEachLine": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheHeaderFunctionGetsEachLine",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheErrorBufferIsNeverAValueOfTheCaller": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheErrorBufferIsNeverAValueOfTheCaller",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheErrorBufferDescribesAFailedTransfer": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheErrorBufferDescribesAFailedTransfer",
+    "detail": []
+  },
+  "net.CURLEasyTest.testTheContentTypeIsNullWithoutOne": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testTheContentTypeIsNullWithoutOne",
+    "detail": []
+  },
+  "net.CURLEasyTest.testStrerrorDescribesEachCode": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testStrerrorDescribesEachCode",
+    "detail": []
+  },
+  "net.CURLEasyTest.testResumeFromLargeAsksForTheRest": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testResumeFromLargeAsksForTheRest",
+    "detail": []
+  },
+  "net.CURLEasyTest.testResetForgetsTheOptions": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testResetForgetsTheOptions",
+    "detail": []
+  },
+  "net.CURLEasyTest.testRedirectsAreNotFollowedByDefault": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testRedirectsAreNotFollowedByDefault",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPostFieldsArePostedAsAForm": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPostFieldsArePostedAsAForm",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPostFieldSizeLimitsWhatIsSent": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPostFieldSizeLimitsWhatIsSent",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPerformReportsBadURLs": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPerformReportsBadURLs",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPerformReportsATimeout": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPerformReportsATimeout",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPerformReportsARefusedConnection": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPerformReportsARefusedConnection",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPerformReportsANameThatDoesNotResolve": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPerformReportsANameThatDoesNotResolve",
+    "detail": []
+  },
+  "net.CURLEasyTest.testPerformHandsOverTheBodyAsItArrives": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testPerformHandsOverTheBodyAsItArrives",
+    "detail": []
+  },
+  "net.CURLEasyTest.testOptionAndInfoNumbersAreLibcurls": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testOptionAndInfoNumbersAreLibcurls",
+    "detail": []
+  },
+  "net.CURLEasyTest.testNoBodyMakesAHeadRequest": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testNoBodyMakesAHeadRequest",
+    "detail": []
+  },
+  "net.CURLEasyTest.testMaxFileSizeLargeLimitsTheDownload": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testMaxFileSizeLargeLimitsTheDownload",
+    "detail": []
+  },
+  "net.CURLEasyTest.testInfoHasTheTypesLibcurlGives": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testInfoHasTheTypesLibcurlGives",
+    "detail": []
+  },
+  "net.CURLEasyTest.testHTTPHeaderSendsEachLine": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testHTTPHeaderSendsEachLine",
+    "detail": []
+  },
+  "net.CURLEasyTest.testFollowLocationFollowsRedirects": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testFollowLocationFollowsRedirects",
+    "detail": []
+  },
+  "net.CURLEasyTest.testEscapeEncodesAllButUnreservedCharacters": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testEscapeEncodesAllButUnreservedCharacters",
+    "detail": []
+  },
+  "net.CURLEasyTest.testEscapeAndUnescapeRoundTrip": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testEscapeAndUnescapeRoundTrip",
+    "detail": []
+  },
+  "net.CURLEasyTest.testErrorStatusesAreTransfersThatWorked": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testErrorStatusesAreTransfersThatWorked",
+    "detail": []
+  },
+  "net.CURLEasyTest.testCustomRequestSetsTheMethod": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testCustomRequestSetsTheMethod",
+    "detail": []
+  },
+  "net.CURLEasyTest.testCleaningUpFromTheHeaderFunctionStopsTheHeaders": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testCleaningUpFromTheHeaderFunctionStopsTheHeaders",
+    "detail": []
+  },
+  "net.CURLEasyTest.testAShortWriteAbortsTheTransfer": {
+    "state": "skip",
+    "id": "net.CURLEasyTest.testAShortWriteAbortsTheTransfer",
+    "detail": [
+      "Waiting on #2202"
+    ]
+  },
+  "net.CURLEasyTest.testAResetOrCloneHandleHasItsOwnErrorBuffer": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testAResetOrCloneHandleHasItsOwnErrorBuffer",
+    "detail": []
+  },
+  "net.CURLEasyTest.testAHandleGetsAURL": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testAHandleGetsAURL",
+    "detail": []
+  },
+  "net.CURLEasyTest.testACookieIsSent": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testACookieIsSent",
+    "detail": []
+  },
+  "net.CURLEasyTest.testACloneWritesToTheSameFunction": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testACloneWritesToTheSameFunction",
+    "detail": []
+  },
+  "net.CURLEasyTest.testACloneKeepsTheOptions": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testACloneKeepsTheOptions",
+    "detail": []
+  },
+  "net.CURLEasyTest.testACloneKeepsItsHeadersWhenTheOriginalsChange": {
+    "state": "pass",
+    "id": "net.CURLEasyTest.testACloneKeepsItsHeadersWhenTheOriginalsChange",
+    "detail": []
+  }
+}
