@@ -140,14 +140,14 @@ keeps its upstream license file:
 - libjpeg-turbo (`8ecba364`), under the IJG License and the Modified (3-clause) BSD License; it is based in part
   on the work of the Independent JPEG Group.
   [License](host/native/thirdparty/jpeg/LICENSE.md) · [IJG README](host/native/thirdparty/jpeg/README.ijg)
-- Cairo (`018b3424`), under the GNU Lesser General Public License version 2.1 or the Mozilla Public License
-  version 1.1, at the licensee's option.
+- Cairo (`018b3424`), under the Mozilla Public License version 1.1 (dual-licensed with LGPL-2.1; used here
+  under MPL 1.1, since it is linked statically).
   [License](host/native/thirdparty/cairo/COPYING) · [LGPL 2.1](host/native/thirdparty/cairo/COPYING-LGPL-2.1) ·
   [MPL 1.1](host/native/thirdparty/cairo/COPYING-MPL-1.1)
 - pixman (`9cc163c9`), under the MIT license.
   [License](host/native/thirdparty/pixman/COPYING)
-- FreeType (`0a0221a1`), under the FreeType License (FTL) or the GNU General Public License version 2, at the
-  licensee's option. Portions of this software are copyright © The FreeType Project
+- FreeType (`0a0221a1`), under the FreeType License (FTL) (dual-licensed with GPL-2.0; used here under the
+  FTL). Portions of this software are copyright © The FreeType Project
   (www.freetype.org). All rights reserved.
   [License](host/native/thirdparty/freetype/LICENSE.TXT) · [FTL](host/native/thirdparty/freetype/docs/FTL.TXT)
 - HarfBuzz (`c7a7457b`), under the Old MIT license.
