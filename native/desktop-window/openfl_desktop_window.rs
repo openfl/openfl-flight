@@ -925,7 +925,11 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
                             && fullscreen.set_exclusive_fullscreen.as_ref()
                                 .is_some_and(|apply| apply(window, *screen, mode))
                     });
-                if !exclusive { (fullscreen.set_fullscreen)(window, first != 0); }
+                // An SDL window given a display mode enters exclusive fullscreen at it. Flight's fullscreen command
+                // clears the window's mode first, which is desktop fullscreen, so that window is set fullscreen
+                // directly and Flight follows SDL's enter-fullscreen event.
+                let sdl_mode = first != 0 && !geometry.winit && geometry.display_mode.get().is_some();
+                if !exclusive && !sdl_mode { (fullscreen.set_fullscreen)(window, first != 0); }
                 // Flight queues the change for its next pump, and SDL 3 applies it asynchronously on X11. An SDL
                 // window is given it now and waited for, so it reads back the state it was given at once, as SDL 2
                 // did. Flight's queued command then finds it applied.
@@ -936,7 +940,8 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
                         fn SDL_SyncWindow(window: *mut c_void) -> bool;
                     }
                     let requested = exclusive
-                        || (unsafe { SDL_SetWindowFullscreenMode(sdl, std::ptr::null()) }
+                        || (sdl_mode && unsafe { SDL_SetWindowFullscreen(sdl, true) })
+                        || (!sdl_mode && unsafe { SDL_SetWindowFullscreenMode(sdl, std::ptr::null()) }
                             && unsafe { SDL_SetWindowFullscreen(sdl, first != 0) });
                     let applied = !requested || unsafe { SDL_SyncWindow(sdl) };
                     geometry.pending_fullscreen.set(if applied { None } else { Some(first != 0) });
@@ -1353,7 +1358,8 @@ pub unsafe extern "C" fn openfl_desktop_window_mouse_rect(
 /// 1 light, 2 dark); 2, the window's display scale; 3, the appearance the window's decorations were given (0 system,
 /// 1 light, 2 dark); 4, whether SDL made the window transparent (1) or not (0); 5, the window's fullscreen as SDL 2
 /// flagged it, which Lime's suite reads: 0x1 exclusive fullscreen at a display mode, 0x1001 fullscreen on the
-/// desktop, 0 none.
+/// desktop, 0 none; 6, whether Flight's host has the application in the background (1) or not (0), which it is
+/// from the moment the background event is sent, so a frame begun then is not drawn.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_query(
     geometry: *const DesktopWindowGeometry, query: u32, out: *mut u8, capacity: i32,
@@ -1406,6 +1412,14 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
                 // SDL 3 is in exclusive fullscreen where the window has a display mode of its own
                 let exclusive = !unsafe { SDL_GetWindowFullscreenMode(window) }.is_null();
                 out[0] = if !fullscreen { 0.0 } else if exclusive { f64::from(0x1) } else { f64::from(0x1001) };
+                1
+            }
+            6 => {
+                let background = with_window_host(geometry.native_window, geometry.winit,
+                    |host| (flight_host_sdl::get_sdl_host_lifecycle_capability(host).get_state)() == AppLifecycleState::Background,
+                    |host| (flight_host_winit::get_winit_host_lifecycle_capability(host).get_state)() == AppLifecycleState::Background,
+                ).unwrap_or(false);
+                out[0] = if background { 1.0 } else { 0.0 };
                 1
             }
             3 => {

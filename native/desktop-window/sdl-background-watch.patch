@@ -1,0 +1,89 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -311,6 +311,8 @@
+     canvas_surfaces: Mutex<BTreeSet<usize>>,
+     start: Instant,
+     lifecycle: AtomicU32,
++    // Set by the background watch as SDL sends a background event, before the queue is read.
++    background_sent: AtomicBool,
+     exit_code: AtomicI32,
+     window_x: AtomicI32,
+     window_y: AtomicI32,
+@@ -1362,6 +1364,7 @@
+         canvas_surfaces: Mutex::new(BTreeSet::new()),
+         start: Instant::now(),
+         lifecycle: AtomicU32::new(AppLifecycleState::Active as u32),
++        background_sent: AtomicBool::new(false),
+         exit_code: AtomicI32::new(0),
+         window_x: AtomicI32::new(window_x),
+         window_y: AtomicI32::new(window_y),
+@@ -1509,9 +1512,36 @@
+         _not_send: PhantomData,
+     };
+     host.open_initial_gamepads()?;
++    // SDL asks for the background events to be taken in an event watch, which runs as they are
++    // sent, because the application can be suspended before its queue is read. The host's state
++    // reads Background from then on, so no frame starts after the event; the listeners still hear
++    // it when the queue is pumped.
++    // SAFETY: the host owns this state Arc and removes the watch in shutdown, before it drops.
++    unsafe {
++        sdl3::sys::events::SDL_AddEventWatch(
++            Some(sdl_host_background_watch),
++            Arc::as_ptr(&host.state).cast_mut().cast(),
++        );
++    }
+     return Ok(host);
+ }
+ 
++unsafe extern "C" fn sdl_host_background_watch(
++    userdata: *mut c_void,
++    event: *mut sdl3::sys::events::SDL_Event,
++) -> bool {
++    // SAFETY: every SDL event begins with its 32-bit type, and userdata is the live state the
++    // host registered.
++    let kind = unsafe { *event.cast::<u32>() };
++    if kind == sdl3::sys::events::SDL_EVENT_WILL_ENTER_BACKGROUND.0
++        || kind == sdl3::sys::events::SDL_EVENT_DID_ENTER_BACKGROUND.0
++    {
++        let state = unsafe { &*userdata.cast::<ProviderState>() };
++        state.background_sent.store(true, Ordering::Release);
++    }
++    return true;
++}
++
+ /// Default visible GL window for callers without an options record.
+ pub fn create_default_sdl_host_options() -> SdlHostOptions {
+     return create_sdl_gl_window_options(None, 800.0, 600.0, true);
+@@ -3378,6 +3408,9 @@
+     }
+ 
+     fn lifecycle(&self) -> AppLifecycleState {
++        if self.background_sent.load(Ordering::Acquire) {
++            return AppLifecycleState::Background;
++        }
+         return match self.lifecycle.load(Ordering::Acquire) {
+             value if value == AppLifecycleState::Active as u32 => AppLifecycleState::Active,
+             value if value == AppLifecycleState::Inactive as u32 => AppLifecycleState::Inactive,
+@@ -3906,6 +3939,7 @@
+             }
+             Event::AppWillEnterForeground { .. } => {}
+             Event::AppDidEnterForeground { .. } => {
++                self.state.background_sent.store(false, Ordering::Release);
+                 self.native.resume_wgpu()?;
+                 if let Some(window) = &self.native.window {
+                     let (width, height) = window.size_in_pixels();
+@@ -4751,6 +4785,13 @@
+         {
+             flight_render_wgpu::destroy_wgpu_screen_render_target(&mut target);
+         }
++        // SAFETY: removes the watch create_sdl_host added for this state, if it is still there.
++        unsafe {
++            sdl3::sys::events::SDL_RemoveEventWatch(
++                Some(sdl_host_background_watch),
++                Arc::as_ptr(&self.state).cast_mut().cast(),
++            );
++        }
+         self.state.shutdown();
+         if self.native.video.is_some() {
+             destroy_sdl_keep_awake_state(&mut self.state.keep_awake.lock().unwrap());

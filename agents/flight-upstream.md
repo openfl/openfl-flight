@@ -1045,6 +1045,19 @@ HashLink and hxcpp.
 The [re-pin audit](flight-repin-27d2.md) covers the remaining host patches and
 the probes for each replacement.
 
+## SDL host: background events taken as they are sent (2026-12-21)
+
+- **Patch.** `native/desktop-window/sdl-background-watch.patch` (`flight-host-sdl`). The SDL host adds an SDL event
+  watch for `SDL_EVENT_WILL_ENTER_BACKGROUND` and `SDL_EVENT_DID_ENTER_BACKGROUND`, as SDL documents for suspension,
+  and its lifecycle state reads `Background` from the moment either is sent, before the queue is read.
+  `DID_ENTER_FOREGROUND` clears it when the queue is pumped. Listeners still hear the change at the pump, as before.
+  No OpenFL or Lime names.
+- **Why.** Lime 8.4 sets its in-background flag from such a watch (#1337), so a frame under way when the
+  application is sent to the background is not drawn (`app.ApplicationBackgroundTest`). The events in that test are
+  sent during an update, after the pump, so reordering the pump could not satisfy it. lime-flight's loop reads the
+  state (`openfl_desktop_window_query` kind 6) and skips the render.
+- **Ask.** Take the background events in an event watch in Flight's SDL host, as the patch does.
+
 ## Template for new entries
 
 ```markdown

@@ -308,6 +308,9 @@ class LimeDesktopWindow
 	public function render():Void
 	{
 		if (!desktop.isOpen()) return;
+		// As Lime's native loop: no frame is drawn once the application has been sent to the background, which Flight's
+		// host reports from the moment the event is sent, so the frame under way as it goes is not drawn either
+		if (inBackground()) return;
 		#if openfl_flight_desktop_context_loss
 		if (!pollRenderContext()) return;
 		#end
@@ -315,6 +318,12 @@ class LimeDesktopWindow
 		if (gl && !desktop.makeGlContextCurrent()) throw new haxe.Exception("Flight could not select the SDL render context.");
 		host.render.dispatch(renderContext);
 		if (gl && desktop.isOpen() && !desktop.presentGl()) throw new haxe.Exception("Flight could not present the SDL frame.");
+	}
+
+	private function inBackground():Bool
+	{
+		final value = desktop.query(6);
+		return value != null && value[0] == 1;
 	}
 
 	#if openfl_flight_desktop_context_loss
