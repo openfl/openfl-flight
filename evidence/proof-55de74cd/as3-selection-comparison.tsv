@@ -21,4 +21,4 @@ features/media/PlayingSound	PASS	PASS
 features/media/PlayingVideo	PASS	PASS
 features/text/AddingText	PASS	PASS
 generator-openfl/as3	PASS	PASS
-starling/v2.8	PASS	
+starling/v2.8	PASS	Outside gate selection
