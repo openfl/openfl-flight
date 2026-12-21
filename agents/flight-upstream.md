@@ -1075,6 +1075,22 @@ the probes for each replacement.
 - **Ask.** Skip, or report as a disconnect, a device addition SDL can no longer open, rather than failing the pump;
   and record the pump's failure where `flight_explain_sdl_host_failure` reads it.
 
+## SDL3: WM_NAME in the locale's encoding (2026-12-21)
+
+- **Finding.** SDL 3.4.22 (`sdl3-src`, under `flight-host-sdl`) writes `WM_NAME` with
+  `XmbTextListToTextProperty(..., XTextStyle, ...)`, so its type follows the process locale. An hxcpp
+  application takes the environment's locale (`C.UTF-8` here) and its `WM_NAME` is typed `UTF-8`, which is not one
+  of ICCCM's `STRING` or `COMPOUND_TEXT`. A HashLink application stays in the C locale and writes `STRING`. Stock
+  Lime's SDL2 wrote `STRING` either way. `_NET_WM_NAME` is `UTF8_STRING` in all cases, so window managers show the
+  title; tools that read only `WM_NAME`, such as `xdotool search --name`, find no hxcpp window.
+- **Effect.** Integration's copy of the mouse-lock driver found the window with `xdotool search --name`, never found
+  it on SDL hxcpp, and so moved no mouse: `LimeMouseLockProbe` reported no motion. With `LC_ALL=C`, or with
+  `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the window with `xwininfo`, the probe passes on
+  SDL hxcpp. The mouse lock itself works.
+- **Ask.** SDL: write `WM_NAME` with `XStdICCTextStyle`, which gives `STRING` where the title allows it and
+  `COMPOUND_TEXT` otherwise, as SDL2 did in effect. No change here until the user decides whether to carry an SDL
+  source patch.
+
 ## Template for new entries
 
 ```markdown
