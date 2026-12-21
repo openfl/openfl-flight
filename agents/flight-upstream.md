@@ -21,26 +21,21 @@ give the Winit route equivalent diagnostic information.
 
 ## Desktop window operations SDL 3 and X11 have but Flight's host does not expose
 
-**workaround** (native/desktop-window overlay, 2026-12-19). Lime 8.4's Window needs these, and openfl-flight's
-overlay now does them itself with the SDL window or the X11 display and window behind Flight's raw window
-handle. Each is small and neutral, and each could be a Flight host capability instead:
+**landed** at Flight 4c413c7d (section T, `DesktopWindow` on both hosts; verified upstream on Linux X11 only). The
+overlay now calls Flight for stacking (`stack_window`), interactive move and resize (`begin_window_drag`), keyboard
+grab, pointer confinement (`set_pointer_rectangle`), native handles, system theme, display scale (now on Winit too),
+pixel cursors (now on Winit too) and fullscreen readback, and its own X11 restack, lower and move/resize code is
+deleted. Still carried, as Flight has no equivalent:
 
-- **Stacking:** put a window just above or below another, or at the back, without activating it
-  (`openfl_desktop_window_order`). X11 sends the window manager `_NET_RESTACK_WINDOW`, or calls `XLowerWindow`
-  for the back, as native-desktop 1.2.2 does. SDL 3 has no stacking call. Flight's z-order capability only has
-  always-on-top.
-- **Interactive move and resize:** hand a move, or a resize from an edge or corner, to the window manager
-  while the first button is down (`openfl_desktop_window_move_resize`). X11 sends `_NET_WM_MOVERESIZE` after
-  releasing SDL's pointer grab. Winit has `drag_window` and `drag_resize_window`, which a capability could
-  map to.
-- **Keyboard grab and pointer confinement:** `SDL_SetWindowKeyboardGrab` and `SDL_SetWindowMouseRect`
-  (`openfl_desktop_window_keyboard_grab`, `openfl_desktop_window_mouse_rect`). Winit has no keyboard grab,
-  and only whole-window cursor confinement.
-- **Native handle:** the window, its display connection and their kind, from the raw window and display
-  handles (`openfl_desktop_window_query` 0), for SDL and Winit alike.
-- **Decoration appearance and system theme:** X11's `_GTK_THEME_VARIANT` hint, set and read back as Lime 8.4
-  does (`openfl_desktop_window_set_appearance`, query 3); `SDL_GetSystemTheme` (query 1).
-- **Display scale:** `SDL_GetWindowDisplayScale` (query 2). Flight's window metrics report no scale.
+- **Decoration appearance:** X11's `_GTK_THEME_VARIANT` hint, set and read back as Lime 8.4 does
+  (`openfl_desktop_window_set_appearance`, query 3). Flight reads the system theme but sets no per-window variant.
+- **Cursor area on a hidden window:** `set_pointer_rectangle` grabs the pointer at once on X11, which a window
+  that is not viewable cannot take, so it refuses. SDL 2 kept the area and applied it when it could, and Lime 8.4's
+  `ui.WindowTest.testMouseRectKeepsTheCursorWhereItIsSet` sets it on a hidden window. The overlay keeps such an
+  area and applies it at the first per-frame poll that finds the window viewable. Ask: keep a refused area and
+  apply it on map, as SDL does.
+- **Exclusive fullscreen kind:** whether an SDL window's fullscreen has a display mode of its own (query 5's SDL 2
+  flag), read with `SDL_GetWindowFullscreenMode`. `desktop_fullscreen` says only whether it is fullscreen.
 - **Synchronous fullscreen:** after a fullscreen change on an SDL window, `SDL_SyncWindow`, so the window reads
   back its new state at once. SDL 3 applies it asynchronously on X11, where SDL 2 did not.
 
@@ -1050,6 +1045,9 @@ the probes for each replacement.
 
 ## SDL host: background events taken as they are sent (2026-12-21)
 
+**retired** at Flight 4c413c7d, which takes the background events in an event watch. The patch is removed;
+`app.ApplicationBackgroundTest` holds on HashLink.
+
 - **Patch.** `native/desktop-window/sdl-background-watch.patch` (`flight-host-sdl`). The SDL host adds an SDL event
   watch for `SDL_EVENT_WILL_ENTER_BACKGROUND` and `SDL_EVENT_DID_ENTER_BACKGROUND`, as SDL documents for suspension,
   and its lifecycle state reads `Background` from the moment either is sent, before the queue is read.
@@ -1062,6 +1060,9 @@ the probes for each replacement.
 - **Ask.** Take the background events in an event watch in Flight's SDL host, as the patch does.
 
 ## SDL host: a gamepad gone before its addition is read (2026-12-21)
+
+**retired** at Flight 4c413c7d, which passes over a device SDL no longer lists. The patch is removed;
+`ui.GamepadTest` passes 5/5 on HashLink.
 
 - **Patch.** `native/desktop-gamepad/sdl-gamepad-vanished.patch` (`flight-host-sdl`). Before it opens a device
   named by `SDL_EVENT_GAMEPAD_ADDED` or `SDL_EVENT_JOYSTICK_ADDED`, the SDL window host and the gamepad service ask
@@ -1076,6 +1077,11 @@ the probes for each replacement.
   and record the pump's failure where `flight_explain_sdl_host_failure` reads it.
 
 ## SDL3: WM_NAME in the locale's encoding (2026-12-21)
+
+**declined** (2026-12-21): SDL keeps writing `WM_NAME` in the locale's encoding. Both patches and the desktop
+build's crate-patch machinery (`[patch.crates-io]` from Cargo's cache) are removed at the 4c413c7d re-pin. Find an
+SDL hxcpp window with `xdotool search --classname` (`WM_CLASS`, any locale), or with `--name` under `LC_ALL=C`, as
+the [Lime harness README](../test/harness/lime/README.md) says.
 
 - **Finding.** SDL 3.4.22 (`sdl3-src`, under `flight-host-sdl`) writes `WM_NAME` with
   `XmbTextListToTextProperty(..., XTextStyle, ...)`, so its type follows the process locale. An hxcpp
@@ -1095,6 +1101,11 @@ the probes for each replacement.
   `--locked` accepts it. Both go once SDL takes the change and Flight moves to an `sdl3-src` that has it.
 
 ## SDL host: transparent windows (2026-12-21)
+
+**landed** at Flight 4c413c7d, with the matching Winit option. The patch is removed. The overlay asks with
+`flight_set_sdl_host_options_transparent` and `flight_create_winit_native_window_with_transparency` (Lime's
+`transparent` attribute now reaches Winit windows too), and reads it back with `is_sdl_host_transparent` /
+`is_winit_host_transparent`.
 
 - **Patch.** `native/desktop-window/sdl-transparent-window.patch` (`flight-host-sdl`) adds `SdlHostOptions.transparent`.
   The window is made with `SDL_WINDOW_TRANSPARENT`, and `SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR` is `0` while it is
@@ -1118,6 +1129,31 @@ the probes for each replacement.
 - **Ask.** A drop capability in `flight-input` with the same four parts, on both hosts. Winit 0.30 reports only files
   (`DroppedFile`, after `HoveredFile`), takes only `text/uri-list` and drops paths that don't resolve on disk, so a
   Winit host could only give `File` parts there until Winit reports text drops.
+
+## Flight 4c413c7d re-pin (2026-12-21)
+
+Flight-hx 9f833144 pins Flight develop 4c413c7d. Upstream verified this pin on Linux X11 only; every desktop
+window capability below that we now take from Flight (stacking, move/resize, keyboard grab, pointer confinement,
+pixel cursors, theme, scale, transparency) is known good on X11 and untested by us elsewhere.
+
+- **Retired:** `sdl-background-watch.patch`, `sdl-gamepad-vanished.patch`, `sdl-transparent-window.patch` (landed).
+- **Declined, removed:** `sdl3-src-wm-name.patch`, `sdl3-src-lock.patch` and the crate-patch machinery.
+- **Adapted, removed:** `winit-x11-notices.patch`. Flight's own X11 window state (R1.4) reports hide and minimize
+  independently, not in Lime's order, so the overlay keeps the notice source on its own X11 connection (libX11
+  loaded at run time, no new dependency) and polls it before each Winit pump. No Flight change.
+- **Kept:** `flight-canvas.patch`. (1) The GL/WGPU shape-fill fallback paints with tiny-skia into the overlay
+  canvas's pixmap; Flight registers no shape rasterizer and its native canvas does not lend its pixmap. (2) R4's
+  `draw_canvas_rich_text_into_pixels` takes no device scale and draws no caret or selection. (3) Our text canvas
+  uses rounded desktop advances. Monochrome antialiasing is no longer a reason; Flight has `GlyphAntialiasing`.
+- **New, `bindgen-generic-pointer.patch`** (`flight-bindgen`): the section's host facade carries all pointers with
+  one generic carrier, and the new desktop window glue takes scalar out-pointers (`uint32_t *`, `double *`,
+  `const uint8_t *`), which bindgen then refused ("conflicting C++ pointer carriers", then an extern mismatch).
+  The patch leaves functions with scalar pointers out of the typed host facade; the raw externs still carry them,
+  and the overlay calls them from Rust. Ask: typed carriers for scalar pointers in the host facade.
+- **New, `host/patches/web-pointer-exact-position.patch`** (`host-web`): pointer positions are now local to the
+  canvas, but computed as `x / drawnWidth * backingWidth`, so a whole-pixel position on an unscaled canvas came out
+  as 110.00000000000001 and a stage coordinate as 15.000000000000007 (`PublicStageWebSmoke` scaled pointer).
+  The patch multiplies first. Ask: take it.
 
 ## Hosts: drag and drop with actions (2026-12-21)
 
@@ -1385,6 +1421,8 @@ for the remaining patches and their probe coverage.
   `SDL_CreateSurfaceFrom` and `SDL_CreateColorCursor`, owned by the window and shown again by cursor style 12.
   Flight's cursor capability takes system cursors only. Winit has `CustomCursor`, but it is made through the active
   event loop, which Flight's Winit host does not expose, so Winit windows report it unsupported for now.
+  **Landed** at Flight 4c413c7d as `DesktopWindow::set_pixel_cursor` on both hosts; the overlay keeps only the last
+  image for cursor style 12, and Winit windows now show it.
 - `openfl_desktop_window_minimize_on_focus_loss`: a per-window setting applied to SDL's
   `SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS` hint by the window that has focus, as Lime's SDL window does. Flight has no
   such setting; Winit has no equivalent, and the setting is kept but has no effect there.
