@@ -107,6 +107,26 @@ class BitmapStorage
 	}
 
 	#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
+	/**
+		Multiplies the alpha of `target`'s top-left `width` by `height` pixels by the mask's alpha at (`maskX`, `maskY`),
+		rounded to the nearest byte, in one Flight call. The region must lie inside both bitmaps.
+	**/
+	public static inline function combineAlphaMask(target:BitmapHandle, mask:BitmapHandle, maskX:Int, maskY:Int, width:Int, height:Int):Void
+	{
+		#if js
+		final bounds = BitmapApi.createBitmapRegion(target, 0, 0, width, height);
+		BitmapApi.combineBitmapAlphaMask(bounds, bounds, BitmapApi.createBitmapRegion(mask, maskX, maskY, width, height));
+		#else
+		final bounds = flight.Bitmap.createBitmapRegion(target, 0, 0, width, height);
+		final maskBounds = flight.Bitmap.createBitmapRegion(mask, maskX, maskY, width, height);
+		flight.Bitmap.combineBitmapAlphaMask(bounds, bounds, maskBounds);
+		flight.Bitmap.freeBitmapRegion(maskBounds);
+		flight.Bitmap.freeBitmapRegion(bounds);
+		#end
+	}
+	#end
+
+	#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
 	public static function readRegion(bitmap:BitmapHandle, x:Int, y:Int, width:Int, height:Int):haxe.io.Bytes
 	{
 		final pixels = haxe.io.Bytes.alloc(width * height * 4);

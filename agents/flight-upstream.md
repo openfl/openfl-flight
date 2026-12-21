@@ -345,9 +345,16 @@ new SDK with no change. Each item review asked about, adopted or skipped:
   painter on the overlay's tiny-skia canvas (`flight-canvas.patch`) so it matches the stage. Replacing it needs
   pixel parity on `PublicDesktopTextProbe`, to be measured.
 - **Region alpha, premultiplied composite, alpha-mask combine (a73ec129) and bitmap size and histogram bins
-  (bbee57a4): answer asks 1 to 4 of the bitmap operations list above.** Adoption is measured separately: the
-  overlay's `copy_packed_region` carries Flash rounding rules for compositing over opaque and solid black that
-  Flight's generic composite must match first.
+  (bbee57a4): answer asks 1 to 4 of the bitmap operations list above.** Measured over every byte pair:
+  - `combine_bitmap_alpha_mask` equals OpenFL's `copyPixels` mask rounding exactly. It is adopted: one Flight
+    call replaces the Haxe read, loop and write on native and the web route. `BitmapMaskCaptureProbe` passes
+    on web, HashLink and hxcpp, and the display fixture scenarios pass.
+  - `composite_premultiplied_bitmap_region` and `copy_bitmap_region_with_alpha` round to nearest, which is
+    Lime 8.4's new `RGBA` rule. The OpenFL 9.5.2 fixtures were captured with Lime 8.3.2's rule (premultiply
+    by `ceil(a * 65536 / 255) >> 16`, unpremultiply by `round(c * 255 / a)`), and the overlay keeps it.
+    Flight differs on 31,770 of 65,536 premultiply pairs, 28 unpremultiply pairs, and about half of
+    translucent composites (up to 2 levels). Not adopted. Ask: an optional rounding mode (Lime 8.3.2's
+    table) on both, so the overlay's composite and transfers can retire.
 - **Compressed mip edges (d2df1897): adopted; `wgpu-compressed-edge-blocks.patch` is deleted.**
   `NativeStage3DWgpuResourcesProbe` (mipmapped BC and cube ATF uploads) passes on Winit WGPU in the overlay lane and
   the stock lane without it, and on SDL.

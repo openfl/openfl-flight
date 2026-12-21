@@ -909,15 +909,8 @@ class BitmapData implements IBitmapDrawable
 		if (useMask)
 		{
 			#if (flight >= "0.6.0" && (hl || cpp || (js && flight_esm)))
-			// Read both regions at once. Masking an atlas should not cross the bitmap ABI for every pixel.
-			final pixels = BitmapStorage.readRegion(sourceBitmap, 0, 0, regionWidth, regionHeight);
-			final mask = BitmapStorage.readRegion(alphaBitmapData.__bitmap, alphaX, alphaY, regionWidth, regionHeight);
-			for (index in 0...regionWidth * regionHeight)
-			{
-				final alphaOffset = index * 4 + 3;
-				pixels.set(alphaOffset, Math.round(pixels.get(alphaOffset) * mask.get(alphaOffset) / 255));
-			}
-			BitmapStorage.writeRegion(sourceBitmap, new Rectangle(0, 0, regionWidth, regionHeight), pixels);
+			// Flight rounds alpha times mask alpha to the nearest byte, as Math.round does: a product over 255 is never a half.
+			BitmapStorage.combineAlphaMask(sourceBitmap, alphaBitmapData.__bitmap, alphaX, alphaY, regionWidth, regionHeight);
 			#else
 			for (y in 0...regionHeight)
 			{

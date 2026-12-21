@@ -2436,6 +2436,18 @@ adapter does not add a new method for it.
   point. Partial copies into opaque images composite the effective source
   alpha over the destination, while the full-image data path preserves
   stored pixels. `BitmapCopyPixelsProbe` checks these behaviors and self-overlap.
+  The alpha mask is Flight's `combine_bitmap_alpha_mask` (a73ec129) on the
+  straight source copy, on native and the web route. Its `(a * m + 127) / 255`
+  equals OpenFL's `Math.round(a * m / 255)` for every byte pair, since a
+  product over 255 is never a half. The premultiplied composite and the
+  straight and premultiplied transfers stay in `native/desktop-bitmap`: they
+  keep Lime 8.3.2's conversions (premultiply by `ceil(a * 65536 / 255) >> 16`,
+  unpremultiply by `round(c * 255 / a)`) that the 9.5.2 fixtures were captured
+  with. Flight's `composite_premultiplied_bitmap_region` and
+  `copy_bitmap_region_with_alpha` round to nearest, as Lime 8.4's `RGBA` now
+  does. Over every byte pair they differ from the overlay on 31,770 of 65,536
+  premultiply pairs, 28 unpremultiply pairs, and 535,147,044 of 1,082,146,816
+  translucent composites (up to 2 levels; 1 level over opaque destinations).
 
 - **BitmapData stage geometry**: `BitmapBufferGeometry` carries the reference
   quad and scale-nine layout, including the single-axis variants. BitmapData
