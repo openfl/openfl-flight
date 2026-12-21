@@ -1,10 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { flightHxCommit, flightSourceCommit, nativeCratePatches, nativeManifestPatches, nativeOverlayPatches, webSourcePatches } from './flight-source-patches.mjs';
+import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches, webSourcePatches } from './flight-source-patches.mjs';
 
 const [flightHxPath] = process.argv.slice(2);
 if (!flightHxPath) throw new Error('Pass the pinned Flight-hx checkout.');
@@ -27,35 +26,16 @@ try {
   git(checkout, 'checkout', '--quiet', '--detach', commit);
 
   // The web bundler uses the clean source, while native starts with Flight-hx's producer manifest.
+  // Web patch paths are relative to host/, where the bundler that applies them lives.
   for (const [, patch] of webSourcePatches) {
-    apply(openfl, patch, true);
-    git(checkout, 'apply', '--reverse', path.join(openfl, patch));
+    apply(path.join(openfl, 'host'), patch, true);
+    git(checkout, 'apply', '--reverse', path.join(openfl, 'host', patch));
   }
   for (const patch of manifest.patches) apply(flightHx, patch, false);
   for (const patch of [...nativeManifestPatches.map(([filename]) => filename), ...nativeOverlayPatches]) {
     apply(openfl, patch, true);
   }
 
-  // Crate patches apply to the pinned crates.io source, read from Cargo's download cache.
-  const cacheRoot = path.join(process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo'), 'registry/cache');
-  for (const {name, version, checksum, patch} of nativeCratePatches) {
-    const filename = `${name}-${version}.crate`;
-    const archive = existsSync(cacheRoot)
-      ? readdirSync(cacheRoot).map(index => path.join(cacheRoot, index, filename)).find(file => existsSync(file))
-      : undefined;
-    if (!archive) {
-      console.log(`SKIP crate patch ${patch}: ${filename} is not in Cargo's cache`);
-      continue;
-    }
-    if (createHash('sha256').update(readFileSync(archive)).digest('hex') !== checksum)
-      throw new Error(`${filename} does not match its pinned checksum`);
-    const crates = path.join(temporary, 'crates');
-    mkdirSync(crates, { recursive: true });
-    execFileSync('tar', ['-xzf', archive, '-C', crates]);
-    execFileSync('git', ['apply', '--check', path.join(openfl, patch)],
-      { cwd: path.join(crates, `${name}-${version}`), env: { ...process.env, GIT_CEILING_DIRECTORIES: crates } });
-    console.log(`PASS crate patch ${patch} @ ${name} ${version}`);
-  }
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
