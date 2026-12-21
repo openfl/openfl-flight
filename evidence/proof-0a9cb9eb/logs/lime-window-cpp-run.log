@@ -1,0 +1,81 @@
+Running ui.WindowTest.testWindowsAfterATransparentOneAreOpaque
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testWindowsAfterATransparentOneAreOpaque","detail":[]}
+Running ui.WindowTest.testTransparentWindowsAreTransparent
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testTransparentWindowsAreTransparent","detail":[]}
+Running ui.WindowTest.testTheFrameRateOutlastsOtherFrameSettings
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testTheFrameRateOutlastsOtherFrameSettings","detail":[]}
+Running ui.WindowTest.testPreciseMouseWheelGivesFractionsOfAStep
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testPreciseMouseWheelGivesFractionsOfAStep","detail":[]}
+Running ui.WindowTest.testNativeHandleIsTheSystemsOwnWindow
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testNativeHandleIsTheSystemsOwnWindow","detail":[]}
+Running ui.WindowTest.testMouseRectKeepsTheCursorWhereItIsSet
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testMouseRectKeepsTheCursorWhereItIsSet","detail":[]}
+Running ui.WindowTest.testKeyboardGrabIsKeptUntilReleased
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testKeyboardGrabIsKeptUntilReleased","detail":[]}
+Running ui.WindowTest.testFlashing
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testFlashing","detail":[]}
+Running ui.WindowTest.testEverySystemCursorCanBeShown
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testEverySystemCursorCanBeShown","detail":[]}
+Running ui.WindowTest.testEachSizeLimitSetsOnlyItself
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testEachSizeLimitSetsOnlyItself","detail":[]}
+Running ui.WindowTest.testCustomCursorIsMadeFromAnImage
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testCustomCursorIsMadeFromAnImage","detail":[]}
+Running ui.WindowTest.testAppearancePreferenceAndInvalidValues
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testAppearancePreferenceAndInvalidValues","detail":[]}
+Running ui.WindowTest.testAppearanceCreationAttribute
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testAppearanceCreationAttribute","detail":[]}
+Running ui.WindowTest.testAppearanceChangesArePerWindow
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testAppearanceChangesArePerWindow","detail":[]}
+Running ui.WindowTest.testAlwaysOnTopCreationAttribute
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testAlwaysOnTopCreationAttribute","detail":[]}
+Running ui.WindowTest.testAWindowCanBeClosedWhileItRenders
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.WindowTest.testAWindowCanBeClosedWhileItRenders","detail":[]}
+Running ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame","detail":[]}
+Running ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testAnOpaqueWindowAsksToBypassTheCompositorUnlessTheApplicationKeepsIt","detail":[]}
+Running ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testAWindowAfterATransparentOneAsksAsAnOpaqueOne","detail":[]}
+Running ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/ui/WindowCompositorTest.hx:122: xprop is not installed here, so what windows ask of the compositor was not tested
+LIME_UNIT {"state":"pass","id":"ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 70
+successes: 70
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.935
+
+results: ALL TESTS OK (success: true)
+

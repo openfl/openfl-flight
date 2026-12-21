@@ -1,0 +1,2628 @@
+/tmp/integration-hashlink/include/turbojpeg/jchuff.c:380:2: error: #error Cannot determine word size
+  380 | #error Cannot determine word size
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/turbojpeg/jdhuff.c:22:
+/tmp/integration-hashlink/include/turbojpeg/jdhuff.h:71:2: error: #error Cannot determine word size
+   71 | #error Cannot determine word size
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/turbojpeg/jdphuff.c:22:
+/tmp/integration-hashlink/include/turbojpeg/jdhuff.h:71:2: error: #error Cannot determine word size
+   71 | #error Cannot determine word size
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/bitrate.c:22:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.c:23:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/bitwise.c:24:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/block.c:24:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/block.c:25:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/block.c:26:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/block.c: In function ‘_vds_shared_init’:
+/tmp/integration-hashlink/include/vorbis/block.c:189:15: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  189 |   b->modebits=ov_ilog(ci->modes-1);
+      |               ^~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/codebook.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codebook.c:22:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codebook.c:23:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/scales.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/codebook.c:24:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.c: In function ‘vorbis_staticbook_pack’:
+/tmp/integration-hashlink/include/vorbis/codebook.c:60:37: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+   60 |           oggpack_write(opb,i-count,ov_ilog(c->entries-count));
+      |                                     ^~~~~~~
+/tmp/integration-hashlink/include/vorbis/codebook.c: At top level:
+/tmp/integration-hashlink/include/vorbis/codebook.c:288:8: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  288 | static ogg_uint32_t bitreverse(ogg_uint32_t x){
+      |        ^~~~~~~~~~~~
+      |        u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.c:288:32: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  288 | static ogg_uint32_t bitreverse(ogg_uint32_t x){
+      |                                ^~~~~~~~~~~~
+      |                                u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.c: In function ‘decode_packed_entry_number’:
+/tmp/integration-hashlink/include/vorbis/codebook.c:329:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  329 |     ogg_uint32_t testword=bitreverse((ogg_uint32_t)lok);
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.c:329:27: error: implicit declaration of function ‘bitreverse’ [-Wimplicit-function-declaration]
+  329 |     ogg_uint32_t testword=bitreverse((ogg_uint32_t)lok);
+      |                           ^~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/codebook.c:329:39: error: ‘ogg_uint32_t’ undeclared (first use in this function); did you mean ‘u_int32_t’?
+  329 |     ogg_uint32_t testword=bitreverse((ogg_uint32_t)lok);
+      |                                       ^~~~~~~~~~~~
+      |                                       u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.c:329:39: note: each undeclared identifier is reported only once for each function it appears in
+/tmp/integration-hashlink/include/vorbis/codebook.c:329:52: error: expected ‘)’ before ‘lok’
+  329 |     ogg_uint32_t testword=bitreverse((ogg_uint32_t)lok);
+      |                                     ~              ^~~
+      |                                                    )
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/envelope.c:22:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/envelope.c:23:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/envelope.c:24:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/envelope.c:27:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/floor0.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/floor0.c:22:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/floor0.c:23:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/floor0.c:28:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/floor0.c: In function ‘floor0_inverse1’:
+/tmp/integration-hashlink/include/vorbis/floor0.c:171:39: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  171 |     int booknum=oggpack_read(&vb->opb,ov_ilog(info->numbooks));
+      |                                       ^~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/floor1.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/floor1.c:22:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/floor1.c:23:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/floor1.c:27:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/floor1.c: In function ‘floor1_pack’:
+/tmp/integration-hashlink/include/vorbis/floor1.c:103:21: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  103 |   oggpack_write(opb,ov_ilog(maxposit-1),4);
+      |                     ^~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/framing.c:26:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/framing.c:46:1: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   46 | ogg_int64_t ogg_page_granulepos(const ogg_page *og){
+      | ^~~~~~~~~~~
+      | u_int64_t
+/tmp/integration-hashlink/include/vorbis/framing.c: In function ‘ogg_page_granulepos’:
+/tmp/integration-hashlink/include/vorbis/framing.c:48:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   48 |   ogg_int64_t granulepos=page[13]&(0xff);
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/framing.c: At top level:
+/tmp/integration-hashlink/include/vorbis/framing.c:121:14: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  121 | static const ogg_uint32_t crc_lookup[256]={
+      |              ^~~~~~~~~~~~
+      |              u_int32_t
+/tmp/integration-hashlink/include/vorbis/framing.c: In function ‘ogg_page_checksum_set’:
+/tmp/integration-hashlink/include/vorbis/framing.c:295:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  295 |     ogg_uint32_t crc_reg=0;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/framing.c: At top level:
+/tmp/integration-hashlink/include/vorbis/framing.c:318:36: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  318 |                        long e_o_s, ogg_int64_t granulepos){
+      |                                    ^~~~~~~~~~~
+      |                                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/framing.c: In function ‘ogg_stream_packetin’:
+/tmp/integration-hashlink/include/vorbis/framing.c:384:10: error: implicit declaration of function ‘ogg_stream_iovecin’; did you mean ‘ogg_stream_pagein’? [-Wimplicit-function-declaration]
+  384 |   return ogg_stream_iovecin(os, &iov, 1, op->e_o_s, op->granulepos);
+      |          ^~~~~~~~~~~~~~~~~~
+      |          ogg_stream_pagein
+/tmp/integration-hashlink/include/vorbis/framing.c: In function ‘ogg_stream_flush_i’:
+/tmp/integration-hashlink/include/vorbis/framing.c:396:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  396 |   ogg_int64_t granule_pos=-1;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/framing.c: In function ‘ogg_stream_pagein’:
+/tmp/integration-hashlink/include/vorbis/framing.c:818:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  818 |   ogg_int64_t granulepos=ogg_page_granulepos(og);
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/info.c:24:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/info.c:25:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/info.c:26:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/info.c: In function ‘_vorbis_pack_info’:
+/tmp/integration-hashlink/include/vorbis/info.c:459:21: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  459 |   oggpack_write(opb,ov_ilog(ci->blocksizes[0]-1),4);
+      |                     ^~~~~~~
+/tmp/integration-hashlink/include/vorbis/info.c: At top level:
+/tmp/integration-hashlink/include/vorbis/info.c:656:48: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  656 | double vorbis_granule_time(vorbis_dsp_state *v,ogg_int64_t granulepos){
+      |                                                ^~~~~~~~~~~
+      |                                                u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/lookup.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/misc.h:20,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:27:
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/lpc.c:49:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/misc.h:20,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:27:
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+In file included from /tmp/integration-hashlink/include/vorbis/lpc.c:52:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/lsp.c:39:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/misc.h:20,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:27:
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+In file included from /tmp/integration-hashlink/include/vorbis/lsp.c:42:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/mapping0.c:22:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/mapping0.c:23:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/mapping0.c:24:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/mapping0.c: In function ‘mapping0_pack’:
+/tmp/integration-hashlink/include/vorbis/mapping0.c:71:47: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+   71 |       oggpack_write(opb,info->coupling_mag[i],ov_ilog(vi->channels-1));
+      |                                               ^~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/mapping0.c:157:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/mdct.c:44:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/mdct.c:46:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/psy.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/psy.c:22:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/psy.c:29:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/registry.c:18:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/registry.c:19:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/res0.c:26:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/res0.c:27:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/res0.c:28:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/res0.c: In function ‘res0_pack’:
+/tmp/integration-hashlink/include/vorbis/res0.c:180:8: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  180 |     if(ov_ilog(info->secondstages[j])>3){
+      |        ^~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/sharedbook.c:21:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/misc.h:20,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/sharedbook.c:22:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+In file included from /tmp/integration-hashlink/include/vorbis/sharedbook.c:25:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/sharedbook.c:26:
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘unitnorm’:
+/tmp/integration-hashlink/include/vorbis/scales.h:35:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   35 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/scales.h: In function ‘todB’:
+/tmp/integration-hashlink/include/vorbis/scales.h:46:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   46 |     ogg_uint32_t i;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c: At top level:
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:30:13: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   30 | int ov_ilog(ogg_uint32_t v){
+      |             ^~~~~~~~~~~~
+      |             u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:71:1: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   71 | ogg_uint32_t *_make_words(char *l,long n,long sparsecount){
+      | ^~~~~~~~~~~~
+      | u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c: In function ‘_make_words’:
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:73:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   73 |   ogg_uint32_t marker[33];
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:74:3: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   74 |   ogg_uint32_t *r=_ogg_malloc((sparsecount?sparsecount:n)*sizeof(*r));
+      |   ^~~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:80:7: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   80 |       ogg_uint32_t entry=marker[length];
+      |       ^~~~~~~~~~~~
+      |       u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:141:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  141 |     ogg_uint32_t temp=0;
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c: At top level:
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:296:8: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  296 | static ogg_uint32_t bitreverse(ogg_uint32_t x){
+      |        ^~~~~~~~~~~~
+      |        u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:296:32: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  296 | static ogg_uint32_t bitreverse(ogg_uint32_t x){
+      |                                ^~~~~~~~~~~~
+      |                                u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c: In function ‘sort32a’:
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:305:15: error: ‘ogg_uint32_t’ undeclared (first use in this function); did you mean ‘u_int32_t’?
+  305 |   return ( **(ogg_uint32_t **)a>**(ogg_uint32_t **)b)-
+      |               ^~~~~~~~~~~~
+      |               u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:305:15: note: each undeclared identifier is reported only once for each function it appears in
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:305:30: error: expected expression before ‘)’ token
+  305 |   return ( **(ogg_uint32_t **)a>**(ogg_uint32_t **)b)-
+      |                              ^
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:306:25: error: expected expression before ‘)’ token
+  306 |     ( **(ogg_uint32_t **)a<**(ogg_uint32_t **)b);
+      |                         ^
+/tmp/integration-hashlink/include/vorbis/sharedbook.c: In function ‘vorbis_book_init_decode’:
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:337:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  337 |     ogg_uint32_t *codes=_make_words(s->lengthlist,s->entries,c->used_entries);
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:338:5: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  338 |     ogg_uint32_t **codep=alloca(sizeof(*codep)*n);
+      |     ^~~~~~~~~~~~
+      |     u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:343:16: error: implicit declaration of function ‘bitreverse’ [-Wimplicit-function-declaration]
+  343 |       codes[i]=bitreverse(codes[i]);
+      |                ^~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:386:26: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  386 |       c->dec_firsttablen=ov_ilog(c->used_entries)-4; /* this is magic */
+      |                          ^~~~~~~
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:395:11: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  395 |           ogg_uint32_t orig=bitreverse(c->codelist[i]);
+      |           ^~~~~~~~~~~~
+      |           u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:404:9: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  404 |         ogg_uint32_t mask=0xfffffffeUL<<(31-c->dec_firsttablen);
+      |         ^~~~~~~~~~~~
+      |         u_int32_t
+/tmp/integration-hashlink/include/vorbis/sharedbook.c:408:11: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+  408 |           ogg_uint32_t word=i<<(32-c->dec_firsttablen);
+      |           ^~~~~~~~~~~~
+      |           u_int32_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/smallft.h:21,
+                 from /tmp/integration-hashlink/include/vorbis/smallft.c:34:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/smallft.c:35:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/synthesis.c:19:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/synthesis.c:20:
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/codec_internal.h:22,
+                 from /tmp/integration-hashlink/include/vorbis/synthesis.c:21:
+/tmp/integration-hashlink/include/vorbis/codebook.h:68:3: error: unknown type name ‘ogg_uint32_t’
+   68 |   ogg_uint32_t *codelist;   /* list of bitstream codewords for each entry */
+      |   ^~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/codebook.h:72:3: error: unknown type name ‘ogg_uint32_t’
+   72 |   ogg_uint32_t *dec_firsttable;
+      |   ^~~~~~~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/bitrate.h:23,
+                 from /tmp/integration-hashlink/include/vorbis/codec_internal.h:59:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/codec_internal.h:84:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   ogg_int64_t sample_count;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/synthesis.c: In function ‘vorbis_packet_blocksize’:
+/tmp/integration-hashlink/include/vorbis/synthesis.c:162:26: error: implicit declaration of function ‘ov_ilog’ [-Wimplicit-function-declaration]
+  162 |   mode=oggpack_read(&opb,ov_ilog(ci->modes-1));
+      |                          ^~~~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/vorbisfile.c:24:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/vorbisfile.c:28:
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:41:43: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   41 |   int    (*seek_func)  (void *datasource, ogg_int64_t offset, int whence);
+      |                                           ^~~~~~~~~~~
+      |                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:114:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  114 |   ogg_int64_t      offset;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:115:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  115 |   ogg_int64_t      end;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:121:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  121 |   ogg_int64_t     *offsets;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:122:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  122 |   ogg_int64_t     *dataoffsets;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:124:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  124 |   ogg_int64_t     *pcmlengths; /* overloaded to maintain binary
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:131:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  131 |   ogg_int64_t      pcm_offset;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:166:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  166 | extern ogg_int64_t ov_raw_total(OggVorbis_File *vf,int i);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:167:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  167 | extern ogg_int64_t ov_pcm_total(OggVorbis_File *vf,int i);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:170:43: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  170 | extern int ov_raw_seek(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                           ^~~~~~~~~~~
+      |                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:171:43: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  171 | extern int ov_pcm_seek(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                           ^~~~~~~~~~~
+      |                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:172:48: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  172 | extern int ov_pcm_seek_page(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                                ^~~~~~~~~~~
+      |                                                u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:176:47: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  176 | extern int ov_raw_seek_lap(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                               ^~~~~~~~~~~
+      |                                               u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:177:47: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  177 | extern int ov_pcm_seek_lap(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                               ^~~~~~~~~~~
+      |                                               u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:178:52: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  178 | extern int ov_pcm_seek_page_lap(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                                    ^~~~~~~~~~~
+      |                                                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:182:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  182 | extern ogg_int64_t ov_raw_tell(OggVorbis_File *vf);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:183:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  183 | extern ogg_int64_t ov_pcm_tell(OggVorbis_File *vf);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/os.h:27,
+                 from /tmp/integration-hashlink/include/vorbis/vorbisfile.c:30:
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:81:44: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 | static int _seek_helper(OggVorbis_File *vf,ogg_int64_t offset){
+      |                                            ^~~~~~~~~~~
+      |                                            u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:111:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  111 | static ogg_int64_t _get_next_page(OggVorbis_File *vf,ogg_page *og,
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:112:35: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  112 |                                   ogg_int64_t boundary){
+      |                                   ^~~~~~~~~~~
+      |                                   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:148:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  148 | static ogg_int64_t _get_prev_page(OggVorbis_File *vf,ogg_int64_t begin,ogg_page *og){
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:148:54: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  148 | static ogg_int64_t _get_prev_page(OggVorbis_File *vf,ogg_int64_t begin,ogg_page *og){
+      |                                                      ^~~~~~~~~~~
+      |                                                      u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:224:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  224 | static ogg_int64_t _get_prev_page_serial(OggVorbis_File *vf, ogg_int64_t begin,
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:224:62: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  224 | static ogg_int64_t _get_prev_page_serial(OggVorbis_File *vf, ogg_int64_t begin,
+      |                                                              ^~~~~~~~~~~
+      |                                                              u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:226:57: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  226 |                                          int *serialno, ogg_int64_t *granpos){
+      |                                                         ^~~~~~~~~~~
+      |                                                         u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘_fetch_headers’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:290:5: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  290 |     ogg_int64_t llret=_get_next_page(vf,&og,CHUNKSIZE);
+      |     ^~~~~~~~~~~
+      |     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:290:23: error: implicit declaration of function ‘_get_next_page’ [-Wimplicit-function-declaration]
+  290 |     ogg_int64_t llret=_get_next_page(vf,&og,CHUNKSIZE);
+      |                       ^~~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:336:7: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  336 |       ogg_int64_t llret=_get_next_page(vf,og_ptr,CHUNKSIZE);
+      |       ^~~~~~~~~~~
+      |       u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:421:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  421 | static ogg_int64_t _initial_pcmoffset(OggVorbis_File *vf, vorbis_info *vi){
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘_initial_pcmoffset’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:423:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  423 |   ogg_int64_t accumulated=0;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:469:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  469 |                                     ogg_int64_t begin,
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:470:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  470 |                                     ogg_int64_t searched,
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:471:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  471 |                                     ogg_int64_t end,
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:472:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  472 |                                     ogg_int64_t endgran,
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘_open_seekable2’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:616:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  616 |   ogg_int64_t dataoffset=vf->dataoffsets[0],end,endgran=-1;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:624:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  624 |   ogg_int64_t pcmoffset = _initial_pcmoffset(vf,vf->vi);
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:627:20: error: ‘ov_callbacks’ has no member named ‘seek_func’; did you mean ‘read_func’?
+  627 |   if(vf->callbacks.seek_func && vf->callbacks.tell_func){
+      |                    ^~~~~~~~~
+      |                    read_func
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:628:20: error: ‘ov_callbacks’ has no member named ‘seek_func’; did you mean ‘read_func’?
+  628 |     (vf->callbacks.seek_func)(vf->datasource,0,SEEK_END);
+      |                    ^~~~~~~~~
+      |                    read_func
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:640:7: error: implicit declaration of function ‘_get_prev_page_serial’ [-Wimplicit-function-declaration]
+  640 |   end=_get_prev_page_serial(vf,vf->end,vf->serialnos+2,vf->serialnos[1],&endserial,&endgran);
+      |       ^~~~~~~~~~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:644:6: error: implicit declaration of function ‘_bisect_forward_serialno’ [-Wimplicit-function-declaration]
+  644 |   if(_bisect_forward_serialno(vf,0,dataoffset,end,endgran,endserial,
+      |      ^~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:654:10: error: implicit declaration of function ‘ov_raw_seek’; did you mean ‘ov_raw_tell’? [-Wimplicit-function-declaration]
+  654 |   return(ov_raw_seek(vf,dataoffset));
+      |          ^~~~~~~~~~~
+      |          ov_raw_tell
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘_fetch_and_process_packet’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:699:9: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  699 |         ogg_int64_t granulepos;
+      |         ^~~~~~~~~~~
+      |         u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:767:7: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  767 |       ogg_int64_t ret;
+      |       ^~~~~~~~~~~
+      |       u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:872:34: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  872 | static int _fseek64_wrap(FILE *f,ogg_int64_t off,int whence){
+      |                                  ^~~~~~~~~~~
+      |                                  u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘_ov_open1’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:879:35: error: ‘ov_callbacks’ has no member named ‘seek_func’; did you mean ‘read_func’?
+  879 |   int offsettest=((f && callbacks.seek_func)?callbacks.seek_func(f,0,SEEK_CUR):-1);
+      |                                   ^~~~~~~~~
+      |                                   read_func
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:879:56: error: ‘ov_callbacks’ has no member named ‘seek_func’; did you mean ‘read_func’?
+  879 |   int offsettest=((f && callbacks.seek_func)?callbacks.seek_func(f,0,SEEK_CUR):-1);
+      |                                                        ^~~~~~~~~
+      |                                                        read_func
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_open’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1002:22: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1002 |     (int (*)(void *, ogg_int64_t, int))              _fseek64_wrap,
+      |                      ^~~~~~~~~~~
+      |                      u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1002:54: error: expected ‘}’ before ‘_fseek64_wrap’
+ 1002 |     (int (*)(void *, ogg_int64_t, int))              _fseek64_wrap,
+      |                                                      ^~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1000:28: note: to match this ‘{’
+ 1000 |   ov_callbacks callbacks = {
+      |                            ^
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_halfrate’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1034:7: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1034 |       ogg_int64_t pos=vf->pcm_offset;
+      |       ^~~~~~~~~~~
+      |       u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1036:7: error: implicit declaration of function ‘ov_pcm_seek’; did you mean ‘ov_pcm_tell’? [-Wimplicit-function-declaration]
+ 1036 |       ov_pcm_seek(vf,pos);
+      |       ^~~~~~~~~~~
+      |       ov_pcm_tell
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_test’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1072:22: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1072 |     (int (*)(void *, ogg_int64_t, int))              _fseek64_wrap,
+      |                      ^~~~~~~~~~~
+      |                      u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1072:54: error: expected ‘}’ before ‘_fseek64_wrap’
+ 1072 |     (int (*)(void *, ogg_int64_t, int))              _fseek64_wrap,
+      |                                                      ^~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1070:28: note: to match this ‘{’
+ 1070 |   ov_callbacks callbacks = {
+      |                            ^
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_bitrate’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1109:5: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1109 |     ogg_int64_t bits=0;
+      |     ^~~~~~~~~~~
+      |     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1173:1: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1173 | ogg_int64_t ov_raw_total(OggVorbis_File *vf,int i){
+      | ^~~~~~~~~~~
+      | u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_raw_total’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1177:5: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1177 |     ogg_int64_t acc=0;
+      |     ^~~~~~~~~~~
+      |     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1192:1: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1192 | ogg_int64_t ov_pcm_total(OggVorbis_File *vf,int i){
+      | ^~~~~~~~~~~
+      | u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_pcm_total’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1196:5: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1196 |     ogg_int64_t acc=0;
+      |     ^~~~~~~~~~~
+      |     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1232:36: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1232 | int ov_raw_seek(OggVorbis_File *vf,ogg_int64_t pos){
+      |                                    ^~~~~~~~~~~
+      |                                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1407:41: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1407 | int ov_pcm_seek_page(OggVorbis_File *vf,ogg_int64_t pos){
+      |                                         ^~~~~~~~~~~
+      |                                         u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1678:36: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1678 | int ov_pcm_seek(OggVorbis_File *vf,ogg_int64_t pos){
+      |                                    ^~~~~~~~~~~
+      |                                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_time_seek’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1782:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1782 |   ogg_int64_t pcm_total=0;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1801:5: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1801 |     ogg_int64_t target=pcm_total+(seconds-time_total)*vf->vi[link].rate;
+      |     ^~~~~~~~~~~
+      |     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_time_seek_page’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1812:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1812 |   ogg_int64_t pcm_total=0;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1831:5: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1831 |     ogg_int64_t target=pcm_total+(seconds-time_total)*vf->vi[link].rate;
+      |     ^~~~~~~~~~~
+      |     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1832:12: error: implicit declaration of function ‘ov_pcm_seek_page’; did you mean ‘ov_time_seek_page’? [-Wimplicit-function-declaration]
+ 1832 |     return(ov_pcm_seek_page(vf,target));
+      |            ^~~~~~~~~~~~~~~~
+      |            ov_time_seek_page
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1838:1: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1838 | ogg_int64_t ov_raw_tell(OggVorbis_File *vf){
+      | ^~~~~~~~~~~
+      | u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1844:1: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1844 | ogg_int64_t ov_pcm_tell(OggVorbis_File *vf){
+      | ^~~~~~~~~~~
+      | u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘ov_time_tell’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1852:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 1852 |   ogg_int64_t pcm_total=0;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: In function ‘host_is_big_endian’:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:1915:3: error: unknown type name ‘ogg_int32_t’; did you mean ‘u_int32_t’?
+ 1915 |   ogg_int32_t pattern = 0xfeedface; /* deadbeef */
+      |   ^~~~~~~~~~~
+      |   u_int32_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c: At top level:
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:2309:47: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 2309 | static int _ov_64_seek_lap(OggVorbis_File *vf,ogg_int64_t pos,
+      |                                               ^~~~~~~~~~~
+      |                                               u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:2310:62: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 2310 |                            int (*localseek)(OggVorbis_File *,ogg_int64_t)){
+      |                                                              ^~~~~~~~~~~
+      |                                                              u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:2358:40: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 2358 | int ov_raw_seek_lap(OggVorbis_File *vf,ogg_int64_t pos){
+      |                                        ^~~~~~~~~~~
+      |                                        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:2362:40: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 2362 | int ov_pcm_seek_lap(OggVorbis_File *vf,ogg_int64_t pos){
+      |                                        ^~~~~~~~~~~
+      |                                        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbisfile.c:2366:45: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+ 2366 | int ov_pcm_seek_page_lap(OggVorbis_File *vf,ogg_int64_t pos){
+      |                                             ^~~~~~~~~~~
+      |                                             u_int64_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/window.c:20:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+In file included from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/misc.h:20,
+                 from /tmp/integration-hashlink/include/vorbis/os.h:27:
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/misc.h:24:20: error: unknown type name ‘ogg_uint32_t’; did you mean ‘u_int32_t’?
+   24 | extern int ov_ilog(ogg_uint32_t v);
+      |                    ^~~~~~~~~~~~
+      |                    u_int32_t
+/tmp/integration-hashlink/include/vorbis/os.h:155:9: error: unknown type name ‘ogg_int16_t’; did you mean ‘u_int16_t’?
+  155 | typedef ogg_int16_t vorbis_fpu_control;
+      |         ^~~~~~~~~~~
+      |         u_int16_t
+In file included from /tmp/integration-hashlink/include/vorbis/ogg/os_types.h:143,
+                 from /tmp/integration-hashlink/include/vorbis/ogg/ogg.h:25,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/codec.h:26,
+                 from /tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:27,
+                 from /tmp/integration-hashlink/libs/fmt/fmt.c:12:
+/tmp/integration-hashlink/include/vorbis/ogg/config_types.h:15:2: error: #error "Could not tell which OS config we compile to"
+   15 | #error "Could not tell which OS config we compile to"
+      |  ^~~~~
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:61:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   61 |   ogg_int64_t *granule_vals; /* granulepos values for headers. Not compact
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t  packetno;  /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t   granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:96:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   96 |   ogg_int64_t  granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:98:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   ogg_int64_t  packetno;     /* sequence number for decode; the framing
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:160:59: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  160 |                                    int count, long e_o_s, ogg_int64_t granulepos);
+      |                                                           ^~~~~~~~~~~
+      |                                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/ogg/ogg.h:198:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  198 | extern ogg_int64_t  ogg_page_granulepos(const ogg_page *og);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:77:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:78:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   78 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:80:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   80 |   ogg_int64_t glue_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:81:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   81 |   ogg_int64_t time_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:82:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   82 |   ogg_int64_t floor_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:83:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   83 |   ogg_int64_t res_bits;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:100:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  100 |   ogg_int64_t granulepos;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:101:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  101 |   ogg_int64_t sequence;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/codec.h:180:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  180 |                                     ogg_int64_t granulepos);
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:41:43: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   41 |   int    (*seek_func)  (void *datasource, ogg_int64_t offset, int whence);
+      |                                           ^~~~~~~~~~~
+      |                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:53:42: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   53 | static int _ov_header_fseek_wrap(FILE *f,ogg_int64_t off,int whence){
+      |                                          ^~~~~~~~~~~
+      |                                          u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:77:20: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   77 |   (int (*)(void *, ogg_int64_t, int))           _ov_header_fseek_wrap,
+      |                    ^~~~~~~~~~~
+      |                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:77:49: error: expected ‘}’ before ‘_ov_header_fseek_wrap’
+   77 |   (int (*)(void *, ogg_int64_t, int))           _ov_header_fseek_wrap,
+      |                                                 ^~~~~~~~~~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:75:44: note: to match this ‘{’
+   75 | static ov_callbacks OV_CALLBACKS_DEFAULT = {
+      |                                            ^
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:84:20: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   84 |   (int (*)(void *, ogg_int64_t, int))           _ov_header_fseek_wrap,
+      |                    ^~~~~~~~~~~
+      |                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:84:49: error: expected ‘}’ before ‘_ov_header_fseek_wrap’
+   84 |   (int (*)(void *, ogg_int64_t, int))           _ov_header_fseek_wrap,
+      |                                                 ^~~~~~~~~~~~~~~~~~~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:82:44: note: to match this ‘{’
+   82 | static ov_callbacks OV_CALLBACKS_NOCLOSE = {
+      |                                            ^
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:91:20: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   91 |   (int (*)(void *, ogg_int64_t, int))           NULL,
+      |                    ^~~~~~~~~~~
+      |                    u_int64_t
+In file included from /usr/include/unistd.h:226,
+                 from /tmp/integration-hashlink/include/zlib/zconf.h:452,
+                 from /tmp/integration-hashlink/include/zlib/zlib.h:34,
+                 from /tmp/integration-hashlink/libs/fmt/fmt.c:11:
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:91:49: error: expected ‘}’ before ‘(’ token
+   91 |   (int (*)(void *, ogg_int64_t, int))           NULL,
+      |                                                 ^~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:89:47: note: to match this ‘{’
+   89 | static ov_callbacks OV_CALLBACKS_STREAMONLY = {
+      |                                               ^
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:98:20: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+   98 |   (int (*)(void *, ogg_int64_t, int))           NULL,
+      |                    ^~~~~~~~~~~
+      |                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:98:49: error: expected ‘}’ before ‘(’ token
+   98 |   (int (*)(void *, ogg_int64_t, int))           NULL,
+      |                                                 ^~~~
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:96:55: note: to match this ‘{’
+   96 | static ov_callbacks OV_CALLBACKS_STREAMONLY_NOCLOSE = {
+      |                                                       ^
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:114:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  114 |   ogg_int64_t      offset;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:115:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  115 |   ogg_int64_t      end;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:121:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  121 |   ogg_int64_t     *offsets;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:122:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  122 |   ogg_int64_t     *dataoffsets;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:124:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  124 |   ogg_int64_t     *pcmlengths; /* overloaded to maintain binary
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:131:3: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  131 |   ogg_int64_t      pcm_offset;
+      |   ^~~~~~~~~~~
+      |   u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:166:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  166 | extern ogg_int64_t ov_raw_total(OggVorbis_File *vf,int i);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:167:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  167 | extern ogg_int64_t ov_pcm_total(OggVorbis_File *vf,int i);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:170:43: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  170 | extern int ov_raw_seek(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                           ^~~~~~~~~~~
+      |                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:171:43: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  171 | extern int ov_pcm_seek(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                           ^~~~~~~~~~~
+      |                                           u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:172:48: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  172 | extern int ov_pcm_seek_page(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                                ^~~~~~~~~~~
+      |                                                u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:176:47: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  176 | extern int ov_raw_seek_lap(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                               ^~~~~~~~~~~
+      |                                               u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:177:47: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  177 | extern int ov_pcm_seek_lap(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                               ^~~~~~~~~~~
+      |                                               u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:178:52: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  178 | extern int ov_pcm_seek_page_lap(OggVorbis_File *vf,ogg_int64_t pos);
+      |                                                    ^~~~~~~~~~~
+      |                                                    u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:182:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  182 | extern ogg_int64_t ov_raw_tell(OggVorbis_File *vf);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/include/vorbis/vorbis/vorbisfile.h:183:8: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  183 | extern ogg_int64_t ov_pcm_tell(OggVorbis_File *vf);
+      |        ^~~~~~~~~~~
+      |        u_int64_t
+/tmp/integration-hashlink/libs/fmt/fmt.c:347:37: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  347 | static int ogg_memseek( fmt_ogg *o, ogg_int64_t _offset, int mode ) {
+      |                                     ^~~~~~~~~~~
+      |                                     u_int64_t
+/tmp/integration-hashlink/libs/fmt/fmt.c:372:20: error: unknown type name ‘ogg_int64_t’; did you mean ‘u_int64_t’?
+  372 |   (int (*)(void *, ogg_int64_t, int))           ogg_memseek,
+      |                    ^~~~~~~~~~~
+      |                    u_int64_t
+/tmp/integration-hashlink/libs/fmt/fmt.c:372:49: error: expected ‘}’ before ‘ogg_memseek’
+  372 |   (int (*)(void *, ogg_int64_t, int))           ogg_memseek,
+      |                                                 ^~~~~~~~~~~
+/tmp/integration-hashlink/libs/fmt/fmt.c:370:43: note: to match this ‘{’
+  370 | static ov_callbacks OV_CALLBACKS_MEMORY = {
+      |                                           ^
+/tmp/integration-hashlink/libs/fmt/fmt.c: In function ‘fmt_ogg_seek’:
+/tmp/integration-hashlink/libs/fmt/fmt.c:402:16: error: implicit declaration of function ‘ov_pcm_seek’; did you mean ‘ov_pcm_tell’? [-Wimplicit-function-declaration]
+  402 |         return ov_pcm_seek(&o->f,sample) == 0;
+      |                ^~~~~~~~~~~
+      |                ov_pcm_tell

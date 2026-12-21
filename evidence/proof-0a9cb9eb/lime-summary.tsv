@@ -1,0 +1,7 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+text	hl	True	text.FontTest.testVariableWeightChangesOutlinesAndCanBeReset	165	164	0	1	1161	1161	0
+text	cpp	True	text.FontRenderTest.testShapingWithFeaturesDoesNotCrash	165	164	0	1	1161	1161	0
+regression	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	251	239	1	11	641	639	2
+regression	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	251	239	1	11	642	640	2
+window	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	20	16	0	4	70	70	0
+window	cpp	True	ui.WindowTest.testWindowsAfterATransparentOneAreOpaque	20	16	0	4	70	70	0
