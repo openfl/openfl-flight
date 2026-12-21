@@ -91,6 +91,14 @@ SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+
 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
 # Every lime-flight class in its default Lime 8.3.2 mode, with no lime version define
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app Lime832Compile "$out/lime-8.3.2-api" "" test/flight-app/lime-8.3.2-api.hxml
+# HashLink's fmt library built from source beside an application that binds it, run on a HashLink with none
+node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app HashLinkFormatSmoke "$out/hashlink-fmt"
+hl_binary=$(command -v "${FLIGHT_HL_RUNTIME:-hl}")
+bare_hl=$(mktemp -d)
+cp "$hl_binary" "$bare_hl/hl"
+for library in "$(dirname "$hl_binary")"/libhl.*; do if [ -e "$library" ]; then cp "$library" "$bare_hl/"; fi; done
+LD_LIBRARY_PATH="$out/hashlink-fmt:$bare_hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$bare_hl/hl" "$out/hashlink-fmt/app.hl"
+rm -rf "$bare_hl"
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/hl" "" test/flight-app/lime-native-gl.hxml
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/cpp" "" test/flight-app/lime-native-gl.hxml
 for force_egl in 0 1; do

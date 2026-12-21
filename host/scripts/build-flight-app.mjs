@@ -209,6 +209,8 @@ try {
       if (readFileSync(graphicsHeader, 'utf8').includes('openfl_desktop_graphics_explain_scale9('))
         args.push('-D', 'openfl_flight_desktop_scale9_explain');
     }
+    // HashLink's fmt library beside an application that binds it (flighthost.HashLinkFormat)
+    if (target === 'hl') args.push('--macro', 'flighthost.HashLinkFormat.configure()');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     const env = {
       ...process.env,

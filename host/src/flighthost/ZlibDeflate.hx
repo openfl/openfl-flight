@@ -11,8 +11,8 @@ private typedef BytePointer = cpp.Star<cpp.UInt8>;
 
 /**
 	Deflate with a compression level, through the zlib-ng Lime 8.4 builds (native/zlib), as Lime's native library
-	compresses: a zlib stream, or a raw one. On HashLink it stands in for `haxe.zip.Compress`, whose fmt library Lime
-	does not ship.
+	compresses: a zlib stream, or a raw one. On HashLink it stands in for `haxe.zip.Compress`, which binds HashLink's fmt
+	library (native/fmt).
 **/
 @:noCompletion
 class ZlibDeflate

@@ -36,6 +36,8 @@ class FlightDefines
 		}
 
 		Compiler.define("native");
+		// HashLink's fmt library, which stock Lime ships beside its bundled HashLink
+		if (Context.defined("hl")) flighthost.HashLinkFormat.configure();
 		if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp")))
 		{
 			for (directory in Context.getClassPath())

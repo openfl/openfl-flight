@@ -60,8 +60,13 @@ class NativeBindingBuild
 		return Context.getBuildFields();
 	}
 
+	/**
+		Compiles `module`.hdll for HashLink from `directory`/`module`.c and `sources`, linking `toolkit`. `includes` and
+		`flags` add to the compiler's arguments, and `output` replaces the default, beside the compiled application.
+	**/
+	@:allow(flighthost.HashLinkFormat)
 	private static function buildHashLink(directory:String, module:String, flightDefine:String, sources:Array<String>, position:Position,
-			root:String, toolkit:Array<String>):Void
+			root:String, toolkit:Array<String>, ?includes:Array<String>, ?flags:Array<String>, ?output:String):Void
 	{
 		final customInclude = Sys.getEnv("HASHLINK_INCLUDE");
 		final runtime = Sys.getEnv("FLIGHT_HL_RUNTIME");
@@ -74,11 +79,13 @@ class NativeBindingBuild
 		}
 		final include = Lambda.find(candidates, path -> path != null && FileSystem.exists(Path.join([path, "hl.h"])));
 		if (include == null) Context.fatalError('Set HASHLINK_INCLUDE to the directory containing hl.h to compile $module.', position);
-		final output = Path.join([Path.directory(Compiler.getOutput()), module + ".hdll"]);
+		output ??= Path.join([Path.directory(Compiler.getOutput()), module + ".hdll"]);
 		final mac = Sys.systemName() == "Mac";
 		final arguments = [mac ? "-dynamiclib" : "-shared", "-DOPENFL_HASHLINK", "-I" + include, "-I" + directory,
 			Path.join([directory, module + ".c"]), "-o", output];
 		if (Sys.systemName() != "Windows") arguments.push("-fPIC");
+		for (path in includes ?? []) arguments.push("-I" + path);
+		for (flag in flags ?? []) arguments.push(flag);
 		if (Sys.systemName() == "Linux") arguments.push("-ldl");
 		if (sources.length > 0)
 		{

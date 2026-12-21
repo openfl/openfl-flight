@@ -14,6 +14,8 @@ class ExtraParamsMacro
 		restoreLegacyFlightVersion();
 		configureFlightWeb();
 		if (Context.defined("hl") || Context.defined("cpp")) includeSharedHost();
+		// HashLink's fmt library, which stock Lime ships beside its bundled HashLink
+		if (Context.defined("hl")) flighthost.HashLinkFormat.configure();
 		#if (flight >= "0.6.0")
 		#if (html5 && flight_esm)
 		if (Context.defined("openfl_flight_web"))
