@@ -152,6 +152,9 @@ keeps its upstream license file:
   [License](host/native/thirdparty/freetype/LICENSE.TXT) · [FTL](host/native/thirdparty/freetype/docs/FTL.TXT)
 - HarfBuzz (`c7a7457b`), under the Old MIT license.
   [License](host/native/thirdparty/harfbuzz/COPYING)
+- libogg 1.3.5 and libvorbis 1.3.7 from Xiph.Org, as included in SDL_mixer 3.2.4, under the
+  BSD 3-clause license. They are vendored in [host/native/vorbis](host/native/vorbis).
+  [libogg license](host/native/vorbis/ogg/COPYING) · [libvorbis license](host/native/vorbis/vorbis/COPYING)
 
 The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
 headers under `custom/`, and the cURL certificate handling
