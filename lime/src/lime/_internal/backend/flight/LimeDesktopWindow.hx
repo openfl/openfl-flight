@@ -70,7 +70,8 @@ class LimeDesktopWindow
 		#end
 		try
 		{
-			desktop = new DesktopWindow(title, attributes.width ?? 800, attributes.height ?? 600, visible);
+			final transparent = #if (lime >= "8.4.0-rc.1") attributes.transparent == true #else false #end;
+			desktop = new DesktopWindow(title, attributes.width ?? 800, attributes.height ?? 600, visible, null, transparent);
 			bounds = desktop.getBounds();
 			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
@@ -104,8 +105,15 @@ class LimeDesktopWindow
 			if (attributes.maximized == true) setPlacement(Maximized);
 			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
-			contextAttributes = attributes.context;
-			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, cast attributes.context,
+			// As Lime: a transparent window clears to nothing and draws with an alpha channel
+			final context:Dynamic = attributes.context ?? (transparent ? {} : null);
+			if (transparent)
+			{
+				context.background = null;
+				if (context.colorDepth == null || context.colorDepth < 32) context.colorDepth = 32;
+			}
+			contextAttributes = context;
+			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, cast contextAttributes,
 				gl ? () -> desktop.makeGlContextCurrent() : null);
 			host = new WindowHost(desktop.input.events, {
 				measure: () -> {

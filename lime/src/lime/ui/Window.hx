@@ -257,6 +257,10 @@ class Window
 		stage = host.stage;
 		#end
 		context = wrapContext(host.operations.context());
+		#if ((lime >= "8.4.0-rc.1") && openfl_flight_native_host && (hl || cpp))
+		// As Lime: what SDL made, as transparency can be refused
+		transparent = lime._internal.backend.native.NativeCFFI.lime_window_get_transparent(this);
+		#end
 		#if (openfl_flight_native_host && (hl || cpp))
 		if (context != null && context.cairo == null) host.operations.capture?.enable();
 		#end

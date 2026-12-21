@@ -75,6 +75,11 @@ class FlightDesktopWindowGeometry
 		DesktopWindowAbi.requestSdlStencil(options);
 	}
 
+	private static function requestSdlTransparent(options:flight.SdlHostOptions):Void
+	{
+		DesktopWindowAbi.requestSdlTransparent(options);
+	}
+
 	public static function openURL(value:String):Bool
 	{
 		if (value == null || value == "") return false;
@@ -392,6 +397,9 @@ private extern class DesktopWindowAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_window_request_sdl_stencil") #else @:native("openfl_desktop_window_request_sdl_stencil") #end
 	static function requestSdlStencil(options:flight.SdlHostOptions):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_request_sdl_transparent") #else @:native("openfl_desktop_window_request_sdl_transparent") #end
+	static function requestSdlTransparent(options:flight.SdlHostOptions):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_open_url") #else @:native("openfl_desktop_open_url") #end
 	static function openURL(url:RecordPointer, length:Int):Bool;

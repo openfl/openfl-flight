@@ -40,7 +40,8 @@ class DesktopWindow
 	private var canCloseWindow:Void->Bool;
 	#end
 
-	public function new(title:String, width:Int, height:Int, visible:Bool, ?backend:FlightDesktopBackend)
+	/** `transparent` asks for a window that shows what is behind it where its pixels' alpha is below 1 (SDL only) **/
+	public function new(title:String, width:Int, height:Int, visible:Bool, ?backend:FlightDesktopBackend, transparent:Bool = false)
 	{
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
@@ -48,7 +49,7 @@ class DesktopWindow
 		{
 			switch (this.backend)
 			{
-				case SDL: openSdl(title, width, height, visible);
+				case SDL: openSdl(title, width, height, visible, transparent);
 				case WINIT: openWinit(title, width, height, visible);
 			}
 			#if openfl_flight_desktop_window
@@ -254,11 +255,12 @@ class DesktopWindow
 		return sdlWindow != null || winitWindow != null;
 	}
 
-	private function openSdl(title:String, width:Int, height:Int, visible:Bool):Void
+	private function openSdl(title:String, width:Int, height:Int, visible:Bool, transparent:Bool):Void
 	{
 		var options = flight.HostSdl.createSdlHostOptions(title, width, height, visible);
 		#if openfl_flight_desktop_window
 		FlightDesktopWindowGeometry.requestSdlStencil(options);
+		if (transparent) FlightDesktopWindowGeometry.requestSdlTransparent(options);
 		#end
 		sdlWindow = DesktopWindowHosts.createSdlHost(options);
 		flight.HostSdl.freeSdlHostOptions(options);

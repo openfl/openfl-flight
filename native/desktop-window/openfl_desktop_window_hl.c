@@ -11,6 +11,11 @@ HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_stencil)(vbyte *options) 
 }
 DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_stencil, _BYTES);
 
+HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_transparent)(vbyte *options) {
+    openfl_desktop_window_request_sdl_transparent(options);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_transparent, _BYTES);
+
 HL_PRIM vbyte *HL_NAME(openfl_desktop_window_geometry)(vbyte *window, bool winit) {
     return (vbyte *)openfl_desktop_window_geometry(window, winit);
 }

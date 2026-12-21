@@ -23,6 +23,19 @@ pub unsafe extern "C" fn openfl_desktop_window_request_sdl_stencil(
     attributes.stencil.get_or_insert(true);
 }
 
+/// Makes the SDL window transparent where the platform composites windows, with an alpha channel in its GL
+/// framebuffer (Lime's `transparent` window attribute).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_request_sdl_transparent(
+    options: *mut flight_host_sdl::SdlHostOptions,
+) {
+    let Some(options) = (unsafe { options.as_mut() }) else { return };
+    options.transparent = true;
+    let context = options.gl_context_options.get_or_insert_default();
+    let attributes = context.context_attributes.get_or_insert_default();
+    attributes.alpha = Some(true);
+}
+
 unsafe extern "C" {
     fn SDL_OpenURL(url: *const c_char) -> bool;
     fn SDL_CreateSystemCursor(id: i32) -> *mut c_void;
