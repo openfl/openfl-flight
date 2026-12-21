@@ -88,9 +88,10 @@ given, as stock does.
 
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
-with `xdotool search --name` and run the probe under `LC_ALL=C`: in a UTF-8 locale SDL 3 types an hxcpp window's
-`WM_NAME` by the locale's encoding, which `xdotool` can't match (see "SDL3: WM_NAME in the locale's encoding" in
-`agents/flight-upstream.md`).
+with `xdotool search --name`. A desktop SDK built with `native/desktop-window/sdl3-src-wm-name.patch` types
+`WM_NAME` as `STRING`, which `xdotool` matches in any locale; with an SDK built before it, run the probe under
+`LC_ALL=C`, since in a UTF-8 locale SDL 3 then typed an hxcpp window's `WM_NAME` as `UTF-8`, which `xdotool` can't
+match (see "SDL3: WM_NAME in the locale's encoding" in `agents/flight-upstream.md`).
 
 The classes run in an order utest picks, which differs between runs and
 targets, so a test that leaves state behind shows in whichever class follows
