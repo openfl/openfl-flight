@@ -29,3 +29,9 @@ The plain mouse-lock probe passed on both HashLink lanes and Winit hxcpp. SDL hx
 ## Expanded AS3 acceptance with Starling
 
 The standard gate lists the same 22 projects it ran on the previous head. The prior 23-case adoption run added `starling/v2.8` via its external fixture option. The expanded replay matched that selection exactly. My initial standalone runner omitted the SWC build and failed to open the candidate library. After building the SWC from the same npm package, all 23 Flight cases passed, including Starling reaching its main menu. The stock reference passed 17/23, matching the prior run. See the [selection comparison](as3-selection-comparison.tsv) and [expanded acceptance log](logs/as3-starling-replay.log).
+
+## Alpha-mask follow-up on fb2ab59c
+
+The follow-up touched Haxe bitmap code and documentation. The native source trees and Flight pins matched the verified re-pin, so the same SDK was used. The bitmap-mask capture built and passed on web, HashLink, and hxcpp. The production desktop display harness passed all 30 scenarios on each native runtime with exit 0. The first direct harness command omitted the display-enumeration binding and produced 29 passes, zero failures, and one blocked case. The initial HashLink run also needed the staged HDLL path. The eval comparator reported that Flight does not support that target. See the [follow-up provenance](followup-tree.txt), [HashLink comparison](logs/followup-display-host-hl-run.log), and [hxcpp comparison](logs/followup-display-host-cpp-run.log).
+
+The gate output occupied 11 GiB before I copied the diagnostics to evidence and cleared it. The host filesystem had 186 GiB free at the final check. See [recorded exit codes](check-exits.tsv) and [host disk reading](host-free-space.txt).
