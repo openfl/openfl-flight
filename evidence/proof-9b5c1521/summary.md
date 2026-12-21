@@ -9,3 +9,7 @@ The six focused classes reported all 66 methods. Of these, 57 passed, four faile
 All registered app, system, and ui classes were selected. The combined 65-class build exited 1 and identified 16 classes with compile errors. A second build removed those 16 test classes from the selector and compiled all 49 remaining classes. The runtime reported 286 methods from 36 classes, with 256 passes, 12 failures, and 18 environmental skips. The other 13 compiled classes emitted no method records on HashLink/Linux. Utest reported 708/723 passing assertions and exit 1. The runtime reproduced the four focused failures and added seven UserDirectoryTest methods whose expected directories resolved to null and the previously observed WindowOrderTest stacking failure. See the [65-class report](lime-regression-classes.tsv), [combined compile diagnostics](logs/unit-regression-hl-build.log), and [49-class runtime log](logs/unit-regression-available-hl-run.log).
 
 The method counts apply the checked-in harness's environmental skip classification. The assertion totals are Utest's raw counters. A method with a skip trace may already have performed some assertions.
+
+## Lime 8.4 hxcpp checks
+
+The six focused classes built with exit 0 and reported all 66 methods without an abort. The outcome for every method matched HashLink. There were 57 passes, four failures, and five environmental skips. Utest reported 152/156 passing assertions and exit 1. See the [C++ runtime log](logs/unit-focused-cpp-run.log) and [class counts for both runtimes](lime-classes.tsv).
