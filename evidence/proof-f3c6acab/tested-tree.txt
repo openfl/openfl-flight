@@ -1,0 +1,8 @@
+Requested product f3c6acab3cf1fe7af482fe340019fbdcfd3b4635
+Parcel review-6a90de68
+Reconstructed commit and tree
+500cff6384949de3553796b917902459b221701c
+6b14966219feb4dbddc125dd1cba34523f0ed979
+
+New Flight patch SHA-256
+a3c97c8e1973b4e3bb1ac206fe6585791b4b91ee8b3f5298498de21a712957a9  native/desktop-gamepad/sdl-gamepad-vanished.patch

@@ -35,3 +35,7 @@ The standard gate lists the same 22 projects it ran on the previous head. The pr
 The follow-up touched Haxe bitmap code and documentation. The native source trees and Flight pins matched the verified re-pin, so the same SDK was used. The bitmap-mask capture built and passed on web, HashLink, and hxcpp. The production desktop display harness passed all 30 scenarios on each native runtime with exit 0. The first direct harness command omitted the display-enumeration binding and produced 29 passes, zero failures, and one blocked case. The initial HashLink run also needed the staged HDLL path. The eval comparator reported that Flight does not support that target. See the [follow-up provenance](followup-tree.txt), [HashLink comparison](logs/followup-display-host-hl-run.log), and [hxcpp comparison](logs/followup-display-host-cpp-run.log).
 
 The gate output occupied 11 GiB before I copied the diagnostics to evidence and cleared it. The host filesystem had 186 GiB free at the final check. See [recorded exit codes](check-exits.tsv) and [host disk reading](host-free-space.txt).
+
+## Correction to the SDL hxcpp mouse-lock result
+
+Review and Builder reproduced the earlier result and traced it to my substitute window finder. On this SDL 3 build, hxcpp's C.UTF-8 locale gives WM_NAME the UTF-8 property type, which the xdotool name search missed. Builder passed the probe using the repository's xwininfo driver and also under LC_ALL=C. The earlier empty-motion runs are driver failures. The recorded Lime assertion failures still apply.
