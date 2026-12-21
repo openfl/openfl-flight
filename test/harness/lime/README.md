@@ -68,15 +68,11 @@ under `xvfb-run -a`) is prepared with:
 python3 test/harness/lime/check-unit.py prepare build/lime-unit/regression --classes '^(app\.(EventTest|FrameOptionsTest|FrameSwapCollectorTest|FutureTest|PromiseTest|TimerThreadTest|WorkerPromiseTest|ApplicationBackgroundTest)|system\.(BackgroundWorkerTest|CacheDirectoryTest|FileSystemInfoTest|LocaleTest|SensorTest|ThreadPoolTest|TimerTest|TrashTest|UserIdleTimeTest|UserDirectoryTest)|ui\.(KeyCodeTest|KeyModifierTest|WindowCompositorTest|WindowEventTest|WindowFullscreenStateTest|WindowOrderTest|WindowStateTest|WindowDisplayTest|GamepadTest))$'
 ```
 
-At 9c3d4dea, with the SDK built with `native/desktop-gamepad/sdl-gamepad-vanished.patch`, it gives 249 passes
-and 2 known failing tests (3 assertions) on both HashLink and hxcpp: the transparent window not bypassing the
-compositor (`ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor`), and two assertions in
-window stacking order (`ui.WindowOrderTest.testWindowsAreStackedAsAsked`). The OpenGL software fallback hook is not
-applicable (`not-applicable.json`).
-
-With the SDK also built with `native/desktop-window/sdl-transparent-window.patch`, the compositor case passes: 250
-passes and 1 known failing test (`ui.WindowOrderTest.testWindowsAreStackedAsAsked`, 2 assertions) on both HashLink
-and hxcpp.
+At Flight 4c413c7d (Flight-hx 9f833144), whose SDL host passes over a vanished gamepad, takes background events
+as they are sent, makes transparent windows and stacks windows, every test passes on SDL under Xvfb: 642 of 642
+assertions on HashLink and 643 of 643 on hxcpp, including the compositor case and
+`ui.WindowOrderTest.testWindowsAreStackedAsAsked`. Flight verified these capabilities on Linux X11 only. The OpenGL
+software fallback hook is not applicable (`not-applicable.json`).
 
 The text classes (`text.FontTest`, `FontRenderTest`, `FontGlyphOutputTest`, `FontReleasedDuringACallTest`,
 `HarfBuzzFontTest`, `HarfBuzzBufferTest`, `HarfBuzzSetTest`, `UTF8StringTest` and `SystemFontTest`) pass in full on
@@ -90,12 +86,12 @@ python3 test/harness/lime/check-unit.py prepare build/lime-unit/text --classes '
 to one was not tested, and without an italic face of the `sans-serif` family it traces that the regular face was
 given, as stock does.
 
-Transparent windows (`ui.WindowCompositorTest`, and the transparency cases of `ui.WindowTest`) need a desktop SDK
-built with `native/desktop-window/sdl-transparent-window.patch`. Under Xvfb they pass on SDL HashLink and hxcpp: the
+Transparent windows (`ui.WindowCompositorTest`, and the transparency cases of `ui.WindowTest`) use Flight's
+transparent window option on SDL and Winit. Under Xvfb they pass on SDL and Winit HashLink and SDL hxcpp: the
 transparent window gets a 32-bit visual and no `_NET_WM_BYPASS_COMPOSITOR`, and the opaque window made after it a
 24-bit visual with the property `1`, as with stock Lime. Xvfb runs no compositor, so whether the desktop shows through
 can't be seen there; that needs a compositing window manager. The compositor cases need `xprop`, and pass saying why
-without it. Winit windows are not made transparent yet.
+without it.
 
 Drops need a desktop SDK built with `native/desktop-window/sdl-drop-events.patch` for `onDropStart`, `onDropText`
 and `onDropEnd`; an older SDK still gives `onDropFile`. On SDL a drop comes as SDL sends it: on X11 dropped text is
@@ -127,9 +123,8 @@ encoding" in `agents/flight-upstream.md`).
 The classes run in an order utest picks, which differs between runs and
 targets, so a test that leaves state behind shows in whichever class follows
 it. `ui.GamepadTest` attaches and detaches a virtual gamepad within one test;
-before `native/desktop-gamepad/sdl-gamepad-vanished.patch`, the stale device
-addition failed the SDL host's next pump and ended the run in the next class
-on a frame loop. When `ui.GamepadTest` runs first, its tests run before
+before Flight 4c413c7d, the stale device addition failed the SDL host's next
+pump and ended the run in the next class on a frame loop. When `ui.GamepadTest` runs first, its tests run before
 `exec()` has made the SDL host, so SDL is not initialised and
 `testSDLsSensorAndTouchpadEventsReachTheGamepad` can't push its events; stock
 Lime initialises SDL as the application is constructed. That is an open
