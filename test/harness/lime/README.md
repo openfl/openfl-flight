@@ -74,6 +74,10 @@ compositor (`ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassThe
 window stacking order (`ui.WindowOrderTest.testWindowsAreStackedAsAsked`). The OpenGL software fallback hook is not
 applicable (`not-applicable.json`).
 
+With the SDK also built with `native/desktop-window/sdl-transparent-window.patch`, the compositor case passes: 250
+passes and 1 known failing test (`ui.WindowOrderTest.testWindowsAreStackedAsAsked`, 2 assertions) on both HashLink
+and hxcpp.
+
 The text classes (`text.FontTest`, `FontRenderTest`, `FontGlyphOutputTest`, `FontReleasedDuringACallTest`,
 `HarfBuzzFontTest`, `HarfBuzzBufferTest`, `HarfBuzzSetTest`, `UTF8StringTest` and `SystemFontTest`) pass in full on
 HashLink and hxcpp (1,167 assertions each) with:
@@ -85,6 +89,13 @@ python3 test/harness/lime/check-unit.py prepare build/lime-unit/text --classes '
 `SystemFontTest` reads the machine's fontconfig fonts: without a font for Japanese text it traces that the fallback
 to one was not tested, and without an italic face of the `sans-serif` family it traces that the regular face was
 given, as stock does.
+
+Transparent windows (`ui.WindowCompositorTest`, and the transparency cases of `ui.WindowTest`) need a desktop SDK
+built with `native/desktop-window/sdl-transparent-window.patch`. Under Xvfb they pass on SDL HashLink and hxcpp: the
+transparent window gets a 32-bit visual and no `_NET_WM_BYPASS_COMPOSITOR`, and the opaque window made after it a
+24-bit visual with the property `1`, as with stock Lime. Xvfb runs no compositor, so whether the desktop shows through
+can't be seen there; that needs a compositing window manager. The compositor cases need `xprop`, and pass saying why
+without it. Winit windows are not made transparent yet.
 
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window

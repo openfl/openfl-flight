@@ -1094,6 +1094,18 @@ the probes for each replacement.
   `native/desktop-window/sdl3-src-lock.patch` drops the crate's registry source from Flight's `Cargo.lock` so
   `--locked` accepts it. Both go once SDL takes the change and Flight moves to an `sdl3-src` that has it.
 
+## SDL host: transparent windows (2026-12-21)
+
+- **Patch.** `native/desktop-window/sdl-transparent-window.patch` (`flight-host-sdl`) adds `SdlHostOptions.transparent`.
+  The window is made with `SDL_WINDOW_TRANSPARENT`, and `SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR` is `0` while it is
+  made and restored after, as a window that needs the compositor must not ask it to step aside, and the hint would
+  otherwise hold for later windows. A GL window also needs an alpha channel, which its context attributes already
+  carry (`alpha`). No OpenFL or Lime names.
+- **Why.** Lime 8.4's `transparent` window attribute. Flight's SDL host had no way to ask for a transparent window,
+  and every window asked the compositor to bypass it.
+- **Ask.** Take the option as is, and a matching one for the Winit host (`with_transparent`), which lime-flight does
+  not yet ask for.
+
 ## Template for new entries
 
 ```markdown
