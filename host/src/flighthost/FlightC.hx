@@ -8,6 +8,8 @@ package flighthost;
 @:noCompletion
 extern class FlightC
 {
+	@:hlNative("flight", "flight_append_shape_geometry_command")
+	public static function appendShapeGeometryCommand(arg0:hl.Bytes, arg1:hl.Bytes, arg2:hl.Bytes, arg3:Int):Void;
 	@:hlNative("flight", "flight_append_wgpu_bind_group_buffer")
 	public static function appendWgpuBindGroupBuffer(arg0:hl.Abstract<"FlightWgpuBindGroupDescriptor">, arg1:Int, arg2:hl.Abstract<"FlightWgpuBuffer">, arg3:haxe.Int64, arg4:haxe.Int64):Bool;
 	@:hlNative("flight", "flight_append_wgpu_bind_group_layout_buffer")
@@ -122,6 +124,14 @@ extern class FlightC
 	public static function generateWgpuTextureMipmaps(arg0:hl.Bytes, arg1:hl.Bytes):Bool;
 	@:hlNative("flight", "flight_get_json_value_text")
 	public static function getJsonValueText(arg0:hl.Bytes):hl.Bytes;
+	@:hlNative("flight", "flight_get_path_command_operand_count")
+	public static function getPathCommandOperandCount(arg0:Int):Int;
+	@:hlNative("flight", "flight_get_path_commands")
+	public static function getPathCommands(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int, arg3:hl.Bytes):Bool;
+	@:hlNative("flight", "flight_get_path_data")
+	public static function getPathData(arg0:hl.Bytes, arg1:hl.Bytes, arg2:Int, arg3:hl.Bytes):Bool;
+	@:hlNative("flight", "flight_get_shape_commands")
+	public static function getShapeCommands(arg0:flight._hl.FlightNode):hl.Bytes;
 	@:hlNative("flight", "flight_get_sprite_texture")
 	public static function getSpriteTexture(arg0:flight._hl.FlightNode):hl.Bytes;
 	@:hlNative("flight", "flight_get_storage_json")
@@ -176,6 +186,8 @@ extern class FlightC
 	public static function setWgpuTextureDescriptorFormat(arg0:hl.Bytes, arg1:Int):Bool;
 	@:hlNative("flight", "flight_set_wgpu_texture_descriptor_mip_level_count")
 	public static function setWgpuTextureDescriptorMipLevelCount(arg0:hl.Bytes, arg1:Int):Bool;
+	@:hlNative("flight", "flight_vec_shape_command_token_free")
+	public static function vecShapeCommandTokenFree(arg0:hl.Bytes):Void;
 	@:hlNative("flight", "flight_wgpu_texture_render_target_into_ref")
 	public static function wgpuTextureRenderTargetIntoRef(arg0:hl.Bytes):hl.Bytes;
 	@:hlNative("flight", "flight_write_wgpu_buffer")
@@ -188,6 +200,8 @@ extern class FlightC
 @:include("flight_ffi.h")
 extern class FlightC
 {
+	@:native("flight_append_shape_geometry_command")
+	public static function appendShapeGeometryCommand(arg0:cpp.Star<cpp.Void>, arg1:cpp.ConstCharStar, arg2:cpp.Star<cpp.Void>, arg3:Int):Void;
 	@:native("flight_append_wgpu_bind_group_buffer")
 	public static function appendWgpuBindGroupBuffer(arg0:cpp.Star<flight._cpp.raw.types.FlightWgpuBindGroupDescriptor>, arg1:Int, arg2:cpp.ConstStar<flight._cpp.raw.types.FlightWgpuBuffer>, arg3:haxe.Int64, arg4:haxe.Int64):Bool;
 	@:native("flight_append_wgpu_bind_group_layout_buffer")
@@ -302,6 +316,14 @@ extern class FlightC
 	public static function generateWgpuTextureMipmaps(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>):Bool;
 	@:native("flight_get_json_value_text")
 	public static function getJsonValueText(arg0:cpp.Star<cpp.Void>):cpp.RawPointer<cpp.Char>;
+	@:native("flight_get_path_command_operand_count")
+	public static function getPathCommandOperandCount(arg0:Int):Int;
+	@:native("flight_get_path_commands")
+	public static function getPathCommands(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:cpp.Star<cpp.Void>):Bool;
+	@:native("flight_get_path_data")
+	public static function getPathData(arg0:cpp.Star<cpp.Void>, arg1:cpp.Star<cpp.Void>, arg2:Int, arg3:cpp.Star<cpp.Void>):Bool;
+	@:native("flight_get_shape_commands")
+	public static function getShapeCommands(arg0:flight._cpp.FlightNode):cpp.Star<cpp.Void>;
 	@:native("flight_get_sprite_texture")
 	public static function getSpriteTexture(arg0:flight._cpp.FlightNode):cpp.Star<cpp.Void>;
 	@:native("flight_get_storage_json")
@@ -350,6 +372,8 @@ extern class FlightC
 	public static function setWgpuTextureDescriptorFormat(arg0:cpp.Star<cpp.Void>, arg1:Int):Bool;
 	@:native("flight_set_wgpu_texture_descriptor_mip_level_count")
 	public static function setWgpuTextureDescriptorMipLevelCount(arg0:cpp.Star<cpp.Void>, arg1:Int):Bool;
+	@:native("flight_vec_shape_command_token_free")
+	public static function vecShapeCommandTokenFree(arg0:cpp.Star<cpp.Void>):Void;
 	@:native("flight_wgpu_texture_render_target_into_ref")
 	public static function wgpuTextureRenderTargetIntoRef(arg0:cpp.Star<cpp.Void>):cpp.Star<cpp.Void>;
 	@:native("flight_write_wgpu_buffer")

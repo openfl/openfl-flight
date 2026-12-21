@@ -62,11 +62,30 @@ class FlightDesktopGraphics
 	{
 		final nativeGrid = flight.Geometry.createRectangle(grid.x, grid.y, grid.width, grid.height);
 		final nativeBounds = flight.Geometry.createRectangle(bounds.x, bounds.y, bounds.width, bounds.height);
+		#if (openfl_flight_desktop_scale9_haxe && openfl_flight_desktop_scale9_export)
+		final mapped = FlightDesktopScale9Remap.map(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
+		#else
 		final mapped = GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
+		#end
 		flight.Geometry.freeRectangle(nativeBounds);
 		flight.Geometry.freeRectangle(nativeGrid);
 		return mapped;
 	}
+
+	#if openfl_flight_desktop_scale9_export
+	/** Maps through one remap by name, for comparing them: the Rust remap, or with `haxe` the Haxe remap over Flight's command buffers. **/
+	public static function mapScale9With(haxe:Bool, shape:DisplayNode, source:DisplayNode, grid:Rectangle, bounds:Rectangle, scaleX:Float,
+			scaleY:Float, strokeX:Float, strokeY:Float):Bool
+	{
+		final nativeGrid = flight.Geometry.createRectangle(grid.x, grid.y, grid.width, grid.height);
+		final nativeBounds = flight.Geometry.createRectangle(bounds.x, bounds.y, bounds.width, bounds.height);
+		final mapped = haxe ? FlightDesktopScale9Remap.map(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY)
+			: GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
+		flight.Geometry.freeRectangle(nativeBounds);
+		flight.Geometry.freeRectangle(nativeGrid);
+		return mapped;
+	}
+	#end
 
 	public static inline function copyActiveStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Void
 	{

@@ -189,6 +189,42 @@ path again and the Haxe remap is deleted. Per mapping: Rust 55–57 µs on HashL
 Winit; Haxe 257–308 µs (HashLink) and 158–238 µs (hxcpp). Flight's new value-based mapper would
 replace only the geometry step, which is already Rust, and its C map call passes no bounds state.
 
+**Re-ported over Flight's flat command buffers at Flight 524eb196 (review-6109d993 step 2).** Both
+remaps are kept. The Rust remap (`openfl_desktop_graphics_map_scale9`) stays the default, and
+`-D openfl_flight_desktop_scale9_haxe` selects the Haxe remap (`FlightDesktopScale9Remap`):
+- **Shape of the Haxe path.** One native call (`openfl_desktop_graphics_scale9_export`) has Flight
+  map the geometry into the target, with no bounds state, so the registered drawTriangles rule
+  does not run. It then writes the source and mapped lists with `write_shape_command_buffer`, plus
+  the width and height of each table texture. Haxe applies the registered drawTriangles rule and
+  every `map_scale9_*` paint rule over those buffers. One native call
+  (`openfl_desktop_graphics_scale9_import`) reads the result with `read_shape_command_buffer` and
+  keeps the pixel-snapped scale9 raster. No per-token C calls remain; only bitmap fills and bitmap
+  strokes call Flight's path functions, once per geometry command, for their extent.
+- **Why two overlay calls, not flight-hx alone.** `write_shape_command_buffer` needs the caller's
+  texture table, and C cannot list the textures in a command list without a call per token. The
+  scale9 raster set is overlay state.
+- **Parity.** `Scale9MapBench` rasterizes the same 40-command shape through both remaps at
+  three scales (1.5×0.75, 0.3×0.4, 2.25×1.8): pixel-identical on HashLink and hxcpp. The five
+  scale9 fixture probes (triangle overlap, gradient strokes, bitmap strokes, shader fills, shader
+  quads) pass on SDL with the Haxe remap on HashLink and hxcpp, and with the Rust remap on HashLink.
+- **CPU per mapping** (`Scale9MapBench`, 400 calls, same 40-command shape):
+
+  | | Rust | Haxe over flat buffers |
+  |---|---|---|
+  | HashLink, SDL | 61–62 µs | 452–498 µs |
+  | HashLink, Winit | 56 µs | 522 µs |
+  | hxcpp, SDL | 57 µs | 286 µs |
+  | hxcpp, Winit | 103 µs | 287 µs |
+
+- **Where the time goes** (HashLink, SDL, by stopping after each stage): export 144 µs (Flight's
+  map and two buffer writes, each a measure and a write); Haxe decode 57 µs; Haxe encode 19 µs;
+  import 59 µs; the rules 190 µs. The buffer round trip alone, about 280 µs, is 4–5× the whole Rust
+  remap.
+- **Against the old per-token Haxe remap** (257–308 µs HashLink, 158–238 µs hxcpp), the flat
+  buffers are slower. The expectation recorded above, that a flat buffer would close most of the
+  gap, does not hold for this shape: encoding both lists natively and decoding them in Haxe costs
+  more than the token calls it replaced.
+
 ## Whole-pixel advances: blocked on two C gaps (review-b8b6c57d step 3)
 
 Not moved. The Haxe measure provider the step asks for needs a C callback that flight-hx does not

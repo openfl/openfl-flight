@@ -48,9 +48,76 @@ typedef WgpuShaderModule = #if hl hl.Abstract<"FlightWgpuShaderModule"> #else Ha
 typedef WgpuTextureView = #if hl hl.Abstract<"FlightWgpuTextureView"> #else Handle #end;
 
 /**
+	Reusable scratch memory for native out-parameters and arrays, 8-byte aligned on every target.
+	hxcpp's GC byte arrays are only 4-byte aligned, which Flight rejects for `double` and `size_t`
+	data. It grows on demand and is never freed; keep one per call site that needs it.
+**/
+@:noCompletion
+class FlightScratch
+{
+	#if hl
+	private var data:Bytes;
+	#else
+	private var address:Handle;
+	#end
+	private var size = 0;
+
+	public function new() {}
+
+	/** At least `length` bytes; earlier contents are not kept. **/
+	public function reserve(length:Int):Ptr
+	{
+		if (length < 8) length = 8;
+		if (length > size)
+		{
+			size = length;
+			#if hl
+			data = Bytes.alloc(length);
+			#else
+			final old = FlightRaw.star(address);
+			if (old != null) untyped __cpp__("free({0})", old);
+			address = FlightRaw.handle(untyped __cpp__("calloc({0}, 1)", length));
+			#end
+		}
+		return #if hl FlightRaw.bytes(data) #else address #end;
+	}
+
+	public inline function getDouble(offset:Int):Float
+	{
+		#if hl
+		return data.getDouble(offset);
+		#else
+		final base = FlightRaw.star(address);
+		return untyped __cpp__("*(double *)((char *)({0}) + {1})", base, offset);
+		#end
+	}
+
+	public inline function setDouble(offset:Int, value:Float):Void
+	{
+		#if hl
+		data.setDouble(offset, value);
+		#else
+		final base = FlightRaw.star(address);
+		untyped __cpp__("*(double *)((char *)({0}) + {1}) = {2}", base, offset, value);
+		#end
+	}
+
+	/** The low 32 bits at `offset`, as `getInt32` on little-endian `Bytes` reads them. **/
+	public inline function getInt32(offset:Int):Int
+	{
+		#if hl
+		return data.getInt32(offset);
+		#else
+		final base = FlightRaw.star(address);
+		return untyped __cpp__("*(int *)((char *)({0}) + {1})", base, offset);
+		#end
+	}
+}
+
+/**
 	Typed forwarders over flight-hx's raw externs, identical on HashLink and hxcpp. flight-hx
 	generates these functions only as raw externs whose parameter types differ by target, so the
-	Haxe-only lanes (stock Stage3D) call them through here. C strings are
+	Haxe-only lanes (stock Stage3D, the desktop scale9 remap) call them through here. C strings are
 	taken as `String`. Only the functions those lanes use are listed.
 **/
 @:noCompletion
@@ -97,6 +164,18 @@ class FlightRaw
 	}
 
 
+	public static inline function appendShapeGeometryCommand(arg0:Ptr, arg1:String, arg2:Ptr, arg3:Int):Void
+		#if hl flighthost.FlightC.appendShapeGeometryCommand(arg0, @:privateAccess arg1.toUtf8(), arg2, arg3) #else untyped __cpp__("flight_append_shape_geometry_command((void *)({0}), (const char *)({1}), (void *)({2}), {3})", star(arg0), cpp.ConstCharStar.fromString(arg1), star(arg2), arg3) #end;
+	public static inline function getPathCommandOperandCount(arg0:Int):Int
+		return #if hl flighthost.FlightC.getPathCommandOperandCount(arg0) #else (untyped __cpp__("flight_get_path_command_operand_count({0})", arg0) : Int) #end;
+	public static inline function getPathCommands(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Ptr):Bool
+		return #if hl flighthost.FlightC.getPathCommands(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_path_commands((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
+	public static inline function getPathData(arg0:Ptr, arg1:Ptr, arg2:Int, arg3:Ptr):Bool
+		return #if hl flighthost.FlightC.getPathData(arg0, arg1, arg2, arg3) #else (untyped __cpp__("flight_get_path_data((void *)({0}), (void *)({1}), {2}, (void *)({3}))", star(arg0), star(arg1), arg2, star(arg3)) : Bool) #end;
+	public static inline function getShapeCommands(arg0:flight.FlightNode):Ptr
+		return #if hl flighthost.FlightC.getShapeCommands(arg0) #else handle(untyped __cpp__("(void *)flight_get_shape_commands((const FlightNode *)({0}))", arg0)) #end;
+	public static inline function vecShapeCommandTokenFree(arg0:Ptr):Void
+		#if hl flighthost.FlightC.vecShapeCommandTokenFree(arg0) #else untyped __cpp__("flight_vec_shape_command_token_free((void *)({0}))", star(arg0)) #end;
 	public static inline function appendWgpuBindGroupBuffer(arg0:WgpuBindGroupDescriptor, arg1:Int, arg2:WgpuBuffer, arg3:haxe.Int64, arg4:haxe.Int64):Bool
 		return #if hl flighthost.FlightC.appendWgpuBindGroupBuffer(arg0, arg1, arg2, arg3, arg4) #else (untyped __cpp__("flight_append_wgpu_bind_group_buffer((FlightWgpuBindGroupDescriptor *)({0}), {1}, (const FlightWgpuBuffer *)({2}), (uint64_t)({3}), (uint64_t)({4}))", star(arg0), arg1, star(arg2), arg3, arg4) : Bool) #end;
 	public static inline function appendWgpuBindGroupLayoutBuffer(arg0:WgpuBindGroupLayoutDescriptor, arg1:Int, arg2:Int, arg3:Bool, arg4:Bool):Bool

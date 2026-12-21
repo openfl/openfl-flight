@@ -1594,6 +1594,19 @@ and overrides and records the hook sequence with a test backend.
   (`flight_create_shape_scale9_mapper_from_grid`, 272497596) applies the same
   axis rule, but `flight_map_scale9_shape_commands` passes no bounds state, so
   the per-shape remaps registered for `drawTriangles` would not run through it.
+  At Flight 524eb196 the Haxe remap is back as a second path
+  (`FlightDesktopScale9Remap`, `-D openfl_flight_desktop_scale9_haxe`) over
+  Flight's flat command buffers. Two overlay calls carry it:
+  `openfl_desktop_graphics_scale9_export` (Flight's map without bounds state,
+  then `write_shape_command_buffer` of both lists with their texture table and
+  sizes) and `openfl_desktop_graphics_scale9_import`
+  (`read_shape_command_buffer`, then the scale9 raster mark). Haxe applies the
+  `drawTriangles` vertex rule and the paint rules. It is pixel-identical to the
+  Rust remap and slower (452–522 µs HashLink, 286–287 µs hxcpp, against
+  56–103 µs); `agents/flight-adapter-triage.md` has the breakdown. The Rust
+  remap stays the default. Asks: a C way to collect the texture table of a
+  command list for `write_shape_command_buffer`, and bounds state on
+  `flight_map_scale9_shape_commands`.
 - Triangle commands preserve authored indices, UVs, and culling while the
   scale9 copy remaps vertex positions. WebGL sends explicit-UV bitmap fills
   through Flight's Canvas rasterizer. The native rasterizer derives the

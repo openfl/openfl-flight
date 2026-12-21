@@ -9,8 +9,8 @@ import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
 /**
-	Times FlightDesktopGraphics.mapScale9 (the overlay's Rust geometry and paint remap) on a shape with gradient, bitmap
-	and triangle paints.
+	Times both desktop scale9 remaps, the overlay's Rust remap and the Haxe remap over Flight's command buffers, on a
+	shape with gradient, bitmap and triangle paints, after checking that they rasterize to the same pixels.
 **/
 @:access(openfl.display.BitmapData)
 class Scale9MapBench
@@ -38,17 +38,42 @@ class Scale9MapBench
 		}
 		final grid = new Rectangle(20, 10, 60, 70);
 		final bounds = new Rectangle(0, 0, 100, 96);
-		for (round in 0...2)
+		#if openfl_flight_desktop_scale9_export
+		// Both remaps must give the same pixels before their times mean anything.
+		for (scale in [[1.5, 0.75], [0.3, 0.4], [2.25, 1.8]])
 		{
-			final calls = 400;
-			final start = haxe.Timer.stamp();
-			for (index in 0...calls)
+			final pixels = [for (useHaxe in [false, true])
 			{
 				final target = FlightDesktopGraphics.createShape();
-				if (!FlightDesktopGraphics.mapScale9(target, source, grid, bounds, 1.5 + index * 0.001, 0.75, 0, 0)) throw "map failed";
+				if (!FlightDesktopGraphics.mapScale9With(useHaxe, target, source, grid, bounds, scale[0], scale[1], 0, 0)) throw 'map failed (haxe $useHaxe)';
+				final out = haxe.io.Bytes.alloc(240 * 160 * 4);
+				if (!FlightDesktopGraphics.rasterize(target, out, 240, 160, new Matrix())) throw 'rasterize failed (haxe $useHaxe)';
 				target.free();
+				out;
+			}];
+			if (pixels[0].compare(pixels[1]) != 0) throw 'The Haxe and Rust scale9 remaps differ at scale $scale';
+		}
+		for (path in ["rust", "haxe"])
+		#else
+		for (path in ["rust"])
+		#end
+		{
+			for (round in 0...2)
+			{
+				final calls = 400;
+				final start = haxe.Timer.stamp();
+				for (index in 0...calls)
+				{
+					final target = FlightDesktopGraphics.createShape();
+					#if openfl_flight_desktop_scale9_export
+					if (!FlightDesktopGraphics.mapScale9With(path == "haxe", target, source, grid, bounds, 1.5 + index * 0.001, 0.75, 0, 0)) throw "map failed";
+					#else
+					if (!FlightDesktopGraphics.mapScale9(target, source, grid, bounds, 1.5 + index * 0.001, 0.75, 0, 0)) throw "map failed";
+					#end
+					target.free();
+				}
+				if (round == 1) Sys.println('scale9_map_us $path ${Math.round((haxe.Timer.stamp() - start) * 1e6 / calls)} per call (8 rows: 40 commands)');
 			}
-			if (round == 1) Sys.println('scale9_map_us ${Math.round((haxe.Timer.stamp() - start) * 1e6 / calls)} per call (8 rows: 40 commands)');
 		}
 		window.close();
 	}

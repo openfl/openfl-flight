@@ -159,6 +159,8 @@ class ExtraParamsMacro
 				Compiler.define("openfl_flight_desktop_filter_effects");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_rasterize(") != -1)
 				Compiler.define("openfl_flight_desktop_graphics_raster");
+			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_scale9_export(") != -1)
+				Compiler.define("openfl_flight_desktop_scale9_export");
 			if (feature == "tiles")
 			{
 				final abi = sys.io.File.getContent(header);

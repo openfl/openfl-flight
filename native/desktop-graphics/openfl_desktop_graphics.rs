@@ -12,7 +12,7 @@ use flight_sdk::{
 };
 use flight_sdk::shape::{Shape, ShapeCommandNumbers, ShapeCommandToken, ShapeScale9Mapper, append_shape_elliptical_arc_to,
     append_shape_rounded_rectangle_with_corner_radii, clear_shape_commands, copy_shape_commands, map_scale9_shape_commands,
-    read_shape_command_buffer, register_default_shape_bounds_commands};
+    read_shape_command_buffer, register_default_shape_bounds_commands, write_shape_command_buffer};
 use flight_sdk::scene2d::RasterScaleMode;
 use flight_sdk::shape::contract::{ShapeBoundsCommand, append_shape_geometry_command, get_path_command_operand_count,
     map_scale9_shape_draw_triangles, register_scale9_shape_command, register_shape_bounds_command};
@@ -596,4 +596,103 @@ pub unsafe extern "C" fn openfl_desktop_graphics_map_scale9(
         SCALE9_RASTERS.lock().unwrap().get_or_insert_with(HashSet::new).insert(flight_sdk::get_entity_id(&*target.read().unwrap()));
         flight_sdk::node::contract::invalidate_content(&out.node);
     })).is_ok()
+}
+
+// The textures a command list refers to, in first-use order: the texture table of Flight's flat command buffer.
+fn shape_command_textures(commands: &[ShapeCommandToken]) -> Vec<Ref<Texture>> {
+    let mut textures: Vec<Ref<Texture>> = Vec::new();
+    for token in commands {
+        if let ShapeCommandToken::Texture(texture) = token
+            && !textures.iter().any(|known| Arc::ptr_eq(known, texture))
+        {
+            textures.push(texture.clone());
+        }
+    }
+    textures
+}
+
+fn write_le_values(out: &mut [u8], at: &mut usize, values: &[f64]) {
+    for value in values {
+        out[*at..*at + 8].copy_from_slice(&value.to_le_bytes());
+        *at += 8;
+    }
+}
+
+/// The Haxe scale9 remap's first half. Flight maps the geometry of `source` into `target` through
+/// OpenFL's grid (without the registered drawTriangles rule, which the Haxe remap applies), then writes
+/// into `out`, as little-endian doubles: the source's flat command buffer length and buffer, the
+/// target's length and buffer, and the width and height of each texture in the shared texture table.
+/// Returns the byte size needed, which is written only when `capacity` holds it, or 0 when Flight
+/// cannot write either list.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_scale9_export(
+    target: *const crate::FlightNode, source: *const crate::FlightNode, grid: *const Rectangle, bounds: *const Rectangle,
+    scale_x: f64, scale_y: f64, out: *mut u8, capacity: u32,
+) -> u32 {
+    let Some(target_node) = (unsafe { crate::ffi_node_handle(target) }) else { return 0; };
+    let Some(source_node) = (unsafe { crate::ffi_node_handle(source) }) else { return 0; };
+    let Some(target) = crate::ffi_node_concrete::<Shape>(target_node) else { return 0; };
+    let Some(source) = crate::ffi_node_concrete::<Shape>(source_node) else { return 0; };
+    let Some(grid) = (unsafe { grid.as_ref() }) else { return 0; };
+    let Some(bounds) = (unsafe { bounds.as_ref() }) else { return 0; };
+    if Arc::ptr_eq(&target, &source) { return 0; }
+    let mapper = ShapeScale9Mapper {
+        map_x: Arc::new(scale9_axis(grid.x, grid.width, bounds.width, scale_x)),
+        map_y: Arc::new(scale9_axis(grid.y, grid.height, bounds.height, scale_y)),
+    };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let source = source.read().unwrap();
+        let mut target = target.write().unwrap();
+        map_scale9_shape_commands(&mut target.data.commands, &source.data.commands, &mapper, None);
+        let textures = shape_command_textures(&source.data.commands);
+        let source_slots = write_shape_command_buffer(&mut [], &source.data.commands, &textures);
+        let target_slots = write_shape_command_buffer(&mut [], &target.data.commands, &textures);
+        if source_slots == 0 || target_slots == 0 { return 0; }
+        let sizes: Vec<f64> = textures.iter().flat_map(|texture| {
+            let (width, height) = texture_size(&ShapeCommandToken::Texture(texture.clone())).unwrap_or((0.0, 0.0));
+            [width, height]
+        }).collect();
+        let slots = 2 + source_slots + target_slots + 1 + sizes.len();
+        let Ok(size) = u32::try_from(slots * 8) else { return 0; };
+        if out.is_null() || capacity < size { return size; }
+        let out = unsafe { std::slice::from_raw_parts_mut(out, size as usize) };
+        let mut values = vec![0.0; source_slots.max(target_slots)];
+        let mut at = 0;
+        write_le_values(out, &mut at, &[source_slots as f64]);
+        write_shape_command_buffer(&mut values[..source_slots], &source.data.commands, &textures);
+        write_le_values(out, &mut at, &values[..source_slots]);
+        write_le_values(out, &mut at, &[target_slots as f64]);
+        write_shape_command_buffer(&mut values[..target_slots], &target.data.commands, &textures);
+        write_le_values(out, &mut at, &values[..target_slots]);
+        write_le_values(out, &mut at, &[textures.len() as f64]);
+        write_le_values(out, &mut at, &sizes);
+        size
+    })).unwrap_or(0)
+}
+
+/// The Haxe scale9 remap's second half: replaces `target`'s commands with the flat command buffer in
+/// `bytes` (little-endian doubles, unaligned), whose texture indices refer to `source`'s texture table,
+/// and keeps the target's pixel-snapped scale9 raster.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_graphics_scale9_import(
+    target: *const crate::FlightNode, source: *const crate::FlightNode, bytes: *const u8, length: u32,
+) -> bool {
+    let Some(out) = (unsafe { crate::ffi_node_handle(target) }) else { return false; };
+    let Some(source_node) = (unsafe { crate::ffi_node_handle(source) }) else { return false; };
+    let Some(target) = crate::ffi_node_concrete::<Shape>(out) else { return false; };
+    let Some(source) = crate::ffi_node_concrete::<Shape>(source_node) else { return false; };
+    if bytes.is_null() || length % 8 != 0 || Arc::ptr_eq(&target, &source) { return false; }
+    let values: Vec<f64> = unsafe { std::slice::from_raw_parts(bytes, length as usize) }
+        .chunks_exact(8).map(|chunk| f64::from_le_bytes(chunk.try_into().unwrap())).collect();
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let textures = shape_command_textures(&source.read().unwrap().data.commands);
+        let mut commands = Vec::new();
+        if !read_shape_command_buffer(&mut commands, &values, &textures) { return false; }
+        let mut shape = target.write().unwrap();
+        shape.data.commands = commands;
+        SCALE9_RASTERS.lock().unwrap().get_or_insert_with(HashSet::new).insert(flight_sdk::get_entity_id(&*shape));
+        drop(shape);
+        flight_sdk::node::contract::invalidate_content(&out.node);
+        true
+    })).unwrap_or(false)
 }
