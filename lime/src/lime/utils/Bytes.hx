@@ -158,6 +158,9 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 	{
 		#if (lime >= "8.4.0-rc.1" && js && flight_esm)
 		return lime._internal.format.BrowserDeflate.encode(bytes, raw, level);
+		#elseif (lime >= "8.4.0-rc.1" && openfl_flight_native_host && (hl || cpp))
+		// zlib-ng, as Lime compresses, where HashLink's haxe.zip.Compress would need its fmt library
+		return flighthost.ZlibDeflate.deflate(bytes, level, raw);
 		#elseif (lime >= "8.4.0-rc.1" && sys)
 		final compressed = haxe.zip.Compress.run(bytes, level);
 		return raw ? compressed.sub(2, compressed.length - 6) : compressed;

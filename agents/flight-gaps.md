@@ -4888,6 +4888,14 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   (`openfl_flight_desktop_clipboard_formats`) for the format helpers it shares. Wayland windows, macOS and Windows
   are not carried: `DragData.isSupported` is `false` there and windows stay no drop targets, while files and text
   dropped still reach `onDropFile` and `onDropText`.
+- **Compression levels without fmt** (`host/native/zlib`, `flighthost.ZlibDeflate`). Lime 8.4's
+  `Bytes.compress` with a level went through `haxe.zip.Compress`, which on HashLink is `hl.Format` from the fmt
+  library that Lime does not ship, so a HashLink build failed to load without `fmt.hdll`. Flight's deflate encoder
+  has no levels (one fixed-Huffman block), so native builds deflate through the zlib-ng Lime 8.4 builds, already
+  vendored for the image codec, with `deflateInit`'s settings (window 15, memory level 8), raw streams with the
+  window bits negated. The collector runs during it, as with Lime's binding. Still open on HashLink and hxcpp
+  alike: Flight's zlib decompression and LZMA compression hold the collector (`CompressionOutputTest`), and
+  Flight's LZMA encoder takes no preset (`CompressionTest.testLZMAPresetsReachTheEncoder`).
 - **Frame pacing in the browser.** `FramePacing` made a `sys.thread.Mutex` and called `Sys.sleep` on every target,
   so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
   desktop loop sleeps.
