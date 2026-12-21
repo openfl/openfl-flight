@@ -13,3 +13,9 @@ All six URLLoader wire steps passed. The npm build, public API comparison, smoke
 ## Lime 8.4 regression selector
 
 Both runtimes reported all 227 methods with the exact 23-class selector in the checked-in README. Each reported 216 passes, two failures, and nine environmental skips. The two failing methods were OpenGL software fallback and window stacking. Stacking contributed two assertion failures. All four compositor methods emitted the missing-xprop skip trace, including the transparent-window case Builder observed failing. HashLink had 571/574 passing assertions and hxcpp had 572/575. See the [method results](lime-methods.tsv) and [raw assertion totals](lime-summary.tsv).
+
+## Quiet Chromium HaxeFlixel catalogs
+
+The stock OpenFL catalog ran from 11:21:50 to 11:43:14 UTC. The OpenFL Flight catalog followed from 11:43:14 to 12:04:36 UTC. Both ran all 43 demos, with 42 artwork passes, one expected FlxSpriteFilters divergence, and exit 0. BlendModeShaders matched at 0.00% changed pixels in each lane. See the [stock catalog](flixel-stock-openfl.tsv), [OpenFL Flight catalog](flixel-openfl-flight.tsv), and [serial run log](logs/flixel-launch.log).
+
+The first NativeWindow matrix picked up a stale local Haxelib registry through the temporary directory's parent. The first standalone C++ resource and mouse-lock builds lacked an explicit Haxelib registry. The HashLink resource and plain mouse-lock probes passed on SDL and Winit. The local probe wrapper used xdotool to locate the target X11 window because xwininfo is absent.

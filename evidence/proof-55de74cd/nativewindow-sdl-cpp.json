@@ -1,0 +1,10 @@
+{
+  "edition": "9.6.0-dev",
+  "route": "flight-sdl-cpp",
+  "projects": {
+    "nativewindow": {
+      "buildExit": 1,
+      "cases": []
+    }
+  }
+}
