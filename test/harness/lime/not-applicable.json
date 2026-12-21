@@ -14,5 +14,13 @@
   {
     "case": "graphics.ImageBlurNativeTest.testNativeBlurWritesTheBytesStackBlurWrites",
     "reason": "compares Lime's native blur (NativeCFFI.lime_image_data_util_gaussian_blur, a CFFI binding) with its Haxe StackBlur blur; lime-flight's gaussianBlur is that Haxe blur on every target, so there is no native blur to compare"
+  },
+  {
+    "case": "ui.WindowStateTest.testAnOpenGLWindowWhosePixelFormatIsRefusedHasTheBasicOne",
+    "reason": "LIME_TEST_FAIL_OPENGL_WINDOWS refuses Lime's own SDL_CreateWindow calls so its fallbacks run; lime-flight's windows are made by Flight's SDL host, and lime-flight has no Cairo or software window to fall back to, so the variable is not honored (review-29b61283)"
+  },
+  {
+    "case": "ui.WindowStateTest.testAnOpenGLWindowThatCantBeMadeFallsBackToSoftware",
+    "reason": "LIME_TEST_FAIL_OPENGL_WINDOWS refuses Lime's own SDL_CreateWindow calls so its fallbacks run; lime-flight's windows are made by Flight's SDL host, and lime-flight has no Cairo or software window to fall back to, so the variable is not honored (review-29b61283)"
   }
 ]
