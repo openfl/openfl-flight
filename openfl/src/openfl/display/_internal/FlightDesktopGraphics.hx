@@ -62,28 +62,24 @@ class FlightDesktopGraphics
 	{
 		final nativeGrid = flight.Geometry.createRectangle(grid.x, grid.y, grid.width, grid.height);
 		final nativeBounds = flight.Geometry.createRectangle(bounds.x, bounds.y, bounds.width, bounds.height);
-		#if (openfl_flight_desktop_scale9_haxe && openfl_flight_desktop_scale9_export)
-		final mapped = FlightDesktopScale9Remap.map(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
-		#else
 		final mapped = GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
-		#end
 		flight.Geometry.freeRectangle(nativeBounds);
 		flight.Geometry.freeRectangle(nativeGrid);
 		return mapped;
 	}
 
-	#if openfl_flight_desktop_scale9_export
-	/** Maps through one remap by name, for comparing them: the Rust remap, or with `haxe` the Haxe remap over Flight's command buffers. **/
-	public static function mapScale9With(haxe:Bool, shape:DisplayNode, source:DisplayNode, grid:Rectangle, bounds:Rectangle, scaleX:Float,
-			scaleY:Float, strokeX:Float, strokeY:Float):Bool
+	#if openfl_flight_desktop_scale9_explain
+	/** A test assertion on the scale9 mapping of `source`: 1 when Flight's nine-slice explanation reports every paint
+		mapped and the mapping keeps every geometry command, triangle command and shader quad, 0 when Flight reports
+		paint unmapped, -2 when the mapping loses geometry, -1 when Flight refuses the grid or scale. **/
+	public static function explainScale9(source:DisplayNode, grid:Rectangle, bounds:Rectangle, scaleX:Float, scaleY:Float):Int
 	{
 		final nativeGrid = flight.Geometry.createRectangle(grid.x, grid.y, grid.width, grid.height);
 		final nativeBounds = flight.Geometry.createRectangle(bounds.x, bounds.y, bounds.width, bounds.height);
-		final mapped = haxe ? FlightDesktopScale9Remap.map(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY)
-			: GraphicsAbi.mapScale9(shape, source, nativeGrid, nativeBounds, scaleX, scaleY, strokeX, strokeY);
+		final result = GraphicsAbi.explainScale9(source, nativeGrid, nativeBounds, scaleX, scaleY);
 		flight.Geometry.freeRectangle(nativeBounds);
 		flight.Geometry.freeRectangle(nativeGrid);
-		return mapped;
+		return result;
 	}
 	#end
 
@@ -289,6 +285,11 @@ private extern class GraphicsAbi
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_map_scale9") #else @:native("openfl_desktop_graphics_map_scale9") #end
 	static function mapScale9(shape:DisplayNode, source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float,
 		strokeX:Float, strokeY:Float):Bool;
+
+	#if openfl_flight_desktop_scale9_explain
+	#if hl @:hlNative("flight", "openfl_desktop_graphics_explain_scale9") #else @:native("openfl_desktop_graphics_explain_scale9") #end
+	static function explainScale9(source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float):Int;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy_styles") #else @:native("openfl_desktop_graphics_copy_styles") #end
 	static function copyStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Bool;

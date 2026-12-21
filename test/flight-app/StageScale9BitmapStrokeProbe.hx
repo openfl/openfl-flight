@@ -67,6 +67,7 @@ class StageScale9BitmapStrokeProbe
 			#if js
 			Browser.document.body.dataset.bitmapStroke = "ready";
 			#else
+			Scale9PaintCheck.requireComplete(stage);
 			Sys.println("OPENFL_BITMAP_STROKE_READY");
 			#end
 		});

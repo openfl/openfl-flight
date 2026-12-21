@@ -1503,6 +1503,20 @@ private typedef GraphicsBitmapPaint =
 	}
 	#end
 
+	#if (openfl_flight_native_host && openfl_flight_desktop_scale9_explain)
+	// A test assertion: whether Flight's nine-slice mapping reaches every paint of every segment under the grid and
+	// scale last drawn. True when nothing is sliced.
+	@:noCompletion private function __explainScale9():Bool
+	{
+		if (__drawnScale9Grid == null || __scale9Owner == null) return true;
+		final bounds = new Rectangle();
+		__getBounds(bounds, new Matrix(), false);
+		for (source in __shapeOwners)
+			if (FlightShape.explainScale9(source.node, __drawnScale9Grid, bounds, __drawnScale9X, __drawnScale9Y) != 1) return false;
+		return true;
+	}
+	#end
+
 	private function __clearScale9():Void
 	{
 		if (__scale9Root != null)

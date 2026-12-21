@@ -55,6 +55,7 @@ class StageScale9ShaderFillProbe
 			#if js
 			Browser.document.body.dataset.shaderFill = "ready";
 			#else
+			Scale9PaintCheck.requireComplete(stage);
 			Sys.println("OPENFL_SHADER_FILL_READY");
 			#end
 		});

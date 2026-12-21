@@ -50,6 +50,7 @@ class StageScale9GradientStrokeProbe
 			#if js
 			Browser.document.body.dataset.gradientStroke = "ready";
 			#else
+			Scale9PaintCheck.requireComplete(stage);
 			Sys.println("OPENFL_GRADIENT_STROKE_READY");
 			#end
 		});

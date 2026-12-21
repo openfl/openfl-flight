@@ -58,6 +58,7 @@ class StageScale9TriangleOverlapProbe
 			#if js
 			Browser.document.body.dataset.triangleOverlap = "ready";
 			#else
+			Scale9PaintCheck.requireComplete(window.stage);
 			Sys.println("OPENFL_TRIANGLE_OVERLAP_READY");
 			#end
 		});

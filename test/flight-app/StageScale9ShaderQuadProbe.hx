@@ -60,6 +60,7 @@ class StageScale9ShaderQuadProbe
 			#if js
 			Browser.document.body.dataset.shaderQuads = "ready";
 			#else
+			Scale9PaintCheck.requireComplete(stage);
 			Sys.println("OPENFL_SHADER_QUADS_READY");
 			#end
 		});
