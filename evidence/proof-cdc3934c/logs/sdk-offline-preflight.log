@@ -1,0 +1,40 @@
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+Note: switching to 'dfbafe0ac828c72296f693e3b1e335cae9877007'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+fatal: unable to read tree (4718ecaf13624c75293fe1048e515ad5f6f2e3a8)
+file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/build-cache/verify-cdc3934c/product/scripts/build-flight-desktop.mjs:126
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                 ^
+
+Error: git failed (128)
+    at run (file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/build-cache/verify-cdc3934c/product/scripts/build-flight-desktop.mjs:126:34)
+    at file:///home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/build-cache/verify-cdc3934c/product/scripts/build-flight-desktop.mjs:34:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:263:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:540:24)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v20.19.2
