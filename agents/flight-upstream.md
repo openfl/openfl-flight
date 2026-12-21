@@ -1088,8 +1088,11 @@ the probes for each replacement.
   `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the window with `xwininfo`, the probe passes on
   SDL hxcpp. The mouse lock itself works.
 - **Ask.** SDL: write `WM_NAME` with `XStdICCTextStyle`, which gives `STRING` where the title allows it and
-  `COMPOUND_TEXT` otherwise, as SDL2 did in effect. No change here until the user decides whether to carry an SDL
-  source patch.
+  `COMPOUND_TEXT` otherwise, as SDL2 did in effect.
+- **Patch.** `native/desktop-window/sdl3-src-wm-name.patch` makes that one-line change in `sdl3-src` 3.4.22
+  (review's ruling, 2026-12-21). The desktop build gives Cargo the patched crate through `[patch.crates-io]`, and
+  `native/desktop-window/sdl3-src-lock.patch` drops the crate's registry source from Flight's `Cargo.lock` so
+  `--locked` accepts it. Both go once SDL takes the change and Flight moves to an `sdl3-src` that has it.
 
 ## Template for new entries
 

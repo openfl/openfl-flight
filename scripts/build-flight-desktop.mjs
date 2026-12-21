@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-source-patches.mjs';
+import { flightHxCommit, flightSourceCommit, nativeCratePatches, nativeManifestPatches, nativeOverlayPatches } from './flight-source-patches.mjs';
 
 const [flightPath, hashLinkPath, packagePath, network] = process.argv.slice(2);
 if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--allow-network')) {
@@ -29,6 +30,7 @@ mkdirSync(path.join(temporary, '.cargo'));
 copyFileSync(path.join(root, 'native/cargo-dev-profile.toml'), path.join(temporary, '.cargo/config.toml'));
 
 try {
+  await patchCrates();
   const checkout = path.join(temporary, 'flight-hx');
   run('git', ['clone', '--quiet', '--shared', flight, checkout]);
   run('git', ['checkout', '--quiet', '--detach', flightHxCommit], checkout);
@@ -118,6 +120,38 @@ if (hlInclude) {
   }
 } finally {
   rmSync(temporary, { recursive: true, force: true });
+}
+
+// Gives Cargo patched copies of crates.io sources through [patch.crates-io] in the same config file. Flight's
+// Cargo.lock is patched to match (sdl3-src-lock.patch), so --locked builds accept them.
+async function patchCrates() {
+  const cargoHome = process.env.CARGO_HOME ?? path.join(os.homedir(), '.cargo');
+  const cacheRoot = path.join(cargoHome, 'registry/cache');
+  const crates = path.join(temporary, 'crates');
+  mkdirSync(crates);
+  const entries = [];
+  for (const {name, version, checksum, patch} of nativeCratePatches) {
+    const filename = `${name}-${version}.crate`;
+    const cached = existsSync(cacheRoot)
+      ? readdirSync(cacheRoot).map(index => path.join(cacheRoot, index, filename)).find(file => existsSync(file))
+      : undefined;
+    let archive = cached;
+    if (!archive) {
+      if (!network) throw new Error(`${filename} is not in Cargo's cache (${cacheRoot}); build once with --allow-network`);
+      const response = await fetch(`https://static.crates.io/crates/${name}/${version}/download`);
+      if (!response.ok) throw new Error(`Could not download ${filename} (${response.status})`);
+      archive = path.join(crates, filename);
+      writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
+    }
+    const actual = createHash('sha256').update(readFileSync(archive)).digest('hex');
+    if (actual !== checksum) throw new Error(`${filename} does not match the checksum Flight's Cargo.lock pins`);
+    run('tar', ['-xzf', archive, '-C', crates], crates);
+    const directory = path.join(crates, `${name}-${version}`);
+    // The ceiling keeps git apply from treating an enclosing repository as the patch root.
+    run('git', ['apply', path.join(root, patch)], directory, { ...process.env, GIT_CEILING_DIRECTORIES: crates });
+    entries.push(`${name} = { path = ${JSON.stringify(directory)} }`);
+  }
+  if (entries.length > 0) appendFileSync(path.join(temporary, '.cargo/config.toml'), ['', '[patch.crates-io]', ...entries, ''].join('\n'));
 }
 
 function run(command, args, cwd, env = process.env) {

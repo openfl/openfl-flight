@@ -1,0 +1,15 @@
+diff --git a/SDL/src/video/x11/SDL_x11window.c b/SDL/src/video/x11/SDL_x11window.c
+--- a/SDL/src/video/x11/SDL_x11window.c
++++ b/SDL/src/video/x11/SDL_x11window.c
+@@ -2284,7 +2284,10 @@ bool SDL_X11_SetWindowTitle(Display *display, Window xwindow, char *title)
+ {
+     Atom _NET_WM_NAME = X11_XInternAtom(display, "_NET_WM_NAME", False);
+     XTextProperty titleprop;
+-    int conv = X11_XmbTextListToTextProperty(display, &title, 1, XTextStyle, &titleprop);
++    /* ICCCM types WM_NAME as STRING or COMPOUND_TEXT. XTextStyle types it in the locale's encoding instead, which a
++       UTF-8 locale makes UTF-8, and clients that read WM_NAME alone then find no title. XStdICCTextStyle gives STRING
++       where the title allows it and COMPOUND_TEXT otherwise, as SDL2 did in effect. */
++    int conv = X11_XmbTextListToTextProperty(display, &title, 1, XStdICCTextStyle, &titleprop);
+     Status status;
+ 
+     if (X11_XSupportsLocale() != True) {
