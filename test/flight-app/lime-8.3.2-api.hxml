@@ -1,0 +1,3 @@
+-cp lime/src
+-D lime_flight
+--macro include("lime", true, ["lime.tools", "lime._internal.macros", "lime._internal.backend.html5", "lime._internal.backend.flash"], ["lime/src"])
