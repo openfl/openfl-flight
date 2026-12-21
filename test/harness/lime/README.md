@@ -60,17 +60,25 @@ and the appropriate Lime source on the class path. For stock eval also add
 the harness source and `-D harness_lime_unit_reference`. Use `--classes` with
 `prepare` and `compare` to reproduce a class subset.
 
-The builder's app/system/ui regression set (23 classes, 227 tests on
-HashLink, run with `OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_AUDIO_DRIVER=dummy`
+The builder's app/system/ui regression set (27 classes, 251 tests on
+HashLink and hxcpp, run with `OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_AUDIO_DRIVER=dummy`
 under `xvfb-run -a`) is prepared with:
 
 ```sh
-python3 test/harness/lime/check-unit.py prepare build/lime-unit/regression --classes '^(app\.(EventTest|FrameOptionsTest|FrameSwapCollectorTest|FutureTest|PromiseTest|TimerThreadTest|WorkerPromiseTest)|system\.(BackgroundWorkerTest|CacheDirectoryTest|FileSystemInfoTest|LocaleTest|SensorTest|ThreadPoolTest|TimerTest|TrashTest|UserIdleTimeTest)|ui\.(KeyCodeTest|KeyModifierTest|WindowCompositorTest|WindowEventTest|WindowFullscreenStateTest|WindowOrderTest|WindowStateTest))$'
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/regression --classes '^(app\.(EventTest|FrameOptionsTest|FrameSwapCollectorTest|FutureTest|PromiseTest|TimerThreadTest|WorkerPromiseTest|ApplicationBackgroundTest)|system\.(BackgroundWorkerTest|CacheDirectoryTest|FileSystemInfoTest|LocaleTest|SensorTest|ThreadPoolTest|TimerTest|TrashTest|UserIdleTimeTest|UserDirectoryTest)|ui\.(KeyCodeTest|KeyModifierTest|WindowCompositorTest|WindowEventTest|WindowFullscreenStateTest|WindowOrderTest|WindowStateTest|WindowDisplayTest|GamepadTest))$'
 ```
 
-At 9076b2ad it gives 4 known failing assertions: the transparent window not bypassing
-the compositor, the OpenGL software fallback hook, and two in window
-stacking order (one test).
+At 9c3d4dea, with the SDK built with `native/desktop-gamepad/sdl-gamepad-vanished.patch`, it gives 249 passes
+and 2 known failing tests (3 assertions) on both HashLink and hxcpp: the transparent window not bypassing the
+compositor (`ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassTheCompositor`), and two assertions in
+window stacking order (`ui.WindowOrderTest.testWindowsAreStackedAsAsked`). The OpenGL software fallback hook is not
+applicable (`not-applicable.json`).
+
+`LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
+window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
+with `xdotool search --name` and run the probe under `LC_ALL=C`: in a UTF-8 locale SDL 3 types an hxcpp window's
+`WM_NAME` by the locale's encoding, which `xdotool` can't match (see "SDL3: WM_NAME in the locale's encoding" in
+`agents/flight-upstream.md`).
 
 The classes run in an order utest picks, which differs between runs and
 targets, so a test that leaves state behind shows in whichever class follows
