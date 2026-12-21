@@ -289,3 +289,119 @@ pub unsafe extern "C" fn openfl_desktop_text_write_clipboard(host: *mut crate::F
     let mut context = Context::from_waker(Waker::noop());
     matches!(result.as_mut().poll(&mut context), Poll::Ready(Ok(true)))
 }
+
+// The clipboard's formats besides text, by MIME type, through SDL's clipboard data: Lime 8.4's Clipboard.setData,
+// getData and hasFormat. Setting replaces everything the clipboard holds, as setting its text does.
+mod clipboard_data {
+    use std::ffi::{CStr, CString, c_char, c_void};
+
+    unsafe extern "C" {
+        fn SDL_SetClipboardData(
+            callback: Option<unsafe extern "C" fn(*mut c_void, *const c_char, *mut usize) -> *const c_void>,
+            cleanup: Option<unsafe extern "C" fn(*mut c_void)>,
+            userdata: *mut c_void,
+            mime_types: *mut *const c_char,
+            num_mime_types: usize,
+        ) -> bool;
+        fn SDL_ClearClipboardData() -> bool;
+        fn SDL_GetClipboardData(mime_type: *const c_char, size: *mut usize) -> *mut c_void;
+        fn SDL_HasClipboardData(mime_type: *const c_char) -> bool;
+        fn SDL_free(memory: *mut c_void);
+        fn SDL_WasInit(flags: u32) -> u32;
+    }
+
+    const SDL_INIT_VIDEO: u32 = 0x20;
+
+    struct Items {
+        mimes: Vec<CString>,
+        data: Vec<Vec<u8>>,
+    }
+
+    unsafe extern "C" fn provide(userdata: *mut c_void, mime: *const c_char, size: *mut usize) -> *const c_void {
+        let items = unsafe { &*userdata.cast::<Items>() };
+        let mime = if mime.is_null() { None } else { Some(unsafe { CStr::from_ptr(mime) }) };
+        let found = mime.and_then(|mime| items.mimes.iter().position(|item| item.as_c_str() == mime));
+        match found {
+            Some(index) => {
+                unsafe { *size = items.data[index].len() };
+                items.data[index].as_ptr().cast()
+            }
+            None => {
+                unsafe { *size = 0 };
+                std::ptr::null()
+            }
+        }
+    }
+
+    unsafe extern "C" fn release(userdata: *mut c_void) {
+        drop(unsafe { Box::from_raw(userdata.cast::<Items>()) });
+    }
+
+    unsafe fn bytes<'a>(data: *const u8, length: i32) -> Option<&'a [u8]> {
+        if length == 0 { return Some(&[]); }
+        if length < 0 || data.is_null() { return None; }
+        Some(unsafe { std::slice::from_raw_parts(data, length as usize) })
+    }
+
+    fn mime(name: &[u8]) -> Option<CString> {
+        CString::new(name).ok()
+    }
+
+    // `data` holds the items as little-endian 32-bit lengths: for each one its MIME type's length and the type, then
+    // its data's length and the data. No items empties the clipboard.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn openfl_desktop_clipboard_set_items(data: *const u8, length: i32) -> bool {
+        std::panic::catch_unwind(|| {
+            let Some(mut input) = (unsafe { bytes(data, length) }) else { return false };
+            let mut items = Items { mimes: Vec::new(), data: Vec::new() };
+            let mut take = |input: &mut &[u8]| -> Option<Vec<u8>> {
+                let size = u32::from_le_bytes(input.get(..4)?.try_into().ok()?) as usize;
+                let value = input.get(4..4 + size)?.to_vec();
+                *input = &input[4 + size..];
+                Some(value)
+            };
+            while !input.is_empty() {
+                let (Some(name), Some(value)) = (take(&mut input), take(&mut input)) else { return false };
+                let Some(name) = mime(&name) else { return false };
+                if items.mimes.contains(&name) { continue; }
+                items.mimes.push(name);
+                items.data.push(value);
+            }
+            // Without video SDL has no clipboard, and would refuse the items without taking them
+            if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } == 0 { return false; }
+            if items.mimes.is_empty() {
+                return unsafe { SDL_ClearClipboardData() };
+            }
+            let mut names: Vec<*const c_char> = items.mimes.iter().map(|name| name.as_ptr()).collect();
+            let count = names.len();
+            let userdata = Box::into_raw(Box::new(items));
+            // SDL copies the types, and owns the items from here, releasing them when the clipboard is next set
+            unsafe { SDL_SetClipboardData(Some(provide), Some(release), userdata.cast(), names.as_mut_ptr(), count) }
+        }).unwrap_or(false)
+    }
+
+    /// The clipboard's data in `mime`: its length, or -1 when it holds none, copied when `capacity` holds it.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn openfl_desktop_clipboard_get_data(
+        mime_type: *const u8, mime_length: i32, destination: *mut u8, capacity: i32,
+    ) -> i32 {
+        std::panic::catch_unwind(|| {
+            let Some(name) = (unsafe { bytes(mime_type, mime_length) }).and_then(mime) else { return -1 };
+            let mut size = 0usize;
+            let data = unsafe { SDL_GetClipboardData(name.as_ptr(), &mut size) };
+            if data.is_null() { return -1; }
+            let length = i32::try_from(size).unwrap_or(-1);
+            if length > 0 && capacity >= length && !destination.is_null() {
+                unsafe { std::ptr::copy_nonoverlapping(data.cast::<u8>(), destination, size) };
+            }
+            unsafe { SDL_free(data) };
+            length
+        }).unwrap_or(-1)
+    }
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn openfl_desktop_clipboard_has_data(mime_type: *const u8, mime_length: i32) -> bool {
+        let Some(name) = (unsafe { bytes(mime_type, mime_length) }).and_then(mime) else { return false };
+        unsafe { SDL_HasClipboardData(name.as_ptr()) }
+    }
+}

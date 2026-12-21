@@ -129,6 +129,63 @@ class ClipboardText
 		return true;
 	}
 
+	#if openfl_flight_desktop_clipboard_formats
+	/** Whether the desktop clipboard takes data by MIME type, as where the desktop text host is attached **/
+	public static function hasFormats():Bool
+		return services != null;
+
+	/**
+		Replaces what the clipboard holds with `items`, each data under its MIME type, or empties it for none.
+		The text, if any, is among them under the text types.
+	**/
+	public static function setItems(items:Array<{mime:String, data:Bytes}>):Bool
+	{
+		final output = new haxe.io.BytesOutput();
+		output.bigEndian = false;
+		for (item in items)
+		{
+			final mime = Bytes.ofString(item.mime);
+			output.writeInt32(mime.length);
+			output.write(mime);
+			output.writeInt32(item.data.length);
+			output.write(item.data);
+		}
+		final encoded = output.getBytes();
+		final set = DesktopClipboardAbi.setItems(encoded.length == 0 ? null : pointer(encoded), encoded.length);
+		// What the clipboard's text is now
+		read();
+		return set;
+	}
+
+	/** The clipboard's data under `mime`, or null where it holds none **/
+	public static function getData(mime:String):Bytes
+	{
+		final name = Bytes.ofString(mime);
+		var bytes = Bytes.alloc(256);
+		var length = DesktopClipboardAbi.getData(pointer(name), name.length, pointer(bytes), bytes.length);
+		while (length > bytes.length)
+		{
+			bytes = Bytes.alloc(length);
+			length = DesktopClipboardAbi.getData(pointer(name), name.length, pointer(bytes), bytes.length);
+		}
+		return length < 0 ? null : bytes.sub(0, length);
+	}
+
+	public static function hasData(mime:String):Bool
+	{
+		final name = Bytes.ofString(mime);
+		return DesktopClipboardAbi.hasData(pointer(name), name.length);
+	}
+	#end
+
+	#if js
+	/** Keeps the text a paste held, without dispatching, where the paste is announced once with its other formats **/
+	public static function rememberPasted(value:String):Void
+	{
+		cached = value;
+	}
+	#end
+
 	private static function record(value:String):Void
 	{
 		if (cached == value) return;
@@ -158,6 +215,17 @@ private extern class DesktopClipboardAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_clipboard_watch_free") #else @:native("openfl_desktop_clipboard_watch_free") #end
 	static function freeWatch(watch:ClipboardWatch):Void;
+	#end
+
+	#if openfl_flight_desktop_clipboard_formats
+	#if hl @:hlNative("flight", "openfl_desktop_clipboard_set_items") #else @:native("openfl_desktop_clipboard_set_items") #end
+	static function setItems(data:BytePointer, length:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_clipboard_get_data") #else @:native("openfl_desktop_clipboard_get_data") #end
+	static function getData(mime:BytePointer, mimeLength:Int, destination:BytePointer, capacity:Int):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_clipboard_has_data") #else @:native("openfl_desktop_clipboard_has_data") #end
+	static function hasData(mime:BytePointer, mimeLength:Int):Bool;
 	#end
 }
 #end

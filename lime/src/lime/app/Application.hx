@@ -137,9 +137,14 @@ class Application extends Module
 	#if (openfl_flight_desktop_display_orientation && (hl || cpp))
 	private var displayOrientation:flighthost.DesktopDisplayOrientation;
 	#end
+	#if (openfl_flight_native_host && (hl || cpp))
+	// The desktop services held for what the application uses before or without a window, such as the clipboard and
+	// the screen timeout, as Lime starts SDL as the application is made
+	private var retainedServices:flighthost.DesktopServices;
+	private var retainedServicesClosed = false;
+	#end
 	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
-	private var screenTimeoutServices:flighthost.DesktopServices;
-	private var screenTimeoutVideoClosed = false;
+	private var screenTimeoutAttached = false;
 	#end
 	private var touchCallbacksAttached = false;
 	private var controllerCallbacksAttached = false;
@@ -189,12 +194,15 @@ class Application extends Module
 				releaseAccelerometer = null;
 			}
 			#end
-			#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
-			screenTimeoutVideoClosed = true;
-			if (screenTimeoutServices != null)
+			#if (openfl_flight_native_host && (hl || cpp))
+			retainedServicesClosed = true;
+			#if openfl_flight_desktop_screen_timeout
+			screenTimeoutAttached = false;
+			#end
+			if (retainedServices != null)
 			{
-				final services = screenTimeoutServices;
-				screenTimeoutServices = null;
+				final services = retainedServices;
+				retainedServices = null;
 				services.release();
 			}
 			#end
@@ -561,22 +569,38 @@ class Application extends Module
 		dispatchingExit = false;
 	}
 
+	#if (openfl_flight_native_host && (hl || cpp))
+	/** The desktop services, held until the application exits, or null once it is exiting **/
+	@:allow(lime.system)
+	private function __retainDesktopServices():flighthost.DesktopServices
+	{
+		if (retainedServicesClosed) return null;
+		if (retainedServices == null)
+		{
+			final storage = flighthost.SystemPaths.applicationStorageDirectory(meta);
+			retainedServices = flighthost.DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
+		}
+		return retainedServices;
+	}
+	#end
+
 	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
 	@:allow(lime.system.System)
 	private function __retainScreenTimeoutVideo():Void
 	{
-		if (screenTimeoutVideoClosed || screenTimeoutServices != null) return;
-		final storage = flighthost.SystemPaths.applicationStorageDirectory(meta);
-		screenTimeoutServices = flighthost.DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
-		flighthost.DesktopScreenTimeout.attach(screenTimeoutServices);
+		if (screenTimeoutAttached) return;
+		final services = __retainDesktopServices();
+		if (services == null) return;
+		screenTimeoutAttached = true;
+		flighthost.DesktopScreenTimeout.attach(services);
 	}
 	#end
 
 	private function bind(host:WindowHost):Window
 	{
 		for (window in __windows) if (window.host == host) return window;
-		#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
-		screenTimeoutVideoClosed = false;
+		#if (openfl_flight_native_host && (hl || cpp))
+		retainedServicesClosed = false;
 		#end
 		attachTouchCallbacks();
 		attachControllerCallbacks();

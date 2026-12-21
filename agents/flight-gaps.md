@@ -4847,3 +4847,28 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   expose frames after entering or leaving fullscreen and after a restore from it, whole wheel steps when
   `preciseMouseWheel` is off, the creation attribute `displayMode` applied before fullscreen, the window's SDL
   flags and transparency read for the suite, and a closed window's `handle` being null.
+
+## Lime 8.4 drops and clipboard formats (item e, 2026-12-21)
+
+- **Drops.** `Window.onDropStart`, `onDropText` and `onDropEnd` come from every part of a drop, through the shared
+  host's `WindowHost.drops` signal, so lime-flight's events stay on the one window-host path. On SDL the parts are
+  `sdl-drop-events.patch`'s (see the patch register); Flight's drop-file capability gives only files. Winit reports
+  only files, so the overlay counts the files it reports between two reads as one drop, between one start and end.
+  `NativeApplication.handleDropEvent` dispatches a drop with no window to every window, as Lime 8.4 does. In the
+  browser a drop of files or text comes between a start and an end, as Lime 8.4's HTML5 window dispatches it.
+- **Clipboard formats.** Lime 8.4's `ClipboardFormat` and `Clipboard.clear`, `getData`, `hasFormat` and `setData` are
+  carried, with its private `__isOfFormat` and `__splitFileList`. Flight's clipboard capability holds text only, so
+  the text overlay (`native/desktop-text`) gains `openfl_desktop_clipboard_set_items`, `_get_data` and `_has_data`
+  over SDL 3's MIME clipboard (`SDL_SetClipboardData`), which SDL serves on X11 and Wayland, without the GTK that
+  native-desktop loads for Linux. The types are native-desktop's: `text/html`, `text/rtf`, `text/x-moz-url`
+  (UTF-16, as browsers write it), `text/uri-list` (with `x-special/gnome-copied-files` for file managers) and
+  `image/png`, made and read with lime-flight's PNG codec; text goes under SDL's text types. Lime 8.4's
+  `HTML5Clipboard` is carried for the browser, keeping a paste's text in the shared clipboard cache.
+- **Before a window opens.** Lime starts SDL as the application is made, so its clipboard is the system's at once.
+  lime-flight's desktop services started with the first window, and before it `Clipboard.text` only kept what was
+  set. `Application.__retainDesktopServices` now holds them from the first clipboard use (and the screen timeout's,
+  which held them the same way), so the clipboard is the system's before a window opens, until the application
+  exits. `NativeCFFI.lime_clipboard_get_text`, which ClipboardFormatTest calls on HashLink, reads it.
+- **Frame pacing in the browser.** `FramePacing` made a `sys.thread.Mutex` and called `Sys.sleep` on every target,
+  so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
+  desktop loop sleeps.

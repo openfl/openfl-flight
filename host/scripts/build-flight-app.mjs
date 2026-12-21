@@ -145,8 +145,11 @@ try {
     const textHeader = path.join(flight, 'native/include/openfl_desktop_text.h');
     if (existsSync(textHeader)) {
       args.push('-D', 'openfl_flight_desktop_text');
-      if (readFileSync(textHeader, 'utf8').includes('openfl_desktop_clipboard_watch('))
+      const textApi = readFileSync(textHeader, 'utf8');
+      if (textApi.includes('openfl_desktop_clipboard_watch('))
         args.push('-D', 'openfl_flight_desktop_clipboard_watch');
+      if (textApi.includes('openfl_desktop_clipboard_set_items('))
+        args.push('-D', 'openfl_flight_desktop_clipboard_formats');
     }
     const textCanvasHeader = path.join(flight, 'native/include/openfl_desktop_text_canvas.h');
     if (existsSync(textCanvasHeader)) {

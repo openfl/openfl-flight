@@ -105,6 +105,11 @@ text) and only paths that exist; the files it reports together come between one 
 this under X11: `test/display-smoke/check-native-lime-drop.sh` drops text and files on it with
 `test/display-smoke/xdnd-send.py`, a small XDND source over `libX11` (pass `--files-only` for a Winit build).
 
+Clipboard formats (`system.ClipboardFormatTest` with `LIME_TEST_CLIPBOARD=1`) need a desktop SDK whose
+`openfl_desktop_text.h` has `openfl_desktop_clipboard_set_items`; with an older one `setData` takes only text, and
+the format cases pass with stock's trace that only text was tested. Under Xvfb all of them pass on HashLink and
+hxcpp, and on Chromium, where the headless browser refuses the page's write and that case traces it, as on stock.
+
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
 with `xdotool search --name`. A desktop SDK built with `native/desktop-window/sdl3-src-wm-name.patch` types

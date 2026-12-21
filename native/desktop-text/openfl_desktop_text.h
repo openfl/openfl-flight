@@ -28,6 +28,9 @@ typedef struct DesktopClipboardWatch DesktopClipboardWatch;
 DesktopClipboardWatch *openfl_desktop_clipboard_watch(FlightSdlServiceHost *host);
 bool openfl_desktop_clipboard_watch_take(const DesktopClipboardWatch *watch);
 void openfl_desktop_clipboard_watch_free(DesktopClipboardWatch *watch);
+bool openfl_desktop_clipboard_set_items(const uint8_t *data, int32_t length);
+int32_t openfl_desktop_clipboard_get_data(const uint8_t *mime_type, int32_t mime_length, uint8_t *destination, int32_t capacity);
+bool openfl_desktop_clipboard_has_data(const uint8_t *mime_type, int32_t mime_length);
 
 #ifdef __cplusplus
 }

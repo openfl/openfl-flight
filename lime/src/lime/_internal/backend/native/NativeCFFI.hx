@@ -120,6 +120,20 @@ class NativeCFFI
 
 	#if (lime >= "8.4.0-rc.1")
 	/**
+		The clipboard's text as Lime's binding gives it, or null without any: the suite's ClipboardFormatTest reads it
+		through the binding on HashLink, to see that what each read copies is collected.
+	**/
+	public static function lime_clipboard_get_text():#if hl hl.Bytes #else String #end
+	{
+		final text = flighthost.ClipboardText.read();
+		#if hl
+		return text == null ? null : @:privateAccess text.toUtf8();
+		#else
+		return text;
+		#end
+	}
+
+	/**
 		The directory of `type` (Lime's SystemDirectory) for `company` and `file`, as Lime's binding: the suite's
 		CacheDirectoryTest reads the cache directory through it after changing XDG_CACHE_HOME, which System, keeping
 		the path it read first, would not see. The cache directory (6), application storage (1), the desktop (2) and

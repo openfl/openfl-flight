@@ -84,3 +84,18 @@ HL_PRIM void HL_NAME(openfl_desktop_clipboard_watch_free)(vbyte *watch) {
     openfl_desktop_clipboard_watch_free((DesktopClipboardWatch *)watch);
 }
 DEFINE_PRIM(_VOID, openfl_desktop_clipboard_watch_free, _BYTES);
+
+HL_PRIM bool HL_NAME(openfl_desktop_clipboard_set_items)(const vbyte *data, int32_t length) {
+    return openfl_desktop_clipboard_set_items(data, length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_clipboard_set_items, _BYTES _I32);
+
+HL_PRIM int32_t HL_NAME(openfl_desktop_clipboard_get_data)(const vbyte *mime_type, int32_t mime_length, vbyte *destination, int32_t capacity) {
+    return openfl_desktop_clipboard_get_data(mime_type, mime_length, destination, capacity);
+}
+DEFINE_PRIM(_I32, openfl_desktop_clipboard_get_data, _BYTES _I32 _BYTES _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_clipboard_has_data)(const vbyte *mime_type, int32_t mime_length) {
+    return openfl_desktop_clipboard_has_data(mime_type, mime_length);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_clipboard_has_data, _BYTES _I32);
