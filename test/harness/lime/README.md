@@ -74,6 +74,18 @@ compositor (`ui.WindowCompositorTest.testATransparentWindowDoesNotAskToBypassThe
 window stacking order (`ui.WindowOrderTest.testWindowsAreStackedAsAsked`). The OpenGL software fallback hook is not
 applicable (`not-applicable.json`).
 
+The text classes (`text.FontTest`, `FontRenderTest`, `FontGlyphOutputTest`, `FontReleasedDuringACallTest`,
+`HarfBuzzFontTest`, `HarfBuzzBufferTest`, `HarfBuzzSetTest`, `UTF8StringTest` and `SystemFontTest`) pass in full on
+HashLink and hxcpp (1,167 assertions each) with:
+
+```sh
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/text --classes '^text\.(FontTest|FontRenderTest|FontGlyphOutputTest|FontReleasedDuringACallTest|HarfBuzzFontTest|HarfBuzzBufferTest|HarfBuzzSetTest|UTF8StringTest|SystemFontTest)$'
+```
+
+`SystemFontTest` reads the machine's fontconfig fonts: without a font for Japanese text it traces that the fallback
+to one was not tested, and without an italic face of the `sans-serif` family it traces that the regular face was
+given, as stock does.
+
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
 with `xdotool search --name` and run the probe under `LC_ALL=C`: in a UTF-8 locale SDL 3 types an hxcpp window's

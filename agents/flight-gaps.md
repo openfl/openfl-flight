@@ -2609,21 +2609,59 @@ adapter does not add a new method for it.
   directly. Native glyph lookup reads the SFNT character map and returns Lime's
   missing-glyph index. Browser Lime retains its native-glyph sentinels and
   returns null for glyph metrics and rendered glyphs, matching Lime without
-  CFFI. Native glyph metrics and `Font.renderGlyph` share Cairo's FreeType
-  loader and can run with FreeType alone. Metrics use the default slot until
-  a raster or outline size is selected. Single glyph images use the same
-  three shifted grayscale samples as Lime's FreeType build and store pixels
-  in RGBA. `Font.decompose` traverses the selected charmap and reports glyph
-  metrics, relative path commands, and indexed kerning pairs. Both native targets
-  use the same outline decoder. Guarded Lime hxcpp and Flight produce identical
-  Noto Serif and DejaVu Sans records when they use the same FreeType build.
-  System FreeType can produce different low-level hinting results. The guarded
-  Lime HashLink build faults while converting the family name. On hxcpp,
-  `Font.renderGlyphs` supplies an 8-bit shared glyph atlas using the alpha
-  channel from each raster. Stock reads those RGBA records with a one-byte
-  stride, which misreads the next glyph's metadata. HashLink retains Lime's
-  null atlas result and still selects the requested size. Lime's HarfBuzz
-  layout interfaces remain open.
+  CFFI. On native targets each Lime `Font` keeps its own FreeType face, with
+  its own FreeType library, as Lime's native font does: `Font.src` is that face
+  ([NativeFreeTypeFont](../host/src/flighthost/CairoImageContext.hx)), and its
+  size, its variation's design coordinates (`setVariation()`, which also sets
+  `isBold` and `isItalic` from the weight, italic and slant axes) and its stem
+  darkening (`stemDarkening`, `stemDarkeningParameters`, set as FreeType
+  properties on the font's library) are the font's state. `HBFTFont` and
+  `CairoFTFontFace` are made over the same face, sharing it by reference count,
+  so `HBFTFont.changed()` takes up a size `Font.__setSize()` gave, and Cairo
+  is given the face's coordinates as its font options' variations when a
+  context takes the face or a size, as Lime does (#2562), since Cairo restores
+  its own copy of them for each glyph it loads. FreeType reads the font, so
+  fonts that aren't SFNT, such as BDF, open, are named by FreeType's family
+  name and find glyphs through FreeType's character map; an SFNT font keeps the
+  name table's full name, its own metrics tables and the SFNT character map,
+  and only an SFNT font is registered with Flight for drawing. Glyph metrics
+  are at the size the face was last given. `renderGlyph()` gives the three
+  shifted grayscale samples of Lime's FreeType build in RGBA, and a font's own
+  bitmaps (1-bit, grey, LCD, BGRA) as they are; `renderGlyphWithLoadFlags()`
+  renders at a DPI, with FreeType load flags (rendered normally, or in the
+  load target's mode with `FT_LOAD_RENDER`) and a subpixel shift, as Lime 8.4
+  does. `Font.decompose` and `decomposeUnhinted` traverse the selected charmap
+  with the autohinter or with no hinting and report glyph metrics, relative
+  path commands, indexed kerning pairs, and a null style name for a font with
+  none (#2596); on HashLink the arrays are native ones, as Lime's binding gives
+  them. Both native targets use the same outline decoder. Guarded Lime hxcpp
+  and Flight produce identical Noto Serif and DejaVu Sans records when they
+  use the same FreeType build. `Font.renderGlyphs` supplies an 8-bit shared
+  glyph atlas using the alpha channel from each raster. Stock 8.3 read those
+  RGBA records with a one-byte stride, which misread the next glyph's
+  metadata, and its HashLink binding gave no atlas, which lime-flight keeps
+  for Lime 8.3 on HashLink.
+  `Font.fromFile()` takes a face index of a collection (Lime 8.4).
+  `Font.fromSystem()`, `fromSystemFallback()` and `getSystemFontNames()` carry
+  Lime 8.4's `SystemFonts` for Linux: fontconfig, loaded with `dlopen` when
+  first asked for, so nothing links it
+  ([openfl_system_fonts_impl.h](../host/native/cairo/openfl_system_fonts_impl.h)).
+  Lime 8.4's DirectWrite (Windows) and Core Text (macOS, iOS) lookups and its
+  Android font list are not carried yet; those targets find no system font.
+  HarfBuzz under Lime 8.4 reads `HBFont.ppem` with `hb_font_get_ppem`, gives
+  -1 from `glyphFromString()` for text that names no glyph, and gives
+  `HBBlob.dataWritable` as `hb_blob_get_data_writable` does: none once the blob
+  is immutable, and a copy of data given read-only, which the blob then reads.
+  Under Lime 8.3 they keep 8.3's answers (the scale, 0, and the read data).
+  `HB.shape()` under Lime 8.4 gives its `HBFeature`s (tag, value, start and
+  end, -1 for the buffer's end) to `hb_shape` as feature records, leaving out a
+  feature with no tag, as Lime 8.4 does; Lime 8.3's native bindings read the
+  array as doubles and crashed on a non-empty one (#2598), and under Lime 8.3
+  `HBFeature` keeps 8.3's empty class and features are not applied.
+  `UTF8String` under Lime 8.4 is Lime 8.4's abstract over `UnicodeString` on
+  targets where strings are indexed by code point (`indexOf("")`, `split("")`
+  by code point, comparison by code point); Lime 8.3 gave `UnicodeString`.
+  Lime's HarfBuzz layout interfaces remain open.
   Glyph lookup uses Haxe's Unicode iterator. For example, DejaVu Sans U+1F600
   resolves to glyph 5857. Lime 8.3.2's native UTF-8 parser rejects that valid
   sequence and omits it from the glyph list.
