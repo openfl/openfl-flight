@@ -17,3 +17,11 @@ The six focused classes built with exit 0 and reported all 66 methods without an
 ## Full gate first attempt
 
 The shared filesystem reached zero free space while linking the C++ LimeContextLossSmoke probe at step 84. The linker reported “No space left on device.” Step 86 then could not launch that executable. I stopped the gate while step 87 was running. Of the 86 completed commands, 84 returned 0 and two failed as described. Step 83 is the last consecutive successful checkpoint. See the [partial step table](gate-interrupted-steps.tsv) and [linker log](logs/gate-interrupted-L101.log).
+
+## Full gate completion and clipboard replay
+
+The gate resumed at step 84 with the first 83 successful commands and outputs retained. Disk availability caused two brief pauses during later native builds. Step 84 and its dependent runtime step passed after resuming.
+
+The completed per-command gate recorded 227 successes and one failure over all 228 steps. The wrapper exited 0. Its only nonzero command was the HashLink public clipboard probe at step 165. The probe reported “Clipboard did not observe the external replacement” after its peer reported success. The corresponding hxcpp step and all six URLLoader wire steps passed. An isolated post-gate rerun of the same HashLink command and binary returned 0. See the [per-command results](gate-steps.tsv), [failure log](gate-steps/165-L212.log), and [clipboard rerun](logs/gate-clipboard-retry-L212.log).
+
+No HaxeFlixel catalog ran on this head.
