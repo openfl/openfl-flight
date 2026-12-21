@@ -17,3 +17,4 @@ export OPENFL_FLIGHT_STAGE3D_STOCK=1
 export PATH="$cached/x11-tools/usr/bin:$PATH"
 export CARGO_HOME="$cached/cargo-home"
 export PATH="/home/agent/.rustup/toolchains/1.96.0-x86_64-unknown-linux-gnu/bin:$PATH"
+unset WAYLAND_DISPLAY WAYLAND_SOCKET
