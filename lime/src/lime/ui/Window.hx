@@ -158,6 +158,33 @@ class Window
 	public var onClose(default, null) = new Event<Void->Void>();
 	public var onDeactivate(default, null) = new Event<Void->Void>();
 	public var onDropFile(default, null) = new Event<String->Void>();
+	#if (lime >= "8.4.0-rc.1")
+
+	/**
+		Dispatched after everything dropped on the window at once has been
+		dispatched, so files dropped together can be handled as one group.
+
+		Dispatched on native desktop targets and HTML5.
+	**/
+	public var onDropEnd(default, null) = new Event<Void->Void>();
+
+	/**
+		Dispatched when something is dropped on the window, before the files
+		or text it holds are dispatched with `onDropFile` and `onDropText`.
+
+		Dispatched on native desktop targets and HTML5.
+	**/
+	public var onDropStart(default, null) = new Event<Void->Void>();
+
+	/**
+		Dispatched with text dropped on the window, such as a selection dragged
+		from another application.
+
+		Dispatched on macOS, Linux and HTML5. SDL only takes files dropped on a
+		window on Windows.
+	**/
+	public var onDropText(default, null) = new Event<String->Void>();
+	#end
 	public var onEnter(default, null) = new Event<Void->Void>();
 	public var onExpose(default, null) = new Event<Void->Void>();
 	public var onFocusIn(default, null) = new Event<Void->Void>();
@@ -358,6 +385,16 @@ class Window
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
 		host.fileDropped.subscribe(path -> onDropFile.dispatch(path));
+		#if (lime >= "8.4.0-rc.1")
+		// The files go to onDropFile from fileDropped, between the start and the end
+		host.drops.subscribe(drop -> switch (drop)
+		{
+			case Start: onDropStart.dispatch();
+			case Text(text): onDropText.dispatch(text);
+			case End: onDropEnd.dispatch();
+			case File(_):
+		});
+		#end
 		host.render.subscribe(value -> {
 			final current = wrapContext(value);
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))

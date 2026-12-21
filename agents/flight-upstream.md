@@ -1106,6 +1106,19 @@ the probes for each replacement.
 - **Ask.** Take the option as is, and a matching one for the Winit host (`with_transparent`), which lime-flight does
   not yet ask for.
 
+## SDL host: drop events (2026-12-21)
+
+- **Patch.** `native/desktop-window/sdl-drop-events.patch` (`flight-host-sdl`) adds `SdlHost::on_drop`, with a
+  `SdlHostDropKind` of `Begin`, `File`, `Text` or `Complete` and the path or text. Each part of a drop is reported in
+  the order SDL sends it, and a drop that names no window (as on the application's icon) reaches every window, as the
+  event router already does for other windowless events. It is a method, as Flight's FFI inventory requires every
+  free public function of the crate to be lowered. No OpenFL or Lime names.
+- **Why.** Lime 8.4's `onDropStart`, `onDropText` and `onDropEnd`. Flight's `HostInputDropFileCapability` gives only
+  files, so text drops and the grouping of files dropped together were lost.
+- **Ask.** A drop capability in `flight-input` with the same four parts, on both hosts. Winit 0.30 reports only files
+  (`DroppedFile`, after `HoveredFile`), takes only `text/uri-list` and drops paths that don't resolve on disk, so a
+  Winit host could only give `File` parts there until Winit reports text drops.
+
 ## Template for new entries
 
 ```markdown

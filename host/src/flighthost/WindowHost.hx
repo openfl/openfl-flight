@@ -40,6 +40,15 @@ enum abstract WindowNotification(Int) from Int
 	var FocusOut = 10;
 }
 
+/** A part of a drop on the window, in order: the start, the files or the text dropped, then the end. **/
+enum WindowDrop
+{
+	Start;
+	File(path:String);
+	Text(text:String);
+	End;
+}
+
 typedef WindowHostAttributes =
 {
 	@:optional var parameters:Dynamic;
@@ -215,6 +224,8 @@ class WindowHost
 	public final renderContextChanged = new HostSignal<RenderContext>();
 	public final keyboard = new HostSignal<WindowKey>();
 	public final fileDropped = new HostSignal<String>();
+	/** Every part of a drop, where the host reports them; the files also go to `fileDropped` **/
+	public final drops = new HostSignal<WindowDrop>();
 	public final mouse = new HostSignal<WindowMouse>();
 	public final touch = new HostSignal<WindowTouch>();
 	public final textInput = new HostSignal<String>();
@@ -229,6 +240,21 @@ class WindowHost
 	public function publish(meta:Map<String, String>):Void
 	{
 		if (opened != null) opened.dispatch({window: this, meta: meta});
+	}
+
+	/** Dispatches a part of a drop by its type, as Lime numbers them: 0 a file, 1 text, 2 the start and 3 the end **/
+	public function dispatchDrop(kind:Int, text:String):Void
+	{
+		switch (kind)
+		{
+			case 0:
+				fileDropped.dispatch(text);
+				drops.dispatch(File(text));
+			case 1: drops.dispatch(Text(text));
+			case 2: drops.dispatch(Start);
+			case 3: drops.dispatch(End);
+			default:
+		}
 	}
 
 	public function dispatchKey(down:Bool, code:Int, control:Bool, alt:Bool, shift:Bool, command:Bool, ?preventDefault:Void->Void):Void

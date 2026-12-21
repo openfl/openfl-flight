@@ -133,13 +133,17 @@ class NativeApplication
 
 	private function handleDropEvent():Void
 	{
+		final text = CFFI.stringValue(dropEventInfo.file);
 		final window = parent.__windowByID.get(dropEventInfo.windowID);
-		if (window == null || window.host.events.closed) return;
-		switch (dropEventInfo.type)
+		if (window != null)
 		{
-			case DROP_FILE:
-				window.host.fileDropped.dispatch(CFFI.stringValue(dropEventInfo.file));
-			default:
+			if (!window.host.events.closed) window.host.dispatchDrop(cast dropEventInfo.type, text);
+			return;
+		}
+		// SDL doesn't always know the window, as for a file dropped on the application's icon
+		for (window in parent.windows)
+		{
+			if (!window.host.events.closed) window.host.dispatchDrop(cast dropEventInfo.type, text);
 		}
 	}
 

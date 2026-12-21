@@ -169,7 +169,9 @@ try {
         args.push('-D', 'openfl_flight_desktop_window_icon');
       if (windowApi.includes('openfl_desktop_window_set_mouse_lock('))
         args.push('-D', 'openfl_flight_desktop_window_mouse_lock');
-      if (windowApi.includes('openfl_desktop_window_take_drop_file('))
+      if (windowApi.includes('openfl_desktop_window_take_drop('))
+        args.push('-D', 'openfl_flight_desktop_window_drops');
+      else if (windowApi.includes('openfl_desktop_window_take_drop_file('))
         args.push('-D', 'openfl_flight_desktop_window_drop_files');
       if (windowApi.includes('openfl_desktop_window_take_notification('))
         args.push('-D', 'openfl_flight_desktop_window_notifications');

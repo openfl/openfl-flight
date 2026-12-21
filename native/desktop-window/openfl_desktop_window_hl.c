@@ -46,10 +46,10 @@ HL_PRIM int HL_NAME(openfl_desktop_window_take_notification)(const vbyte *geomet
 }
 DEFINE_PRIM(_I32, openfl_desktop_window_take_notification, _BYTES);
 
-HL_PRIM int HL_NAME(openfl_desktop_window_take_drop_file)(const vbyte *geometry, vbyte *destination, int capacity) {
-    return openfl_desktop_window_take_drop_file((const DesktopWindowGeometry *)geometry, destination, capacity);
+HL_PRIM int HL_NAME(openfl_desktop_window_take_drop)(const vbyte *geometry, vbyte *destination, int capacity) {
+    return openfl_desktop_window_take_drop((const DesktopWindowGeometry *)geometry, destination, capacity);
 }
-DEFINE_PRIM(_I32, openfl_desktop_window_take_drop_file, _BYTES _BYTES _I32);
+DEFINE_PRIM(_I32, openfl_desktop_window_take_drop, _BYTES _BYTES _I32);
 
 HL_PRIM bool HL_NAME(openfl_desktop_window_read)(vbyte *geometry, vbyte *destination) {
     return openfl_desktop_window_read((const DesktopWindowGeometry *)geometry, destination);

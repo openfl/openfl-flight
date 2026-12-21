@@ -202,7 +202,22 @@ class FlightDesktopWindowGeometry
 	}
 	#end
 
-	#if openfl_flight_desktop_window_drop_files
+	#if openfl_flight_desktop_window_drops
+	private var dropBuffer = Bytes.alloc(256);
+
+	/** Gives each pending part of a drop: its type (0 a file, 1 text, 2 the start, 3 the end) and its path or text **/
+	private function drainDrops(listener:(Int, String)->Void):Void
+	{
+		while (geometry != null)
+		{
+			final data:RecordPointer = #if hl dropBuffer.getData() #else cpp.Pointer.arrayElem(dropBuffer.getData(), 0).ptr #end;
+			final length = DesktopWindowAbi.takeDrop(geometry, data, dropBuffer.length);
+			if (length == 0) return;
+			if (length > dropBuffer.length) dropBuffer = Bytes.alloc(length);
+			else listener(dropBuffer.get(0), dropBuffer.getString(1, length - 1));
+		}
+	}
+	#elseif openfl_flight_desktop_window_drop_files
 	private var dropBuffer = Bytes.alloc(256);
 
 	private function drainFileDrops(listener:String->Void):Void
@@ -428,7 +443,10 @@ private extern class DesktopWindowAbi
 	static function takeNotification(geometry:GeometryHandle):Int;
 	#end
 
-	#if openfl_flight_desktop_window_drop_files
+	#if openfl_flight_desktop_window_drops
+	#if hl @:hlNative("flight", "openfl_desktop_window_take_drop") #else @:native("openfl_desktop_window_take_drop") #end
+	static function takeDrop(geometry:GeometryHandle, destination:RecordPointer, capacity:Int):Int;
+	#elseif openfl_flight_desktop_window_drop_files
 	#if hl @:hlNative("flight", "openfl_desktop_window_take_drop_file") #else @:native("openfl_desktop_window_take_drop_file") #end
 	static function takeDropFile(geometry:GeometryHandle, destination:RecordPointer, capacity:Int):Int;
 	#end

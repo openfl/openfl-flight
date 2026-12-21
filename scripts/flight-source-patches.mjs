@@ -10,6 +10,7 @@ export const nativeOverlayPatches = [
   'native/desktop-window/sdl-background-watch.patch',
   'native/desktop-gamepad/sdl-gamepad-vanished.patch',
   'native/desktop-window/sdl-transparent-window.patch',
+  'native/desktop-window/sdl-drop-events.patch',
   // Locks sdl3-src to the patched copy below, which the desktop build gives Cargo through [patch.crates-io].
   'native/desktop-window/sdl3-src-lock.patch',
 ];

@@ -101,7 +101,10 @@ class DesktopWindow
 		input.drain();
 		if (!isOpen()) return false;
 		#if openfl_flight_desktop_window
-		#if openfl_flight_desktop_window_drop_files
+		#if openfl_flight_desktop_window_drops
+		windowGeometry?.drainDrops((kind, text) -> input.window?.dispatchDrop(kind, text));
+		if (!isOpen()) return false;
+		#elseif openfl_flight_desktop_window_drop_files
 		windowGeometry?.drainFileDrops(path -> input.window?.fileDropped.dispatch(path));
 		if (!isOpen()) return false;
 		#end

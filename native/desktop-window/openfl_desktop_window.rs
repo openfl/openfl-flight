@@ -4,7 +4,7 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use flight_sdk::{AppLifecycleState, AppUnsubscribe, AppWindow, HostInputDropFileCapability, HostInputFocusCapability, HostLifecycleCapability,
+use flight_sdk::{AppLifecycleState, AppUnsubscribe, AppWindow, HostInputFocusCapability, HostLifecycleCapability,
     HostWindowCapabilities, InputTargetHandle, InputTextCandidateRectangle, Ref, ScreenInfo, ScreenMode, WindowBounds};
 use flight_sdk::{WgpuNativeDevice, WgpuRenderState, connect_signal, disconnect_signal, emit_signal,
     enable_wgpu_device_signals, get_wgpu_native_device_lost};
@@ -131,7 +131,7 @@ pub struct DesktopWindowGeometry {
     pub(super) winit_display_mode: RefCell<Option<(f64, ScreenMode)>>,
     sdl_cursors: RefCell<[*mut c_void; 12]>,
     close_requests: RefCell<Option<DesktopCloseRequests>>,
-    file_drops: DesktopFileDrops,
+    drops: DesktopDrops,
     notifications: DesktopWindowNotifications,
     context_lost: Arc<AtomicBool>,
     // Winit mouse lock as requested by the app. It survives focus loss; the grab follows focus.
@@ -151,10 +151,18 @@ struct DesktopCloseRequests {
     unsubscribe: AppUnsubscribe,
 }
 
-struct DesktopFileDrops {
-    pending: Arc<Mutex<VecDeque<String>>>,
+// The parts of drops on the window in order, as Lime's drop event types: 0 a file, 1 text, 2 the start and 3 the end.
+struct DesktopDrops {
+    pending: Arc<Mutex<VecDeque<(u8, String)>>>,
+    // Winit reports only files, so the files it reports between two reads are one drop, which a read closes.
+    open: Arc<AtomicBool>,
     unsubscribe: AppUnsubscribe,
 }
+
+const DROP_FILE: u8 = 0;
+const DROP_TEXT: u8 = 1;
+const DROP_BEGIN: u8 = 2;
+const DROP_COMPLETE: u8 = 3;
 
 struct DesktopWindowNotifications {
     pending: Arc<Mutex<VecDeque<u8>>>,
@@ -468,7 +476,7 @@ impl Drop for DesktopWindowGeometry {
         if let Some(unsubscribe) = self.render_loss_subscription.get_mut().take() {
             unsubscribe();
         }
-        (self.file_drops.unsubscribe)();
+        (self.drops.unsubscribe)();
         (self.notifications.unsubscribe)();
         if let Some(requests) = self.close_requests.get_mut().take() {
             (requests.unsubscribe)();
@@ -513,16 +521,14 @@ fn subscribe_app_notices(
 
 fn subscribe_window(
     host: &HostWindowCapabilities,
-    drop_file: &HostInputDropFileCapability,
+    drops: AppUnsubscribe,
     focus: &HostInputFocusCapability,
     target: &Ref<InputTargetHandle>,
-    file_dropped: Arc<dyn Fn(&str) + Send + Sync>,
     notification: Arc<dyn Fn(&'static str) + Send + Sync>,
     app_notices: AppUnsubscribe,
     native_placement: bool,
 ) -> [AppUnsubscribe; 2] {
     let target = target.read().unwrap();
-    let drop_file = (drop_file.subscribe)(&target, file_dropped);
     let focused = Arc::clone(&notification);
     let blurred = Arc::clone(&notification);
     let mut releases = vec![app_notices, (focus.subscribe)(&target,
@@ -539,7 +545,7 @@ fn subscribe_window(
             })));
         }
     }
-    [drop_file, Arc::new(move || { for release in &releases { release(); } })]
+    [drops, Arc::new(move || { for release in &releases { release(); } })]
 }
 
 // The pointer-lock capability completes synchronously on Winit, so its future is ready at once.
@@ -591,17 +597,26 @@ fn subscribe_winit_mouse_relock(host: &flight_host_winit::WinitHost, requested: 
 fn find_window(
     window: *const c_void,
     winit: bool,
-    file_dropped: Arc<dyn Fn(&str) + Send + Sync>,
+    dropped: Arc<dyn Fn(u8, &str) + Send + Sync>,
+    drop_open: &Arc<AtomicBool>,
     notification: Arc<dyn Fn(&'static str) + Send + Sync>,
     mouse_lock_requested: &Arc<AtomicBool>,
 ) -> Option<(HostWindowCapabilities, [AppUnsubscribe; 2])> {
     with_window_host(window, winit,
         |host| {
             let capabilities = flight_host_sdl::get_sdl_host_window_capabilities(host);
-            let releases = subscribe_window(capabilities,
-                flight_host_sdl::get_sdl_host_input_drop_file_capability(host),
+            let dropped = Arc::clone(&dropped);
+            let drops = host.on_drop(Arc::new(move |kind, text| {
+                dropped(match kind {
+                    flight_host_sdl::contract::SdlHostDropKind::File => DROP_FILE,
+                    flight_host_sdl::contract::SdlHostDropKind::Text => DROP_TEXT,
+                    flight_host_sdl::contract::SdlHostDropKind::Begin => DROP_BEGIN,
+                    flight_host_sdl::contract::SdlHostDropKind::Complete => DROP_COMPLETE,
+                }, text);
+            }));
+            let releases = subscribe_window(capabilities, drops,
                 flight_host_sdl::get_sdl_host_input_focus_capability(host),
-                flight_host_sdl::get_sdl_host_pointer_lock_target(host), Arc::clone(&file_dropped),
+                flight_host_sdl::get_sdl_host_pointer_lock_target(host),
                 Arc::clone(&notification),
                 subscribe_app_notices(capabilities, flight_host_sdl::get_sdl_host_lifecycle_capability(host), true,
                     Arc::clone(&notification)),
@@ -613,10 +628,18 @@ fn find_window(
             let grab = winit_pointer_grab(window);
             grab.store(false, Ordering::Release);
             let relock = subscribe_winit_mouse_relock(host, Arc::clone(mouse_lock_requested), grab);
-            let [drop_file, notices] = subscribe_window(capabilities,
-                flight_host_winit::get_winit_host_input_drop_file_capability(host),
+            let drops = {
+                let dropped = Arc::clone(&dropped);
+                let open = Arc::clone(drop_open);
+                let target = flight_host_winit::get_winit_host_input_target(host).read().unwrap();
+                (flight_host_winit::get_winit_host_input_drop_file_capability(host).subscribe)(&target, Arc::new(move |path| {
+                    if !open.swap(true, Ordering::AcqRel) { dropped(DROP_BEGIN, ""); }
+                    dropped(DROP_FILE, path);
+                }))
+            };
+            let [drop_file, notices] = subscribe_window(capabilities, drops,
                 flight_host_winit::get_winit_host_input_focus_capability(host),
-                flight_host_winit::get_winit_host_input_target(host), Arc::clone(&file_dropped),
+                flight_host_winit::get_winit_host_input_target(host),
                 Arc::clone(&notification),
                 {
                     // On X11 the private notice source reports exposure, visibility and placement in
@@ -641,13 +664,14 @@ pub extern "C" fn openfl_desktop_window_geometry(
     std::panic::catch_unwind(|| {
         let pending = Arc::new(Mutex::new(VecDeque::new()));
         let queue = Arc::downgrade(&pending);
-        let file_dropped = Arc::new(move |path: &str| {
-            if !path.is_empty() && path.len() <= i32::MAX as usize
-                && let Some(queue) = queue.upgrade() && let Ok(mut paths) = queue.lock()
-            {
-                paths.push_back(path.to_owned());
+        let dropped = Arc::new(move |kind: u8, text: &str| {
+            // A file without a path is not reported, as before; the start and the end carry no text
+            if (kind == DROP_FILE && text.is_empty()) || text.len() >= i32::MAX as usize { return; }
+            if let Some(queue) = queue.upgrade() && let Ok(mut parts) = queue.lock() {
+                parts.push_back((kind, text.to_owned()));
             }
         });
+        let drop_open = Arc::new(AtomicBool::new(false));
         let notifications = Arc::new(Mutex::new(VecDeque::new()));
         let queue = Arc::downgrade(&notifications);
         let notification = Arc::new(move |event: &'static str| {
@@ -670,7 +694,7 @@ pub extern "C" fn openfl_desktop_window_geometry(
         });
         let mouse_lock_requested = Arc::new(AtomicBool::new(false));
         let Some((host, [unsubscribe, unsubscribe_notifications])) =
-            find_window(window, winit, file_dropped, notification, &mouse_lock_requested)
+            find_window(window, winit, dropped, &drop_open, notification, &mouse_lock_requested)
             else { return std::ptr::null_mut() };
         if host.geometry.is_none() {
             unsubscribe();
@@ -717,7 +741,7 @@ pub extern "C" fn openfl_desktop_window_geometry(
             winit_display_mode: RefCell::new(None),
             sdl_cursors: RefCell::new([std::ptr::null_mut(); 12]),
             close_requests: RefCell::new(None),
-            file_drops: DesktopFileDrops { pending, unsubscribe },
+            drops: DesktopDrops { pending, open: drop_open, unsubscribe },
             notifications: DesktopWindowNotifications { pending: notifications, unsubscribe: unsubscribe_notifications },
             context_lost,
             mouse_lock_requested,
@@ -794,17 +818,26 @@ pub unsafe extern "C" fn openfl_desktop_window_force_context_loss(geometry: *con
     true
 }
 
+/// Takes the next part of a drop on the window: its type (0 a file, 1 text, 2 the start, 3 the end) in the first byte,
+/// then the file's path or the text. Returns the length it needs, 0 when nothing is pending, and copies nothing while
+/// `capacity` is short of it.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_desktop_window_take_drop_file(
+pub unsafe extern "C" fn openfl_desktop_window_take_drop(
     geometry: *const DesktopWindowGeometry, destination: *mut u8, capacity: i32,
 ) -> i32 {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return 0 };
-    let Ok(mut paths) = geometry.file_drops.pending.lock() else { return 0 };
-    let Some(path) = paths.front() else { return 0 };
-    let length = path.len() as i32;
+    let Ok(mut parts) = geometry.drops.pending.lock() else { return 0 };
+    if parts.is_empty() && geometry.drops.open.swap(false, Ordering::AcqRel) {
+        parts.push_back((DROP_COMPLETE, String::new()));
+    }
+    let Some((kind, text)) = parts.front() else { return 0 };
+    let length = text.len() as i32 + 1;
     if destination.is_null() || capacity < length { return length; }
-    unsafe { std::ptr::copy_nonoverlapping(path.as_ptr(), destination, path.len()) };
-    paths.pop_front();
+    unsafe {
+        *destination = *kind;
+        std::ptr::copy_nonoverlapping(text.as_ptr(), destination.add(1), text.len());
+    }
+    parts.pop_front();
     length
 }
 

@@ -97,6 +97,14 @@ transparent window gets a 32-bit visual and no `_NET_WM_BYPASS_COMPOSITOR`, and 
 can't be seen there; that needs a compositing window manager. The compositor cases need `xprop`, and pass saying why
 without it. Winit windows are not made transparent yet.
 
+Drops need a desktop SDK built with `native/desktop-window/sdl-drop-events.patch` for `onDropStart`, `onDropText`
+and `onDropEnd`; an older SDK still gives `onDropFile`. On SDL a drop comes as SDL sends it: on X11 dropped text is
+split at its line breaks into one `onDropText` per line, as stock Lime's SDL does. Winit takes only files (it refuses
+text) and only paths that exist; the files it reports together come between one start and end.
+`test/flight-app/LimeDropProbe` (built with `-cp lime/src -D lime_flight -D lime=8.4.0-rc.1 -D lime_cffi`) checks
+this under X11: `test/display-smoke/check-native-lime-drop.sh` drops text and files on it with
+`test/display-smoke/xdnd-send.py`, a small XDND source over `libX11` (pass `--files-only` for a Winit build).
+
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
 with `xdotool search --name`. A desktop SDK built with `native/desktop-window/sdl3-src-wm-name.patch` types

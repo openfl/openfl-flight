@@ -28,7 +28,7 @@ bool openfl_desktop_window_force_context_loss(const DesktopWindowGeometry *geome
 /* Removes the next window notification and returns zero when the queue is empty. */
 int32_t openfl_desktop_window_take_notification(const DesktopWindowGeometry *geometry);
 /* Reads and removes one UTF-8 path if capacity is sufficient. Returns its byte count. */
-int32_t openfl_desktop_window_take_drop_file(const DesktopWindowGeometry *geometry, uint8_t *destination, int32_t capacity);
+int32_t openfl_desktop_window_take_drop(const DesktopWindowGeometry *geometry, uint8_t *destination, int32_t capacity);
 /* destination must have space for four little-endian 32-bit integers. */
 bool openfl_desktop_window_read(const DesktopWindowGeometry *geometry, uint8_t *destination);
 /* Returns the count. Writes eight little-endian int32 fields per screen when capacity covers the count. */

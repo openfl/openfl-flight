@@ -7,6 +7,7 @@ import flight.esm.Signals;
 import flight.esm.types.host.Types.InputIngressSource;
 import flight.esm.types.input.Types.InputManager;
 import flight.esm.types.input.Types.InputPointerData;
+import flighthost.WindowHost.WindowDrop;
 import flighthost.WindowHost.WindowMouseAction;
 import flighthost.WindowHost.WindowTouchAction;
 import js.html.CanvasElement;
@@ -149,11 +150,17 @@ class WebInput
 			case "dragover":
 				event.preventDefault();
 			case "drop":
-				final files = event.dataTransfer?.files;
-				if (files != null && files.length > 0)
+				final transfer = event.dataTransfer;
+				if (transfer == null) return;
+				final hasFiles = transfer.files != null && transfer.files.length > 0;
+				final text = hasFiles ? "" : transfer.getData("text/plain");
+				if (hasFiles || (text != null && text != ""))
 				{
+					// Between the start and the end, as Lime 8.4 dispatches a drop
+					window?.drops.dispatch(Start);
 					// Stock HTML5 Lime sends a FileList through its String event.
-					window?.fileDropped.dispatch(cast files);
+					if (hasFiles) window?.fileDropped.dispatch(cast transfer.files) else window?.drops.dispatch(Text(text));
+					window?.drops.dispatch(End);
 					event.preventDefault();
 				}
 		}
