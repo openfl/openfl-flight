@@ -49,7 +49,7 @@ class BrowserFlightSmoke
 		final gl = frame.context;
 		final scene = Scene2D.createScene2D();
 		final shape = Shape.createShape();
-		Shape.appendShapeBeginFill(shape, 0x18D040FF, 1.0);
+		Shape.appendShapeBeginFill(shape, 0x18D040FF);
 		Shape.appendShapeRectangle(shape, 8, 8, 28, 24);
 		Shape.appendShapeEndFill(shape);
 		Node.addNodeChild(cast scene.root, cast shape);
@@ -120,7 +120,10 @@ class BrowserFlightSmoke
 		Signals.disconnectSignal(signal, subscription);
 		host.canvas.dispatchEvent(new PointerEvent("pointerdown", {pointerType: "mouse", clientX: 13}));
 		Signals.disconnectSignal(signal, peer);
-		if (first.join(",") != "12" || second.join(",") != "12,13") throw 'Unexpected browser pointer delivery $first and $second';
+		// Flight gives pointer positions local to the canvas, which is at the page's offset and unscaled
+		final left = host.canvas.getBoundingClientRect().left;
+		if (first.join(",") != '${12 - left}' || second.join(",") != '${12 - left},${13 - left}')
+			throw 'Unexpected browser pointer delivery $first and $second';
 
 		final wheel = input.manager.onWheel;
 		var delta = 0.0;
@@ -138,8 +141,8 @@ class BrowserFlightSmoke
 		host.input.events.subscribeClose(() -> closed.push("left"));
 		host.input.events.subscribeClose(() -> closed.push("right"));
 		Signals.connectSignal(host.input.manager.onPointerDown, event -> {
-			final bounds = host.canvas.getBoundingClientRect();
-			if (event.pointerType == "mouse" && event.button == 0 && event.x - bounds.left == 28 && event.y - bounds.top == 12)
+			// Flight gives pointer positions local to the canvas
+			if (event.pointerType == "mouse" && event.button == 0 && event.x == 28 && event.y == 12)
 			{
 				if (!host.close() || host.frame.context != null) throw "Flight browser window did not release its frame.";
 				if (closed.join(",") != "blur,left,right" || WebInput.forCanvas(host.canvas) != null) throw 'Unexpected browser close callbacks $closed';

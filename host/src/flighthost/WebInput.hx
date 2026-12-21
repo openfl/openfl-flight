@@ -28,6 +28,8 @@ class WebInput
 	private static final sources = new WeakMap<WebInput>();
 	private static final touchTypes = ["touchstart", "touchmove", "touchend", "touchcancel"];
 	private static final dragTypes = ["dragstart", "dragend", "dragenter", "dragleave", "dragover", "drop"];
+	// The DOM events Flight's pointer and wheel input listen for on the canvas.
+	private static final mouseTypes = ["contextmenu", "pointercancel", "pointerdown", "pointerenter", "pointerleave", "pointermove", "pointerup", "wheel"];
 
 	public final events = new WindowEvents();
 	public var window(default, set):WindowHost;
@@ -37,6 +39,7 @@ class WebInput
 	private final source:InputIngressSource;
 	private final mouseSource:InputIngressSource;
 	private var activeMouseEvent:Event;
+	private var cancelMouseEvent:Bool = false;
 	private var mouseX:Float = 0;
 	private var mouseY:Float = 0;
 	private var editor:InputElement;
@@ -62,6 +65,9 @@ class WebInput
 		mouseSource = createMouseSource();
 		Input.attachPointerInput(HostWeb.webHostInputIngress, manager, mouseSource, {preventDefault: false});
 		Input.attachWheelInput(HostWeb.webHostInputIngress, manager, mouseSource, {preventDefault: false});
+		// Added after Flight's own listeners, so it runs once they have dispatched the event.
+		for (type in mouseTypes)
+			canvas.addEventListener(type, endMouseEvent, {passive: false});
 		Signals.connectSignal(manager.onPointerDown, event -> publishPointer(event, true));
 		Signals.connectSignal(manager.onPointerUp, event -> publishPointer(event, false));
 		Signals.connectSignal(manager.onPointerMove, event -> publishPointer(event, null));
@@ -89,6 +95,12 @@ class WebInput
 		browserKey = null;
 		Input.detachPointerInput(manager, mouseSource);
 		Input.detachWheelInput(manager, mouseSource);
+		for (type in mouseTypes)
+		{
+			canvas.removeEventListener(type, beginMouseEvent, true);
+			canvas.removeEventListener(type, endMouseEvent);
+		}
+		activeMouseEvent = null;
 		Input.detachKeyboardInput(manager, source);
 		Input.detachTextInput(manager, source);
 		for (type in touchTypes)
@@ -102,19 +114,35 @@ class WebInput
 
 	public function cancelWheelDefault():Void preventMouseDefault();
 
+	// Flight's wheel listener is passive, so a listener's cancel is noted here and applied by endMouseEvent.
 	private function preventMouseDefault():Void
 	{
-		if (activeMouseEvent != null && activeMouseEvent.cancelable) activeMouseEvent.preventDefault();
+		if (activeMouseEvent != null) cancelMouseEvent = true;
+	}
+
+	private function beginMouseEvent(event:Event):Void
+	{
+		activeMouseEvent = event;
+		cancelMouseEvent = false;
+	}
+
+	private function endMouseEvent(event:Event):Void
+	{
+		if (event != activeMouseEvent) return;
+		if (cancelMouseEvent && event.cancelable) event.preventDefault();
+		activeMouseEvent = null;
+		cancelMouseEvent = false;
 	}
 
 	private function publishPointer(event:InputPointerData, down:Null<Bool>):Void
 	{
 		if (window == null || window.mouse.isEmpty() || event.pointerType != "mouse") return;
-		final bounds = canvas.getBoundingClientRect();
-		if (bounds.width == 0 || bounds.height == 0) return;
+		// Flight gives the position on the canvas in its backing pixels (the source's pixel ratio is 1), having taken
+		// out the page offset, CSS scale, border, padding and object-fit; the window measures in its own units.
+		if (canvas.width == 0 || canvas.height == 0) return;
 		final metrics = window.operations.measure();
-		final x = (event.x - bounds.left) * metrics.width / bounds.width;
-		final y = (event.y - bounds.top) * metrics.height / bounds.height;
+		final x = event.x * metrics.width / canvas.width;
+		final y = event.y * metrics.height / canvas.height;
 		final dx = x - mouseX;
 		final dy = y - mouseY;
 		mouseX = x;
@@ -294,28 +322,11 @@ class WebInput
 
 	private function createMouseSource():InputIngressSource
 	{
-		final listeners = new Map<String, Event->Void>();
-		return HostWeb.createWebInputIngressSource(cast {
-			addEventListener: function(type:String, dispatch:Event->Void):Void {
-				// Use Flight's translation and let listeners decide whether to cancel the DOM event.
-				final listener = (event:Event) -> {
-					var previous = activeMouseEvent;
-					activeMouseEvent = event;
-					try dispatch(event) catch (error:Dynamic)
-					{
-						activeMouseEvent = previous;
-						throw error;
-					}
-					activeMouseEvent = previous;
-				};
-				listeners.set(type, listener);
-				canvas.addEventListener(type, listener, {passive: false});
-			},
-			removeEventListener: function(type:String, _:Event->Void):Void {
-				canvas.removeEventListener(type, listeners.get(type));
-				listeners.remove(type);
-			}
-		});
+		// Flight listens on the canvas itself, which makes its pointer positions local to the canvas. This capture
+		// listener notes each DOM event before Flight's dispatches it, so a listener can still cancel it.
+		for (type in mouseTypes)
+			canvas.addEventListener(type, beginMouseEvent, {capture: true, passive: false});
+		return HostWeb.createWebInputIngressSource(canvas);
 	}
 }
 #end

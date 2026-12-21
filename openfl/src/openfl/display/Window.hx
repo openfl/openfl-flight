@@ -622,11 +622,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (currentStage == null || __closing) return;
 		final direct = event.pointerType == "touch" || event.pointerType == "pen";
 		if (!direct && event.pointerType != "mouse") return;
-		var canvas = __webWindow.canvas;
-		var bounds = canvas.getBoundingClientRect();
-		if (action != 3 && (bounds.width == 0 || bounds.height == 0)) return;
-		final x = action == 3 ? 0.0 : (event.x - bounds.left) * canvas.width / bounds.width;
-		final y = action == 3 ? 0.0 : (event.y - bounds.top) * canvas.height / bounds.height;
+		// Flight gives the position on the canvas in its backing pixels, having taken out the page offset, CSS scale,
+		// border, padding and object-fit.
+		final x = action == 3 ? 0.0 : event.x;
+		final y = action == 3 ? 0.0 : event.y;
 		final hostX = event.x;
 		final hostY = event.y;
 		final timeStamp = event.timeStamp;
