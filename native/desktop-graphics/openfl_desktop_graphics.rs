@@ -286,6 +286,7 @@ pub unsafe extern "C" fn openfl_desktop_graphics_copy_styles(out: *const crate::
                 "beginFill" | "beginTextureFill" | "beginGradientFill" if copy_fill => fill = Some(command),
                 "endFill" => fill = None,
                 "lineStyle" => { stroke = Some(command); paint = None; }
+                "endStroke" => { stroke = None; paint = None; }
                 "lineGradientStyle" | "lineTextureStyle" => paint = Some(command),
                 _ => {}
             }
@@ -450,7 +451,7 @@ fn map_scale9_radial_gradient(matrix: &ShapeCommandToken, focal: f64, mapper: &S
 fn map_scale9_bitmap_stroke(matrix: &ShapeCommandToken, mut commands: &[ShapeCommandToken], mapper: &ShapeScale9Mapper) -> Option<Matrix> {
     let mut path = create_path(None);
     while let [ShapeCommandToken::String(name), ShapeCommandToken::Number(count), ..] = commands {
-        if matches!(name.as_str(), "lineStyle" | "lineTextureStyle" | "lineGradientStyle") { break; }
+        if matches!(name.as_str(), "lineStyle" | "endStroke" | "lineTextureStyle" | "lineGradientStyle") { break; }
         let end = 2 + *count as usize;
         append_graphics_geometry(&mut path, name, commands.get(..end)?);
         commands = &commands[end..];
@@ -491,19 +492,20 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
             if let Some((begin, shader)) = start.take() { fills.push((begin..index, shader)); }
             if name == "beginTextureFill" && *count == 2.0 { start = Some((index, false)); }
         }
-        if name == "beginFill" && *count == 3.0 {
-            // Shader fills use their captured first bitmap input on the software path.
-            let fallback = &source[index + 4];
+        if name == "beginFill" && *count == 2.0 {
+            // Shader fills use their captured first bitmap input on the software path. The edge flag the texture
+            // fill takes is inserted with the fills below, last first, so the indices here stay the source's.
+            let fallback = &source[index + 3];
             if let ShapeCommandToken::Texture(texture) = fallback {
                 mapped[index] = ShapeCommandToken::String("beginTextureFill".into());
                 mapped[index + 2] = ShapeCommandToken::Texture(texture.clone());
                 mapped[index + 3] = ShapeCommandToken::Null;
-                mapped[index + 4] = ShapeCommandToken::Boolean(true);
                 start = Some((index, true));
             } else {
-                mapped[index + 2] = ShapeCommandToken::Number(255.0);
+                // Opaque or clear black, packed 0xRRGGBBAA; Flight reads the color alone.
                 let opaque = matches!(fallback, ShapeCommandToken::Boolean(true));
-                mapped[index + 3] = ShapeCommandToken::Number(if opaque { 1.0 } else { 0.0 });
+                mapped[index + 2] = ShapeCommandToken::Number(if opaque { 255.0 } else { 0.0 });
+                mapped[index + 3] = ShapeCommandToken::Null;
             }
         }
         if name == "lineTextureStyle" && (*count == 2.0 || *count == 3.0) {
@@ -531,19 +533,26 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
                 }
             }
         }
-        if matches!(name.as_str(), "beginGradientFill" | "lineGradientStyle") && *count == 8.0 {
+        // A gradient fill is type, colors, ratios, matrix, spread, interpolation and focal point; a gradient
+        // stroke leads with its thickness and ends with the five line options.
+        let gradient = match (name.as_str(), *count) {
+            ("beginGradientFill", 7.0) => Some(index + 2),
+            ("lineGradientStyle", 13.0) => Some(index + 3),
+            _ => None,
+        };
+        if let Some(at) = gradient {
             // OpenFL's Cairo shape renderer pads linear and radial gradients
             // for scale9 fills and strokes.
-            mapped[index + 7] = ShapeCommandToken::String("pad".into());
-            match &source[index + 2] {
+            mapped[at + 4] = ShapeCommandToken::String("pad".into());
+            match &source[at] {
                 ShapeCommandToken::String(kind) if kind == "radial" => {
-                    let focal = match source[index + 9] { ShapeCommandToken::Number(value) => value, _ => 0.0 };
-                    let (matrix, focal) = map_scale9_radial_gradient(&source[index + 6], focal, mapper);
-                    mapped[index + 6] = ShapeCommandToken::Matrix(matrix);
-                    mapped[index + 9] = ShapeCommandToken::Number(focal);
+                    let focal = match source[at + 6] { ShapeCommandToken::Number(value) => value, _ => 0.0 };
+                    let (matrix, focal) = map_scale9_radial_gradient(&source[at + 3], focal, mapper);
+                    mapped[at + 3] = ShapeCommandToken::Matrix(matrix);
+                    mapped[at + 6] = ShapeCommandToken::Number(focal);
                 }
                 ShapeCommandToken::String(kind) if kind == "linear" => {
-                    mapped[index + 6] = ShapeCommandToken::Matrix(map_scale9_linear_gradient(&source[index + 6], mapper));
+                    mapped[at + 3] = ShapeCommandToken::Matrix(map_scale9_linear_gradient(&source[at + 3], mapper));
                 }
                 _ => {}
             }
@@ -553,9 +562,11 @@ fn map_scale9_paints(mapped: &mut Vec<ShapeCommandToken>, source: &[ShapeCommand
     if let Some((begin, shader)) = start { fills.push((begin..index, shader)); }
     for (fill, shader) in fills.into_iter().rev() {
         if shader {
-            if let Some((width, height)) = texture_size(&source[fill.start + 4]) {
-                map_scale9_triangle_uvs(&mut mapped[fill.start + 5..fill.end], bounds.width.trunc() / width, bounds.height.trunc() / height);
+            if let Some((width, height)) = texture_size(&source[fill.start + 3]) {
+                map_scale9_triangle_uvs(&mut mapped[fill.start + 4..fill.end], bounds.width.trunc() / width, bounds.height.trunc() / height);
             }
+            mapped[fill.start + 1] = ShapeCommandToken::Number(3.0);
+            mapped.insert(fill.start + 4, ShapeCommandToken::Boolean(true));
         } else if let Some(matrix) = map_scale9_bitmap_fill(&source[fill.clone()], &mut mapped[fill.clone()], bounds) {
             mapped[fill.start + 1] = ShapeCommandToken::Number(3.0);
             mapped[fill.start + 3] = ShapeCommandToken::Matrix(matrix);

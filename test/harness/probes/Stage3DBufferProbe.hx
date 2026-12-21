@@ -76,7 +76,7 @@ class Stage3DBufferProbe {
 
 		var scene = Scene2D.createScene2D();
 		var shape = Shape.createShape();
-		Shape.appendShapeBeginFill(shape, 0x0040FFFF, 1);
+		Shape.appendShapeBeginFill(shape, 0x0040FFFF);
 		Shape.appendShapeRectangle(shape, 12, 18, 6, 6);
 		Shape.appendShapeEndFill(shape);
 		Node.addNodeChild(cast scene.root, cast shape);

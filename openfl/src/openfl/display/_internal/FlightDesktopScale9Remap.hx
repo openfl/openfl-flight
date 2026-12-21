@@ -196,23 +196,24 @@ class FlightDesktopScale9Remap
 					shaderFill = false;
 				}
 			}
-			if (name == "beginFill" && count == 3)
+			if (name == "beginFill" && count == 2)
 			{
-				// Shader fills use their captured first bitmap input on the software path.
-				if (sourceTags[index + 4] == TEXTURE)
+				// Shader fills use their captured first bitmap input on the software path. The edge flag the texture
+				// fill takes is inserted with the fills below, last first, so the indices here stay the source's.
+				if (sourceTags[index + 3] == TEXTURE)
 				{
 					replace(index, STRING, text("beginTextureFill"));
-					replace(index + 2, TEXTURE, [sourceNumber(index + 4)]);
+					replace(index + 2, TEXTURE, [sourceNumber(index + 3)]);
 					replace(index + 3, NULL, []);
-					replace(index + 4, BOOLEAN, [1]);
 					start = index;
 					shaderFill = true;
 				}
 				else
 				{
-					replace(index + 2, NUMBER, [255]);
-					final opaque = sourceTags[index + 4] == BOOLEAN && sourceNumber(index + 4) != 0;
-					replace(index + 3, NUMBER, [opaque ? 1 : 0]);
+					// Opaque or clear black, packed 0xRRGGBBAA; Flight reads the color alone.
+					final opaque = sourceTags[index + 3] == BOOLEAN && sourceNumber(index + 3) != 0;
+					replace(index + 2, NUMBER, [opaque ? 255 : 0]);
+					replace(index + 3, NULL, []);
 				}
 			}
 			if (name == "lineTextureStyle" && (count == 2 || count == 3))
@@ -242,21 +243,24 @@ class FlightDesktopScale9Remap
 					}
 				}
 			}
-			if ((name == "beginGradientFill" || name == "lineGradientStyle") && count == 8)
+			// A gradient fill is type, colors, ratios, matrix, spread, interpolation and focal point; a gradient
+			// stroke leads with its thickness and ends with the five line options.
+			final gradient = if (name == "beginGradientFill" && count == 7) index + 2 else if (name == "lineGradientStyle" && count == 13) index + 3 else -1;
+			if (gradient >= 0)
 			{
 				// OpenFL's Cairo shape renderer pads linear and radial gradients for scale9 fills and strokes.
-				replace(index + 7, STRING, text("pad"));
-				final kind = sourceTags[index + 2] == STRING ? sourceString(index + 2) : null;
+				replace(gradient + 4, STRING, text("pad"));
+				final kind = sourceTags[gradient] == STRING ? sourceString(gradient) : null;
 				if (kind == "radial")
 				{
-					final focal = sourceTags[index + 9] == NUMBER ? sourceNumber(index + 9) : 0.0;
-					final radial = mapRadial(sourceTags[index + 6] == MATRIX ? sourceMatrix(index + 6) : [1.0, 0, 0, 1, 0, 0], focal);
-					replace(index + 6, MATRIX, radial);
-					replace(index + 9, NUMBER, [radialFocal]);
+					final focal = sourceTags[gradient + 6] == NUMBER ? sourceNumber(gradient + 6) : 0.0;
+					final radial = mapRadial(sourceTags[gradient + 3] == MATRIX ? sourceMatrix(gradient + 3) : [1.0, 0, 0, 1, 0, 0], focal);
+					replace(gradient + 3, MATRIX, radial);
+					replace(gradient + 6, NUMBER, [radialFocal]);
 				}
 				else if (kind == "linear")
 				{
-					replace(index + 6, MATRIX, mapLinear(sourceTags[index + 6] == MATRIX ? sourceMatrix(index + 6) : [1.0, 0, 0, 1, 0, 0]));
+					replace(gradient + 3, MATRIX, mapLinear(sourceTags[gradient + 3] == MATRIX ? sourceMatrix(gradient + 3) : [1.0, 0, 0, 1, 0, 0]));
 				}
 			}
 			index = end;
@@ -273,8 +277,12 @@ class FlightDesktopScale9Remap
 			final begin = fillBegin[fill], end = fillEnd[fill];
 			if (fillShader[fill])
 			{
-				final texture = textureIndex(begin + 4);
-				if (texture >= 0) triangleUvs(begin + 5, end, truncate(width) / textureSizes[texture * 2], truncate(height) / textureSizes[texture * 2 + 1]);
+				final texture = textureIndex(begin + 3);
+				if (texture >= 0) triangleUvs(begin + 4, end, truncate(width) / textureSizes[texture * 2], truncate(height) / textureSizes[texture * 2 + 1]);
+				replace(begin + 1, NUMBER, [3]);
+				tags.insert(begin + 4, BOOLEAN);
+				slots.insert(begin + 4, -1);
+				payloads.insert(begin + 4, [1]);
 			}
 			else
 			{
@@ -329,7 +337,7 @@ class FlightDesktopScale9Remap
 		while (index + 1 < length && sourceTags[index] == STRING && sourceTags[index + 1] == NUMBER)
 		{
 			final name = sourceString(index);
-			if (name == "lineStyle" || name == "lineTextureStyle" || name == "lineGradientStyle") break;
+			if (name == "lineStyle" || name == "endStroke" || name == "lineTextureStyle" || name == "lineGradientStyle") break;
 			final end = index + 2 + Std.int(sourceNumber(index + 1));
 			if (end > length)
 			{

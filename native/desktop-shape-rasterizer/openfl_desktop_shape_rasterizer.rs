@@ -176,7 +176,7 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
         match name.as_str() {
             "beginFill" | "beginGradientFill" | "beginTextureFill" => {
                 let paint = match name.as_str() {
-                    "beginFill" => Some(solid(number(args, 0), number(args, 1))),
+                    "beginFill" => Some(solid(number(args, 0))),
                     "beginGradientFill" => gradient(args),
                     _ => texture(args, false),
                 };
@@ -188,24 +188,31 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
                 fill = None;
                 geometry.extend_from_slice(record);
             }
-            "lineStyle" if args.len() == 8 => {
+            // lineStyle is thickness, packed color, then the five line options; the color slot carries the paint.
+            "lineStyle" if args.len() == 7 => {
                 let mut style = record.to_vec();
                 style[3] = paint_index;
-                style[4] = Number(1.0);
                 geometry.extend_from_slice(&style);
                 line_style = Some(style);
-                paints.push(Some(solid(number(args, 1), number(args, 2))));
+                paints.push(Some(solid(number(args, 1))));
             }
-            "lineGradientStyle" | "lineTextureStyle" => {
+            "endStroke" => {
+                line_style = None;
+                geometry.extend_from_slice(record);
+            }
+            // A gradient stroke is complete in itself: thickness, the gradient, then the five line options.
+            "lineGradientStyle" if args.len() == 13 => {
+                let mut style = vec![Name("lineStyle".into()), Number(7.0), args[0].clone(), paint_index];
+                style.extend_from_slice(&args[8..13]);
+                geometry.extend_from_slice(&style);
+                line_style = Some(style);
+                paints.push(gradient(&args[1..]));
+            }
+            "lineTextureStyle" => {
                 if let Some(style) = &mut line_style {
                     style[3] = paint_index;
                     geometry.extend_from_slice(style);
-                    let paint = if name == "lineGradientStyle" {
-                        gradient(args)
-                    } else {
-                        texture(args, true)
-                    };
-                    paints.push(paint);
+                    paints.push(texture(args, true));
                 }
             }
             "drawTriangles" => {
@@ -244,7 +251,7 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
 
 fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {
     use ShapeCommandToken::{Number, String as Name};
-    commands.extend([Name("beginFill".into()), Number(2.0), Number(paint as f64), Number(1.0)]);
+    commands.extend([Name("beginFill".into()), Number(1.0), Number(paint as f64)]);
 }
 
 fn append_triangle(commands: &mut Vec<ShapeCommandToken>, points: [f64; 6]) {
@@ -479,23 +486,25 @@ fn paint_transform(args: &[ShapeCommandToken], index: usize) -> Transform {
     }
 }
 
-fn rgba(color: f64, alpha: f64) -> Color {
+// Shape colors are packed 0xRRGGBBAA with the opacity in the low byte.
+fn rgba(color: f64) -> Color {
     let [r, g, b, a] = (color as u32).to_be_bytes();
-    Color::from_rgba8(r, g, b, (a as f64 * alpha.clamp(0.0, 1.0)).round() as u8)
+    Color::from_rgba8(r, g, b, a)
 }
 
-fn solid(color: f64, alpha: f64) -> ShapePaint {
-    ShapePaint::Color { shader: Shader::SolidColor(rgba(color, alpha)), anti_alias: true }
+fn solid(color: f64) -> ShapePaint {
+    ShapePaint::Color { shader: Shader::SolidColor(rgba(color)), anti_alias: true }
 }
 
 fn gradient(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     const HALF_BOX: f32 = 819.2;
-    let mut stops: Vec<_> = numbers(args, 1)?.iter().zip(numbers(args, 2)?).zip(numbers(args, 3)?)
-        .map(|((&color, &alpha), &ratio)| ((ratio / 255.0).clamp(0.0, 1.0) as f32, rgba(color, alpha)))
+    // The gradient is type, packed colors, ratios, matrix, spread, interpolation and focal point.
+    let mut stops: Vec<_> = numbers(args, 1)?.iter().zip(numbers(args, 2)?)
+        .map(|(&color, &ratio)| ((ratio / 255.0).clamp(0.0, 1.0) as f32, rgba(color)))
         .collect();
     stops.sort_by(|left, right| left.0.total_cmp(&right.0));
     let mut interpolated = Vec::new();
-    if string(args, 6) == Some("linearRGB") {
+    if string(args, 5) == Some("linearRGB") {
         let linearize = |value: f32| if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) };
         let encode = |value: f32| if value <= 0.0031308 { value * 12.92 } else { 1.055 * value.powf(1.0 / 2.4) - 0.055 };
         for pair in stops.windows(2) {
@@ -516,14 +525,14 @@ fn gradient(args: &[ShapeCommandToken]) -> Option<ShapePaint> {
     } else {
         interpolated.extend(stops.into_iter().map(|(position, color)| GradientStop::new(position, color)));
     }
-    let spread = match string(args, 5) {
+    let spread = match string(args, 4) {
         Some("reflect") => SpreadMode::Reflect,
         Some("repeat") => SpreadMode::Repeat,
         _ => SpreadMode::Pad,
     };
-    let transform = paint_transform(args, 4);
+    let transform = paint_transform(args, 3);
     let shader = if string(args, 0) == Some("radial") {
-        let focal = number(args, 7).clamp(-1.0, 1.0) as f32 * HALF_BOX;
+        let focal = number(args, 6).clamp(-1.0, 1.0) as f32 * HALF_BOX;
         RadialGradient::new(Point::from_xy(focal, 0.0), Point::from_xy(0.0, 0.0), HALF_BOX, interpolated, spread, transform)
     } else {
         LinearGradient::new(Point::from_xy(-HALF_BOX, 0.0), Point::from_xy(HALF_BOX, 0.0), interpolated, spread, transform)

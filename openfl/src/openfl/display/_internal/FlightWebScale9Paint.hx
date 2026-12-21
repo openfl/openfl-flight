@@ -22,19 +22,22 @@ class FlightWebScale9Paint
 		ShapeCommands.registerScale9ShapeCommand("lineTextureStyle", remapBitmapStroke);
 	}
 
-	private static function remapGradient(out:Array<ShapeCommandToken>, index:Int, mapper:Scale9Mapper, stroke:Bool):Void
+	private static function remapGradient(out:Array<ShapeCommandToken>, argumentIndex:Int, mapper:Scale9Mapper, stroke:Bool):Void
 	{
-		final matrix:Matrix = out[index + 4] ?? Geometry.createMatrix();
+		// A gradient is type, packed colors, ratios, matrix, spread, interpolation and focal point; a stroke leads
+		// with its thickness.
+		final index = stroke ? argumentIndex + 1 : argumentIndex;
+		final matrix:Matrix = out[index + 3] ?? Geometry.createMatrix();
 		switch (out[index])
 		{
 			case "linear":
-				if (out[index + 5] == "pad") out[index + 4] = remapLinear(matrix, mapper);
+				if (out[index + 4] == "pad") out[index + 3] = remapLinear(matrix, mapper);
 				else
 				{
 					// Keep the phase of repeated paints in the original coordinate system.
 					final original = Geometry.cloneMatrix(matrix);
 					Reflect.setField(original, "openflScale9Spread", stroke ? "stroke" : "fill");
-					out[index + 4] = original;
+					out[index + 3] = original;
 				}
 			case "radial":
 				remapRadial(out, index, matrix, mapper);
@@ -61,7 +64,7 @@ class FlightWebScale9Paint
 		final x = mapper.mapX(matrix.tx);
 		final y = mapper.mapY(matrix.ty);
 		final radius:Float = Syntax.code("Math.hypot({0}, {1})", mapper.mapX(matrix.tx + dx) - x, mapper.mapY(matrix.ty + dy) - y);
-		final focal = Math.max(-1, Math.min(1, out[index + 7]));
+		final focal = Math.max(-1, Math.min(1, out[index + 6]));
 		final focusX = mapper.mapX(matrix.tx + dx * focal) - x;
 		final focusY = mapper.mapY(matrix.ty + dy * focal) - y;
 		final distance:Float = Syntax.code("Math.hypot({0}, {1})", focusX, focusY);
@@ -69,8 +72,8 @@ class FlightWebScale9Paint
 		final scale = radius / GRADIENT_HALF;
 		final a = distance > 0 ? focusX / distance * scale : scale;
 		final b = distance > 0 ? focusY / distance * scale : 0;
-		out[index + 4] = Geometry.createMatrix(a, b, -b, a, x, y);
-		out[index + 7] = radius > 0 ? distance / radius : 0;
+		out[index + 3] = Geometry.createMatrix(a, b, -b, a, x, y);
+		out[index + 6] = radius > 0 ? distance / radius : 0;
 	}
 
 	private static function remapBitmapStroke(out:Array<ShapeCommandToken>, argumentIndex:Float, mapper:Scale9Mapper):Void
@@ -81,7 +84,7 @@ class FlightWebScale9Paint
 		while (next < out.length)
 		{
 			final name:String = out[next];
-			if (name == "lineStyle" || name == "lineTextureStyle" || name == "lineGradientStyle") break;
+			if (name == "lineStyle" || name == "endStroke" || name == "lineTextureStyle" || name == "lineGradientStyle") break;
 			ShapeCommands.appendShapeGeometryCommand(path, name, out, next + 2);
 			next += 2 + (out[next + 1] : Int);
 		}

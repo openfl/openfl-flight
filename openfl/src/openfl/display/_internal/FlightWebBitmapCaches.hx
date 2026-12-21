@@ -915,7 +915,7 @@ void main() {
 	{
 		final rect = pending.backgroundRect;
 		final shape = FlightShape.createShape();
-		FlightShape.appendShapeBeginFill(shape, (pending.backgroundColor & 0xFFFFFF) * 256.0 + 0xFF, 1);
+		FlightShape.appendShapeBeginFill(shape, (pending.backgroundColor & 0xFFFFFF) * 256.0 + 0xFF);
 		FlightShape.appendShapeRectangle(shape, rect.x, rect.y, rect.width, rect.height);
 		FlightShape.appendShapeEndFill(shape);
 		final transform = matrix.clone();

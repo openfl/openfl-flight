@@ -180,7 +180,8 @@ class FlightWebGraphicsShaders
 			{
 				case "beginFill", "beginTextureFill", "beginGradientFill": fill = index;
 				case "endFill": fill = -1;
-				case "lineStyle": stroke = commands[index + 2] != null && !Math.isNaN(commands[index + 2]);
+				case "lineStyle", "lineGradientStyle": stroke = true;
+				case "endStroke": stroke = false;
 				default:
 			}
 			index += 2 + Std.int(commands[index + 1]);
@@ -195,14 +196,17 @@ class FlightWebGraphicsShaders
 		switch (commands[fill])
 		{
 			case "beginFill" if (uvt == null):
-				alpha = commands[fill + 3];
-				if (!Math.isFinite(alpha) || alpha <= 0 || alpha > 1) return null;
+				// A packed 0xRRGGBBAA color: the batch takes it opaque with the opacity apart
+				final color:Float = commands[fill + 2];
+				final opacity = color % 256;
+				alpha = opacity / 255;
+				if (!(alpha > 0)) return null;
 				colors = new Uint32Array(vertexCount);
-				colors.fill(commands[fill + 2]);
+				colors.fill(Std.int(color - opacity + 255));
 			case "beginTextureFill", "beginFill" if (uvt != null && uvt.length >= vertexCount * 2):
 				if (custom)
 				{
-					if (commands[fill] != "beginFill" || commands[fill + 1] != 3) return null;
+					if (commands[fill] != "beginFill" || commands[fill + 1] != 2) return null;
 				}
 				else
 				{
@@ -572,11 +576,11 @@ class FlightWebGraphicsShaders
 			{
 				final fills = Shape.getShapeFillRegions(commands);
 				if (fills != null)
-					for (fill in fills) appendMesh(paint.fills, Path.tessellatePath(fill.path), fill.color, fill.alpha);
+					for (fill in fills) appendMesh(paint.fills, Path.tessellatePath(fill.path), fill.color);
 			}
 			final strokes = Shape.getShapeStrokeRegions(commands);
 			if (strokes != null)
-				for (stroke in strokes) appendMesh(paint.strokes, Path.tessellateStrokePath(stroke.path, stroke.style), stroke.color, stroke.alpha);
+				for (stroke in strokes) appendMesh(paint.strokes, Path.tessellateStrokePath(stroke.path, stroke.style), stroke.color);
 		}
 
 		if (hasQuads || hasTriangles || paint.fills.length > 0)
@@ -875,9 +879,8 @@ class FlightWebGraphicsShaders
 			if (commands[index] == "beginTextureFill")
 			{
 				result.push("beginFill");
-				result.push(2);
-				result.push(0xFFFFFF);
 				result.push(1);
+				result.push(4294967295.0);
 			}
 			else
 			{
@@ -888,10 +891,11 @@ class FlightWebGraphicsShaders
 		return result;
 	}
 
-	private static function appendMesh(out:Array<GlShapeMesh>, mesh:PathMesh, color:Float, alpha:Float):Void
+	// A region's color is packed RGBA, so the mesh takes its alpha from it, as Flight's mesh shape renderer does
+	private static function appendMesh(out:Array<GlShapeMesh>, mesh:PathMesh, color:Float):Void
 	{
 		if (mesh != null && mesh.vertices.length <= 2 * 65536)
-			out.push({vertices: new Float32Array(mesh.vertices), indices: new Uint16Array(mesh.indices), color: color, alpha: alpha});
+			out.push({vertices: new Float32Array(mesh.vertices), indices: new Uint16Array(mesh.indices), color: color, alpha: 1});
 	}
 
 	private static function setUniforms(gl:Dynamic, binding:DisplayShaderBinding, uniforms:Dynamic):Void

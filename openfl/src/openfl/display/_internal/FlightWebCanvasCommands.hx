@@ -205,7 +205,10 @@ class FlightWebCanvasCommands
 	private static function drawGradient(command:CanvasShapeCommand<String>, context:CanvasRenderingContext2D, state:CanvasShapeDrawState,
 			buffer:Array<Dynamic>, index:Int):Void
 	{
-		final matrix:Matrix = buffer[index + 4];
+		// A gradient is type, packed colors, ratios, matrix, spread, interpolation and focal point; a stroke leads
+		// with its thickness.
+		final at = command.key == "lineGradientStyle" ? index + 1 : index;
+		final matrix:Matrix = buffer[at + 3];
 		final paint:String = matrix == null ? null : Reflect.field(matrix, "openflScale9Spread");
 		if (paint == null)
 		{
@@ -214,8 +217,7 @@ class FlightWebCanvasCommands
 		}
 		final stroke = paint == "stroke";
 		if (!stroke && state.hasPendingPath && (state.hasFill || state.hasStroke)) state.flush();
-		final pattern = mappedLinearPattern(context, state, matrix, buffer[index + 1], buffer[index + 2], buffer[index + 3],
-			buffer[index + 5] == "reflect", stroke);
+		final pattern = mappedLinearPattern(context, state, matrix, buffer[at + 1], buffer[at + 2], buffer[at + 4] == "reflect", stroke);
 		if (stroke)
 		{
 			if (pattern != null)
@@ -235,7 +237,7 @@ class FlightWebCanvasCommands
 	}
 
 	private static function mappedLinearPattern(context:CanvasRenderingContext2D, state:CanvasShapeDrawState, matrix:Matrix,
-			colors:Array<Float>, alphas:Array<Float>, ratios:Array<Float>, reflect:Bool, stroke:Bool):CanvasPattern
+			colors:Array<Float>, ratios:Array<Float>, reflect:Bool, stroke:Bool):CanvasPattern
 	{
 		final determinant = matrix.a * matrix.d - matrix.b * matrix.c;
 		if (determinant == 0) return null;
@@ -249,12 +251,10 @@ class FlightWebCanvasCommands
 		final extent = determinant / (matrix.c * matrix.c + matrix.d * matrix.d) * steps;
 		final paintMatrix = Geometry.createMatrix(matrix.d * extent, -matrix.c * extent, 0, 1, matrix.tx, matrix.ty);
 		final tiledColors:Array<Float> = [];
-		final tiledAlphas:Array<Float> = [];
 		final tiledRatios:Array<Float> = [];
 		function addStop(index:Int, ratio:Float):Void
 		{
 			tiledColors.push(colors[index]);
-			tiledAlphas.push(alphas[index]);
 			tiledRatios.push(Math.max(0, Math.min(1, ratio)) * 255);
 		}
 		var position = 0.0;
@@ -283,8 +283,8 @@ class FlightWebCanvasCommands
 			}
 			position += step;
 		}
-		tileContext.fillStyle = Canvas.createGradientPattern(tileContext, state.canvasTextureResolvers, "linear", tiledColors, tiledAlphas,
-			tiledRatios, paintMatrix, "pad", "rgb", 0);
+		tileContext.fillStyle = Canvas.createGradientPattern(tileContext, state.canvasTextureResolvers, "linear", tiledColors, tiledRatios,
+			paintMatrix, "pad", "rgb", 0);
 		tileContext.fillRect(0, 0, tile.width, tile.height);
 		final pattern = context.createPattern(tile, "no-repeat");
 		context.imageSmoothingEnabled = true;

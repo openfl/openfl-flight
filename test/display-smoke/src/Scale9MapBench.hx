@@ -1,7 +1,10 @@
 import openfl.display.Application;
 import openfl.display.BitmapData;
+import openfl.display.CapsStyle;
 import openfl.display.GradientType;
 import openfl.display.InterpolationMethod;
+import openfl.display.JointStyle;
+import openfl.display.LineScaleMode;
 import openfl.display.SpreadMethod;
 import openfl.display.TriangleCulling;
 import openfl.display._internal.FlightDesktopGraphics;
@@ -25,10 +28,11 @@ class Scale9MapBench
 		m.createGradientBox(80, 40, 0.3, 4, 6);
 		for (row in 0...8)
 		{
-			FlightDesktopGraphics.appendShapeBeginGradientFill(source, GradientType.LINEAR, [0xFF0000, 0x0000FF], [1, 1], [0, 255], m, SpreadMethod.PAD, InterpolationMethod.RGB, 0);
+			FlightDesktopGraphics.appendShapeBeginGradientFill(source, GradientType.LINEAR, [0xFF0000FF, 0x0000FFFF], [0, 255], m, SpreadMethod.PAD, InterpolationMethod.RGB, 0);
 			FlightDesktopGraphics.appendShapeRectangle(source, 0, row * 12, 100, 10);
 			FlightDesktopGraphics.appendShapeEndFill(source);
-			FlightDesktopGraphics.appendShapeLineGradientStyle(source, GradientType.RADIAL, [0x00FF00, 0xFF00FF], [1, 1], [0, 255], m, SpreadMethod.PAD, InterpolationMethod.RGB, 0.4);
+			FlightDesktopGraphics.appendShapeLineGradientStyle(source, 1, GradientType.RADIAL, [0x00FF00FF, 0xFF00FFFF], [0, 255], m, SpreadMethod.PAD, InterpolationMethod.RGB, 0.4,
+				false, LineScaleMode.NORMAL, CapsStyle.ROUND, JointStyle.ROUND, 3);
 			FlightDesktopGraphics.appendShapeMoveTo(source, 0, row * 12);
 			FlightDesktopGraphics.appendShapeLineTo(source, 100, row * 12 + 8);
 			FlightDesktopGraphics.bitmapPaint(source, bitmap.__flightBitmap, null, true, false, false);

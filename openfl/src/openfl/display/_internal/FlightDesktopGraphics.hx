@@ -95,8 +95,9 @@ class FlightDesktopGraphics
 	public static inline function applyMask(target:DisplayNode, mask:DisplayNode, scroll:flight.ClipRegion, detached:Bool):Bool
 		return GraphicsAbi.applyMask(target, mask, scroll, detached);
 
-	public static inline function appendShapeBeginFill(shape:DisplayNode, color:Float, alpha:Float):Void
-		command(shape, "beginFill", [color, alpha]);
+	/** Starts a fill with a packed 0xRRGGBBAA color. **/
+	public static inline function appendShapeBeginFill(shape:DisplayNode, color:Float):Void
+		command(shape, "beginFill", [color]);
 
 	public static inline function appendShapeEndFill(shape:DisplayNode):Void command(shape, "endFill", []);
 
@@ -141,20 +142,26 @@ class FlightDesktopGraphics
 		command(shape, "drawTriangles", args);
 	}
 
-	public static inline function appendShapeLineStyle(shape:DisplayNode, thickness:Null<Float>, color:Float, alpha:Float, hinting:Bool, scale:LineScaleMode,
-			caps:CapsStyle, joints:JointStyle, miter:Float):Void
-	{
-		final width:Float = thickness == null ? Math.NaN : thickness;
-		command(shape, "lineStyle", [width, color, alpha, hinting, (scale : String), (caps : String), (joints : String), miter]);
-	}
+	/** A stroke of a packed 0xRRGGBBAA color, then the five line options, as Flight's `appendShapeLineStyle` writes it. **/
+	public static inline function appendShapeLineStyle(shape:DisplayNode, thickness:Float, color:Float, hinting:Bool, scale:LineScaleMode, caps:CapsStyle,
+			joints:JointStyle, miter:Float):Void
+		command(shape, "lineStyle", [thickness, color, hinting, (scale : String), (caps : String), (joints : String), miter]);
 
-	public static inline function appendShapeBeginGradientFill(shape:DisplayNode, type:GradientType, colors:Array<Float>, alphas:Array<Float>, ratios:Array<Float>,
-			matrix:Matrix, spread:SpreadMethod, interpolation:InterpolationMethod, focal:Float):Void
-		command(shape, "beginGradientFill", [(type : String), colors, alphas, ratios, matrix, (spread : String), (interpolation : String), focal]);
+	public static inline function appendShapeEndStroke(shape:DisplayNode):Void command(shape, "endStroke", []);
 
-	public static inline function appendShapeLineGradientStyle(shape:DisplayNode, type:GradientType, colors:Array<Float>, alphas:Array<Float>, ratios:Array<Float>,
-			matrix:Matrix, spread:SpreadMethod, interpolation:InterpolationMethod, focal:Float):Void
-		command(shape, "lineGradientStyle", [(type : String), colors, alphas, ratios, matrix, (spread : String), (interpolation : String), focal]);
+	/** Gradient stops are packed 0xRRGGBBAA colors. **/
+	public static inline function appendShapeBeginGradientFill(shape:DisplayNode, type:GradientType, colors:Array<Float>, ratios:Array<Float>, matrix:Matrix,
+			spread:SpreadMethod, interpolation:InterpolationMethod, focal:Float):Void
+		command(shape, "beginGradientFill", [(type : String), colors, ratios, matrix, (spread : String), (interpolation : String), focal]);
+
+	/** A gradient stroke carries its own thickness and line options, as Flight's `appendShapeLineGradientStyle` writes it. **/
+	public static inline function appendShapeLineGradientStyle(shape:DisplayNode, thickness:Float, type:GradientType, colors:Array<Float>, ratios:Array<Float>,
+			matrix:Matrix, spread:SpreadMethod, interpolation:InterpolationMethod, focal:Float, hinting:Bool, scale:LineScaleMode, caps:CapsStyle,
+			joints:JointStyle, miter:Float):Void
+		command(shape, "lineGradientStyle", [
+			thickness, (type : String), colors, ratios, matrix, (spread : String), (interpolation : String), focal, hinting, (scale : String),
+			(caps : String), (joints : String), miter
+		]);
 
 	public static inline function bitmapPaint(shape:DisplayNode, bitmap:flight.Bitmap, matrix:Matrix, repeat:Bool, smooth:Bool, line:Bool):Void
 	{
@@ -170,7 +177,8 @@ class FlightDesktopGraphics
 	{
 		final pixels = bitmap != null && bitmap.readable ? @:privateAccess bitmap.__flightBitmap : null;
 		final fallback:Dynamic = if (pixels != null) TEXTURE else if (bitmap != null && !bitmap.readable) true else null;
-		command(shape, "beginFill", [color, 0, fallback], pixels, smooth, repeat);
+		// A clear color keeps Flight's own fill from drawing; the shader paints it, and the fallback serves the software path.
+		command(shape, "beginFill", [Math.ffloor(color / 256.0) * 256.0, fallback], pixels, smooth, repeat);
 	}
 
 	public static function appendShapeShaderQuad(shape:DisplayNode, points:Array<Float>, atlasQuad:Array<Float>):Void

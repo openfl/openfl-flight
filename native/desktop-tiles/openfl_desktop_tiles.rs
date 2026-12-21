@@ -807,7 +807,7 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
                     geometry.clear();
                     geometry.extend_from_slice(active_fill);
                 }
-                let sampler = match active_fill.get(4) {
+                let sampler = match active_fill.get(3) {
                     Some(ShapeCommandToken::Texture(texture)) => Some(texture.read().unwrap().texture_fields().sampler.clone()),
                     _ => None,
                 };
@@ -833,7 +833,7 @@ fn shape_shader_meshes(shape: &Shape, paint: &ShapeShaderPaint) -> Arc<ShapeShad
         // with Flight's stroke tessellator while the shader handles the fill.
         get_shape_stroke_regions(commands).into_iter().flatten().filter_map(|region| {
             let mesh = flight_sdk::path::tessellate_stroke_path(&region.path.read().unwrap(), &region.style, None)?;
-            colored_shape_mesh(mesh, region.color, region.alpha)
+            colored_shape_mesh(mesh, region.color)
         }).collect()
     };
     let meshes = Arc::new(ShapeShaderMeshes {
@@ -953,7 +953,7 @@ fn append_shader_geometry(fills: &mut Vec<ShaderFill>, commands: &[ShapeCommandT
     let commands = shader_shape_geometry(commands, &mut expanded);
     let meshes: Vec<_> = get_shape_fill_regions(commands).into_iter().flatten().filter_map(|mut region| {
         // Shader paint supplies the fill opacity. The shape command supplies its contour.
-        region.alpha = 1.0;
+        region.color |= 0xFF;
         tessellate_region(region)
     }).collect();
     if !meshes.is_empty() {
@@ -969,15 +969,16 @@ fn shader_shape_geometry<'a>(commands: &'a [ShapeCommandToken], expanded: &'a mu
 
 fn tessellate_region(region: ShapeFillRegion) -> Option<GlShapeMesh> {
     let mesh = flight_sdk::path::tessellate_path(&region.path.read().unwrap(), None);
-    colored_shape_mesh(mesh, region.color, region.alpha)
+    colored_shape_mesh(mesh, region.color)
 }
 
-fn colored_shape_mesh(mesh: flight_sdk::path::PathMesh, color: u32, alpha: f32) -> Option<GlShapeMesh> {
+// The packed 0xRRGGBBAA color carries the region's opacity, as Flight's own mesh renderer has it.
+fn colored_shape_mesh(mesh: flight_sdk::path::PathMesh, color: u32) -> Option<GlShapeMesh> {
     Some(GlShapeMesh {
         vertices: mesh.vertices.into_iter().map(|value| value as f32).collect(),
         indices: mesh.indices.into_iter().map(u16::try_from).collect::<Result<_, _>>().ok()?,
         color,
-        alpha,
+        alpha: 1.0,
     })
 }
 

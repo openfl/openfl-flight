@@ -122,6 +122,13 @@ private typedef GraphicsBitmapPaint =
 	@:noCompletion private var __commands:DrawCommandBuffer;
 	@:noCompletion private var __records(get, never):Array<DrawCommandRecord>;
 	@:noCompletion private var __strokePadding:Float;
+	// The last lineStyle, which a gradient stroke takes its width and settings from, as in Flash. Null without a line.
+	@:noCompletion private var __lineThickness:Null<Float>;
+	@:noCompletion private var __lineHinting:Bool;
+	@:noCompletion private var __lineScale:LineScaleMode;
+	@:noCompletion private var __lineCaps:CapsStyle;
+	@:noCompletion private var __lineJoints:JointStyle;
+	@:noCompletion private var __lineMiter:Float;
 	@:noCompletion private var __transformDirty:Bool;
 	@:noCompletion private var __visible:Bool;
 
@@ -196,7 +203,7 @@ private typedef GraphicsBitmapPaint =
 		if (alpha > 0) __visible = true;
 		__closeFlightPath();
 		__fillActive = true;
-		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(color), alpha);
+		FlightShape.appendShapeBeginFill(__flightShape, __colorAlphaToFlight(color, alpha));
 	}
 
 	public function beginGradientFill(type:GradientType, colors:Array<Int>, alphas:Array<Float>, ratios:Array<Int>, matrix:Matrix = null,
@@ -230,10 +237,10 @@ private typedef GraphicsBitmapPaint =
 		__closeFlightPath();
 		__fillActive = true;
 		#if (js && flight_esm && flight >= "0.6.0")
-		FlightShape.appendShapeBeginGradientFill(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
+		FlightShape.appendShapeBeginGradientFill(__flightShape, cast (type : String), __gradientColorsToFlight(colors, alphas), __colorsToFloat(ratios),
 			cast __flightGradientMatrix(type, matrix, spreadMethod), cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
 		#else
-		FlightShape.appendShapeBeginGradientFill(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
+		FlightShape.appendShapeBeginGradientFill(__flightShape, cast type, __gradientColorsToFlight(colors, alphas), __colorsToFloat(ratios), cast matrix,
 			cast spreadMethod, cast interpolationMethod, focalPointRatio);
 		#end
 	}
@@ -275,8 +282,8 @@ private typedef GraphicsBitmapPaint =
 		// The extra argument is the software paint used by the scale9 copy.
 		final commands = __flightShape.data.commands;
 		final fill = commands.length;
-		FlightShape.appendShapeBeginFill(__flightShape, __colorToFlight(0xFFFFFF), 1);
-		commands[fill + 1] = 3;
+		FlightShape.appendShapeBeginFill(__flightShape, __colorAlphaToFlight(0xFFFFFF, 1));
+		commands[fill + 1] = 2;
 		commands.push(fallback);
 		__fillActive = true;
 		__visible = true;
@@ -310,6 +317,7 @@ private typedef GraphicsBitmapPaint =
 		__strokeBounds = null;
 		// -1 until a stroke is set; a stroke whose padding rounds to 0 still bounds by its geometry.
 		__strokePadding = -1;
+		__lineThickness = null;
 		#if !openfl_flight_native_host
 		__flightPath = FlightPath.createPath();
 		__pendingBoundsMove = true;
@@ -329,6 +337,12 @@ private typedef GraphicsBitmapPaint =
 	public function copyFrom(sourceGraphics:Graphics):Void
 	{
 		if (sourceGraphics == null || sourceGraphics == this) return;
+		__lineThickness = sourceGraphics.__lineThickness;
+		__lineHinting = sourceGraphics.__lineHinting;
+		__lineScale = sourceGraphics.__lineScale;
+		__lineCaps = sourceGraphics.__lineCaps;
+		__lineJoints = sourceGraphics.__lineJoints;
+		__lineMiter = sourceGraphics.__lineMiter;
 		#if (js && flight_esm && flight >= "0.6.0")
 		FlightPath.copyPath(__flightPath, sourceGraphics.__flightPath);
 		#elseif !openfl_flight_native_host
@@ -921,12 +935,16 @@ private typedef GraphicsBitmapPaint =
 			alphas = alphas.slice(0, end);
 			ratios = ratios.slice(0, end);
 		}
+		// Flight's gradient stroke carries its own width and settings, which Flash takes from the last lineStyle;
+		// without one there is no line to paint.
+		if (__lineThickness == null) return;
 		#if (js && flight_esm && flight >= "0.6.0")
-		FlightShape.appendShapeLineGradientStyle(__flightShape, cast (type : String), __colorsToFlight(colors), alphas, __colorsToFloat(ratios),
-			cast __flightGradientMatrix(type, matrix, spreadMethod), cast (spreadMethod : String), cast (interpolationMethod : String), focalPointRatio);
+		FlightShape.appendShapeLineGradientStyle(__flightShape, __lineThickness, cast (type : String), __gradientColorsToFlight(colors, alphas),
+			__colorsToFloat(ratios), cast __flightGradientMatrix(type, matrix, spreadMethod), cast (spreadMethod : String),
+			cast (interpolationMethod : String), focalPointRatio, __flightLineOptions());
 		#else
-		FlightShape.appendShapeLineGradientStyle(__flightShape, cast type, __colorsToFlight(colors), alphas, __colorsToFloat(ratios), cast matrix,
-			cast spreadMethod, cast interpolationMethod, focalPointRatio);
+		FlightShape.appendShapeLineGradientStyle(__flightShape, __lineThickness, cast type, __gradientColorsToFlight(colors, alphas), __colorsToFloat(ratios),
+			cast matrix, cast spreadMethod, cast interpolationMethod, focalPointRatio, __lineHinting, __lineScale, __lineCaps, __lineJoints, __lineMiter);
 		#end
 	}
 
@@ -946,12 +964,22 @@ private typedef GraphicsBitmapPaint =
 		}
 		__commands.lineStyle(thickness, color, alpha, pixelHinting, scaleMode, caps, joints, miterLimit);
 		if (thickness != null) __visible = true;
+		if (thickness == null || Math.isNaN(thickness))
+		{
+			__lineThickness = null;
+			FlightShape.appendShapeEndStroke(__flightShape);
+			return;
+		}
+		__lineThickness = thickness;
+		__lineHinting = pixelHinting;
+		__lineScale = scaleMode;
+		__lineCaps = caps;
+		__lineJoints = joints;
+		__lineMiter = miterLimit;
 		#if (js && flight_esm && flight >= "0.6.0")
-		FlightShape.appendShapeLineStyle(__flightShape, thickness, __colorToFlight(color), alpha, pixelHinting, cast (scaleMode : String),
-			cast (caps : String), cast (joints : String), miterLimit);
+		FlightShape.appendShapeLineStyle(__flightShape, thickness, __colorAlphaToFlight(color, alpha), __flightLineOptions());
 		#else
-		FlightShape.appendShapeLineStyle(__flightShape, thickness, __colorToFlight(color), alpha, pixelHinting, cast scaleMode, cast caps, cast joints,
-			miterLimit);
+		FlightShape.appendShapeLineStyle(__flightShape, thickness, __colorAlphaToFlight(color, alpha), pixelHinting, scaleMode, caps, joints, miterLimit);
 		#end
 	}
 
@@ -1064,7 +1092,14 @@ private typedef GraphicsBitmapPaint =
 				case "lineStyle":
 					stroke = index;
 					strokePaint = -1;
-				case "lineGradientStyle", "lineTextureStyle": strokePaint = index;
+				case "endStroke":
+					stroke = -1;
+					strokePaint = -1;
+				case "lineGradientStyle":
+					// A complete stroke in Flight's stream, carrying the width the lineStyle before it set
+					stroke = -1;
+					strokePaint = index;
+				case "lineTextureStyle": strokePaint = index;
 				default:
 			}
 			index += 2 + Std.int(commands[index + 1]);
@@ -1393,13 +1428,14 @@ private typedef GraphicsBitmapPaint =
 			var length:Int = commands[index + 1];
 			if (name == "beginFill" || name == "beginTextureFill" || name == "beginGradientFill" || name == "endFill") shaderBitmap = false;
 			if (name == "beginTextureFill") bitmapRepeat = commands[index + 2].sampler.wrapU == "repeat";
-			if (name == "beginFill" && length == 3)
+			if (name == "beginFill" && length == 2)
 			{
-				final fallback = commands[index + 4];
+				final fallback = commands[index + 3];
 				if (fallback == null || fallback == true)
 				{
-					commands[index + 2] = __colorToFlight(0);
-					commands[index + 3] = fallback == true ? 1 : 0;
+					commands[index + 2] = __colorAlphaToFlight(0, fallback == true ? 1 : 0);
+					commands.splice(index + 3, 1);
+					commands[index + 1] = length = 1;
 				}
 				else
 				{
@@ -1408,8 +1444,6 @@ private typedef GraphicsBitmapPaint =
 					commands[index + 2] = fallback;
 					commands[index + 3] = null;
 				}
-				commands.splice(index + 4, 1);
-				commands[index + 1] = length = 2;
 			}
 			if (name == "lineTextureStyle")
 			{
@@ -1843,6 +1877,32 @@ private typedef GraphicsBitmapPaint =
 	{
 		return (value & 0xFFFFFF) * 256.0 + 0xFF;
 	}
+
+	/** Flight's packed 0xRRGGBBAA, with Flash's 0-1 alpha clamped and rounded to a byte as Flight packs one. **/
+	@:noCompletion private static function __colorAlphaToFlight(value:Int, alpha:Float):Float
+	{
+		final clamped = !(alpha > 0) ? 0.0 : alpha > 1 ? 1.0 : alpha;
+		return (value & 0xFFFFFF) * 256.0 + Math.round(clamped * 255);
+	}
+
+	@:noCompletion private static function __gradientColorsToFlight(colors:Array<Int>, alphas:Array<Float>):Array<Float>
+	{
+		if (colors == null) return null;
+		return [for (i in 0...colors.length) __colorAlphaToFlight(colors[i], alphas == null || i >= alphas.length ? 1 : alphas[i])];
+	}
+
+	#if (js && flight_esm && flight >= "0.6.0")
+	@:noCompletion private function __flightLineOptions():flight.esm.types.shape.Types.ShapeLineOptions
+	{
+		return {
+			pixelHinting: __lineHinting,
+			scaleMode: (__lineScale : String),
+			caps: (__lineCaps : String),
+			joints: (__lineJoints : String),
+			miterLimit: __lineMiter
+		};
+	}
+	#end
 
 	@:noCompletion private static inline function __colorFromFlight(value:Float):Int
 	{
