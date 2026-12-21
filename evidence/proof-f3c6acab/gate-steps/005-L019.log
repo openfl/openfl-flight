@@ -1,0 +1,19 @@
+Local repository created (/tmp/quimby-f3c6acab/tmp/tmp.ZBWLOmzwRW/.haxelib)
+
+A new version (4.2.0) of haxelib is available.
+Do `haxelib --global update haxelib` to get the latest version.
+
+Installing flighthost...
+  Current version is now 0.0.1
+Done
+
+A new version (4.2.0) of haxelib is available.
+Do `haxelib --global update haxelib` to get the latest version.
+
+Installing openfl-flight...
+  Current version is now 0.0.1
+Done
+Development directory set to /tmp/quimby-f3c6acab/repin-55de74cd/flight-hx
+(node:2148083) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS isolated OpenFL haxelib archive build
