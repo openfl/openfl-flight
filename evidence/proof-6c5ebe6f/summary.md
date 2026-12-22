@@ -35,3 +35,13 @@ Both serial lanes built and ran all 43 demos. Each had 42 artwork matches and th
 ## Native windows, resources, mask, display and Scale9
 
 NativeWindow passed 4/4 on each of the four SDL/Winit and HashLink/hxcpp combinations. The Stage3D resource probe passed all four lanes. Bitmap-mask capture passed on Chromium, HashLink, and hxcpp. Display passed 30/30 per native runtime, and all 20 Scale9 fixture runs passed. See the [native run log](logs/native-launch.log) and [Scale9 logs](logs/scale9-launch.log).
+
+## Full compatibility catalog at fa6a3d11
+
+| Target | Pass | Fail | Blocked |
+| --- | ---: | ---: | ---: |
+| HashLink | 128 | 0 | 0 |
+| hxcpp | 128 | 0 | 0 |
+| Chromium | 108 | 0 | 20 |
+
+Both native catalogs passed the text cases, screen-window, and the new text/font-fallback scenario. The browser matched the expected count and returned 1 for its blocked cases. There were no failed scenarios on any target. See the [HashLink log](logs/catalog-hl.log), [hxcpp log](logs/catalog-cpp.log), [browser log](logs/catalog-browser.log), and [named browser blocks](catalog-browser-blocked.txt).
