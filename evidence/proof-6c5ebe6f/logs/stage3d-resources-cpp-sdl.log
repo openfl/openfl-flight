@@ -1,0 +1,3 @@
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+resources c6be105cc5d153d1700f1e71b15512c7fdcd1e4c513a4211bc080ad387805fef
+PASS Stage3D uploads, independent samplers, mipmaps, cube ATF and disposal on sdl

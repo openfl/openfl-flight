@@ -1,0 +1,4 @@
+(node:2873973) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+["782010","B43018","000000","782010","4C8048","000000","00FF00","00FF00","00FF00","FF0000","00FF00","FF0000","00FF00","0000FF","FF0000","00FF00","0000FF","0000FF","0000FF","E0E080","202080","A0A080","602080","A0A080","E0E080","20E080","006078","006078","006078","006078","006078","006078","006078","40C080","B00040","40C080","B00040","40C080","B00040","00FF00","40BF00","0000FF"]
+PASS scale9 triangle paint

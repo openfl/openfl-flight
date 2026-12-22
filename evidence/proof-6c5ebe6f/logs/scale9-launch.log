@@ -1,0 +1,60 @@
+2026-12-22T11:40:42Z StageScale9TriangleOverlapProbe-hl-build start
+2026-12-22T11:40:56Z StageScale9TriangleOverlapProbe-hl-build exit 0
+2026-12-22T11:40:56Z StageScale9TriangleOverlapProbe-hl-sdl start
+2026-12-22T11:40:56Z StageScale9TriangleOverlapProbe-hl-sdl exit 0
+2026-12-22T11:40:56Z StageScale9TriangleOverlapProbe-hl-winit start
+2026-12-22T11:40:57Z StageScale9TriangleOverlapProbe-hl-winit exit 0
+2026-12-22T11:40:57Z StageScale9TriangleOverlapProbe-cpp-build start
+2026-12-22T11:42:20Z StageScale9TriangleOverlapProbe-cpp-build exit 0
+2026-12-22T11:42:20Z StageScale9TriangleOverlapProbe-cpp-sdl start
+2026-12-22T11:42:21Z StageScale9TriangleOverlapProbe-cpp-sdl exit 0
+2026-12-22T11:42:21Z StageScale9TriangleOverlapProbe-cpp-winit start
+2026-12-22T11:42:22Z StageScale9TriangleOverlapProbe-cpp-winit exit 0
+2026-12-22T11:42:22Z StageScale9GradientStrokeProbe-hl-build start
+2026-12-22T11:42:36Z StageScale9GradientStrokeProbe-hl-build exit 0
+2026-12-22T11:42:36Z StageScale9GradientStrokeProbe-hl-sdl start
+2026-12-22T11:42:37Z StageScale9GradientStrokeProbe-hl-sdl exit 0
+2026-12-22T11:42:37Z StageScale9GradientStrokeProbe-hl-winit start
+2026-12-22T11:42:37Z StageScale9GradientStrokeProbe-hl-winit exit 0
+2026-12-22T11:42:37Z StageScale9GradientStrokeProbe-cpp-build start
+2026-12-22T11:43:48Z StageScale9GradientStrokeProbe-cpp-build exit 0
+2026-12-22T11:43:48Z StageScale9GradientStrokeProbe-cpp-sdl start
+2026-12-22T11:43:48Z StageScale9GradientStrokeProbe-cpp-sdl exit 0
+2026-12-22T11:43:48Z StageScale9GradientStrokeProbe-cpp-winit start
+2026-12-22T11:43:50Z StageScale9GradientStrokeProbe-cpp-winit exit 0
+2026-12-22T11:43:50Z StageScale9BitmapStrokeProbe-hl-build start
+2026-12-22T11:44:04Z StageScale9BitmapStrokeProbe-hl-build exit 0
+2026-12-22T11:44:04Z StageScale9BitmapStrokeProbe-hl-sdl start
+2026-12-22T11:44:04Z StageScale9BitmapStrokeProbe-hl-sdl exit 0
+2026-12-22T11:44:04Z StageScale9BitmapStrokeProbe-hl-winit start
+2026-12-22T11:44:05Z StageScale9BitmapStrokeProbe-hl-winit exit 0
+2026-12-22T11:44:05Z StageScale9BitmapStrokeProbe-cpp-build start
+2026-12-22T11:45:12Z StageScale9BitmapStrokeProbe-cpp-build exit 0
+2026-12-22T11:45:12Z StageScale9BitmapStrokeProbe-cpp-sdl start
+2026-12-22T11:45:13Z StageScale9BitmapStrokeProbe-cpp-sdl exit 0
+2026-12-22T11:45:13Z StageScale9BitmapStrokeProbe-cpp-winit start
+2026-12-22T11:45:15Z StageScale9BitmapStrokeProbe-cpp-winit exit 0
+2026-12-22T11:45:15Z StageScale9ShaderFillProbe-hl-build start
+2026-12-22T11:45:29Z StageScale9ShaderFillProbe-hl-build exit 0
+2026-12-22T11:45:29Z StageScale9ShaderFillProbe-hl-sdl start
+2026-12-22T11:45:29Z StageScale9ShaderFillProbe-hl-sdl exit 0
+2026-12-22T11:45:29Z StageScale9ShaderFillProbe-hl-winit start
+2026-12-22T11:45:30Z StageScale9ShaderFillProbe-hl-winit exit 0
+2026-12-22T11:45:30Z StageScale9ShaderFillProbe-cpp-build start
+2026-12-22T11:46:45Z StageScale9ShaderFillProbe-cpp-build exit 0
+2026-12-22T11:46:45Z StageScale9ShaderFillProbe-cpp-sdl start
+2026-12-22T11:46:45Z StageScale9ShaderFillProbe-cpp-sdl exit 0
+2026-12-22T11:46:45Z StageScale9ShaderFillProbe-cpp-winit start
+2026-12-22T11:46:47Z StageScale9ShaderFillProbe-cpp-winit exit 0
+2026-12-22T11:46:47Z StageScale9ShaderQuadProbe-hl-build start
+2026-12-22T11:47:01Z StageScale9ShaderQuadProbe-hl-build exit 0
+2026-12-22T11:47:01Z StageScale9ShaderQuadProbe-hl-sdl start
+2026-12-22T11:47:01Z StageScale9ShaderQuadProbe-hl-sdl exit 0
+2026-12-22T11:47:01Z StageScale9ShaderQuadProbe-hl-winit start
+2026-12-22T11:47:02Z StageScale9ShaderQuadProbe-hl-winit exit 0
+2026-12-22T11:47:02Z StageScale9ShaderQuadProbe-cpp-build start
+2026-12-22T11:48:08Z StageScale9ShaderQuadProbe-cpp-build exit 0
+2026-12-22T11:48:08Z StageScale9ShaderQuadProbe-cpp-sdl start
+2026-12-22T11:48:09Z StageScale9ShaderQuadProbe-cpp-sdl exit 0
+2026-12-22T11:48:09Z StageScale9ShaderQuadProbe-cpp-winit start
+2026-12-22T11:48:10Z StageScale9ShaderQuadProbe-cpp-winit exit 0

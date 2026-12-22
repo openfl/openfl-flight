@@ -31,3 +31,7 @@ All expanded npm checks passed, including public API, smoke, Stage3D, both Royal
 ## Flixel HTML5
 
 Both serial lanes built and ran all 43 demos. Each had 42 artwork matches and the existing FlxSpriteFilters divergence. Both exited 0. See the [catalog totals](flixel-summary.tsv), [stock OpenFL results](flixel-stock-openfl.tsv), and [OpenFL Flight results](flixel-openfl-flight.tsv).
+
+## Native windows, resources, mask, display and Scale9
+
+NativeWindow passed 4/4 on each of the four SDL/Winit and HashLink/hxcpp combinations. The Stage3D resource probe passed all four lanes. Bitmap-mask capture passed on Chromium, HashLink, and hxcpp. Display passed 30/30 per native runtime, and all 20 Scale9 fixture runs passed. See the [native run log](logs/native-launch.log) and [Scale9 logs](logs/scale9-launch.log).
