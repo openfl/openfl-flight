@@ -9,3 +9,7 @@ Review rebased 9f37bb39 to 80ff6294. The two delivered aggregate diffs are byte-
 ScreenKeyboardTest passed 8/8 methods and 15/15 assertions on SDL HashLink and SDL hxcpp. Chromium passed 7/7 methods and 11/11 assertions. All five Lime compile gates passed, covering the default Lime832Compile native build and Lime 8.3.2 and 8.4 browser builds in plain and stock OpenFL modes. See the [unit totals](lime-summary.tsv) and [exit codes](check-exits.tsv).
 
 The initial FileWatcher launch hit a staging-path ENOENT before running its comparisons. I reran the unchanged project runner through the verified scratch path and retained its output under the requested evidence folder.
+
+Both FileWatcher probes passed on HashLink and hxcpp, for four passing runs. See the [runner log](logs/filewatcher-replay.log) and [per-probe output](filewatcher/).
+
+The 27-class hxcpp regression passed all 642 assertions, with 240 methods passing and 11 skipped. Window stacking passed. See the [method results](lime-methods.tsv) and [regression log](logs/lime-regression-cpp-run.log).

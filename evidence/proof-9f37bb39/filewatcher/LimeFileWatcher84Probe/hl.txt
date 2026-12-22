@@ -1,0 +1,8 @@
+handle true
+add true missing false
+events add a.txt, modify a.txt, move a.txt b.txt, delete b.txt
+delivery requested true
+remove true again false
+heard after remove false
+readd true
+disposed handle null add false
