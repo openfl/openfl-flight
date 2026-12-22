@@ -1,0 +1,7 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+websocket	hl	True	net.WebSocketTest.testTimingIsInMilliseconds	20	19	1	0	120	119	1
+websocket	cpp	True	net.WebSocketTest.testTimingIsInMilliseconds	20	19	1	0	120	119	1
+websocket-web	web	True	net.HTML5WebSocketTest.testConnectingAgainLetsTheFirstConnectionGoWithoutEvents	4	4	0	0	11	11	0
+socket	hl	True	net.LocalSocketTest.testPartOfABufferIsSent	11	11	0	0	263	263	0
+socket	cpp	True	net.LocalSocketTest.testPartOfABufferIsSent	11	11	0	0	263	263	0
+socket	web	True	net.LocalSocketTest.testTheServerListeningFirstKeepsTheNameWhicheverIDIsLower	8	8	0	0	56	56	0

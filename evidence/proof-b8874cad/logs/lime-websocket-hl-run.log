@@ -1,0 +1,54 @@
+Running net.WebSocketTest.testTimingIsInMilliseconds
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testTimingIsInMilliseconds","state":"pass"}
+Running net.WebSocketTest.testTheClosingHandshakeReportsThePeersCode
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testTheClosingHandshakeReportsThePeersCode","state":"pass"}
+Running net.WebSocketTest.testSecureWebSocketsGoThroughTLS
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testSecureWebSocketsGoThroughTLS","state":"pass"}
+Running net.WebSocketTest.testSecureWebSocketsCheckCertificates
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testSecureWebSocketsCheckCertificates","state":"pass"}
+Running net.WebSocketTest.testMessagesGoBothWays
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testMessagesGoBothWays","state":"pass"}
+Running net.WebSocketTest.testMasksAndKeysAreRandom
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testMasksAndKeysAreRandom","state":"pass"}
+Running net.WebSocketTest.testIsSupported
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testIsSupported","state":"pass"}
+Running net.WebSocketTest.testAWebSocketConnectsAgain
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAWebSocketConnectsAgain","state":"pass"}
+Running net.WebSocketTest.testASubprotocolIsAgreed
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testASubprotocolIsAgreed","state":"pass"}
+Running net.WebSocketTest.testAServerThatDoesNotSpeakWebSocketIsRefused
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAServerThatDoesNotSpeakWebSocketIsRefused","state":"pass"}
+Running net.WebSocketTest.testAServerThatCannotListenSaysWhy
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAServerThatCannotListenSaysWhy","state":"pass"}
+Running net.WebSocketTest.testASecureConnectToAServerWithoutTlsFails
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testASecureConnectToAServerWithoutTlsFails","state":"pass"}
+Running net.WebSocketTest.testASecureConnectHungUpOnFails
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testASecureConnectHungUpOnFails","state":"pass"}
+Running net.WebSocketTest.testAQuietPeerTimesOut
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAQuietPeerTimesOut","state":"pass"}
+Running net.WebSocketTest.testAPingIsAnswered
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAPingIsAnswered","state":"pass"}
+Running net.WebSocketTest.testAPeerThatStopsReadingOverflows
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAPeerThatStopsReadingOverflows","state":"pass"}
+Running net.WebSocketTest.testANonsenseURLFails
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testANonsenseURLFails","state":"pass"}
+Running net.WebSocketTest.testAMessageTooLongClosesWith1009
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAMessageTooLongClosesWith1009","state":"pass"}
+Running net.WebSocketTest.testAConnectThatTakesTooLongTimesOut
+LIME_UNIT {"detail":["src/net/WebSocketTest.hx:156: expected 2 but it is 1"],"id":"net.WebSocketTest.testAConnectThatTakesTooLongTimesOut","state":"fail"}
+Running net.WebSocketTest.testAConnectNobodyAnswersFails
+LIME_UNIT {"detail":[],"id":"net.WebSocketTest.testAConnectNobodyAnswersFails","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 120
+successes: 119
+errors: 0
+failures: 1
+warnings: 0
+execution time: 2.076
+
+results: SOME TESTS FAILURES (success: false)
+net.WebSocketTest
+  testAConnectThatTakesTooLongTimesOut: FAILURE ...F..
+    line: 156, expected 2 but it is 1
+

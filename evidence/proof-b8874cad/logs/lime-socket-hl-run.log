@@ -1,0 +1,33 @@
+Running net.LocalSocketTest.testPartOfABufferIsSent
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testPartOfABufferIsSent","state":"pass"}
+Running net.LocalSocketTest.testMessagesArriveWholeAndInOrder
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testMessagesArriveWholeAndInOrder","state":"pass"}
+Running net.LocalSocketTest.testIsSupported
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testIsSupported","state":"pass"}
+Running net.LocalSocketTest.testClosingOneEndClosesTheOther
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testClosingOneEndClosesTheOther","state":"pass"}
+Running net.LocalSocketTest.testAServerTakesManyClients
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testAServerTakesManyClients","state":"pass"}
+Running net.LocalSocketTest.testAPeerThatStopsReadingIsAnOverflow
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testAPeerThatStopsReadingIsAnOverflow","state":"pass"}
+Running net.LocalSocketTest.testANameInUseIsRefused
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testANameInUseIsRefused","state":"pass"}
+Running net.LocalSocketTest.testAHeldBackPeerSendsEverythingOnceRead
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testAHeldBackPeerSendsEverythingOnceRead","state":"pass"}
+Running net.LocalSocketTest.testAHandlerThatThrowsLeavesLaterEventsDispatched
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testAHandlerThatThrowsLeavesLaterEventsDispatched","state":"pass"}
+Running net.LocalSocketTest.testAConnectNothingTakesEndsAtItsTimeout
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testAConnectNothingTakesEndsAtItsTimeout","state":"pass"}
+Running net.LocalSocketTest.testAClosedServerKeepsTheConnectionsItTook
+LIME_UNIT {"detail":[],"id":"net.LocalSocketTest.testAClosedServerKeepsTheConnectionsItTook","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 263
+successes: 263
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.453
+
+results: ALL TESTS OK (success: true)
+
