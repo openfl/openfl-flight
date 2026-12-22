@@ -1,0 +1,11 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+legacy	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	225	217	0	8	571	571	0
+legacy	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	225	217	0	8	572	572	0
+regression	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	251	240	0	11	641	641	0
+regression	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	251	240	0	11	642	642	0
+text	hl	True	text.FontTest.testVariableWeightChangesOutlinesAndCanBeReset	165	164	0	1	1161	1161	0
+text	cpp	True	text.FontRenderTest.testShapingWithFeaturesDoesNotCrash	165	164	0	1	1161	1161	0
+curl	hl	True	net.CURLMultiTest.testWaitingWithNothingToDoReturns	52	49	0	3	320	317	0
+curl	cpp	True	net.CURLMultiTest.testWaitingWithNothingToDoReturns	50	47	0	3	318	315	0
+storage	hl	True	system.SecureStorageTest.testWithoutAStoreTheCallsKeepNothingAndSaySo	22	7	1	14	37	36	1
+storage	cpp	True	system.StorageVolumeTest.testTheVolumesAreReadOnABackgroundThread	24	8	1	15	39	38	1

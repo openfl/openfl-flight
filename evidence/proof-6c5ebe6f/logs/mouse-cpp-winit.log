@@ -1,0 +1,94 @@
++ set -eu
++ focus_change=false
++ test /tmp/quimby-6c5ebe6f/verify-6c5ebe6f/apps/LimeMouseLockProbe-cpp/LimeMouseLockProbe = --focus-change
++ mktemp
++ log=/tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ other=
++ app=2904450
++ trap kill "$app" 2>/dev/null || true; test -z "$other" || kill "$other" 2>/dev/null || true; cat "$log"; rm -f "$log" EXIT
++ + /tmp/quimby-6c5ebe6f/verify-6c5ebe6f/apps/LimeMouseLockProbe-cpp/LimeMouseLockProbetrap
+ exit 1 INT TERM
++ window=
++ seq 1 100
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=6291458
++ test -n 6291458
++ grep -qx READY Lime Mouse Lock Probe /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=6291458
++ test -n 6291458
++ grep -qx READY Lime Mouse Lock Probe /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ break
++ test -n 6291458
++ grep -qx READY Lime Mouse Lock Probe /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ xdotool windowfocus --sync 6291458
++ xdotool mousemove --window 6291458 40 30
++ test 0 = 1
++ wait_line LOCKED
++ seq 1 100
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ return 0
++ false
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ wait 2904450
++ grep -qx PASS native Lime relative mouse mode /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
++ kill 2904450
++ true
++ test -z 
++ cat /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
+READY Lime Mouse Lock Probe
+LOCKED
+PASS native Lime relative mouse mode
++ rm -f /tmp/quimby-6c5ebe6f/tmp/tmp.8DR0PyWsAm
