@@ -1612,7 +1612,9 @@ and overrides and records the hook sequence with a test backend.
   no documented Flash reference for this. The common AS3 nine-slice `beginBitmapFill` technique, which relies on
   the bitmap stretching per region, suggests Flash may be per region. Open until a Flash capture of the five probe
   scenes settles it; if Flash is per region, the overlay can pass Flight's paint state instead
-  (review-a7b0718d).
+  (review-a7b0718d). Re-checked at Flight bb3653c7 (2026-12-22), which fixes radial fills, texture fills and
+  radial strokes per region: the line-state and triangle findings in `flight-upstream.md` are still open, so the
+  hybrid stays.
 - **Scale9 assertion.** `openfl_desktop_graphics_explain_scale9` (behind `-D openfl_flight_desktop_scale9_explain`)
   combines Flight's `explain_scale9_shape_paint` under a paint-registered state with a census of the mapping: the
   geometry commands, `drawTriangles` commands and shader quads must all survive. Flight's explanation alone

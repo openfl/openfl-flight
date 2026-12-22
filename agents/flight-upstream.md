@@ -1209,6 +1209,46 @@ Flight-hx 4718ecaf pins Flight develop 211bba2d. All four carried source patches
   the normal of the matrix's y axis. Our Canvas repeat/reflect scale9 tile built its gradient with a y axis of
   (0, 1), so its bands turned. The tile matrix now keeps the paint's y axis. No Flight change.
 
+## Flight bb3653c7 re-pin (2026-12-22)
+
+Flight-hx 5cc4ac98 pins Flight develop bb3653c7, 36 commits after 211bba2d. Flight-hx's own producer patches add
+`0024-skip-interaction-guards.patch` beside 0023.
+
+- **Our patches.** `flight-canvas.patch`, `sdl-drop-events.patch`, `bindgen-generic-pointer.patch` and
+  `web-pointer-exact-position.patch` all **still apply, unchanged**: none of the files they patch changed in the
+  range. `scripts/flight-cache-stencil-web.patch` is **retired** and deleted: nothing applied it, and Flight
+  already allocated the depth-stencil attachment for render caches at 211bba2d (the patch applies only in
+  reverse there and at bb3653c7).
+- **Closed-path strokes (33ddccf23).** Flight now strokes the closing segment of a closed path and outlines it as
+  a two-loop ring. No fixture changed: the HashLink and hxcpp harness compares report 123 passed with the same 3
+  text failures and 1 blocked as at 211bba2d, the browser compare 107 passed and 20 blocked, and StageScale9 is
+  20/20. No adapter change.
+- **Nine-slice paint (82f5e6f18, 846482f12, 953f7cb0f).** Radial gradient and texture fills and radial strokes
+  are now fixed per region, and radial strokes are refused at non-normal scale modes. The overlay still maps
+  only geometry through Flight and keeps the 9.5.2 paint rules, so this does not reach us. The three asks of
+  the 211bba2d re-pin were re-run with the same repro (`evidence/scale9-bb3653c7/scale9_repro.txt`):
+  1. **Line state: open.** The mapped stream still has no `lineStyle` after the first `endStroke`.
+  2. **Fill-group triangles: open.** `beginTextureFill, drawTriangles, endFill` still maps to `moveTo, endFill`,
+     and `explain_scale9_shape_paint` still reports `complete`.
+  3. **Cost: still open.** In the release-build repro on an idle machine, 56 commands map in 150–158 µs with
+     paint and 4.1 µs geometry-only (210 and 9 at 211bba2d). Both got faster, but paint is now about 37 times
+     geometry-only, against 23 times before. Our hybrid (`Scale9MapBench`, 8 rows of 40 commands) maps in
+     55–58 µs per call on all four lanes, HashLink and hxcpp under SDL and Winit, the same as at 211bba2d
+     (`evidence/scale9-bb3653c7/bench-hybrid.txt`).
+  Nothing more moves to Flight.
+- **Signals (4ae8bc70e, fda11e620).** Once slots are consumed before they run, and `getSignalSlotCount` is added.
+  No change for us: no openfl-flight or lime-flight code connects a once slot (every `connectSignal` is a plain
+  connection), and OpenFL's and Lime's once-listeners are our own `EventDispatcher` and `lime.app.Event`.
+- **Node (3b77365eb).** The `AppearanceFlags` namespace became `add`/`any`/`clear`/`has`/`removeAppearanceFlags`.
+  Nothing here used it.
+- **App (c0f8c33b5).** Window render observers are free functions and `set_window_icon_pixels` takes a
+  `Uint8Array`. Our window icon goes through the desktop-window overlay, which calls the host's
+  `set_icon_pixels` capability, still `&[u8]`; unchanged.
+- **Effects (6a306c2c8) and animation (8b1fb27fd).** The shared flip-y resolution and `Float64Array` samples need
+  no change here.
+- **Externs.** The generated externs only gained functions (the five above, `getSignalSlotCount`) and
+  `AppUnsubscribe`. Everything compiles unchanged.
+
 ## Hosts: drag and drop with actions (2026-12-21)
 
 - **Need.** Lime 8.4's `Window.dropTarget`, `onDragEnter`/`Over`/`Leave`/`onDrop` with a chosen `dropAction`, and
