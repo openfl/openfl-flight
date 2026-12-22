@@ -10,5 +10,6 @@
   "freetype": {"repository": "https://github.com/freetype/freetype", "commit": "0a0221a1347e2f1e07c395263540026e9a0aa7c7", "license": "freetype/LICENSE.TXT"},
   "harfbuzz": {"repository": "https://github.com/harfbuzz/harfbuzz", "commit": "c7a7457b7385f33178e8cf87615ca077a810bbe7", "license": "harfbuzz/COPYING"},
   "native-ipc": {"repository": "https://github.com/DimensionscapeOrg/native-ipc", "version": "1.0.0", "haxelib": "https://lib.haxe.org/files/3.0/native-ipc-1,0,0.zip", "sha256": "87cd59ec3e2febbf7784e968e49e7ae8fd0284c1a65217cb5fa58a484b7bd75c", "license": "native-ipc/LICENSE"},
-  "efsw": {"repository": "https://github.com/SpartanJ/efsw", "commit": "62f785c56b7a34f035193d4cb831921347b586b8", "license": "efsw/LICENSE"}
+  "efsw": {"repository": "https://github.com/SpartanJ/efsw", "commit": "62f785c56b7a34f035193d4cb831921347b586b8", "license": "efsw/LICENSE"},
+  "stagewebview": {"repository": "https://github.com/dimensionscapeOrg/stagewebview", "version": "1.1.2", "haxelib": "https://lib.haxe.org/files/3.0/StageWebView-1,1,2.zip", "sha256": "148e4727c51ceff2caa8b7ef5a0ae37ed15a48c1c62c62ef38519fa1b60c9b5e", "license": "stagewebview/LICENSE"}
 }

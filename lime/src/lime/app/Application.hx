@@ -367,6 +367,9 @@ class Application extends Module
 				// WebSockets are read and written on each pass too, once there are any
 				if (lime._internal.backend.native.NativeApplication.__updateWebSockets != null)
 					lime._internal.backend.native.NativeApplication.__updateWebSockets();
+				// Web views' engines run, and what the views reported is dispatched, on each pass too, once there are any
+				if (lime._internal.backend.native.NativeApplication.__updateWebViews != null)
+					lime._internal.backend.native.NativeApplication.__updateWebViews();
 				// What file watchers heard is delivered between frames, as they ask
 				if (lime._internal.backend.native.NativeApplication.__pollFileWatchers != null)
 					lime._internal.backend.native.NativeApplication.__pollFileWatchers();

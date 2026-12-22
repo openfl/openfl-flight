@@ -171,4 +171,24 @@
 		<set name="FLIGHTHOST_TOOLKIT_VIDEO_LINKED" value="1" />
 	</section>
 
+	<!-- StageWebView 1.1.2's Linux client, which loads its prebuilt engine, stagewebview-gtk.so, beside the
+	     application when a web view is first asked for, so nothing of GTK or WebKitGTK is linked (stagewebview/
+	     include/stagewebview/Engine.h). Lime's web view glue is carried over it in lime/ui. -->
+	<section if="FLIGHTHOST_TOOLKIT_WEBVIEW" unless="FLIGHTHOST_TOOLKIT_WEBVIEW_LINKED">
+		<files id="flighthost-toolkit-webview">
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/stagewebview/include" />
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/lime/ui/include" />
+			<file name="${NATIVE_TOOLKIT_PATH}/stagewebview/src/WebViewBackendPlatform.cpp" if="linux" unless="android" />
+			<file name="${NATIVE_TOOLKIT_PATH}/stagewebview/src/EngineClient.cpp" if="linux" unless="android" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/ui/FlightWebView.cpp" if="linux" unless="android" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/ui/WebViewApi.cpp" />
+		</files>
+		<target id="haxe">
+			<files id="flighthost-toolkit-webview" />
+			<lib name="-lpthread" if="linux" />
+			<lib name="-ldl" if="linux" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_WEBVIEW_LINKED" value="1" />
+	</section>
+
 </xml>

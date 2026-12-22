@@ -153,6 +153,12 @@ compiled only with `lime_openal`, which lime-flight does not define.
 `media.CameraInputTest` was measured the same day, with the same packages, on stock and lime-flight alike: with and
 without `LIME_TEST_CAMERA=1`, and on HashLink and hxcpp also with GStreamer hidden. There is no camera device here,
 so only its no-device paths ran: with `LIME_TEST_CAMERA=1` both report "There is no camera, so nothing was captured".
+`ui.WebViewTest` and `app.FrameLoopTest` were measured the same day with WebKitGTK 2.54.5 installed
+(libwebkit2gtk-4.1-0), on stock and lime-flight alike; stock no longer skips their web view cases, and its earlier notes
+for them, measured without WebKitGTK, are removed. With WebKitGTK hidden from the process, lime-flight on HashLink and
+hxcpp starts and reports stock's "No web engine here" for the 20 view cases. lime-flight's four `FrameLoopTest`
+failures (an idle frame rate's sleep and resize, and a timer beside a shown window) are its loop's pacing, and fail the
+same with web views compiled out (`no-webview`); they are the FrameLoop item, not web views.
 
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -180,7 +186,7 @@ different cases when a Flight feature define is absent.
 | `app.ApplicationBackgroundTest` | — | 0/0/1 | — | — |
 | `app.ApplicationTest` | — | 0/0/1 (0 fail, 4 skip) | — | — |
 | `app.EventTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
-| `app.FrameLoopTest` | — | 0/0/37 (0 fail, 3 skip) | — | — |
+| `app.FrameLoopTest` | — | 36/40/40 | 36/40/40 | — |
 | `app.FrameOptionsTest` | — | 0/0/4 | — | 0/0/3 |
 | `app.FrameSwapCollectorTest` | — | 0/0/1 | — | — |
 | `app.FutureTest` | 25/25/25 | 32/32/33 | 32/32/33 | 25/25/25 |
@@ -322,7 +328,7 @@ different cases when a Flight feature define is absent.
 | `ui.PlatformFallbackTest` | — | 2/2/2 | — | 2/2/2 |
 | `ui.ScreenKeyboardTest` | — | 8/8/8 | — | 7/7/7 |
 | `ui.TrayIconTest` | — | 0/1/0 (0 fail, 1 skip) | — | — |
-| `ui.WebViewTest` | — | 0/0/1 (0 fail, 20 skip) | — | 0/0/2 |
+| `ui.WebViewTest` | — | 21/21/21 | 21/21/21 | 2/2/2 |
 | `ui.WindowCompositorTest` | — | 0/0/0 (0 fail, 4 skip) | — | — |
 | `ui.WindowDisplayTest` | — | 0/0/9 (0 fail, 3 skip) | — | 0/0/1 |
 | `ui.WindowEventTest` | — | 0/0/26 | — | — |
@@ -453,8 +459,6 @@ suite completed independently.
 - skip · `text.SystemFontTest.testTextAFontLacksFallsBackOnAFontThatHasIt`. No installed font has Japanese characters, so falling back on one was not tested
 - skip · `ui.WindowFullscreenStateTest.testAFullscreenWindowIsStillFullscreenWhileMinimizedAndOnceRestored`. No minimize event came within 10 seconds, so the fullscreen state after it was not tested
 - skip · `ui.WindowStateTest.testAWindowGetsOnlyTheOpenGLAttributesItAsksFor`. No multisampled OpenGL window can be made here, so samples carried over to the next window were not tested
-- skip · `ui.WebViewTest.testThePageAndTheApplicationTalkBothWays`, `ui.WebViewTest.testScriptsRunInThePage`, `ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement`, `ui.WebViewTest.testClosingDispatchesOnCloseOnce`, `ui.WebViewTest.testCaptureReportsBack`, `ui.WebViewTest.testCancelingANavigationStopsIt`, `ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop`, `ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen`, `ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt`, `ui.WebViewTest.testAViewFillsItsWindowByDefault`, `ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected`, `ui.WebViewTest.testAViewCanCloseFromItsOwnListener`, `ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses`, `ui.WebViewTest.testAScriptGivesItsValue`, `ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout`, `ui.WebViewTest.testAPageCannotForgeAnEvent`, `ui.WebViewTest.testAPageCanBeSavedAsAPDF`, `ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails`, `ui.WebViewTest.testALoadedPageHasItsTitle`, `ui.WebViewTest.testAClosedViewFailsAScript`. No web engine here, so views were not tested
-- skip · `app.FrameLoopTest.testAWebViewsMessageIsHeardWhenItIsPostedWithAnIdleFrameRate`. No web engine here, so what a web view reports was not tested
 - skip · `ui.WindowDisplayTest.testAFullscreenWindowIsFullscreenOnTheDisplayItAsksFor`. Only one display is connected here, so a fullscreen window on a display other than the primary one was not tested
 - skip · `ui.WindowDisplayTest.testAWindowOpensCenteredOnTheDisplayItAsksFor`. Only one display is connected here, so a window asking for a display other than the primary one was not tested
 - skip · `ui.WindowDisplayTest.testAWindowOnADisplayThatIsNotConnectedOpensOnThePrimaryOne`. Only one display is connected here, so falling back from a display that isn't connected to a primary one that isn't the default was not tested

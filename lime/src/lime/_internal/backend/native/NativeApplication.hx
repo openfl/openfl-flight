@@ -115,6 +115,18 @@ class NativeApplication
 	@:noCompletion private static var __webSocketsPollDelay:Void->Float = null;
 
 	/**
+		Runs the web engines' own work and dispatches what the views reported, once a frame and between frames. Set by
+		NativeWebView once there is a view, as Lime 8.4 sets it
+	**/
+	@:noCompletion @:allow(lime.app.Application) private static var __updateWebViews:Void->Void = null;
+
+	/**
+		The milliseconds until the web views are next to be updated, or infinity once there are none. As for the
+		WebSockets, lime-flight's desktop loop updates them on each look for events, so only Lime's suite asks it
+	**/
+	@:noCompletion private static var __webViewsPollDelay:Void->Float = null;
+
+	/**
 		Asks for a delivery between frames once a file watcher heard something, as Lime's watcher asks its application.
 		Set by FileWatcher once one watches a folder
 	**/

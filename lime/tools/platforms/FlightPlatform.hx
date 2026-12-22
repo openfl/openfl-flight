@@ -17,7 +17,7 @@ class FlightPlatform extends PlatformTarget
 	static inline final nativeLibrary = "libflight_ffi.so";
 	static final replacedDefines = [
 		"lime-canvas", "lime-dom", "lime-webgl", "lime-howlerjs", "howlerjs", "lime-cffi", "lime-opengl",
-		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz"
+		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz", "lime-webview"
 	];
 
 	final root:String;
@@ -210,6 +210,10 @@ class FlightPlatform extends PlatformTarget
 		}
 
 		stageRuntimeFile(Path.combine(output, nativeLibrary), Path.combine(bin, nativeLibrary));
+		// StageWebView's engine, which flighthost.WebViewEngine puts beside the output when web views are compiled in,
+		// goes beside the application, as Lime 8.4's include.xml ships it; the client opens it from there
+		final webViewEngine = Path.combine(output, "stagewebview-gtk.so");
+		if (FileSystem.exists(webViewEngine)) File.copy(webViewEngine, Path.combine(bin, "stagewebview-gtk.so"));
 		if (runtime == "hl")
 		{
 			for (name in FileSystem.readDirectory(output))
@@ -267,6 +271,11 @@ class FlightPlatform extends PlatformTarget
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
 			: ["lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl", "lime-cairo",
 				"lime-harfbuzz"];
+		// lime-webview, as Lime 8.4's include.xml defines it for native builds unless no-webview or lime-no-webview is
+		// set: StageWebView's client is vendored in host/native/thirdparty/stagewebview, with its pinned engine
+		if (runtime != "web" && !project.defines.exists("no-webview") && !project.defines.exists("lime-no-webview")
+			&& !project.haxedefs.exists("no-webview") && !project.haxedefs.exists("lime-no-webview"))
+			kept.push("lime-webview");
 		if (stockOpenFL)
 		{
 			kept.push("lime-stock-openfl");

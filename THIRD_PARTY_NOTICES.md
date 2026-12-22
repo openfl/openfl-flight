@@ -212,3 +212,13 @@ with Lime's `project/lib/efsw-files.xml` (MIT).
 [License](test/harness/lime/vendor/lime-8.4.0-rc.1)), with the header's choice of backend narrowed to GStreamer.
 GStreamer itself (LGPL-2.1-or-later) is not distributed or linked: the backend loads the system's GStreamer at run
 time, where it is installed.
+
+`host/native/thirdparty/stagewebview` carries StageWebView 1.1.2's Linux client, `project/src/EngineClient.cpp`,
+`project/src/WebViewBackendPlatform.cpp`, `project/src/PlatformWebView.h` and `project/include/stagewebview/Engine.h`,
+`WebViewBackend.h` and `WindowBackend.h`, and the release's prebuilt engine, `ndll/Linux64/stagewebview-gtk.so` and
+`ndll/LinuxArm64/stagewebview-gtk.so`, unchanged (Copyright Dimensionscape, Apache License 2.0,
+[License](host/native/thirdparty/stagewebview/LICENSE), [Notice](host/native/thirdparty/stagewebview/NOTICE)). The
+engine links GTK 3 and WebKitGTK 4.1 (LGPL-2.1-or-later and others), which are not distributed: it loads the system's
+where they are installed. `host/native/thirdparty/lime/ui` carries Lime 8.4.0-rc.1's `project/include/ui/WebView.h` and
+`project/src/backend/sdl/SDLWebView.cpp`, as `FlightWebView.cpp`, with its parent window and event delivery changed
+for lime-flight's host (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).

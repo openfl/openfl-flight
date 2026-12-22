@@ -5030,6 +5030,45 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
 - **Without GStreamer** (its library and plugin folder hidden from the process), lime-flight on HashLink and hxcpp
   passes every case but the embedded one. Evidence: `evidence/video-b30` beside the repository.
 
+## Lime 8.4 web views (b30, 2026-12-22)
+
+- **Web views** (`host/native/webview`, `flighthost.WebViews`). `WebView`, `WebViewAttributes`, `WebViewPDFOptions`,
+  `NativeWebView` and `HTML5WebView` are stock Lime 8.4. Underneath is Lime's SDL web view glue
+  (`SDLWebView.cpp`, carried as `native/thirdparty/lime/ui/FlightWebView.cpp`), over StageWebView 1.1.2's Linux client
+  (`EngineClient.cpp`, `WebViewBackendPlatform.cpp` and their headers, unchanged, in
+  `native/thirdparty/stagewebview`). C entry points (`WebViewApi.cpp`) replace Lime's CFFI bindings.
+- **What the glue changes.** Lime's glue takes its parent from Lime's SDL window. Here the parent is the window's X11
+  window, which lime-flight's desktop host gives (`nativeHandle`, kind 3, as drag and drop uses). A window without one,
+  such as a Wayland one, gets no view, as Lime's does when SDL gives no handle. Lime asks its SDL application for a
+  delivery as a view reports something, and calls the navigation handler from its event pump. Here the loop runs the
+  engines' work and polls what they reported on each pass (`NativeApplication.__updateWebViews`), so the handler is
+  called where the engine asks, on the main thread. WebView2's bounds, for Windows, are not carried. Windows', Apple's
+  and Android's engines are not carried; there the glue is Lime's stub, and views are unsupported.
+- **The engine is a prebuilt library, not built from source.** `stagewebview-gtk.so` (Apache-2.0) is the one Lime 8.4
+  ships: StageWebView 1.1.2's prebuilt engine, which links GTK 3 and WebKitGTK 4.1. It is carried byte for byte from
+  the pinned release (`native/thirdparty/pins.json`: StageWebView-1,1,2.zip, sha256
+  `148e4727c51ceff2caa8b7ef5a0ae37ed15a48c1c62c62ef38519fa1b60c9b5e`):
+  - `ndll/Linux64/stagewebview-gtk.so`, sha256 `f7f616f61a9e6a8c305e5f065cb7255ea359602d7df11b03ac915d5d87df467f`;
+  - `ndll/LinuxArm64/stagewebview-gtk.so`, sha256 `a101bb613e31affa9e16086ea3ba0a7287f86b92ad69335e72009ae52e1e5f75`.
+  Building it from its source (StageWebView's `project/build-gtk-engine.sh`) needs `libgtk-3-dev` and
+  `libwebkit2gtk-4.1-dev`, which are not approved here (user decision 2026-12-22 covers only WebKitGTK's run-time
+  package), so the release's binary is used, as review approved (review-5ef6e86f).
+- **Loaded only as a view is made.** `flighthost.WebViewEngine` puts the engine beside the compiled application when
+  web views are compiled in, and lime-flight's tools copy it to the application's folder, as Lime's `include.xml`
+  ships it. The client opens it with `dlopen` when the first view is asked for, from beside the binary that holds the
+  client, so nothing of GTK or WebKitGTK is linked, and an application without WebKitGTK starts and takes stock's
+  no-engine path. `lime-webview` is defined for native builds unless `no-webview` or `lime-no-webview` is set, as
+  Lime's `include.xml` does.
+- **Tested with WebKitGTK 2.54.5** (`libwebkit2gtk-4.1-0` and `libjavascriptcoregtk-4.1-0`, user decision
+  2026-12-22), with stock Lime 8.4 from its release beside it:
+  - `ui.WebViewTest`: 21 cases on HashLink and hxcpp and 2 in Chromium, as stock.
+  - With `libwebkit2gtk-4.1.so.0` hidden from the process, both start and report stock's "No web engine here" for the
+    20 view cases.
+  - `app.FrameLoopTest`'s web view case passes. Its four other failures are the loop's own pacing and fail the same
+    without web views.
+  - Verifying on another machine needs the same package.
+  - Evidence: `evidence/webview-b30` beside the repository.
+
 ## Lime 8.4 camera (b30, 2026-12-22)
 
 - **Camera** (`host/native/camera`, `flighthost.CameraCaptures`). `CameraInput`, `CameraInputDevice`,

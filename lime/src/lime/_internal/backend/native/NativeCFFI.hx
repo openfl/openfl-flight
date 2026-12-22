@@ -114,6 +114,14 @@ class NativeCFFI
 		return flags == null ? 0 : Std.int(flags[0]);
 	}
 
+	#if (lime >= "8.4.0-rc.1" && lime_webview)
+	/** Runs the web engines' own work, as Lime's binding does, which Lime's suite calls while it waits on a view **/
+	public static function lime_web_view_process_events():Void
+	{
+		flighthost.WebViews.processEvents();
+	}
+	#end
+
 	/** Whether SDL made the window whose backend handle is given transparent **/
 	public static function lime_window_get_transparent(handle:Dynamic):Bool
 	{
