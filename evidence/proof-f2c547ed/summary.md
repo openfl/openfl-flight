@@ -38,3 +38,13 @@ See the [catalog totals](flixel-summary.tsv), [stock OpenFL results](flixel-stoc
 ## NativeWindow, Stage3D resources, bitmap mask and display
 
 NativeWindow passed 4/4 on each combination of SDL or Winit with HashLink or hxcpp. The Stage3D resource probe passed all four lanes, including uploads, independent samplers, mipmaps, cube ATF, and disposal. The bitmap-mask capture passed on web, HashLink and hxcpp. The display comparator passed 30/30 scenarios on each native runtime, using the full desktop harness through its Flight application entry point. See the [serial native results](logs/native-launch.log), [HashLink display comparison](logs/display-hl.log), and [hxcpp display comparison](logs/display-cpp.log).
+
+## Scale9 fixtures
+
+All 20 pixel comparisons passed. Each of triangle overlap, gradient stroke, bitmap stroke, shader fill, and shader quad passed on SDL and Winit with both HashLink and hxcpp. See the [serial fixture results](logs/scale9-launch.log).
+
+## Lime regressions
+
+On the 23-class selector from the 55de74cd baseline, HashLink and hxcpp each recorded 217 method passes, zero failures, and eight environment skips. The raw totals were 571/571 and 572/572 assertions. Two OpenGL fallback cases in the earlier baseline are now excluded by the candidate's applicability list. Their injected SDL failure hook applies to stock Lime's own window creation, and Flight handles window creation through its host.
+
+On the 27-class selector, both runtimes recorded 240 method passes, zero failures, and 11 skips out of 251. HashLink passed 641/641 raw assertions and hxcpp 642/642. The two stacking assertions that failed in 0a9cb9eb passed on both runtimes. All four X11 compositor checks still trace the lack of xprop locally. The other skips concern multi-display, maximize and minimize events, and OpenGL context attributes. See the [normalized results](lime-summary.tsv) and [per-method diagnostics](lime-methods.tsv).
