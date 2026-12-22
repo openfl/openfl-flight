@@ -1,0 +1,160 @@
+From 4ed6c11e97b16e3360d47b58e7b98bae26d9250c Mon Sep 17 00:00:00 2001
+From: Joshua Granick <jgranick@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 08:46:03 -0800
+Subject: [PATCH] Replay corrected Builder FileWatcher probe pair
+
+---
+ .../probes/LimeFileWatcher84Probe.expected    |  8 +++
+ test/harness/probes/LimeFileWatcher84Probe.hx | 61 +++++++++++++++++++
+ test/harness/probes/lime-84.hxml              |  4 ++
+ .../probes/run-lime-filewatcher-probe.sh      | 44 +++++++++++++
+ 4 files changed, 117 insertions(+)
+ create mode 100644 test/harness/probes/LimeFileWatcher84Probe.expected
+ create mode 100644 test/harness/probes/LimeFileWatcher84Probe.hx
+ create mode 100644 test/harness/probes/lime-84.hxml
+ create mode 100644 test/harness/probes/run-lime-filewatcher-probe.sh
+
+diff --git a/test/harness/probes/LimeFileWatcher84Probe.expected b/test/harness/probes/LimeFileWatcher84Probe.expected
+new file mode 100644
+index 00000000..58698cd8
+--- /dev/null
++++ b/test/harness/probes/LimeFileWatcher84Probe.expected
+@@ -0,0 +1,8 @@
++handle true
++add true missing false
++events add a.txt, modify a.txt, move a.txt b.txt, delete b.txt
++delivery requested true
++remove true again false
++heard after remove false
++readd true
++disposed handle null add false
+diff --git a/test/harness/probes/LimeFileWatcher84Probe.hx b/test/harness/probes/LimeFileWatcher84Probe.hx
+new file mode 100644
+index 00000000..f16228a3
+--- /dev/null
++++ b/test/harness/probes/LimeFileWatcher84Probe.hx
+@@ -0,0 +1,61 @@
++import lime.system.FileWatcher;
++import sys.FileSystem;
++import sys.io.File;
++
++/**
++	Lime 8.4's FileWatcher on lime-flight's native watcher (efsw, through Lime's FileWatcher.cpp), which Lime's own tests
++	reach only from ResourceLeakTest and FrameLoopTest. Run by run-lime-filewatcher-probe.sh, which compares what it
++	prints with LimeFileWatcher84Probe.expected. The watcher is pumped here rather than by an application's loop.
++	Repeated modify events for one write are folded into one, as inotify gives one for each write the file takes.
++**/
++class LimeFileWatcher84Probe
++{
++	static function main()
++	{
++		final args = Sys.args();
++		final dir = haxe.io.Path.join([args.length > 0 ? args[0] : Sys.getCwd(), "lime-filewatcher-probe"]);
++		if (FileSystem.exists(dir)) for (f in FileSystem.readDirectory(dir)) FileSystem.deleteFile(dir + "/" + f) else FileSystem.createDirectory(dir);
++		final w = new FileWatcher();
++		final log:Array<String> = [];
++		function note(line:String)
++		{
++			if (log.length == 0 || log[log.length - 1] != line || !StringTools.startsWith(line, "modify ")) log.push(line);
++		}
++		w.onAdd.add(p -> note("add " + haxe.io.Path.withoutDirectory(p)));
++		w.onDelete.add(p -> note("delete " + haxe.io.Path.withoutDirectory(p)));
++		w.onModify.add(p -> note("modify " + haxe.io.Path.withoutDirectory(p)));
++		w.onMove.add((a, b) -> note("move " + haxe.io.Path.withoutDirectory(a) + " " + haxe.io.Path.withoutDirectory(b)));
++		Sys.println("handle " + (@:privateAccess w.handle != null));
++		Sys.println("add " + w.addDirectory(dir, false) + " missing " + w.addDirectory(dir + "/nope", false));
++		function pump(seconds:Float)
++		{
++			final end = haxe.Timer.stamp() + seconds;
++			while (haxe.Timer.stamp() < end)
++			{
++				@:privateAccess w.this_onUpdate(0);
++				Sys.sleep(0.01);
++			}
++		}
++		Sys.sleep(0.2);
++		File.saveContent(dir + "/a.txt", "x");
++		pump(0.5);
++		File.saveContent(dir + "/a.txt", "xyz");
++		pump(0.5);
++		FileSystem.rename(dir + "/a.txt", dir + "/b.txt");
++		pump(0.5);
++		FileSystem.deleteFile(dir + "/b.txt");
++		pump(0.5);
++		Sys.println("events " + log.join(", "));
++		Sys.println("delivery requested " + flighthost.FileWatchers.deliveryRequested());
++		Sys.println("remove " + w.removeDirectory(dir) + " again " + w.removeDirectory(dir));
++		final heard = log.length;
++		File.saveContent(dir + "/c.txt", "x");
++		pump(0.3);
++		Sys.println("heard after remove " + (log.length != heard));
++		Sys.println("readd " + w.addDirectory(dir, false));
++		w.dispose();
++		Sys.println("disposed handle " + (@:privateAccess w.handle) + " add " + w.addDirectory(dir, false));
++		FileSystem.deleteFile(dir + "/c.txt");
++		FileSystem.deleteDirectory(dir);
++	}
++}
+diff --git a/test/harness/probes/lime-84.hxml b/test/harness/probes/lime-84.hxml
+new file mode 100644
+index 00000000..245da628
+--- /dev/null
++++ b/test/harness/probes/lime-84.hxml
+@@ -0,0 +1,4 @@
++-cp lime/src
++-D lime_flight
++-D lime=8.4.0-rc.1
++-D lime_cffi
+diff --git a/test/harness/probes/run-lime-filewatcher-probe.sh b/test/harness/probes/run-lime-filewatcher-probe.sh
+new file mode 100644
+index 00000000..72fb78ca
+--- /dev/null
++++ b/test/harness/probes/run-lime-filewatcher-probe.sh
+@@ -0,0 +1,44 @@
++#!/bin/sh
++# Builds the FileWatcher probes for HashLink and hxcpp with Lime 8.4's defines and runs them:
++# - LimeFileWatcherProbe, the lifecycle probe (directory events, remove and re-add), which prints a PASS line;
++# - LimeFileWatcher84Probe, 8.4's native handle and dispose(), compared with LimeFileWatcher84Probe.expected.
++# Takes the gate's environment: FLIGHT_DESKTOP_PACKAGE (the extracted Flight desktop package), FLIGHT_HL_RUNTIME
++# (defaults to hl) and the hxcpp toolchain. Run it from the repository root, with an output directory:
++#   sh test/harness/probes/run-lime-filewatcher-probe.sh <out>
++set -eu
++: "${FLIGHT_DESKTOP_PACKAGE:?Set FLIGHT_DESKTOP_PACKAGE to the extracted Flight desktop package}"
++out=${1:?Give an output directory}
++case "$out" in /*) ;; *) out="$PWD/$out" ;; esac
++probes=test/harness/probes
++status=0
++
++run() # probe target
++{
++  dir="$out/$1/$2"
++  watched="$out/$1/$2-watched"
++  rm -rf "$watched"
++  mkdir -p "$dir" "$watched"
++  node host/scripts/build-flight-app.mjs "$2" "$FLIGHT_DESKTOP_PACKAGE" "$probes" "$1" "$dir" "" "$probes/lime-84.hxml"
++  if [ "$2" = hl ]; then
++    (cd "$dir" && LD_LIBRARY_PATH="$PWD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "${FLIGHT_HL_RUNTIME:-hl}" app.hl "$watched") > "$dir.txt" 2>&1 || true
++  else
++    (cd "$dir" && LD_LIBRARY_PATH="$PWD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "./$1" "$watched") > "$dir.txt" 2>&1 || true
++  fi
++}
++
++for target in hl cpp; do
++  run LimeFileWatcherProbe $target
++  if grep -q "^PASS Lime FileWatcher lifecycle and directory events$" "$out/LimeFileWatcherProbe/$target.txt"; then
++    echo "PASS LimeFileWatcherProbe $target"
++  else
++    echo "FAIL LimeFileWatcherProbe $target"; cat "$out/LimeFileWatcherProbe/$target.txt"; status=1
++  fi
++  run LimeFileWatcher84Probe $target
++  if diff -u "$probes/LimeFileWatcher84Probe.expected" "$out/LimeFileWatcher84Probe/$target.txt"; then
++    echo "PASS LimeFileWatcher84Probe $target"
++  else
++    echo "FAIL LimeFileWatcher84Probe $target"; status=1
++  fi
++done
++
++exit $status
+-- 
+2.47.3
+

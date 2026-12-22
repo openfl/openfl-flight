@@ -1,11 +1,15 @@
 Check	Exit
 compile-launch	0
+filewatcher-initial	1
+filewatcher-run	0
 lime-8.3.2-api-hl	0
 lime-8.3.2-api-web-stock	0
 lime-8.3.2-api-web	0
 lime-8.4-api-web-stock	0
 lime-8.4-api-web	0
+lime-regression-cpp-build	0
 lime-regression-cpp-prepare	0
+lime-regression-cpp-run	0
 lime-socket-cpp-build	0
 lime-socket-cpp-prepare	0
 lime-socket-cpp-run	0
@@ -24,6 +28,7 @@ lime-websocket-hl-run	1
 lime-websocket-web-web-build	0
 lime-websocket-web-web-prepare	0
 lime-websocket-web-web-run	0
+regression-cpp-launch	0
 socket-cpp-launch	0
 socket-hl-launch	0
 socket-web-launch	0

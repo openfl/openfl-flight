@@ -1,0 +1,4 @@
+test/harness/probes/LimeFileWatcher84Probe.expected
+test/harness/probes/LimeFileWatcher84Probe.hx
+test/harness/probes/lime-84.hxml
+test/harness/probes/run-lime-filewatcher-probe.sh
