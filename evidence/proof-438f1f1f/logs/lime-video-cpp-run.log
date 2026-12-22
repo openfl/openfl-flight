@@ -1,0 +1,132 @@
+Running media.VideoSourceTest.testStreamsAndDisplaySize
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testStreamsAndDisplaySize","detail":[]}
+Running media.VideoSourceTest.testSeekingPastTheEndCompletes
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testSeekingPastTheEndCompletes","detail":[]}
+Running media.VideoSourceTest.testSeekingAgainWhilePausedPlaysFromTheNewTime
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testSeekingAgainWhilePausedPlaysFromTheNewTime","detail":[]}
+Running media.VideoSourceTest.testSeekShowsTheFrameAtTheNewTime
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testSeekShowsTheFrameAtTheNewTime","detail":[]}
+Running media.VideoSourceTest.testRateStaysInRange
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testRateStaysInRange","detail":[]}
+Running media.VideoSourceTest.testRateKeepsTheSoundPlaying
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testRateKeepsTheSoundPlaying","detail":[]}
+Running media.VideoSourceTest.testPlaybackState
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testPlaybackState","detail":[]}
+Running media.VideoSourceTest.testPausedVideoShowsItsFirstFrame
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testPausedVideoShowsItsFirstFrame","detail":[]}
+Running media.VideoSourceTest.testPanStaysInRange
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testPanStaysInRange","detail":[]}
+Running media.VideoSourceTest.testOpenMissingFile
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testOpenMissingFile","detail":[]}
+Running media.VideoSourceTest.testLoadingFromAFileFinishesOnTheMainThread
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testLoadingFromAFileFinishesOnTheMainThread","detail":[]}
+Running media.VideoSourceTest.testIsSupported
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testIsSupported","detail":[]}
+Running media.VideoSourceTest.testGainAndLoops
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testGainAndLoops","detail":[]}
+Running media.VideoSourceTest.testFramesThatFallFarBehindAreCaughtUp
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testFramesThatFallFarBehindAreCaughtUp","detail":[]}
+Running media.VideoSourceTest.testFramesKeepUpWithTheClock
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testFramesKeepUpWithTheClock","detail":[]}
+Running media.VideoSourceTest.testEveryClockModeKeepsTime
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testEveryClockModeKeepsTime","detail":[]}
+Running media.VideoSourceTest.testDisposingInTheCompleteHandler
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testDisposingInTheCompleteHandler","detail":[]}
+Running media.VideoSourceTest.testClockRunsInRealTimeAfterSeekingWhilePlaying
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testClockRunsInRealTimeAfterSeekingWhilePlaying","detail":[]}
+Running media.VideoSourceTest.testClockRunsInRealTime
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testClockRunsInRealTime","detail":[]}
+Running media.VideoSourceTest.testClockMovesEvenly
+LIME_UNIT {"state":"pass","id":"media.VideoSourceTest.testClockMovesEvenly","detail":[]}
+Running media.VideoBytesTest.testTheVideoIsEmbedded
+LIME_UNIT {"state":"fail","id":"media.VideoBytesTest.testTheVideoIsEmbedded","detail":["src/media/VideoBytesTest.hx:86: embedded/video.mp4 has a path, so it is not embedded"]}
+Running media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser","detail":[]}
+Running media.VideoBytesTest.testOpeningOtherBytesDeletesTheFirstFile
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testOpeningOtherBytesDeletesTheFirstFile","detail":[]}
+Running media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns","detail":[]}
+Running media.VideoBytesTest.testNothingOpensFromNoBytes
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testNothingOpensFromNoBytes","detail":[]}
+Running media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind","detail":[]}
+Running media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder","detail":[]}
+Running media.VideoBytesTest.testBytesThatAreNotAVideoLeaveNothingBehind
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testBytesThatAreNotAVideoLeaveNothingBehind","detail":[]}
+Running media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory
+src/media/VideoBytesTest.hx:494: Running as root, so a video directory of another user's could not be stood in for
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory","detail":[]}
+Running media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes","detail":[]}
+Running media.VideoBytesTest.testAVideoSourcePlaysBytes
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testAVideoSourcePlaysBytes","detail":[]}
+Running media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset","detail":[]}
+Running media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed","detail":[]}
+Running media.VideoBytesTest.testADecoderReadsBytesFromATemporaryFileItDeletes
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testADecoderReadsBytesFromATemporaryFileItDeletes","detail":[]}
+Running media.VideoBytesTest.testADecoderOpensAnEmbeddedAssetByItsID
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testADecoderOpensAnEmbeddedAssetByItsID","detail":[]}
+Running media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile
+src/media/VideoBytesTest.hx:869: Cannot decode H.264 and AAC here, so videos from bytes were not tested
+LIME_UNIT {"state":"pass","id":"media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile","detail":[]}
+Failed to create /mesa_shader_cache for shader cache (Permission denied)---disabling.
+Failed to create /mesa_shader_cache_db for shader cache (Permission denied)---disabling.
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+Running media.VideoDecoderTest.testStreamInfo
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testStreamInfo","detail":[]}
+Running media.VideoDecoderTest.testReopen
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReopen","detail":[]}
+Running media.VideoDecoderTest.testReadingAFrameAllocatesNothing
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadingAFrameAllocatesNothing","detail":[]}
+Running media.VideoDecoderTest.testReadRGBA
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadRGBA","detail":[]}
+Running media.VideoDecoderTest.testReadFrameAtTimeSkipsOlderFrames
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadFrameAtTimeSkipsOlderFrames","detail":[]}
+Running media.VideoDecoderTest.testReadEveryFrame
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadEveryFrame","detail":[]}
+Running media.VideoDecoderTest.testReadBGRA
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadBGRA","detail":[]}
+Running media.VideoDecoderTest.testReadAllAudio
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadAllAudio","detail":[]}
+Running media.VideoDecoderTest.testReadARGB
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testReadARGB","detail":[]}
+Running media.VideoDecoderTest.testRapidSeeks
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testRapidSeeks","detail":[]}
+Running media.VideoDecoderTest.testOpenMissingFile
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testOpenMissingFile","detail":[]}
+Running media.VideoDecoderTest.testOnlyNativeTargetsDecode
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testOnlyNativeTargetsDecode","detail":[]}
+Running media.VideoDecoderTest.testLateFramesAreSkipped
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testLateFramesAreSkipped","detail":[]}
+Running media.VideoDecoderTest.testLateFramesAreKeptWhenAsked
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testLateFramesAreKeptWhenAsked","detail":[]}
+Running media.VideoDecoderTest.testAccurateSeek
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testAccurateSeek","detail":[]}
+Running media.VideoDecoderTest.testAHardwareDecoderFailingAfterASeekCarriesOnFromTheSeek
+src/media/VideoDecoderTest.hx:477: Cannot decode VP9 here, so a hardware decoder failing after a seek was not tested
+LIME_UNIT {"state":"pass","id":"media.VideoDecoderTest.testAHardwareDecoderFailingAfterASeekCarriesOnFromTheSeek","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 68
+successes: 67
+errors: 0
+failures: 1
+warnings: 0
+execution time: 0.148
+
+results: SOME TESTS FAILURES (success: false)
+media.VideoBytesTest
+  testTheVideoIsEmbedded: FAILURE .F
+    line: 86, embedded/video.mp4 has a path, so it is not embedded
+

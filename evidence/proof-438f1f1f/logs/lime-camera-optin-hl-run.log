@@ -1,0 +1,51 @@
+Running media.CameraInputTest.testTheSizeAndRateAreTheCamerasOwnOnceOpen
+src/media/CameraInputTest.hx:557: There is no camera, so nothing was captured
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testTheSizeAndRateAreTheCamerasOwnOnceOpen","state":"pass"}
+Running media.CameraInputTest.testThePermissionStatusIsOneOfTheThree
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testThePermissionStatusIsOneOfTheThree","state":"pass"}
+Running media.CameraInputTest.testTheDefaultCameraIsListedFirst
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testTheDefaultCameraIsListedFirst","state":"pass"}
+Running media.CameraInputTest.testStoppingAndStartingCarriesOn
+src/media/CameraInputTest.hx:557: There is no camera, so nothing was captured
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testStoppingAndStartingCarriesOn","state":"pass"}
+Running media.CameraInputTest.testStartingWithoutACameraIsReportedThroughOnError
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testStartingWithoutACameraIsReportedThroughOnError","state":"pass"}
+Running media.CameraInputTest.testStartingAgainAfterADisconnectDeliversFrames
+src/media/CameraInputTest.hx:557: There is no camera, so nothing was captured
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testStartingAgainAfterADisconnectDeliversFrames","state":"pass"}
+Running media.CameraInputTest.testPositionsHaveTheirNames
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testPositionsHaveTheirNames","state":"pass"}
+Running media.CameraInputTest.testNoFrameIsReadBeforeStarting
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testNoFrameIsReadBeforeStarting","state":"pass"}
+Running media.CameraInputTest.testListingTheCamerasDoesNotOpenThem
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testListingTheCamerasDoesNotOpenThem","state":"pass"}
+Running media.CameraInputTest.testFramesComeInNV12AtTheSizeTheCameraGives
+src/media/CameraInputTest.hx:557: There is no camera, so nothing was captured
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testFramesComeInNV12AtTheSizeTheCameraGives","state":"pass"}
+Running media.CameraInputTest.testFramesComeInEachRGBLayout
+src/media/CameraInputTest.hx:557: There is no camera, so nothing was captured
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testFramesComeInEachRGBLayout","state":"pass"}
+Running media.CameraInputTest.testEachRequestIsAnsweredOnceOnALaterUpdate
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testEachRequestIsAnsweredOnceOnALaterUpdate","state":"pass"}
+Running media.CameraInputTest.testAnInputUsesTheDefaultCameraWhenGivenNone
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testAnInputUsesTheDefaultCameraWhenGivenNone","state":"pass"}
+Running media.CameraInputTest.testAnInputHoldsWhatWasAskedForUntilItStarts
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testAnInputHoldsWhatWasAskedForUntilItStarts","state":"pass"}
+Running media.CameraInputTest.testAnInputAsksFor640By480At30InNV12ByDefault
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testAnInputAsksFor640By480At30InNV12ByDefault","state":"pass"}
+Running media.CameraInputTest.testADeviceWithoutAnIdUsesItsName
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testADeviceWithoutAnIdUsesItsName","state":"pass"}
+Running media.CameraInputTest.testACameraThatCannotBeOpenedIsReportedThroughOnError
+LIME_UNIT {"detail":[],"id":"media.CameraInputTest.testACameraThatCannotBeOpenedIsReportedThroughOnError","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 50
+successes: 50
+errors: 0
+failures: 0
+warnings: 0
+execution time: 1.373
+
+results: ALL TESTS OK (success: true)
+

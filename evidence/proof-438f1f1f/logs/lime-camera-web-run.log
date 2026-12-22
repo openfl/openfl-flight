@@ -1,0 +1,121 @@
+(node:2953580) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[2953592:2953607:1222/092723.645439:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2953592:2953607:1222/092723.645714:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953607:1222/092723.646793:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2953592:2953607:1222/092723.646898:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2953592:2953607:1222/092723.646985:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2953592:2953607:1222/092723.647055:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953607:1222/092723.647479:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953616:1222/092723.648523:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953616:1222/092723.648659:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953616:1222/092723.648715:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953607:1222/092723.654634:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953607:1222/092723.665149:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:42425/devtools/browser/411ae022-b367-42ac-a39b-3e7880b9b654
+[2953592:2953592:1222/092723.726862:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953592:1222/092723.727036:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953607:1222/092723.727060:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953607:1222/092723.727268:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953592:1222/092723.727570:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953592:1222/092723.730968:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953607:1222/092723.743868:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2953592:2953607:1222/092723.743981:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2953592:2953592:1222/092723.744001:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953592:1222/092723.744573:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953607:1222/092723.744663:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953592:1222/092723.759172:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[2953592:2953592:1222/092723.759921:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953607:1222/092723.760095:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953592:1222/092723.766574:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2953592:2953607:1222/092723.767062:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2953592:2953592:1222/092723.770635:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /app.mjs HTTP/1.1" 200 -
+Running media.CameraInputTest.testThePermissionStatusIsOneOfTheThree
+LIME_UNIT {"id":"media.CameraInputTest.testThePermissionStatusIsOneOfTheThree","state":"pass","detail":[]}
+Running media.CameraInputTest.testTheDefaultCameraIsListedFirst
+LIME_UNIT {"id":"media.CameraInputTest.testTheDefaultCameraIsListedFirst","state":"pass","detail":[]}
+Running media.CameraInputTest.testTheCamerasAreListedWithTheWayTheyFace
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-51.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/audio-only.m4a?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-hdr-hlg.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/mono-OFL.txt?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/mono.ttf?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-odd.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/tone-stereo.ogg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/mono-kern.ttf?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-anamorphic.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-hdr-pq.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-rotated.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/tone.wav?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/tone.flac?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-unsupported.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-odd.webm?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-noaudio.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video-keyframes.webm?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/variable-OFL.txt?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/variable.ttf?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/variable-README.md?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/tone.au?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/tone.aiff?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/video.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /embedded/video.mp4?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/image-444.jpg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:23] "GET /assets/image-interlaced.gif?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-progressive.jpg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-422.jpg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-offset.gif?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-grey.jpg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-420.jpg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-frames.gif?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-noise.gif?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-cmyk.jpg?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-rgba.png?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-transparent.gif?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /assets/image-palette.png?865324 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 09:27:24] code 404, message File not found
+127.0.0.1 - - [22/Dec/2026 09:27:24] "GET /favicon.ico HTTP/1.1" 404 -
+LIME_UNIT {"id":"media.CameraInputTest.testTheCamerasAreListedWithTheWayTheyFace","state":"pass","detail":[]}
+Running media.CameraInputTest.testTheCameraIsAskedForTheSizeAndRate
+LIME_UNIT {"id":"media.CameraInputTest.testTheCameraIsAskedForTheSizeAndRate","state":"pass","detail":[]}
+Running media.CameraInputTest.testStartingAgainBeforeTheCameraIsGivenLeavesOneStreamLive
+LIME_UNIT {"id":"media.CameraInputTest.testStartingAgainBeforeTheCameraIsGivenLeavesOneStreamLive","state":"pass","detail":[]}
+Running media.CameraInputTest.testPositionsHaveTheirNames
+LIME_UNIT {"id":"media.CameraInputTest.testPositionsHaveTheirNames","state":"pass","detail":[]}
+Running media.CameraInputTest.testNoFrameIsReadBeforeStarting
+LIME_UNIT {"id":"media.CameraInputTest.testNoFrameIsReadBeforeStarting","state":"pass","detail":[]}
+Running media.CameraInputTest.testFramesCarryTheVideoElement
+LIME_UNIT {"id":"media.CameraInputTest.testFramesCarryTheVideoElement","state":"pass","detail":[]}
+Running media.CameraInputTest.testAnInputUsesTheDefaultCameraWhenGivenNone
+LIME_UNIT {"id":"media.CameraInputTest.testAnInputUsesTheDefaultCameraWhenGivenNone","state":"pass","detail":[]}
+Running media.CameraInputTest.testAnInputHoldsWhatWasAskedForUntilItStarts
+LIME_UNIT {"id":"media.CameraInputTest.testAnInputHoldsWhatWasAskedForUntilItStarts","state":"pass","detail":[]}
+Running media.CameraInputTest.testAnInputAsksFor640By480At30InNV12ByDefault
+LIME_UNIT {"id":"media.CameraInputTest.testAnInputAsksFor640By480At30InNV12ByDefault","state":"pass","detail":[]}
+Running media.CameraInputTest.testAnEndedTrackDisconnectsTheInput
+LIME_UNIT {"id":"media.CameraInputTest.testAnEndedTrackDisconnectsTheInput","state":"pass","detail":[]}
+Running media.CameraInputTest.testARefusedCameraIsReportedThroughOnError
+LIME_UNIT {"id":"media.CameraInputTest.testARefusedCameraIsReportedThroughOnError","state":"pass","detail":[]}
+Running media.CameraInputTest.testANamedCameraIsAskedForByItsId
+LIME_UNIT {"id":"media.CameraInputTest.testANamedCameraIsAskedForByItsId","state":"pass","detail":[]}
+Running media.CameraInputTest.testAMissingCameraIsNotARefusal
+LIME_UNIT {"id":"media.CameraInputTest.testAMissingCameraIsNotARefusal","state":"pass","detail":[]}
+Running media.CameraInputTest.testADeviceWithoutAnIdUsesItsName
+LIME_UNIT {"id":"media.CameraInputTest.testADeviceWithoutAnIdUsesItsName","state":"pass","detail":[]}
+Running media.CameraInputTest.testACameraVideoPausedAsItStartsLeavesNoUncaughtError
+LIME_UNIT {"id":"media.CameraInputTest.testACameraVideoPausedAsItStartsLeavesNoUncaughtError","state":"pass","detail":[]}
+Running media.CameraInputTest.testACameraGivenAfterStopIsNotOpened
+LIME_UNIT {"id":"media.CameraInputTest.testACameraGivenAfterStopIsNotOpened","state":"pass","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 91
+successes: 91
+errors: 0
+failures: 0
+warnings: 0
+execution time: 2.663
+
+results: ALL TESTS OK (success: true)
+

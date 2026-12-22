@@ -1,0 +1,3 @@
+GStreamer libraries in ldconfig cache:
+none
+Camera device nodes:

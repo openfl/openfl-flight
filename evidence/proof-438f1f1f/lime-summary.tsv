@@ -1,0 +1,10 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+video	hl	True	media.VideoBytesTest.testTheVideoIsEmbedded	52	41	1	10	68	67	1
+video	cpp	True	media.VideoSourceTest.testStreamsAndDisplaySize	52	41	1	10	68	67	1
+video	web	True	media.VideoBytesTest.testNothingOpensFromNoBytes	20	20	0	0	65	65	0
+camera	hl	True	media.CameraInputTest.testTheSizeAndRateAreTheCamerasOwnOnceOpen	17	17	0	0	50	50	0
+camera	cpp	True	media.CameraInputTest.testTheSizeAndRateAreTheCamerasOwnOnceOpen	17	17	0	0	50	50	0
+camera	web	True	media.CameraInputTest.testThePermissionStatusIsOneOfTheThree	18	18	0	0	91	91	0
+camera-optin	hl	True	media.CameraInputTest.testTheSizeAndRateAreTheCamerasOwnOnceOpen	17	17	0	0	50	50	0
+camera-optin	cpp	True	media.CameraInputTest.testTheSizeAndRateAreTheCamerasOwnOnceOpen	17	17	0	0	50	50	0
+regression	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	251	240	0	11	642	642	0
