@@ -127,8 +127,12 @@ try {
       if (gamepadApi.includes('openfl_desktop_gamepad_control('))
         args.push('-D', 'openfl_flight_desktop_gamepad_control');
     }
-    if (existsSync(path.join(flight, 'native/include/openfl_desktop_keyboard.h')))
+    const keyboardHeader = path.join(flight, 'native/include/openfl_desktop_keyboard.h');
+    if (existsSync(keyboardHeader)) {
       args.push('-D', 'openfl_flight_desktop_keyboard');
+      if (readFileSync(keyboardHeader, 'utf8').includes('openfl_desktop_keyboard_set_text_input('))
+        args.push('-D', 'openfl_flight_desktop_keyboard_text_input');
+    }
     if (flightApi.includes('flight_get_sdl_service_user_folder('))
       args.push('-D', 'openfl_flight_desktop_locale');
     const sceneHeader = path.join(flight, 'native/include/openfl_desktop_scene.h');

@@ -163,6 +163,8 @@ class ExtraParamsMacro
 				Compiler.define("openfl_flight_desktop_filter_effects");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_rasterize(") != -1)
 				Compiler.define("openfl_flight_desktop_graphics_raster");
+			if (feature == "keyboard" && sys.io.File.getContent(header).indexOf("openfl_desktop_keyboard_set_text_input(") != -1)
+				Compiler.define("openfl_flight_desktop_keyboard_text_input");
 			if (feature == "graphics" && sys.io.File.getContent(header).indexOf("openfl_desktop_graphics_explain_scale9(") != -1)
 				Compiler.define("openfl_flight_desktop_scale9_explain");
 			if (feature == "tiles")

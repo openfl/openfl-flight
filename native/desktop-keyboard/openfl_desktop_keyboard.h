@@ -18,6 +18,8 @@ OpenflDesktopKeyboardInput *openfl_attach_desktop_keyboard(const void *window, b
  */
 int32_t openfl_read_desktop_keyboard(const OpenflDesktopKeyboardInput *input, uint8_t *output, int32_t capacity);
 void openfl_detach_desktop_keyboard(OpenflDesktopKeyboardInput *input);
+/* Attaches the window's text input while enabled, and releases it otherwise; attached when the keyboard is. */
+bool openfl_desktop_keyboard_set_text_input(const OpenflDesktopKeyboardInput *input, bool enabled);
 
 #ifdef __cplusplus
 }

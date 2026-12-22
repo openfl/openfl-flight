@@ -222,7 +222,15 @@ class LimeDesktopWindow
 				close: () -> close(),
 				exec: exec,
 				textInputEnabled: () -> textInput,
-				setTextInputEnabled: value -> textInput = value,
+				setTextInputEnabled: value -> {
+					textInput = value;
+					#if openfl_flight_desktop_keyboard_text_input
+					// The host takes text, starting its text input or IME, only while it is on, as Lime turns SDL's on
+					// and off; it is off until asked for, as Lime's window stops the text input SDL starts with
+					desktop.input.setTextInput(value);
+					#end
+					value;
+				},
 				exitCode: () -> 0
 			}, attributes);
 			host.notifications.subscribe(notification -> {
@@ -249,6 +257,9 @@ class LimeDesktopWindow
 			});
 			host.resized.subscribe(metrics -> bounds = {x: bounds.x, y: bounds.y, width: metrics.width, height: metrics.height});
 			desktop.input.window = host;
+			#if openfl_flight_desktop_keyboard_text_input
+			desktop.input.setTextInput(textInput);
+			#end
 			#if openfl_flight_desktop_keyboard
 			desktop.input.subscribeKeyboard(event -> {
 				switch (event)
@@ -257,11 +268,16 @@ class LimeDesktopWindow
 						suppressText = false;
 						host.dispatchKey(true, key.keyCode, key.control, key.alt, key.shift, key.command, () -> suppressText = true);
 					case KeyUp(key): host.dispatchKey(false, key.keyCode, key.control, key.alt, key.shift, key.command);
+					// The host gives text only while text input is on, and what it gives is dispatched, as Lime dispatches
+					// what SDL gives; without the switch, text that arrives while it is off is dropped instead
 					case TextInput(text):
-						if (textInput && !suppressText) host.textInput.dispatch(text);
+						if (#if !openfl_flight_desktop_keyboard_text_input textInput && #end !suppressText) host.textInput.dispatch(text);
 						suppressText = false;
 					case TextEdit(text, start, length):
-						if (textInput) host.textEdit.dispatch({text: text, start: start, length: length});
+						#if !openfl_flight_desktop_keyboard_text_input
+						if (textInput)
+						#end
+						host.textEdit.dispatch({text: text, start: start, length: length});
 				}
 			});
 			#end

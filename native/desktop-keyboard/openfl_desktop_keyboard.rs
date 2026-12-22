@@ -18,7 +18,13 @@ enum KeyboardEvent {
 type PendingEvents = Arc<Mutex<VecDeque<KeyboardEvent>>>;
 pub struct DesktopKeyboardInput {
     events: PendingEvents,
-    releases: [InputIngressRelease; 2],
+    keyboard: InputIngressRelease,
+    // Text input is attached on its own, as the host starts text input (SDL) or allows IME (Winit) exactly while a
+    // text attachment is active, so the application can stop it while it wants no text
+    ingress: HostInputIngressCapability,
+    source: InputIngressSource,
+    sink: InputIngressSink,
+    text: Mutex<Option<InputIngressRelease>>,
 }
 
 fn ignore<T>() -> Arc<dyn Fn(&T) + Send + Sync> {
@@ -96,20 +102,39 @@ impl DesktopKeyboardInput {
             text_input: text_listener(&events),
             wheel: ignore(),
         };
-        let releases = [
-            (ingress.attach_keyboard)(source, sink.clone(), None),
-            (ingress.attach_text)(source, sink, None),
-        ];
-        Self { events, releases }
+        let keyboard = (ingress.attach_keyboard)(source, sink.clone(), None);
+        let text = Mutex::new(Some((ingress.attach_text)(source, sink.clone(), None)));
+        Self { events, keyboard, ingress: ingress.clone(), source: source.clone(), sink, text }
+    }
+
+    fn set_text_input(&self, enabled: bool) -> bool {
+        let Ok(mut text) = self.text.lock() else { return false };
+        match (enabled, text.is_some()) {
+            (true, false) => *text = Some((self.ingress.attach_text)(&self.source, self.sink.clone(), None)),
+            (false, true) => {
+                if let Some(release) = text.take() { release(); }
+            }
+            _ => {}
+        }
+        true
     }
 }
 
 impl Drop for DesktopKeyboardInput {
     fn drop(&mut self) {
-        for release in &self.releases {
-            release();
+        (self.keyboard)();
+        if let Ok(mut text) = self.text.lock() {
+            if let Some(release) = text.take() { release(); }
         }
     }
+}
+
+/// Attaches the window's text input (text and compositions) while `enabled`, and releases it otherwise. The host
+/// starts its text input, or allows IME, while one is attached; it is attached when the keyboard is.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_keyboard_set_text_input(input: *const DesktopKeyboardInput, enabled: bool) -> bool {
+    let Some(input) = (unsafe { input.as_ref() }) else { return false };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| input.set_text_input(enabled))).unwrap_or(false)
 }
 
 #[unsafe(no_mangle)]

@@ -119,13 +119,33 @@ class DesktopInput
 	public function subscribeKeyboard(listener:FlightDesktopKeyboardEvent->Void):Void->Void
 	{
 		events.checkOpen();
-		if (keyboardInput == null) keyboardInput = FlightDesktopKeyboardInput.attach(sdl, winit);
+		if (keyboardInput == null)
+		{
+			keyboardInput = FlightDesktopKeyboardInput.attach(sdl, winit);
+			#if openfl_flight_desktop_keyboard_text_input
+			if (!textInput) keyboardInput.setTextInput(false);
+			#end
+		}
 		final unsubscribe = keyboard.subscribe(listener);
 		return () -> {
 			unsubscribe();
 			if (keyboard.isEmpty()) detachKeyboard();
 		};
 	}
+
+	#if openfl_flight_desktop_keyboard_text_input
+	private var textInput = true;
+
+	/**
+		Whether the window takes text and compositions, which the host gives (and starts its text input or IME for)
+		only while it does. On by default; a frontend that turns text input on and off, as Lime's does, sets it.
+	**/
+	public function setTextInput(enabled:Bool):Void
+	{
+		textInput = enabled;
+		if (keyboardInput != null) keyboardInput.setTextInput(enabled);
+	}
+	#end
 
 	private function detachKeyboard():Void
 	{

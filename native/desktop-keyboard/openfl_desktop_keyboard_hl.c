@@ -12,6 +12,11 @@ HL_PRIM void HL_NAME(openfl_desktop_keyboard_detach)(vbyte *input) {
     openfl_detach_desktop_keyboard((OpenflDesktopKeyboardInput *)input);
 }
 
+HL_PRIM bool HL_NAME(openfl_desktop_keyboard_set_text_input)(vbyte *input, bool enabled) {
+    return openfl_desktop_keyboard_set_text_input((const OpenflDesktopKeyboardInput *)input, enabled);
+}
+
 DEFINE_PRIM(_BYTES, openfl_desktop_keyboard_attach, _BYTES _BOOL);
 DEFINE_PRIM(_I32, openfl_desktop_keyboard_read, _BYTES _BYTES _I32);
 DEFINE_PRIM(_VOID, openfl_desktop_keyboard_detach, _BYTES);
+DEFINE_PRIM(_BOOL, openfl_desktop_keyboard_set_text_input, _BYTES _BOOL);
