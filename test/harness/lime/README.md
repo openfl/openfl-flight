@@ -150,6 +150,9 @@ lime-flight takes those paths on HashLink and hxcpp and passes every case but `V
 lime-flight's two `VideoBytesTest` failures are its tools giving the embedded video a file on desktop (see
 `agents/flight-gaps.md`, Lime 8.4 video). Its two missing `VideoSourceTest` cases, and 13 of stock's skipped ones, are
 compiled only with `lime_openal`, which lime-flight does not define.
+`media.CameraInputTest` was measured the same day, with the same packages, on stock and lime-flight alike: with and
+without `LIME_TEST_CAMERA=1`, and on HashLink and hxcpp also with GStreamer hidden. There is no camera device here,
+so only its no-device paths ran: with `LIME_TEST_CAMERA=1` both report "There is no camera, so nothing was captured".
 
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -237,7 +240,7 @@ different cases when a Flight feature define is absent.
 | `media.AudioStreamDownloadTest` | — | 0/0/9 | — | — |
 | `media.AudioStreamQueueTest` | — | 0/0/13 | — | — |
 | `media.AudioStreamVorbisFileTest` | — | 0/0/5 | — | — |
-| `media.CameraInputTest` | — | 0/0/17 | — | 0/0/18 |
+| `media.CameraInputTest` | — | 17/17/17 | 17/17/17 | 18/18/18 |
 | `media.MediaMisuseTest` | — | 0/0/8 | — | 1/1/1 |
 | `media.OpenALSourceTest` | — | 0/0/42 | — | — |
 | `media.OpenALStateTest` | — | 0/0/30 | — | — |

@@ -5030,6 +5030,20 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
 - **Without GStreamer** (its library and plugin folder hidden from the process), lime-flight on HashLink and hxcpp
   passes every case but the embedded one. Evidence: `evidence/video-b30` beside the repository.
 
+## Lime 8.4 camera (b30, 2026-12-22)
+
+- **Camera** (`host/native/camera`, `flighthost.CameraCaptures`). `CameraInput`, `CameraInputDevice`,
+  `CameraPosition`, `PermissionStatus`, `NativeCameraInput` and `HTML5CameraInput` are stock Lime 8.4. The capture is
+  Lime's own `CameraCapture.cpp` and, on Linux, its GStreamer backend, carried unchanged beside the video decoder in
+  the toolkit's `video` library, whose `VideoDecoder.h` it uses. C entry points (`CameraCaptureApi.cpp`) replace its
+  CFFI bindings and give the device list as stock's do. As for video, GStreamer is loaded with `dlopen` as it is
+  needed, and nothing of it is linked. Android's, Apple's and Windows' captures are not carried, so there the capture
+  is stock's fallback that reports cameras unsupported.
+- **Tested with the same GStreamer packages as video**, and there is no camera device here (`/dev/video*`), so only the
+  no-device paths ran; capturing frames from a camera has not been tried. On HashLink and hxcpp, stock and lime-flight
+  pass the same 17 cases, with and without `LIME_TEST_CAMERA=1`, and lime-flight also with GStreamer hidden. Chromium
+  passes 18, as stock does. Verifying on another machine needs the same packages, and a camera to go further.
+
 ## Lime 8.4 screen keyboard (b30, 2026-12-22)
 
 - **Screen keyboard** (`lime.ui.Window`, `lime._internal.backend.flight.WebScreenKeyboard`). Lime 8.4's

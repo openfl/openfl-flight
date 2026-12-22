@@ -207,7 +207,8 @@ with Lime's `project/lib/efsw-files.xml` (MIT).
 
 `host/native/thirdparty/lime/media/video` carries Lime 8.4.0-rc.1's
 `project/include/media/VideoDecoder.h`, `project/src/media/video/VideoDecoder.cpp` and
-`project/src/media/video/GStreamerVideoBackend.cpp` (MIT,
+`project/src/media/video/GStreamerVideoBackend.cpp`, with `project/include/media/CameraCapture.h`,
+`project/src/media/CameraCapture.cpp` and `project/src/media/CameraCaptureGStreamer.cpp` (MIT,
 [License](test/harness/lime/vendor/lime-8.4.0-rc.1)), with the header's choice of backend narrowed to GStreamer.
 GStreamer itself (LGPL-2.1-or-later) is not distributed or linked: the backend loads the system's GStreamer at run
 time, where it is installed.

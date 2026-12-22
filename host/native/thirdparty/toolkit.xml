@@ -159,6 +159,9 @@
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/VideoDecoder.cpp" />
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/GStreamerVideoBackend.cpp" if="linux" unless="android" />
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/VideoDecoderApi.cpp" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/CameraCapture.cpp" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/CameraCaptureGStreamer.cpp" if="linux" unless="android" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/CameraCaptureApi.cpp" />
 		</files>
 		<target id="haxe">
 			<files id="flighthost-toolkit-video" />
