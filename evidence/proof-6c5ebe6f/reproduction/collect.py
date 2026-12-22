@@ -97,3 +97,7 @@ for names in ("nativewindow-*", "as3-starling"):
             source = directory / result_name
             if source.is_file():
                 shutil.copy2(source, out / f"{directory.name}.json")
+
+browser_catalog = root / "catalog-browser" / "result.json"
+if browser_catalog.is_file():
+    shutil.copy2(browser_catalog, out / "catalog-browser.json")
