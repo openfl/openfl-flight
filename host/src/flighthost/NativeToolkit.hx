@@ -102,6 +102,8 @@ class NativeToolkit
 					add("jpeg");
 				case "curl":
 					add("curl/include");
+				case "ipc":
+					add("native-ipc/include");
 				case "freetype":
 					add("custom/freetype/include");
 					add("freetype/include");

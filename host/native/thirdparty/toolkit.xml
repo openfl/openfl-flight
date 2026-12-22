@@ -116,4 +116,18 @@
 		<set name="FLIGHTHOST_TOOLKIT_JPEG_LINKED" value="1" />
 	</section>
 
+	<!-- native-ipc's own Build.xml links these: advapi32 for a pipe's security on Windows, and pthread and rt on
+	     Linux -->
+	<section if="FLIGHTHOST_TOOLKIT_IPC" unless="FLIGHTHOST_TOOLKIT_IPC_LINKED">
+		<include name="${this_dir}/native-ipc-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-native-ipc" />
+			<lib name="advapi32.lib" if="windows" unless="mingw" />
+			<lib name="-ladvapi32" if="mingw" />
+			<lib name="-lpthread" if="linux" />
+			<lib name="-lrt" if="linux" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_IPC_LINKED" value="1" />
+	</section>
+
 </xml>

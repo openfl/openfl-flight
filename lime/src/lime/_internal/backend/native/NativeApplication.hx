@@ -95,6 +95,52 @@ class NativeApplication
 
 	private var menuItems:Array<lime.ui.MenuItem>;
 
+	/**
+		Dispatches what local servers and connections have waiting, once a frame and between frames; set once there
+		is one (NativeLocalSocket), so an application without one links no local sockets
+	**/
+	@:noCompletion @:allow(lime.app.Application) private static var __updateLocalSockets:Void->Void = null;
+
+	// Lime 8.4's, which dispatches each local socket event as it is polled (NativeLocalSocket.update). What a handler
+	// throws is thrown from the frame loop instead, as for menus and drags, so later events are still dispatched
+	private function handleLocalSocketEvent():Void
+	{
+		try
+		{
+			dispatchLocalSocketEvent();
+		}
+		catch (exception:Dynamic)
+		{
+			deferException(exception);
+		}
+	}
+
+	private function dispatchLocalSocketEvent():Void
+	{
+		switch (localSocketEventInfo.type)
+		{
+			case LOCAL_SOCKET_ACCEPT:
+				var server = NativeLocalServer.getServer(localSocketEventInfo.id);
+				if (server != null) server.handleAccept();
+
+			case LOCAL_SOCKET_CLOSE:
+				var socket = NativeLocalSocket.getSocket(localSocketEventInfo.id);
+				if (socket != null) socket.handleClose();
+
+			case LOCAL_SOCKET_CONNECT:
+				var socket = NativeLocalSocket.getSocket(localSocketEventInfo.id);
+				if (socket != null) socket.handleConnect();
+
+			case LOCAL_SOCKET_DATA:
+				var socket = NativeLocalSocket.getSocket(localSocketEventInfo.id);
+				if (socket != null) socket.handleData(localSocketEventInfo.length);
+
+			case LOCAL_SOCKET_ERROR:
+				var socket = NativeLocalSocket.getSocket(localSocketEventInfo.id);
+				if (socket != null) socket.handleError(localSocketEventInfo.error);
+		}
+	}
+
 	// Lime 8.4's, which native menus call as an item is selected or a menu closes; Lime's MenuOpenCloseTest drives it
 	private function handleMenuEvent():Void
 	{

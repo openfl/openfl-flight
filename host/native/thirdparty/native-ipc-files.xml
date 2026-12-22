@@ -1,0 +1,26 @@
+<xml>
+
+	<!-- native-ipc 1.0.0's project/Files.xml (Apache-2.0), with its listeners and connections (Pipe.h) and the threaded
+	     layer over them (Channel.h) in one group. Its shared memory is not used. Lime 8.4.0-rc.1 builds LocalSocket
+	     and LocalServer on the same two groups, on Windows, macOS and Linux. -->
+
+	<files id="native-toolkit-native-ipc" tags="">
+
+		<cache value="1" />
+		<tag value="${NATIVE_TOOLKIT_OPTIM_TAG}" if="NATIVE_TOOLKIT_OPTIM_TAG" />
+
+		<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/native-ipc/include" />
+
+		<file name="${NATIVE_TOOLKIT_PATH}/native-ipc/src/Common.cpp" />
+		<file name="${NATIVE_TOOLKIT_PATH}/native-ipc/src/PipeWindows.cpp" />
+		<file name="${NATIVE_TOOLKIT_PATH}/native-ipc/src/PipePosix.cpp" />
+		<file name="${NATIVE_TOOLKIT_PATH}/native-ipc/src/Channel.cpp" />
+
+		<depend name="${NATIVE_TOOLKIT_PATH}/native-ipc/include/native_ipc/Channel.h" />
+		<depend name="${NATIVE_TOOLKIT_PATH}/native-ipc/include/native_ipc/Config.h" />
+		<depend name="${NATIVE_TOOLKIT_PATH}/native-ipc/include/native_ipc/Pipe.h" />
+		<depend name="${NATIVE_TOOLKIT_PATH}/native-ipc/src/Internal.h" />
+
+	</files>
+
+</xml>

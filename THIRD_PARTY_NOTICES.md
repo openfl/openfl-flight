@@ -180,3 +180,12 @@ trash (`project/src/Trash.cpp`, MIT) and mounted volumes
 (`project/src/system/SecureStorage.cpp`), and `host/native/network` its POSIX
 network interface listing (`project/src/net/NetworkInterfaceBindings.cpp`), to C
 (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+
+`host/native/thirdparty/native-ipc` vendors native-ipc 1.0.0's listeners,
+connections and threaded Channel layer (`project/include/native_ipc`,
+`project/src/Common.cpp`, `PipePosix.cpp`, `PipeWindows.cpp`, `Channel.cpp`
+and `Internal.h`, unchanged) and its `PROTOCOL.md`, under the Apache License
+2.0 ([License](host/native/thirdparty/native-ipc/LICENSE)).
+`host/native/thirdparty/native-ipc-files.xml` adapts its `project/Files.xml`.
+`host/native/local-socket` ports Lime 8.4.0-rc.1's `project/src/net/LocalSocket.cpp`
+to C (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).

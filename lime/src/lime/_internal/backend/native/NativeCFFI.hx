@@ -307,6 +307,19 @@ class NativeCFFI
 	}
 
 	private static var __secureStorageSupported:Null<Bool>;
+
+	// Lime 8.4's local sockets dispatch each event they poll through the handler registered here, as Lime's own
+	// suite registers it and pumps them (NativeLocalSocket)
+
+	public static function lime_local_socket_event_manager_register(callback:Void->Void, eventObject:Dynamic):Void
+	{
+		NativeLocalSocket.registerEvents(callback, eventObject);
+	}
+
+	public static function lime_local_socket_update():Void
+	{
+		NativeLocalSocket.update();
+	}
 	#end
 }
 #end

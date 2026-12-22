@@ -4998,6 +4998,29 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
   produce the same 66 defines.
 
+## Lime 8.4 local sockets (b30, 2026-12-22)
+
+- **Local sockets** (`host/native/local-socket`, `flighthost.LocalSockets`). Lime 8.4's `LocalSocket`, `LocalServer`
+  and `LocalSocketError` are carried from stock, with its HTML5 backends (`BroadcastChannel`) unchanged. Stock builds
+  the native side on native-ipc 1.0.0 (Apache-2.0), a haxelib Lime 8.4 depends on, so its listeners, connections
+  and threaded Channel layer are vendored as a host toolkit library (`host/native/thirdparty/native-ipc`, library
+  `ipc`), built from its own file list, as hxcpp and HashLink build the other toolkit libraries. Its shared memory
+  is not used. Speaking native-ipc's protocol and names, a connection reaches any program that does, Lime's included.
+- Lime's `LocalSocket.cpp` is ported to C over the Channel layer. `NativeLocalSocket` and `NativeLocalServer` are
+  stock, with their native calls routed to flighthost and a handle being the endpoint's id. Lime's native library
+  dispatches each event it polls by calling a handler `lime_local_socket_event_manager_register` registered with an
+  event record. `NativeLocalSocket.update` does the same from Haxe, and `NativeCFFI` keeps the two calls Lime's suite
+  makes (`lime_local_socket_event_manager_register` and `lime_local_socket_update`). `NativeApplication` carries
+  stock's `handleLocalSocketEvent`, which defers what a handler throws to the next frame.
+- **Polling, not waking.** Lime's SDL loop polls once a frame and is woken from native-ipc's threads by an SDL event
+  between frames. lime-flight's desktop loop already looks for events every 1 to 8 ms (`FramePacing`), so it polls
+  local sockets on each look instead, once there is a server or a connection, and native-ipc's wake callback does
+  nothing. An application without local sockets registers nothing, polls nothing, and links no native-ipc.
+- **Not carried:** stock closes an endpoint when its handle is collected. Here, a server or connection the
+  application drops without `close()` stays open until the process ends.
+- `net.LocalSocketTest` passes 11/11 methods (263 assertions) on HashLink and hxcpp, and 8/8 (56) in Chromium.
+  Stock has no hxcpp result to compare with.
+
 ## Lime 8.4 network interfaces (b30, 2026-12-22)
 
 - **Network interfaces** (`host/native/network`, `flighthost.NetworkInterfaces`). Lime 8.4's `NetworkInterface`,

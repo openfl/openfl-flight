@@ -361,6 +361,9 @@ class Application extends Module
 				lime._internal.backend.flight.WindowDragDrop.pump(this);
 				#end
 				events.progress();
+				// Local servers and connections, read and written on threads of their own, are polled each pass
+				if (lime._internal.backend.native.NativeApplication.__updateLocalSockets != null)
+					lime._internal.backend.native.NativeApplication.__updateLocalSockets();
 				if (desktopWindows.length == 0) break;
 				var seen = false;
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;
