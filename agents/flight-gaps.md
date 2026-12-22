@@ -4965,6 +4965,36 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
   desktop loop sleeps.
 
+## Native harness baseline: default fonts and one desktop detector (review-64ab7fea, 2026-12-22)
+
+The HashLink and hxcpp compares had reported 123 passed, 3 failed and 1 blocked since at least the d1878d01
+re-pin. The d1878d01 notes put the failures down to this machine's text measurement. They were not
+environmental; both causes were ours. Both targets now pass all 127 scenarios.
+
+- **Default fonts (`text/text-field`, `text/text-field-behavior`, `text/unmapped`).**
+  - OpenFL 9.5.2's `TextEngine` takes its Linux default fonts from fontconfig (`fc-match serif`, `sans`, `mono`).
+    A face that is not registered or embedded, including the default `Times New Roman`, falls back to the
+    `_serif` set.
+  - Our desktop fallback list tried Liberation Serif, which has Times metrics, before DejaVu Serif. On this
+    machine `fc-match serif` is DejaVu Serif, so "autosize" measured 42 px against stock's 54 px. Line
+    heights were short in the same way.
+  - The machine has not changed: both fonts were installed on 2026-10-28, and the recorded hl/cpp observations
+    (stock 54 px) date from 2026-12-11. The difference appeared once Flight's directory discovery could find
+    Liberation Serif.
+  - `Font.__desktopTextFamily` now tries fontconfig's family for the generic class first, through the same
+    `fc-match` call stock makes, cached per class. The fixed list stays as the fallback where fontconfig is
+    absent. The platform is checked at run time, because HashLink builds do not define `linux`.
+  - This is carried OpenFL 9.5.2 behaviour. Flash on Linux is undocumented here, so stock stands.
+  - One stock difference remains: stock sends an unknown non-generic family such as `Arial` to the serif set,
+    while we keep the sans list for it. No fixture covers that case.
+- **`display/screen-window` blocked.** Desktop capability defines were detected twice: in `ExtraParamsMacro`
+  for haxelib builds (the harness and any `-lib openfl-flight` consumer), and in `build-flight-app.mjs` for
+  app builds. The two had drifted. The macro lacked `screens`, the window controls, icon, mouse lock, drops,
+  notifications and capture, the clipboard watch and formats, and `display_modes`. The script lacked
+  `text_input_rect`. So haxelib builds silently lost those features, and the harness blocked the screen
+  scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
+  produce the same 66 defines.
+
 ## Lime 8.4 storage volumes and secure storage (item 3, 2026-12-22)
 
 - **Storage volumes** (`host/native/system`, `flighthost.SystemFiles.storageVolumes`). Lime 8.4's `StorageVolume` is

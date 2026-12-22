@@ -81,7 +81,7 @@ Measured by builder on 2026-12-15 with the desktop SDK built at d2184ff6 and the
 The re-pin-neutral failures, identical on both pins:
 - Native: `text/text-field` autoSize width 42 (fixture 4), `text/text-field-behavior` formatMetrics height 33 (35), `text/unmapped` textHeight 28 (30).
 - Chromium: `text/text-field` autoSize width 43.3 (4) and `text/text-field-behavior` formatMetrics width 142.7 (0).
-They track this environment's text measurement, not Flight. Observations for this host have not been recorded.
+They track this environment's text measurement, not Flight. Observations for this host have not been recorded. (Corrected 2026-12-22: the native three were not environmental. See flight-gaps, "Native harness baseline".)
 
 The raster-control watch item is resolved: the native OpenFL text canvas sets `set_text_raster: None`, so upstream's light-hinting default never reaches desktop TextField pixels.
 
