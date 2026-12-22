@@ -19,3 +19,7 @@ All 61 browser commands in the web section passed, including [DOM Stage3D](gate-
 Review requested the compatibility catalog at e0ccb523 and kept the rest of the matrix on 6c5ebe6f. The [second replay](catalog-tested-tree.txt) matched its delivered aggregate tree. Both revisions have the same native SDK build inputs and pins, so the catalog reuses the newly built SDK.
 
 Review then superseded e0ccb523 with fa6a3d11 for the catalog only, adding text/font-fallback. See the [final catalog replay](catalog-fa6a3d11-tested-tree.txt).
+
+## Full gate
+
+The first pass completed 235 commands with 234 passes. SDL HashLink clipboard step 172 returned 5. The application reported `Clipboard did not observe the external replacement` and Xvfb reported a temporary-directory cleanup error. The identical application and driver passed on isolated replay. The gate wrapper completed the remaining steps and exited 0. The Winit HashLink pointer command passed on its initial run. Standard AS3 passed 22/22. See the [command table](gate-steps.tsv), [clipboard failure](gate-steps/172-L229.log), and [clipboard replay](logs/clipboard-sdl-hl-replay.log).
