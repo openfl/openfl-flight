@@ -1,0 +1,33 @@
+(node:2529812) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+args:
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-external-library-path=/tmp/quimby-f2c547ed/tmp/openfl-royale-rest-6Vr2jc/compiler/js-externs.swc
+-include-sources=/tmp/quimby-f2c547ed/verify-cdc3934c/product/scripts/npm/royale/externs
+-compiler.targets=SWF
+-output=/tmp/quimby-f2c547ed/tmp/openfl-royale-rest-6Vr2jc/compiler/flash-externs.swc
+COMPC
+Loading configuration: /tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+
+1387 bytes written to /tmp/quimby-f2c547ed/tmp/openfl-royale-rest-6Vr2jc/compiler/flash-externs.swc in 0.208 seconds
+0.648314744 seconds
+Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=gateway.docker.internal -Dhttp.proxyPort=3128 -Dhttps.proxyHost=gateway.docker.internal -Dhttps.proxyPort=3128 -Dhttp.nonProxyHosts=localhost|127.*|[::1]|gateway.docker.internal
+MXMLJSC
+-source-path+=/tmp/quimby-f2c547ed/verify-cdc3934c/product/scripts/npm/royale/bridges
+-external-library-path=/tmp/quimby-f2c547ed/tmp/openfl-royale-rest-6Vr2jc/compiler/js-externs.swc
+-external-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/js/libs/GCL.swc
+-external-library-path+=/tmp/quimby-f2c547ed/tmp/openfl-royale-rest-6Vr2jc/compiler/flash-externs.swc
+-load-config=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js-config.xml
+-external-library-path+=/tmp/quimby-f2c547ed/gate-output/npm/dist/openfl.swc
+-compiler.targets=JS
+-debug=true
+-compiler.allow-import-aliases=true
+-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js/libs/XMLJS.swc
+-library-path+=/tmp/integration-royale/node_modules/@apache-royale/royale-js/royale-asjs/frameworks/js/libs/CoreJS.swc
+-output=/tmp/quimby-f2c547ed/tmp/openfl-royale-rest-6Vr2jc/probe
+/tmp/quimby-f2c547ed/verify-cdc3934c/product/test/royale/rest-arguments/RestArgumentsProbe.as
+The project 'RestArgumentsProbe' has been successfully compiled.
+3.362206769 seconds
+PASS compiled Royale rest arguments against the minified OpenFL runtime

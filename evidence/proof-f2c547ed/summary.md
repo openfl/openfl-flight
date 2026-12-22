@@ -24,3 +24,7 @@ Review reported that rebasing f2c547ed changed its head to c798f6d2. The two del
 The instrumented gate recorded 230 passing commands and one failure on the first run. Its wrapper exited 0 after completing the later checks. Step 143, the Winit HashLink pointer smoke, stopped in xdotool with `Error: Can't open display: (null)`. A serial replay of the same app and driver in a fresh Xvfb exited 0 and reported successful resize, motion, press, release, and wheel checks. The original 0a9cb9eb gate did not record this X11 failure. See the [complete command table](gate-steps.tsv), [initial failure](gate-steps/143-L183.log), and [isolated replay](logs/pointer-winit-hl-retry.log).
 
 The npm build, public API comparison, smoke test, SWC, Royale and standard AS3 all passed. The standard AS3 selection passed 22/22. See [standard AS3 output](gate-steps/231-L290.log).
+
+## Expanded npm and AS3
+
+The expanded packaging checks passed the npm public API audit, smoke, Stage3D, both Royale checks and offline pack. They used the npm package and SWC from the gate. The expanded AS3 run passed 23/23, with Starling 2.8 reaching its main menu. The reference package passed 17/23. See the [serial packaging results](logs/npm-launch.log) and [expanded AS3 output](logs/as3-starling.log). The gate output was cleared before the first Flixel lane.
