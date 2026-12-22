@@ -255,7 +255,7 @@ different cases when a Flight feature define is absent.
 | `net.HTTPRequestTransferTest` | — | 0/0/22 (1 fail, 0 skip) | — | — |
 | `net.HTTPSTest` | — | 0/0/6 | — | — |
 | `net.LocalSocketTest` | — | 0/0/11 | — | 0/0/8 |
-| `net.NetworkInterfaceTest` | — | 0/0/8 | — | 0/0/4 |
+| `net.NetworkInterfaceTest` | — | 8/8/8 | — | 4/4/4 |
 | `net.URIParserTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
 | `net.WebSocketTest` | — | 0/0/19 (1 fail, 0 skip) | — | — |
 | `system.BackgroundWorkerTest` | — | 0/0/6 | — | — |

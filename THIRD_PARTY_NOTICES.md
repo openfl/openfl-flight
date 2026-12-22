@@ -172,3 +172,8 @@ libjpeg-turbo `8ecba364` (license above).
 trash (`project/src/Trash.cpp`, MIT) and mounted volumes
 (`project/src/StorageVolumes.cpp`, MIT).
 [License](test/harness/lime/vendor/notices/native-desktop-1.2.2)
+
+`host/native/secure-storage` ports Lime 8.4.0-rc.1's Linux Secret Service store
+(`project/src/system/SecureStorage.cpp`), and `host/native/network` its POSIX
+network interface listing (`project/src/net/NetworkInterfaceBindings.cpp`), to C
+(MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).

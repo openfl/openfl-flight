@@ -4998,6 +4998,19 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
   produce the same 66 defines.
 
+## Lime 8.4 network interfaces (b30, 2026-12-22)
+
+- **Network interfaces** (`host/native/network`, `flighthost.NetworkInterfaces`). Lime 8.4's `NetworkInterface`,
+  `InterfaceAddress` and `IPVersion` are carried from stock. Only `NetworkInterface`'s two native reads change, from
+  `lime_network_interface_get_interfaces` and `_is_supported` to flighthost. The listing ports Lime's
+  `NetworkInterfaceBindings.cpp` POSIX path to C: `getifaddrs` grouped by interface, the MTU from `SIOCGIFMTU`, the
+  hardware address from the link-layer entry (`AF_PACKET`, or `AF_LINK` on Apple), and each address's prefix length
+  and IPv4 broadcast, in Lime's 0x1F/0x1E records. The browser keeps stock's online and offline events.
+- Windows (`GetAdaptersAddresses`) and Android's run-time `getifaddrs` lookup are not carried, as neither builds
+  here. Those platforms report the listing unsupported.
+- `net.NetworkInterfaceTest` passes 8/8 methods (92 assertions) on HashLink and hxcpp, and 4/4 in Chromium. Its
+  network-change case needs `LIME_TEST_NETWORK=1`, which really changes the machine's network, so it is not run.
+
 ## Lime 8.4 storage volumes and secure storage (item 3, 2026-12-22)
 
 - **Storage volumes** (`host/native/system`, `flighthost.SystemFiles.storageVolumes`). Lime 8.4's `StorageVolume` is
