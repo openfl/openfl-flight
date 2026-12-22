@@ -1,0 +1,16 @@
+(node:2551102) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-f2c547ed/verify-cdc3934c/product/lime/src/lime/_internal/backend/flight/LimeWindowBackend.hx:40: characters 61-75 : Type not found : WindowDragDrop
+file:///tmp/quimby-f2c547ed/verify-cdc3934c/product/host/scripts/build-flight-app.mjs:229
+  if (result.status !== 0) throw new Error(`${command} failed (${result.status ?? result.signal})`);
+                                 ^
+
+Error: haxe failed (1)
+    at run (file:///tmp/quimby-f2c547ed/verify-cdc3934c/product/host/scripts/build-flight-app.mjs:229:34)
+    at file:///tmp/quimby-f2c547ed/verify-cdc3934c/product/host/scripts/build-flight-app.mjs:51:5
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.0

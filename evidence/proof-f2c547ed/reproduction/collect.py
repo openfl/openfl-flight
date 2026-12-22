@@ -53,3 +53,47 @@ table("check-exits.tsv", ("Check","Exit"), (
 if (root / "gate-steps.tsv").is_file():
     shutil.copy2(root / "gate-steps.tsv", out / "gate-steps.tsv")
     shutil.copytree(root / "gate-steps", out / "gate-steps", dirs_exist_ok=True)
+
+flixel_totals = []
+for lane in ("stock-openfl", "openfl-flight"):
+    base = root / "flixel-runs" / lane
+    source = base / "result.json"
+    if not source.is_file():
+        continue
+    shutil.copy2(source, out / f"flixel-{lane}.json")
+    cases = json.loads(source.read_text())
+    rows = []
+    for case in cases:
+        demo = case.get("demo", case.get("name", "unknown"))
+        reference = case.get("reference", {})
+        candidate = case.get("candidate", {})
+        comparison = case.get("comparison") or {}
+        rows.append((demo, reference.get("result", ""), candidate.get("result", ""),
+                     comparison.get("result", ""), comparison.get("difference", ""),
+                     candidate.get("detail", ""), comparison.get("detail", "")))
+        for side, block in (("reference", reference), ("candidate", candidate)):
+            if block.get("result") == "PASS" or not block.get("logDirectory"):
+                continue
+            logs = base / block["logDirectory"]
+            for log in sorted(logs.glob("gate-*.log")):
+                target = out / "flixel-failures" / lane / side / logs.name
+                target.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(log, target / log.name)
+    table(f"flixel-{lane}.tsv",
+          ("Demo", "Reference", "Candidate", "Artwork", "Difference", "Build or runtime detail", "Comparison detail"),
+          rows)
+    candidate_counts = Counter(row[2] for row in rows)
+    artwork_counts = Counter(row[3] for row in rows)
+    flixel_totals.append((lane, len(rows), sum(row[1] == "PASS" for row in rows), candidate_counts["PASS"],
+                          artwork_counts["PASS"], artwork_counts["KNOWN DIVERGENCE"],
+                          json.dumps(candidate_counts, sort_keys=True)))
+table("flixel-summary.tsv",
+      ("Lane", "Demos", "Reference pass", "Candidate pass", "Artwork pass", "Known divergence", "Candidate counts"),
+      flixel_totals)
+
+for names in ("nativewindow-*", "as3-starling"):
+    for directory in sorted(root.glob(names)):
+        for result_name in ("results.json", "result.json"):
+            source = directory / result_name
+            if source.is_file():
+                shutil.copy2(source, out / f"{directory.name}.json")

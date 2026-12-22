@@ -28,3 +28,9 @@ The npm build, public API comparison, smoke test, SWC, Royale and standard AS3 a
 ## Expanded npm and AS3
 
 The expanded packaging checks passed the npm public API audit, smoke, Stage3D, both Royale checks and offline pack. They used the npm package and SWC from the gate. The expanded AS3 run passed 23/23, with Starling 2.8 reaching its main menu. The reference package passed 17/23. See the [serial packaging results](logs/npm-launch.log) and [expanded AS3 output](logs/as3-starling.log). The gate output was cleared before the first Flixel lane.
+
+## Flixel HTML5 catalogs
+
+The two quiet catalogs ran serially. Each reference passed 43/43 demos. In both the stock OpenFL with lime-flight lane and the OpenFL Flight lane, all 43 candidate builds failed with `LimeWindowBackend.hx:40: characters 61-75 : Type not found : WindowDragDrop`. No artwork comparisons ran. The 8.3.2 HTML5 canvas getter references a class guarded for Lime 8.4. The previous [55de74cd verification](../proof-55de74cd/summary.md) completed 42 artwork matches and one known divergence per lane. Review identified a fix in 86ea39d1 and asked for a separate retest there after this matrix.
+
+See the [catalog totals](flixel-summary.tsv), [stock OpenFL results](flixel-stock-openfl.tsv), [OpenFL Flight results](flixel-openfl-flight.tsv), and [full first build failure](flixel-failures/stock-openfl/candidate/SplitScreen/gate-build.log).
