@@ -305,6 +305,23 @@ Flight-side changes that would help, per path:
 5. **Typed facades identical on hl and cpp** (open above) and the flat command buffers (answered at 29972c0c)
    remove the per-token call cost behind the scale9 number.
 
+## Opt-in Linux popup and tray menus
+
+Low priority (user ruling, 2026-12-21). Lime 8.4 shows Linux context menus through GTK 3 under X11 and tray icon
+menus over D-Bus (AppIndicator). By ruling, openfl-flight and lime-flight add no GTK backend and do not load GTK,
+so on Linux `NativeMenu.getSupport()` is 0 and menus are made but not shown (see "Divergence: no Linux context or
+tray menus" in `flight-gaps.md`). The ask is an opt-in Linux host capability for popup (context) menus and tray
+icons with their menus:
+
+- outside the default native bundle, loaded at run time as OpenAL is, so an application that does not use it
+  carries and loads nothing;
+- reporting itself unsupported, with an explanation, where GTK (or the D-Bus tray host) is absent;
+- popup menus at a window position, with items, separators, submenus, check states, enabled states and key
+  labels, reporting a selection and the menu's close;
+- tray icons with an image, a tooltip and a menu, reporting clicks with their positions.
+
+A window menu bar stays unsupported on Linux, as in stock Lime.
+
 ## 2026-12-21 Flight 524eb196 re-pin (flight-hx dfbafe0a)
 
 Flight-hx dfbafe0a pins Flight develop 524eb196, 41 commits past 29972c0c. The generated `FlightC` externs match the

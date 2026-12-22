@@ -113,6 +113,10 @@ its drop target by `xdnd-send.py`, which sends to the target's `XdndProxy`, and 
 windows onto the other with xdotool's pointer. It passes under Xvfb on SDL with HashLink and hxcpp, and on Winit
 with HashLink.
 
+`ui.InputEventTest` passes on HashLink (SDL and Winit) and hxcpp. Its long composition is SDL 2's
+`SDL_TEXTEDITING_EXT`, which Lime takes while text input is off; see "Text input on and off" in
+`agents/flight-gaps.md`.
+
 `LimeMouseLockProbe` is driven by `test/display-smoke/check-native-lime-mouse-lock.sh`, which finds the probe's
 window with `xwininfo` (and its focus-change mode needs `xmessage`). Where `xwininfo` is missing, find the window
 with `xdotool search --classname`, which reads `WM_CLASS` and matches in any locale, or with `xdotool search --name`
@@ -291,11 +295,11 @@ different cases when a Flight feature define is absent.
 | `ui.HTML5KeyEventTest` | — | — | — | 0/0/14 |
 | `ui.HTML5TouchEventTest` | — | — | — | 0/0/7 |
 | `ui.HTML5WindowScaleTest` | — | — | — | 0/0/7 |
-| `ui.InputEventTest` | — | 0/0/41 | — | 0/0/1 |
+| `ui.InputEventTest` | — | 41/41/41 | — | 1/1/1 |
 | `ui.KeyCodeTest` | — | 11/11/16 | — | 11/11/11 |
 | `ui.KeyModifierTest` | — | 14/14/14 | — | 14/14/14 |
-| `ui.MenuOpenCloseTest` | — | 0/0/8 | — | 0/0/5 |
-| `ui.MenuTest` | — | 0/0/14 | — | 0/0/11 |
+| `ui.MenuOpenCloseTest` | — | 8/8/8 | — | 5/5/5 |
+| `ui.MenuTest` | — | 14/14/14 | — | 11/11/11 |
 | `ui.MouseLockTest` | — | — | — | 0/0/7 |
 | `ui.PlatformFallbackTest` | — | 0/0/2 | — | 0/0/2 |
 | `ui.ScreenKeyboardTest` | — | 0/0/8 | — | 0/0/7 |
@@ -441,8 +445,8 @@ suite completed independently.
 - skip · `ui.WindowDisplayTest.testAWindowOnADisplayThatIsNotConnectedOpensOnThePrimaryOne`. Only one display is connected here, so falling back from a display that isn't connected to a primary one that isn't the default was not tested
 - skip · `app.FrameLoopTest.testAnIdleListenerIsCalledWhileSwapsPaceTheFrames`. Swaps do not wait for the display here (1008 frames a second uncapped with vertical sync on, at 60 Hz), so idle listeners while swaps pace the frames were not tested
 - skip · `app.FrameLoopTest.testVerticalSyncHoldsFramesToTheDisplay`. Swaps do not wait for the display here (464 frames a second uncapped with vertical sync on, at 60 Hz), so frames held to the display were not tested
-- skip · `ui.TrayIconTest.testTheEventsCarryThePositionAndButton`. Tray icons are not supported here, so their events were not tested
-- skip · `system.ResourceLeakTest.testTrayIconsMadeAndClosedKeepNothing`. Tray icons are not supported here, so what they keep was not measured
+- skip · `ui.TrayIconTest.testTheEventsCarryThePositionAndButton`. Tray icons are not supported here, so their events were not tested. lime-flight on Linux skips it always: it has no tray icons by ruling (see "Divergence: no Linux context or tray menus" in `agents/flight-gaps.md`)
+- skip · `system.ResourceLeakTest.testTrayIconsMadeAndClosedKeepNothing`. Tray icons are not supported here, so what they keep was not measured. lime-flight on Linux skips it always, as above
 - skip · `system.ResourceLeakTest.testVideoDecodersOpenedAndClosedKeepNothing`. Videos can't be decoded here, so what decoders keep was not measured
 - skip · `system.ResourceLeakTest.testVideosOpenedAndDisposedKeepNothing`. Videos can't be decoded here, so what they keep was not measured
 - skip · `net.CURLEasyTest.testTheTransferInfoFunctionIsNotCalledWithProgressOff`, `net.CURLEasyTest.testTheTransferInfoFunctionAbortsWhenItReturnsNonZero`, `net.CURLEasyTest.testAShortWriteAbortsTheTransfer`. Waiting on #2202

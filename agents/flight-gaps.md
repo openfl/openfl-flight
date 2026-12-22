@@ -4915,6 +4915,50 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   window bits negated. The collector runs during it, as with Lime's binding. Still open on HashLink and hxcpp
   alike: Flight's zlib decompression and LZMA compression hold the collector (`CompressionOutputTest`), and
   Flight's LZMA encoder takes no preset (`CompressionTest.testLZMAPresetsReachTheEncoder`).
+## Lime 8.4 menus and input events (item 2, 2026-12-21)
+
+- **Menus, tray and dock icons.** Lime 8.4's `Menu`, `MenuItem`, `TrayIcon` and `DockIcon` are carried with their
+  native backends (`NativeMenu`, `NativeTrayIcon`, `NativeDockIcon`), `Window.menu` and `supportsMenu`,
+  `Application.menu` and `supportsMenu`, the window backend's `setMenu`, `popupMenu` and key equivalents, and
+  `NativeApplication.handleMenuEvent` and `handleTrayIconEvent`, which Lime's menu and tray tests drive. The
+  `lime_menu_*`, `lime_tray_icon_*` and `lime_dock_icon_*` primitives are Haxe in `NativeCFFI` and report no
+  support (`getSupport` 0, no tray or dock). The menu model still works without a native menu: items keep their
+  state, and key equivalents select items.
+- **Divergence: no Linux context or tray menus** (user ruling, 2026-12-21). Lime 8.4's `Menu` says: "Availability
+  note: native menus are implemented on Windows and macOS. On Linux, context menus are available when GTK 3 is
+  installed and SDL uses X11. On HTML5, menu bars and context menus are drawn in the page, following the window's
+  `appearance`, and can be restyled with the `lime-menu` CSS classes. Elsewhere, menus can be created and
+  assigned, but are not displayed." Stock Lime shows Linux context menus through GTK 3 under X11 and tray menus
+  over D-Bus (AppIndicator), and has no Linux menu bar. lime-flight and openfl-flight add no GTK backend and do
+  not load GTK, so on Linux `NativeMenu.getSupport()` is 0: `Window.supportsMenu` and `Application.supportsMenu`
+  stay `false`, as in stock, `TrayIcon.isSupported` is `false`, and menus are created and assigned but not shown,
+  as the note says for "elsewhere". Lime's suite runs its real-menu cases only on Windows and in the browser, so on
+  Linux only `ui.TrayIconTest.testTheEventsCarryThePositionAndButton` and
+  `system.ResourceLeakTest.testTrayIconsMadeAndClosedKeepNothing` skip, as they do on a stock host without
+  AppIndicator. An opt-in host capability is asked upstream ("Opt-in Linux popup and tray menus" in
+  `flight-upstream.md`).
+- **Windows and macOS menus.** Lime builds them in native-desktop (Win32 and Cocoa). They are to be carried as stock
+  does; not yet, as neither platform builds here. Until then the primitives above report no support there too.
+- **Browser menus.** Lime 8.4's `HTML5Menu` is carried: the menu bar is drawn in the window's element and the
+  dropdowns, submenus and context menus over the page, as stock does. `LimeWindowBackend` holds it in the browser
+  with stock's `setMenu`, `popupMenu`, key equivalents and appearance, and the application's menu shows in windows
+  without their own (`Application.__setMenu`, stock's `HTML5Application.setMenu`). The content goes below the
+  bar: a window fitted to its element keeps the bar's height above the canvas (`WindowHost.webSetTopInset`,
+  `WebWindowHost.setTopInset`). The shared web input listens on the canvas, not the element, so the bar's own
+  events never reach the window, which stock filters out instead.
+- **Fullscreen shortcut.** Lime's `NativeApplication` toggles fullscreen on Alt+Enter (Ctrl+Cmd+F on macOS) unless a
+  key listener cancels it, once per press. lime-flight's window does the same in its key subscriber.
+- **Click count.** `Window.clickCount` is the press's or release's count while its event runs and 0 otherwise, as in
+  Lime.
+- **Text input on and off** (`native/desktop-keyboard`, `openfl_desktop_keyboard_set_text_input`). Lime's window
+  stops the text input SDL 2 starts with (openfl/openfl#2697, so no IME opens unasked) and `textInputEnabled` turns
+  it on and off. Flight's hosts take text, starting SDL's text input or allowing Winit's IME, exactly while a text
+  attachment is active, and the keyboard overlay attached one for good. It now attaches it only while text input
+  is on (define `openfl_flight_desktop_keyboard_text_input`), lime-flight's window drives it from
+  `textInputEnabled`, and what arrives is dispatched. openfl-flight keeps it on. SDL 2's `SDL_StopTextInput`
+  leaves `SDL_TEXTEDITING_EXT` (a composition over 32 bytes) enabled, so Lime takes one pushed while text input is
+  off; the test primitive `lime_application_test_push_event` gives it to the window on the loop's next turn then,
+  and drops a short one, as SDL does.
 - **Frame pacing in the browser.** `FramePacing` made a `sys.thread.Mutex` and called `Sys.sleep` on every target,
   so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
   desktop loop sleeps.
