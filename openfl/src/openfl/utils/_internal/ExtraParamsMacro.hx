@@ -66,7 +66,11 @@ class ExtraParamsMacro
 		#end
 	}
 
-	private static function configureFlightDesktop():Void
+	/**
+		Defines every desktop capability the extracted Flight package provides. This is the one detector: the haxelib
+		(`include()`) and `host/scripts/build-flight-app.mjs` both call it.
+	**/
+	public static function configureFlightDesktop():Void
 	{
 		final packageFile = Context.resolvePath("flight_hx/Package.hx");
 		final root = Path.directory(Path.directory(Path.directory(packageFile)));
@@ -112,6 +116,7 @@ class ExtraParamsMacro
 		final displayHeader = Path.join([root, "native/include/openfl_desktop_display.h"]);
 		if (sys.FileSystem.exists(displayHeader))
 		{
+			Compiler.define("openfl_flight_desktop_display_modes");
 			final displayApi = sys.io.File.getContent(displayHeader);
 			if (displayApi.indexOf("openfl_desktop_display_watch_orientation(") != -1)
 				Compiler.define("openfl_flight_desktop_display_orientation");
@@ -178,6 +183,24 @@ class ExtraParamsMacro
 				final abi = sys.io.File.getContent(header);
 				if (abi.indexOf("openfl_desktop_text_canvas_rasterize(") != -1) Compiler.define("openfl_flight_desktop_text_raster");
 				if (abi.indexOf("openfl_desktop_text_canvas_rasterize_monochrome(") != -1) Compiler.define("openfl_flight_desktop_text_raster_monochrome");
+			}
+			if (feature == "text")
+			{
+				final abi = sys.io.File.getContent(header);
+				if (abi.indexOf("openfl_desktop_clipboard_watch(") != -1) Compiler.define("openfl_flight_desktop_clipboard_watch");
+				if (abi.indexOf("openfl_desktop_clipboard_set_items(") != -1) Compiler.define("openfl_flight_desktop_clipboard_formats");
+			}
+			if (feature == "window")
+			{
+				final abi = sys.io.File.getContent(header);
+				if (abi.indexOf("openfl_desktop_window_screens(") != -1) Compiler.define("openfl_flight_desktop_screens");
+				if (abi.indexOf("openfl_desktop_window_text_input_area(") != -1) Compiler.define("openfl_flight_desktop_window_controls");
+				if (abi.indexOf("openfl_desktop_window_set_icon(") != -1) Compiler.define("openfl_flight_desktop_window_icon");
+				if (abi.indexOf("openfl_desktop_window_set_mouse_lock(") != -1) Compiler.define("openfl_flight_desktop_window_mouse_lock");
+				if (abi.indexOf("openfl_desktop_window_take_drop(") != -1) Compiler.define("openfl_flight_desktop_window_drops");
+				else if (abi.indexOf("openfl_desktop_window_take_drop_file(") != -1) Compiler.define("openfl_flight_desktop_window_drop_files");
+				if (abi.indexOf("openfl_desktop_window_take_notification(") != -1) Compiler.define("openfl_flight_desktop_window_notifications");
+				if (abi.indexOf("openfl_desktop_window_read_presentation_pixels(") != -1) Compiler.define("openfl_flight_desktop_window_capture");
 			}
 			if (feature == "window" && sys.io.File.getContent(header).indexOf("openfl_desktop_window_poll_context_loss(") != -1)
 				Compiler.define("openfl_flight_desktop_context_loss");
