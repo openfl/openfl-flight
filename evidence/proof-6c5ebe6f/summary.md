@@ -17,3 +17,5 @@ All 61 browser commands in the web section passed, including [DOM Stage3D](gate-
 ## Catalog amendment
 
 Review requested the compatibility catalog at e0ccb523 and kept the rest of the matrix on 6c5ebe6f. The [second replay](catalog-tested-tree.txt) matched its delivered aggregate tree. Both revisions have the same native SDK build inputs and pins, so the catalog reuses the newly built SDK.
+
+Review then superseded e0ccb523 with fa6a3d11 for the catalog only, adding text/font-fallback. See the [final catalog replay](catalog-fa6a3d11-tested-tree.txt).

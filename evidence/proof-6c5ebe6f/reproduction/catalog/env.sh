@@ -4,7 +4,7 @@ mount --bind "$agent/build-cache" "$cached"
 cd "$agent/repo"
 . build/quimby-flight-08/gate-env.sh
 . "$agent/cache-env.sh"
-p="$cached/verify-e0ccb523"
+p="$cached/verify-fa6a3d11"
 export TMPDIR="$cached/tmp" HXCPP_COMPILE_CACHE="$cached/hxcpp" HXCPP_COMPILE_THREADS=4
 export FLIGHT_GATE_OUT="$cached/gate-output"
 export FLIGHT_HX_ROOT="$cached/verify-6c5ebe6f/sources/flight-hx" FLIGHT_WEB_PACKAGE="$cached/verify-6c5ebe6f/sources/flight-hx"

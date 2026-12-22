@@ -15,11 +15,11 @@ run npm matrix npm || :
 du -sB1 "$agent/build-cache/gate-output" > "$archive/gate-output-allocated-bytes.txt"
 "$agent/agent.sh" cache clear gate-output
 for group in flixel native scale9; do run "$group" matrix "$group" || :; done
-catalog="$agent/build-cache/verify-e0ccb523"
+catalog="$agent/build-cache/verify-fa6a3d11"
 archive_catalog_code=0
 (
   set -e
-  test -s "$archive/catalog-tested-tree.txt" &&
+  test -s "$archive/catalog-fa6a3d11-tested-tree.txt" &&
   git -C "$catalog/product" diff --exit-code "$(git -C "$p/product" rev-parse HEAD)" HEAD -- native scripts/build-flight-desktop.mjs host/scripts/flight-pin.mjs &&
   unshare -Ur -m bash "$catalog/catalog.sh" &&
   unshare -Ur -m bash "$catalog/matrix.sh" catalog
