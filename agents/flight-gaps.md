@@ -4985,8 +4985,11 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
     `fc-match` call stock makes, cached per class. The fixed list stays as the fallback where fontconfig is
     absent. The platform is checked at run time, because HashLink builds do not define `linux`.
   - This is carried OpenFL 9.5.2 behaviour. Flash on Linux is undocumented here, so stock stands.
-  - One stock difference remains: stock sends an unknown non-generic family such as `Arial` to the serif set,
-    while we keep the sans list for it. No fixture covers that case.
+  - A family that is not registered, embedded or installed, such as `Arial` here, falls back to the `_serif` set,
+    as in 9.5.2 and in Flash for a missing device font (review ruling, review-b5f27d98). Only `_sans` and
+    `_typewriter` (and the `sans`/`monospace` aliases) choose their own class. `text/font-fallback` covers it
+    with an invented family name; it failed on HashLink before the change. An installed family is still used
+    by name, as a Flash device font is.
 - **`display/screen-window` blocked.** Desktop capability defines were detected twice: in `ExtraParamsMacro`
   for haxelib builds (the harness and any `-lib openfl-flight` consumer), and in `build-flight-app.mjs` for
   app builds. The two had drifted. The macro lacked `screens`, the window controls, icon, mouse lock, drops,
