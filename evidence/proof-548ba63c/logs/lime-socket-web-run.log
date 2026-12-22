@@ -1,0 +1,101 @@
+(node:2916439) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[2916451:2916466:1222/082259.537389:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2916451:2916466:1222/082259.559576:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916466:1222/082259.559821:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2916451:2916466:1222/082259.559975:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2916451:2916466:1222/082259.560070:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2916451:2916466:1222/082259.560601:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916466:1222/082259.566553:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916473:1222/082259.570614:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916473:1222/082259.570967:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916473:1222/082259.571266:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916466:1222/082259.621895:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916466:1222/082259.702680:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:35965/devtools/browser/c2e17ce2-7866-4c69-8dfc-bb95b0efb78d
+[2916451:2916451:1222/082259.968763:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916466:1222/082259.969321:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916451:1222/082259.969497:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916466:1222/082259.969929:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916451:1222/082259.970221:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916451:1222/082259.979741:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916451:1222/082259.990003:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916466:1222/082259.990255:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2916451:2916466:1222/082300.014078:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2916451:2916451:1222/082300.014519:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916466:1222/082300.015508:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916451:1222/082300.042611:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[2916451:2916451:1222/082300.044516:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916466:1222/082300.044896:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916451:1222/082300.098395:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2916451:2916466:1222/082300.103920:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2916451:2916451:1222/082300.113047:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /app.mjs HTTP/1.1" 200 -
+Running net.LocalSocketTest.testTheServerListeningFirstKeepsTheNameWhicheverIDIsLower
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-51.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-hdr-hlg.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/audio-only.m4a?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-noaudio.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-hdr-pq.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/mono-kern.ttf?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/tone-stereo.ogg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-anamorphic.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/tone.flac?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/mono-OFL.txt?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-odd.webm?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/mono.ttf?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/tone.aiff?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/tone.wav?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/tone.au?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/variable-OFL.txt?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-odd.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/variable-README.md?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/variable.ttf?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-rotated.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /embedded/video.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-unsupported.mp4?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/video-keyframes.webm?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-progressive.jpg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-interlaced.gif?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-444.jpg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-palette.png?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-cmyk.jpg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-422.jpg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-rgba.png?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-420.jpg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-grey.jpg?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-transparent.gif?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-offset.gif?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-frames.gif?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /assets/image-noise.gif?997961 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 08:23:00] code 404, message File not found
+127.0.0.1 - - [22/Dec/2026 08:23:00] "GET /favicon.ico HTTP/1.1" 404 -
+LIME_UNIT {"id":"net.LocalSocketTest.testTheServerListeningFirstKeepsTheNameWhicheverIDIsLower","state":"pass","detail":[]}
+Running net.LocalSocketTest.testOfTwoServersThatStartAtOnceTheLowerIDKeepsTheName
+LIME_UNIT {"id":"net.LocalSocketTest.testOfTwoServersThatStartAtOnceTheLowerIDKeepsTheName","state":"pass","detail":[]}
+Running net.LocalSocketTest.testNothingIsSentBeforeConnecting
+LIME_UNIT {"id":"net.LocalSocketTest.testNothingIsSentBeforeConnecting","state":"pass","detail":[]}
+Running net.LocalSocketTest.testMessagesArriveWholeAndInOrderBothWays
+LIME_UNIT {"id":"net.LocalSocketTest.testMessagesArriveWholeAndInOrderBothWays","state":"pass","detail":[]}
+Running net.LocalSocketTest.testIsSupported
+LIME_UNIT {"id":"net.LocalSocketTest.testIsSupported","state":"pass","detail":[]}
+Running net.LocalSocketTest.testClosingOneEndClosesTheOther
+LIME_UNIT {"id":"net.LocalSocketTest.testClosingOneEndClosesTheOther","state":"pass","detail":[]}
+Running net.LocalSocketTest.testANameInUseIsRefusedOnceTheServerAnswers
+LIME_UNIT {"id":"net.LocalSocketTest.testANameInUseIsRefusedOnceTheServerAnswers","state":"pass","detail":[]}
+Running net.LocalSocketTest.testAConnectNothingTakesEndsAtItsTimeout
+LIME_UNIT {"id":"net.LocalSocketTest.testAConnectNothingTakesEndsAtItsTimeout","state":"pass","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 56
+successes: 56
+errors: 0
+failures: 0
+warnings: 0
+execution time: 4.318
+
+results: ALL TESTS OK (success: true)
+

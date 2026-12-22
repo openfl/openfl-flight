@@ -1,0 +1,5 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+socket	hl	True	net.LocalSocketTest.testPartOfABufferIsSent	11	11	0	0	263	263	0
+socket	cpp	True	net.LocalSocketTest.testPartOfABufferIsSent	11	11	0	0	263	263	0
+socket	web	True	net.LocalSocketTest.testTheServerListeningFirstKeepsTheNameWhicheverIDIsLower	8	8	0	0	56	56	0
+regression	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	251	240	0	11	642	642	0
