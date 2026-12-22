@@ -543,11 +543,13 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	@:allow(openfl.text.TextField)
 	@:noCompletion private static function __desktopTextFamily(family:String, bold:Bool, italic:Bool):String
 	{
+		// Only the device font names pick their own class. Any other family that is not registered, embedded or
+		// installed falls back to the _serif set, as in OpenFL 9.5.2's TextEngine and Flash's missing device fonts.
 		final generic = switch (family.toLowerCase())
 		{
-			case "_serif", "serif", "times new roman": "serif";
-			case "_typewriter", "monospace", "courier new": "mono";
-			default: "sans";
+			case "_sans", "sans", "sans-serif": "sans";
+			case "_typewriter", "monospace", "mono": "mono";
+			default: "serif";
 		};
 		final fallback = switch (generic)
 		{

@@ -1,0 +1,15 @@
+{
+  "regular": {
+    "sameTextHeight": true,
+    "sameTextWidth": true,
+    "sameHeight": true,
+    "sameWidth": true
+  },
+  "formatFont": "OpenFL Harness Missing Family",
+  "bold": {
+    "sameTextHeight": true,
+    "sameTextWidth": true,
+    "sameHeight": true,
+    "sameWidth": true
+  }
+}

@@ -421,6 +421,10 @@ class Scenarios {
 				run: harness.scenarios.TextHTMLScenario.run
 			},
 			{
+				name: "text/font-fallback",
+				run: harness.scenarios.TextFontFallbackScenario.run
+			},
+			{
 				name: "text/unmapped",
 				run: harness.scenarios.TextUnmappedScenario.run
 			},
