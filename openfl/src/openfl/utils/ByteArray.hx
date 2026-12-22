@@ -1209,6 +1209,7 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 @:noDebug
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
+@:autoBuild(openfl.utils._internal.ByteArrayMacro.embed())
 @:noCompletion @:dox(hide) class ByteArrayData extends Bytes implements IDataInput implements IDataOutput
 {
 	public static var defaultEndian(get, set):Endian;
