@@ -169,5 +169,6 @@ libjpeg-turbo `8ecba364` (license above).
 
 `host/native/dragdrop` carries native-desktop 1.2.2's X11 drag and drop
 (`project/src/DragDropLinux.cpp`, MIT), and `host/native/system` its Linux
-trash (`project/src/Trash.cpp`, MIT).
+trash (`project/src/Trash.cpp`, MIT) and mounted volumes
+(`project/src/StorageVolumes.cpp`, MIT).
 [License](test/harness/lime/vendor/notices/native-desktop-1.2.2)

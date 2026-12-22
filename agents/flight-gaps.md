@@ -4962,3 +4962,20 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
 - **Frame pacing in the browser.** `FramePacing` made a `sys.thread.Mutex` and called `Sys.sleep` on every target,
   so no Lime 8.4 HTML5 build compiled. Single-threaded targets now use a lock that does nothing, and only the
   desktop loop sleeps.
+
+## Lime 8.4 storage volumes and secure storage (item 3, 2026-12-22)
+
+- **Storage volumes** (`host/native/system`, `flighthost.SystemFiles.storageVolumes`). Lime 8.4's `StorageVolume` is
+  carried from stock; only its two native reads change, from `lime_system_get_storage_volumes` to flighthost. The
+  list carries native-desktop 1.2.2's Linux `StorageVolumes.cpp` (MIT), written in C: the block devices mounted at
+  their own root in `/proc/self/mountinfo`, with the disk's removable flag from `/sys/class/block`, in the records
+  Lime's `System::GetStorageVolumes` builds. As on stock, a root on an overlay or other non-block mount is not
+  listed, so `testTheSystemVolumeIsListed` fails in a container on both. Windows drive letters and macOS
+  (`StorageVolumesMac.mm`) are not carried yet, as neither builds here; there the volumes are unsupported.
+- **Secure storage** (`host/native/secure-storage`, `flighthost.SecureStore`). Lime 8.4's `SecureStorage` is carried
+  from stock, unchanged but for importing `NativeCFFI` only where `lime_cffi` is set. `NativeCFFI` gains the
+  `lime_secure_storage_*` primitives, which the class and Lime's suite call, over a C port of Lime's
+  `project/src/system/SecureStorage.cpp` Linux store: items in the Secret Service under Lime's schema
+  (`org.openfl.lime.SecureStorage`, attributes `application` and `key`), through libsecret loaded at run time,
+  so values Lime kept are read here and the other way round. Without libsecret or a Secret Service the store is
+  unsupported, as on stock. Windows (DPAPI files) and macOS (the Keychain) are still to carry.

@@ -106,6 +106,12 @@ Clipboard formats (`system.ClipboardFormatTest` with `LIME_TEST_CLIPBOARD=1`) ne
 the format cases pass with stock's trace that only text was tested. Under Xvfb all of them pass on HashLink and
 hxcpp, and on Chromium, where the headless browser refuses the page's write and that case traces it, as on stock.
 
+`system.StorageVolumeTest` fails `testTheSystemVolumeIsListed` on lime-flight as on stock where `/` is an overlay
+mount, as in a container: only block devices are listed. `system.SecureStorageTest` traces its keyring cases as
+untested unless `LIME_TEST_SECURE_STORAGE=1`. With no libsecret here, they were run against a file-backed stand-in
+for `libsecret-1.so.0` on `LD_LIBRARY_PATH` (2026-12-22): every case passed, 18 methods on hxcpp (139 assertions,
+with the class's no-session-bus and later-run cases) and 16 on HashLink. A real keyring has not been tried.
+
 `ui.DragDropTest` passes on HashLink, hxcpp and Chromium. On native targets its drags go through
 `NativeApplication.handleDragEvent`, as Lime's suite drives them. Real X11 drags are checked by
 `test/display-smoke/check-native-lime-drag.sh` with `test/flight-app/LimeDragProbe`: text and files dragged onto
@@ -254,7 +260,7 @@ different cases when a Flight feature define is absent.
 | `net.WebSocketTest` | — | 0/0/19 (1 fail, 0 skip) | — | — |
 | `system.BackgroundWorkerTest` | — | 0/0/6 | — | — |
 | `system.CacheDirectoryTest` | — | 0/0/4 | — | 0/0/1 |
-| `system.ClipboardFormatTest` | — | 0/0/11 | — | 0/0/6 (0 fail, 1 skip) |
+| `system.ClipboardFormatTest` | — | 11/11/11 | — | 6/7/6 (0 fail, 1 skip) |
 | `system.DisplayTest` | — | 0/0/4 | — | — |
 | `system.FileSystemInfoTest` | — | 0/0/8 | — | 0/0/2 |
 | `system.FinalizerTest` | — | 0/0/7 | — | — |
@@ -267,9 +273,9 @@ different cases when a Flight feature define is absent.
 | `system.PrivateMemoryTest` | — | 0/0/2 | — | 0/0/1 |
 | `system.ProcessTest` | — | 1/1/1 | — | — |
 | `system.ResourceLeakTest` | — | 0/0/16 (0 fail, 5 skip) | — | 1/1/1 |
-| `system.SecureStorageTest` | — | 0/0/2 (0 fail, 14 skip) | — | 0/0/2 |
+| `system.SecureStorageTest` | — | 2/16/2 (0 fail, 14 skip) | — | 2/2/2 |
 | `system.SensorTest` | — | 0/0/3 | — | 0/0/2 |
-| `system.StorageVolumeTest` | — | 0/0/5 (1 fail, 0 skip) | — | 0/0/3 |
+| `system.StorageVolumeTest` | — | 5/6/5 (1 fail, 0 skip) | — | 3/3/3 |
 | `system.SystemOpenTest` | — | 0/0/0 (0 fail, 2 skip) | — | — |
 | `system.ThreadPoolTest` | — | 0/0/17 | — | — |
 | `system.TimerTest` | — | 0/0/6 | — | 0/0/1 |
@@ -301,9 +307,9 @@ different cases when a Flight feature define is absent.
 | `ui.MenuOpenCloseTest` | — | 8/8/8 | — | 5/5/5 |
 | `ui.MenuTest` | — | 14/14/14 | — | 11/11/11 |
 | `ui.MouseLockTest` | — | — | — | 0/0/7 |
-| `ui.PlatformFallbackTest` | — | 0/0/2 | — | 0/0/2 |
+| `ui.PlatformFallbackTest` | — | 2/2/2 | — | 2/2/2 |
 | `ui.ScreenKeyboardTest` | — | 0/0/8 | — | 0/0/7 |
-| `ui.TrayIconTest` | — | 0/0/0 (0 fail, 1 skip) | — | — |
+| `ui.TrayIconTest` | — | 0/1/0 (0 fail, 1 skip) | — | — |
 | `ui.WebViewTest` | — | 0/0/1 (0 fail, 20 skip) | — | 0/0/2 |
 | `ui.WindowCompositorTest` | — | 0/0/0 (0 fail, 4 skip) | — | — |
 | `ui.WindowDisplayTest` | — | 0/0/9 (0 fail, 3 skip) | — | 0/0/1 |
