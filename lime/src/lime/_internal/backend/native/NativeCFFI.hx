@@ -267,6 +267,46 @@ class NativeCFFI
 	public static function lime_tray_icon_set_menu(handle:Dynamic, data:Dynamic):Bool return false;
 
 	public static function lime_tray_icon_set_tooltip(handle:Dynamic, tooltip:String):Void {}
+
+	// Lime 8.4's SecureStorage, kept by flighthost's native/secure-storage, carried from Lime's SecureStorage.cpp.
+	// The directory is where Windows keeps its files, which Linux doesn't need
+
+	public static function lime_secure_storage_clear(id:String, directory:String):Bool
+	{
+		return flighthost.SecureStore.clear(id);
+	}
+
+	// Fills bytes with the value and gives it back, or gives null where key has none, as Lime's binding does
+	public static function lime_secure_storage_get(id:String, directory:String, key:String, bytes:haxe.io.Bytes):haxe.io.Bytes
+	{
+		final value = flighthost.SecureStore.get(id, key);
+		if (value == null || bytes == null) return null;
+		@:privateAccess
+		{
+			bytes.b = value.b;
+			bytes.length = value.length;
+		}
+		return bytes;
+	}
+
+	public static function lime_secure_storage_is_supported():Bool
+	{
+		// Asked once, as Lime's binding asks the Secret Service once
+		if (__secureStorageSupported == null) __secureStorageSupported = flighthost.SecureStore.isSupported();
+		return __secureStorageSupported;
+	}
+
+	public static function lime_secure_storage_remove(id:String, directory:String, key:String):Bool
+	{
+		return flighthost.SecureStore.remove(id, key);
+	}
+
+	public static function lime_secure_storage_set(id:String, directory:String, key:String, bytes:haxe.io.Bytes):Bool
+	{
+		return flighthost.SecureStore.set(id, key, bytes);
+	}
+
+	private static var __secureStorageSupported:Null<Bool>;
 	#end
 }
 #end
