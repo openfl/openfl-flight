@@ -34,3 +34,7 @@ The expanded packaging checks passed the npm public API audit, smoke, Stage3D, b
 The two quiet catalogs ran serially. Each reference passed 43/43 demos. In both the stock OpenFL with lime-flight lane and the OpenFL Flight lane, all 43 candidate builds failed with `LimeWindowBackend.hx:40: characters 61-75 : Type not found : WindowDragDrop`. No artwork comparisons ran. The 8.3.2 HTML5 canvas getter references a class guarded for Lime 8.4. The previous [55de74cd verification](../proof-55de74cd/summary.md) completed 42 artwork matches and one known divergence per lane. Review identified a fix in 86ea39d1 and asked for a separate retest there after this matrix.
 
 See the [catalog totals](flixel-summary.tsv), [stock OpenFL results](flixel-stock-openfl.tsv), [OpenFL Flight results](flixel-openfl-flight.tsv), and [full first build failure](flixel-failures/stock-openfl/candidate/SplitScreen/gate-build.log).
+
+## NativeWindow, Stage3D resources, bitmap mask and display
+
+NativeWindow passed 4/4 on each combination of SDL or Winit with HashLink or hxcpp. The Stage3D resource probe passed all four lanes, including uploads, independent samplers, mipmaps, cube ATF, and disposal. The bitmap-mask capture passed on web, HashLink and hxcpp. The display comparator passed 30/30 scenarios on each native runtime, using the full desktop harness through its Flight application entry point. See the [serial native results](logs/native-launch.log), [HashLink display comparison](logs/display-hl.log), and [hxcpp display comparison](logs/display-cpp.log).

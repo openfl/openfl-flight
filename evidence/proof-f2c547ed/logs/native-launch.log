@@ -1,0 +1,40 @@
+2026-12-22T01:02:45Z nativewindow-sdl-hl start
+2026-12-22T01:03:08Z nativewindow-sdl-hl exit 0
+2026-12-22T01:03:08Z nativewindow-sdl-cpp start
+2026-12-22T01:05:32Z nativewindow-sdl-cpp exit 0
+2026-12-22T01:05:32Z nativewindow-winit-hl start
+2026-12-22T01:05:54Z nativewindow-winit-hl exit 0
+2026-12-22T01:05:54Z nativewindow-winit-cpp start
+2026-12-22T01:06:57Z nativewindow-winit-cpp exit 0
+2026-12-22T01:06:57Z NativeStage3DWgpuResourcesProbe-hl-build start
+2026-12-22T01:07:12Z NativeStage3DWgpuResourcesProbe-hl-build exit 0
+2026-12-22T01:07:12Z stage3d-resources-hl-sdl start
+2026-12-22T01:07:13Z stage3d-resources-hl-sdl exit 0
+2026-12-22T01:07:13Z stage3d-resources-hl-winit start
+2026-12-22T01:07:13Z stage3d-resources-hl-winit exit 0
+2026-12-22T01:07:13Z NativeStage3DWgpuResourcesProbe-cpp-build start
+2026-12-22T01:08:51Z NativeStage3DWgpuResourcesProbe-cpp-build exit 0
+2026-12-22T01:08:51Z stage3d-resources-cpp-sdl start
+2026-12-22T01:08:52Z stage3d-resources-cpp-sdl exit 0
+2026-12-22T01:08:52Z stage3d-resources-cpp-winit start
+2026-12-22T01:08:52Z stage3d-resources-cpp-winit exit 0
+2026-12-22T01:08:52Z BitmapMaskCaptureProbe-hl-build start
+2026-12-22T01:09:06Z BitmapMaskCaptureProbe-hl-build exit 0
+2026-12-22T01:09:06Z bitmap-mask-hl start
+2026-12-22T01:09:07Z bitmap-mask-hl exit 0
+2026-12-22T01:09:07Z BitmapMaskCaptureProbe-cpp-build start
+2026-12-22T01:10:02Z BitmapMaskCaptureProbe-cpp-build exit 0
+2026-12-22T01:10:02Z bitmap-mask-cpp start
+2026-12-22T01:10:02Z bitmap-mask-cpp exit 0
+2026-12-22T01:10:02Z bitmap-mask-web-build start
+2026-12-22T01:10:06Z bitmap-mask-web-build exit 0
+2026-12-22T01:10:06Z bitmap-mask-web-run start
+2026-12-22T01:10:07Z bitmap-mask-web-run exit 0
+2026-12-22T01:10:07Z harness.Main-hl-build start
+2026-12-22T01:10:23Z harness.Main-hl-build exit 0
+2026-12-22T01:10:23Z display-hl start
+2026-12-22T01:10:24Z display-hl exit 0
+2026-12-22T01:10:24Z harness.Main-cpp-build start
+2026-12-22T01:13:20Z harness.Main-cpp-build exit 0
+2026-12-22T01:13:20Z display-cpp start
+2026-12-22T01:13:20Z display-cpp exit 0
