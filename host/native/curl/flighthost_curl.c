@@ -90,6 +90,7 @@ static const struct { CURL_SYMBOLS(CURL_FIELD) } curl_api = {
    and Lime's bundled ones, until the application names its own. */
 extern void lime_curl_set_certificates(void *curl);
 extern void lime_curl_use_own_certificates(void *curl, int option);
+extern int lime_curl_copy_certificates(unsigned char *result, int capacity);
 
 static int has_curl(void)
 {
@@ -632,6 +633,13 @@ int flighthost_curl_version(unsigned char *result, int capacity)
     return has_curl() ? copy_text(curl_api.version(), result, capacity) : -1;
 }
 
+/* The authorities HTTPRequest trusts, as PEM, as Lime's lime_curl_get_certificates gives them to WebSockets: their
+   length, or 0 where there are none */
+int flighthost_curl_certificates(unsigned char *result, int capacity)
+{
+    return lime_curl_copy_certificates(result, capacity);
+}
+
 /* Lime 8.4's versionInfo record: age, features and versionNum, as three little-endian 32-bit integers. */
 int flighthost_curl_version_info(int type, unsigned char *result)
 {
@@ -835,6 +843,7 @@ DEFINE_PRIM(_F64, info_number, EASY _I32);
 DEFINE_PRIM(_I32, info_string, EASY _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, info_list, EASY _I32 _BYTES _I32);
 DEFINE_PRIM(_I32, version, _BYTES _I32);
+DEFINE_PRIM(_I32, certificates, _BYTES _I32);
 DEFINE_PRIM(_I32, set_error_buffer, EASY _I32);
 DEFINE_PRIM(_I32, error_buffer, EASY _BYTES _I32);
 DEFINE_PRIM(_I32, version_info, _I32 _BYTES);

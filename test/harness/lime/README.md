@@ -247,7 +247,7 @@ different cases when a Flight feature define is absent.
 | `net.CURLMultiTest` | — | 0/0/8 | — | — |
 | `net.CURLTest` | — | 0/0/3 | — | — |
 | `net.HTML5HTTPRequestTest` | — | — | — | 0/0/11 |
-| `net.HTML5WebSocketTest` | — | — | — | 0/0/4 |
+| `net.HTML5WebSocketTest` | — | — | — | 4/4/4 |
 | `net.HTTPRequestMethodsTest` | — | 0/0/15 | — | — |
 | `net.HTTPRequestRedirectTest` | — | 0/0/23 | — | — |
 | `net.HTTPRequestResponseTest` | — | 0/0/23 | — | — |
@@ -257,7 +257,7 @@ different cases when a Flight feature define is absent.
 | `net.LocalSocketTest` | — | 11/11/11 | — | 8/8/8 |
 | `net.NetworkInterfaceTest` | — | 8/8/8 | — | 4/4/4 |
 | `net.URIParserTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
-| `net.WebSocketTest` | — | 0/0/19 (1 fail, 0 skip) | — | — |
+| `net.WebSocketTest` | — | 19/20/19 (1 fail, 0 skip) | — | — |
 | `system.BackgroundWorkerTest` | — | 0/0/6 | — | — |
 | `system.CacheDirectoryTest` | — | 0/0/4 | — | 0/0/1 |
 | `system.ClipboardFormatTest` | — | 11/11/11 | — | 6/7/6 (0 fail, 1 skip) |

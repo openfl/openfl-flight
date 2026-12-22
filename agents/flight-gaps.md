@@ -4998,6 +4998,26 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
   produce the same 66 defines.
 
+## Lime 8.4 WebSockets (b30, 2026-12-22)
+
+- **WebSockets** (`lime/src/wsproto`). Lime 8.4's `WebSocket`, `WebSocketServer` and `WebSocketError` are carried from
+  stock, with their native and HTML5 backends. The native side is Haxe over wsproto 1.1.2 (Apache-2.0), which Lime
+  8.4 lists as a haxelib dependency. lime-flight vendors wsproto's sources unchanged into its own classpath rather
+  than adding the dependency, so every build and gate that resolves lime-flight finds it without a second haxelib.
+  A project that also lists `wsproto` gets whichever comes first on its classpath; the pin is the same version.
+- Stock's two native calls change to flighthost: the secure random source for a client's masks and key
+  (`lime_system_get_secure_random_bytes`, now `flighthost.SystemFiles.secureRandom`, a C port of Lime's
+  `SecureRandom.cpp`: getrandom then `/dev/urandom` on Linux, `arc4random_buf` on Apple, `BCryptGenRandom` on Windows),
+  and the authorities `wss://` trusts (`lime_curl_get_certificates`, now `flighthost.CurlNative.certificates`, the PEM
+  that Lime's `CURLCertificates.cpp` already gives every curl handle here). `NativeCFFI` keeps
+  `lime_system_get_secure_random_bytes`, which Lime's suite calls.
+- `NativeApplication` carries `__updateWebSockets` and `__webSocketsPollDelay`. The desktop loop polls the WebSockets
+  on each look for events, as it does local sockets, so it never asks the delay; Lime's suite does.
+- `net.WebSocketTest` passes 19 of 20 methods (119 of 120 assertions) on HashLink and hxcpp. The failure,
+  `testAConnectThatTakesTooLongTimesOut`, is stock's here as well, with the same message: in this sandbox the
+  unanswered address is refused at once (`CONNECT_FAILED`) rather than left to time out. `net.HTML5WebSocketTest`
+  passes 4/4 in Chromium. The `wss://` case against a public server needs a network, and skips without one.
+
 ## Lime 8.4 local sockets (b30, 2026-12-22)
 
 - **Local sockets** (`host/native/local-socket`, `flighthost.LocalSockets`). Lime 8.4's `LocalSocket`, `LocalServer`

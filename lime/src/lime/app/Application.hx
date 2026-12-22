@@ -364,6 +364,9 @@ class Application extends Module
 				// Local servers and connections, read and written on threads of their own, are polled each pass
 				if (lime._internal.backend.native.NativeApplication.__updateLocalSockets != null)
 					lime._internal.backend.native.NativeApplication.__updateLocalSockets();
+				// WebSockets are read and written on each pass too, once there are any
+				if (lime._internal.backend.native.NativeApplication.__updateWebSockets != null)
+					lime._internal.backend.native.NativeApplication.__updateWebSockets();
 				if (desktopWindows.length == 0) break;
 				var seen = false;
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;

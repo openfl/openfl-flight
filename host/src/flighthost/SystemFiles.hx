@@ -81,6 +81,21 @@ class SystemFiles
 		}
 	}
 
+	/**
+		Fills `length` bytes of `bytes` from `offset` from the platform's cryptographically secure source, as Lime 8.4's
+		`lime_system_get_secure_random_bytes` does: false where the range is outside `bytes` or the source failed.
+	**/
+	public static function secureRandom(bytes:Bytes, offset:Int, length:Int):Bool
+	{
+		if (bytes == null || offset < 0 || length < 0 || offset > bytes.length || length > bytes.length - offset) return false;
+		if (length == 0) return true;
+		#if hl
+		return SystemAbi.secureRandom(bytes.getData().bytes.offset(offset), length);
+		#else
+		return SystemAbi.secureRandom(cpp.Pointer.arrayElem(bytes.getData(), offset).ptr, length);
+		#end
+	}
+
 	private static inline function text(value:String):BytePointer return pointer(Bytes.ofString(value + "\x00"));
 
 	private static inline function pointer(bytes:Bytes):BytePointer
@@ -112,6 +127,9 @@ private extern class SystemAbi
 
 	#if hl @:hlNative("flighthost_system", "x11_idle_time") #else @:native("flighthost_system_x11_idle_time") #end
 	static function x11IdleTime():Float;
+
+	#if hl @:hlNative("flighthost_system", "secure_random") #else @:native("flighthost_system_secure_random") #end
+	static function secureRandom(data:BytePointer, length:Int):Bool;
 
 	#if hl @:hlNative("flighthost_system", "storage_volumes") #else @:native("flighthost_system_storage_volumes") #end
 	static function storageVolumes(buffer:BytePointer, capacity:Int):Int;

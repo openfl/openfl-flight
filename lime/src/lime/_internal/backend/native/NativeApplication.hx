@@ -101,6 +101,19 @@ class NativeApplication
 	**/
 	@:noCompletion @:allow(lime.app.Application) private static var __updateLocalSockets:Void->Void = null;
 
+	/**
+		Reads and writes every WebSocket, once a frame and between frames. Set by NativeWebSocket once there is one, as
+		Lime 8.4 sets it
+	**/
+	@:noCompletion @:allow(lime.app.Application) private static var __updateWebSockets:Void->Void = null;
+
+	/**
+		The milliseconds until the WebSockets are next to be polled: 0 while any WebSocket or server is open, or
+		infinity once none is. Lime's loop asks it how long it may wait; lime-flight's desktop loop polls on each look
+		for events, so only Lime's suite asks it
+	**/
+	@:noCompletion private static var __webSocketsPollDelay:Void->Float = null;
+
 	// Lime 8.4's, which dispatches each local socket event as it is polled (NativeLocalSocket.update). What a handler
 	// throws is thrown from the frame loop instead, as for menus and drags, so later events are still dispatched
 	private function handleLocalSocketEvent():Void

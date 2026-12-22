@@ -320,6 +320,12 @@ class NativeCFFI
 	{
 		NativeLocalSocket.update();
 	}
+
+	// Lime 8.4's secure random source, which WebSockets take a client's masks and key from and Lime's suite calls
+	public static function lime_system_get_secure_random_bytes(buffer:haxe.io.Bytes, offset:Int, length:Int):Bool
+	{
+		return flighthost.SystemFiles.secureRandom(buffer, offset, length);
+	}
 	#end
 }
 #end

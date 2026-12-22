@@ -17,6 +17,10 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <bcrypt.h>
+#ifdef _MSC_VER
+#pragma comment(lib, "bcrypt")
+#endif
 #else
 #include <dlfcn.h>
 #include <errno.h>
@@ -26,6 +30,9 @@
 #include <sys/statvfs.h>
 #include <time.h>
 #include <unistd.h>
+#if defined(__linux__)
+#include <sys/syscall.h>
+#endif
 #endif
 
 #ifdef _WIN32
@@ -486,6 +493,45 @@ int flighthost_system_storage_volumes(unsigned char *buffer, int capacity)
 #endif
 }
 
+/*
+	length bytes from the platform's cryptographically secure source, as Lime 8.4's System::GetSecureRandomBytes
+	(project/src/system/SecureRandom.cpp, MIT) takes them for a WebSocket client's masks and key: BCryptGenRandom on
+	Windows, arc4random_buf on Apple and the BSDs, and getrandom, then /dev/urandom, on Linux. Whether all came.
+*/
+int flighthost_system_secure_random(unsigned char *data, int length)
+{
+    if (length <= 0) return 1;
+    if (!data) return 0;
+#if defined(_WIN32)
+    return BCryptGenRandom(NULL, data, (ULONG)length, BCRYPT_USE_SYSTEM_PREFERRED_RNG) >= 0;
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+    arc4random_buf(data, (size_t)length);
+    return 1;
+#else
+    int filled = 0;
+#if defined(__linux__) && defined(SYS_getrandom)
+    /* getrandom where the kernel has it, which needs no descriptor and waits only until the pool is first seeded */
+    while (filled < length) {
+        long result = syscall(SYS_getrandom, data + filled, (size_t)(length - filled), 0);
+        if (result > 0) filled += (int)result;
+        else if (result < 0 && errno == EINTR) continue;
+        else break;
+    }
+    if (filled == length) return 1;
+#endif
+    int file = open("/dev/urandom", O_RDONLY);
+    if (file < 0) return 0;
+    while (filled < length) {
+        ssize_t result = read(file, data + filled, (size_t)(length - filled));
+        if (result > 0) filled += (int)result;
+        else if (result < 0 && errno == EINTR) continue;
+        else break;
+    }
+    close(file);
+    return filled == length;
+#endif
+}
+
 #ifdef OPENFL_HASHLINK
 #define HL_NAME(name) flighthost_system_##name
 #include <hl.h>
@@ -518,4 +564,6 @@ HL_PRIM int HL_NAME(storage_volumes_hl)(vbyte *buffer, int capacity)
     return result;
 }
 DEFINE_PRIM_WITH_NAME(_I32, storage_volumes_hl, _BYTES _I32, storage_volumes);
+HL_PRIM bool HL_NAME(secure_random_hl)(vbyte *data, int length) { return flighthost_system_secure_random(data, length) != 0; }
+DEFINE_PRIM_WITH_NAME(_BOOL, secure_random_hl, _BYTES _I32, secure_random);
 #endif

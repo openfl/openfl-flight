@@ -119,6 +119,9 @@ class CurlNative
 
 	public static function version():String return text((bytes, length) -> CurlAbi.version(pointer(bytes), length));
 
+	/** The authorities every transfer trusts, as PEM: the system's, or Lime's own where those cannot be read **/
+	public static function certificates():String return text((bytes, length) -> CurlAbi.certificates(pointer(bytes), length));
+
 	/** curl's version record as Lime 8.4 gives it: age, features and versionNum, or null **/
 	public static function versionInfo(type:Int):Dynamic
 	{
@@ -344,6 +347,9 @@ private extern class CurlAbi
 
 	#if hl @:hlNative("flighthost_curl", "version") #else @:native("flighthost_curl_version") #end
 	static function version(bytes:BytePointer, length:Int):Int;
+
+	#if hl @:hlNative("flighthost_curl", "certificates") #else @:native("flighthost_curl_certificates") #end
+	static function certificates(bytes:BytePointer, length:Int):Int;
 
 	#if hl @:hlNative("flighthost_curl", "version_info") #else @:native("flighthost_curl_version_info") #end
 	static function versionInfo(type:Int, bytes:BytePointer):Int;
