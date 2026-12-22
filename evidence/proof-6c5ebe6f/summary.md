@@ -23,3 +23,7 @@ Review then superseded e0ccb523 with fa6a3d11 for the catalog only, adding text/
 ## Full gate
 
 The first pass completed 235 commands with 234 passes. SDL HashLink clipboard step 172 returned 5. The application reported `Clipboard did not observe the external replacement` and Xvfb reported a temporary-directory cleanup error. The identical application and driver passed on isolated replay. The gate wrapper completed the remaining steps and exited 0. The Winit HashLink pointer command passed on its initial run. Standard AS3 passed 22/22. See the [command table](gate-steps.tsv), [clipboard failure](gate-steps/172-L229.log), and [clipboard replay](logs/clipboard-sdl-hl-replay.log).
+
+## Expanded npm and AS3
+
+All expanded npm checks passed, including public API, smoke, Stage3D, both Royale checks, and offline pack. AS3 passed 23/23 with Starling reaching its main menu. The reference passed 17/23. Gate outputs were cleared before Flixel. See the [packaging log](logs/npm-launch.log) and [expanded AS3 log](logs/as3-starling.log).
