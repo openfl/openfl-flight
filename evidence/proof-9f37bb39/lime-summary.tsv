@@ -1,0 +1,4 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+keyboard	hl	True	ui.ScreenKeyboardTest.testTheKeyboardsEventsGiveTheAreaItCoversAsTheyAreDispatched	8	8	0	0	15	15	0
+keyboard	cpp	True	ui.ScreenKeyboardTest.testTheKeyboardsEventsGiveTheAreaItCoversAsTheyAreDispatched	8	8	0	0	15	15	0
+keyboard	web	True	ui.ScreenKeyboardTest.testTheVisualViewportCutShortWhileTextInputIsOnGivesTheArea	7	7	0	0	11	11	0

@@ -1,0 +1,31 @@
+Running ui.ScreenKeyboardTest.testTheKeyboardsEventsGiveTheAreaItCoversAsTheyAreDispatched
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testTheKeyboardsEventsGiveTheAreaItCoversAsTheyAreDispatched","state":"pass"}
+Running ui.ScreenKeyboardTest.testTheKeyboardsAreaIsKeptUntilItIsHidden
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testTheKeyboardsAreaIsKeptUntilItIsHidden","state":"pass"}
+Running ui.ScreenKeyboardTest.testTheKeyboardReachesOnlyTheWindowItNames
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testTheKeyboardReachesOnlyTheWindowItNames","state":"pass"}
+Running ui.ScreenKeyboardTest.testOnlyMobileTargetsSupportAScreenKeyboard
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testOnlyMobileTargetsSupportAScreenKeyboard","state":"pass"}
+Running ui.ScreenKeyboardTest.testChangingTheAreaReadLeavesTheWindows
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testChangingTheAreaReadLeavesTheWindows","state":"pass"}
+Running ui.ScreenKeyboardTest.testAnUnchangedAreaIsNotDispatchedAgain
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testAnUnchangedAreaIsNotDispatchedAgain","state":"pass"}
+Running ui.ScreenKeyboardTest.testAWindowOpensWithNoScreenKeyboard
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testAWindowOpensWithNoScreenKeyboard","state":"pass"}
+Running ui.ScreenKeyboardTest.testAKeyboardForNoOpenWindowIsIgnored
+LIME_UNIT {"detail":[],"id":"ui.ScreenKeyboardTest.testAKeyboardForNoOpenWindowIsIgnored","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 15
+successes: 15
+errors: 0
+failures: 0
+warnings: 0
+execution time: 1.078
+
+results: ALL TESTS OK (success: true)
+
