@@ -45,3 +45,11 @@ NativeWindow passed 4/4 on each of the four SDL/Winit and HashLink/hxcpp combina
 | Chromium | 108 | 0 | 20 |
 
 Both native catalogs passed the text cases, screen-window, and the new text/font-fallback scenario. The browser matched the expected count and returned 1 for its blocked cases. There were no failed scenarios on any target. See the [HashLink log](logs/catalog-hl.log), [hxcpp log](logs/catalog-cpp.log), [browser log](logs/catalog-browser.log), and [named browser blocks](catalog-browser-blocked.txt).
+
+## Lime regression, text, curl and storage
+
+Both 23-class runs reported 217 method passes, eight skips, and no failures. Both 27-class runs reported 240 passes, 11 skips, and no failures, including the window-stacking case. Both text runs passed 1,161 assertions and logged the local Japanese font fallback skip and italic-face substitution. HashLink used the candidate's packaged format module with an isolated runtime.
+
+Proxy-free curl passed on both runtimes. HashLink recorded 49 passes, three skips, and 317 successful assertions. hxcpp recorded 47 passes, three skips, and 315 successful assertions after the same two stock-failing exclusions. The known handle-thread case passed on the first attempt. See the [normalized counts](lime-summary.tsv) and [method results](lime-methods.tsv).
+
+StorageVolumeTest recorded five passes and one failure per runtime. The only failure was `system.StorageVolumeTest.testTheSystemVolumeIsListed`, line 109, `/ is not listed`. This workspace's root is mounted as overlay, and the candidate lists block-backed mounts whose sources start with `/dev/`. SecureStorageTest recorded two passes and 14 keyring-related skips on each runtime. The combined runs recorded 36 passing assertions and one failure on HashLink, and 38 passing assertions and one failure on hxcpp. See the [root mount](storage-root-mount.txt), [HashLink storage log](logs/lime-storage-hl-run.log), and [hxcpp storage log](logs/lime-storage-cpp-run.log).
