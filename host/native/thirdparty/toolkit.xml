@@ -130,4 +130,24 @@
 		<set name="FLIGHTHOST_TOOLKIT_IPC_LINKED" value="1" />
 	</section>
 
+	<!-- efsw, at the commit Lime 8.4.0-rc.1 pins, with Lime's file list, and Lime's FileWatcher over it (lime/system,
+	     MIT) with C entry points. efsw's own Linux build links pthread; Windows and macOS link nothing more, but macOS's
+	     FSEvents needs CoreServices -->
+	<section if="FLIGHTHOST_TOOLKIT_EFSW" unless="FLIGHTHOST_TOOLKIT_EFSW_LINKED">
+		<include name="${this_dir}/efsw-files.xml" />
+		<files id="flighthost-toolkit-efsw-watcher">
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/efsw/include" />
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/efsw/src" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/system/FileWatcher.cpp" />
+		</files>
+		<target id="haxe">
+			<files id="native-toolkit-efsw" />
+			<files id="flighthost-toolkit-efsw-watcher" />
+			<lib name="-lpthread" if="linux" />
+			<vflag name="-framework" value="CoreServices" if="mac" />
+			<vflag name="-framework" value="CoreFoundation" if="mac" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_EFSW_LINKED" value="1" />
+	</section>
+
 </xml>

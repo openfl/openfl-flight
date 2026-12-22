@@ -164,7 +164,7 @@ class NativeLocalSocket
 	// lime-flight: Lime's native library dispatches each event it polls by calling the handler registered with
 	// lime_local_socket_event_manager_register, with the event filled into the record registered with it. These do
 	// the same over flighthost.LocalSockets. The application's handler is registered, and the desktop loop polls,
-	// once there is a server or a connection, so an application without one builds and links no local sockets
+	// once there is a server or a connection, so an application without one registers and polls nothing
 	#if (!macro && lime_cffi)
 	private static var eventCallback:Void->Void;
 	private static var eventInfo:LocalSocketEventInfo;

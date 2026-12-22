@@ -4998,6 +4998,26 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
   produce the same 66 defines.
 
+## Lime 8.4 file watchers (b30, 2026-12-22)
+
+- **File watchers** (`host/native/file-watcher`, `flighthost.FileWatchers`). For Lime 8.4, `FileWatcher` is stock's:
+  `dispose()`, the native watcher `handle` (Lime's ResourceLeakTest checks it), and delivery between frames
+  (`Application.__onDeliver`). The 8.3.2 build keeps lime-flight's own stat poller, as 8.3.2 has no `dispose()`.
+- The native side is Lime's own: its `FileWatcher.cpp` and header, carried into the toolkit
+  (`host/native/thirdparty/lime/system`) with C entry points, over efsw at the commit Lime pins
+  (`host/native/thirdparty/efsw`, MIT, library `efsw`), built with Lime's file list. efsw's own C wrapper is not
+  used, because it never frees the listener it makes for each watcher. Two things change in the carried file:
+  - its lock is `std::mutex`;
+  - Lime's `Application::RequestDeliveryOfCurrent` becomes a flag. The desktop loop takes that flag on each look for
+    events (`NativeApplication.__pollFileWatchers`) and then asks for a delivery, as Lime's application does.
+- A watcher's native state is made when it first watches a folder, and freed when it watches none or is disposed of.
+  So a watcher let go of after `removeDirectory()` or `dispose()` keeps nothing, as on stock. Stock also frees, through
+  a finalizer, a watcher that is collected while still watching; that is not carried.
+- Lime's tests of the watcher are in ResourceLeakTest and FrameLoopTest, which cannot compile until video, camera and
+  WebView are carried. A probe (`evidence/filewatcher-b30`) runs the same on HashLink and hxcpp. It adds a folder and
+  refuses a missing one. It hears an add, modifies, a move and a delete, and asks for a delivery. Removing stops it,
+  and it watches again after a re-add. After `dispose()` its handle is null and `addDirectory()` is false.
+
 ## Lime 8.4 WebSockets (b30, 2026-12-22)
 
 - **WebSockets** (`lime/src/wsproto`). Lime 8.4's `WebSocket`, `WebSocketServer` and `WebSocketError` are carried from
@@ -5035,7 +5055,8 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
 - **Polling, not waking.** Lime's SDL loop polls once a frame and is woken from native-ipc's threads by an SDL event
   between frames. lime-flight's desktop loop already looks for events every 1 to 8 ms (`FramePacing`), so it polls
   local sockets on each look instead, once there is a server or a connection, and native-ipc's wake callback does
-  nothing. An application without local sockets registers nothing, polls nothing, and links no native-ipc.
+  nothing. An application without local sockets registers nothing and polls nothing. Its binding is still
+  built and linked, as every flighthost binding Lime's classes reach is under Haxe's default dead-code elimination.
 - **Not carried:** stock closes an endpoint when its handle is collected. Here, a server or connection the
   application drops without `close()` stays open until the process ends.
 - `net.LocalSocketTest` passes 11/11 methods (263 assertions) on HashLink and hxcpp, and 8/8 (56) in Chromium.

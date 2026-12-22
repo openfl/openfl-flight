@@ -367,6 +367,9 @@ class Application extends Module
 				// WebSockets are read and written on each pass too, once there are any
 				if (lime._internal.backend.native.NativeApplication.__updateWebSockets != null)
 					lime._internal.backend.native.NativeApplication.__updateWebSockets();
+				// What file watchers heard is delivered between frames, as they ask
+				if (lime._internal.backend.native.NativeApplication.__pollFileWatchers != null)
+					lime._internal.backend.native.NativeApplication.__pollFileWatchers();
 				if (desktopWindows.length == 0) break;
 				var seen = false;
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;

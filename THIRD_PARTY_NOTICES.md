@@ -196,3 +196,11 @@ Lime 8.4.0-rc.1 depends on it as a haxelib for `lime.net.WebSocket` and
 `WebSocketServer`. `host/native/system` ports Lime 8.4.0-rc.1's
 `project/src/system/SecureRandom.cpp` to C (MIT,
 [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+
+`host/native/thirdparty/efsw` vendors efsw at `62f785c5`, the commit Lime
+8.4.0-rc.1 pins (`include` and `src`, unchanged, without its test program),
+under the MIT License ([License](host/native/thirdparty/efsw/LICENSE)), built
+with Lime's `project/lib/efsw-files.xml` (MIT).
+`host/native/thirdparty/lime/system/FileWatcher.cpp` carries Lime 8.4.0-rc.1's
+`project/src/system/FileWatcher.cpp` and `include/system/FileWatcher.h` (MIT,
+[License](test/harness/lime/vendor/lime-8.4.0-rc.1)).

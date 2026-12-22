@@ -9,5 +9,6 @@
   "pixman": {"repository": "https://gitlab.freedesktop.org/pixman/pixman", "commit": "9cc163c9da0fb4da430641715313d95a6ec466d9", "license": "pixman/COPYING"},
   "freetype": {"repository": "https://github.com/freetype/freetype", "commit": "0a0221a1347e2f1e07c395263540026e9a0aa7c7", "license": "freetype/LICENSE.TXT"},
   "harfbuzz": {"repository": "https://github.com/harfbuzz/harfbuzz", "commit": "c7a7457b7385f33178e8cf87615ca077a810bbe7", "license": "harfbuzz/COPYING"},
-  "native-ipc": {"repository": "https://github.com/DimensionscapeOrg/native-ipc", "version": "1.0.0", "haxelib": "https://lib.haxe.org/files/3.0/native-ipc-1,0,0.zip", "sha256": "87cd59ec3e2febbf7784e968e49e7ae8fd0284c1a65217cb5fa58a484b7bd75c", "license": "native-ipc/LICENSE"}
+  "native-ipc": {"repository": "https://github.com/DimensionscapeOrg/native-ipc", "version": "1.0.0", "haxelib": "https://lib.haxe.org/files/3.0/native-ipc-1,0,0.zip", "sha256": "87cd59ec3e2febbf7784e968e49e7ae8fd0284c1a65217cb5fa58a484b7bd75c", "license": "native-ipc/LICENSE"},
+  "efsw": {"repository": "https://github.com/SpartanJ/efsw", "commit": "62f785c56b7a34f035193d4cb831921347b586b8", "license": "efsw/LICENSE"}
 }

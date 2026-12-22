@@ -97,7 +97,7 @@ class NativeApplication
 
 	/**
 		Dispatches what local servers and connections have waiting, once a frame and between frames; set once there
-		is one (NativeLocalSocket), so an application without one links no local sockets
+		is one (NativeLocalSocket), so an application without one polls none
 	**/
 	@:noCompletion @:allow(lime.app.Application) private static var __updateLocalSockets:Void->Void = null;
 
@@ -113,6 +113,12 @@ class NativeApplication
 		for events, so only Lime's suite asks it
 	**/
 	@:noCompletion private static var __webSocketsPollDelay:Void->Float = null;
+
+	/**
+		Asks for a delivery between frames once a file watcher heard something, as Lime's watcher asks its application.
+		Set by FileWatcher once one watches a folder
+	**/
+	@:noCompletion @:allow(lime.app.Application) @:allow(lime.system.FileWatcher) private static var __pollFileWatchers:Void->Void = null;
 
 	// Lime 8.4's, which dispatches each local socket event as it is polled (NativeLocalSocket.update). What a handler
 	// throws is thrown from the frame loop instead, as for menus and drags, so later events are still dispatched
