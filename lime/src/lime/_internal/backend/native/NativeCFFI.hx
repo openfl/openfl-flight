@@ -29,7 +29,8 @@ class NativeCFFI
 		Lime's binding does for its suite. SDL 2's numbers are taken: display events (0x150, with `a` the display, `b`
 		the kind and `c` the orientation) go to SDL's queue for the display watch; text editing (0x302 and 0x305, with
 		`a` the Lime window ID, `b` the start, `c` the length and `text`) and the application's background and foreground
-		events (0x101 to 0x106) go to SDL's queue for Flight's host. Other events are not pushed.
+		events (0x101 to 0x106) go to SDL's queue for Flight's host. Lime's screen keyboard event (SDL_USEREVENT, 0x8000,
+		named by `text`) reaches the window on the loop's next pass. Other events are not pushed.
 	**/
 	public static function lime_application_test_push_event(type:Int, a:Int, b:Int, c:Int, x:Float, y:Float, z:Float, text:String):Bool
 	{
@@ -48,6 +49,10 @@ class NativeCFFI
 			#end
 			case 0x101, 0x102, 0x103, 0x104, 0x105, 0x106:
 				flighthost.FlightDesktopWindowGeometry.pushApplicationEvent(type);
+			// Lime's own events, as SDL_USEREVENT and their name: the keyboard on the screen (a the Lime window ID, or 0
+			// for the window with the keyboard focus, b whether it is shown, x, y, z and c its area)
+			case 0x8000 if (text == "screenKeyboard"):
+				NativeApplication.pushScreenKeyboard(a, b != 0, Std.int(x), Std.int(y), Std.int(z), c);
 			#if openfl_flight_desktop_keyboard_text_input
 			// SDL 2's StopTextInput disables SDL_TEXTINPUT and SDL_TEXTEDITING but not SDL_TEXTEDITING_EXT, so Lime
 			// still takes a long composition while text input is off. Flight's host takes text only while text input

@@ -4998,6 +4998,25 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
   produce the same 66 defines.
 
+## Lime 8.4 screen keyboard (b30, 2026-12-22)
+
+- **Screen keyboard** (`lime.ui.Window`, `lime._internal.backend.flight.WebScreenKeyboard`). Lime 8.4's
+  `supportsScreenKeyboard`, `screenKeyboardShown`, `screenKeyboardRect`, `onScreenKeyboardShow` and
+  `onScreenKeyboardHide` are stock's, with stock's `__setScreenKeyboard`. It sends a new area again and an unchanged
+  one once, and returns a copy of the area.
+- **Native.** `supportsScreenKeyboard` is SDL 2's answer: true on Android and iOS; on Linux, true only on a Steam Deck
+  (`SteamDeck=1`), whose keyboard SDL's X11 backend reports; false on other desktops. The keyboard's window events
+  (15 and 16) reach the window they name, as in Lime's `NativeApplication`, and are ignored for a window that is not
+  open. Lime's Android and UIKit code pushes them as an SDL user event, and Lime's test hook does the same. Here, the
+  push reaches the window on the loop's next pass, through the main thread's event loop, since SDL's queue does not
+  carry Lime's events. A push for window 0 goes to the window with the keyboard focus, which `Window` tracks as SDL
+  does. No Android or iOS host pushes it yet: lime-flight has neither target.
+- **HTML5.** Stock's `HTML5Window` code is carried as a helper the window keeps until it closes. It uses the
+  VirtualKeyboard API's `geometrychange` where the page has the keyboard overlay its content, and otherwise the visual
+  viewport, cut short while text input is on at a scale of 1. It reads the API once the keyboard has reported, and
+  maps client coordinates to the window through its canvas or element, as stock does.
+- Lime's `ui.ScreenKeyboardTest` passes 8 of 8 on HashLink and hxcpp and 7 of 7 in Chromium, as on stock.
+
 ## Lime 8.4 file watchers (b30, 2026-12-22)
 
 - **File watchers** (`host/native/file-watcher`, `flighthost.FileWatchers`). For Lime 8.4, `FileWatcher` is stock's:

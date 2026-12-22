@@ -308,7 +308,7 @@ different cases when a Flight feature define is absent.
 | `ui.MenuTest` | — | 14/14/14 | — | 11/11/11 |
 | `ui.MouseLockTest` | — | — | — | 0/0/7 |
 | `ui.PlatformFallbackTest` | — | 2/2/2 | — | 2/2/2 |
-| `ui.ScreenKeyboardTest` | — | 0/0/8 | — | 0/0/7 |
+| `ui.ScreenKeyboardTest` | — | 8/8/8 | — | 7/7/7 |
 | `ui.TrayIconTest` | — | 0/1/0 (0 fail, 1 skip) | — | — |
 | `ui.WebViewTest` | — | 0/0/1 (0 fail, 20 skip) | — | 0/0/2 |
 | `ui.WindowCompositorTest` | — | 0/0/0 (0 fail, 4 skip) | — | — |

@@ -589,9 +589,52 @@ class NativeApplication
 			case WINDOW_RESTORE: host.notifications.dispatch(Restore);
 			case WINDOW_SHOW: host.notifications.dispatch(Show);
 			case WINDOW_HIDE: host.notifications.dispatch(Hide);
+			#if (lime >= "8.4.0-rc.1")
+			case WINDOW_SCREEN_KEYBOARD_SHOW:
+				window.__setScreenKeyboard(true, windowEventInfo.x, windowEventInfo.y, windowEventInfo.width, windowEventInfo.height);
+			case WINDOW_SCREEN_KEYBOARD_HIDE:
+				window.__setScreenKeyboard(false, 0, 0, 0, 0);
+			#end
 			default:
 		}
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The keyboard on the screen, pushed as Lime's Android and UIKit code pushes it, for the window with the ID given,
+		or with 0, the window with the keyboard focus. It reaches the window on the loop's next pass, as SDL's queue
+		gives Lime's event to it; a window that is not open then ignores it. Lime's own test hook pushes it here.
+	**/
+	public static function pushScreenKeyboard(windowID:Int, shown:Bool, x:Int, y:Int, width:Int, height:Int):Bool
+	{
+		#if target.threaded
+		sys.thread.Thread.current().events.run(function()
+		{
+			final application = Application.current;
+			if (application == null) return;
+			var id = windowID;
+			if (id == 0)
+			{
+				final focus = Window.__keyboardFocus;
+				if (focus == null) return;
+				id = focus.id;
+			}
+			final backend = application.__backend;
+			final info = backend.windowEventInfo;
+			info.type = shown ? WINDOW_SCREEN_KEYBOARD_SHOW : WINDOW_SCREEN_KEYBOARD_HIDE;
+			info.windowID = id;
+			info.x = x;
+			info.y = y;
+			info.width = width;
+			info.height = height;
+			backend.handleWindowEvent();
+		});
+		return true;
+		#else
+		return false;
+		#end
+	}
+	#end
 
 	/** Runs the main thread's event loop, which runs every timer, as the desktop loop does each pass **/
 	private function updateTimer():Void

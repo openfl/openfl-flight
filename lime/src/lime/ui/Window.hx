@@ -207,6 +207,49 @@ class Window
 	public var x(get, set):Int;
 	public var y(get, set):Int;
 	public var scale(get, null):Float;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether the platform shows a keyboard on the screen for text input, as
+		SDL says Android and iOS do and desktops don't. On HTML5, whether the
+		page's pointer is coarse, as a phone's or a tablet's is.
+	**/
+	public static var supportsScreenKeyboard(get, never):Bool;
+
+	/**
+		The area of the window the keyboard on the screen covers while it is
+		shown, in window coordinates, or an empty rectangle while it is not.
+
+		It can reach past the edges of the window, as where the system made the
+		window smaller or moved it up to keep it clear of the keyboard. Android
+		gives a keyboard that floats over the window no area, so it is shown
+		with an empty one. A copy is returned, which changing leaves the
+		window's as it was.
+
+		It changes only as `onScreenKeyboardShow`, sent again for a new area
+		while the keyboard is shown, and `onScreenKeyboardHide` are dispatched,
+		so those are where to read it.
+	**/
+	public var screenKeyboardRect(get, never):Rectangle;
+
+	/**
+		Whether the keyboard on the screen is shown over the window.
+
+		On HTML5 it is read from the browser's VirtualKeyboard API, where the
+		browser has it, and otherwise from a visual viewport that is cut short
+		while text input is on.
+	**/
+	public var screenKeyboardShown(get, never):Bool;
+
+	@:noCompletion private var __screenKeyboardRect:Rectangle = new Rectangle();
+	@:noCompletion private var __screenKeyboardShown:Bool = false;
+	#if (js && html5)
+	@:noCompletion private var __webScreenKeyboard:lime._internal.backend.flight.WebScreenKeyboard;
+	#else
+	// The window with the keyboard focus, which a screen keyboard pushed for no window goes to, as SDL's
+	// keyboard focus takes it
+	@:noCompletion private static var __keyboardFocus:Window;
+	#end
+	#end
 	#if (!lime_doc_gen || flash || openfl)
 	public var stage(default, null):Stage;
 	#end
@@ -318,6 +361,23 @@ class Window
 	public var onRenderContextLost(default, null) = new Event<Void->Void>();
 	public var onRenderContextRestored(default, null) = new Event<RenderContext->Void>();
 	public var onRestore(default, null) = new Event<Void->Void>();
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Dispatched as the keyboard on the screen over the window is hidden, when
+		`screenKeyboardShown` is `false` and `screenKeyboardRect` is empty again.
+	**/
+	public var onScreenKeyboardHide(default, null) = new Event<Void->Void>();
+
+	/**
+		Dispatched as the keyboard on the screen is shown over the window, and
+		again as the area it covers changes while it is shown, as when the
+		system switches to another keyboard. `screenKeyboardRect` holds the
+		area.
+
+		Dispatched on Android, iOS and HTML5.
+	**/
+	public var onScreenKeyboardShow(default, null) = new Event<Void->Void>();
+	#end
 	public var onShow(default, null) = new Event<Void->Void>();
 	public var onTextEdit(default, null) = new Event<String->Int->Int->Void>();
 	public var onTextInput(default, null) = new Event<String->Void>();
@@ -383,6 +443,9 @@ class Window
 			#if (lime >= "8.4.0-rc.1")
 			// The window that gains focus sets SDL's hint for whether it minimizes on focus loss
 			if (focused && host.operations.minimizeOnFocusLoss != null) host.operations.minimizeOnFocusLoss(null);
+			#end
+			#if (lime >= "8.4.0-rc.1" && !(js && html5))
+			if (focused) __keyboardFocus = this; else if (__keyboardFocus == this) __keyboardFocus = null;
 			#end
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
@@ -510,6 +573,15 @@ class Window
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
 		host.textEdit.subscribe(record -> onTextEdit.dispatch(record.text, record.start, record.length));
 		host.events.subscribeClose(() -> {
+			#if (lime >= "8.4.0-rc.1" && js && html5)
+			if (__webScreenKeyboard != null)
+			{
+				__webScreenKeyboard.dispose();
+				__webScreenKeyboard = null;
+			}
+			#elseif (lime >= "8.4.0-rc.1")
+			if (__keyboardFocus == this) __keyboardFocus = null;
+			#end
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 			updateGL(null);
 			#end
@@ -524,6 +596,10 @@ class Window
 			#end
 			if (!requestingClose) onClose.dispatch();
 		});
+		#if (lime >= "8.4.0-rc.1" && js && html5)
+		// The keyboard on the screen, from the browser's VirtualKeyboard API and visual viewport
+		__webScreenKeyboard = new lime._internal.backend.flight.WebScreenKeyboard(this);
+		#end
 		#if lime_stock_openfl
 		if (createsHost) application.__attachStockWindowHost(this);
 		#end
@@ -1462,6 +1538,53 @@ class Window
 		if (__backendShim == null) __backendShim = new lime._internal.backend.flight.LimeWindowBackend(this);
 		return __backendShim;
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	@:noCompletion private static function get_supportsScreenKeyboard():Bool
+	{
+		#if (js && html5)
+		return lime._internal.backend.flight.WebScreenKeyboard.supported();
+		#elseif (android || ios)
+		return true;
+		#elseif linux
+		// As SDL 2 on X11, which takes the Steam Deck's on-screen keyboard for one
+		return Sys.getEnv("SteamDeck") == "1";
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private function get_screenKeyboardRect():Rectangle
+	{
+		return __screenKeyboardRect.clone();
+	}
+
+	@:noCompletion private inline function get_screenKeyboardShown():Bool
+	{
+		return __screenKeyboardShown;
+	}
+
+	// The keyboard on the screen, as the backend reports it, dispatched where it changed
+	@:noCompletion private function __setScreenKeyboard(shown:Bool, x:Float, y:Float, width:Float, height:Float):Void
+	{
+		var rect = __screenKeyboardRect;
+
+		if (shown)
+		{
+			if (__screenKeyboardShown && rect.x == x && rect.y == y && rect.width == width && rect.height == height) return;
+
+			__screenKeyboardShown = true;
+			rect.setTo(x, y, width, height);
+			onScreenKeyboardShow.dispatch();
+		}
+		else if (__screenKeyboardShown)
+		{
+			__screenKeyboardShown = false;
+			rect.setEmpty();
+			onScreenKeyboardHide.dispatch();
+		}
+	}
+	#end
 
 	private inline function get_textInputEnabled():Bool return host.operations.textInputEnabled();
 	private inline function set_textInputEnabled(value:Bool):Bool return host.operations.setTextInputEnabled(value);
