@@ -1,0 +1,14 @@
+(node:2598437) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2598453) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2598464) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+/tmp/quimby-f2c547ed/verify-cdc3934c/product/test/harness/lime/vendor/utest-1.13.2/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
+src/ChildProcess.hx:25: characters 39-57 : Warning : (WDeprecated) Use programPath instead
+src/ChildProcess.hx:25: characters 80-98 : Warning : (WDeprecated) Use programPath instead
+src/ChildProcess.hx:27: characters 22-40 : Warning : (WDeprecated) Use programPath instead
+(node:2598623) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2598634) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)

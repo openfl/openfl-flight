@@ -48,3 +48,15 @@ All 20 pixel comparisons passed. Each of triangle overlap, gradient stroke, bitm
 On the 23-class selector from the 55de74cd baseline, HashLink and hxcpp each recorded 217 method passes, zero failures, and eight environment skips. The raw totals were 571/571 and 572/572 assertions. Two OpenGL fallback cases in the earlier baseline are now excluded by the candidate's applicability list. Their injected SDL failure hook applies to stock Lime's own window creation, and Flight handles window creation through its host.
 
 On the 27-class selector, both runtimes recorded 240 method passes, zero failures, and 11 skips out of 251. HashLink passed 641/641 raw assertions and hxcpp 642/642. The two stacking assertions that failed in 0a9cb9eb passed on both runtimes. All four X11 compositor checks still trace the lack of xprop locally. The other skips concern multi-display, maximize and minimize events, and OpenGL context attributes. See the [normalized results](lime-summary.tsv) and [per-method diagnostics](lime-methods.tsv).
+
+## Text and curl
+
+Both text suites passed 1,161 raw assertions, with 164 methods passing and one Japanese fallback method skipped on each runtime. As on 0a9cb9eb, both logs say the installed DejaVu Sans lacked an italic face. HashLink ran from an isolated runtime directory after removing format-module providers from its search path. The `fmt.hdll` copied beside the test binary has the same hash as [the gate's packaged module](format-smoke-sha256.txt). See the [HashLink run](logs/lime-text-hl-run.log) and [hxcpp run](logs/lime-text-cpp-run.log).
+
+Proxy-free curl passed on HashLink with 49 methods passing, three skips, and 315 successful assertions. hxcpp had 46 methods passing, three skips, and one failing method after the two existing stock-failing exclusions. The initial hxcpp run and isolated replay both failed at line 113 in `net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread`, with `the other thread did not finish making handles`. The [earlier curl proof](../proof-f3c6acab/summary.md) passed this method. [Proof 0a9cb9eb](../proof-0a9cb9eb/summary.md) did not include a curl run. See the [original hxcpp output](logs/lime-curl-cpp-run.log) and [same-binary replay](logs/curl-cpp-replay.log).
+
+## X11 mouse lock and drag
+
+Mouse lock passed on all four SDL/Winit and HashLink/hxcpp combinations with `LC_ALL=C`. Under `C.UTF-8`, the SDL hxcpp app traced READY and LOCKED, while xdotool's name lookup returned no matching window and the driver exited 1. This is the expected effect of dropping the SDL WM_NAME patch and contrasts with 0a9cb9eb's successful UTF-8 lookup. See the [UTF-8 trace](logs/mouse-cpp-sdl-utf8.log) and [serial probe results](logs/mouse-launch.log).
+
+All four drag probes passed the repository's X11 driver, including text and files dropped in and a text drag out between two application windows. HashLink may report SIGTERM during the driver's normal teardown after the pass marker. See the [HashLink SDL trace](logs/drag-hl-sdl.log) and [hxcpp Winit trace](logs/drag-cpp-winit.log).

@@ -1,0 +1,522 @@
++ set -eu
++ focus_change=false
++ test /tmp/quimby-f2c547ed/verify-cdc3934c/apps/LimeMouseLockProbe-cpp/LimeMouseLockProbe = --focus-change
++ mktemp
++ log=/tmp/quimby-f2c547ed/tmp/tmp.L5CYbsZKlv
++ other=
++ app=2605037
++ trap kill "$app" 2>/dev/null || true; test -z "$other" || kill "$other" 2>/dev/null || true; cat "$log"; rm -f "$log" EXIT
++ + /tmp/quimby-f2c547ed/verify-cdc3934c/apps/LimeMouseLockProbe-cpp/LimeMouseLockProbetrap
+ exit 1 INT TERM
++ window=
++ seq 1 100
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool+  searchhead --onlyvisible -n --name 1 ^Lime Mouse Lock Probe$
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool+  searchhead --onlyvisible -n --name 1 ^Lime Mouse Lock Probe$
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool+  searchhead --onlyvisible -n --name 1 ^Lime Mouse Lock Probe$
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$+ 
+head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+ head ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name ^Lime Mouse Lock Probe$
++ head -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ test -n 
++ kill 2605037
++ true
++ test -z 
++ cat /tmp/quimby-f2c547ed/tmp/tmp.L5CYbsZKlv
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+READY Lime Mouse Lock Probe
+LOCKED
+Error : Unexpected locked coordinates [] and relative motion []
++ rm -f /tmp/quimby-f2c547ed/tmp/tmp.L5CYbsZKlv

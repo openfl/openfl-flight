@@ -1,0 +1,94 @@
++ set -eu
++ focus_change=false
++ test /tmp/quimby-f2c547ed/verify-cdc3934c/apps/LimeMouseLockProbe-cpp/LimeMouseLockProbe = --focus-change
++ mktemp
++ log=/tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ other=
++ app=2605593
++ trap kill "$app" 2>/dev/null || true; test -z "$other" || kill "$other" 2>/dev/null || true; cat "$log"; rm -f "$log" EXIT
++ + trap/tmp/quimby-f2c547ed/verify-cdc3934c/apps/LimeMouseLockProbe-cpp/LimeMouseLockProbe exit 1
+ INT TERM
++ window=
++ seq 1 100
++ xdotool search --onlyvisible --name+  ^Lime Mouse Lock Probe$head
+ -n 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search+  --onlyvisiblehead --name -n ^Lime Mouse Lock Probe$ 1
+
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=
++ test -n 
++ sleep 0.03
++ xdotool search --onlyvisible+  --namehead ^Lime Mouse Lock Probe$ -n
+ 1
++ window=2097207
++ test -n 2097207
++ grep -qx READY Lime Mouse Lock Probe /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ break
++ test -n 2097207
++ grep -qx READY Lime Mouse Lock Probe /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ xdotool windowfocus --sync 2097207
++ xdotool mousemove --window 2097207 40 30
++ test 0 = 1
++ wait_line LOCKED
++ seq 1 100
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ sleep 0.03
++ grep -qx LOCKED /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ return 0
++ false
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ xdotool mousemove_relative -- 40 0
++ sleep 0.04
++ wait 2605593
++ grep -qx PASS native Lime relative mouse mode /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
++ kill 2605593
++ true
++ test -z 
++ cat /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+READY Lime Mouse Lock Probe
+LOCKED
+PASS native Lime relative mouse mode
++ rm -f /tmp/quimby-f2c547ed/tmp/tmp.Wip4CSV5NT

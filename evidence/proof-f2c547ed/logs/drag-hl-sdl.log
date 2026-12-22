@@ -1,0 +1,180 @@
++ set -eu
++ dirname test/display-smoke/check-native-lime-drag.sh
++ cd test/display-smoke
++ pwd
++ here=/tmp/quimby-f2c547ed/verify-cdc3934c/product/test/display-smoke
++ mktemp -d
++ dir=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP
++ log=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ mkdir /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped
++ :
++ :
++ app=2605979
++ trap kill "$app" 2>/dev/null || true; cat "$log"; rm -rf "$dir" EXIT
++ trap+  exit 1/tmp/integration-hashlink/hl INT /tmp/quimby-f2c547ed/verify-cdc3934c/apps/LimeDragProbe-hl/app.hl TERM
+
++ seq 1 200
++ grep -qx READY Lime Drag Probe /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ sleep 0.05
++ grep -qx READY Lime Drag Probe /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ sleep 0.05
++ grep -qx READY Lime Drag Probe /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ sleep 0.05
++ grep -qx READY Lime Drag Probe /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ break
++ grep -qx READY Lime Drag Probe /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ grep -qx SUPPORTED true TARGET true /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ sleep 0.3
++ text=Dropped café 漢
+on two lines
++ python3 -I+  /tmp/quimby-f2c547ed/verify-cdc3934c/product/test/display-smoke/xdnd-send.pygrep Lime Drag Probe -qx text finished accepted=1 action=XdndActionCopy Dropped café 漢
+on two lines
+
++ + python3grep -I -qx /tmp/quimby-f2c547ed/verify-cdc3934c/product/test/display-smoke/xdnd-send.py finished accepted=1 action=XdndActionCopy Lime Drag Probe
+ files /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt
++ seq 1 200
++ grep -c ^REAL end$ /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ test 2 = 2
++ break
++ xdotool search --name ^Lime Drag Probe Source$ getwindowgeometry --shell
++ eval WINDOW=2097211
+X=400
+Y=0
+WIDTH=60
+HEIGHT=60
+SCREEN=0
++ WINDOW=2097211
++ X=400
++ Y=0
++ WIDTH=60
++ HEIGHT=60
++ SCREEN=0
++ xdotool mousemove 430 30
++ sleep 0.3
++ xdotool mousedown 1
++ sleep 0.3
++ xdotool mousemove 385 40
++ sleep 0.1
++ xdotool mousemove 340 40
++ sleep 0.1
++ xdotool mousemove 295 40
++ sleep 0.1
++ xdotool mousemove 250 40
++ sleep 0.1
++ xdotool mousemove 205 40
++ sleep 0.1
++ xdotool mousemove 160 40
++ sleep 0.1
++ xdotool mousemove 115 40
++ sleep 0.1
++ xdotool mousemove 70 40
++ sleep 0.1
++ sleep 0.4
++ xdotool mouseup 1
++ seq 1 200
++ grep -q ^REAL out  /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ sleep 0.05
++ grep -q ^REAL out  /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
++ break
++ files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt
++ expected=REAL enter allowed=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL drop action=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL start
+REAL text Dropped café 漢
+on two lines
+REAL end
+REAL enter allowed=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL drop action=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL start
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt
+REAL end
+REAL enter allowed=1 text=dragged out café files=null url=null has=1000
+REAL over
+REAL drop action=1 text=dragged out café files=null url=null has=1000
+REAL start
+REAL text dragged out café
+REAL end
+REAL out 1
++ sed+  -ngrep /^REAL /,$p -v+  /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log ^REAL over$sed
+
+ /^REAL enter allowed=1 text=dragged/a REAL over
++ test REAL enter allowed=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL drop action=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL start
+REAL text Dropped café 漢
+on two lines
+REAL end
+REAL enter allowed=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL drop action=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL start
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt
+REAL end
+REAL enter allowed=1 text=dragged out café files=null url=null has=1000
+REAL over
+REAL drop action=1 text=dragged out café files=null url=null has=1000
+REAL start
+REAL text dragged out café
+REAL end
+REAL out 1 = REAL enter allowed=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL drop action=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL start
+REAL text Dropped café 漢
+on two lines
+REAL end
+REAL enter allowed=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL drop action=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL start
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt
+REAL end
+REAL enter allowed=1 text=dragged out café files=null url=null has=1000
+REAL over
+REAL drop action=1 text=dragged out café files=null url=null has=1000
+REAL start
+REAL text dragged out café
+REAL end
+REAL out 1
++ echo drag check passed
+drag check passed
++ kill 2605979
++ cat /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/log
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+SUPPORTED true TARGET true
+READY Lime Drag Probe
+REAL enter allowed=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL drop action=1 text=Dropped café 漢
+on two lines files=null url=null has=1000
+REAL start
+REAL text Dropped café 漢
+on two lines
+REAL end
+REAL enter allowed=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL drop action=1 text=null files=/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt,/tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt url=null has=0001
+REAL start
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/one.txt
+REAL file /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP/Dropped/caf é.txt
+REAL end
+REAL enter allowed=1 text=dragged out café files=null url=null has=1000
+REAL over
+REAL drop action=1 text=dragged out café files=null url=null has=1000
+REAL start
+REAL text dragged out café
+REAL end
+REAL out 1
+SIGNAL 15
+lime._internal.backend.flight.FramePacing.wait(lime/_internal/backend/flight/FramePacing.hx:176)
+lime.app.Application.runDesktop(lime/app/Application.hx:357)
+lime.app.Application.exec(lime/app/Application.hx:302)
+$LimeDragProbe.main(LimeDragProbe.hx:65)
+.init(?:1)
++ rm -rf /tmp/quimby-f2c547ed/tmp/tmp.2O6SGVa5fP
