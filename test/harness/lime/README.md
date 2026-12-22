@@ -142,6 +142,15 @@ difference, not an environment limit.
 
 #### Measured unit results
 
+The `media.Video*` rows were measured on 2026-12-22 with GStreamer 1.26.2 installed (gstreamer1.0-plugins-base,
+-good and -libav, libgstreamer1.0-0), so stock and lime-flight decode. Earlier rows of those classes, and their notes,
+were measured without it, where both take the no-decoder paths. Repeating them needs the same packages. With
+GStreamer hidden from the process (its library and plugin folder bind-mounted over in a private mount namespace),
+lime-flight takes those paths on HashLink and hxcpp and passes every case but `VideoBytesTest.testTheVideoIsEmbedded`.
+lime-flight's two `VideoBytesTest` failures are its tools giving the embedded video a file on desktop (see
+`agents/flight-gaps.md`, Lime 8.4 video). Its two missing `VideoSourceTest` cases, and 13 of stock's skipped ones, are
+compiled only with `lime_openal`, which lime-flight does not define.
+
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Eval, 30 portable classes | 530 | 25 | 0 | 530 | 501 |
@@ -233,15 +242,15 @@ different cases when a Flight feature define is absent.
 | `media.OpenALSourceTest` | — | 0/0/42 | — | — |
 | `media.OpenALStateTest` | — | 0/0/30 | — | — |
 | `media.OpenALTest` | — | 0/0/31 | — | — |
-| `media.VideoBytesTest` | — | 0/0/6 (0 fail, 10 skip) | — | 0/0/3 |
-| `media.VideoConversionTest` | — | 0/0/1 (0 fail, 3 skip) | — | — |
-| `media.VideoDecoderTest` | — | 0/0/15 (0 fail, 1 skip) | — | 0/0/2 |
-| `media.VideoFrameTest` | — | 0/0/3 | — | 0/0/3 |
-| `media.VideoInputTest` | — | 0/0/18 | — | — |
-| `media.VideoNetworkTest` | — | 0/0/5 | — | — |
-| `media.VideoSourceEventTest` | — | 0/0/2 (0 fail, 6 skip) | — | 0/0/11 |
-| `media.VideoSourceTest` | — | 0/0/35 | — | 0/0/1 |
-| `media.VideoTextureOpenGLTest` | — | 0/0/1 (0 fail, 3 skip) | — | — |
+| `media.VideoBytesTest` | — | 14/16/16 | 14/16/16 | 3/3/3 |
+| `media.VideoConversionTest` | — | 4/4/4 | 4/4/4 | — |
+| `media.VideoDecoderTest` | — | 16/16/16 | 16/16/16 | 2/2/2 |
+| `media.VideoFrameTest` | — | 3/3/3 | 3/3/3 | 3/3/3 |
+| `media.VideoInputTest` | — | 17/17/17 (1 fail, 0 skip) | 17/17/17 (1 fail, 0 skip) | — |
+| `media.VideoNetworkTest` | — | 0/0/0 (5 fail, 0 skip) | 0/0/0 (5 fail, 0 skip) | — |
+| `media.VideoSourceEventTest` | — | 8/8/8 | 8/8/8 | 11/11/11 |
+| `media.VideoSourceTest` | — | 20/20/22 (0 fail, 13 skip) | 20/20/22 (0 fail, 13 skip) | 1/1/1 |
+| `media.VideoTextureOpenGLTest` | — | 3/3/3 (1 fail, 0 skip) | 3/3/3 (1 fail, 0 skip) | — |
 | `media.VorbisFileTest` | — | 0/0/6 | — | — |
 | `net.CURLEasyTest` | — | 0/0/37 (1 fail, 3 skip) | — | — |
 | `net.CURLMultiTest` | — | 0/0/8 | — | — |
@@ -419,13 +428,10 @@ suite completed independently.
 - fail · `net.WebSocketTest.testAConnectThatTakesTooLongTimesOut`. src/net/WebSocketTest.hx:156: expected 2 but it is 1
 - fail · `system.StorageVolumeTest.testTheSystemVolumeIsListed`. src/system/StorageVolumeTest.hx:109: / is not listed
 - fail · `ui.WindowOrderTest.testWindowsAreStackedAsAsked`. src/ui/WindowOrderTest.hx:175: window a is not above the other after a.orderAbove(b), src/ui/WindowOrderTest.hx:175: window a is not above the other after b.orderBelow(a)
-- skip · `media.VideoSourceEventTest.testTheByteCountsAreTheFileSize`, `media.VideoSourceEventTest.testSettingTheTimeReportsASeekOnce`, `media.VideoSourceEventTest.testReadyComesAfterOpeningWithTheVideosDetails`, `media.VideoSourceEventTest.testLoopingAndStoppingAreNotSeeks`, `media.VideoSourceEventTest.testAVideoDisposedOrReplacedBeforeItIsReadyIsNotReported`, `media.VideoSourceEventTest.testAListenerAddedAfterOpeningHearsReady`. Cannot decode H.264 and AAC here, so video events were not tested
-- skip · `media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser`, `media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns`, `media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind`, `media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder`, `media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory`, `media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes`, `media.VideoBytesTest.testAVideoSourcePlaysBytes`, `media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset`, `media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed`, `media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile`. Cannot decode H.264 and AAC here, so videos from bytes were not tested
-- skip · `media.VideoTextureOpenGLTest.testTextureFramesShowWhatColorFramesDo`, `media.VideoTextureOpenGLTest.testReadingUnderAnotherWindowKeepsTheDecodersTextures`, `media.VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying`. Cannot decode H.264 here, so texture frames were not tested
-- skip · `media.VideoDecoderTest.testAHardwareDecoderFailingAfterASeekCarriesOnFromTheSeek`. Cannot decode VP9 here, so a hardware decoder failing after a seek was not tested
-- skip · `media.VideoConversionTest.testColorFramesOfASizeNotAMultipleOf16AreTheNV12FramesConverted`. Cannot decode assets/video-odd.mp4 here, so its conversion was not tested
-- skip · `media.VideoConversionTest.testColorFramesOfOddSizeAreTheNV12FramesConverted`. Cannot decode assets/video-odd.webm here, so its conversion was not tested
-- skip · `media.VideoConversionTest.testColorFramesAreTheNV12FramesConverted`. Cannot decode assets/video.mp4 here, so its conversion was not tested
+- fail · `media.VideoInputTest.testVideoSourceWithoutVideoPlaysToTheEnd`. src/media/VideoInputTest.hx:591: a second of sound played in 0 s (no audio output here)
+- fail · `media.VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying`. src/media/VideoTextureOpenGLTest.hx:261: Cannot open http://127.0.0.1:<port>/video.mp4 for texture frames
+- fail · `media.VideoNetworkTest.testANetworkVideoOpensAndDecodes`, `media.VideoNetworkTest.testAStalledStreamIsBufferingUntilPaused`, `media.VideoNetworkTest.testClosingAStalledStreamDoesNotWait`, `media.VideoNetworkTest.testSeekingAStalledStreamDoesNotWait`, `media.VideoNetworkTest.testSeekingWhileTheServerIsDownDoesNotWait`. Cannot open http://127.0.0.1:<port>/video.mp4: GStreamer opens no loopback URL here
+- skip · `media.VideoSourceTest.testBadAudioPositionsDoNotMoveTheClock`, `media.VideoSourceTest.testClockCarriesOnWhenTheAudioOutputStalls`, `media.VideoSourceTest.testClockFollowsTheSoundBeingHeard`, `media.VideoSourceTest.testLoopsFollowOnWithoutAPause`, `media.VideoSourceTest.testMonotonicClockBringsTheSoundBackAfterAStall`, `media.VideoSourceTest.testPanReachesTheSoundAlreadyQueued`, `media.VideoSourceTest.testPanTurnsDownTheOppositeChannel`, `media.VideoSourceTest.testPanWhilePlayingCarriesOnFromTheSameSound`, `media.VideoSourceTest.testSmoothClockLearnsAnOutputThatRunsFast`, `media.VideoSourceTest.testSoundPlaysOnThroughALongPauseInUpdates`, `media.VideoSourceTest.testSoundPlaysOnThroughAPauseInUpdates`, `media.VideoSourceTest.testSuspendedAudioHoldsTheVideo`, `media.VideoSourceTest.testVideoPlaysOnWhenTheAudioDeviceIsReplaced`. There is no audio output here, so it was not tested
 - skip · `system.ResourceLeakTest.testCamerasStartedAndDisposedKeepNothing`. LIME_TEST_CAMERA is not 1, or there is no camera here, so what a capture keeps was not measured
 - skip · `system.SecureStorageTest.testAValueOf64KBOrMoreIsKept`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so a large value was not tested
 - skip · `system.SecureStorageTest.testAnEmptyValueIsKeptAsEmptyNotMissing`. LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so an empty value was not tested

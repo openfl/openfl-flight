@@ -150,4 +150,22 @@
 		<set name="FLIGHTHOST_TOOLKIT_EFSW_LINKED" value="1" />
 	</section>
 
+	<!-- Lime 8.4's video decoder (native/video): its VideoDecoder.cpp and, on Linux, its GStreamer backend, which loads
+	     GStreamer with dlopen as it is needed, so nothing of GStreamer's is linked -->
+	<section if="FLIGHTHOST_TOOLKIT_VIDEO" unless="FLIGHTHOST_TOOLKIT_VIDEO_LINKED">
+		<files id="flighthost-toolkit-video">
+			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/lime/media/video/include" />
+			<compilerflag value="-DLIME_VIDEO_GSTREAMER" if="linux" unless="android" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/VideoDecoder.cpp" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/GStreamerVideoBackend.cpp" if="linux" unless="android" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/VideoDecoderApi.cpp" />
+		</files>
+		<target id="haxe">
+			<files id="flighthost-toolkit-video" />
+			<lib name="-lpthread" if="linux" />
+			<lib name="-ldl" if="linux" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_VIDEO_LINKED" value="1" />
+	</section>
+
 </xml>

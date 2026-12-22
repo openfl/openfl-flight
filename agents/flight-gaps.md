@@ -4998,6 +4998,38 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   scenario. The macro's `configureFlightDesktop` is now the one detector, and the script calls it. Both paths
   produce the same 66 defines.
 
+## Lime 8.4 video (b30, 2026-12-22)
+
+- **Video** (`host/native/video`, `flighthost.VideoDecoders`). `VideoSource`, `VideoDecoder`, `VideoFrame` and their
+  enums, `NativeVideoSource` and `HTML5VideoSource` are stock Lime 8.4. The decoder is Lime's own `VideoDecoder.cpp`
+  and, on Linux, its GStreamer backend, carried unchanged into the toolkit (`host/native/thirdparty/lime/media/video`,
+  library `video`). C entry points (`VideoDecoderApi.cpp`) replace its CFFI bindings and write the stream's details
+  and each frame's as doubles. The header's backend selection keeps GStreamer only: Media Foundation, AVFoundation and
+  MediaCodec are not carried, so other platforms build without a backend and report video unsupported. It is built
+  without `LIME_VIDEO_TEXTURES`, so `TEXTURE` frames give no GL texture.
+- **Loaded at run time.** As stock does, the backend loads glib, gobject, GStreamer, gstapp and gstvideo with `dlopen`
+  as a decoder is made. Nothing of GStreamer's is linked, so an application starts without it and takes stock's
+  no-decoder paths.
+- **Freed when collected.** As Lime's CFFI pointer is: on HashLink the handle is allocated with a finalizer, and on
+  hxcpp a finalizer on the Haxe object releases it. Opening, seeking and closing let the collector run.
+- `AL.__getSourceInt`, which stock's `NativeVideoSource` reads its sources with, is added over lime-flight's sources.
+  `AL.getSourcedvSOFT` stays out, as stock reads it only with `lime_openalsoft`.
+- **Tested with GStreamer 1.26.2** (Debian trixie packages, user decision 2026-12-22): `gstreamer1.0-plugins-base`,
+  `gstreamer1.0-plugins-good` and `gstreamer1.0-libav` 1.26.2, `libgstreamer1.0-0` 1.26.2. Verifying on another
+  machine needs the same packages. Stock Lime 8.4 was run beside it from its release (`openfl-suite-pins`), with its
+  dependencies in a registry of its own.
+  - On HashLink and hxcpp, every case that passes on stock passes, except two of `VideoBytesTest`.
+  - Those two fail because lime-flight's tools give the embedded video (`embed="true"`) a file on desktop.
+    `FlightPlatform.update` copies every asset and rewrites an embedded entry to the copied path, so
+    `Assets.getPath` is not null and the decoder opens the file rather than writing the bytes to one.
+  - That is lime-flight's tools, not video, and it touches every embedded asset; it is left for its own change.
+  - Two `VideoSourceTest` cases are compiled only with `lime_openal`, which lime-flight does not define.
+  - Chromium passes all 20 cases, as stock does.
+  - Stock and lime-flight fail alike where GStreamer opens no loopback URL here (5 network cases and a texture case)
+    and where there is no audio output.
+- **Without GStreamer** (its library and plugin folder hidden from the process), lime-flight on HashLink and hxcpp
+  passes every case but the embedded one. Evidence: `evidence/video-b30` beside the repository.
+
 ## Lime 8.4 screen keyboard (b30, 2026-12-22)
 
 - **Screen keyboard** (`lime.ui.Window`, `lime._internal.backend.flight.WebScreenKeyboard`). Lime 8.4's
