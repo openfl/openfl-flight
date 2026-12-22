@@ -22,6 +22,11 @@ native_probe() {
 }
 case "$1" in
   npm)
+    if grep -Fq "Can't open display" "$p/gate-steps/143-L183.log"; then
+      record pointer-winit-hl-retry env OPENFL_FLIGHT_TEST_BACKEND=winit \
+        LD_LIBRARY_PATH="$FLIGHT_GATE_OUT/pointer/hl:$LD_LIBRARY_PATH" xvfb-run -a \
+        test/display-smoke/check-native.sh "$FLIGHT_HL_RUNTIME" "$FLIGHT_GATE_OUT/pointer/hl/app.hl" || :
+    fi
     out="$FLIGHT_GATE_OUT/npm"
     if [[ ! -f "$out/package.json" ]]; then
       record npm-build node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out"

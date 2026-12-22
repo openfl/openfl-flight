@@ -1,0 +1,4 @@
+(node:2489962) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+KNOWN vector scroll rect: 18 browser pixels differ from Cairo
+PASS portable BitmapData.draw matches Cairo on 20 cases and refuses 2 vector cases; the browser matches the portable path
