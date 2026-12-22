@@ -262,6 +262,8 @@ class GameInputScenario
 			case Button(id, button, down):
 				if (down) FlightSignals.emitSignal(manager.onGamepadButtonDown, {button: button, gamepad: id, timeStamp: timeStamp, value: 0.25});
 				else FlightSignals.emitSignal(manager.onGamepadButtonUp, {button: button, gamepad: id, timeStamp: timeStamp, value: 0.75});
+			case Sensor(_, _, _, _, _), Touchpad(_, _, _, _, _):
+				// Lime 8.4's motion sensors and touchpads have no web input signal, nor any OpenFL GameInput API
 			case Reset:
 		}
 		#end
