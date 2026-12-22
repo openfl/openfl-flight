@@ -1,0 +1,6 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+input-sdl	hl	True	ui.InputEventTest.testTypedTextReachesItsWindow	41	41	0	0	69	69	0
+input-sdl	cpp	True	ui.InputEventTest.testTypedTextReachesItsWindow	41	41	0	0	69	69	0
+input-winit	hl	True	ui.InputEventTest.testTypedTextReachesItsWindow	41	41	0	0	69	69	0
+menu	hl	True	ui.MenuOpenCloseTest.testTheEndOfTrackingAppliesHeldBackChanges	22	22	0	0	110	110	0
+menu	cpp	True	ui.MenuOpenCloseTest.testTheEndOfTrackingAppliesHeldBackChanges	22	22	0	0	110	110	0

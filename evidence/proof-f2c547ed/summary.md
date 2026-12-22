@@ -57,6 +57,9 @@ Proxy-free curl passed on HashLink with 49 methods passing, three skips, and 315
 
 ## X11 mouse lock and drag
 
-Mouse lock passed on all four SDL/Winit and HashLink/hxcpp combinations with `LC_ALL=C`. Under `C.UTF-8`, the SDL hxcpp app traced READY and LOCKED, while xdotool's name lookup returned no matching window and the driver exited 1. This is the expected effect of dropping the SDL WM_NAME patch and contrasts with 0a9cb9eb's successful UTF-8 lookup. See the [UTF-8 trace](logs/mouse-cpp-sdl-utf8.log) and [serial probe results](logs/mouse-launch.log).
+Mouse lock passed on all four SDL/Winit and HashLink/hxcpp combinations with `LC_ALL=C`. Under `C.UTF-8`, the SDL hxcpp app traced READY and LOCKED, while xdotool's name lookup returned no matching window and the driver exited 1. The SDL WM_NAME patch present in 0a9cb9eb allowed the same UTF-8 lookup to succeed. See the [UTF-8 trace](logs/mouse-cpp-sdl-utf8.log) and [serial probe results](logs/mouse-launch.log).
 
 All four drag probes passed the repository's X11 driver, including text and files dropped in and a text drag out between two application windows. HashLink may report SIGTERM during the driver's normal teardown after the pass marker. See the [HashLink SDL trace](logs/drag-hl-sdl.log) and [hxcpp Winit trace](logs/drag-cpp-winit.log).
+## Curl follow-up
+
+Review classified this method as a known hxcpp GC-starvation flake and reported Builder reproduced it at earlier pins. Under the agreed three-run rule, the first two attempts failed and the third passed on the same binary. That run exited 0 with 311 successful assertions, three skips, and zero failures. The hxcpp curl matrix passes under that rule. See the [three exits](curl-cpp-attempts.tsv) and [passing third attempt](logs/curl-cpp-attempt-3.log).

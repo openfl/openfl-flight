@@ -42,8 +42,10 @@ bitmap-mask-cpp	0
 bitmap-mask-hl	0
 bitmap-mask-web-build	0
 bitmap-mask-web-run	0
+curl-cpp-attempt-3	0
 curl-cpp-replay	1
 curl-replay-launch	0
+curl-third-launch	0
 display-cpp	0
 display-hl	0
 drag-cpp-sdl	0

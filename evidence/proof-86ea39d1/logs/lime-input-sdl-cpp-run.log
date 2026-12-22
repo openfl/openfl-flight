@@ -1,0 +1,101 @@
+Running ui.InputEventTest.testTypedTextReachesItsWindow
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTypedTextReachesItsWindow","detail":[]}
+Running ui.InputEventTest.testTypedTextKeepsCharactersOfSeveralBytes
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTypedTextKeepsCharactersOfSeveralBytes","detail":[]}
+Running ui.InputEventTest.testTouchEventsCarryTheTimeOfTheInput
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTouchEventsCarryTheTimeOfTheInput","detail":[]}
+Running ui.InputEventTest.testTheShortcutsKeyWithOtherModifiersIsNotTheShortcut
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheShortcutsKeyWithOtherModifiersIsNotTheShortcut","detail":[]}
+Running ui.InputEventTest.testTheMouseWheelGivesItsStepsAcrossAndDown
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheMouseWheelGivesItsStepsAcrossAndDown","detail":[]}
+Running ui.InputEventTest.testTheMouseReachesOnlyTheWindowItNames
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheMouseReachesOnlyTheWindowItNames","detail":[]}
+Running ui.InputEventTest.testTheMouseOverNoOpenWindowIsIgnored
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheMouseOverNoOpenWindowIsIgnored","detail":[]}
+Running ui.InputEventTest.testTheFullscreenShortcutWorksWithTheModifiersOfEitherSide
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheFullscreenShortcutWorksWithTheModifiersOfEitherSide","detail":[]}
+Running ui.InputEventTest.testTheFullscreenShortcutWorksWithTheLocksOn
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheFullscreenShortcutWorksWithTheLocksOn","detail":[]}
+Running ui.InputEventTest.testTheFullscreenShortcutTogglesFullscreen
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheFullscreenShortcutTogglesFullscreen","detail":[]}
+Running ui.InputEventTest.testTheFullscreenShortcutHeldDownTogglesOnce
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTheFullscreenShortcutHeldDownTogglesOnce","detail":[]}
+Running ui.InputEventTest.testTextReachesOnlyTheWindowItNames
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTextReachesOnlyTheWindowItNames","detail":[]}
+Running ui.InputEventTest.testTextBeingComposedGivesItsTextAndSelection
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testTextBeingComposedGivesItsTextAndSelection","detail":[]}
+Running ui.InputEventTest.testMouseEventsCarryTheTimeOfTheInput
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testMouseEventsCarryTheTimeOfTheInput","detail":[]}
+Running ui.InputEventTest.testListenersHearAKeyInOrderOfPriorityUntilItIsCanceled
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testListenersHearAKeyInOrderOfPriorityUntilItIsCanceled","detail":[]}
+Running ui.InputEventTest.testKeysWithoutACharacterKeepTheirCode
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testKeysWithoutACharacterKeepTheirCode","detail":[]}
+Running ui.InputEventTest.testKeyEventsCarryTheTimeOfTheKey
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testKeyEventsCarryTheTimeOfTheKey","detail":[]}
+Running ui.InputEventTest.testFilesDroppedTogetherComeBetweenTheStartAndTheEnd
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testFilesDroppedTogetherComeBetweenTheStartAndTheEnd","detail":[]}
+Running ui.InputEventTest.testEveryModifierBitOfAKeyIsKept
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testEveryModifierBitOfAKeyIsKept","detail":[]}
+Running ui.InputEventTest.testEachMouseButtonIsItself
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testEachMouseButtonIsItself","detail":[]}
+Running ui.InputEventTest.testDroppedTextIsNotAFile
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testDroppedTextIsNotAFile","detail":[]}
+Running ui.InputEventTest.testAnInputTimePastTheWrapIsGivenAsGetTimerGivesIt
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAnInputTimePastTheWrapIsGivenAsGetTimerGivesIt","detail":[]}
+Running ui.InputEventTest.testAWindowClosedFromItsOwnInputListenerLeavesTheOthersTheirEvents
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAWindowClosedFromItsOwnInputListenerLeavesTheOthersTheirEvents","detail":[]}
+Running ui.InputEventTest.testAOnceListenerHearsOneKeyPress
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAOnceListenerHearsOneKeyPress","detail":[]}
+Running ui.InputEventTest.testAMouseReleaseReachesItsWindowWithItsPositionAndButton
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAMouseReleaseReachesItsWindowWithItsPositionAndButton","detail":[]}
+Running ui.InputEventTest.testAMousePressReachesItsWindowWithItsPositionAndButton
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAMousePressReachesItsWindowWithItsPositionAndButton","detail":[]}
+Running ui.InputEventTest.testAMouseMoveGivesWhereItIsAndHowFarItMoved
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAMouseMoveGivesWhereItIsAndHowFarItMoved","detail":[]}
+Running ui.InputEventTest.testAMouseButtonKnowsWhichClickItIs
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAMouseButtonKnowsWhichClickItIs","detail":[]}
+Running ui.InputEventTest.testAMenuKeyEquivalentSelectsItsItemInsteadOfAKeyPress
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAMenuKeyEquivalentSelectsItsItemInsteadOfAKeyPress","detail":[]}
+Running ui.InputEventTest.testALongCompositionReachesOnTextEdit
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testALongCompositionReachesOnTextEdit","detail":[]}
+Running ui.InputEventTest.testAKeysModifierReadsAsTheKeysHeld
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAKeysModifierReadsAsTheKeysHeld","detail":[]}
+Running ui.InputEventTest.testAKeyReleaseReachesItsWindowWithItsCodeAndModifier
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAKeyReleaseReachesItsWindowWithItsCodeAndModifier","detail":[]}
+Running ui.InputEventTest.testAKeyReachesOnlyTheWindowItNames
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAKeyReachesOnlyTheWindowItNames","detail":[]}
+Running ui.InputEventTest.testAKeyPressReachesItsWindowWithItsCodeAndModifier
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAKeyPressReachesItsWindowWithItsCodeAndModifier","detail":[]}
+Running ui.InputEventTest.testAKeyForNoOpenWindowIsIgnored
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testAKeyForNoOpenWindowIsIgnored","detail":[]}
+Running ui.InputEventTest.testADroppedFileIsReportedByTheWindowItWasDroppedOn
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testADroppedFileIsReportedByTheWindowItWasDroppedOn","detail":[]}
+Running ui.InputEventTest.testADroppedFileGivesItsPath
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testADroppedFileGivesItsPath","detail":[]}
+Running ui.InputEventTest.testADropOnNoKnownWindowReachesEveryWindow
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testADropOnNoKnownWindowReachesEveryWindow","detail":[]}
+Running ui.InputEventTest.testACopyOfAMouseEventNamesTheSameWindow
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testACopyOfAMouseEventNamesTheSameWindow","detail":[]}
+Running ui.InputEventTest.testACanceledFullscreenShortcutDoesNotToggleFullscreen
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testACanceledFullscreenShortcutDoesNotToggleFullscreen","detail":[]}
+Running ui.InputEventTest.testACanceledFullscreenShortcutDoesNotLeaveFullscreen
+LIME_UNIT {"state":"pass","id":"ui.InputEventTest.testACanceledFullscreenShortcutDoesNotLeaveFullscreen","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 69
+successes: 69
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.703
+
+results: ALL TESTS OK (success: true)
+
