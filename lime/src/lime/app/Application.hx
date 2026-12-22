@@ -538,7 +538,9 @@ class Application extends Module
 			__windows.remove(window);
 			__windowByID.remove(window.id);
 			if (__window == window) __window = null;
+			#if (lime >= "8.4.0-rc.1")
 			if (window.__menu != null) window.__menu.__windows.remove(window);
+			#end
 			__checkForAllWindowsClosed();
 		});
 		if (webRunning && !host.events.closed) host.operations.exec();

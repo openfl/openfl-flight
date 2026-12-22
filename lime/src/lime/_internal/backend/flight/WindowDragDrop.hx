@@ -347,12 +347,7 @@ class WindowDragDrop
 	// The canvas whose input reaches the window, or the one its element is or holds
 	public static function canvasOf(window:Window):CanvasElement
 	{
-		final canvas = window.host?.webCanvas;
-		if (canvas != null) return canvas;
-		final element:Element = window.element;
-		if (element == null) return null;
-		if (Std.isOfType(element, CanvasElement)) return cast element;
-		return cast element.querySelector("canvas");
+		return @:privateAccess window.__backend.canvas;
 	}
 
 	// The element a drag out starts from: the window's, or its canvas

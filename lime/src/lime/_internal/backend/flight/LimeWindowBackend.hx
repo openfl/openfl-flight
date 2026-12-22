@@ -166,7 +166,15 @@ class LimeWindowBackend
 	/** The canvas the window draws to, as Lime's HTML5 window has it **/
 	public var canvas(get, never):js.html.CanvasElement;
 
-	private function get_canvas():js.html.CanvasElement return WindowDragDrop.canvasOf(window);
+	private function get_canvas():js.html.CanvasElement
+	{
+		final canvas = @:privateAccess window.host?.webCanvas;
+		if (canvas != null) return canvas;
+		final element:js.html.Element = window.element;
+		if (element == null) return null;
+		if (Std.isOfType(element, js.html.CanvasElement)) return cast element;
+		return cast element.querySelector("canvas");
+	}
 
 	/** The window's element, where it is a div that holds no canvas, as Lime's HTML5 DOM window has it **/
 	public var div(get, never):js.html.DivElement;
