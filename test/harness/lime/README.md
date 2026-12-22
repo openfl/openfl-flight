@@ -467,7 +467,15 @@ The five-class stock run had no failures or skips.
 - fail · `net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`. "Memory exhausted" in the test's forced collections,
   as in the stock hxcpp recovery run above. With it and the case above excluded, the three curl classes pass 314
   assertions on hxcpp after streaming `perform()` (2026-12-21). `net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread`
-  missed its 10 s limit once in four runs under load and passed alone twice.
+  misses its 10 s limit in about a third of hxcpp runs (2026-12-21: 3 of 10 at `ab2fac09`, before the Flight
+  211bba2d re-pin, and 4 of 10 at `26774907`, before the 8.3.2 guards, zlib-ng deflate and fmt, so none of them
+  caused it). It is not a deadlock: instrumented, each forced collection takes about 0.3 ms and the main thread
+  makes its 8 handles between them in about 6 µs, so the other thread, which needs a gap between collections to
+  allocate each handle, is woken too late for most of them. Its 1000 handles took 0.3 s to over 10 s across runs,
+  with 800 to 32,000 collections, and its threads sleep on the collector's futex rather than on a lock. lime-flight
+  does the same work per handle as Lime (one `curl_easy_init`, and the bundled certificates set by pointer with
+  `CURL_BLOB_NOCOPY`), and running the native create in a GC-free zone did not change the spread. Stock Lime has no
+  hxcpp result for this class to compare with. HashLink passes it.
 
 ##### Chromium
 
