@@ -1,15 +1,15 @@
 {
   "Flight re-pin source": {
-    "commit": "211bba2d8989660814ce28adca90117c491a2406",
-    "tree": "94a98f5b3bee88dfeb44068effc43f4248ce2822",
-    "archive": "flight-211bba2d.tar.gz",
-    "sha256": "819f41a86a8714ccf0d5af763ccb8513d1d67227df569ed52a3a0031e428649e"
+    "commit": "bb3653c74f6680005e2edc0a54ca7b07c8f395ed",
+    "tree": "c831774e1eeec1c1c6e049c7253f88646c0c7bca",
+    "archive": "flight-bb3653c7.tar.gz",
+    "sha256": "1939e6ab0e2fe2b21444c7655c7f2c6ac4ef90e23dfa96ddd5a591b986fde3db"
   },
   "Flight-hx re-pin source": {
-    "commit": "4718ecaf13624c75293fe1048e515ad5f6f2e3a8",
-    "tree": "aaabbc2ec8f7e795c7e833c9c413dfd22f6d8482",
-    "archive": "flight-hx-4718ecaf.tar.gz",
-    "sha256": "77b42da7918d2a347c25b2325a0638878250c705823401c62adb46177fadad32"
+    "commit": "5cc4ac98fdaec43521a7d6356a636be06a24d008",
+    "tree": "f4b3a893ee94fd5a918f471e4190208c9bf023d3",
+    "archive": "flight-hx-5cc4ac98.tar.gz",
+    "sha256": "f185aec013cd742e9f4c79034fb7e45a6c0661c0607c2842205dca4e9cd87de0"
   },
   "pp-rs": {
     "version": "0.2.1",
