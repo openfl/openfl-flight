@@ -69,7 +69,7 @@ for lane in ("stock-openfl", "openfl-flight"):
         candidate = case.get("candidate", {})
         comparison = case.get("comparison") or {}
         rows.append((demo, reference.get("result", ""), candidate.get("result", ""),
-                     comparison.get("result", ""), comparison.get("difference", ""),
+                     comparison.get("result", ""), comparison.get("changedPixels", ""),
                      candidate.get("detail", ""), comparison.get("detail", "")))
         for side, block in (("reference", reference), ("candidate", candidate)):
             if block.get("result") == "PASS" or not block.get("logDirectory"):
@@ -80,7 +80,7 @@ for lane in ("stock-openfl", "openfl-flight"):
                 target.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(log, target / log.name)
     table(f"flixel-{lane}.tsv",
-          ("Demo", "Reference", "Candidate", "Artwork", "Difference", "Build or runtime detail", "Comparison detail"),
+          ("Demo", "Reference", "Candidate", "Artwork", "Changed pixels fraction", "Build or runtime detail", "Comparison detail"),
           rows)
     candidate_counts = Counter(row[2] for row in rows)
     artwork_counts = Counter(row[3] for row in rows)
