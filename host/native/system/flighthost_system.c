@@ -2,7 +2,8 @@
  * Files, the trash and the process's memory, for lime.system.System. Carried from Lime 8.4.0-rc.1 (MIT):
  * project/src/system/SystemFiles.cpp (free space, hidden and link checks) and SDLSystem.cpp (private memory and
  * X11's idle time), and from native-desktop 1.2.2 (MIT): project/src/Trash.cpp (Linux's trash, through GIO or the
- * freedesktop.org trash specification). Recorded in agents/flight-gaps.md.
+ * freedesktop.org trash specification) and project/src/StorageVolumes.cpp (Linux's mounted block devices, from
+ * /proc/self/mountinfo). Recorded in agents/flight-gaps.md.
  */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
@@ -374,6 +375,117 @@ double flighthost_system_x11_idle_time(void)
     return -1;
 }
 
+#if defined(__linux__) && !defined(__ANDROID__)
+/* mountinfo escapes spaces and other characters as \ooo; unescapes text in place */
+static void unescape_mount(char *text)
+{
+    char *out = text;
+    for (char *in = text; *in; in++)
+    {
+        if (in[0] == '\\' && in[1] >= '0' && in[1] <= '7' && in[2] >= '0' && in[2] <= '7' && in[3] >= '0' && in[3] <= '7')
+        {
+            *out++ = (char)((in[1] - '0') * 64 + (in[2] - '0') * 8 + (in[3] - '0'));
+            in += 3;
+            continue;
+        }
+        *out++ = *in;
+    }
+    *out = 0;
+}
+
+/* The kernel's removable flag of the whole disk, as /sys/block/sdb for /dev/sdb1 */
+static int is_removable_device(const char *source)
+{
+    if (strncmp(source, "/dev/", 5) != 0) return 0;
+
+    char link[4200], real[4096], path[8300];
+    snprintf(link, sizeof(link), "/sys/class/block/%s", source + 5);
+    ssize_t length = readlink(link, real, sizeof(real) - 1);
+    if (length <= 0) return 0;
+    real[length] = 0;
+
+    /* A partition's folder is inside its disk's, and the disk has the removable file */
+    snprintf(path, sizeof(path), "/sys/class/block/%s", real);
+    for (int depth = 0; depth < 2; depth++)
+    {
+        size_t end = strlen(path);
+        if (end + 11 < sizeof(path))
+        {
+            memcpy(path + end, "/removable", 11);
+            FILE *file = fopen(path, "r");
+            path[end] = 0;
+            if (file)
+            {
+                int value = fgetc(file);
+                fclose(file);
+                return value == '1';
+            }
+        }
+        char *slash = strrchr(path, '/');
+        if (!slash) break;
+        *slash = 0;
+    }
+    return 0;
+}
+
+static void append(unsigned char *buffer, int capacity, int *length, const char *text)
+{
+    size_t size = strlen(text);
+    if (*length + (int)size < capacity) memcpy(buffer + *length, text, size);
+    *length += (int)size;
+}
+#endif
+
+int flighthost_system_storage_volumes(unsigned char *buffer, int capacity)
+{
+#if defined(__linux__) && !defined(__ANDROID__)
+    FILE *file = fopen("/proc/self/mountinfo", "r");
+    if (!file) return -1;
+
+    char line[8192];
+    int length = 0;
+
+    while (fgets(line, sizeof(line), file))
+    {
+        /* id parent major:minor root mountPoint options [optional fields] - fileSystem source superOptions */
+        char *separator = strstr(line, " - ");
+        if (!separator) continue;
+
+        char root[4096], mount_point[4096], options[1024];
+        if (sscanf(line, "%*s %*s %*s %4095s %4095s %1023s", root, mount_point, options) != 3) continue;
+
+        char file_system[256], source[4096];
+        if (sscanf(separator + 3, "%255s %4095s", file_system, source) != 2) continue;
+
+        /* Block devices, which leaves out /proc, tmpfs and the like, but not their bind mounts of folders */
+        if (strncmp(source, "/dev/", 5) != 0 || strcmp(root, "/") != 0) continue;
+
+        unescape_mount(mount_point);
+        const char *base = strrchr(mount_point, '/');
+        base = base ? base + 1 : mount_point;
+        int writable = strncmp(options, "rw", 2) == 0 && (options[2] == ',' || options[2] == 0);
+
+        /* rootDirectory, name, fileSystemType, drive, isRemovable, isWritable, as Lime's System::GetStorageVolumes */
+        append(buffer, capacity, &length, mount_point);
+        append(buffer, capacity, &length, "\x1F");
+        append(buffer, capacity, &length, *base ? base : mount_point);
+        append(buffer, capacity, &length, "\x1F");
+        append(buffer, capacity, &length, file_system);
+        append(buffer, capacity, &length, "\x1F\x1F");
+        append(buffer, capacity, &length, is_removable_device(source) ? "1\x1F" : "0\x1F");
+        append(buffer, capacity, &length, writable ? "1\x1E" : "0\x1E");
+    }
+
+    fclose(file);
+    if (length < capacity) buffer[length] = 0;
+    return length;
+#else
+    (void)buffer;
+    (void)capacity;
+    return -1;
+#endif
+}
+
 #ifdef OPENFL_HASHLINK
 #define HL_NAME(name) flighthost_system_##name
 #include <hl.h>
@@ -397,4 +509,13 @@ HL_PRIM double HL_NAME(private_memory_hl)(void) { return flighthost_system_priva
 DEFINE_PRIM_WITH_NAME(_F64, private_memory_hl, _NO_ARG, private_memory);
 HL_PRIM double HL_NAME(x11_idle_time_hl)(void) { return flighthost_system_x11_idle_time(); }
 DEFINE_PRIM_WITH_NAME(_F64, x11_idle_time_hl, _NO_ARG, x11_idle_time);
+HL_PRIM int HL_NAME(storage_volumes_hl)(vbyte *buffer, int capacity)
+{
+    /* A network mount can take a moment to answer, during which the collector may run */
+    hl_blocking(true);
+    int result = flighthost_system_storage_volumes(buffer, capacity);
+    hl_blocking(false);
+    return result;
+}
+DEFINE_PRIM_WITH_NAME(_I32, storage_volumes_hl, _BYTES _I32, storage_volumes);
 #endif

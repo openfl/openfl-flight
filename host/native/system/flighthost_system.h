@@ -12,6 +12,8 @@ int flighthost_system_is_symbolic_link(const unsigned char *path);
 int flighthost_system_move_to_trash(const unsigned char *path);
 double flighthost_system_private_memory(void);
 double flighthost_system_x11_idle_time(void);
+/* The mounted volumes as Lime's records, into buffer; the length they need, or -1 where they cannot be listed */
+int flighthost_system_storage_volumes(unsigned char *buffer, int capacity);
 
 #ifdef __cplusplus
 }

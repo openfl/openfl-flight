@@ -12,7 +12,7 @@ private typedef BytePointer = cpp.Star<cpp.UInt8>;
 /**
 	Files, the trash and the process's memory, as Lime 8.4's native library reports them (native/system): the space
 	left on a path's volume, whether a path is hidden or a symbolic link, the trash, the private memory and X11's
-	idle time. Paths go to the native side as UTF-8.
+	idle time, and the mounted volumes. Paths go to the native side as UTF-8.
 **/
 @:noCompletion
 class SystemFiles
@@ -55,6 +55,32 @@ class SystemFiles
 	/** X11's idle time in milliseconds, or -1 where it cannot be read, as under Wayland **/
 	public static function x11IdleTime():Float return SystemAbi.x11IdleTime();
 
+	/**
+		The mounted volumes as Lime's `System::GetStorageVolumes` gives them: records ending in `\x1E` of root,
+		name, file system, drive, removable and writable, split by `\x1F`. `null` where they cannot be listed.
+	**/
+	public static function storageVolumes():Null<String>
+	{
+		var capacity = 4096;
+
+		while (true)
+		{
+			final bytes = Bytes.alloc(capacity);
+			#if cpp
+			// A network mount can take a moment to answer, during which the collector may run
+			cpp.vm.Gc.enterGCFreeZone();
+			final length = SystemAbi.storageVolumes(pointer(bytes), capacity);
+			cpp.vm.Gc.exitGCFreeZone();
+			#else
+			final length = SystemAbi.storageVolumes(pointer(bytes), capacity);
+			#end
+			if (length < 0) return null;
+			if (length < capacity) return bytes.getString(0, length);
+			// The volumes changed size between reads, or there are more of them than fit
+			capacity = length + 1024;
+		}
+	}
+
 	private static inline function text(value:String):BytePointer return pointer(Bytes.ofString(value + "\x00"));
 
 	private static inline function pointer(bytes:Bytes):BytePointer
@@ -86,5 +112,8 @@ private extern class SystemAbi
 
 	#if hl @:hlNative("flighthost_system", "x11_idle_time") #else @:native("flighthost_system_x11_idle_time") #end
 	static function x11IdleTime():Float;
+
+	#if hl @:hlNative("flighthost_system", "storage_volumes") #else @:native("flighthost_system_storage_volumes") #end
+	static function storageVolumes(buffer:BytePointer, capacity:Int):Int;
 }
 #end
