@@ -1,0 +1,69 @@
+Preparing worktree (detached HEAD e1163c5a)
+Updating files:  10% (3205/30103)Updating files:  11% (3312/30103)Updating files:  12% (3613/30103)Updating files:  13% (3914/30103)Updating files:  14% (4215/30103)Updating files:  15% (4516/30103)Updating files:  16% (4817/30103)Updating files:  17% (5118/30103)Updating files:  18% (5419/30103)Updating files:  19% (5720/30103)Updating files:  20% (6021/30103)Updating files:  21% (6322/30103)Updating files:  22% (6623/30103)Updating files:  22% (6910/30103)Updating files:  23% (6924/30103)Updating files:  24% (7225/30103)Updating files:  25% (7526/30103)Updating files:  26% (7827/30103)Updating files:  27% (8128/30103)Updating files:  28% (8429/30103)Updating files:  29% (8730/30103)Updating files:  30% (9031/30103)Updating files:  31% (9332/30103)Updating files:  32% (9633/30103)Updating files:  33% (9934/30103)Updating files:  33% (10082/30103)Updating files:  34% (10236/30103)Updating files:  35% (10537/30103)Updating files:  36% (10838/30103)Updating files:  37% (11139/30103)Updating files:  38% (11440/30103)Updating files:  39% (11741/30103)Updating files:  40% (12042/30103)Updating files:  41% (12343/30103)Updating files:  41% (12400/30103)Updating files:  42% (12644/30103)Updating files:  43% (12945/30103)Updating files:  44% (13246/30103)Updating files:  45% (13547/30103)Updating files:  46% (13848/30103)Updating files:  47% (14149/30103)Updating files:  48% (14450/30103)Updating files:  49% (14751/30103)Updating files:  50% (15052/30103)Updating files:  51% (15353/30103)Updating files:  51% (15500/30103)Updating files:  52% (15654/30103)Updating files:  53% (15955/30103)Updating files:  54% (16256/30103)Updating files:  55% (16557/30103)Updating files:  56% (16858/30103)Updating files:  57% (17159/30103)Updating files:  58% (17460/30103)Updating files:  59% (17761/30103)Updating files:  60% (18062/30103)Updating files:  61% (18363/30103)Updating files:  62% (18664/30103)Updating files:  62% (18886/30103)Updating files:  63% (18965/30103)Updating files:  64% (19266/30103)Updating files:  65% (19567/30103)Updating files:  66% (19868/30103)Updating files:  67% (20170/30103)Updating files:  68% (20471/30103)Updating files:  69% (20772/30103)Updating files:  70% (21073/30103)Updating files:  71% (21374/30103)Updating files:  72% (21675/30103)Updating files:  72% (21865/30103)Updating files:  73% (21976/30103)Updating files:  74% (22277/30103)Updating files:  75% (22578/30103)Updating files:  76% (22879/30103)Updating files:  77% (23180/30103)Updating files:  78% (23481/30103)Updating files:  79% (23782/30103)Updating files:  80% (24083/30103)Updating files:  81% (24384/30103)Updating files:  82% (24685/30103)Updating files:  83% (24986/30103)Updating files:  83% (25255/30103)Updating files:  84% (25287/30103)Updating files:  85% (25588/30103)Updating files:  86% (25889/30103)Updating files:  87% (26190/30103)Updating files:  88% (26491/30103)Updating files:  89% (26792/30103)Updating files:  90% (27093/30103)Updating files:  91% (27394/30103)Updating files:  92% (27695/30103)Updating files:  93% (27996/30103)Updating files:  93% (28264/30103)Updating files:  94% (28297/30103)Updating files:  95% (28598/30103)Updating files:  96% (28899/30103)Updating files:  97% (29200/30103)Updating files:  98% (29501/30103)Updating files:  99% (29802/30103)Updating files: 100% (30103/30103)Updating files: 100% (30103/30103), done.
+HEAD is now at e1163c5a Record 6c5ebe6f browser and Lime compile passes
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:563: trailing whitespace.
+ 
+warning: 1 line adds whitespace errors.
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:47: trailing whitespace.
+ 
+warning: 1 line adds whitespace errors.
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:1160: trailing whitespace.
+	fvPosOut[1] = i->buffer[p++];	
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:1612: trailing whitespace.
+// 
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:1623: trailing whitespace.
+	
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:1783: trailing whitespace.
+	
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product6/rebase-apply/patch:1789: trailing whitespace.
+	
+warning: squelched 19 whitespace errors
+warning: 24 lines add whitespace errors.
+Applying: Dispatch Lime 8.4 drop start, text and end from SDL and Winit drops
+Applying: Let Lime 8.4 HTML5 builds compile: FramePacing locks and sleeps only on threaded system targets
+Applying: Carry Lime 8.4 clipboard formats over SDL's MIME clipboard and the browser's, with the clipboard live before a window opens
+Applying: Carry Lime 8.4 DragData, DropAction and window drag targets, with the browser's DOM drags and deferred drag exceptions
+Applying: Carry native-desktop's X11 drag and drop for Lime 8.4 drop targets and drags out on SDL and Winit
+Applying: Deflate at Lime 8.4 levels through vendored zlib-ng so HashLink builds need no fmt.hdll
+Applying: Re-pin to flight-hx 9f833144 (Flight 4c413c7d), retire landed and declined desktop patches, add bindgen and web pointer patches
+Applying: Absorb Flight packed RGBA shape colours and lineStyle options on both scale9 paths
+Applying: Take Flight's canvas-local web pointer positions and drop the canvas offset correction
+Applying: Move desktop window operations onto Flight DesktopWindow and carry the X11 notice source in the overlay
+Applying: Record the Flight 4c413c7d re-pin in flight-upstream and flight-gaps
+Applying: Share one X11 notice source per Winit window across its OpenFL and Lime listeners
+Applying: Update the Lime harness README for the Flight 4c413c7d host fixes
+Applying: Guard Lime 8.4 pacing, delivery and sensor routing so lime-flight compiles again in its default 8.3.2 mode
+Applying: Gate a compile of every lime-flight class in Lime 8.3.2 mode with no lime version define
+Applying: Re-pin to flight-hx 4718ecaf (Flight 211bba2d): map desktop scale9 geometry with Flight, keep the 9.5.2 paint rules, drop the Haxe remap, and assert paint and geometry survive
+Applying: Keep the paint's y axis in the Canvas scale9 spread tile for Flight's skewed linear gradient end point
+Applying: Record the Flight 211bba2d re-pin, the open nine-slice paint model and three paint-split asks
+Applying: Build HashLink's fmt library from vendored sources beside each HashLink app that binds it, as stock Lime ships it, with no system libraries
+Applying: Record the carried HashLink fmt library and correct the note that Lime does not ship it
+Applying: List the vendored libogg and libvorbis and their Xiph BSD licences in the third-party notices
+Applying: Carry Lime 8.4's menus, tray and dock icons, with no native menus on Linux by ruling and HTML5Menu in the browser, plus Lime's fullscreen shortcut and click count
+Applying: Attach desktop text input only while lime-flight's window has it on, as Lime turns SDL's on and off
+Applying: Record Lime 8.4 menus and input events, the Linux menu divergence, and the opt-in Linux menu ask
+Applying: Compile lime-flight's HTML5 backend in Lime 8.3.2 mode: find the window's canvas without WindowDragDrop and guard the stock window host's menu
+Applying: Gate browser compiles of every lime-flight class in Lime 8.3.2 and 8.4 modes, plain and under stock OpenFL
+Applying: Record why hxcpp CURLTest's handles-on-another-thread case misses its limit: collector starvation that predates the suspected changes
+Applying: Carry Lime 8.4's StorageVolume, listing Linux's mounted block devices through native-desktop's StorageVolumes.cpp ported to flighthost's native/system
+Applying: Carry Lime 8.4's SecureStorage, keeping values in the Secret Service through libsecret loaded at run time, as Lime's SecureStorage.cpp does on Linux
+Applying: Record Lime 8.4 StorageVolume and SecureStorage, their stand-in keyring run, and the ClipboardFormat, PlatformFallback and TrayIcon results
+Applying: Re-pin to flight-hx 5cc4ac98 (Flight bb3653c7) and drop the stencil patch Flight already carries
+Applying: Compile the browser harness again: GameInputScenario's web dispatch accepts the gamepad sensor and touchpad events
+Applying: Record the Flight bb3653c7 re-pin: patches unchanged, the stencil patch retired, the scale9 asks re-checked and still open
+Applying: Fall back to fontconfig's serif, sans and mono families on Linux desktop, as OpenFL 9.5.2's TextEngine does, before the fixed list
+Applying: Detect desktop capabilities in one place: build-flight-app calls ExtraParamsMacro, which gains the screens, window, clipboard and display-mode defines only the script had
+Applying: Record the native harness baseline fixes: fontconfig default fonts and one desktop capability detector
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/handoff/in/received/review-2bf468be/squashed.diff:2632: trailing whitespace.
+	fvPosOut[1] = i->buffer[p++];	
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/handoff/in/received/review-2bf468be/squashed.diff:3084: trailing whitespace.
+// 
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/handoff/in/received/review-2bf468be/squashed.diff:3095: trailing whitespace.
+	
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/handoff/in/received/review-2bf468be/squashed.diff:3255: trailing whitespace.
+	
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/handoff/in/received/review-2bf468be/squashed.diff:3261: trailing whitespace.
+	
+warning: squelched 21 whitespace errors
+warning: 26 lines add whitespace errors.

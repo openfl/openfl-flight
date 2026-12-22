@@ -14,14 +14,20 @@ record() {
   return "$code"
 }
 native_probe() {
-  local probe=$1 source=$2 lane=$3 flags=$4 out="$p/apps/$1-$3"
-  record "$probe-$lane-build" timeout 3600 node host/scripts/build-flight-app.mjs "$lane" "$FLIGHT_DESKTOP_PACKAGE"     "$source" "$probe" "$out" '' "$flags" || return
+  local probe=$1 source=$2 lane=$3 flags=$4 label=${5:-$1}
+  local out="$p/apps/$label-$lane"
+  record "$label-$lane-build" timeout 3600 node host/scripts/build-flight-app.mjs "$lane" "$FLIGHT_DESKTOP_PACKAGE"     "$source" "$probe" "$out" '' "$flags" || return
   if [[ "$lane" == hl ]]; then command=("$FLIGHT_HL_RUNTIME" "$out/app.hl")
   else command=("$out/${probe##*.}"); fi
   runtime_path="$out:$LD_LIBRARY_PATH"
 }
 case "$1" in
   npm)
+    if grep -Fq 'Clipboard did not observe the external replacement' "$p/gate-steps/172-L229.log"; then
+      record clipboard-sdl-hl-replay env OPENFL_FLIGHT_TEST_BACKEND=sdl \
+        LD_LIBRARY_PATH="$FLIGHT_GATE_OUT/public-clipboard-native/hl:$LD_LIBRARY_PATH" xvfb-run -a \
+        test/display-smoke/check-public-clipboard.sh "$FLIGHT_HL_RUNTIME" "$FLIGHT_GATE_OUT/public-clipboard-native/hl/app.hl" || :
+    fi
     out="$FLIGHT_GATE_OUT/npm"
     if [[ ! -f "$out/package.json" ]]; then
       record npm-build node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out"
@@ -76,7 +82,7 @@ case "$1" in
   catalog)
     printf '%s\n' '-D tools' '-D harness_compare' '-D harness_package=all' '-D HXCPP_CHECK_POINTER' '-D HXCPP_STACK_TRACE' > "$p/catalog-native.hxml"
     for lane in hl cpp; do
-      native_probe harness.Main test/harness/src "$lane" "$p/catalog-native.hxml" || continue
+      native_probe harness.Main test/harness/src "$lane" "$p/catalog-native.hxml" catalog || continue
       record "catalog-$lane" env LD_LIBRARY_PATH="$runtime_path" timeout 600 xvfb-run -a "${command[@]}" || :
     done
     record catalog-browser timeout 3600 xvfb-run -a node test/harness/run-js-esm.mjs \

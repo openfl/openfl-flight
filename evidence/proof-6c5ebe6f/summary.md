@@ -13,3 +13,7 @@ The fresh Linux64 desktop SDK built offline with stock Stage3D enabled and exite
 ## Browser and Lime compile checks
 
 All 61 browser commands in the web section passed, including [DOM Stage3D](gate-steps/058-L066.log) and zoom at [DPR 1](gate-steps/060-L068.log) and [DPR 2](gate-steps/061-L069.log). The default Lime832Compile build, all four Lime browser compile variants, and the isolated [packaged HashLink format smoke](gate-steps/083-L107.log) also passed.
+
+## Catalog amendment
+
+Review requested the compatibility catalog at e0ccb523 and kept the rest of the matrix on 6c5ebe6f. The [second replay](catalog-tested-tree.txt) matched its delivered aggregate tree. Both revisions have the same native SDK build inputs and pins, so the catalog reuses the newly built SDK.

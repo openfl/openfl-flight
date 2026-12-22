@@ -14,7 +14,23 @@ run() {
 run npm matrix npm || :
 du -sB1 "$agent/build-cache/gate-output" > "$archive/gate-output-allocated-bytes.txt"
 "$agent/agent.sh" cache clear gate-output
-for group in flixel native scale9 catalog; do run "$group" matrix "$group" || :; done
+for group in flixel native scale9; do run "$group" matrix "$group" || :; done
+catalog="$agent/build-cache/verify-e0ccb523"
+archive_catalog_code=0
+(
+  set -e
+  test -s "$archive/catalog-tested-tree.txt" &&
+  git -C "$catalog/product" diff --exit-code "$(git -C "$p/product" rev-parse HEAD)" HEAD -- native scripts/build-flight-desktop.mjs host/scripts/flight-pin.mjs &&
+  unshare -Ur -m bash "$catalog/catalog.sh" &&
+  unshare -Ur -m bash "$catalog/matrix.sh" catalog
+) > "$p/logs/catalog-launch.log" 2>&1 || archive_catalog_code=$?
+printf '%s\n' "$archive_catalog_code" > "$p/logs/catalog-launch.exit"
+for log in "$catalog"/logs/catalog-*.log "$catalog"/logs/catalog-*.exit; do
+  if [[ -f "$log" ]]; then cp "$log" "$p/logs/"; fi
+done
+if [[ -s "$catalog/catalog-browser/result.json" ]]; then
+  cp "$catalog/catalog-browser/result.json" "$archive/catalog-browser.json"
+fi
 for group in legacy regression text curl storage; do
   for lane in hl cpp; do run "lime-$group-$lane" lime "$lane" "$group" || :; done
 done
