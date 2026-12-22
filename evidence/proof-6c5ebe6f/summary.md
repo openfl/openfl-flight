@@ -27,3 +27,7 @@ The first pass completed 235 commands with 234 passes. SDL HashLink clipboard st
 ## Expanded npm and AS3
 
 All expanded npm checks passed, including public API, smoke, Stage3D, both Royale checks, and offline pack. AS3 passed 23/23 with Starling reaching its main menu. The reference passed 17/23. Gate outputs were cleared before Flixel. See the [packaging log](logs/npm-launch.log) and [expanded AS3 log](logs/as3-starling.log).
+
+## Flixel HTML5
+
+Both serial lanes built and ran all 43 demos. Each had 42 artwork matches and the existing FlxSpriteFilters divergence. Both exited 0. See the [catalog totals](flixel-summary.tsv), [stock OpenFL results](flixel-stock-openfl.tsv), and [OpenFL Flight results](flixel-openfl-flight.tsv).
