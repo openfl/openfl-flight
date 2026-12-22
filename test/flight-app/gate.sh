@@ -91,6 +91,13 @@ SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+
 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
 # Every lime-flight class in its default Lime 8.3.2 mode, with no lime version define
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app Lime832Compile "$out/lime-8.3.2-api" "" test/flight-app/lime-8.3.2-api.hxml
+# The same in the browser, with the HTML5 backend and without the native one, in Lime 8.3.2 mode and in Lime 8.4 mode,
+# each also as lime-flight's tools build it under stock OpenFL (lime-stock-openfl), whose code paths only that lane has
+for mode in 8.3.2:Lime832Compile 8.4:Lime84Compile; do
+  for lane in "" -stock; do
+    node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
+  done
+done
 # HashLink's fmt library built from source beside an application that binds it, run on a HashLink with none
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app HashLinkFormatSmoke "$out/hashlink-fmt"
 hl_binary=$(command -v "${FLIGHT_HL_RUNTIME:-hl}")

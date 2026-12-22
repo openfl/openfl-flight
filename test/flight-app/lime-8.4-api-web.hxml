@@ -1,0 +1,4 @@
+-cp lime/src
+-D lime_flight
+-D lime=8.4.0-rc.1
+--macro include("lime", true, ["lime.tools", "lime._internal.macros", "lime._internal.backend.native", "lime._internal.backend.flash"], ["lime/src"])
