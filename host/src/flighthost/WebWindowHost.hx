@@ -122,11 +122,32 @@ class WebWindowHost
 		input.events.subscribeClose(() -> document.removeEventListener("fullscreenchange", listener));
 	}
 
+	// The size the window is fitted to, before the space kept above the content is taken from it
+	private var fitWidth = -1;
+	private var fitHeight = -1;
+	private var topInset = 0;
+
+	/**
+		Keeps `value` pixels above the content of a window fitted to its element, as a frontend's menu bar drawn in
+		the element takes them; the canvas is fitted to the rest
+	**/
+	public function setTopInset(value:Int):Void
+	{
+		if (value < 0) value = 0;
+		if (topInset == value) return;
+		topInset = value;
+		if (fitHeight >= 0) resize(fitWidth, Std.int(Math.max(0, fitHeight - topInset)));
+	}
+
 	public function fitTo(element:Element, allowHighDPI:Bool):Void
 	{
+		fitWidth = Std.int(window.width);
+		fitHeight = Std.int(window.height);
 		Signals.connectSignal(window.onResize, cast function():Void {
 			if (!allowHighDPI) window.devicePixelRatio = 1;
-			resize(Std.int(window.width), Std.int(window.height));
+			fitWidth = Std.int(window.width);
+			fitHeight = Std.int(window.height);
+			resize(fitWidth, Std.int(Math.max(0, fitHeight - topInset)));
 		});
 		App.attachWindowResize(HostWeb.webHostWindowGeometry, window, HostWeb.createWebWindowResizeTargetHandle(element));
 	}

@@ -38,6 +38,7 @@ import lime.ui.DropAction;
 @:access(lime.ui.Window)
 #if (lime >= "8.4.0-rc.1")
 @:access(lime.ui.DragData)
+@:access(lime.ui.MenuItem)
 @:access(lime._internal.backend.native.NativeWindow)
 #end
 class NativeApplication
@@ -83,6 +84,77 @@ class NativeApplication
 		parent.__pacing.configure(profile, frameRate, options);
 		#end
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	// The application menu bar installed natively: none, as no host here has one (NativeMenu.getSupport() is 0)
+	public function setMenu(menu:lime.ui.Menu):Void
+	{
+		menuItems = null;
+		NativeMenu.setInstalled(NativeMenu.SOURCE_APPLICATION, 0, null, null);
+	}
+
+	private var menuItems:Array<lime.ui.MenuItem>;
+
+	// Lime 8.4's, which native menus call as an item is selected or a menu closes; Lime's MenuOpenCloseTest drives it
+	private function handleMenuEvent():Void
+	{
+		switch (menuEventInfo.type)
+		{
+			case MENU_DOCK_SELECT:
+				NativeDockIcon.handleMenuSelect(menuEventInfo.id);
+
+			case MENU_CLOSE_WINDOW:
+				NativeMenu.handleClose(NativeMenu.SOURCE_WINDOW, menuEventInfo.windowID, menuEventInfo.id);
+
+			case MENU_CLOSE_TRAY_ICON:
+				NativeMenu.handleClose(NativeMenu.SOURCE_TRAY_ICON, menuEventInfo.windowID, menuEventInfo.id);
+
+			case MENU_CLOSE_APPLICATION:
+				NativeMenu.handleClose(NativeMenu.SOURCE_APPLICATION, menuEventInfo.windowID, menuEventInfo.id);
+
+			case MENU_CLOSE_DOCK:
+				NativeMenu.handleClose(NativeMenu.SOURCE_DOCK, menuEventInfo.windowID, menuEventInfo.id);
+
+			case MENU_SELECT:
+				if (menuEventInfo.windowID == 0)
+				{
+					// Application menu
+					var item = NativeMenu.getItem(menuItems, menuEventInfo.id);
+					if (item != null) item.__select();
+				}
+				else
+				{
+					var window = parent.__windowByID.get(menuEventInfo.windowID);
+					if (window != null) window.__backend.handleMenuSelect(menuEventInfo.id);
+				}
+		}
+	}
+
+	// Lime 8.4's, which native tray icons call; Lime's TrayIconTest drives it
+	private function handleTrayIconEvent():Void
+	{
+		var trayIcon = NativeTrayIcon.getTrayIcon(trayIconEventInfo.id);
+
+		if (trayIcon != null)
+		{
+			switch (trayIconEventInfo.type)
+			{
+				case TRAY_ICON_CLICK:
+					trayIcon.handleClick(trayIconEventInfo.x, trayIconEventInfo.y);
+				case TRAY_ICON_MENU_SELECT:
+					trayIcon.handleMenuSelect(trayIconEventInfo.itemID);
+				case TRAY_ICON_RIGHT_CLICK:
+					trayIcon.handleRightClick(trayIconEventInfo.x, trayIconEventInfo.y);
+				case TRAY_ICON_MOUSE_DOWN:
+					trayIcon.handleMouseDown(trayIconEventInfo.x, trayIconEventInfo.y, trayIconEventInfo.itemID);
+				case TRAY_ICON_MOUSE_UP:
+					trayIcon.handleMouseUp(trayIconEventInfo.x, trayIconEventInfo.y, trayIconEventInfo.itemID);
+				case TRAY_ICON_DOUBLE_CLICK:
+					trayIcon.handleDoubleClick(trayIconEventInfo.x, trayIconEventInfo.y, trayIconEventInfo.itemID);
+			}
+		}
+	}
+	#end
 
 	public function setVSyncMode(mode:VSyncMode):Void
 	{

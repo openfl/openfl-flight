@@ -39,9 +39,21 @@ typedef Stage = Dynamic;
 @:access(lime.system.DisplayMode)
 #if (lime >= "8.4.0-rc.1")
 @:access(lime.ui.DragData)
+@:access(lime.ui.Menu)
 #end
 class Window
 {
+	#if (lime >= "8.4.0-rc.1")
+	/**
+	 * Whether windows have their own menu bar, set using `menu`.
+	 *
+	 * This is `true` on Windows, and on HTML5, where the menu bar is drawn
+	 * across the top of the window's element. On macOS, the menu bar belongs
+	 * to the application instead (see `Application.supportsMenu`).
+	**/
+	public static var supportsMenu(get, never):Bool;
+	#end
+
 	public var application(default, null):Application;
 	public var borderless(get, set):Bool;
 	#if (lime >= "8.4.0-rc.1")
@@ -141,6 +153,21 @@ class Window
 	public var maxHeight(get, set):Int;
 	public var maximized(get, set):Bool;
 	public var maxWidth(get, set):Int;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+	 * The menu displayed as this window's menu bar, or `null` for none.
+	 *
+	 * Changes to the menu are applied to the menu bar immediately. Adding or
+	 * removing the menu bar keeps the size of the window content the same,
+	 * except on HTML5, where the content of a window that fills its element
+	 * makes room for the menu bar.
+	 * Menu bar key equivalents are handled before `onKeyDown`, which is not
+	 * dispatched for them.
+	 *
+	 * Has no visible effect where `Window.supportsMenu` is `false`.
+	**/
+	public var menu(get, set):Menu;
+	#end
 	public var minHeight(get, set):Int;
 	public var minimized(get, set):Bool;
 	public var minWidth(get, set):Int;
@@ -431,6 +458,8 @@ class Window
 		host.keyboard.subscribe(key -> {
 			#if (lime >= "8.4.0-rc.1")
 			@:privateAccess System.__noteUserInput();
+			// Key equivalents of the menu bar take priority, like native accelerators
+			if (key.down && __backend.handleMenuKeyEquivalent(key.code, key.modifier)) return;
 			#end
 			final signal = key.down ? onKeyDown : onKeyUp;
 			#if (lime >= "8.4.0-rc.1")
@@ -439,6 +468,9 @@ class Window
 			#end
 			signal.dispatch(key.code, key.modifier);
 			if (signal.canceled && key.preventDefault != null) key.preventDefault();
+			#if !(js && html5)
+			__handleFullscreenShortcut(key.down, key.code, key.modifier, signal.canceled);
+			#end
 		});
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
@@ -600,7 +632,19 @@ class Window
 		@:privateAccess System.__noteUserInput();
 		#end
 		#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
-		clickCount = mouse.clickCount ?? 0;
+		// The count of the press or release being dispatched, as Lime's native application gives it, and 0 otherwise
+		clickCount = switch (mouse.action)
+		{
+			case Button(_, _, _, _): mouse.clickCount ?? 0;
+			default: 0;
+		}
+		#end
+		#if (js && html5 && lime >= "8.4.0-rc.1")
+		switch (mouse.action)
+		{
+			case Button(_, _, x, y), Move(x, y): __backend.cacheMouse(x, y);
+			default:
+		}
 		#end
 		final canceled = switch (mouse.action)
 		{
@@ -665,6 +709,9 @@ class Window
 				onMouseWheel.dispatch(x, y, wheelMode);
 				onMouseWheel.canceled;
 		}
+		#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
+		clickCount = 0;
+		#end
 		if (canceled && mouse.preventDefault != null) mouse.preventDefault();
 	}
 
@@ -1243,6 +1290,9 @@ class Window
 		__appearance = value;
 		if (!host.events.closed && host.operations.setAppearance != null)
 			host.operations.setAppearance(value == DARK ? 2 : value == LIGHT ? 1 : 0);
+		#if (js && html5 && lime >= "8.4.0-rc.1")
+		__backend.setAppearance();
+		#end
 		return value;
 	}
 
@@ -1330,6 +1380,40 @@ class Window
 	private inline function get_height():Int return host.operations.measure().height;
 	private inline function get_scale():Float return host.operations.measure().scale;
 	#if (lime >= "8.4.0-rc.1")
+	@:noCompletion private var __menu:Menu;
+
+	@:noCompletion private inline function get_menu():Menu
+	{
+		return __menu;
+	}
+
+	// No desktop host here has a window menu bar (Linux has none, by ruling no GTK), so a native window keeps the
+	// menu as a model only; the browser draws it in the page (HTML5Menu)
+	@:noCompletion private static function get_supportsMenu():Bool
+	{
+		#if (lime_cffi && !macro)
+		return (lime._internal.backend.native.NativeMenu.getSupport() & lime._internal.backend.native.NativeMenu.SUPPORT_WINDOW) != 0;
+		#elseif (js && html5)
+		return true;
+		#else
+		return false;
+		#end
+	}
+
+	@:noCompletion private function set_menu(value:Menu):Menu
+	{
+		if (value != __menu)
+		{
+			if (__menu != null) __menu.__windows.remove(this);
+			__menu = value;
+			if (value != null) value.__windows.push(this);
+
+			__backend.setMenu(value);
+		}
+
+		return value;
+	}
+
 	@:noCompletion private function get_dropTarget():Bool
 	{
 		return __backend.drag.getDropTarget();
@@ -1338,6 +1422,38 @@ class Window
 	@:noCompletion private function set_dropTarget(value:Bool):Bool
 	{
 		return __backend.drag.setDropTarget(value);
+	}
+	#end
+
+	#if !(js && html5)
+	// Whether the fullscreen shortcut's key was released since it last toggled, as Lime's native application keeps
+	// it: a key held down repeats its press, and toggles once
+	@:noCompletion private static var __fullscreenShortcutReleased = true;
+
+	/**
+		The desktop fullscreen shortcut, as Lime's native application handles it after `onKeyDown`: Alt+Enter on
+		Windows and Linux, Ctrl+Cmd+F on macOS, with either side's modifiers and whatever locks are on, unless the key
+		press was canceled
+	**/
+	@:noCompletion private function __handleFullscreenShortcut(down:Bool, keyCode:KeyCode, modifier:KeyModifier, canceled:Bool):Void
+	{
+		#if mac
+		if (keyCode != KeyCode.F) return;
+		final shortcut = (modifier.ctrlKey && modifier.metaKey) && (!modifier.altKey && !modifier.shiftKey);
+		#else
+		if (keyCode != KeyCode.RETURN) return;
+		final shortcut = modifier.altKey && (!modifier.ctrlKey && !modifier.shiftKey && !modifier.metaKey);
+		#end
+
+		if (!down)
+		{
+			__fullscreenShortcutReleased = true;
+		}
+		else if (__fullscreenShortcutReleased && shortcut)
+		{
+			__fullscreenShortcutReleased = false;
+			if (!canceled) fullscreen = !fullscreen;
+		}
 	}
 	#end
 

@@ -1,6 +1,9 @@
 package lime._internal.backend.flight;
 
 import lime.ui.Window;
+#if (lime >= "8.4.0-rc.1" && !(js && html5))
+import lime._internal.backend.native.NativeMenu;
+#end
 
 /**
 	What `Window.__backend` gives code that reaches past Lime's public API, as Lime's own backends do.
@@ -31,6 +34,132 @@ class LimeWindowBackend
 		if (__drag == null) __drag = new WindowDragDrop(window);
 		return __drag;
 	}
+
+	#if (js && html5)
+	// The window's menu bar and the menus opened from it, drawn in the page, as Lime's HTML5 window has them
+	private var menus:lime._internal.backend.html5.HTML5Menu;
+
+	// Where the pointer last was, for a context menu given no position, as Lime's HTML5 window keeps it
+	private var cacheMouseX = 0.0;
+	private var cacheMouseY = 0.0;
+
+	public function cacheMouse(x:Float, y:Float):Void
+	{
+		cacheMouseX = x;
+		cacheMouseY = y;
+	}
+
+	public function setMenu(menu:lime.ui.Menu):Void
+	{
+		// Windows without a menu of their own show the application's
+		if (menu == null && window.application != null)
+		{
+			menu = @:privateAccess window.application.__menu;
+		}
+
+		if (menus == null)
+		{
+			if (menu == null) return;
+			menus = new lime._internal.backend.html5.HTML5Menu(window);
+			@:privateAccess window.host.events.subscribeClose(close);
+		}
+
+		menus.setMenu(menu);
+		// The content goes below the menu bar
+		final host = @:privateAccess window.host;
+		if (host.webSetTopInset != null) host.webSetTopInset(menus.height);
+	}
+
+	public function popupMenu(menu:lime.ui.Menu, x:Null<Float>, y:Null<Float>):Void
+	{
+		if (menu == null) return;
+
+		if (x == null || y == null)
+		{
+			x = cacheMouseX;
+			y = cacheMouseY;
+		}
+
+		// From window coordinates to the page
+		var left = 0.0;
+		var top = 0.0;
+		var scaleX = 1.0;
+		var scaleY = 1.0;
+
+		if (canvas != null)
+		{
+			var rect = canvas.getBoundingClientRect();
+			left = rect.left;
+			top = rect.top;
+			if (window.width > 0) scaleX = rect.width / window.width;
+			if (window.height > 0) scaleY = rect.height / window.height;
+		}
+		else if (div != null)
+		{
+			var rect = div.getBoundingClientRect();
+			left = rect.left;
+			top = rect.top;
+		}
+
+		if (menus == null)
+		{
+			menus = new lime._internal.backend.html5.HTML5Menu(window);
+			@:privateAccess window.host.events.subscribeClose(close);
+		}
+		menus.popup(menu, left + x * scaleX, top + y * scaleY);
+	}
+
+	public function handleMenuKeyEquivalent(keyCode:lime.ui.KeyCode, modifier:lime.ui.KeyModifier):Bool
+	{
+		return menus != null && menus.handleKeyEquivalent(keyCode, modifier);
+	}
+
+	public function handleMenuSelect(id:Int):Void {}
+
+	/** The menus follow the window's appearance, as Lime's HTML5 window has them do **/
+	public function setAppearance():Void
+	{
+		if (menus != null) menus.setAppearance();
+	}
+
+	private function close():Void
+	{
+		if (menus != null)
+		{
+			menus.close();
+			menus = null;
+		}
+	}
+	#else
+	// The items of the menu bar installed natively, which their IDs index; none, as no host here has a window
+	// menu bar (NativeMenu.getSupport() is 0), the state Lime's native window keeps where installing one fails
+	private var menuItems:Array<lime.ui.MenuItem>;
+
+	public function setMenu(menu:lime.ui.Menu):Void
+	{
+		menuItems = null;
+		NativeMenu.setInstalled(NativeMenu.SOURCE_WINDOW, window.id, null, null);
+	}
+
+	/** A context menu, which needs a native menu; as Lime's native window without one, nothing is shown **/
+	public function popupMenu(menu:lime.ui.Menu, x:Null<Float>, y:Null<Float>):Void {}
+
+	/** Selects the menu bar item `keyCode` with `modifier` is the key equivalent of, as Lime's native window does **/
+	public function handleMenuKeyEquivalent(keyCode:lime.ui.KeyCode, modifier:lime.ui.KeyModifier):Bool
+	{
+		final item = NativeMenu.getKeyEquivalentItem(menuItems, keyCode, modifier);
+		if (item == null) return false;
+
+		@:privateAccess item.__select();
+		return true;
+	}
+
+	public function handleMenuSelect(id:Int):Void
+	{
+		final item = NativeMenu.getItem(menuItems, id);
+		if (item != null) @:privateAccess item.__select();
+	}
+	#end
 	#end
 
 	#if (js && html5)

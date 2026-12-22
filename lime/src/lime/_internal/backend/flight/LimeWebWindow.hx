@@ -102,6 +102,12 @@ class LimeWebWindow
 			Signals.connectSignal(window.onResize, cast function():Void {
 				host.resized.dispatch(measure());
 			});
+			host.webSetTopInset = value -> {
+				final width = window.width;
+				final height = window.height;
+				web.setTopInset(value);
+				if (window.width != width || window.height != height) host.resized.dispatch(measure());
+			};
 		}
 
 		final manager = web.input.manager;

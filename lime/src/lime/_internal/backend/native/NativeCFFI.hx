@@ -48,6 +48,14 @@ class NativeCFFI
 			#end
 			case 0x101, 0x102, 0x103, 0x104, 0x105, 0x106:
 				flighthost.FlightDesktopWindowGeometry.pushApplicationEvent(type);
+			#if openfl_flight_desktop_keyboard_text_input
+			// SDL 2's StopTextInput disables SDL_TEXTINPUT and SDL_TEXTEDITING but not SDL_TEXTEDITING_EXT, so Lime
+			// still takes a long composition while text input is off. Flight's host takes text only while text input
+			// is on (lime-flight turns it on and off as Lime does SDL's), so that one comes to the window on the loop's
+			// next turn, as SDL's queue gives it; a short one is dropped, as SDL drops it
+			case 0x302, 0x305 if (!textInputOn(a)):
+				type == 0x305 && pushStoppedComposition(a, b, c, text);
+			#end
 			case 0x302, 0x305:
 				final desktop = desktopWindow(a);
 				desktop != null && desktop.pushEvent(type, b, c, text);
@@ -109,6 +117,26 @@ class NativeCFFI
 		final transparent = desktop == null ? null : desktop.query(4);
 		return transparent != null && transparent[0] == 1;
 	}
+
+	#if openfl_flight_desktop_keyboard_text_input
+	private static function textInputOn(windowID:Int):Bool
+	{
+		final application = lime.app.Application.current;
+		final window = application == null ? null : @:privateAccess application.__windowByID.get(windowID);
+		return window == null || window.textInputEnabled;
+	}
+
+	private static function pushStoppedComposition(windowID:Int, start:Int, length:Int, text:String):Bool
+	{
+		if (desktopWindow(windowID) == null) return false;
+		haxe.Timer.delay(() -> {
+			final application = lime.app.Application.current;
+			final window = application == null ? null : @:privateAccess application.__windowByID.get(windowID);
+			if (window != null) window.host.textEdit.dispatch({text: text, start: start, length: length});
+		}, 0);
+		return true;
+	}
+	#end
 
 	private static function desktopWindow(windowID:Int):flighthost.DesktopWindow
 	{
@@ -199,5 +227,46 @@ class NativeCFFI
 	{
 		return data == null ? null : lime._internal.format.Deflate.decompress(data);
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	// Lime 8.4's menus, tray icons and dock icon, which Lime's own backends (NativeMenu, NativeTrayIcon,
+	// NativeDockIcon) reach through these calls. No Flight desktop host has a native menu, tray icon or dock icon:
+	// on Linux, Lime 8.4 makes them with GTK, which lime-flight does not link (ruled), so they report what Lime's
+	// binding reports without GTK: no support, and nothing installed, shown or made.
+
+	public static function lime_menu_get_support():Int return 0;
+
+	public static function lime_menu_get_application_menu(data:Dynamic):Dynamic return null;
+
+	public static function lime_menu_get_open_event(index:Int):Int return 0;
+
+	public static function lime_menu_set_open_callback(callback:Dynamic):Void {}
+
+	public static function lime_menu_set_open_items(data:Dynamic):Void {}
+
+	public static function lime_dock_icon_bounce(critical:Bool):Void {}
+
+	public static function lime_dock_icon_is_supported():Bool return false;
+
+	public static function lime_dock_icon_set_icon(buffer:Dynamic):Void {}
+
+	public static function lime_dock_icon_set_menu(data:Dynamic):Bool return false;
+
+	public static function lime_tray_icon_close(handle:Dynamic):Void {}
+
+	public static function lime_tray_icon_create():Dynamic return null;
+
+	public static function lime_tray_icon_get_id(handle:Dynamic):Int return -1;
+
+	public static function lime_tray_icon_is_supported():Bool return false;
+
+	public static function lime_tray_icon_popup_menu(handle:Dynamic, data:Dynamic):Int return 0;
+
+	public static function lime_tray_icon_set_icon(handle:Dynamic, buffer:Dynamic):Void {}
+
+	public static function lime_tray_icon_set_menu(handle:Dynamic, data:Dynamic):Bool return false;
+
+	public static function lime_tray_icon_set_tooltip(handle:Dynamic, tooltip:String):Void {}
+	#end
 }
 #end

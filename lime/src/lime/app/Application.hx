@@ -41,9 +41,43 @@ import lime._internal.backend.flight.LimeDesktopWindow;
 @:noDebug
 #end
 @:access(lime.ui.Window)
+#if (lime >= "8.4.0-rc.1")
+@:access(lime.ui.Menu)
+#end
 class Application extends Module
 {
 	public static var current(default, null):Application;
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Whether the application has its own menu bar, set using `menu`.
+
+		This is `true` on macOS, where the menu bar belongs to the application
+		rather than to its windows, and on HTML5, where windows without a menu
+		of their own show it. Elsewhere, use `Window.menu` when
+		`Window.supportsMenu` is `true`.
+	**/
+	public static var supportsMenu(get, never):Bool;
+
+	/**
+		The menu bar of the application, or `null` for the default menu bar.
+
+		On macOS, the submenu of the first item becomes the application menu,
+		which is titled with the application name. Other top-level items should
+		have submenus. Changes to the menu are applied immediately.
+
+		On macOS, the menu starts as a copy of the default menu bar, with its
+		About, Hide, Services, Quit and Window items, so that items can be added
+		to it. Those items still do what they do on the default menu bar, and are
+		selected as other items are, although canceling `onSelect` does not stop
+		them. Setting `null` restores the default.
+
+		Has no visible effect where `Application.supportsMenu` is `false`.
+	**/
+	public var menu(get, set):lime.ui.Menu;
+
+	@:noCompletion private var __menu:lime.ui.Menu;
+	#end
 
 	/** The device's orientation. **/
 	public var deviceOrientation(get, never):Orientation;
@@ -504,6 +538,7 @@ class Application extends Module
 			__windows.remove(window);
 			__windowByID.remove(window.id);
 			if (__window == window) __window = null;
+			if (window.__menu != null) window.__menu.__windows.remove(window);
 			__checkForAllWindowsClosed();
 		});
 		if (webRunning && !host.events.closed) host.operations.exec();
@@ -950,6 +985,54 @@ class Application extends Module
 	@:noCompletion private inline function __normalizeFrameRate(value:Float):Float
 	{
 		return (value > 10000) ? 10000 : value;
+	}
+	#end
+
+	#if (lime >= "8.4.0-rc.1")
+	// No native host here has an application menu bar (macOS is not carried), so it is kept as a model only there;
+	// the browser shows it in the windows without a menu of their own, as Lime's HTML5 application does
+	@:noCompletion private function get_menu():lime.ui.Menu
+	{
+		return __menu;
+	}
+
+	@:noCompletion private static function get_supportsMenu():Bool
+	{
+		#if (lime_cffi && !macro)
+		return (lime._internal.backend.native.NativeMenu.getSupport() & lime._internal.backend.native.NativeMenu.SUPPORT_APPLICATION) != 0;
+		#elseif (js && html5)
+		return true;
+		#else
+		return false;
+		#end
+	}
+
+	// Lime's application backend's setMenu, which Menu calls as an installed menu changes
+	@:noCompletion private function __setMenu(menu:lime.ui.Menu):Void
+	{
+		#if ((hl || cpp) && !macro)
+		__backend.setMenu(menu);
+		#elseif (js && html5)
+		// Shown by the windows without a menu of their own
+		for (window in __windows)
+		{
+			if (window.__menu == null) window.__backend.setMenu(null);
+		}
+		#end
+	}
+
+	@:noCompletion private function set_menu(value:lime.ui.Menu):lime.ui.Menu
+	{
+		if (value != __menu)
+		{
+			if (__menu != null) __menu.__application = null;
+			__menu = value;
+			if (value != null) value.__application = this;
+
+			__setMenu(value);
+		}
+
+		return value;
 	}
 	#end
 

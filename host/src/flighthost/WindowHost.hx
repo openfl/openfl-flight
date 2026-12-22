@@ -233,6 +233,12 @@ class WindowHost
 	**/
 	public var webDragHandler:Null<js.html.DragEvent->Bool>;
 
+	/**
+		Keeps the given pixels above the window's content, where the host fits the window to its element, for a
+		frontend's menu bar drawn in the element; null where the window is not fitted
+	**/
+	public var webSetTopInset:Null<Int->Void>;
+
 	/** The canvas whose input reaches the window, set as a `WebInput` is given the window **/
 	public var webCanvas(default, null):Null<js.html.CanvasElement>;
 	#end
