@@ -505,6 +505,26 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	#end
 
 	#if (flight >= "0.6.0" && (hl || cpp))
+	@:noCompletion private static var __systemDefaultFamilies:Map<String, Null<String>> = new Map();
+
+	/** The family fontconfig chooses for `serif`, `sans` or `mono`, as OpenFL 9.5.2's TextEngine asks `fc-match` on Linux. **/
+	@:noCompletion private static function __systemDefaultFamily(generic:String):Null<String>
+	{
+		if (__systemDefaultFamilies.exists(generic)) return __systemDefaultFamilies.get(generic);
+		var family:Null<String> = null;
+		// HashLink builds do not define linux, so the platform is checked when the program runs.
+		if (Sys.systemName() == "Linux") try
+		{
+			final process = new sys.io.Process("fc-match", [generic, "-f%{family}"]);
+			final output = StringTools.trim(process.stdout.readAll().toString());
+			if (process.exitCode() == 0 && output != "") family = output.split(",")[0];
+			process.close();
+		}
+		catch (_:Dynamic) {}
+		__systemDefaultFamilies.set(generic, family);
+		return family;
+	}
+
 	@:noCompletion private static function __getTextHost():TextHost
 	{
 		return EmbeddedFonts.host();
@@ -523,12 +543,22 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	@:allow(openfl.text.TextField)
 	@:noCompletion private static function __desktopTextFamily(family:String, bold:Bool, italic:Bool):String
 	{
-		final fallback = switch (family.toLowerCase())
+		final generic = switch (family.toLowerCase())
 		{
-			case "_serif", "serif", "times new roman": ["Times New Roman", "Liberation Serif", "DejaVu Serif"];
-			case "_typewriter", "monospace", "courier new": ["Courier New", "Liberation Mono", "DejaVu Sans Mono"];
+			case "_serif", "serif", "times new roman": "serif";
+			case "_typewriter", "monospace", "courier new": "mono";
+			default: "sans";
+		};
+		final fallback = switch (generic)
+		{
+			case "serif": ["Times New Roman", "Liberation Serif", "DejaVu Serif"];
+			case "mono": ["Courier New", "Liberation Mono", "DejaVu Sans Mono"];
 			default: ["Arial", "Liberation Sans", "DejaVu Sans"];
 		};
+		// OpenFL 9.5.2 on Linux (TextEngine) takes its default fonts from fontconfig's serif, sans and mono choices,
+		// so a family the system does not have falls back to that face before the fixed list.
+		final system = __systemDefaultFamily(generic);
+		if (system != null) fallback.unshift(system);
 		for (name in [family].concat(fallback))
 		{
 			final stem = StringTools.replace(name, " Regular", "");
