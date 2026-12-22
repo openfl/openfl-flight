@@ -72,3 +72,12 @@ class ManifestResources
 		::end::
 	}
 }
+::if (embedded != null)::
+#if sys
+// Embedded assets, as Lime's ManifestResources embeds them on desktop and cpp
+::foreach embedded::@:keep ::if (type == "image")::@:image("::sourcePath::") @:noCompletion class __ASSET__::flatName:: extends lime.graphics.Image {}
+::elseif (type == "font")::@:font("::sourcePath::") @:noCompletion class __ASSET__::flatName:: extends lime.text.Font {}
+::else::@:file("::sourcePath::") @:noCompletion class __ASSET__::flatName:: extends haxe.io.Bytes {}
+::end::::end::
+#end
+::end::

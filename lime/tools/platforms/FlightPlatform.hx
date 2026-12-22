@@ -81,9 +81,18 @@ class FlightPlatform extends PlatformTarget
 		System.mkdir(haxeDirectory);
 		System.mkdir(bin);
 		final assetPaths:Map<String, Map<String, String>> = new Map();
+		// Assets embedded on a native build, as Lime's ManifestResources embeds them: a class each, compiled into the
+		// application, and no file beside it (Lime's desktop and cpp targets)
+		final embedded:Array<Dynamic> = [];
 		for (asset in project.assets)
 		{
 			if (asset.type == AssetType.TEMPLATE) continue;
+			if (runtime != "web" && asset.embed == true)
+			{
+				final source = StringTools.replace(FileSystem.fullPath(asset.sourcePath), "\\", "/");
+				embedded.push({flatName: asset.flatName, sourcePath: StringTools.replace(source, '"', '\\"'), type: Std.string(asset.type).toLowerCase()});
+				continue;
+			}
 			final target = outputPath(bin, asset.targetPath);
 			System.mkdir(Path.directory(target));
 			if (runtime != "web" && target == Path.combine(bin, nativeLibrary))
@@ -123,8 +132,9 @@ class FlightPlatform extends PlatformTarget
 				for (entry in manifest.assets)
 				{
 					final relative = copiedAssets.get(entry.id);
-					final usesDesktopFile = runtime != "web" && entry.className != null && entry.path == null && entry.pathGroup == null;
-					if (relative != null && (entry.type == "FONT" || usesDesktopFile))
+					// A font not embedded is read from its copied file; an embedded asset keeps its class and no path, as on
+					// Lime, so Assets.getPath gives null for it
+					if (relative != null && entry.type == "FONT")
 					{
 						entry.path = StringTools.replace(relative, "\\", "/");
 						Reflect.deleteField(entry, "className");
@@ -135,7 +145,8 @@ class FlightPlatform extends PlatformTarget
 			hxml += '\n-resource "${path}@flight-manifest-${name}"';
 		}
 		final coupled = usesOpenFL;
-		write("ManifestResources.hx", {libraries: Json.stringify(names), preload: Json.stringify(preload), coupled: coupled});
+		write("ManifestResources.hx", {libraries: Json.stringify(names), preload: Json.stringify(preload), coupled: coupled,
+			embedded: embedded.length > 0 ? embedded : null});
 		final attributes:Dynamic = if (coupled)
 		{
 			final window = project.window;

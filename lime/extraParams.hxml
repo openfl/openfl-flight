@@ -1,1 +1,2 @@
 --macro lime._internal.macros.FlightDefines.configure()
+--macro haxe.macro.Compiler.addMetadata("@:autoBuild(lime._internal.macros.AssetsMacro.embedBytes())", "haxe.io.Bytes")
