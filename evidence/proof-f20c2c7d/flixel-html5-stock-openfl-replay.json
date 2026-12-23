@@ -1,0 +1,40 @@
+[
+  {
+    "name": "FlxPieDial",
+    "target": "html5",
+    "candidateRuns": "stock OpenFL 9.5.2 over lime-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-NJqv4q/reference/html5/FlxPieDial",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-stock-openfl-replay/run-NJqv4q/reference/html5/FlxPieDial/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-NJqv4q/candidate/html5/FlxPieDial",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-stock-openfl-replay/run-NJqv4q/candidate/html5/FlxPieDial/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

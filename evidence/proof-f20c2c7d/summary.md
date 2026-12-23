@@ -21,3 +21,23 @@ AudioInputTest, AudioInputOptionsTest and ALCCaptureTest passed all 17 applicabl
 ## Resource leak coverage
 
 Both native runs accounted for all 21 methods with 15 passes, six environment skips, zero failures and 29 passing assertions. Chromium passed its only applicable method. The no-device and unavailable backend paths are marked in the [method results](lime-methods.tsv).
+
+## Flight-app gate, npm and AS3
+
+The gate ran all 235 commands, with 234 first-pass successes. All 65 browser gate commands passed. SDL HashLink clipboard initially missed the external replacement. One focused retry reproduced it and the subsequent npm-stage replay passed. Expanded npm passed every check. Standard AS3 passed 22/22 and expanded AS3 passed 23/23 including Starling. [Gate command table](gate-steps.tsv) [Successful clipboard replay](logs/clipboard-sdl-hl-replay.log) [Expanded AS3](logs/as3-starling.log)
+
+## Native suites and Lime
+
+NativeWindow, Stage3D resources, mask, display, and Scale9 passed. Display passed 30/30 per native runtime, and all 20 Scale9 fixture runs passed. Mouse lock and drag passed in four runtime and backend combinations with `LC_ALL=C`. The supplemental UTF-8 mouse check reproduced the known xdotool window-name lookup miss.
+
+The 27-class regression recorded 240 passes and 11 skips per runtime. Text passed all 1,161 assertions per runtime. Both curl lanes passed on the first attempt, so no retry was needed under the three-attempt rule. Native VideoBytes passed the embedded asset assertion and skipped nine decoder-dependent methods per runtime. FrameLoop reproduced the four known pacing failures per runtime, with 33 passes and three environment skips. The legacy and supplemental storage checks matched the prior local patterns, including the overlay root-volume assertion. [Lime results](lime-summary.tsv)
+
+## Flixel browser
+
+Both modes reached 43/43 after focused capture replays. The first stock-OpenFL sweep hit a reference timeout in FlxPieDial. The first OpenFL Flight sweep hit candidate timeouts in Transitions and FlxPieDial. FlxPieDial passed both sides on its third focused OpenFL Flight attempt, with a 0.28% artwork difference.
+
+All four named controls passed on reference and candidate in both modes. BlendModes measured 0.45% checked difference in each. FlxBitmapText measured 0.44% in each. MosaicEffect measured 0.11% in stock OpenFL and 0.00% in OpenFL Flight. BlendModeShaders measured 0.00% in each. FlxSpriteFilters remained the one documented artwork divergence in each browser lane. [Control results](flixel-browser-controls.tsv)
+
+## Native Flixel
+
+Both HashLink modes passed all 43 demos each on SDL and Winit with FlxSpriteFilters as the single known artwork divergence per lane. The C++ sweeps are divided into the first 22 demos and the last 21. Their result logs and captures are retained. Only disposable build products from the current test runs were released to preserve disk space.

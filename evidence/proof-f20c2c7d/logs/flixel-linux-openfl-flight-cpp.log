@@ -15,3 +15,10 @@ linux cpp sdl GamepadTest reference PASS candidate PASS artwork PASS (0.00%)
 linux cpp winit GamepadTest reference PASS candidate PASS artwork PASS (0.73%)
 linux cpp sdl MosaicEffect reference PASS candidate PASS artwork PASS (5.37% checked, 12.64% raw)
 linux cpp winit MosaicEffect reference PASS candidate PASS artwork PASS (0.28%)
+linux cpp sdl Filters reference PASS candidate PASS artwork PASS (0.00%)
+linux cpp winit Filters reference PASS candidate PASS artwork PASS (0.00%)
+linux cpp sdl FlxSpriteFilters reference PASS candidate PASS known divergence (2.26%, recorded up to 4%): As the html5 row: the reference has real Lime 8.4.0-rc.1's StackBlur bug and kernel, and openfl-flight blurs with Flight's kernel and applies strength as Flash does. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels); agents/flight-gaps.md (Blur kernels against the Lime 8.4 reference).
+linux cpp winit FlxSpriteFilters reference PASS candidate PASS known divergence (2.37%, recorded up to 4%): As the html5 row: the reference has real Lime 8.4.0-rc.1's StackBlur bug and kernel, and openfl-flight blurs with Flight's kernel and applies strength as Flash does. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels); agents/flight-gaps.md (Blur kernels against the Lime 8.4 reference).
+linux cpp sdl Pathfinding reference PASS candidate PASS artwork PASS (0.00%)
+linux cpp winit Pathfinding reference PASS candidate PASS artwork PASS (0.13%)
+linux cpp sdl BlendModes reference PASS candidate PASS artwork PASS (0.04% checked, 22.05% raw)

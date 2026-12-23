@@ -1,0 +1,25 @@
+(node:4032402) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS demos/BunnyMark Royale build and Chromium canvas startup
+PASS demos/HerokuShaders Royale build and Chromium canvas startup
+PASS demos/NyanCat Royale build and Chromium SWFLite asset display
+PASS demos/PiratePig Royale build and Chromium canvas startup
+PASS features/display/AddingAnimation Royale build and Chromium canvas startup
+PASS features/display/CustomRendering Royale build and Chromium canvas startup
+PASS features/display/DisplayingABitmap Royale build and Chromium canvas startup
+PASS features/display/DrawingShapes Royale build and Chromium canvas startup
+PASS features/display/SimpleTilemap Royale build and Chromium canvas startup
+PASS features/display/UsingBitmapData Royale build and Chromium canvas startup
+PASS features/display/UsingSWFAssets Royale build and Chromium SWFLite asset display
+PASS features/display3D/HelloTriangle Royale build and Chromium canvas startup
+PASS features/display3D/Stage3DCamera Royale build and Chromium canvas startup
+PASS features/display3D/Stage3DMipmap Royale build and Chromium canvas startup
+PASS features/events/CreatingAMainLoop Royale build and Chromium canvas startup
+PASS features/events/CreatingCustomEvents Royale build and Chromium canvas startup
+PASS features/events/HandlingKeyboardEvents Royale build and Chromium canvas startup
+PASS features/events/HandlingMouseEvents Royale build and Chromium canvas startup
+PASS features/media/PlayingSound Royale build and Chromium canvas startup
+PASS features/media/PlayingVideo Royale build and Chromium canvas startup
+PASS features/text/AddingText Royale build and Chromium canvas startup
+PASS generator-openfl/as3 Royale build and Chromium canvas startup
+Flight AS3 acceptance: 22/22 passed

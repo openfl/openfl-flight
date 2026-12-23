@@ -27,9 +27,10 @@ for mode in ("stock-openfl", "openfl-flight"):
     browser = runs / f"html5-{mode}"
     rows = {row["name"]: row for row in json.loads((browser / "result.json").read_text())}
     assert set(rows) == expected
-    replay = "replay" if mode == "stock-openfl" else "replay2"
-    replay_file = runs / f"html5-{mode}-{replay}" / "result.json"
-    rows.update((row["name"], row) for row in json.loads(replay_file.read_text()))
+    attempts = ("replay",) if mode == "stock-openfl" else ("replay", "replay2", "replay3")
+    for attempt in attempts:
+        replay_file = runs / f"html5-{mode}-{attempt}" / "result.json"
+        rows.update((row["name"], row) for row in json.loads(replay_file.read_text()))
     assert all(case["reference"]["result"] == case["candidate"]["result"] == "PASS" for case in rows.values())
     assert {case["name"] for case in rows.values() if case["comparison"]["result"] != "PASS"} == {"FlxSpriteFilters"}
     assert rows["FlxSpriteFilters"]["comparison"]["result"] == "KNOWN DIVERGENCE"
