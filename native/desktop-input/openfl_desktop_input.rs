@@ -241,17 +241,24 @@ pub(super) fn with_window_host<T>(
         let entry = crate::ffi_find_winit_host(window.addr())?;
         return crate::ffi_with_winit_host(entry, |host| Some(winit_host(host)));
     }
+    // A window without a renderer (window-without-renderer.patch) is owned as an SDL WGPU window is.
+    if let Some(owner) = crate::ffi_find_sdl_wgpu_compat(window.addr()) {
+        return crate::ffi_with_sdl_native_window_host(owner.window.get(), sdl_host);
+    }
     let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
     return crate::ffi_with_sdl_gl_compat_host(token, sdl_host);
 }
 
-// Mutable access to the SDL host that Flight's GL compatibility owner keeps in its native window.
+// Mutable access to the SDL host that Flight's GL or WGPU compatibility owner keeps in its native window.
 pub(super) fn with_sdl_host_mut<T>(
     window: *const c_void,
     call: impl FnOnce(&mut flight_host_sdl::SdlHost) -> T,
 ) -> Option<T> {
-    let token = crate::ffi_resolve_sdl_gl_host(window.cast())?;
-    let pointer = crate::ffi_native_window_pointer(crate::ffi_sdl_gl_compat_window(token)?)?;
+    let native_window = match crate::ffi_find_sdl_wgpu_compat(window.addr()) {
+        Some(owner) => owner.window.get(),
+        None => crate::ffi_sdl_gl_compat_window(crate::ffi_resolve_sdl_gl_host(window.cast())?)?,
+    };
+    let pointer = crate::ffi_native_window_pointer(native_window)?;
     let owner = unsafe { pointer.as_ref() }?;
     let mut host = flight_host_native_loop::borrow_sdl_native_window_mut(&owner.window)?;
     return Some(call(&mut host));

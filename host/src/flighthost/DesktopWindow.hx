@@ -35,16 +35,26 @@ class DesktopWindow
 	public var inputIngress(default, null):flight.WinitHostInputIngressCapability;
 	public var lifecycle(default, null):flight.WinitHostLifecycleCapability;
 	public var appLoop(default, null):flight.WinitHostAppLoopCapability;
+	/** False for a window opened without a renderer: no GL context on SDL, no WGPU surface on Winit **/
+	public var hasRenderer(default, null):Bool = true;
 	#if openfl_flight_desktop_window
 	private var windowGeometry:FlightDesktopWindowGeometry;
 	private var canCloseWindow:Void->Bool;
 	#end
 
-	/** `transparent` asks for a window that shows what is behind it where its pixels' alpha is below 1 **/
-	public function new(title:String, width:Int, height:Int, visible:Bool, ?backend:FlightDesktopBackend, transparent:Bool = false)
+	/**
+		`transparent` asks for a window that shows what is behind it where its pixels' alpha is below 1. `renderer` false
+		asks for a window Flight neither draws nor presents to, for a caller that draws to it through its own graphics API
+		(a Vulkan one); where the host can't open one, the window has its renderer as usual (see `hasRenderer`)
+	**/
+	public function new(title:String, width:Int, height:Int, visible:Bool, ?backend:FlightDesktopBackend, transparent:Bool = false,
+			renderer:Bool = true)
 	{
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
+		#if openfl_flight_desktop_window_without_renderer
+		hasRenderer = renderer;
+		#end
 		try
 		{
 			switch (this.backend)
@@ -270,6 +280,9 @@ class DesktopWindow
 		FlightDesktopWindowGeometry.requestSdlStencil(options);
 		if (transparent) FlightDesktopWindowGeometry.requestSdlTransparent(options);
 		#end
+		#if openfl_flight_desktop_window_without_renderer
+		if (!hasRenderer) FlightDesktopWindowGeometry.requestSdlWithoutRenderer(options);
+		#end
 		sdlWindow = DesktopWindowHosts.createSdlHost(options);
 		flight.HostSdl.freeSdlHostOptions(options);
 		if (sdlWindow != null) return;
@@ -287,17 +300,19 @@ class DesktopWindow
 
 	private function openWinit(title:String, width:Int, height:Int, visible:Bool, transparent:Bool):Void
 	{
-		winitWindow = DesktopWindowHosts.createWinitHost(title, width, height, visible, transparent);
+		winitWindow = DesktopWindowHosts.createWinitHost(title, width, height, visible, transparent, hasRenderer);
 		if (winitWindow == null) throw new DesktopWindowCreationError("Flight could not create the Winit window.");
 
 		wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(winitWindow);
-		renderTarget = flight.HostWinit.createWinitHostRenderTarget(winitWindow);
+		// A window without a presentation surface has nothing to render to
+		renderTarget = hasRenderer ? flight.HostWinit.createWinitHostRenderTarget(winitWindow) : null;
 		inputSource = flight.HostWinit.getWinitHostInputSource(winitWindow);
 		inputIngress = flight.HostWinit.getWinitHostInputIngressCapability(winitWindow);
 		lifecycle = flight.HostWinit.getWinitHostLifecycleCapability(winitWindow);
 		appLoop = flight.HostWinit.getWinitHostAppLoopCapability(winitWindow);
 
-		if (wgpuDevice == null || renderTarget == null || inputSource == null || inputIngress == null || lifecycle == null || appLoop == null)
+		if (wgpuDevice == null || (hasRenderer && renderTarget == null) || inputSource == null || inputIngress == null || lifecycle == null
+			|| appLoop == null)
 			throw new haxe.Exception("Flight could not obtain the Winit window capabilities.");
 	}
 }
@@ -320,13 +335,19 @@ private class DesktopWindowHosts
 		return DesktopWindowHostsAbi.pumpWinitHost(cast host);
 	}
 
-	public static function createWinitHost(title:String, width:Int, height:Int, visible:Bool, transparent:Bool = false):WinitHost
+	/** `surface` false opens the window with no WGPU presentation surface (`hasRenderer` false) **/
+	public static function createWinitHost(title:String, width:Int, height:Int, visible:Bool, transparent:Bool = false,
+			surface:Bool = true):WinitHost
 	{
 		#if hl
-		return cast DesktopWindowHostsAbi.createWinitHost(title == null ? null : @:privateAccess title.toUtf8(), width, height, visible, transparent, 0);
+		final name = title == null ? null : @:privateAccess title.toUtf8();
 		#else
-		return cast DesktopWindowHostsAbi.createWinitHost(cpp.ConstCharStar.fromString(title), width, height, visible, transparent, 0);
+		final name = cpp.ConstCharStar.fromString(title);
 		#end
+		#if openfl_flight_desktop_window_without_renderer
+		if (!surface) return cast DesktopWindowHostsAbi.createWinitHostWithoutSurface(name, width, height, visible, transparent, 0);
+		#end
+		return cast DesktopWindowHostsAbi.createWinitHost(name, width, height, visible, transparent, 0);
 	}
 }
 
@@ -347,5 +368,11 @@ private extern class DesktopWindowHostsAbi
 	#if hl @:hlNative("flight", "openfl_desktop_create_winit_host") #else @:native("openfl_desktop_create_winit_host") #end
 	static function createWinitHost(title:#if hl hl.Bytes #else cpp.ConstCharStar #end, width:Int, height:Int, visible:Bool,
 		transparent:Bool, powerPreference:Int):#if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
+
+	#if openfl_flight_desktop_window_without_renderer
+	#if hl @:hlNative("flight", "openfl_desktop_create_winit_host_without_surface") #else @:native("openfl_desktop_create_winit_host_without_surface") #end
+	static function createWinitHostWithoutSurface(title:#if hl hl.Bytes #else cpp.ConstCharStar #end, width:Int, height:Int, visible:Bool,
+		transparent:Bool, powerPreference:Int):#if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
+	#end
 }
 #end

@@ -15,10 +15,12 @@ typedef struct DesktopWindowGeometry DesktopWindowGeometry;
 void *openfl_desktop_create_sdl_host(const void *options);
 void openfl_desktop_destroy_sdl_host(void *host);
 void *openfl_desktop_create_winit_host(const char *title, uint32_t width, uint32_t height, bool visible, bool transparent, uint32_t power_preference);
+void *openfl_desktop_create_winit_host_without_surface(const char *title, uint32_t width, uint32_t height, bool visible, bool transparent, uint32_t power_preference);
 uint32_t openfl_desktop_pump_winit_host(void *host);
 
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 void openfl_desktop_window_request_sdl_stencil(void *options);
+void openfl_desktop_window_request_sdl_without_renderer(void *options);
 void openfl_desktop_window_request_sdl_transparent(void *options);
 DesktopWindowGeometry *openfl_desktop_window_geometry(const void *window, bool winit);
 void openfl_desktop_window_watch_wgpu_loss(const DesktopWindowGeometry *geometry, const void *state);

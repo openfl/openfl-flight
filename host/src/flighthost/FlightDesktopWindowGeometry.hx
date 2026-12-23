@@ -80,6 +80,14 @@ class FlightDesktopWindowGeometry
 		DesktopWindowAbi.requestSdlTransparent(options);
 	}
 
+	#if openfl_flight_desktop_window_without_renderer
+	/** An SDL window with no GL context or WGPU surface, which the caller draws to through its own graphics API **/
+	private static function requestSdlWithoutRenderer(options:flight.SdlHostOptions):Void
+	{
+		DesktopWindowAbi.requestSdlWithoutRenderer(options);
+	}
+	#end
+
 	public static function openURL(value:String):Bool
 	{
 		if (value == null || value == "") return false;
@@ -428,6 +436,11 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_request_sdl_transparent") #else @:native("openfl_desktop_window_request_sdl_transparent") #end
 	static function requestSdlTransparent(options:flight.SdlHostOptions):Void;
+
+	#if openfl_flight_desktop_window_without_renderer
+	#if hl @:hlNative("flight", "openfl_desktop_window_request_sdl_without_renderer") #else @:native("openfl_desktop_window_request_sdl_without_renderer") #end
+	static function requestSdlWithoutRenderer(options:flight.SdlHostOptions):Void;
+	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_open_url") #else @:native("openfl_desktop_open_url") #end
 	static function openURL(url:RecordPointer, length:Int):Bool;

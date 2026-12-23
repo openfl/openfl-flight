@@ -11,6 +11,11 @@ HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_stencil)(vbyte *options) 
 }
 DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_stencil, _BYTES);
 
+HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_without_renderer)(vbyte *options) {
+    openfl_desktop_window_request_sdl_without_renderer(options);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_without_renderer, _BYTES);
+
 HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_transparent)(vbyte *options) {
     openfl_desktop_window_request_sdl_transparent(options);
 }
@@ -206,6 +211,11 @@ HL_PRIM vbyte *HL_NAME(openfl_desktop_create_winit_host)(vbyte *title, int width
     return (vbyte *)openfl_desktop_create_winit_host((const char *)title, (uint32_t)width, (uint32_t)height, visible, transparent, (uint32_t)power_preference);
 }
 DEFINE_PRIM(_BYTES, openfl_desktop_create_winit_host, _BYTES _I32 _I32 _BOOL _BOOL _I32);
+
+HL_PRIM vbyte *HL_NAME(openfl_desktop_create_winit_host_without_surface)(vbyte *title, int width, int height, bool visible, bool transparent, int power_preference) {
+    return (vbyte *)openfl_desktop_create_winit_host_without_surface((const char *)title, (uint32_t)width, (uint32_t)height, visible, transparent, (uint32_t)power_preference);
+}
+DEFINE_PRIM(_BYTES, openfl_desktop_create_winit_host_without_surface, _BYTES _I32 _I32 _BOOL _BOOL _I32);
 
 HL_PRIM int HL_NAME(openfl_desktop_pump_winit_host)(vbyte *host) {
     return (int)openfl_desktop_pump_winit_host(host);

@@ -202,6 +202,9 @@ class ExtraParamsMacro
 				if (abi.indexOf("openfl_desktop_window_take_notification(") != -1) Compiler.define("openfl_flight_desktop_window_notifications");
 				if (abi.indexOf("openfl_desktop_window_read_presentation_pixels(") != -1) Compiler.define("openfl_flight_desktop_window_capture");
 				if (abi.indexOf("openfl_desktop_window_native_handles(") != -1) Compiler.define("openfl_flight_desktop_window_native_handles");
+				if (abi.indexOf("openfl_desktop_window_request_sdl_without_renderer(") != -1
+					&& abi.indexOf("openfl_desktop_create_winit_host_without_surface(") != -1)
+					Compiler.define("openfl_flight_desktop_window_without_renderer");
 			}
 			if (feature == "window" && sys.io.File.getContent(header).indexOf("openfl_desktop_window_poll_context_loss(") != -1)
 				Compiler.define("openfl_flight_desktop_context_loss");

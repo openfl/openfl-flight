@@ -50,6 +50,17 @@ pub unsafe extern "C" fn openfl_desktop_window_request_sdl_transparent(
     unsafe { crate::flight_set_sdl_host_options_transparent(options, true) };
 }
 
+/// Asks for an SDL window with no GL context and no WGPU surface, for a caller that draws to it through its own
+/// graphics API (a Vulkan one), through the host's renderer-less backend (`window-without-renderer.patch`).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_request_sdl_without_renderer(
+    options: *mut flight_host_sdl::SdlHostOptions,
+) {
+    let Some(options) = (unsafe { options.as_mut() }) else { return };
+    options.render_backend = flight_host_sdl::SdlHostRenderBackend::None;
+    options.gl_context_options = None;
+}
+
 /// The window's platform handles, as raw-window-handle gives them, for a caller that makes its own surface on the
 /// window (a Vulkan one). 32 bytes, little-endian: kind (1 Xlib, 2 XCB, 3 Wayland) at 0, screen at 4, display (the
 /// Xlib Display, xcb_connection_t or wl_display) at 8, window (the X window or wl_surface) at 16 and visual id at 24.
@@ -1168,6 +1179,32 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
     transparent: bool,
     power_preference: u32,
 ) -> *mut crate::FfiWinitHostHandle {
+    unsafe { create_winit_host(title, width, height, visible, transparent, power_preference, true) }
+}
+
+/// Creates a Winit host as `openfl_desktop_create_winit_host` does, with no WGPU presentation surface on the window, for
+/// a caller that draws to it through its own graphics API (a Vulkan one). The host keeps its WGPU device.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_create_winit_host_without_surface(
+    title: *const std::ffi::c_char,
+    width: u32,
+    height: u32,
+    visible: bool,
+    transparent: bool,
+    power_preference: u32,
+) -> *mut crate::FfiWinitHostHandle {
+    unsafe { create_winit_host(title, width, height, visible, transparent, power_preference, false) }
+}
+
+unsafe fn create_winit_host(
+    title: *const std::ffi::c_char,
+    width: u32,
+    height: u32,
+    visible: bool,
+    transparent: bool,
+    power_preference: u32,
+    presentation_surface: bool,
+) -> *mut crate::FfiWinitHostHandle {
     let mut event_loop = WINIT_EVENT_LOOP.with(|cell| cell.get());
     if event_loop.is_null() {
         event_loop = unsafe { crate::flight_create_winit_native_event_loop() };
@@ -1176,9 +1213,13 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
         }
         WINIT_EVENT_LOOP.with(|cell| cell.set(event_loop));
     }
-    let window = unsafe {
-        crate::flight_create_winit_native_window_with_transparency(event_loop, title, width, height, visible, transparent, power_preference,
-            std::ptr::null_mut())
+    let window = if presentation_surface {
+        unsafe {
+            crate::flight_create_winit_native_window_with_transparency(event_loop, title, width, height, visible, transparent,
+                power_preference, std::ptr::null_mut())
+        }
+    } else {
+        unsafe { create_winit_window_without_surface(event_loop, title, width, height, visible, transparent, power_preference) }
     };
     if window.is_null() {
         return std::ptr::null_mut();
@@ -1196,6 +1237,56 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
         return std::ptr::null_mut();
     };
     std::ptr::without_provenance_mut(token)
+}
+
+// `flight_create_winit_native_window_with_transparency`, with the host option that leaves the presentation surface out.
+unsafe fn create_winit_window_without_surface(
+    event_loop: *mut crate::FfiNativeEventLoopHandle,
+    title: *const std::ffi::c_char,
+    width: u32,
+    height: u32,
+    visible: bool,
+    transparent: bool,
+    power_preference: u32,
+) -> *mut crate::FfiNativeWindowHandle {
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if !crate::ffi_native_event_loop_accepts(event_loop, crate::FfiNativeBackendKind::Winit) {
+            return Err(crate::FfiWindowFailure::local("event-loop", "the winit native event loop is invalid, busy or wrong-thread"));
+        }
+        let preference = match power_preference {
+            0 => flight_host_winit::WinitHostPowerPreference::None,
+            1 => flight_host_winit::WinitHostPowerPreference::LowPower,
+            2 => flight_host_winit::WinitHostPowerPreference::HighPerformance,
+            _ => return Err(crate::FfiWindowFailure::local("options", format!("unknown winit power preference {power_preference}"))),
+        };
+        if width == 0 || height == 0 {
+            return Err(crate::FfiWindowFailure::local("options", "winit native-window dimensions must be nonzero"));
+        }
+        let title = if title.is_null() {
+            None
+        } else {
+            Some(unsafe { std::ffi::CStr::from_ptr(title) }
+                .to_str()
+                .map_err(|_| crate::FfiWindowFailure::local("options", "winit native-window title is not UTF-8"))?)
+        };
+        let options = flight_host_winit::WinitHostOptions {
+            transparent,
+            power_preference: preference,
+            presentation_surface: false,
+            ..flight_host_winit::create_winit_window_options(title, f64::from(width), f64::from(height), visible)
+        };
+        let host = crate::ffi_create_winit_event_loop_host(event_loop, &options)?;
+        let pointer = crate::ffi_create_native_window(host)
+            .ok_or_else(|| crate::FfiWindowFailure::local("event-loop", "the winit native event loop is invalid, busy or wrong-thread"))?;
+        if crate::ffi_populate_winit_native_window(pointer).is_none() {
+            let handle = crate::ffi_native_window_handle(pointer).unwrap_or(std::ptr::null_mut());
+            let _ = unsafe { crate::flight_destroy_native_window(handle) };
+            return Err(crate::FfiWindowFailure::local("carriers", "could not expose the winit native window carriers"));
+        }
+        return crate::ffi_native_window_handle(pointer)
+            .ok_or_else(|| crate::FfiWindowFailure::local("carriers", "the winit native window alignment could not be tagged"));
+    }));
+    unsafe { crate::ffi_finish_window_creation(event_loop, std::ptr::null_mut(), result, "winit native window creation panicked") }
 }
 
 /// Pumps one Winit host made by `openfl_desktop_create_winit_host` without pumping or ending its
