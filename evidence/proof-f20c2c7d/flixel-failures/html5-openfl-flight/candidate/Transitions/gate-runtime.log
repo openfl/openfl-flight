@@ -1,0 +1,45 @@
+(node:3825977) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[3825989:3826005:1223/054527.224473:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3825989:3826005:1223/054527.227666:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826005:1223/054527.229239:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3825989:3826005:1223/054527.229312:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3825989:3826005:1223/054527.229341:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3825989:3826005:1223/054527.229795:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826005:1223/054527.229826:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826013:1223/054527.233306:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826013:1223/054527.233348:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826013:1223/054527.233361:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826005:1223/054527.256411:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826005:1223/054527.297681:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:35243/devtools/browser/5cdd59d6-aa13-4abd-bc6f-43636a814ae0
+[3825989:3825989:1223/054527.444499:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3825989:1223/054527.444672:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3826005:1223/054527.444781:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3826005:1223/054527.444808:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3825989:1223/054527.445676:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3825989:1223/054527.449694:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3825989:1223/054527.473600:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3826005:1223/054527.473636:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3825989:3826005:1223/054527.473745:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3825989:3825989:1223/054527.475393:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3826005:1223/054527.475655:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3825989:1223/054527.499783:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[3825989:3825989:1223/054527.500574:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3826005:1223/054527.500799:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3825989:1223/054527.514644:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3825989:3826005:1223/054527.517166:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3825989:3825989:1223/054527.521482:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+Demo capture /tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/Transitions/gate-frame-before.png took 12805 ms, 3/3 scene samples, first match 11770 ms, first motion unseen ms
+Demo capture /tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/Transitions/gate-frame.png took 15450 ms, 0/15 scene samples, first match unseen ms, first motion unseen ms
+file:///tmp/quimby-6c5ebe6f/verify-f20c2c7d/product/test/display-smoke/haxeflixel-artwork.mjs:154
+  throw new Error(`Timed out waiting for ${expected} (${matched}/${sampled} frames matched scene colors)`);
+        ^
+
+Error: Timed out waiting for stable, nonblank demo artwork (0/15 frames matched scene colors)
+    at captureArtwork (file:///tmp/quimby-6c5ebe6f/verify-f20c2c7d/product/test/display-smoke/haxeflixel-artwork.mjs:154:9)
+    at async checkHaxeFlixelArtwork (file:///tmp/quimby-6c5ebe6f/verify-f20c2c7d/product/test/display-smoke/check-browser.mjs:823:8)
+    at async file:///tmp/quimby-6c5ebe6f/verify-f20c2c7d/product/test/display-smoke/check-browser.mjs:185:7
+
+Node.js v22.23.0

@@ -10,6 +10,10 @@ The 65 browser gate commands passed before the native gate. In focused Chromium 
 
 ## Vulkan and compatibility
 
-All four stock Vulkan smoke runs passed using the lavapipe ICD, covering SDL and Winit on HashLink and hxcpp. They reported a Vulkan mailbox swapchain, concurrent device isolation, and the expected skips for hardware frame pacing and renderer fault injection. The first build used lime-flight's default 8.3.2 API label. The passing build set the 8.4 label in the scratch project while keeping the smoke sources intact. A separate hxcpp Linux Flixel build showed Vulkan being linked without an explicit Vulkan request. [Vulkan device](logs/vulkan-info.log) [hxcpp Winit smoke](logs/vulkan-cpp-winit-run.log) [Default hxcpp Vulkan link](logs/hxcpp-vulkan-default-link.log)
+All four stock Vulkan smoke runs passed using the lavapipe ICD, covering SDL and Winit on HashLink and hxcpp. They reported a Vulkan mailbox swapchain, concurrent device isolation, and the expected skips for hardware frame pacing and renderer fault injection. The first build used lime-flight's default 8.3.2 API label. The passing build set the 8.4 label in the scratch project while keeping the smoke sources intact. A separate hxcpp Linux Flixel build emitted the Vulkan define by default. [Vulkan device](logs/vulkan-info.log) [hxcpp Winit smoke](logs/vulkan-cpp-winit-run.log) [Default hxcpp Vulkan link](logs/hxcpp-vulkan-default-link.log)
 
 The compatibility catalog passed 128/128 on HashLink and hxcpp. Chromium reported 108 passes, zero failures and 20 expected blocks. [Chromium catalog](catalog-browser.json)
+
+## Audio input
+
+AudioInputTest, AudioInputOptionsTest and ALCCaptureTest passed all 17 applicable native methods and all 54 assertions per runtime along the no-device path. Chromium passed 14/14 methods. The ordinary hxcpp audio-input build did not request Vulkan and still compiled the Vulkan sources. The linked executable contained the Vulkan symbols. [Audio method results](lime-methods.tsv) [Default Vulkan compilation and symbols](logs/hxcpp-vulkan-default-link.log)

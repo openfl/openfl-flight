@@ -28,7 +28,7 @@ if [[ "$runtime" != all ]]; then
   output+="-$runtime"
 fi
 if [[ -n "${QUIMBY_FLIXEL_CPP_CACHE:-}" ]]; then
-  export HXCPP_COMPILE_CACHE="$p/$QUIMBY_FLIXEL_CPP_CACHE"
+  export HXCPP_COMPILE_CACHE="$p/${QUIMBY_FLIXEL_CPP_CACHE%-tail}"
 fi
 if [[ -n "${3:-}" ]]; then output+="-$3"; fi
 label="flixel-$output"
