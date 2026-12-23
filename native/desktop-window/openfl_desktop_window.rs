@@ -50,6 +50,41 @@ pub unsafe extern "C" fn openfl_desktop_window_request_sdl_transparent(
     unsafe { crate::flight_set_sdl_host_options_transparent(options, true) };
 }
 
+/// The window's platform handles, as raw-window-handle gives them, for a caller that makes its own surface on the
+/// window (a Vulkan one). 32 bytes, little-endian: kind (1 Xlib, 2 XCB, 3 Wayland) at 0, screen at 4, display (the
+/// Xlib Display, xcb_connection_t or wl_display) at 8, window (the X window or wl_surface) at 16 and visual id at 24.
+/// False on any other platform, or when the window has none now.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_native_handles(geometry: *const DesktopWindowGeometry, output: *mut u8) -> bool {
+    use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    if output.is_null() { return false; }
+    let handles = with_window_host(geometry.native_window, geometry.winit,
+        |host| Some((flight_host_sdl::get_sdl_host_display_handle(host).ok()?.as_raw(),
+            flight_host_sdl::get_sdl_host_window_handle(host).ok()?.as_raw())),
+        |host| Some((flight_host_winit::get_winit_host_display_handle(host).ok()?.as_raw(),
+            flight_host_winit::get_winit_host_window_handle(host).ok()?.as_raw()))).flatten();
+    let Some((display, window)) = handles else { return false };
+    let fields: (u32, i32, u64, u64, u32) = match (display, window) {
+        (RawDisplayHandle::Xlib(display), RawWindowHandle::Xlib(window)) => (1, display.screen,
+            display.display.map_or(0, |pointer| pointer.as_ptr().addr() as u64), window.window as u64, window.visual_id as u32),
+        (RawDisplayHandle::Xcb(display), RawWindowHandle::Xcb(window)) => (2, display.screen,
+            display.connection.map_or(0, |pointer| pointer.as_ptr().addr() as u64), window.window.get() as u64,
+            window.visual_id.map_or(0, |visual| visual.get())),
+        (RawDisplayHandle::Wayland(display), RawWindowHandle::Wayland(window)) => (3, 0,
+            display.display.as_ptr().addr() as u64, window.surface.as_ptr().addr() as u64, 0),
+        _ => return false,
+    };
+    let output = unsafe { std::slice::from_raw_parts_mut(output, 32) };
+    output[0..4].copy_from_slice(&fields.0.to_le_bytes());
+    output[4..8].copy_from_slice(&fields.1.to_le_bytes());
+    output[8..16].copy_from_slice(&fields.2.to_le_bytes());
+    output[16..24].copy_from_slice(&fields.3.to_le_bytes());
+    output[24..28].copy_from_slice(&fields.4.to_le_bytes());
+    output[28..32].copy_from_slice(&0u32.to_le_bytes());
+    true
+}
+
 unsafe extern "C" {
     fn SDL_OpenURL(url: *const c_char) -> bool;
     fn SDL_CreateSystemCursor(id: i32) -> *mut c_void;

@@ -100,6 +100,10 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_presentation_size)(const vbyte *geome
     return openfl_desktop_window_presentation_size((const DesktopWindowGeometry *)geometry, output);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_presentation_size, _BYTES _BYTES);
+HL_PRIM bool HL_NAME(openfl_desktop_window_native_handles)(const vbyte *geometry, vbyte *output) {
+    return openfl_desktop_window_native_handles((const DesktopWindowGeometry *)geometry, output);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_native_handles, _BYTES _BYTES);
 
 HL_PRIM bool HL_NAME(openfl_desktop_window_read_presentation_pixels)(const vbyte *geometry,
     int x, int y, int width, int height, vbyte *output, int length) {

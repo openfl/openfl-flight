@@ -249,6 +249,19 @@ class FlightDesktopWindowGeometry
 	}
 	#end
 
+	#if openfl_flight_desktop_window_native_handles
+	/**
+		The window's platform handles, for a Vulkan surface: 32 bytes as openfl_desktop_window_native_handles writes
+		them (kind 1 Xlib, 2 XCB, 3 Wayland at 0, the display at 8 and the window at 16), or null where there are none.
+	**/
+	private function nativeHandles():Bytes
+	{
+		final handles = Bytes.alloc(32);
+		final data:RecordPointer = #if hl handles.getData() #else cpp.Pointer.arrayElem(handles.getData(), 0).ptr #end;
+		return DesktopWindowAbi.nativeHandles(geometry, data) ? handles : null;
+	}
+	#end
+
 	#if openfl_flight_desktop_window_capture
 	private function captureOperations():WindowHost.WindowFrameCapture
 	{
@@ -474,6 +487,11 @@ private extern class DesktopWindowAbi
 	#if openfl_flight_desktop_window_icon
 	#if hl @:hlNative("flight", "openfl_desktop_window_set_icon") #else @:native("openfl_desktop_window_set_icon") #end
 	static function setIcon(geometry:GeometryHandle, pixels:RecordPointer, length:Int, width:Int, height:Int):Bool;
+	#end
+
+	#if openfl_flight_desktop_window_native_handles
+	#if hl @:hlNative("flight", "openfl_desktop_window_native_handles") #else @:native("openfl_desktop_window_native_handles") #end
+	static function nativeHandles(geometry:GeometryHandle, output:RecordPointer):Bool;
 	#end
 
 	#if openfl_flight_desktop_window_capture

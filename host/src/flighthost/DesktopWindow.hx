@@ -173,6 +173,11 @@ class DesktopWindow
 	public inline function setIcon(pixels:haxe.io.Bytes, width:Int, height:Int):Void windowGeometry?.setIcon(pixels, width, height);
 	#end
 
+	#if openfl_flight_desktop_window_native_handles
+	/** The window's platform handles, which a Vulkan surface is made from (see FlightDesktopWindowGeometry), or null **/
+	public inline function nativeHandles():haxe.io.Bytes return windowGeometry?.nativeHandles();
+	#end
+
 	#if openfl_flight_desktop_window_capture
 	public inline function captureOperations():WindowHost.WindowFrameCapture
 		return backend == WINIT ? windowGeometry?.captureOperations() : null;
