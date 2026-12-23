@@ -80,3 +80,9 @@ The completed HashLink sweeps passed all 43 demos under SDL and Winit in both mo
 ## Full Flixel browser sweeps
 
 Both modes reached 43/43 paired reference and candidate runtime passes after focused replays. Each recorded 42 artwork matches and one known FlxSpriteFilters divergence. The stock-OpenFL first sweep had a candidate capture timeout in CollisionAndGrouping, which passed its replay. The OpenFL Flight first sweep had a reference capture timeout in FlxPieDial, followed by a candidate capture timeout on its first replay. Both sides passed the second replay at 0.28% artwork difference. [Original browser lane totals](flixel-summary.tsv) [FlxPieDial passing replay](flixel-html5-openfl-flight-replay2.json)
+
+## Completed native Flixel matrix
+
+The final hxcpp results cover each of the 43 pinned demos exactly once per backend and mode across the two demo sets. All four hxcpp lanes recorded 43 reference and 43 candidate passes, plus 42 artwork matches and the single FlxSpriteFilters divergence per lane. The same totals hold across the four HashLink lanes. The paired browser lanes reach those totals after the focused replays documented above. [Verified matrix](logs/flixel-verified-matrix.log)
+
+A redundant launcher briefly truncated the Linux stock-OpenFL console log before it was stopped. The original per-demo result JSON remained intact and supplied the counts. No product source was edited during verification.
