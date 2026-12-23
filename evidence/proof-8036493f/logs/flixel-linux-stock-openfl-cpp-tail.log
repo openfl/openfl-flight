@@ -5,3 +5,6 @@ Note: native stock-openfl lanes run openfl-flight built by lime-flight tools (li
 linux cpp sdl FlxFloodFill reference PASS candidate PASS artwork PASS (0.00%)
 linux cpp winit FlxFloodFill reference PASS candidate PASS artwork PASS (0.00%)
 linux cpp sdl FloodFill reference PASS candidate PASS artwork PASS (0.00%)
+linux cpp winit FloodFill reference PASS candidate PASS artwork PASS (0.00%)
+linux cpp sdl FlxShape reference PASS candidate PASS artwork PASS (2.19%)
+linux cpp winit FlxShape reference PASS candidate PASS artwork PASS (2.82%)

@@ -101,6 +101,11 @@ sdl	cpp	MosaicEffect	PASS	PASS	PASS	0.04539295392953929	Rendered demo artwork
 winit	cpp	MosaicEffect	PASS	PASS	PASS	0.0027961404914529915	Rendered demo artwork	
 sdl	cpp	Filters	PASS	PASS	PASS	0	Rendered demo artwork	
 winit	cpp	Filters	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	cpp	FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.022639973958333334	Rendered demo artwork	known divergence (2.26%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
+winit	cpp	FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.023727213541666667	Rendered demo artwork	known divergence (2.37%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
 sdl	cpp	FlxFloodFill	PASS	PASS	PASS	0	Rendered demo artwork	
 winit	cpp	FlxFloodFill	PASS	PASS	PASS	0	Rendered demo artwork	
 sdl	cpp	FloodFill	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	cpp	FloodFill	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	cpp	FlxShape	PASS	PASS	PASS	0.021883524277141297	Rendered demo artwork	
+winit	cpp	FlxShape	PASS	PASS	PASS	0.02817785051827605	Rendered demo artwork	

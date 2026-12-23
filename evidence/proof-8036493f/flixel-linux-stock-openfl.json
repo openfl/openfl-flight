@@ -4877,6 +4877,103 @@
     }
   },
   {
+    "name": "FlxSpriteFilters",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "KNOWN DIVERGENCE",
+      "changedPixels": 0.022639973958333334,
+      "limit": 0.02,
+      "knownDivergence": {
+        "target": "linux",
+        "candidate": "stock-openfl",
+        "referenceLime": "8.4.0-rc.1",
+        "maxDifference": 0.03,
+        "reason": "The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp.",
+        "record": "agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)"
+      },
+      "detail": "known divergence (2.26%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)."
+    },
+    "reference": {
+      "logDirectory": "run-UfkUIa/reference/linux-cpp-sdl/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp/run-UfkUIa/reference/linux-cpp-sdl/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-UfkUIa/candidate/linux-cpp-sdl/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp/run-UfkUIa/candidate/linux-cpp-sdl/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSpriteFilters",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "KNOWN DIVERGENCE",
+      "changedPixels": 0.023727213541666667,
+      "limit": 0.02,
+      "knownDivergence": {
+        "target": "linux",
+        "candidate": "stock-openfl",
+        "referenceLime": "8.4.0-rc.1",
+        "maxDifference": 0.03,
+        "reason": "The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp.",
+        "record": "agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)"
+      },
+      "detail": "known divergence (2.37%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)."
+    },
+    "reference": {
+      "logDirectory": "run-UfkUIa/reference/linux-cpp-sdl/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp/run-UfkUIa/reference/linux-cpp-sdl/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-UfkUIa/candidate/linux-cpp-winit/FlxSpriteFilters",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp/run-UfkUIa/candidate/linux-cpp-winit/FlxSpriteFilters/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
     "name": "FlxFloodFill",
     "target": "linux",
     "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
@@ -5008,6 +5105,131 @@
       ],
       "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/candidate/linux-cpp-sdl/FloodFill/gate-frame.png",
       "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/candidate/linux-cpp-sdl/FloodFill/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FloodFill",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.6008375682288726,
+        0.7443064182194618
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Nl9YJ6/reference/linux-cpp-sdl/FloodFill",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/reference/linux-cpp-sdl/FloodFill/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/reference/linux-cpp-sdl/FloodFill/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Nl9YJ6/candidate/linux-cpp-winit/FloodFill",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/candidate/linux-cpp-winit/FloodFill/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/candidate/linux-cpp-winit/FloodFill/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxShape",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.021883524277141297,
+      "limit": 0.055
+    },
+    "reference": {
+      "logDirectory": "run-Nl9YJ6/reference/linux-cpp-sdl/FlxShape",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/reference/linux-cpp-sdl/FlxShape/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Nl9YJ6/candidate/linux-cpp-sdl/FlxShape",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/candidate/linux-cpp-sdl/FlxShape/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxShape",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.02817785051827605,
+      "limit": 0.055
+    },
+    "reference": {
+      "logDirectory": "run-Nl9YJ6/reference/linux-cpp-sdl/FlxShape",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/reference/linux-cpp-sdl/FlxShape/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Nl9YJ6/candidate/linux-cpp-winit/FlxShape",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl-cpp-tail/run-Nl9YJ6/candidate/linux-cpp-winit/FlxShape/gate-frame.png",
       "result": "PASS",
       "detail": "Rendered demo artwork"
     }

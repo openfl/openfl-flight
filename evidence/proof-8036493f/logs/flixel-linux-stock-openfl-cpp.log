@@ -18,3 +18,5 @@ linux cpp sdl MosaicEffect reference PASS candidate PASS artwork PASS (4.54% che
 linux cpp winit MosaicEffect reference PASS candidate PASS artwork PASS (0.28%)
 linux cpp sdl Filters reference PASS candidate PASS artwork PASS (0.00%)
 linux cpp winit Filters reference PASS candidate PASS artwork PASS (0.00%)
+linux cpp sdl FlxSpriteFilters reference PASS candidate PASS known divergence (2.26%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
+linux cpp winit FlxSpriteFilters reference PASS candidate PASS known divergence (2.37%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).

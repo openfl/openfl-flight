@@ -76,3 +76,7 @@ All expanded npm checks passed, including public declarations, smoke, Stage3D, b
 ## Native Flixel
 
 The completed HashLink sweeps passed all 43 demos under SDL and Winit in both modes. Each lane recorded 42 artwork matches and the documented FlxSpriteFilters divergence. The Linux stock-OpenFL compatibility mode uses the project harness's native OpenFL Flight frontend, while retaining real Lime and stock OpenFL as the reference. [Lane totals](flixel-summary.tsv)
+
+## Full Flixel browser sweeps
+
+Both modes reached 43/43 paired reference and candidate runtime passes after focused replays. Each recorded 42 artwork matches and one known FlxSpriteFilters divergence. The stock-OpenFL first sweep had a candidate capture timeout in CollisionAndGrouping, which passed its replay. The OpenFL Flight first sweep had a reference capture timeout in FlxPieDial, followed by a candidate capture timeout on its first replay. Both sides passed the second replay at 0.28% artwork difference. [Original browser lane totals](flixel-summary.tsv) [FlxPieDial passing replay](flixel-html5-openfl-flight-replay2.json)
