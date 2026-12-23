@@ -17,3 +17,7 @@ The compatibility catalog passed 128/128 on HashLink and hxcpp. Chromium reporte
 ## Audio input
 
 AudioInputTest, AudioInputOptionsTest and ALCCaptureTest passed all 17 applicable native methods and all 54 assertions per runtime along the no-device path. Chromium passed 14/14 methods. The ordinary hxcpp audio-input build did not request Vulkan and still compiled the Vulkan sources. The linked executable contained the Vulkan symbols. [Audio method results](lime-methods.tsv) [Default Vulkan compilation and symbols](logs/hxcpp-vulkan-default-link.log)
+
+## Resource leak coverage
+
+Both native runs accounted for all 21 methods with 15 passes, six environment skips, zero failures and 29 passing assertions. Chromium passed its only applicable method. The no-device and unavailable backend paths are marked in the [method results](lime-methods.tsv).

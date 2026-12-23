@@ -1,7 +1,10 @@
 Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+legacy	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	225	217	0	8	571	571	0
 webview	web	True	ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement	2	2	0	0	6	6	0
 videobytes	web	True	media.VideoBytesTest.testNothingOpensFromNoBytes	3	3	0	0	12	12	0
 audioinput	hl	True	media.ALCCaptureTest.testCaptureIsNativeOnly	17	17	0	0	54	54	0
 audioinput	cpp	True	media.ALCCaptureTest.testCaptureIsNativeOnly	17	17	0	0	54	54	0
 audioinput	web	True	media.AudioInputTest.testThePermissionStatusIsOneOfTheThree	14	14	0	0	67	67	0
+resourceleak	hl	True	system.ResourceLeakTest.testWindowsOpenedAndClosedKeepNothing	21	15	0	6	29	29	0
+resourceleak	cpp	True	system.ResourceLeakTest.testWindowsOpenedAndClosedKeepNothing	21	15	0	6	29	29	0
 resourceleak	web	True	system.ResourceLeakTest.testWhatIsKeptIsMeasuredOnlyOnWindowsAndLinux	1	1	0	0	1	1	0
