@@ -150,6 +150,38 @@
 		<set name="FLIGHTHOST_TOOLKIT_EFSW_LINKED" value="1" />
 	</section>
 
+	<!-- OpenAL Soft 1.25.2, at the commit Lime 8.4.0-rc.1 pins, with Lime's file list and its hand-written CMake
+	     outputs (custom/openal), linked statically as stock links it. Used for capture only (native/audio-capture);
+	     playback stays on Flight's mixer. Its sources need C++20, which Lime's list asks hxcpp for with cxx_standard;
+	     the hxcpp pinned here predates that attribute and appends -std=c++11 after a group's flags, so hxcpp links
+	     the archive flighthost.NativeToolkit builds from this group (NativeBindingBuild.ARCHIVED_FOR_CPP), and the
+	     flag below is for that archive. OpenAL Soft opens its
+	     PulseAudio, ALSA and OSS backends with dlopen, so nothing of theirs is linked. LGPL-2.0 or later: see
+	     THIRD_PARTY_NOTICES.md -->
+	<section if="FLIGHTHOST_TOOLKIT_OPENAL" unless="FLIGHTHOST_TOOLKIT_OPENAL_LINKED">
+		<set name="native_toolkit_openal_static" value="1" />
+		<include name="${this_dir}/openal-files.xml" />
+		<files id="native-toolkit-openal">
+			<compilerflag value="-std=c++20" unless="windows" />
+			<compilerflag value="/std:c++20" if="windows" unless="mingw" />
+			<compilerflag value="-std=c++20" if="mingw" />
+		</files>
+		<target id="haxe">
+			<files id="native-toolkit-openal" />
+			<lib name="-lpthread" if="linux" />
+			<lib name="-ldl" if="linux" />
+			<lib name="-lm" if="linux" />
+			<vflag name="-framework" value="CoreAudio" if="mac" />
+			<vflag name="-framework" value="AudioToolbox" if="mac" />
+			<vflag name="-framework" value="AudioUnit" if="mac" />
+			<lib name="ole32.lib" if="windows" unless="mingw" />
+			<lib name="winmm.lib" if="windows" unless="mingw" />
+			<lib name="-lole32" if="mingw" />
+			<lib name="-lwinmm" if="mingw" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_OPENAL_LINKED" value="1" />
+	</section>
+
 	<!-- Lime 8.4's video decoder (native/video): its VideoDecoder.cpp and, on Linux, its GStreamer backend, which loads
 	     GStreamer with dlopen as it is needed, so nothing of GStreamer's is linked -->
 	<section if="FLIGHTHOST_TOOLKIT_VIDEO" unless="FLIGHTHOST_TOOLKIT_VIDEO_LINKED">

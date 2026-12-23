@@ -104,6 +104,8 @@ class NativeToolkit
 					add("curl/include");
 				case "ipc":
 					add("native-ipc/include");
+				case "openal":
+					add("openal/include");
 				case "freetype":
 					add("custom/freetype/include");
 					add("freetype/include");

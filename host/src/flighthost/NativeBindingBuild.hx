@@ -10,6 +10,13 @@ import sys.FileSystem;
 class NativeBindingBuild
 {
 	/**
+		Toolkit libraries hxcpp links from the cached archive HashLink uses (flighthost.NativeToolkit) rather than
+		building from their file lists: hxcpp 4.3.2, the pinned toolchain, appends `-std=c++11` after a group's own
+		flags and predates Lime's `cxx_standard`, so it cannot compile OpenAL Soft's C++20 sources.
+	**/
+	private static final ARCHIVED_FOR_CPP = ["openal"];
+
+	/**
 		`toolkit` names vendored third-party libraries (native/thirdparty) the binding links: hxcpp builds them from
 		their file lists for C++, and HashLink links them from a cached static archive (flighthost.NativeToolkit).
 	**/
@@ -43,12 +50,21 @@ class NativeBindingBuild
 					+ '<compilerflag name="-x" value="c" unless="windows" />'
 					+ '$files</files><target id="haxe"><files id="$group" /></target>';
 			}
-			if (toolkit != null && toolkit.length > 0)
+			// Libraries hxcpp cannot compile itself are linked from the archive HashLink uses
+			final built = toolkit == null ? [] : toolkit.filter(library -> !ARCHIVED_FOR_CPP.contains(library));
+			final archived = toolkit == null ? [] : toolkit.filter(library -> ARCHIVED_FOR_CPP.contains(library));
+			if (built.length > 0)
 			{
 				final toolkitPath = StringTools.htmlEscape(FileSystem.absolutePath(Path.join([root, "native", "thirdparty"])), true);
 				xml += '<set name="NATIVE_TOOLKIT_PATH" value="$toolkitPath" />';
-				for (library in toolkit) xml += '<set name="FLIGHTHOST_TOOLKIT_${library.toUpperCase()}" value="1" />';
+				for (library in built) xml += '<set name="FLIGHTHOST_TOOLKIT_${library.toUpperCase()}" value="1" />';
 				xml += '<include name="$toolkitPath/toolkit.xml" />';
+			}
+			if (archived.length > 0)
+			{
+				final archive = NativeToolkit.archive(root, archived, Context.currentPos());
+				xml += '<target id="haxe"><lib name="${StringTools.htmlEscape(archive.path, true)}" />'
+					+ archive.linkFlags.map(flag -> '<lib name="${StringTools.htmlEscape(flag, true)}" />').join("") + '</target>';
 			}
 			Context.getLocalClass().get().meta.add(":buildXml", [macro $v{xml}], Context.currentPos());
 		}
