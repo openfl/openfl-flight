@@ -4937,7 +4937,8 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   as the note says for "elsewhere". Lime's suite runs its real-menu cases only on Windows and in the browser, so on
   Linux only `ui.TrayIconTest.testTheEventsCarryThePositionAndButton` and
   `system.ResourceLeakTest.testTrayIconsMadeAndClosedKeepNothing` skip, as they do on a stock host without
-  AppIndicator. An opt-in host capability is asked upstream ("Opt-in Linux popup and tray menus" in
+  AppIndicator. `system.ResourceLeakTest.testMenuBarsSetAgainAndAgainKeepNothing` also passes without measuring,
+  as it checks `Menu.isSupported`; stock measures it on a host with GTK 3 and X11 (2026-12-23). An opt-in host capability is asked upstream ("Opt-in Linux popup and tray menus" in
   `flight-upstream.md`).
 - **Windows and macOS menus.** Lime builds them in native-desktop (Win32 and Cocoa). They are to be carried as stock
   does; not yet, as neither platform builds here. Until then the primitives above report no support there too.
