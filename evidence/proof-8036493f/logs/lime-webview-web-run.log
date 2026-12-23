@@ -1,0 +1,91 @@
+(node:2988131) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[2988148:2988165:1222/233359.490522:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2988148:2988165:1222/233359.490678:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988165:1222/233359.491739:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2988148:2988165:1222/233359.491839:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2988148:2988165:1222/233359.491907:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2988148:2988165:1222/233359.491951:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988165:1222/233359.492615:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988173:1222/233359.493705:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988173:1222/233359.493788:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988173:1222/233359.493887:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988165:1222/233359.500660:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988165:1222/233359.512324:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:37443/devtools/browser/99618586-cc59-4b88-acf5-75fcf27135f5
+[2988148:2988148:1222/233359.588382:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988148:1222/233359.588544:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988165:1222/233359.588655:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988165:1222/233359.588740:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988148:1222/233359.588881:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988148:1222/233359.591450:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988148:1222/233359.607168:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988165:1222/233359.607167:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2988148:2988165:1222/233359.608495:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2988148:2988148:1222/233359.609454:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988165:1222/233359.609565:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988148:1222/233359.623729:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[2988148:2988148:1222/233359.623948:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988165:1222/233359.624484:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988148:1222/233359.632483:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2988148:2988165:1222/233359.632623:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2988148:2988148:1222/233359.634039:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /app.mjs HTTP/1.1" 200 -
+Running ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-51.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/audio-only.m4a?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/mono-kern.ttf?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-hdr-hlg.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-hdr-pq.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/mono-OFL.txt?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/tone.au?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/tone-stereo.ogg?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/variable.ttf?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-odd.webm?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-noaudio.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/tone.wav?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/tone.aiff?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-rotated.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /embedded/video.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/variable-OFL.txt?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/tone.flac?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-anamorphic.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-odd.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/mono.ttf?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/variable-README.md?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-keyframes.webm?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/video-unsupported.mp4?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-interlaced.gif?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-422.jpg?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-rgba.png?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-progressive.jpg?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-444.jpg?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-cmyk.jpg?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-offset.gif?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-transparent.gif?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-grey.jpg?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-frames.gif?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-noise.gif?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-palette.png?696866 HTTP/1.1" 200 -
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /assets/image-420.jpg?696866 HTTP/1.1" 200 -
+Hash Manager Error : 1
+LIME_UNIT {"id":"ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement","state":"pass","detail":[]}
+Running ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues
+LIME_UNIT {"id":"ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues","state":"pass","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 6
+successes: 6
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.181
+
+results: ALL TESTS OK (success: true)
+
+127.0.0.1 - - [22/Dec/2026 23:33:59] code 404, message File not found
+127.0.0.1 - - [22/Dec/2026 23:33:59] "GET /favicon.ico HTTP/1.1" 404 -
+[2988195:2988225:1222/233400.002068:ERROR:net/socket/ssl_client_socket_impl.cc:946] handshake failed; returned -1, SSL error code 1, net_error -3

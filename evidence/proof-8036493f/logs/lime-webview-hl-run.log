@@ -1,0 +1,73 @@
+Running ui.WebViewTest.testThePageAndTheApplicationTalkBothWays
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testThePageAndTheApplicationTalkBothWays","state":"pass"}
+Running ui.WebViewTest.testScriptsRunInThePage
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testScriptsRunInThePage","state":"pass"}
+Running ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement","state":"pass"}
+Running ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues","state":"pass"}
+Running ui.WebViewTest.testClosingDispatchesOnCloseOnce
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testClosingDispatchesOnCloseOnce","state":"pass"}
+Running ui.WebViewTest.testCaptureReportsBack
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testCaptureReportsBack","state":"pass"}
+Running ui.WebViewTest.testCancelingANavigationStopsIt
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testCancelingANavigationStopsIt","state":"pass"}
+Running ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop","state":"pass"}
+Running ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen","state":"pass"}
+Running ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt","state":"pass"}
+Running ui.WebViewTest.testAViewFillsItsWindowByDefault
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAViewFillsItsWindowByDefault","state":"pass"}
+Running ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected","state":"pass"}
+Running ui.WebViewTest.testAViewCanCloseFromItsOwnListener
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAViewCanCloseFromItsOwnListener","state":"pass"}
+Running ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses","state":"pass"}
+Running ui.WebViewTest.testAScriptGivesItsValue
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAScriptGivesItsValue","state":"pass"}
+Running ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout","state":"pass"}
+Running ui.WebViewTest.testAPageCannotForgeAnEvent
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAPageCannotForgeAnEvent","state":"pass"}
+Running ui.WebViewTest.testAPageCanBeSavedAsAPDF
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAPageCanBeSavedAsAPDF","state":"pass"}
+Running ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails","state":"pass"}
+Running ui.WebViewTest.testALoadedPageHasItsTitle
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testALoadedPageHasItsTitle","state":"pass"}
+Running ui.WebViewTest.testAClosedViewFailsAScript
+src/ui/WebViewTest.hx:605: No web engine here, so views were not tested
+LIME_UNIT {"detail":[],"id":"ui.WebViewTest.testAClosedViewFailsAScript","state":"pass"}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 23
+successes: 23
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.007
+
+results: ALL TESTS OK (success: true)
+

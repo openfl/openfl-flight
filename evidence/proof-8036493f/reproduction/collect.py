@@ -70,7 +70,7 @@ for lane in ("html5-stock-openfl", "html5-openfl-flight", "linux-stock-openfl", 
         candidate = case.get("candidate", {})
         comparison = case.get("comparison") or {}
         rows.append((case.get("host", ""), case.get("runtime", ""), demo, reference.get("result", ""), candidate.get("result", ""),
-                     comparison.get("result", ""), comparison.get("changedPixels", ""),
+                     comparison.get("result", ""), comparison.get("checkedChangedPixels", comparison.get("changedPixels", "")),
                      candidate.get("detail", ""), comparison.get("detail", "")))
         for side, block in (("reference", reference), ("candidate", candidate)):
             if block.get("result") == "PASS" or not block.get("logDirectory"):
@@ -98,7 +98,7 @@ table("flixel-summary.tsv",
       ("Lane", "Host", "Runtime", "Demos", "Reference pass", "Candidate pass", "Artwork pass", "Known divergence",
        "Candidate counts"), flixel_totals)
 table("flixel-browser-controls.tsv",
-      ("Lane", "Demo", "Reference", "Candidate", "Artwork", "Changed pixel fraction", "Runtime detail", "Comparison detail"),
+      ("Lane", "Demo", "Reference", "Candidate", "Artwork", "Checked pixel fraction", "Runtime detail", "Comparison detail"),
       flixel_controls)
 
 for names in ("nativewindow-*", "as3-starling"):

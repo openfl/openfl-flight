@@ -1,0 +1,24 @@
+PASS native GL ES and WebGL 2 context views
+PASS native GL strings and renderbuffer format queries
+PASS native GL typed and indexed state queries
+PASS native GL mapped buffer ranges and parameter queries
+PASS native GL shader source, precision, validation and typed status
+PASS native GL uniform block names, layouts and bindings
+PASS native GL program binary round trip
+PASS native GL framebuffer routing, typed clears and blit pixels
+PASS native GL texture storage, framebuffer layers and copies
+PASS native GL texture upload byte ranges and unpack state
+PASS native GL compressed textures and pixel unpack buffers
+PASS native GL pixel readback ranges and pack state
+PASS native GL pixel storage, line width, hint, and texture parameters
+PASS native GL separate blend equations, factors, and constant color
+PASS native GL depth range and separate stencil state
+PASS native GL sampler lifetime and typed parameters
+PASS native GL vertex attribute values and buffer inputs
+PASS native GL sync fences, typed parameters and waits
+PASS native GL transform feedback and indexed buffer ranges
+PASS native GL uniform value readback
+PASS native GL query identity and typed results
+PASS native GL scalar, vector and matrix uniforms and array, indexed and instanced draw pixels
+PASS native GL KHR_debug extension values
+PASS native Lime GL object lifetime, typed bindings and buffer ranges

@@ -1,0 +1,6 @@
+Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
+webview	hl	True	ui.WebViewTest.testThePageAndTheApplicationTalkBothWays	21	1	0	20	23	23	0
+webview	cpp	True	ui.WebViewTest.testThePageAndTheApplicationTalkBothWays	21	1	0	20	23	23	0
+webview	web	True	ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement	2	2	0	0	6	6	0
+videobytes	hl	True	media.VideoBytesTest.testTheVideoIsEmbedded	16	7	0	9	20	20	0
+videobytes	cpp	True	media.VideoBytesTest.testTheVideoIsEmbedded	16	7	0	9	20	20	0

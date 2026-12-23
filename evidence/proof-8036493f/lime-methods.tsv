@@ -1,0 +1,77 @@
+Group	Runtime	Method	Outcome	Detail
+webview	hl	ui.WebViewTest.testAClosedViewFailsAScript	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testALoadedPageHasItsTitle	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAPageCanBeSavedAsAPDF	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAPageCannotForgeAnEvent	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAScriptGivesItsValue	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAViewCanCloseFromItsOwnListener	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAViewFillsItsWindowByDefault	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testCancelingANavigationStopsIt	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testCaptureReportsBack	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testClosingDispatchesOnCloseOnce	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues	pass	[]
+webview	hl	ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testScriptsRunInThePage	skip	"[""No web engine here, so views were not tested""]"
+webview	hl	ui.WebViewTest.testThePageAndTheApplicationTalkBothWays	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAClosedViewFailsAScript	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testALoadedPageHasItsTitle	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAPDFInAFolderThatIsNotThereFails	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAPageCanBeSavedAsAPDF	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAPageCannotForgeAnEvent	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAPageFromHTMLIsNotAskedAbout	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAScriptGivesItsValue	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAScriptInFlightFailsWhenTheViewCloses	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAViewCanCloseFromItsOwnListener	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAViewClosedFromItsOwnListenerCanBeCollected	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAViewFillsItsWindowByDefault	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAViewSitsInItsWindowAndClosesWithIt	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAViewStaysWhileItsWindowStaysOpen	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testAnExceptionFromAnOnNavigateListenerIsThrownFromTheFrameLoop	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testCancelingANavigationStopsIt	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testCaptureReportsBack	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testClosingDispatchesOnCloseOnce	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues	pass	[]
+webview	cpp	ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testScriptsRunInThePage	skip	"[""No web engine here, so views were not tested""]"
+webview	cpp	ui.WebViewTest.testThePageAndTheApplicationTalkBothWays	skip	"[""No web engine here, so views were not tested""]"
+webview	web	ui.WebViewTest.testFocusDirectionsHaveTheEnginesValues	pass	[]
+webview	web	ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement	pass	[]
+videobytes	hl	media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testADecoderOpensAnEmbeddedAssetByItsID	pass	[]
+videobytes	hl	media.VideoBytesTest.testADecoderReadsBytesFromATemporaryFileItDeletes	pass	[]
+videobytes	hl	media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testAVideoSourcePlaysBytes	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory	pass	[]
+videobytes	hl	media.VideoBytesTest.testBytesThatAreNotAVideoLeaveNothingBehind	pass	[]
+videobytes	hl	media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testNothingOpensFromNoBytes	pass	[]
+videobytes	hl	media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testOpeningOtherBytesDeletesTheFirstFile	pass	[]
+videobytes	hl	media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	hl	media.VideoBytesTest.testTheVideoIsEmbedded	pass	[]
+videobytes	cpp	media.VideoBytesTest.testABytesVideoLoopsOnItsTemporaryFile	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testADecoderOpensAnEmbeddedAssetByItsID	pass	[]
+videobytes	cpp	media.VideoBytesTest.testADecoderReadsBytesFromATemporaryFileItDeletes	pass	[]
+videobytes	cpp	media.VideoBytesTest.testALinkPlacedAsTheVideoDirectoryIsNotFollowed	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testAVideoSourceOpensAnEmbeddedAsset	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testAVideoSourcePlaysBytes	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testAnAssetWithNoPathOpensFromItsBytes	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testBytesOpenWhereAnotherUserMadeTheVideoDirectory	pass	[]
+videobytes	cpp	media.VideoBytesTest.testBytesThatAreNotAVideoLeaveNothingBehind	pass	[]
+videobytes	cpp	media.VideoBytesTest.testCopiesGoUnderTheUsersRuntimeFolder	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testDisposingWhileTheNextLoopIsOpenLeavesNoFileBehind	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testNothingOpensFromNoBytes	pass	[]
+videobytes	cpp	media.VideoBytesTest.testOpeningFromBytesClearsCopiesLeftByEarlierRuns	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testOpeningOtherBytesDeletesTheFirstFile	pass	[]
+videobytes	cpp	media.VideoBytesTest.testTheVideoDirectoryIsPrivateToTheUser	skip	"[""Cannot decode H.264 and AAC here, so videos from bytes were not tested""]"
+videobytes	cpp	media.VideoBytesTest.testTheVideoIsEmbedded	pass	[]

@@ -3,6 +3,9 @@ set -eo pipefail
 . "$(dirname "$0")/env.sh"
 lane=$1
 group=$2
+if [[ -s "$p/logs/lime-$group-$lane-run.exit" ]]; then
+  exit "$(cat "$p/logs/lime-$group-$lane-run.exit")"
+fi
 suite="$p/product/test/harness/lime"
 pins="$agent/flight-08-wrap-evidence/pins"
 project="$p/lime-$group-$lane"

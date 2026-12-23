@@ -79,6 +79,10 @@ case "$1" in
       record "display-$lane" env LD_LIBRARY_PATH="$runtime_path" timeout 300 xvfb-run -a "${command[@]}" || :
     done
     ;;
+  catalog-replay)
+    native_probe harness.Main test/harness/src cpp "$p/catalog-native.hxml" catalog-replay || exit $?
+    record catalog-cpp-replay env LD_LIBRARY_PATH="$runtime_path" timeout 600 xvfb-run -a "${command[@]}"
+    ;;
   catalog)
     printf '%s\n' '-D tools' '-D harness_compare' '-D harness_package=all' '-D HXCPP_CHECK_POINTER' '-D HXCPP_STACK_TRACE' > "$p/catalog-native.hxml"
     for lane in hl cpp; do
