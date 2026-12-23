@@ -18,6 +18,10 @@ class RenderContext
 	public var version(default, null):String;
 	public var webgl(default, null):WebGLRenderContext;
 	public var webgl2(default, null):WebGL2RenderContext;
+	#if (lime >= "8.4.0-rc.1")
+	/** Access to the current Vulkan render API bootstrap helpers, if available **/
+	public var vulkan(default, null):VulkanRenderContext;
+	#end
 	public var window(default, null):Window;
 
 	@:allow(lime.ui.Window)

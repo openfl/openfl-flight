@@ -202,6 +202,13 @@ class Window
 	public var resizable(get, set):Bool;
 	public var title(get, set):String;
 	public var visible(get, set):Bool;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The requested vertical-sync behavior for this window. On native targets, this is a convenience alias for the
+		shared application vertical-sync setting.
+	**/
+	public var vsyncMode(get, set):lime.app.VSyncMode;
+	#end
 	public var width(get, set):Int;
 	public var height(get, set):Int;
 	public var x(get, set):Int;
@@ -1452,6 +1459,22 @@ class Window
 	private inline function set_title(value:String):String return host.operations.setTitle(value);
 	private inline function get_visible():Bool return host.operations.getVisible();
 	private inline function set_visible(value:Bool):Bool return host.operations.setVisible(value);
+	#if (lime >= "8.4.0-rc.1")
+	@:noCompletion private function get_vsyncMode():lime.app.VSyncMode
+	{
+		return (application != null) ? application.vsyncMode : lime.app.VSyncMode.OFF;
+	}
+
+	@:noCompletion private function set_vsyncMode(value:lime.app.VSyncMode):lime.app.VSyncMode
+	{
+		if (application != null)
+		{
+			application.vsyncMode = value;
+			return application.vsyncMode;
+		}
+		return value;
+	}
+	#end
 	private inline function get_width():Int return host.operations.measure().width;
 	private inline function get_height():Int return host.operations.measure().height;
 	private inline function get_scale():Float return host.operations.measure().scale;

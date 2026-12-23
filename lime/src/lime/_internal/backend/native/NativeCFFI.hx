@@ -174,6 +174,107 @@ class NativeCFFI
 	public static function lime_voice_capture_stop(handle:lime.system.CFFIPointer):Void {}
 	#end
 
+	#if (lime >= "8.4.0-rc.1" && !lime_vulkan)
+	/*
+		Lime 8.4's Vulkan calls that its classes make outside the lime_vulkan guard. lime-flight does not build Vulkan
+		yet, so they answer as stock's natives do when Lime is built without lime-vulkan, and a window is never a
+		Vulkan one: no surface, no instance extensions, a zero drawable size and a null loader.
+	*/
+	private static var lastVKError = "";
+	private static var lastVulkanRendererError = "";
+
+	private static inline var NO_VULKAN = "Lime was built without lime-vulkan support";
+
+	public static function lime_window_create_vulkan_surface(handle:Dynamic, instanceHigh:Int, instanceLow:Int):Dynamic
+	{
+		return null;
+	}
+
+	public static function lime_window_get_vulkan_drawable_size(handle:Dynamic):Dynamic
+	{
+		return {width: 0, height: 0};
+	}
+
+	public static function lime_window_get_vulkan_instance_extensions(handle:Dynamic):Array<String>
+	{
+		return [];
+	}
+
+	public static function lime_window_get_vulkan_instance_proc_addr(handle:Dynamic):Dynamic
+	{
+		return {low: 0, high: 0};
+	}
+
+	public static function lime_vk_create_instance(handle:Dynamic, applicationName:String):Dynamic
+	{
+		lastVKError = NO_VULKAN;
+		return null;
+	}
+
+	public static function lime_vk_destroy_instance(handle:Dynamic, instanceHigh:Int, instanceLow:Int):Void
+	{
+		lastVKError = NO_VULKAN;
+	}
+
+	public static function lime_vk_destroy_surface(handle:Dynamic, instanceHigh:Int, instanceLow:Int, surfaceHigh:Int, surfaceLow:Int):Void
+	{
+		lastVKError = NO_VULKAN;
+	}
+
+	public static function lime_vk_get_physical_devices(handle:Dynamic, instanceHigh:Int, instanceLow:Int, surfaceHigh:Int, surfaceLow:Int):Dynamic
+	{
+		lastVKError = NO_VULKAN;
+		return [];
+	}
+
+	public static function lime_vk_get_last_error():Dynamic
+	{
+		return lastVKError;
+	}
+
+	public static function lime_vulkan_renderer_create(handle:Dynamic, applicationName:String):lime.system.CFFIPointer
+	{
+		lastVulkanRendererError = NO_VULKAN;
+		return null;
+	}
+
+	public static function lime_vulkan_renderer_destroy(handle:Dynamic):Void {}
+
+	public static function lime_vulkan_renderer_get_info(handle:Dynamic):Dynamic
+	{
+		return "";
+	}
+
+	public static function lime_vulkan_renderer_get_last_error():Dynamic
+	{
+		return lastVulkanRendererError;
+	}
+
+	public static function lime_vulkan_renderer_clear_overlay(handle:Dynamic):Bool
+	{
+		lastVulkanRendererError = NO_VULKAN;
+		return false;
+	}
+
+	public static function lime_vulkan_renderer_render(handle:Dynamic, red:Float, green:Float, blue:Float, alpha:Float):Bool
+	{
+		lastVulkanRendererError = NO_VULKAN;
+		return false;
+	}
+
+	public static function lime_vulkan_renderer_resize(handle:Dynamic):Bool
+	{
+		lastVulkanRendererError = NO_VULKAN;
+		return false;
+	}
+
+	public static function lime_vulkan_renderer_set_overlay(handle:Dynamic, bytes:Dynamic, width:Int, height:Int, x:Int, y:Int):Bool
+	{
+		lastVulkanRendererError = NO_VULKAN;
+		return false;
+	}
+	#end
+
 	#if (lime >= "8.4.0-rc.1" && lime_webview)
 	/** Runs the web engines' own work, as Lime's binding does, which Lime's suite calls while it waits on a view **/
 	public static function lime_web_view_process_events():Void
@@ -401,4 +502,7 @@ class NativeCFFI
 	}
 	#end
 }
+#else
+/** Lime's classes import this on every target, as stock's NativeCFFI exists on every target **/
+@:noCompletion class NativeCFFI {}
 #end
