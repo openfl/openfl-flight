@@ -3,6 +3,8 @@ set -eo pipefail
 . "$(dirname "$0")/env.sh"
 lane=$1
 group=$2
+exec 9>"$p/lime-$group-$lane.lock"
+flock -x 9
 if [[ -s "$p/logs/lime-$group-$lane-run.exit" ]]; then
   exit "$(cat "$p/logs/lime-$group-$lane-run.exit")"
 fi

@@ -35,3 +35,5 @@
 2026-12-23T07:59:51Z display-hl start
 2026-12-23T07:59:51Z display-hl exit 0
 2026-12-23T07:59:51Z harness.Main-cpp-build start
+2026-12-23T08:03:58Z harness.Main-cpp-build exit 1
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/build-cache/verify-8036493f/matrix.sh: line 125: unexpected EOF while looking for matching `"'

@@ -79,6 +79,10 @@ case "$1" in
       record "display-$lane" env LD_LIBRARY_PATH="$runtime_path" timeout 300 xvfb-run -a "${command[@]}" || :
     done
     ;;
+  display-replay)
+    native_probe harness.Main test/harness/src cpp "$p/display-native.hxml" display-replay || exit $?
+    record display-cpp-replay env LD_LIBRARY_PATH="$runtime_path" timeout 300 xvfb-run -a "${command[@]}"
+    ;;
   catalog-replay)
     native_probe harness.Main test/harness/src cpp "$p/catalog-native.hxml" catalog-replay || exit $?
     record catalog-cpp-replay env LD_LIBRARY_PATH="$runtime_path" timeout 600 xvfb-run -a "${command[@]}"

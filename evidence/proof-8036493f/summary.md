@@ -29,3 +29,22 @@ The first native Flixel launch picked up the integration HashLink library while 
 The corrected hxcpp build and run passed on the same product tree. See the [replay log](logs/catalog-cpp-replay.log) and [browser results](catalog-browser.json).
 
 The stock-OpenFL HTML5 run initially reported a CollisionAndGrouping capture timeout. The focused replay passed on both reference and candidate with 0.03% artwork difference. [Replay result](flixel-html5-stock-openfl-replay.json)
+
+## Flixel browser controls
+
+Every named demo passed runtime and artwork checks in both browser modes, and the stock reference passed all four during both runs. The differences below are the checked pixel fractions reported by the gate, expressed as percentages.
+
+| Demo | Stock OpenFL over lime-flight | OpenFL Flight |
+| --- | ---: | ---: |
+| FlxBitmapText | 0.44% | 0.44% |
+| MosaicEffect | 0.00% | 0.11% |
+| BlendModeShaders | 0.00% | 0.00% |
+| BlendModes | 0.45% | 0.45% |
+
+The reported 7.20% BlendModes mismatch did not reproduce. The harness excludes the unscored parts of the image from the BlendModes and MosaicEffect comparisons. See the [control results](flixel-browser-controls.tsv) and full JSONs for the raw and checked differences.
+
+## Window, Stage3D, mask and display
+
+NativeWindow passed on SDL and Winit across HashLink and hxcpp. The native Stage3D resource probe passed in all four configurations, and the bitmap mask probe passed on HashLink, hxcpp and Chromium.
+
+Both native display runs passed 30/30 scenarios. The original hxcpp display build failed at link time on a shared hxcpp runtime archive. The same build and test passed with a separate compiler cache. [Display replay log](logs/display-cpp-replay.log)
