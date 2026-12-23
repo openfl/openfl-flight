@@ -152,12 +152,23 @@ keeps its upstream license file:
   [License](host/native/thirdparty/freetype/LICENSE.TXT) · [FTL](host/native/thirdparty/freetype/docs/FTL.TXT)
 - HarfBuzz (`c7a7457b`), under the Old MIT license.
   [License](host/native/thirdparty/harfbuzz/COPYING)
+- OpenAL Soft 1.25.2 (`7f9c6de1`), under the GNU Library General Public License version 2 or (at your
+  option) any later version. OpenAL Soft offers no other license. Like stock Lime, which links it the same way,
+  lime-flight links it statically, into the host binding that `lime.media.AudioInput` and ALC's capture calls use
+  (`host/native/audio-capture`); applications that use neither do not link it. The LGPL then asks whoever
+  distributes such an application to give its recipients OpenAL Soft's source and a way to relink the
+  application with a modified OpenAL Soft, for example the application's object files or its own source. Portions
+  are under the BSD 3-clause license, and its modified PFFFT under its own BSD-style license; it bundles
+  {fmt} 11.2.0 and Microsoft's GSL (MIT) and Steffen Schümann's ghc::filesystem (`common/ghc_filesystem.h`, MIT).
+  [License](host/native/thirdparty/openal/COPYING) · [BSD 3-clause portions](host/native/thirdparty/openal/BSD-3Clause) ·
+  [PFFFT](host/native/thirdparty/openal/LICENSE-pffft) · [fmt](host/native/thirdparty/openal/fmt-11.2.0/LICENSE) ·
+  [GSL](host/native/thirdparty/openal/gsl/LICENSE)
 - libogg 1.3.5 and libvorbis 1.3.7 from Xiph.Org, as included in SDL_mixer 3.2.4, under the
   BSD 3-clause license. They are vendored in [host/native/vorbis](host/native/vorbis).
   [libogg license](host/native/vorbis/ogg/COPYING) · [libvorbis license](host/native/vorbis/vorbis/COPYING)
 
 The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
-headers under `custom/`, and the cURL certificate handling
+headers under `custom/` (for OpenAL Soft also its almalloc.cpp and SIMD mixer wrappers), and the cURL certificate handling
 (`lime/net/curl/CURLCertificates.cpp`) come from Lime 8.4.0-rc.1 (MIT), as do the
 PNG and JPEG settings in `host/native/imagecodec`, carried from Lime's `PNG.cpp`
 and `JPEG.cpp`. The

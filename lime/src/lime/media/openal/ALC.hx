@@ -17,6 +17,10 @@ import lime.media.openal._internal.SourceObjects.Source;
 #if openfl_flight_desktop_audio
 import flighthost.AudioDevice;
 #end
+#if (lime >= "8.4.0-rc.1")
+import haxe.io.Bytes;
+import lime.media.openal._internal.CaptureBackend;
+#end
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -46,6 +50,30 @@ class ALC
 	public static inline var ENUMERATE_ALL_EXT:Int = 1;
 	public static inline var DEFAULT_ALL_DEVICES_SPECIFIER:Int = 0x1012;
 	public static inline var ALL_DEVICES_SPECIFIER:Int = 0x1013;
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The name to read with `getStringList` for the names of the capture
+		devices, when `device` is `null`, or with `getString` for an open capture
+		device's name.
+	**/
+	public static inline var CAPTURE_DEVICE_SPECIFIER:Int = 0x310;
+	/**
+		The name to read with `getString` for the name of the default capture
+		device, when `device` is `null`.
+	**/
+	public static inline var CAPTURE_DEFAULT_DEVICE_SPECIFIER:Int = 0x311;
+	/**
+		The name to read with `getIntegerv` for the number of sample frames a
+		capture device holds, which is how many `captureSamples` can take.
+	**/
+	public static inline var CAPTURE_SAMPLES:Int = 0x312;
+	/**
+		The name to read with `getIntegerv` for whether a device is still
+		connected: `TRUE`, or `FALSE` once it has been unplugged or lost. It needs
+		the `ALC_EXT_disconnect` extension, which `isExtensionPresent` checks for.
+	**/
+	public static inline var CONNECTED:Int = 0x313;
+	#end
 
 	private static inline final DEVICE_NAME = "Flight";
 	private static inline final MAJOR_VERSION = 0x1000;
@@ -163,6 +191,17 @@ class ALC
 
 	public static function getError(device:ALDevice):Int
 	{
+		#if (lime >= "8.4.0-rc.1")
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture != null)
+		{
+			// An error of Lime's own, from a call it refused before OpenAL saw it
+			final native = capture.closed ? NO_ERROR : capture.device.getError();
+			final held = capture.error;
+			capture.error = NO_ERROR;
+			return held != NO_ERROR ? held : native;
+		}
+		#end
 		final handle = Std.downcast((device : Dynamic), DeviceHandle);
 		if (handle == null)
 		{
@@ -190,6 +229,19 @@ class ALC
 
 	public static function getIntegerv(device:ALDevice, param:Int, size:Int):Array<Int>
 	{
+		#if (lime >= "8.4.0-rc.1")
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture != null)
+		{
+			if (capture.closed) return [];
+			if (size <= 0)
+			{
+				capture.error = INVALID_VALUE;
+				return [];
+			}
+			return [capture.device.getInteger(param)];
+		}
+		#end
 		#if openfl_flight_desktop_audio
 		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
 		if ((device : Dynamic) != null && handle == null) return [];
@@ -257,6 +309,16 @@ class ALC
 
 	public static function getString(device:ALDevice, param:Int):String
 	{
+		#if (lime >= "8.4.0-rc.1")
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture != null) return capture.closed ? null : capture.device.getString(param);
+		if ((device : Dynamic) == null && (param == CAPTURE_DEVICE_SPECIFIER || param == CAPTURE_DEFAULT_DEVICE_SPECIFIER))
+		{
+			final backend = __sharedCaptureBackend();
+			final names = backend == null ? null : backend.strings(param);
+			return names == null || names.length == 0 ? null : names[0];
+		}
+		#end
 		#if openfl_flight_desktop_audio
 		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
 		if ((device : Dynamic) != null && handle == null) return null;
@@ -280,6 +342,189 @@ class ALC
 		return null;
 		#end
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Returns the strings OpenAL gives for `param`, one for each device when `device`
+		is `null` and `param` is `DEVICE_SPECIFIER`, `CAPTURE_DEVICE_SPECIFIER` or
+		`ALL_DEVICES_SPECIFIER`. `getString()` returns only the first of those.
+	**/
+	public static function getStringList(device:ALDevice, param:Int):Array<String>
+	{
+		if ((device : Dynamic) == null && param == CAPTURE_DEVICE_SPECIFIER)
+		{
+			final backend = __captureBackend();
+			return (backend == null ? null : backend.strings(param)) ?? [];
+		}
+		final value = getString(device, param);
+		return value == null ? [] : [value];
+	}
+
+	/**
+		Returns whether `device`, or OpenAL itself when `device` is `null`, has the
+		ALC extension named `extname`, such as `ALC_EXT_disconnect`. It returns
+		`false` where Lime doesn't use OpenAL Soft: on iOS, tvOS and the web, and
+		with MojoAL.
+	**/
+	public static function isExtensionPresent(device:ALDevice, extname:String):Bool
+	{
+		if (extname == null)
+		{
+			return false;
+		}
+
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture != null) return !capture.closed && capture.device.isExtensionPresent(extname);
+		final backend = (device : Dynamic) == null ? __sharedCaptureBackend() : null;
+		if (backend != null && backend.isExtensionPresent(extname)) return true;
+
+		// Flight's playback devices, which name their extensions as getString does
+		final extensions = getString(device, EXTENSIONS);
+		if (extensions == null) return false;
+		final wanted = extname.toUpperCase();
+		for (name in extensions.split(" ")) if (name.toUpperCase() == wanted) return true;
+		return false;
+	}
+
+	/**
+		Opens a capture device, such as a microphone, to record from. `AudioInput`
+		records from one without these calls.
+
+		@param deviceName The device's name, from `getStringList` with
+		`CAPTURE_DEVICE_SPECIFIER`, or `null` for the default device.
+		@param frequency The sample rate to record at, in Hz.
+		@param format The sample format, such as `AL.FORMAT_MONO16`.
+		@param bufferSize How many sample frames the device can hold until
+		`captureSamples` takes them.
+		@return The device, or `null` if it can't be opened or there is no OpenAL.
+	**/
+	public static function captureOpenDevice(deviceName:String = null, frequency:Int, format:Int, bufferSize:Int):ALDevice
+	{
+		// The size of its frames, which captureSamples checks a buffer against. A format Lime doesn't know is
+		// kept as 0, so every call to read from the device is refused, as stock refuses it (#2748)
+		return __captureOpen(deviceName, frequency, format, bufferSize, __captureFrameSize(format));
+	}
+
+	// Opens a capture device whose frames are `frameSize` bytes; 0 for a device whose format Lime never learned
+	@:noCompletion private static function __captureOpen(deviceName:String, frequency:Int, format:Int, bufferSize:Int, frameSize:Int):ALDevice
+	{
+		final backend = __captureBackend();
+		final device = backend == null ? null : backend.open(deviceName, frequency, format, bufferSize);
+		return device == null ? null : new ALDevice(new CaptureHandle(device, frameSize));
+	}
+
+	/**
+		Closes a capture device that `captureOpenDevice` opened, and returns
+		whether it was closed. It returns `false` where there is no OpenAL.
+	**/
+	public static function captureCloseDevice(device:ALDevice):Bool
+	{
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture == null || capture.closed) return false;
+		final closed = capture.device.close();
+		if (closed) capture.closed = true;
+		return closed;
+	}
+
+	/**
+		Starts recording into the capture device's buffer.
+	**/
+	public static function captureStart(device:ALDevice):Void
+	{
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture != null && !capture.closed) capture.device.start();
+	}
+
+	/**
+		Stops recording. The sample frames already recorded stay for
+		`captureSamples` to take.
+	**/
+	public static function captureStop(device:ALDevice):Void
+	{
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		if (capture != null && !capture.closed) capture.device.stop();
+	}
+
+	/**
+		Moves `samples` sample frames that the capture device has recorded into
+		`buffer`, the oldest first. Read `CAPTURE_SAMPLES` with `getIntegerv` to
+		know how many there are: asking for more copies nothing.
+
+		A call is refused where `buffer` can't hold `samples` frames of the
+		format the device was opened with, or is `null`, or `samples` is
+		negative, and so is any call for a device that `captureOpenDevice` didn't
+		open, whose format Lime doesn't know. A refused call takes nothing from
+		the device and writes nothing, and `getError` then gives
+		`INVALID_VALUE`.
+	**/
+	public static function captureSamples(device:ALDevice, buffer:Bytes, samples:Int):Void
+	{
+		final capture = Std.downcast((device : Dynamic), CaptureHandle);
+		// The buffer's frames are counted by division, as a count of frames whose size in bytes wraps in 32 bits
+		// would pass a check by multiplication, and OpenAL wrote past the end of a buffer too short (#2748)
+		final frameSize = capture == null || capture.closed ? 0 : capture.frameSize;
+		if (buffer == null || samples < 0 || frameSize == 0 || Std.int(buffer.length / frameSize) < samples)
+		{
+			if (capture != null) capture.error = INVALID_VALUE;
+			else setError(INVALID_VALUE);
+			return;
+		}
+
+		capture.device.samples(buffer, samples);
+	}
+
+	// The capture backend, which only ALC's capture calls name, so that an application that never captures keeps
+	// no reference to OpenAL Soft once dead code is removed (CaptureBackend)
+	@:noCompletion private static var __capture:CaptureBackend;
+
+	// Found by name, as only an application that captures has it: lime._internal.macros.CaptureMacro adds it where
+	// the application uses AudioInput or one of these capture calls
+	@:noCompletion private static function __captureBackend():CaptureBackend
+	{
+		if (__capture == null)
+		{
+			final type = Type.resolveClass("lime.media.openal._internal.NativeCapture");
+			if (type != null) __capture = Type.createInstance(type, []);
+		}
+		return __capture;
+	}
+
+	@:noCompletion private static inline function __sharedCaptureBackend():CaptureBackend
+	{
+		return __captureBackend();
+	}
+
+	// The size of a frame of each format OpenAL Soft captures in, 0 for one it doesn't: its channels times the size of
+	// a sample, a byte for the 8-bit formats, two for the 16-bit and four for the 32-bit integer and float ones
+	@:noCompletion private static function __captureFrameSize(format:Int):Int
+	{
+		var channels = switch (format)
+		{
+			// MONO8, MONO16, MONO_I32, MONO_FLOAT32
+			case 0x1100, 0x1101, 0x19DB, 0x10010: 1;
+			// STEREO8, STEREO16, STEREO_I32, STEREO_FLOAT32
+			case 0x1102, 0x1103, 0x19DC, 0x10011: 2;
+			// QUAD8, QUAD16, QUAD32, QUAD_I32, QUAD_FLOAT32
+			case 0x1204, 0x1205, 0x1206, 0x19DF, 0x19E0: 4;
+			// 51CHN8, 51CHN16, 51CHN32, 51CHN_I32, 51CHN_FLOAT32
+			case 0x120A, 0x120B, 0x120C, 0x19E1, 0x19E2: 6;
+			// 61CHN8, 61CHN16, 61CHN32, 61CHN_I32, 61CHN_FLOAT32
+			case 0x120D, 0x120E, 0x120F, 0x19E3, 0x19E4: 7;
+			// 71CHN8, 71CHN16, 71CHN32, 71CHN_I32, 71CHN_FLOAT32
+			case 0x1210, 0x1211, 0x1212, 0x19E5, 0x19E6: 8;
+			default: 0;
+		}
+
+		var sampleSize = switch (format)
+		{
+			case 0x1100, 0x1102, 0x1204, 0x120A, 0x120D, 0x1210: 1;
+			case 0x1101, 0x1103, 0x1205, 0x120B, 0x120E, 0x1211: 2;
+			default: 4;
+		}
+
+		return channels * sampleSize;
+	}
+	#end
 
 	public static function makeContextCurrent(context:ALContext):Bool
 	{
@@ -426,6 +671,24 @@ class ALC
 	}
 	#end
 }
+
+#if (lime >= "8.4.0-rc.1")
+// A capture device, OpenAL Soft's own as stock records with it (CaptureBackend); playback devices are Flight's
+private class CaptureHandle extends ManagedHandle
+{
+	public final device:CaptureDevice;
+	public final frameSize:Int;
+	public var error = 0;
+	public var closed = false;
+
+	public function new(device:CaptureDevice, frameSize:Int)
+	{
+		super();
+		this.device = device;
+		this.frameSize = frameSize;
+	}
+}
+#end
 
 private class DeviceHandle extends ManagedHandle
 {

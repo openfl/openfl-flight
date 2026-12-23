@@ -162,6 +162,14 @@ hxcpp starts and reports stock's "No web engine here" for the 20 view cases. lim
 failures (an idle frame rate's sleep and resize, and a timer beside a shown window) are its loop's pacing, and fail the
 same with web views compiled out (`no-webview`); they are the FrameLoop item, not web views.
 
+Audio input (2026-12-23) records through OpenAL Soft 1.25.2, vendored and linked statically as stock links it, for
+capture only. There is no sound device here, so OpenAL Soft finds no capture device. `AudioInputTest`,
+`AudioInputOptionsTest` and `ALCCaptureTest` give stock's result on every case both compile, on HashLink and hxcpp, with
+and without `LIME_TEST_MICROPHONE=1`. The rows count runs without it. The cases missing from the `ALCCaptureTest` and
+`AudioInputTest` rows (four and two) compile only with `lime_openal`, which lime-flight leaves undefined. A probe build
+with `-Dlime_openal` gave stock's result on all six. In Chromium, stock's `HTML5AudioInput` passes all 14 cases. The
+five Lime compile gates pass, and the 27-class set on hxcpp is 643/643. Logs are in `evidence/audio-input-b30`.
+
 | Target | Stock pass | Stock fail | Stock skip | Candidate emitted | Candidate pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Eval, 30 portable classes | 530 | 25 | 0 | 530 | 501 |
@@ -232,7 +240,7 @@ different cases when a Flight feature define is absent.
 | `math.RectangleTest` | 25/29/29 | 25/29/29 | — | 25/29/29 |
 | `math.Vector2Test` | 16/16/16 | 16/16/16 | — | 16/16/16 |
 | `math.Vector4Test` | 24/25/25 | 24/25/25 | — | 24/25/25 |
-| `media.ALCCaptureTest` | — | 0/0/4 | — | 1/1/1 |
+| `media.ALCCaptureTest` | — | 0/0/4 | 0/0/4 | 1/1/1 |
 | `media.AudioBufferDecodeTest` | — | 0/0/15 | — | — |
 | `media.AudioBufferDurationTest` | — | 0/0/4 | — | 0/0/1 |
 | `media.AudioBufferFormatTest` | — | 0/0/4 | — | 1/1/1 |
@@ -240,8 +248,8 @@ different cases when a Flight feature define is absent.
 | `media.AudioBufferReadSamplesTest` | — | 0/0/7 | — | 0/0/2 |
 | `media.AudioBufferStreamLoadTest` | — | 0/0/11 | — | 0/0/3 |
 | `media.AudioBufferTest` | — | 0/0/12 | — | — |
-| `media.AudioInputOptionsTest` | — | 0/0/12 | — | 0/0/7 |
-| `media.AudioInputTest` | — | 0/0/6 | — | 0/0/6 |
+| `media.AudioInputOptionsTest` | — | 12/12/12 | 12/12/12 | 7/7/7 |
+| `media.AudioInputTest` | — | 4/4/6 | 4/4/6 | 6/6/6 |
 | `media.AudioManagerTest` | — | 0/0/2 | — | — |
 | `media.AudioOutputDeviceTest` | — | 0/0/4 | — | 0/0/2 |
 | `media.AudioSourceTest` | — | 0/0/22 | — | 0/0/0 (0 fail, 2 skip) |

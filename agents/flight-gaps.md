@@ -5113,6 +5113,48 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   pass the same 17 cases, with and without `LIME_TEST_CAMERA=1`, and lime-flight also with GStreamer hidden. Chromium
   passes 18, as stock does. Verifying on another machine needs the same packages, and a camera to go further.
 
+## Lime 8.4 audio input (b30, 2026-12-23)
+
+- **Audio input** (`host/native/audio-capture`, `flighthost.AudioCaptures`, over `host/native/thirdparty/openal`).
+  `AudioInput`, `AudioInputDevice`, `NativeAudioInput` and `HTML5AudioInput` are stock Lime 8.4. Stock records through
+  OpenAL Soft's capture, which it links statically; lime-flight vendors OpenAL Soft 1.25.2 at the same commit
+  (`7f9c6de1`), with Lime's `openal-files.xml` and its hand-written CMake outputs and SIMD wrappers
+  (`custom/openal`), and links it statically into the binding that `lime.media.AudioInput` and ALC's capture calls
+  use (review-0a3ceb6d). An application that uses neither does not link or load it: Lime builds keep every
+  non-standard class (`-dce std`) and HashLink resolves every native a program names at startup, so ALC, which
+  playback uses too, reaches capture only through interfaces (`lime.media.openal._internal.CaptureBackend`) and
+  finds the OpenAL Soft backend (`NativeCapture`) by name. `lime._internal.macros.CaptureMacro`, an after-typing
+  macro, adds that backend only when the application uses `AudioInput` or one of ALC's capture calls. Checked on
+  HashLink: AudioManagerTest's program names no capture native and ships no capture binding; the capture tests do.
+  OpenAL Soft opens its PulseAudio, ALSA and OSS backends itself at run time, as in stock; PipeWire is reached through
+  PulseAudio, as Lime's configuration leaves PipeWire out.
+- **Build.** Lime's list asks hxcpp for C++20 with `cxx_standard`. The hxcpp pinned here (4.3.2) predates it and
+  appends `-std=c++11` after a group's own flags, so it cannot compile OpenAL Soft. hxcpp builds therefore link
+  OpenAL Soft from the cached archive HashLink links (`flighthost.NativeToolkit`, which compiles with the group's
+  `-std=c++20`; `NativeBindingBuild.ARCHIVED_FOR_CPP`). With an hxcpp that has `cxx_standard`, the toolkit group
+  could be built by hxcpp again.
+- **Capture only.** Playback stays on Flight's mixer and `lime_openal` stays undefined (12-19 ruling). The ALC calls
+  that stock 8.4 adds for capture are carried: `captureOpenDevice`, `captureCloseDevice`, `captureStart`,
+  `captureStop`, `captureSamples` with stock's buffer checks (#2748), `getStringList`, `isExtensionPresent`, and the
+  `CAPTURE_*` and `CONNECTED` names; `getString`, `getIntegerv` and `getError` answer for a capture device from
+  OpenAL Soft. A capture device is a separate handle from Flight's playback devices. The rest of 8.4's ALC additions
+  (`eventIsSupported`, `reopenDevice` and the event names) belong to the OpenAL item and are not carried yet.
+  `NativeCFFI.lime_alc_capture_open_device` opens a device past `captureOpenDevice` as stock's native call does, so
+  every read from it is refused; Lime's `ALCCaptureTest` opens one that way.
+- **Voice processing capture.** Stock opens one on Windows, macOS, iOS and Android; on Linux `VoiceCapture::Open`
+  returns null and `AudioInput` records through OpenAL. lime-flight's `lime_voice_capture_*` calls do the same.
+  Permission is granted without asking, as stock does on Linux.
+- **License.** OpenAL Soft is LGPL-2.0-or-later and offers no other license. Linking it statically, as stock Lime
+  does, obliges whoever distributes an application that uses `AudioInput` to give its recipients OpenAL Soft's source
+  and a way to relink the application with a modified OpenAL Soft (THIRD_PARTY_NOTICES.md).
+- **Tested** (2026-12-23, no sound device here: no `/dev/snd`, so OpenAL Soft finds no capture device). On HashLink
+  and hxcpp, `AudioInputTest`, `AudioInputOptionsTest` and `ALCCaptureTest` give stock's result on every case both
+  compile, with and without `LIME_TEST_MICROPHONE=1` (with it, the cases that need a device fail on both, with the
+  same messages). Stock compiles six more cases only with `lime_openal`: four in `ALCCaptureTest` and two device
+  listings in `AudioInputTest`. A probe build with `-Dlime_openal` (not the shipped configuration) gave stock's
+  result on all six, with and without the microphone. Logs are in `evidence/audio-input-b30`. Capture from a real
+  microphone has not been tried.
+
 ## Lime 8.4 screen keyboard (b30, 2026-12-22)
 
 - **Screen keyboard** (`lime.ui.Window`, `lime._internal.backend.flight.WebScreenKeyboard`). Lime 8.4's

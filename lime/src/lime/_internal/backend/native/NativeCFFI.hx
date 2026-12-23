@@ -114,6 +114,66 @@ class NativeCFFI
 		return flags == null ? 0 : Std.int(flags[0]);
 	}
 
+	/**
+		Lime's test-only hook that reads the primary display's ICC profile as SDL does for each window. Stock reads it
+		only on Windows and returns false elsewhere; lime-flight builds only Linux here, so it reads nothing
+	**/
+	public static function lime_system_test_read_icc_profile():Bool
+	{
+		return false;
+	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Opens a capture device as stock's native call does, past `ALC.captureOpenDevice`, so Lime never learns the
+		size of its frames and refuses every read from it (lime#2748). Lime 8.4's ALCCaptureTest opens one this way.
+	**/
+	public static function lime_alc_capture_open_device(devicename:String, frequency:Int, format:Int, buffersize:Int):Dynamic
+	{
+		return @:privateAccess lime.media.openal.ALC.__captureOpen(devicename, frequency, format, buffersize, 0);
+	}
+
+	/*
+		Lime 8.4's voice processing capture, which AudioInput records with while processing is asked for. Stock opens
+		one on Windows, macOS, iOS and Android; on Linux VoiceCapture::Open returns null, leaving echo cancellation to
+		the sound server, and AudioInput then records through OpenAL. lime-flight builds only Linux here, so none opens
+	*/
+	public static function lime_voice_capture_open(deviceName:String, sampleRate:Int, channels:Int, bitsPerSample:Int, bufferFrames:Int,
+			processing:Int):lime.system.CFFIPointer
+	{
+		return null;
+	}
+
+	public static function lime_voice_capture_close(handle:lime.system.CFFIPointer):Void {}
+
+	public static function lime_voice_capture_get_available(handle:lime.system.CFFIPointer):Int
+	{
+		return 0;
+	}
+
+	public static function lime_voice_capture_get_processing(handle:lime.system.CFFIPointer):Int
+	{
+		return 0;
+	}
+
+	public static function lime_voice_capture_is_connected(handle:lime.system.CFFIPointer):Bool
+	{
+		return false;
+	}
+
+	public static function lime_voice_capture_read(handle:lime.system.CFFIPointer, buffer:Dynamic, frames:Int):Int
+	{
+		return 0;
+	}
+
+	public static function lime_voice_capture_start(handle:lime.system.CFFIPointer):Bool
+	{
+		return false;
+	}
+
+	public static function lime_voice_capture_stop(handle:lime.system.CFFIPointer):Void {}
+	#end
+
 	#if (lime >= "8.4.0-rc.1" && lime_webview)
 	/** Runs the web engines' own work, as Lime's binding does, which Lime's suite calls while it waits on a view **/
 	public static function lime_web_view_process_events():Void
