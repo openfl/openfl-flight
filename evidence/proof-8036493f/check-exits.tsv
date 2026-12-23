@@ -37,6 +37,7 @@ StageScale9TriangleOverlapProbe-cpp-winit	0
 StageScale9TriangleOverlapProbe-hl-build	0
 StageScale9TriangleOverlapProbe-hl-sdl	0
 StageScale9TriangleOverlapProbe-hl-winit	0
+as3-starling	0
 bitmap-mask-cpp	0
 bitmap-mask-hl	0
 bitmap-mask-web-build	0
@@ -64,6 +65,8 @@ flixel-html5-openfl-flight-replay	1
 flixel-html5-openfl-flight	1
 flixel-html5-stock-openfl-replay	0
 flixel-html5-stock-openfl	1
+gate-launch	0
+gate	0
 harness.Main-cpp-build	1
 harness.Main-hl-build	0
 lime-curl-cpp-build	0
@@ -159,6 +162,13 @@ nativewindow-sdl-cpp	0
 nativewindow-sdl-hl	0
 nativewindow-winit-cpp	0
 nativewindow-winit-hl	0
+npm-launch	0
+npm-pack	0
+npm-public-api	0
+npm-royale-rest	0
+npm-royale	0
+npm-smoke	0
+npm-stage3d	0
 scale9-launch	0
 stage3d-resources-cpp-sdl	0
 stage3d-resources-cpp-winit	0

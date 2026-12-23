@@ -76,7 +76,14 @@ for lane in ("html5-stock-openfl", "html5-openfl-flight", "linux-stock-openfl", 
         cpp_source = cpp_base / "result.json"
         if cpp_source.is_file():
             cases = [(folder, case) for folder, case in cases if case.get("runtime") == "hl"]
-            cases += [(cpp_base, case) for case in json.loads(cpp_source.read_text())]
+            tail_base = base.with_name(base.name + "-cpp-tail")
+            tail_source = tail_base / "result.json"
+            cpp_cases = {(case["name"], case["host"]): (cpp_base, case)
+                         for case in json.loads(cpp_source.read_text())}
+            if tail_source.is_file():
+                for case in json.loads(tail_source.read_text()):
+                    cpp_cases.setdefault((case["name"], case["host"]), (tail_base, case))
+            cases += list(cpp_cases.values())
     (out / f"flixel-{lane}.json").write_text(json.dumps([case for _, case in cases], indent=2) + "\n")
     rows = []
     for folder, case in cases:

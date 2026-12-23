@@ -4,7 +4,12 @@ set -eo pipefail
 pins="$agent/flight-08-wrap-evidence/pins"
 mkdir -p "$p/flixel-runs"
 cd "$p/flixel-runs"
-unset HAXELIB_PATH HAXEFLIXEL_DEMO HAXEFLIXEL_LINUX_HOST HAXEFLIXEL_LINUX_RUNTIME
+unset HAXELIB_PATH HAXEFLIXEL_LINUX_HOST HAXEFLIXEL_LINUX_RUNTIME
+if [[ -z "${QUIMBY_FLIXEL_DEMOS:-}" ]]; then
+  unset HAXEFLIXEL_DEMO
+else
+  export HAXEFLIXEL_DEMO="$QUIMBY_FLIXEL_DEMOS"
+fi
 # Stock Lime's executable must resolve its bundled libhl through $ORIGIN.
 IFS=: read -ra library_directories <<< "$LD_LIBRARY_PATH"
 native_library_path=()
@@ -25,6 +30,7 @@ fi
 if [[ -n "${QUIMBY_FLIXEL_CPP_CACHE:-}" ]]; then
   export HXCPP_COMPILE_CACHE="$p/$QUIMBY_FLIXEL_CPP_CACHE"
 fi
+if [[ -n "${3:-}" ]]; then output+="-$3"; fi
 label="flixel-$output"
 code=0
 HAXEFLIXEL_CANDIDATE="$mode" xvfb-run -a node "$p/product/scripts/check-haxeflixel.mjs" \

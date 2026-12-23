@@ -66,3 +66,9 @@ Mouse lock passed in all four native lanes with `LC_ALL=C`. The separate SDL hxc
 On both SDL HashLink and hxcpp, FrameLoopTest ran 40 methods with 33 passes, four known pacing failures and three skips. The failures were the two idle sleep profiles, idle resize delivery and the timer beside a shown window. The skips were the no-WebKitGTK case and two cases that require display-paced swaps. An additional Chromium selector found zero applicable FrameLoop methods. Chromium VideoBytes passed 3/3. [Method outcomes](lime-methods.tsv)
 
 The legacy Lime suite passed 217 methods with eight skips on each native runtime. The supplemental storage checks reproduced the known root-volume assertion on the overlay root and the local no-keyring skips. [Environment and root mount](environment.txt)
+
+## Flight-app gate, npm and AS3
+
+All 235 instrumented gate commands passed. The gate's 65-command web section passed in full, including the Stage3D checks flagged for comparison. The standard AS3 run passed 22/22. [Gate command table](gate-steps.tsv)
+
+All expanded npm checks passed, including public declarations, smoke, Stage3D, both Royale checks and the offline pack. Expanded AS3 passed 23/23 and Starling reached its main menu. The stock reference passed 17/23. [npm log](logs/npm-launch.log) [Expanded AS3 log](logs/as3-starling.log)

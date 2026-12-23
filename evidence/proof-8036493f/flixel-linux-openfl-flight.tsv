@@ -61,6 +61,16 @@ sdl	hl	TexturePackerAtlas	PASS	PASS	PASS	0	Rendered demo artwork
 winit	hl	TexturePackerAtlas	PASS	PASS	PASS	0	Rendered demo artwork	
 sdl	hl	FlxAsepriteUtil	PASS	PASS	PASS	0	Rendered demo artwork	
 winit	hl	FlxAsepriteUtil	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	FlxPexParser	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxPexParser	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	FlxSimplex	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxSimplex	PASS	PASS	PASS	0.002155513368137953	Rendered demo artwork	
+sdl	hl	FlxTween	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxTween	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	Parallax	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	Parallax	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	CollisionAndGrouping	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	CollisionAndGrouping	PASS	PASS	PASS	0	Rendered demo artwork	
 sdl	cpp	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
 winit	cpp	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
 sdl	cpp	Particles	PASS	PASS	PASS	0	Rendered demo artwork	
@@ -69,3 +79,5 @@ sdl	cpp	FlxBitmapText	PASS	PASS	PASS	0	Rendered demo artwork
 winit	cpp	FlxBitmapText	PASS	PASS	PASS	0.002525462962962963	Rendered demo artwork	
 sdl	cpp	FlxTextFormat	PASS	PASS	PASS	0	Rendered demo artwork	
 winit	cpp	FlxTextFormat	PASS	PASS	PASS	0.0019125	Rendered demo artwork	
+sdl	cpp	ProjectJumper	PASS	PASS	PASS	0.011276041666666667	Rendered demo artwork	
+winit	cpp	ProjectJumper	PASS	PASS	PASS	0.011276041666666667	Rendered demo artwork	
