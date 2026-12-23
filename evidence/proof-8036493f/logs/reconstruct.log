@@ -1,0 +1,33 @@
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product12/rebase-apply/patch:570: trailing whitespace.
+efsw_watchid EFSW_API efsw_addwatch(efsw_watcher watcher, const char* directory, 
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product12/rebase-apply/patch:793: trailing whitespace.
+	WatchID addWatch( const std::string& directory, FileWatchListener* watcher, bool recursive, 
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product12/rebase-apply/patch:10700: trailing whitespace.
+  SOPHIST_compiletime_assert(pointer64, sizeof(void*) == 8);  
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product12/rebase-apply/patch:10708: trailing whitespace.
+  SOPHIST_compiletime_assert(pointer64, sizeof(void*) <= 4);  
+/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/.git/worktrees/product12/rebase-apply/patch:10709: trailing whitespace.
+  
+warning: squelched 1 whitespace error
+warning: 6 lines add whitespace errors.
+Applying: Carry Lime 8.4's LocalSocket and LocalServer over native-ipc 1.0.0, vendored as a host toolkit library
+Applying: Record Lime 8.4 LocalSocket and LocalServer, their results, and the vendored native-ipc
+Applying: Carry Lime 8.4's WebSocket and WebSocketServer on wsproto 1.1.2, with Lime's secure random source and HTTPRequest's authorities
+Applying: Record Lime 8.4 WebSocket and WebSocketServer, their results, and the vendored wsproto
+Applying: Carry Lime 8.4's FileWatcher, with dispose and a native watcher over Lime's FileWatcher.cpp and efsw at Lime's pin
+Applying: Record Lime 8.4 FileWatcher, the vendored efsw, and correct the local socket linking note
+Applying: Add a replayable FileWatcher probe for HashLink and hxcpp, with its expected output and runner
+Applying: Restore LimeFileWatcherProbe, name the 8.4 handle probe LimeFileWatcher84Probe, and run both from the runner
+Applying: Carry Lime 8.4's screen keyboard: Window's area and events, the native window events and push, and the HTML5 VirtualKeyboard and visual viewport
+Applying: Record Lime 8.4 ScreenKeyboard and its results
+Applying: Carry Lime 8.4's VideoSource and VideoDecoder, with Lime's decoder and GStreamer backend loaded at run time
+Applying: Record Lime 8.4 video, its results with and without GStreamer, and the stock baseline with it
+Applying: Carry Lime 8.4's CameraInput, with Lime's capture and GStreamer backend loaded at run time
+Applying: Record Lime 8.4 camera and its no-device results beside stock
+Applying: Carry Lime 8.4's WebView over StageWebView 1.1.2's Linux client and its pinned engine, loaded as a view is made
+Applying: Record Lime 8.4 web views, the prebuilt StageWebView engine and its pin, and their results beside stock
+Applying: Keep embedded assets embedded on native, as Lime: a class each in ManifestResources, no path and no copied file
+Applying: Embed @:file ByteArrayData subclasses as OpenFL 9.5.2 does, through an openfl-flight macro that needs no Lime
+Applying: Load embedded assets in openfl-flight from the resource each manifest entry names, and record the native embedding
+Applying: Record the FlxSpriteFilters StackBlur divergence for the Flixel Linux lanes
+Applying: Record VideoBytesTest passing on HashLink and hxcpp with embedded assets kept embedded
