@@ -180,7 +180,7 @@ Lime's StackBlur; openfl-flight blurs with Flight's kernel, and Flash with its o
 neither. The two kernels give slightly different blurred alpha, and a glow's strength multiplies the difference.
 FlxSpriteFilters (a GlowFilter at blur 50 and strength 1.5) is recorded as a known divergence for the
 openfl-flight lane in `test/display-smoke/haxeflixel-demos.json`; the reference also has the upstream StackBlur
-bug (`agents/lime-upstream.md`). Measured 3.15% against a 2% profile bound, recorded up to 6%.
+bug (`agents/lime-upstream.md`). Measured 3.15% against a 2% profile bound, recorded up to 6%. On Linux the row measures 2.26% under SDL and 2.37% under Winit, in both modes and on HashLink and hxcpp, because stock Lime blurs with the same Haxe StackBlur on native; it has its own records.
 
 `BitmapData.applyFilter` with a `GlowFilter` or `DropShadowFilter` ignored `strength` on its CPU path; it now
 multiplies the blurred alpha by strength and clamps it, then applies the filter's alpha, as Flash does and as
@@ -5018,17 +5018,47 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   `gstreamer1.0-plugins-good` and `gstreamer1.0-libav` 1.26.2, `libgstreamer1.0-0` 1.26.2. Verifying on another
   machine needs the same packages. Stock Lime 8.4 was run beside it from its release (`openfl-suite-pins`), with its
   dependencies in a registry of its own.
-  - On HashLink and hxcpp, every case that passes on stock passes, except two of `VideoBytesTest`.
-  - Those two fail because lime-flight's tools give the embedded video (`embed="true"`) a file on desktop.
-    `FlightPlatform.update` copies every asset and rewrites an embedded entry to the copied path, so
-    `Assets.getPath` is not null and the decoder opens the file rather than writing the bytes to one.
-  - That is lime-flight's tools, not video, and it touches every embedded asset; it is left for its own change.
+  - On HashLink and hxcpp, every case that passes on stock passes.
+  - Two `VideoBytesTest` cases first failed because lime-flight's tools gave the embedded video (`embed="true"`) a
+    file on desktop. That was fixed in the tools for every embedded asset; see "Embedded assets on native" below.
   - Two `VideoSourceTest` cases are compiled only with `lime_openal`, which lime-flight does not define.
   - Chromium passes all 20 cases, as stock does.
   - Stock and lime-flight fail alike where GStreamer opens no loopback URL here (5 network cases and a texture case)
     and where there is no audio output.
 - **Without GStreamer** (its library and plugin folder hidden from the process), lime-flight on HashLink and hxcpp
   passes every case but the embedded one. Evidence: `evidence/video-b30` beside the repository.
+
+## Embedded assets on native (2026-12-22)
+
+On Lime's desktop and cpp targets, an asset marked `embed="true"` is compiled into the application. Its
+`ManifestResources` declares a class for it (`@:image` on a `lime.graphics.Image`, `@:font` on a `lime.text.Font`,
+`@:file` on a `haxe.io.Bytes` for every other type), and the manifest entry names that class and no path.
+`Assets.getPath` gives null for it, its bytes come from the class, and no copy is written beside the application.
+lime-flight's tools copied every asset and rewrote an embedded entry to the copied path, so it was read from a file.
+
+- `FlightPlatform.update` now leaves embedded assets out of the copy, passes them to `ManifestResources.hx`, which
+  declares the classes as stock does, and keeps their entries' class names. A font that is not embedded is still
+  read from its copied file, as before.
+- `lime/extraParams.hxml` adds stock's `@:autoBuild(lime._internal.macros.AssetsMacro.embedBytes())` on
+  `haxe.io.Bytes`, which reads the `@:file` resources. `AssetsMacro`, `ImageMacros` and `FontMacro` were carried
+  already.
+- The browser is unchanged. Stock's template declares only font classes there, not image or byte classes.
+- openfl-flight's native `AssetLibrary` does not build Lime's classes, and must not import Lime types; it read
+  assets only from files, which the old rewrite had hidden. The tools now add a `resource` field to each embedded
+  manifest entry, naming the Haxe resource that the entry's class embeds (`lime.image:ManifestResources:<class>`,
+  `LIME_font_<class>`, `__ASSET__:file_<class>`), and openfl-flight reads it with `haxe.Resource` in both its
+  synchronous and asynchronous loaders, decoding the bytes as it decodes a copied file. A font is matched by its id
+  where a copied file's path was. Stock Lime 8.4's `AssetManifest` parses such a manifest and serializes it back with
+  its standard fields unchanged (review's check, `evidence/embed-b30` beside the repository). Approach approved by
+  review (review-4de463bb).
+- openfl-flight's `ByteArrayData` had dropped OpenFL 9.5.2's `@:autoBuild(lime._internal.macros.AssetsMacro.embedByteArray())`,
+  so a `@:file` class extending it (HaxeFlixel's `FlxAssets.VirtualInputData`) was built empty. With the Bytes
+  macro above it inherited Lime's `embedBytes`, whose constructor does not fit `ByteArrayData`, and failed to compile.
+  openfl-flight now carries `openfl.utils._internal.ByteArrayMacro`, which does what `embedByteArray` does without
+  needing Lime, as `BitmapDataMacro` does for `@:bitmap`. It names the resource as Lime does, so with lime-flight on
+  the class path the two agree in either order: Lime's finds the resource and leaves the class, and openfl-flight's
+  replaces a constructor Lime's added first.
+- [Lime's ManifestResources template](https://github.com/openfl/lime/blob/8.4.0-rc.1/templates/haxe/ManifestResources.hx)
 
 ## Lime 8.4 web views (b30, 2026-12-22)
 

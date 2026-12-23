@@ -290,7 +290,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	{
 		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
 		if (!exists(id, type)) return false;
-		return __getLoaded(id) != null || __hasMovieClip(id, type) #if (hl || cpp) || __localPath(id) != null #end;
+		return __getLoaded(id) != null || __hasMovieClip(id, type) #if (hl || cpp) || __localPath(id) != null || __embedded(id) != null #end;
 		#else
 		return false;
 		#end
@@ -549,6 +549,19 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 			}
 			catch (_:Dynamic) {}
 		}
+		#if (flight >= "0.6.0")
+		final embedded = __embedded(id);
+		if (embedded != null)
+		{
+			try
+			{
+				final value = __decodeEmbedded(id, __assets.get(id).type, ByteArray.fromBytes(embedded));
+				if (value != null) __loaded.set(id, value);
+				return value;
+			}
+			catch (_:Dynamic) {}
+		}
+		#end
 		#end
 		return null;
 	}
@@ -584,6 +597,18 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 
 	#if (hl || cpp)
+	/**
+		The bytes of an asset compiled into the application, as Lime's tools embed an `embed="true"` asset on native:
+		its manifest entry names a class and no path, and `resource` names the Haxe resource holding the file's bytes.
+	**/
+	private function __embedded(id:String):haxe.io.Bytes
+	{
+		final asset = __assets.get(id);
+		if (asset == null || asset.path != null) return null;
+		final resource:String = Reflect.field(asset, "resource");
+		return resource == null ? null : haxe.Resource.getBytes(resource);
+	}
+
 	private function __localPath(id:String):String
 	{
 		final asset = __assets.get(id);
@@ -656,6 +681,11 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		var future:Future<Dynamic>;
 		try
 		{
+			#if (flight >= "0.6.0" && (hl || cpp))
+			final embedded = __embedded(id);
+			if (embedded != null) future = __loadEmbedded(id, asset.type, ByteArray.fromBytes(embedded));
+			else
+			#end
 			future = switch (asset.type)
 			{
 				case AssetType.IMAGE:
@@ -696,6 +726,34 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		});
 		return promise.future;
 	}
+
+	#if (flight >= "0.6.0" && (hl || cpp))
+	private function __loadEmbedded(id:String, type:AssetType, bytes:ByteArray):Future<Dynamic>
+	{
+		final value = __decodeEmbedded(id, type, bytes);
+		return value == null ? Future.withError('Could not decode asset $id') : Future.withValue(value);
+	}
+
+	// Decodes an embedded asset's bytes as its copied file would be read
+	private static function __decodeEmbedded(id:String, type:AssetType, bytes:ByteArray):Dynamic
+	{
+		return switch (type)
+		{
+			case AssetType.IMAGE:
+				final bitmap = BitmapData.fromBytes(bytes);
+				bitmap == null || bitmap.width == 0 || bitmap.height == 0 ? null : bitmap;
+			case AssetType.BINARY: bytes;
+			case AssetType.TEXT: bytes.toString();
+			case AssetType.FONT:
+				// Matched by its id where a file path would be, as a font copied beside the application is
+				final font = Font.fromBytes(bytes);
+				if (font != null) @:privateAccess font.__loadedPath = id;
+				font;
+			case AssetType.SOUND, AssetType.MUSIC: @:privateAccess Sound.__fromNativeBytes(bytes);
+			default: null;
+		};
+	}
+	#end
 
 	private function __loadFont(path:String, name:String):Future<Font>
 	{

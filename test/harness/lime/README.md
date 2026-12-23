@@ -146,9 +146,11 @@ The `media.Video*` rows were measured on 2026-12-22 with GStreamer 1.26.2 instal
 -good and -libav, libgstreamer1.0-0), so stock and lime-flight decode. Earlier rows of those classes, and their notes,
 were measured without it, where both take the no-decoder paths. Repeating them needs the same packages. With
 GStreamer hidden from the process (its library and plugin folder bind-mounted over in a private mount namespace),
-lime-flight takes those paths on HashLink and hxcpp and passes every case but `VideoBytesTest.testTheVideoIsEmbedded`.
-lime-flight's two `VideoBytesTest` failures are its tools giving the embedded video a file on desktop (see
-`agents/flight-gaps.md`, Lime 8.4 video). Its two missing `VideoSourceTest` cases, and 13 of stock's skipped ones, are
+lime-flight takes those paths on HashLink and hxcpp and passed every case but `VideoBytesTest.testTheVideoIsEmbedded`
+(measured before the embedding fix below; not repeated since).
+lime-flight's two former `VideoBytesTest` failures were its tools giving the embedded video a file on desktop. Embedded
+assets now stay embedded as stock does (`agents/flight-gaps.md`, Embedded assets on native), and both pass on HashLink
+and hxcpp (2026-12-23). Its two missing `VideoSourceTest` cases, and 13 of stock's skipped ones, are
 compiled only with `lime_openal`, which lime-flight does not define.
 `media.CameraInputTest` was measured the same day, with the same packages, on stock and lime-flight alike: with and
 without `LIME_TEST_CAMERA=1`, and on HashLink and hxcpp also with GStreamer hidden. There is no camera device here,
@@ -251,7 +253,7 @@ different cases when a Flight feature define is absent.
 | `media.OpenALSourceTest` | — | 0/0/42 | — | — |
 | `media.OpenALStateTest` | — | 0/0/30 | — | — |
 | `media.OpenALTest` | — | 0/0/31 | — | — |
-| `media.VideoBytesTest` | — | 14/16/16 | 14/16/16 | 3/3/3 |
+| `media.VideoBytesTest` | — | 16/16/16 | 16/16/16 | 3/3/3 |
 | `media.VideoConversionTest` | — | 4/4/4 | 4/4/4 | — |
 | `media.VideoDecoderTest` | — | 16/16/16 | 16/16/16 | 2/2/2 |
 | `media.VideoFrameTest` | — | 3/3/3 | 3/3/3 | 3/3/3 |

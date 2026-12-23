@@ -127,13 +127,15 @@ class FlightPlatform extends PlatformTarget
 			final path = outputPath(haxeDirectory, name + ".json");
 			final manifest = AssetHelper.createManifest(project, name);
 			final copiedAssets = assetPaths.get(name);
-			if (copiedAssets != null)
 			{
 				for (entry in manifest.assets)
 				{
-					final relative = copiedAssets.get(entry.id);
+					final relative = copiedAssets == null ? null : copiedAssets.get(entry.id);
 					// A font not embedded is read from its copied file; an embedded asset keeps its class and no path, as on
-					// Lime, so Assets.getPath gives null for it
+					// Lime, so Assets.getPath gives null for it. openfl-flight, which does not build Lime's classes, reads its
+					// bytes from the resource the class's embed macro registers.
+					if (runtime != "web" && relative == null && entry.className != null && entry.path == null)
+						entry.resource = embeddedResource(entry.type, entry.className);
 					if (relative != null && entry.type == "FONT")
 					{
 						entry.path = StringTools.replace(relative, "\\", "/");
@@ -318,6 +320,18 @@ class FlightPlatform extends PlatformTarget
 		if (!StringTools.startsWith(target, directory + "/"))
 			throw 'Output path escapes project directory: ${relative}';
 		return target;
+	}
+
+	// The Haxe resource lime-flight's embed macros register for a class ManifestResources declares (a module of
+	// that name with no package): ImageMacros, FontMacro, and AssetsMacro's @:file embedding
+	static function embeddedResource(type:String, className:String):String
+	{
+		return switch (type)
+		{
+			case "IMAGE": "lime.image:ManifestResources:" + className;
+			case "FONT": "LIME_font_" + className;
+			default: "__ASSET__:file_" + className;
+		};
 	}
 
 	function write(filename:String, context:Dynamic):Void
