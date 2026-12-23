@@ -1,0 +1,110 @@
+Running app.FrameLoopTest.testVerticalSyncThatDoesNotWaitKeepsTheFrameRateWhileFramesAreLong
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+src/app/FrameLoopTest.hx:2001: The display gives no refresh rate here, so frames paced by vertical sync were held to 60 Hz
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testVerticalSyncThatDoesNotWaitKeepsTheFrameRateWhileFramesAreLong","detail":[]}
+Running app.FrameLoopTest.testVerticalSyncThatDoesNotWaitKeepsTheFrameRateWhileDrawingIsSlow
+src/app/FrameLoopTest.hx:2001: The display gives no refresh rate here, so frames paced by vertical sync were held to 60 Hz
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testVerticalSyncThatDoesNotWaitKeepsTheFrameRateWhileDrawingIsSlow","detail":[]}
+Running app.FrameLoopTest.testVerticalSyncHoldsFramesToTheDisplay
+src/app/FrameLoopTest.hx:2001: The display gives no refresh rate here, so frames paced by vertical sync were held to 60 Hz
+src/app/FrameLoopTest.hx:1813: Swaps do not wait for the display here (5425.2 frames a second uncapped with vertical sync on, at 60 Hz), so frames held to the display were not tested
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testVerticalSyncHoldsFramesToTheDisplay","detail":[]}
+Running app.FrameLoopTest.testUpdatesComeAtTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testUpdatesComeAtTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testTheWaitForAFrameUsesNoProcessor
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testTheWaitForAFrameUsesNoProcessor","detail":[]}
+Running app.FrameLoopTest.testTheUncappedProfileIgnoresTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testTheUncappedProfileIgnoresTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testTheUncapModesIgnoreTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testTheUncapModesIgnoreTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testTheTimesBetweenUpdatesAddUpToTheTimeThatPassed
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testTheTimesBetweenUpdatesAddUpToTheTimeThatPassed","detail":[]}
+Running app.FrameLoopTest.testThePrecisionProfileKeepsTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testThePrecisionProfileKeepsTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testTheLowEnergyProfileKeepsTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testTheLowEnergyProfileKeepsTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testTheFrameDeltaTimeIsTheTimeBetweenUpdatesWithItsFractions
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testTheFrameDeltaTimeIsTheTimeBetweenUpdatesWithItsFractions","detail":[]}
+Running app.FrameLoopTest.testSettingTheFrameRateOftenAddsNoFrames
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testSettingTheFrameRateOftenAddsNoFrames","detail":[]}
+Running app.FrameLoopTest.testAskingSeveralTimesGivesOneFrame
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAskingSeveralTimesGivesOneFrame","detail":[]}
+Running app.FrameLoopTest.testAskingForFramesOftenAddsNoneBeyondTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAskingForFramesOftenAddsNoneBeyondTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testAskingForAFrameWithoutAnIdleFrameRateChangesNothing
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAskingForAFrameWithoutAnIdleFrameRateChangesNothing","detail":[]}
+Running app.FrameLoopTest.testAskingForAFrameFromEachUpdateGivesTheFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAskingForAFrameFromEachUpdateGivesTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testAnUpdateIsFollowedByItsRender
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnUpdateIsFollowedByItsRender","detail":[]}
+Running app.FrameLoopTest.testAnUncappedLoopReportsNoTimeBeforeAFrame
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnUncappedLoopReportsNoTimeBeforeAFrame","detail":[]}
+Running app.FrameLoopTest.testAnIdleListenerWithNothingToDoIsCalledOnceInAWait
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnIdleListenerWithNothingToDoIsCalledOnceInAWait","detail":[]}
+Running app.FrameLoopTest.testAnIdleListenerWithMoreToDoIsCalledAgainBeforeTheFrame
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnIdleListenerWithMoreToDoIsCalledAgainBeforeTheFrame","detail":[]}
+Running app.FrameLoopTest.testAnIdleListenerIsCalledWhileSwapsPaceTheFrames
+src/app/FrameLoopTest.hx:2001: The display gives no refresh rate here, so frames paced by vertical sync were held to 60 Hz
+src/app/FrameLoopTest.hx:1870: Swaps do not wait for the display here (6483 frames a second uncapped with vertical sync on, at 60 Hz), so idle listeners while swaps pace the frames were not tested
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnIdleListenerIsCalledWhileSwapsPaceTheFrames","detail":[]}
+Running app.FrameLoopTest.testAnIdleFrameRateLetsTheLowEnergyLoopSleepBetweenFrames
+LIME_UNIT {"state":"fail","id":"app.FrameLoopTest.testAnIdleFrameRateLetsTheLowEnergyLoopSleepBetweenFrames","detail":["src/app/FrameLoopTest.hx:723: at an idle frame rate of 1 with nothing asked for, the main thread of the lowEnergy profile waited 119.1 times a second, with timers every [20000 due in 18494.9, 100 due in 90.9] ms as it began and [20000 due in 16486.9, 100 due in 45.8] ms as it ended; blocking MainLoop events at [], repeating events every [0.1, 20] s, 0 promised, WebSockets closed; busiest threads TestMain.bin (3247707) 119/s, TestMain.bin (3248135) 0/s, llvmpipe-1 (3247714) 0/s, TestMain.bin (3248136) 0/s of 10"]}
+Running app.FrameLoopTest.testAnIdleFrameRateLetsTheLoopSleepBetweenFrames
+LIME_UNIT {"state":"fail","id":"app.FrameLoopTest.testAnIdleFrameRateLetsTheLoopSleepBetweenFrames","detail":["src/app/FrameLoopTest.hx:723: at an idle frame rate of 1 with nothing asked for, the main thread of the balanced profile waited 450.8 times a second, with timers every [20000 due in 18497.6, 100 due in 62] ms as it began and [20000 due in 16496.1, 100 due in 77.8] ms as it ended; blocking MainLoop events at [], repeating events every [0.1, 20] s, 0 promised, WebSockets closed; busiest threads TestMain.bin (3247707) 450.7/s, TestMain.bin (3248134) 1/s, TestMain.bin (3248135) 0/s, llvmpipe-1 (3247714) 0/s of 10"]}
+Running app.FrameLoopTest.testAnIdleFrameRateHoldsFramesUntilOneIsAskedFor
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnIdleFrameRateHoldsFramesUntilOneIsAskedFor","detail":[]}
+Running app.FrameLoopTest.testAnEventAnotherThreadGivesTheMainThreadRunsWhenItIsGivenWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAnEventAnotherThreadGivesTheMainThreadRunsWhenItIsGivenWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testAWindowResizedInEveryUpdateKeepsTheFrameRate
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAWindowResizedInEveryUpdateKeepsTheFrameRate","detail":[]}
+Running app.FrameLoopTest.testAWebViewsMessageIsHeardWhenItIsPostedWithAnIdleFrameRate
+src/app/FrameLoopTest.hx:1528: No web engine here, so what a web view reports was not tested
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAWebViewsMessageIsHeardWhenItIsPostedWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testAWebSocketsMessageIsHeardWhenItComesWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAWebSocketsMessageIsHeardWhenItComesWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testATimerThatRepeatsKeepsItsIntervalAndAddsNoFramesToAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testATimerThatRepeatsKeepsItsIntervalAndAddsNoFramesToAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testATimerRunsWithTheUpdatesWhileAWindowIsShown
+LIME_UNIT {"state":"fail","id":"app.FrameLoopTest.testATimerRunsWithTheUpdatesWhileAWindowIsShown","detail":["src/app/FrameLoopTest.hx:1315: with a window shown a timer of 10 ms ran 99.8 times a second, with 58.9 updates"]}
+Running app.FrameLoopTest.testATimerKeepsItsTimeWhileEveryWindowIsHidden
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testATimerKeepsItsTimeWhileEveryWindowIsHidden","detail":[]}
+Running app.FrameLoopTest.testATimerFiresOnTimeWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testATimerFiresOnTimeWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testAThreadPoolsJobIsHeardOfWhenItEndsWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAThreadPoolsJobIsHeardOfWhenItEndsWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testAResizedWindowIsDrawnWithoutWaitingOutAnIdleFrame
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"fail","id":"app.FrameLoopTest.testAResizedWindowIsDrawnWithoutWaitingOutAnIdleFrame","detail":["src/app/FrameLoopTest.hx:1198: a window resized with an idle frame rate of 1 had its next frame 1002.2 ms later"]}
+Running app.FrameLoopTest.testAFuturesWorkIsHeardOfWhenItEndsWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAFuturesWorkIsHeardOfWhenItEndsWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testAFrameThatRanLongIsNotMadeUpForWithABurst
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAFrameThatRanLongIsNotMadeUpForWithABurst","detail":[]}
+Running app.FrameLoopTest.testAFrameAskedForFromAnotherThreadWakesTheApplication
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAFrameAskedForFromAnotherThreadWakesTheApplication","detail":[]}
+Running app.FrameLoopTest.testAFileThatWasLoadedIsHeardOfWhenItIsReadWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAFileThatWasLoadedIsHeardOfWhenItIsReadWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testAChangeAFileWatcherSawIsHeardOfWhenItHappensWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testAChangeAFileWatcherSawIsHeardOfWhenItHappensWithAnIdleFrameRate","detail":[]}
+Running app.FrameLoopTest.testABackgroundWorkersMessageIsHeardWhenItIsSentWithAnIdleFrameRate
+LIME_UNIT {"state":"pass","id":"app.FrameLoopTest.testABackgroundWorkersMessageIsHeardWhenItIsSentWithAnIdleFrameRate","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 73
+successes: 69
+errors: 0
+failures: 4
+warnings: 0
+execution time: 104.981
+
+results: SOME TESTS FAILURES (success: false)
+app.FrameLoopTest
+  testAResizedWindowIsDrawnWithoutWaitingOutAnIdleFrame: FAILURE F
+    line: 1198, a window resized with an idle frame rate of 1 had its next frame 1002.2 ms later
+  testATimerRunsWithTheUpdatesWhileAWindowIsShown: FAILURE F
+    line: 1315, with a window shown a timer of 10 ms ran 99.8 times a second, with 58.9 updates
+  testAnIdleFrameRateLetsTheLoopSleepBetweenFrames: FAILURE F
+    line: 723, at an idle frame rate of 1 with nothing asked for, the main thread of the balanced profile waited 450.8 times a second, with timers every [20000 due in 18497.6, 100 due in 62] ms as it began and [20000 due in 16496.1, 100 due in 77.8] ms as it ended; blocking MainLoop events at [], repeating events every [0.1, 20] s, 0 promised, WebSockets closed; busiest threads TestMain.bin (3247707) 450.7/s, TestMain.bin (3248134) 1/s, TestMain.bin (3248135) 0/s, llvmpipe-1 (3247714) 0/s of 10
+  testAnIdleFrameRateLetsTheLowEnergyLoopSleepBetweenFrames: FAILURE F
+    line: 723, at an idle frame rate of 1 with nothing asked for, the main thread of the lowEnergy profile waited 119.1 times a second, with timers every [20000 due in 18494.9, 100 due in 90.9] ms as it began and [20000 due in 16486.9, 100 due in 45.8] ms as it ended; blocking MainLoop events at [], repeating events every [0.1, 20] s, 0 promised, WebSockets closed; busiest threads TestMain.bin (3247707) 119/s, TestMain.bin (3248135) 0/s, llvmpipe-1 (3247714) 0/s, TestMain.bin (3248136) 0/s of 10
+

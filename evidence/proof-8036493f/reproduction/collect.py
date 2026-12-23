@@ -10,8 +10,17 @@ root = Path(__file__).resolve().parent
 out = root.parents[1] / "repo/evidence/proof-8036493f"
 (out / "logs").mkdir(parents=True, exist_ok=True)
 for path in (root / "logs").iterdir():
-    if path.is_file():
-        shutil.copy2(path, out / "logs" / path.name)
+    if not path.is_file():
+        continue
+    destination = out / "logs" / path.name
+    if path.name == "flixel-linux-stock-openfl.log":
+        raw = path.read_bytes()
+        if b"\0" in raw:
+            destination.write_bytes(
+                b"[The launch log was truncated by a redundant launcher. Counts come from result.json.]\n"
+                + raw.replace(b"\0", b""))
+            continue
+    shutil.copy2(path, destination)
 
 def table(name, headings, rows):
     with (out / name).open("w", newline="") as stream:

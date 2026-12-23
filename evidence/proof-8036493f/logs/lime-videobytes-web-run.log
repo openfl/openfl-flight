@@ -1,0 +1,109 @@
+(node:3254447) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[3254459:3254474:1223/005152.466616:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3254459:3254474:1223/005152.467832:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254474:1223/005152.468464:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3254459:3254474:1223/005152.468748:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3254459:3254474:1223/005152.469021:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3254459:3254474:1223/005152.469898:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254474:1223/005152.472419:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254483:1223/005152.472671:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254483:1223/005152.472724:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254483:1223/005152.472767:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254474:1223/005152.482306:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254474:1223/005152.504613:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:43023/devtools/browser/4730960c-696b-4ff5-8697-209572c565e7
+[3254459:3254459:1223/005152.629561:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254459:1223/005152.630770:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254474:1223/005152.631092:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254474:1223/005152.631177:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254459:1223/005152.631287:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254459:1223/005152.637140:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254474:1223/005152.662009:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3254459:3254474:1223/005152.662159:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[3254459:3254459:1223/005152.662263:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254459:1223/005152.663095:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254474:1223/005152.663754:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254459:1223/005152.683689:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: unknown error type: 
+[3254459:3254459:1223/005152.696013:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254474:1223/005152.696264:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254459:1223/005152.711793:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[3254459:3254474:1223/005152.712457:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[3254459:3254459:1223/005152.717119:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /app.mjs HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/video-51.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/audio-only.m4a?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/mono-OFL.txt?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/tone-stereo.ogg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/video-noaudio.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/tone.flac?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/video-hdr-hlg.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/video-odd.webm?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/video-odd.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/video-anamorphic.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:52] "GET /assets/mono.ttf?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/mono-kern.ttf?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/tone.au?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/variable.ttf?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/video-hdr-pq.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/variable-README.md?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/video-unsupported.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/tone.wav?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/video-rotated.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/variable-OFL.txt?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/video.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/tone.aiff?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/video-keyframes.webm?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /embedded/video.mp4?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-cmyk.jpg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-interlaced.gif?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-progressive.jpg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-422.jpg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-444.jpg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-palette.png?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-rgba.png?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-offset.gif?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-transparent.gif?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-grey.jpg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-frames.gif?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-420.jpg?861478 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /assets/image-noise.gif?861478 HTTP/1.1" 200 -
+Running media.VideoBytesTest.testNothingOpensFromNoBytes
+LIME_UNIT {"id":"media.VideoBytesTest.testNothingOpensFromNoBytes","state":"pass","detail":[]}
+Running media.VideoBytesTest.testBytesPlayFromABlobURLThatIsRevoked
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5732:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default
+[3254572:3254572:1223/005153.284476:ERROR:media/audio/alsa/alsa_util.cc:204] PcmOpen: default,No such file or directory
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5209:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5732:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) Unknown PCM default
+[3254572:3254572:1223/005153.286449:ERROR:media/audio/alsa/alsa_util.cc:204] PcmOpen: plug:default,No such file or directory
+LIME_UNIT {"id":"media.VideoBytesTest.testBytesPlayFromABlobURLThatIsRevoked","state":"pass","detail":[]}
+127.0.0.1 - - [23/Dec/2026 00:51:53] code 404, message File not found
+127.0.0.1 - - [23/Dec/2026 00:51:53] "GET /favicon.ico HTTP/1.1" 404 -
+Running media.VideoBytesTest.testAnAssetWithNoPathPlaysFromABlobURL
+LIME_UNIT {"id":"media.VideoBytesTest.testAnAssetWithNoPathPlaysFromABlobURL","state":"pass","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 12
+successes: 12
+errors: 0
+failures: 0
+warnings: 0
+execution time: 0.393
+
+results: ALL TESTS OK (success: true)
+

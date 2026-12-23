@@ -54,3 +54,15 @@ All 20 Scale9 runs passed, covering five fixtures across SDL and Winit on HashLi
 ## Lime regression and text
 
 The 27-class regression had 240 passes, 11 skips and zero failed methods per native runtime. HashLink passed 641 assertions and hxcpp passed 642. Window stacking passed on both. The text suite passed 1,161 assertions per runtime, with one environment-dependent font method skipped per runtime. [Method results](lime-methods.tsv)
+
+Curl passed on the first attempt in both proxy-free native lanes. HashLink recorded 49 passing methods, three skips, and 317 successful assertions. hxcpp recorded 47 passing methods, three skips, and 311 successful assertions with the existing two stock-failing exclusions. The handle-thread test passed on the first attempt, so the three-attempt rule did not require additional runs.
+
+## X11 input
+
+Mouse lock passed in all four native lanes with `LC_ALL=C`. The separate SDL hxcpp run with `C.UTF-8` reproduced the known xdotool window-name lookup miss. Drag passed on both backends and runtimes after replaying the initial SDL HashLink outbound-event failure. The first run recorded `REAL out 0`. The isolated replay produced `REAL out 1` with all expected events. [Drag replay](logs/drag-hl-sdl-replay.log)
+
+## FrameLoop and storage
+
+On both SDL HashLink and hxcpp, FrameLoopTest ran 40 methods with 33 passes, four known pacing failures and three skips. The failures were the two idle sleep profiles, idle resize delivery and the timer beside a shown window. The skips were the no-WebKitGTK case and two cases that require display-paced swaps. An additional Chromium selector found zero applicable FrameLoop methods. Chromium VideoBytes passed 3/3. [Method outcomes](lime-methods.tsv)
+
+The legacy Lime suite passed 217 methods with eight skips on each native runtime. The supplemental storage checks reproduced the known root-volume assertion on the overlay root and the local no-keyring skips. [Environment and root mount](environment.txt)

@@ -1,0 +1,79 @@
+Running system.StorageVolumeTest.testTheVolumesAreReadOnABackgroundThread
+LIME_UNIT {"state":"pass","id":"system.StorageVolumeTest.testTheVolumesAreReadOnABackgroundThread","detail":[]}
+Running system.StorageVolumeTest.testTheSystemVolumeIsListed
+LIME_UNIT {"state":"fail","id":"system.StorageVolumeTest.testTheSystemVolumeIsListed","detail":["src/system/StorageVolumeTest.hx:109: / is not listed"]}
+Running system.StorageVolumeTest.testTheEventsAreThereToListenTo
+LIME_UNIT {"state":"pass","id":"system.StorageVolumeTest.testTheEventsAreThereToListenTo","detail":[]}
+Running system.StorageVolumeTest.testPollingStopsOnceNothingListens
+flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
+LIME_UNIT {"state":"pass","id":"system.StorageVolumeTest.testPollingStopsOnceNothingListens","detail":[]}
+Running system.StorageVolumeTest.testNothingIsListedWhereVolumesAreNotSupported
+LIME_UNIT {"state":"pass","id":"system.StorageVolumeTest.testNothingIsListedWhereVolumesAreNotSupported","detail":[]}
+Running system.StorageVolumeTest.testEachVolumeHasARootAndAName
+LIME_UNIT {"state":"pass","id":"system.StorageVolumeTest.testEachVolumeHasARootAndAName","detail":[]}
+Running system.SecureStorageTest.testWithoutAStoreTheCallsKeepNothingAndSaySo
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testWithoutAStoreTheCallsKeepNothingAndSaySo","detail":[]}
+Running system.SecureStorageTest.testWithoutASecretServiceTheStoreIsUnsupported
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testWithoutASecretServiceTheStoreIsUnsupported","detail":[]}
+Running system.SecureStorageTest.testValuesDontLeakBetweenKeys
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so values kept apart was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testValuesDontLeakBetweenKeys","detail":[]}
+Running system.SecureStorageTest.testTheStoreSaysWhetherTheSystemHasOne
+src/system/SecureStorageTest.hx:87: LIME_TEST_SECURE_STORAGE doesn't say a keyring runs, so isSupported (false) was not checked against one
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testTheStoreSaysWhetherTheSystemHasOne","detail":[]}
+Running system.SecureStorageTest.testSettingAKeyAgainReplacesItsValue
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so replacing a value was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testSettingAKeyAgainReplacesItsValue","detail":[]}
+Running system.SecureStorageTest.testKeysBeyondASCIIAreKeptApart
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so keys beyond ASCII was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testKeysBeyondASCIIAreKeptApart","detail":[]}
+Running system.SecureStorageTest.testKeysAFileNameCouldNotHoldAreKept
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so keys no file name could hold was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testKeysAFileNameCouldNotHoldAreKept","detail":[]}
+Running system.SecureStorageTest.testClearingRemovesEveryValue
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so clearing the values was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testClearingRemovesEveryValue","detail":[]}
+Running system.SecureStorageTest.testCallsBeforeThePackageNameIsSetFailRatherThanReadAsNoValue
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so calls before the package name is set was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testCallsBeforeThePackageNameIsSetFailRatherThanReadAsNoValue","detail":[]}
+Running system.SecureStorageTest.testBinaryValuesKeepEveryByteAndTheirZeros
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so binary values was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testBinaryValuesKeepEveryByteAndTheirZeros","detail":[]}
+Running system.SecureStorageTest.testAnotherApplicationsIdSeesNoneOfTheValues
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so another application's id was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAnotherApplicationsIdSeesNoneOfTheValues","detail":[]}
+Running system.SecureStorageTest.testAnEmptyValueIsKeptAsEmptyNotMissing
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so an empty value was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAnEmptyValueIsKeptAsEmptyNotMissing","detail":[]}
+Running system.SecureStorageTest.testAnEmptyOrNullKeyOrANullValueIsRefused
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so refusing keys and values was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAnEmptyOrNullKeyOrANullValueIsRefused","detail":[]}
+Running system.SecureStorageTest.testAValueOf64KBOrMoreIsKept
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so a large value was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAValueOf64KBOrMoreIsKept","detail":[]}
+Running system.SecureStorageTest.testAValueIsReadByALaterRunOfTheApplication
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so reading a value in a later run was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAValueIsReadByALaterRunOfTheApplication","detail":[]}
+Running system.SecureStorageTest.testAValueIsReadBackAsItWasSet
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so reading a value back was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAValueIsReadBackAsItWasSet","detail":[]}
+Running system.SecureStorageTest.testARemovedKeyIsMissingAndRemovingAMissingKeySucceeds
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so removing a value was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testARemovedKeyIsMissingAndRemovingAMissingKeySucceeds","detail":[]}
+Running system.SecureStorageTest.testAMissingKeyGivesNull
+src/system/SecureStorageTest.hx:469: LIME_TEST_SECURE_STORAGE doesn't say an unlocked keyring runs, so reading a missing key was not tested
+LIME_UNIT {"state":"pass","id":"system.SecureStorageTest.testAMissingKeyGivesNull","detail":[]}
+LIME_UNIT {"complete":true}
+utest/ui/text/PrintReport.hx:52: 
+assertations: 39
+successes: 38
+errors: 0
+failures: 1
+warnings: 0
+execution time: 2.729
+
+results: SOME TESTS FAILURES (success: false)
+system.StorageVolumeTest
+  testTheSystemVolumeIsListed: FAILURE F
+    line: 109, / is not listed
+

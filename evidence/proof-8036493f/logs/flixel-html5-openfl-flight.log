@@ -40,3 +40,7 @@ html5 web sdl CollisionAndGrouping reference PASS candidate PASS artwork PASS (0
 html5 web sdl Colors reference PASS candidate PASS artwork PASS (0.00%)
 html5 web sdl FlxSubState reference PASS candidate PASS artwork PASS (0.00%)
 html5 web sdl Tilemap reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl GridMovement reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxPieDial reference runtime failure candidate PASS 
+html5 web sdl FlxAtlas reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl HeatmapPathfinding reference PASS candidate PASS artwork PASS (0.00%)

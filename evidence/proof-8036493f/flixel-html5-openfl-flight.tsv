@@ -38,3 +38,7 @@ browser		CollisionAndGrouping	PASS	PASS	PASS	0.00033422459893048126	Rendered dem
 browser		Colors	PASS	PASS	PASS	0	Rendered demo artwork	
 browser		FlxSubState	PASS	PASS	PASS	0	Rendered demo artwork	
 browser		Tilemap	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		GridMovement	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxPieDial	runtime failure	PASS			Rendered demo artwork	
+browser		FlxAtlas	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		HeatmapPathfinding	PASS	PASS	PASS	0	Rendered demo artwork	
