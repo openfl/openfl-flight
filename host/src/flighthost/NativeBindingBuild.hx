@@ -19,6 +19,8 @@ class NativeBindingBuild
 	/**
 		`toolkit` names vendored third-party libraries (native/thirdparty) the binding links: hxcpp builds them from
 		their file lists for C++, and HashLink links them from a cached static archive (flighthost.NativeToolkit).
+		`sourceDirectories` add C (`.c`) and C++ (`.cpp`) sources; an `include` directory beside `module`.c is on the
+		include path of both. C++ sources are compiled as hxcpp compiles C++, and with the C++ library for HashLink.
 	**/
 	public static function link(subdirectory:String, module:String, ?flightDefine:String, ?sourceDirectories:Array<String>,
 			?toolkit:Array<String>):Array<Field>
@@ -30,6 +32,11 @@ class NativeBindingBuild
 		final sources = [for (sub in sourceDirectories ?? []) for (file in FileSystem.readDirectory(Path.join([directory, sub])))
 			if (Path.extension(file) == "c") Path.join([directory, sub, file])];
 		sources.sort(Reflect.compare);
+		final cppSources = [for (sub in sourceDirectories ?? []) for (file in FileSystem.readDirectory(Path.join([directory, sub])))
+			if (Path.extension(file) == "cpp") Path.join([directory, sub, file])];
+		cppSources.sort(Reflect.compare);
+		final includeDirectory = Path.join([directory, "include"]);
+		final includes = FileSystem.exists(includeDirectory) && FileSystem.isDirectory(includeDirectory) ? [includeDirectory] : [];
 		if (Context.defined("cpp"))
 		{
 			final escaped = StringTools.htmlEscape(directory, true);
@@ -37,6 +44,8 @@ class NativeBindingBuild
 			headers.sort(Reflect.compare);
 			final dependencies = headers.map(file -> '<depend name="$escaped/${StringTools.htmlEscape(file, true)}" />').join("");
 			var feature = flightDefine == null ? "" : '<compilerflag value="-D$flightDefine" />';
+			for (include in includes)
+				feature += '<compilerflag value="-I${StringTools.htmlEscape(include, true)}" />';
 			if (toolkit != null)
 				for (include in NativeToolkit.includeDirectories(root, toolkit))
 					feature += '<compilerflag value="-I${StringTools.htmlEscape(include, true)}" />';
@@ -49,6 +58,15 @@ class NativeBindingBuild
 				xml += '<files id="$group"><compilerflag value="-I$escaped" />'
 					+ '<compilerflag name="-x" value="c" unless="windows" />'
 					+ '$files</files><target id="haxe"><files id="$group" /></target>';
+			}
+			if (cppSources.length > 0)
+			{
+				// Compiled into the application, so a CFFI primitive registers itself statically (STATIC_LINK)
+				final group = module + "_cpp_sources";
+				final files = cppSources.map(file -> '<file name="${StringTools.htmlEscape(file, true)}" />').join("");
+				final includeFlags = includes.map(include -> '<compilerflag value="-I${StringTools.htmlEscape(include, true)}" />').join("");
+				xml += '<files id="$group"><compilerflag value="-I$escaped" />$includeFlags<compilerflag value="-I$${HXCPP}/include" />'
+					+ '<compilerflag value="-DSTATIC_LINK" />$files</files><target id="haxe"><files id="$group" /></target>';
 			}
 			// Libraries hxcpp cannot compile itself are linked from the archive HashLink uses
 			final built = toolkit == null ? [] : toolkit.filter(library -> !ARCHIVED_FOR_CPP.contains(library));
@@ -71,7 +89,8 @@ class NativeBindingBuild
 		else
 		{
 			final position = Context.currentPos();
-			Context.onAfterGenerate(() -> buildHashLink(directory, module, flightDefine, sources, position, root, toolkit));
+			Context.onAfterGenerate(() -> buildHashLink(directory, module, flightDefine, sources.concat(cppSources), position, root, toolkit,
+				includes));
 		}
 		return Context.getBuildFields();
 	}
@@ -135,6 +154,9 @@ class NativeBindingBuild
 			for (flag in archive.linkFlags) arguments.push(flag);
 			if (Sys.systemName() != "Windows") arguments.push("-lpthread");
 		}
+		// C++ sources need the C++ library, after everything that uses it
+		if (Lambda.exists(sources, source -> Path.extension(source) == "cpp") && Sys.systemName() != "Windows")
+			arguments.push(mac ? "-lc++" : "-lstdc++");
 		if (Sys.command(Sys.getEnv("CC") ?? "cc", arguments) != 0)
 			Context.fatalError('The HashLink library $module could not be compiled.', position);
 	}
