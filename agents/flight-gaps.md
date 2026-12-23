@@ -5140,23 +5140,31 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   `vulkan`, unless `no-vulkan` or `lime-no-vulkan` is set. As in stock, every hxcpp Linux application then carries the
   calls (stock's are in `lime.ndll`). A window is a Vulkan one when it asks for `VULKAN`. With the `vulkan` define, a
   window that names no type and doesn't ask for software rendering is also a Vulkan one.
-- **The window** (phase A).
+- **The window.**
   - Lime makes the surface with `SDL_Vulkan_CreateSurface` on its own SDL window. lime-flight's window belongs to
     Flight, so the surface is made from the window's platform handles instead: Xlib, XCB or Wayland. Those handles
     come from a new overlay call, `openfl_desktop_window_native_handles` (`native/desktop-window`), on SDL or Winit.
   - The window reports the matching instance extensions (`lime_vulkan_window.cpp`).
-  - A Vulkan window is not drawn or presented with OpenGL.
-  - Without a loader or handles, the window is an OpenGL one, as Lime falls back to OpenGL.
   - The application's vsync mode reaches every Vulkan window at once, as `lime_application_set_vsync_mode` does.
   - `Window.readPixels` reads through the renderer that last presented, as Lime's SDL window does. It gives an empty
     image where nothing has been presented.
-- **Limit of phase A: the host's own context is still on the window.** On SDL that is an OpenGL context; on Winit,
-  a WGPU surface. Neither is used on a Vulkan window, but the window holds them. A driver that allows one presentation
-  engine per window can therefore refuse the Vulkan surface with `VK_ERROR_NATIVE_WINDOW_IN_USE_KHR`, where stock's
-  works. Wayland with EGL, or a WGPU swapchain that is itself Vulkan, are the likely cases. Phase B removes this:
-  - Flight gets a window backend that makes no draw or present context, on SDL and Winit, as a neutral patch (asked in
-    `agents/flight-upstream.md`).
-  - Review requires it (review-6fe89b5e), right after this.
+- **A Vulkan window has no other renderer on it** (review-6fe89b5e). Lime's Vulkan SDL window carries no OpenGL
+  context, so a driver that allows one presentation engine per window never refuses its surface
+  (`VK_ERROR_NATIVE_WINDOW_IN_USE_KHR`). lime-flight opens a Vulkan window the same way, through a Flight patch,
+  `native/desktop-window/window-without-renderer.patch`:
+  - `flight-host-sdl` gains `SdlHostRenderBackend::None`: the window is made with no OpenGL context and no WGPU
+    surface, and the FFI owns it as it owns a WGPU window;
+  - `flight-host-winit` gains `WinitHostOptions::presentation_surface`: false makes no WGPU surface on the window,
+    and the host keeps its device.
+
+  The overlay asks for these with `openfl_desktop_window_request_sdl_without_renderer` and
+  `openfl_desktop_create_winit_host_without_surface`, and its input lookup now also finds an SDL window owned this
+  way. `DesktopWindow` opens one when asked (`renderer` false; `openfl_flight_desktop_window_without_renderer`).
+  `LimeDesktopWindow` decides the context before the window opens, as Lime does, and opens a Vulkan one this way.
+  Where the Vulkan window can't be made (no loader, no handles), the window opens again with its renderer and is an
+  OpenGL one, as Lime opens an OpenGL window where SDL can't open a Vulkan one. With no loader, lime-flight on SDL and
+  Winit and stock Lime all end the smoke the same way, with an OpenGL primary window. The patch is neutral (no Lime
+  names) and asked upstream in `agents/flight-upstream.md`.
 - **Not carried.**
   - Only Linux surfaces are made. On Windows, macOS (MoltenVK), Android and iOS there is no surface here, so the
     window stays OpenGL. Those platforms are not built here.
@@ -5165,7 +5173,8 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
 - **Tested** against stock's `tests/vulkan-smoke` (Lime's CI check), with lavapipe (`lvp_icd.json`) under Xvfb:
   - stock Lime 8.4.0-rc.1 passes on hxcpp and HashLink;
   - lime-flight passes on HashLink (SDL and Winit) and on hxcpp (SDL), with stock's output line for line, including
-    its mailbox present.
+    its mailbox present. The windows hold no OpenGL context or WGPU surface: SDL's OpenGL context note, which the
+    first version printed, is gone.
 
   Logs: `evidence/vulkan-b30`. Lime's unit suite has no Vulkan tests. No hardware Vulkan driver has been tried.
 

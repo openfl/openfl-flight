@@ -1535,11 +1535,12 @@ for the remaining patches and their probe coverage.
   cases. The proposal:
   - a render-backend choice of "none" for `SdlHostOptions` and for Winit's host, which leaves the context out and
     keeps every other window capability;
-  - on SDL, the window can be made with `SDL_WINDOW_VULKAN` when asked, so SDL loads the Vulkan library as it does for
-    Lime.
 
-  Patched here first for both hosts (review-6fe89b5e), with no Lime names in Flight; lime-flight's phase A, a surface
-  on the window as Flight makes it today, is recorded in `agents/flight-gaps.md` (Lime 8.4 Vulkan).
+  Patched here for both hosts (review-6fe89b5e), with no Lime names in Flight:
+  `native/desktop-window/window-without-renderer.patch` adds `SdlHostRenderBackend::None`, owned by the FFI as a WGPU
+  window is, and `WinitHostOptions::presentation_surface`. On SDL it doesn't add `SDL_WINDOW_VULKAN`: the window takes
+  its surface from its platform handles, so the flag isn't needed here. lime-flight's use is recorded in
+  `agents/flight-gaps.md` (Lime 8.4 Vulkan).
 - **Ask: a window's platform handles.** `openfl_desktop_window_native_handles` (`native/desktop-window`) gives an
   SDL or Winit window's display and window handles, as raw-window-handle reports them (Xlib, XCB or Wayland), for a
   Vulkan surface. `flight_get_native_window_descriptor` takes Flight's own native window handle, not an SDL GL host

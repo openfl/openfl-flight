@@ -76,7 +76,26 @@ class LimeDesktopWindow
 		try
 		{
 			final transparent = #if (lime >= "8.4.0-rc.1") attributes.transparent == true #else false #end;
-			desktop = new DesktopWindow(title, attributes.width ?? 800, attributes.height ?? 600, visible, null, transparent);
+			final width = attributes.width ?? 800;
+			final height = attributes.height ?? 600;
+			#if (lime_vulkan && lime >= "8.4.0-rc.1")
+			// A Vulkan window is one Flight neither draws nor presents to, so its own surface is the window's only one
+			final requestedContext:Dynamic = attributes.context ?? (transparent ? {} : null);
+			final vulkan = isVulkanContext(requestedContext);
+			desktop = new DesktopWindow(title, width, height, visible, null, transparent, !vulkan);
+			if (vulkan)
+			{
+				vulkanWindow = createVulkanWindow(transparent);
+				// As Lime opens an OpenGL window where it can't open a Vulkan one
+				if (vulkanWindow == null && !desktop.hasRenderer)
+				{
+					desktop.destroy();
+					desktop = new DesktopWindow(title, width, height, visible, null, transparent);
+				}
+			}
+			#else
+			desktop = new DesktopWindow(title, width, height, visible, null, transparent);
+			#end
 			bounds = desktop.getBounds();
 			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
@@ -119,7 +138,6 @@ class LimeDesktopWindow
 			}
 			contextAttributes = context;
 			#if (lime_vulkan && lime >= "8.4.0-rc.1")
-			vulkanWindow = createVulkanWindow(context, transparent);
 			if (vulkanWindow != null)
 			{
 				renderContext = new LimeVulkanContext(cast contextAttributes, vulkanWindow);
@@ -438,19 +456,25 @@ class LimeDesktopWindow
 
 	#if (lime_vulkan && lime >= "8.4.0-rc.1")
 	/**
-		The native window Lime's Vulkan calls take, for a window made with a `VULKAN` context type, as Lime 8.4 makes
-		one: one that names it, or, in an application built with the `vulkan` define, one that names no type and does
-		not ask for software rendering. Null otherwise, and where the window has no platform handles or the Vulkan
-		loader can't be opened, where it is an OpenGL window, as Lime's falls back to OpenGL.
+		Whether a window's context is a `VULKAN` one, as Lime 8.4 decides it: one that names it, or, in an application
+		built with the `vulkan` define, one that names no type and does not ask for software rendering
 	**/
-	private function createVulkanWindow(context:Dynamic, transparent:Bool):lime.system.CFFIPointer
+	private static function isVulkanContext(context:Dynamic):Bool
 	{
 		final requested:String = context == null ? null : context.type;
 		#if vulkan
-		if (requested != "vulkan" && (requested != null || (context != null && context.hardware == false))) return null;
+		return requested == "vulkan" || (requested == null && (context == null || context.hardware != false));
 		#else
-		if (requested != "vulkan") return null;
+		return requested == "vulkan";
 		#end
+	}
+
+	/**
+		The native window Lime's Vulkan calls take, for a Vulkan context. Null where the window has no platform handles
+		or the Vulkan loader can't be opened, where the window is an OpenGL one, as Lime's falls back to OpenGL.
+	**/
+	private function createVulkanWindow(transparent:Bool):lime.system.CFFIPointer
+	{
 		#if openfl_flight_desktop_window_native_handles
 		final handles = desktop.nativeHandles();
 		if (handles == null) return null;
