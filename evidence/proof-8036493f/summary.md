@@ -72,3 +72,7 @@ The legacy Lime suite passed 217 methods with eight skips on each native runtime
 All 235 instrumented gate commands passed. The gate's 65-command web section passed in full, including the Stage3D checks flagged for comparison. The standard AS3 run passed 22/22. [Gate command table](gate-steps.tsv)
 
 All expanded npm checks passed, including public declarations, smoke, Stage3D, both Royale checks and the offline pack. Expanded AS3 passed 23/23 and Starling reached its main menu. The stock reference passed 17/23. [npm log](logs/npm-launch.log) [Expanded AS3 log](logs/as3-starling.log)
+
+## Native Flixel
+
+The completed HashLink sweeps passed all 43 demos under SDL and Winit in both modes. Each lane recorded 42 artwork matches and the documented FlxSpriteFilters divergence. The Linux stock-OpenFL compatibility mode uses the project harness's native OpenFL Flight frontend, while retaining real Lime and stock OpenFL as the reference. [Lane totals](flixel-summary.tsv)
