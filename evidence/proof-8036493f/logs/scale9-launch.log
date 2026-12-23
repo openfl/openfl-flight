@@ -41,3 +41,20 @@
 2026-12-23T08:15:13Z StageScale9ShaderFillProbe-hl-winit start
 2026-12-23T08:15:15Z StageScale9ShaderFillProbe-hl-winit exit 0
 2026-12-23T08:15:15Z StageScale9ShaderFillProbe-cpp-build start
+2026-12-23T08:18:20Z StageScale9ShaderFillProbe-cpp-build exit 0
+2026-12-23T08:18:20Z StageScale9ShaderFillProbe-cpp-sdl start
+2026-12-23T08:18:21Z StageScale9ShaderFillProbe-cpp-sdl exit 0
+2026-12-23T08:18:21Z StageScale9ShaderFillProbe-cpp-winit start
+2026-12-23T08:18:24Z StageScale9ShaderFillProbe-cpp-winit exit 0
+2026-12-23T08:18:24Z StageScale9ShaderQuadProbe-hl-build start
+2026-12-23T08:19:01Z StageScale9ShaderQuadProbe-hl-build exit 0
+2026-12-23T08:19:01Z StageScale9ShaderQuadProbe-hl-sdl start
+2026-12-23T08:19:02Z StageScale9ShaderQuadProbe-hl-sdl exit 0
+2026-12-23T08:19:02Z StageScale9ShaderQuadProbe-hl-winit start
+2026-12-23T08:19:04Z StageScale9ShaderQuadProbe-hl-winit exit 0
+2026-12-23T08:19:04Z StageScale9ShaderQuadProbe-cpp-build start
+2026-12-23T08:21:18Z StageScale9ShaderQuadProbe-cpp-build exit 0
+2026-12-23T08:21:18Z StageScale9ShaderQuadProbe-cpp-sdl start
+2026-12-23T08:21:18Z StageScale9ShaderQuadProbe-cpp-sdl exit 0
+2026-12-23T08:21:18Z StageScale9ShaderQuadProbe-cpp-winit start
+2026-12-23T08:21:20Z StageScale9ShaderQuadProbe-cpp-winit exit 0

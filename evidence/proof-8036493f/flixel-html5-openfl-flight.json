@@ -1306,5 +1306,483 @@
       "result": "PASS",
       "detail": "Rendered demo artwork"
     }
+  },
+  {
+    "name": "Save",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.2948916408668731,
+        0.2948916408668731
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/Save",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Save/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Save/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/Save",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Save/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Save/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "TexturePackerAtlas",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/TexturePackerAtlas",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/TexturePackerAtlas/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/TexturePackerAtlas",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/TexturePackerAtlas/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxAsepriteUtil",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.12786697247706422,
+        0.10206422018348624
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/FlxAsepriteUtil",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxAsepriteUtil/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxAsepriteUtil/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/FlxAsepriteUtil",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxAsepriteUtil/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxAsepriteUtil/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxPexParser",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.016368715083798883,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.16321138211382114,
+        0.15474254742547425
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSimplex",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.5826836634358759,
+        0.5826836634358759
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/FlxSimplex",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxSimplex/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxSimplex/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/FlxSimplex",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxSimplex/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxSimplex/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxTween",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.05301204819277108,
+        0.05301204819277108
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/FlxTween",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxTween/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxTween/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/FlxTween",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxTween/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxTween/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Parallax",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.651097670250896,
+        0.5203573028673835
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/Parallax",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Parallax/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Parallax/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/Parallax",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Parallax/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Parallax/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "CollisionAndGrouping",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.00033422459893048126,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        1,
+        1
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/CollisionAndGrouping",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/CollisionAndGrouping/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/CollisionAndGrouping/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/CollisionAndGrouping",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/CollisionAndGrouping/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/CollisionAndGrouping/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Colors",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.3028181818181818,
+        0.3099090909090909
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/Colors",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Colors/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Colors/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/Colors",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Colors/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Colors/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSubState",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.9983060417843026,
+        0.9988706945228685
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/FlxSubState",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxSubState/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/FlxSubState/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/FlxSubState",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxSubState/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/FlxSubState/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Tilemap",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.46484375,
+        0.46484375
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-v9ex9V/reference/html5/Tilemap",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Tilemap/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/reference/html5/Tilemap/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-v9ex9V/candidate/html5/Tilemap",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Tilemap/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/html5-openfl-flight/run-v9ex9V/candidate/html5/Tilemap/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
   }
 ]

@@ -27,3 +27,14 @@ browser		FlxShape	PASS	PASS	PASS	0.028859792689579923	Rendered demo artwork
 browser		Cursor	PASS	PASS	PASS	0.009	Rendered demo artwork	
 browser		Replay	PASS	PASS	PASS	0	Rendered demo artwork	
 browser		ScaleModes	PASS	PASS	PASS	0.0013049962714392245	Rendered demo artwork	
+browser		Save	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		TexturePackerAtlas	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxAsepriteUtil	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxPexParser	PASS	PASS	PASS	0.016368715083798883	Rendered demo artwork	
+browser		FlxSimplex	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxTween	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		Parallax	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		CollisionAndGrouping	PASS	PASS	PASS	0.00033422459893048126	Rendered demo artwork	
+browser		Colors	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxSubState	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		Tilemap	PASS	PASS	PASS	0	Rendered demo artwork	

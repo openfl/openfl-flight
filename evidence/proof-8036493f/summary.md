@@ -48,3 +48,9 @@ The reported 7.20% BlendModes mismatch did not reproduce. The harness excludes t
 NativeWindow passed on SDL and Winit across HashLink and hxcpp. The native Stage3D resource probe passed in all four configurations, and the bitmap mask probe passed on HashLink, hxcpp and Chromium.
 
 Both native display runs passed 30/30 scenarios. The original hxcpp display build failed at link time on a shared hxcpp runtime archive. The same build and test passed with a separate compiler cache. [Display replay log](logs/display-cpp-replay.log)
+
+All 20 Scale9 runs passed, covering five fixtures across SDL and Winit on HashLink and hxcpp. [Scale9 logs](logs/scale9-launch.log)
+
+## Lime regression and text
+
+The 27-class regression had 240 passes, 11 skips and zero failed methods per native runtime. HashLink passed 641 assertions and hxcpp passed 642. Window stacking passed on both. The text suite passed 1,161 assertions per runtime, with one environment-dependent font method skipped per runtime. [Method results](lime-methods.tsv)

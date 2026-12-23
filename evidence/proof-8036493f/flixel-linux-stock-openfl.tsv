@@ -18,3 +18,10 @@ winit	hl	Filters	PASS	PASS	PASS	0	Rendered demo artwork
 sdl	hl	FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.022639973958333334	Rendered demo artwork	known divergence (2.26%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
 winit	hl	FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.023727213541666667	Rendered demo artwork	known divergence (2.37%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
 sdl	hl	Pathfinding	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	Pathfinding	PASS	PASS	PASS	0.0013375	Rendered demo artwork	
+sdl	hl	BlendModes	PASS	PASS	PASS	0.00035858154296875	Rendered demo artwork	
+winit	hl	BlendModes	PASS	PASS	PASS	0.000774383544921875	Rendered demo artwork	
+sdl	hl	FlxInputText	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxInputText	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	TiledEditor	PASS	PASS	PASS	0.006822680995475113	Rendered demo artwork	
+winit	hl	TiledEditor	PASS	PASS	PASS	0.006015807962529274	Rendered demo artwork	

@@ -16,10 +16,19 @@ done
 export LD_LIBRARY_PATH
 LD_LIBRARY_PATH=$(IFS=:; printf '%s' "${native_library_path[*]}")
 mode=${1:-openfl-flight}
-label="flixel-linux-$mode"
+runtime=${2:-all}
+output="linux-$mode"
+if [[ "$runtime" != all ]]; then
+  export HAXEFLIXEL_LINUX_RUNTIME="$runtime"
+  output+="-$runtime"
+fi
+if [[ -n "${QUIMBY_FLIXEL_CPP_CACHE:-}" ]]; then
+  export HXCPP_COMPILE_CACHE="$p/$QUIMBY_FLIXEL_CPP_CACHE"
+fi
+label="flixel-$output"
 code=0
 HAXEFLIXEL_CANDIDATE="$mode" xvfb-run -a node "$p/product/scripts/check-haxeflixel.mjs" \
   "$pins/haxeflixel.tar.gz" "$pins/haxeflixel-demos.tar.gz" "$pins/lime-8.4.0-rc.1-haxelib.zip" \
-  "$agent/lime-reference-work.6RgGPL/openfl" "$FLIGHT_HX_ROOT" "$PWD/linux-$mode" linux --expanded \
+  "$agent/lime-reference-work.6RgGPL/openfl" "$FLIGHT_HX_ROOT" "$PWD/$output" linux --expanded \
   > "$p/logs/$label.log" 2>&1 || code=$?
 printf '%s\n' "$code" > "$p/logs/$label.exit"

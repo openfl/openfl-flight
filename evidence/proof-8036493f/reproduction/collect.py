@@ -61,10 +61,16 @@ for lane in ("html5-stock-openfl", "html5-openfl-flight", "linux-stock-openfl", 
     source = base / "result.json"
     if not source.is_file():
         continue
-    shutil.copy2(source, out / f"flixel-{lane}.json")
-    cases = json.loads(source.read_text())
+    cases = [(base, case) for case in json.loads(source.read_text())]
+    if lane.startswith("linux-"):
+        cpp_base = base.with_name(base.name + "-cpp")
+        cpp_source = cpp_base / "result.json"
+        if cpp_source.is_file():
+            cases = [(folder, case) for folder, case in cases if case.get("runtime") == "hl"]
+            cases += [(cpp_base, case) for case in json.loads(cpp_source.read_text())]
+    (out / f"flixel-{lane}.json").write_text(json.dumps([case for _, case in cases], indent=2) + "\n")
     rows = []
-    for case in cases:
+    for folder, case in cases:
         demo = case.get("demo", case.get("name", "unknown"))
         reference = case.get("reference", {})
         candidate = case.get("candidate", {})
@@ -75,7 +81,7 @@ for lane in ("html5-stock-openfl", "html5-openfl-flight", "linux-stock-openfl", 
         for side, block in (("reference", reference), ("candidate", candidate)):
             if block.get("result") == "PASS" or not block.get("logDirectory"):
                 continue
-            logs = base / block["logDirectory"]
+            logs = folder / block["logDirectory"]
             for log in sorted(logs.glob("gate-*.log")):
                 target = out / "flixel-failures" / lane / side / logs.name
                 target.mkdir(parents=True, exist_ok=True)

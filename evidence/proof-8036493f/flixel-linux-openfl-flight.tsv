@@ -21,3 +21,11 @@ sdl	hl	Pathfinding	PASS	PASS	PASS	0	Rendered demo artwork
 winit	hl	Pathfinding	PASS	PASS	PASS	0.0013375	Rendered demo artwork	
 sdl	hl	BlendModes	PASS	PASS	PASS	0.00035858154296875	Rendered demo artwork	
 winit	hl	BlendModes	PASS	PASS	PASS	0.000774383544921875	Rendered demo artwork	
+sdl	hl	FlxInputText	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxInputText	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	TiledEditor	PASS	PASS	PASS	0.004206730769230769	Rendered demo artwork	
+winit	hl	TiledEditor	PASS	PASS	PASS	0.006015807962529274	Rendered demo artwork	
+sdl	hl	FlxSound	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxSound	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	FlxCollisions	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxCollisions	PASS	PASS	PASS	0	Rendered demo artwork	

@@ -1,5 +1,9 @@
 Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
 regression	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	251	240	0	11	641	641	0
+regression	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	251	240	0	11	642	642	0
+text	hl	True	text.FontTest.testVariableWeightChangesOutlinesAndCanBeReset	165	164	0	1	1161	1161	0
+text	cpp	True	text.FontRenderTest.testShapingWithFeaturesDoesNotCrash	165	164	0	1	1161	1161	0
+curl	hl	True	net.CURLMultiTest.testWaitingWithNothingToDoReturns	52	49	0	3	320	317	0
 webview	hl	True	ui.WebViewTest.testThePageAndTheApplicationTalkBothWays	21	1	0	20	23	23	0
 webview	cpp	True	ui.WebViewTest.testThePageAndTheApplicationTalkBothWays	21	1	0	20	23	23	0
 webview	web	True	ui.WebViewTest.testFocusEntersThePageAtItsFirstOrLastElement	2	2	0	0	6	6	0

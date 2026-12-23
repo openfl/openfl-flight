@@ -51,7 +51,7 @@
     "referenceHost": "browser",
     "comparison": {
       "result": "PASS",
-      "changedPixels": 0.00004664179104477612,
+      "changedPixels": 4.664179104477612e-05,
       "limit": 0.03
     },
     "reference": {
