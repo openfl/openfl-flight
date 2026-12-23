@@ -66,17 +66,17 @@ if (root / "gate-steps.tsv").is_file():
 flixel_totals = []
 flixel_controls = []
 for lane in ("html5-stock-openfl", "html5-openfl-flight", "linux-stock-openfl", "linux-openfl-flight"):
-    base = root / "flixel-runs" / lane
+    base = root / "flixel-runs" / (lane + "-hl" if lane.startswith("linux-") else lane)
     source = base / "result.json"
     if not source.is_file():
         continue
     cases = [(base, case) for case in json.loads(source.read_text())]
     if lane.startswith("linux-"):
-        cpp_base = base.with_name(base.name + "-cpp")
+        cpp_base = base.with_name(lane + "-cpp")
         cpp_source = cpp_base / "result.json"
         if cpp_source.is_file():
             cases = [(folder, case) for folder, case in cases if case.get("runtime") == "hl"]
-            tail_base = base.with_name(base.name + "-cpp-tail")
+            tail_base = base.with_name(lane + "-cpp-tail")
             tail_source = tail_base / "result.json"
             cpp_cases = {(case["name"], case["host"]): (cpp_base, case)
                          for case in json.loads(cpp_source.read_text())}

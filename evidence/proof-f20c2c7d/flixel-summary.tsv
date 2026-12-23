@@ -1,2 +1,11 @@
 Lane	Host	Runtime	Demos	Reference pass	Candidate pass	Artwork pass	Known divergence	Candidate counts
-html5-stock-openfl	browser		6	6	6	6	0	"{""PASS"": 6}"
+html5-stock-openfl	browser		43	42	43	41	1	"{""PASS"": 43}"
+html5-openfl-flight	browser		5	5	5	5	0	"{""PASS"": 5}"
+linux-stock-openfl	sdl	cpp	2	2	2	2	0	"{""PASS"": 2}"
+linux-stock-openfl	sdl	hl	11	11	11	10	1	"{""PASS"": 11}"
+linux-stock-openfl	winit	cpp	1	1	1	1	0	"{""PASS"": 1}"
+linux-stock-openfl	winit	hl	10	10	10	9	1	"{""PASS"": 10}"
+linux-openfl-flight	sdl	cpp	2	2	2	2	0	"{""PASS"": 2}"
+linux-openfl-flight	sdl	hl	10	10	10	9	1	"{""PASS"": 10}"
+linux-openfl-flight	winit	cpp	1	1	1	1	0	"{""PASS"": 1}"
+linux-openfl-flight	winit	hl	10	10	10	9	1	"{""PASS"": 10}"

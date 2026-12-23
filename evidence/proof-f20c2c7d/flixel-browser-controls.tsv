@@ -1,2 +1,6 @@
 Lane	Demo	Reference	Candidate	Artwork	Checked pixel fraction	Runtime detail	Comparison detail
 html5-stock-openfl	FlxBitmapText	PASS	PASS	PASS	0.004361111111111111	Rendered demo artwork	
+html5-stock-openfl	MosaicEffect	PASS	PASS	PASS	0.001084010840108401	Rendered demo artwork	
+html5-stock-openfl	BlendModes	PASS	PASS	PASS	0.004519144694010417	Rendered demo artwork	
+html5-stock-openfl	BlendModeShaders	PASS	PASS	PASS	0	Rendered demo artwork	
+html5-openfl-flight	FlxBitmapText	PASS	PASS	PASS	0.004361111111111111	Rendered demo artwork	

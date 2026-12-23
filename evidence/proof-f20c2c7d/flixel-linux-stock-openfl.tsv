@@ -1,0 +1,25 @@
+Host	Runtime	Demo	Reference	Candidate	Artwork	Difference	Build or runtime detail	Comparison detail
+sdl	hl	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
+winit	hl	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
+sdl	hl	Particles	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	Particles	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	FlxBitmapText	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxBitmapText	PASS	PASS	PASS	0.002525462962962963	Rendered demo artwork	
+sdl	hl	FlxTextFormat	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxTextFormat	PASS	PASS	PASS	0.0019125	Rendered demo artwork	
+sdl	hl	ProjectJumper	PASS	PASS	PASS	0.011276041666666667	Rendered demo artwork	
+winit	hl	ProjectJumper	PASS	PASS	PASS	0.011276041666666667	Rendered demo artwork	
+sdl	hl	GamepadTest	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	GamepadTest	PASS	PASS	PASS	0.007254253308128545	Rendered demo artwork	
+sdl	hl	MosaicEffect	PASS	PASS	PASS	0.0486449864498645	Rendered demo artwork	
+winit	hl	MosaicEffect	PASS	PASS	PASS	0.0027961404914529915	Rendered demo artwork	
+sdl	hl	Filters	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	Filters	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.022639973958333334	Rendered demo artwork	known divergence (2.26%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
+winit	hl	FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.023727213541666667	Rendered demo artwork	known divergence (2.37%, recorded up to 3%): The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).
+sdl	hl	Pathfinding	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	Pathfinding	PASS	PASS	PASS	0.0013375	Rendered demo artwork	
+sdl	hl	BlendModes	PASS	PASS	PASS	0.00035858154296875	Rendered demo artwork	
+sdl	cpp	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
+winit	cpp	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
+sdl	cpp	Particles	PASS	PASS	PASS	0	Rendered demo artwork	

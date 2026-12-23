@@ -1,0 +1,204 @@
+[
+  {
+    "name": "SplitScreen",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.013791666666666667,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.0044444444444444444,
+        0.0044444444444444444
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-i869p4/reference/html5/SplitScreen",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/SplitScreen/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/SplitScreen/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-i869p4/candidate/html5/SplitScreen",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/SplitScreen/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/SplitScreen/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Particles",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.02136194029850746,
+      "limit": 0.03
+    },
+    "reference": {
+      "logDirectory": "run-i869p4/reference/html5/Particles",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/Particles/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-i869p4/candidate/html5/Particles",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/Particles/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxBitmapText",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.004361111111111111,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-i869p4/reference/html5/FlxBitmapText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/FlxBitmapText/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-i869p4/candidate/html5/FlxBitmapText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/FlxBitmapText/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxTextFormat",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.0109,
+      "limit": 0.03
+    },
+    "reference": {
+      "logDirectory": "run-i869p4/reference/html5/FlxTextFormat",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/FlxTextFormat/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-i869p4/candidate/html5/FlxTextFormat",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/FlxTextFormat/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "ProjectJumper",
+    "target": "html5",
+    "candidateRuns": "openfl-flight",
+    "host": "browser",
+    "referenceHost": "browser",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.00013020833333333333,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        1,
+        0.9927083333333333
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-i869p4/reference/html5/ProjectJumper",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/ProjectJumper/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/reference/html5/ProjectJumper/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-i869p4/candidate/html5/ProjectJumper",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "html5"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/ProjectJumper/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/html5-openfl-flight/run-i869p4/candidate/html5/ProjectJumper/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

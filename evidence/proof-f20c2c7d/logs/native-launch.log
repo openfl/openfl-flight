@@ -1,0 +1,15 @@
+2026-12-23T13:15:13Z nativewindow-sdl-hl start
+2026-12-23T13:15:58Z nativewindow-sdl-hl exit 0
+2026-12-23T13:15:58Z nativewindow-sdl-cpp start
+2026-12-23T13:22:54Z nativewindow-sdl-cpp exit 0
+2026-12-23T13:22:54Z nativewindow-winit-hl start
+2026-12-23T13:23:36Z nativewindow-winit-hl exit 0
+2026-12-23T13:23:36Z nativewindow-winit-cpp start
+2026-12-23T13:26:09Z nativewindow-winit-cpp exit 0
+2026-12-23T13:26:09Z NativeStage3DWgpuResourcesProbe-hl-build start
+2026-12-23T13:26:42Z NativeStage3DWgpuResourcesProbe-hl-build exit 0
+2026-12-23T13:26:42Z stage3d-resources-hl-sdl start
+2026-12-23T13:26:43Z stage3d-resources-hl-sdl exit 0
+2026-12-23T13:26:43Z stage3d-resources-hl-winit start
+2026-12-23T13:26:44Z stage3d-resources-hl-winit exit 0
+2026-12-23T13:26:44Z NativeStage3DWgpuResourcesProbe-cpp-build start

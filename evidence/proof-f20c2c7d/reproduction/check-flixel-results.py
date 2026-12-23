@@ -10,7 +10,7 @@ assert len(expected) == 43
 
 for mode in ("stock-openfl", "openfl-flight"):
     runs = root / "flixel-runs"
-    for runtime, suffixes in (("hl", ("",)), ("cpp", ("-cpp", "-cpp-tail"))):
+    for runtime, suffixes in (("hl", ("-hl",)), ("cpp", ("-cpp", "-cpp-tail"))):
         rows = []
         for suffix in suffixes:
             source = runs / f"linux-{mode}{suffix}" / "result.json"

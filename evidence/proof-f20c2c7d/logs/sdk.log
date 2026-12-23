@@ -468,3 +468,73 @@ warning: flight-ffi@0.8.0: by-design row covers no ungenerated root value: state
    Compiling flight-host-sdl v0.8.0 (/tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-source-bd5c2d64f773bb48cfd3/crates/flight-host-sdl)
    Compiling flight-host-native-loop v0.8.0 (/tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-source-bd5c2d64f773bb48cfd3/crates/flight-host-native-loop)
     Finished `dev` profile [unoptimized] target(s) in 4m 15s
+   Compiling serde_core v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.4
+   Compiling syn v2.0.119
+   Compiling flight-compiler v0.8.0 (/tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-source-bd5c2d64f773bb48cfd3/crates/flight-compiler)
+   Compiling flight-bindgen v0.8.0 (/tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-source-bd5c2d64f773bb48cfd3/crates/flight-bindgen)
+    Finished `dev` profile [unoptimized] target(s) in 16.80s
+     Running `/tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/host-profiles/desktop/cargo-target/debug/flight-bindgen --target haxe --out /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-externs-WCCmLN/bindings --offsets /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-externs-WCCmLN/offsets.json --ffi-dir /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/host-profiles/desktop/cargo-target/debug/build/flight-ffi-5bbd3aefcfd174e4/out`
+found 456 simple enums
+native binding policy: 72 reviewed skips (32 retained-callback carriers), 15 reviewed never accessors
+byte results: 8 producers typed through their owned-byte triples
+record lists: 7 exact borrowed len/at pairs typed across 1 reviewed element family
+optional scalar fields: 1147 exact has/clear/get/set quartets typed on every native backend
+optional u32 fields: 246 exact families classified as 72 scalar + 174 enum; 176 newly typed
+direct enum fields: 308 exact getter/setter pairs typed on every native backend
+direct f64 fields: 133 exact getter/setter pairs typed on every native backend
+direct string fields: 401 exact owned-get/borrowed-set pairs typed on every native backend
+optional string fields: 239 exact owned-get/borrowed-set quartets typed on every native backend
+optional pointer fields: 8 exact owned-get/borrowed-set quartets typed on every native backend
+(node:3657871) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Generated 37789 ESM value exports and 13607 type exports across 501 public entry points.
+wrote 1730 files (5037 functions, 1597 types, 916 with fields, 44 with methods, 623 methods) to /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-externs-WCCmLN/bindings/flight/_hl
+wrote 1730 files (5037 functions, 1597 types, 916 with fields, 44 with methods, 623 methods) to /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-externs-WCCmLN/bindings/flight/_cpp
+wrote JavaScript ESM bindings for 147 packages and 1600 types
+wrote 67 FLIGHT_GL Haxe externs and 21 typed carriers
+wrote 21 FLIGHT_HOST_AUDIO_CODECS Haxe externs and 7 typed carriers
+wrote 20 FLIGHT_HOST_IMAGE_CODECS Haxe externs and 6 typed carriers
+wrote 33 FLIGHT_HOST_NET Haxe externs and 11 typed carriers
+wrote 75 FLIGHT_HOST_SDL Haxe externs and 35 typed carriers
+wrote 46 FLIGHT_HOST_SDL_SERVICES Haxe externs and 18 typed carriers
+wrote 11 FLIGHT_HOST_SHELL Haxe externs and 4 typed carriers
+wrote 42 FLIGHT_HOST_TEXT Haxe externs and 7 typed carriers
+wrote 8 FLIGHT_HOST_VIDEO_GL Haxe externs and 4 typed carriers
+wrote 7 FLIGHT_HOST_VIDEO_WGPU Haxe externs and 4 typed carriers
+wrote 58 FLIGHT_HOST_WINIT Haxe externs and 29 typed carriers
+wrote 38 FLIGHT_NATIVE_LOOP Haxe externs and 16 typed carriers
+wrote 2083 dispatch files (375 enum abstracts) to /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-externs-WCCmLN/bindings/flight
+wrote JavaScript externs from the typed TypeScript API for 9 packages and 933 types (549 JavaScript-only facades listed in flight-js-only-facades.txt, 51 shared with the Rust-derived externs, 244 Rust-derived replaced by their TypeScript shape, 389 facades withheld; generic shapes kept as Rust-derived: )
+listed 372 native-only facades in flight-native-only-facades.txt
+raw externs _hl: 28737 C functions = 13837 typed + 14900 raw + 0 excluded; 0 residual
+raw externs _cpp: 28737 C functions = 18303 typed + 10434 raw + 0 excluded; 0 residual
+5050 functions from 147 crates → /tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-externs-WCCmLN/bindings
+whole-header Haxe coverage hxcpp: 28737 unique C symbols = 18303 typed + 10434 raw fallback + 0 missing
+whole-header Haxe coverage HashLink: 28737 unique C symbols = 13837 typed + 14900 raw fallback + 0 missing
+whole-header Haxe coverage: 28737 unique C symbols, 0 missing on every generated native backend
+verified 57569 native externs against the flight-ffi surface
+verified 1868 native node externs use exact typed carriers
+verified 8 byte results: triple, subclass and module placement on every native backend
+verified 5 list handles: owned list, borrowed view and owned element on every native backend
+verified 7 record-list fields expose borrowed typed views and keep mutable access raw
+verified 1147 optional scalar field quartets are typed and absent from raw externs
+verified 176 optional enum/scalar-alias u32 quartets are typed and absent from raw externs
+verified 308 direct enum getter/setter pairs are typed and absent from raw externs
+verified 133 direct f64 getter/setter pairs are typed and absent from raw externs
+verified 401 direct string getter/setter pairs own getters, borrow setters and stay absent from raw externs
+verified 239 optional string field quartets own getters, borrow setters and stay absent from raw externs
+verified 8 optional pointer field quartets expose owned typed getters, borrowed setters and explicit frees
+Rust externs copied: 11506 files, 28737 FFI functions, Flight bb3653c74f6680005e2edc0a54ca7b07c8f395ed.
+(node:3658784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+   Compiling flight-ffi v0.8.0 (/tmp/quimby-6c5ebe6f/tmp/openfl-flight-desktop-2IgXme/flight-hx/.artifacts/flight-source-bd5c2d64f773bb48cfd3/crates/flight-ffi)
+warning: flight-ffi@0.8.0: by-design row covers no ungenerated root value: entity	Entity
+warning: flight-ffi@0.8.0: by-design row covers no ungenerated root value: statechart	Statechart
+warning: flight-ffi@0.8.0: by-design row covers no ungenerated root value: statechart	StatechartInstance
+    Finished `dev` profile [unoptimized] target(s) in 2m 16s
+Staged Linux64 dev: 3 files, including flight.hdll. Binaries are ignored by Git.
+(node:3662897) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Haxelib archive: ../flight-desktop.zip (11524 files, 58437083 bytes).

@@ -8,7 +8,8 @@ p="$cached/verify-f20c2c7d"
 export TMPDIR="$cached/tmp" HXCPP_COMPILE_CACHE="$p/hxcpp-suite" HXCPP_CACHE_MB=0 HXCPP_COMPILE_THREADS=4
 case "${0##*/}" in
   gate.sh) ;;
-  vulkan.sh|lime.sh|matrix.sh|curl-*.sh)
+  vulkan.sh) export HXCPP_COMPILE_CACHE="$p/hxcpp-vulkan" ;;
+  lime.sh|matrix.sh|curl-*.sh)
     export HXCPP_COMPILE_CACHE="$p/hxcpp-native"
     exec 8>"$p/hxcpp-native.lock"
     flock -x 8

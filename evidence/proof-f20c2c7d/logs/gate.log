@@ -63,3 +63,33 @@ RUN 062 L070 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" te
 RUN 063 L071 node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
 RUN 064 L072 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
 RUN 065 L073 node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
+RUN 066 L076 sh test/flight-app/check-haxelib-wrap.sh native "$out/consumer-wrap-native"
+RUN 067 L077 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/hl"
+RUN 068 L078 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src Stage3DSdlHostProbe "$out/stage3d-sdl/cpp"
+RUN 069 L081 LD_LIBRARY_PATH="$out/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-sdl/hl/app.hl" "$sdl_storage"
+RUN 070 L083 xvfb-run -a "$out/stage3d-sdl/cpp/Stage3DSdlHostProbe" "$sdl_storage"
+RUN 071 L084 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/hl"
+RUN 072 L085 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeStage3DCommandsSmoke "$out/stage3d-native/cpp"
+RUN 073 L086 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
+RUN 074 L088 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
+RUN 075 L089 SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
+RUN 076 L091 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
+RUN 077 L093 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app Lime832Compile "$out/lime-8.3.2-api" "" test/flight-app/lime-8.3.2-api.hxml
+RUN 078 L098 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
+RUN 079 L098 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
+RUN 080 L098 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
+RUN 081 L098 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
+RUN 082 L102 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app HashLinkFormatSmoke "$out/hashlink-fmt"
+RUN 083 L107 LD_LIBRARY_PATH="$out/hashlink-fmt:$bare_hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$bare_hl/hl" "$out/hashlink-fmt/app.hl"
+RUN 084 L109 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/hl" "" test/flight-app/lime-native-gl.hxml
+RUN 085 L110 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/cpp" "" test/flight-app/lime-native-gl.hxml
+RUN 086 L112 SDL_VIDEO_FORCE_EGL="$force_egl" LD_LIBRARY_PATH="$out/lime-native-gl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-native-gl/hl/app.hl" "$sdl_storage"
+RUN 087 L114 SDL_VIDEO_FORCE_EGL="$force_egl" xvfb-run -a "$out/lime-native-gl/cpp/LimeNativeGLSmoke" "$sdl_storage"
+RUN 088 L112 SDL_VIDEO_FORCE_EGL="$force_egl" LD_LIBRARY_PATH="$out/lime-native-gl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-native-gl/hl/app.hl" "$sdl_storage"
+RUN 089 L114 SDL_VIDEO_FORCE_EGL="$force_egl" xvfb-run -a "$out/lime-native-gl/cpp/LimeNativeGLSmoke" "$sdl_storage"
+RUN 090 L117 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeContextLossSmoke "$out/lime-context-loss/hl" "" test/flight-app/lime-context-loss.hxml
+RUN 091 L118 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeContextLossSmoke "$out/lime-context-loss/cpp" "" test/flight-app/lime-context-loss.hxml
+RUN 092 L119 OPENFL_FLIGHT_TEST_BACKEND=sdl LD_LIBRARY_PATH="$out/lime-context-loss/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"  xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/lime-context-loss/hl/app.hl"
+RUN 093 L121 OPENFL_FLIGHT_TEST_BACKEND=sdl xvfb-run -a "$out/lime-context-loss/cpp/LimeContextLossSmoke"
+RUN 094 L122 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/hl"
+RUN 095 L123 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src NativeTileRenderingSmoke "$out/tile-rendering/cpp"

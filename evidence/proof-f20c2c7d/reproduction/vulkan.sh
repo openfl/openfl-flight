@@ -7,6 +7,7 @@ source="$p/product/test/harness/lime/vendor/lime-8.4.0-rc.1/tests/vulkan-smoke"
 project="$p/vulkan-smoke"
 mkdir -p "$project" "$p/vulkan-registry"
 cp -a "$source/." "$project/"
+sed -i '/<source path="Source"/i\	<haxedef name="lime" value="8.4.0-rc.1" />' "$project/project.xml"
 export HAXELIB_PATH="$p/vulkan-registry"
 for lib in "hxcpp:$HXCPP_HAXELIB" "flight:$FLIGHT_DESKTOP_PACKAGE" "lime:$p/product/lime" "openfl:$p/product/openfl" "flighthost:$p/product/host"; do
   mkdir -p "$HAXELIB_PATH/${lib%%:*}"
@@ -39,6 +40,6 @@ for lane in hl cpp; do
     label="vulkan-$lane-$backend"
     record "$label-build" timeout 3600 haxelib run lime build linux "${flags[@]}" "${define[@]}" -release || continue
     binary="$project/Export/$target/bin/LimeVulkanSmoke"
-    record "$label-run" env OPENFL_FLIGHT_TEST_BACKEND="$backend" timeout 180 xvfb-run -a "$binary" || :
+    (cd "$(dirname "$binary")" && record "$label-run" env OPENFL_FLIGHT_TEST_BACKEND="$backend" timeout 240 xvfb-run -a "$binary") || :
   done
 done
