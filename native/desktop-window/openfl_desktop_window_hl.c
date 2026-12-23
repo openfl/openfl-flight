@@ -16,6 +16,28 @@ HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_without_renderer)(vbyte *
 }
 DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_without_renderer, _BYTES);
 
+// The wait blocks the main thread, so it is marked blocking for the collector, which would otherwise wait for it
+HL_PRIM bool HL_NAME(openfl_desktop_wait_events)(int timeout_ms) {
+    hl_blocking(true);
+    bool result = openfl_desktop_wait_events(timeout_ms);
+    hl_blocking(false);
+    return result;
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_wait_events, _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_wait_winit_host)(vbyte *host, int timeout_ms) {
+    hl_blocking(true);
+    bool result = openfl_desktop_wait_winit_host(host, timeout_ms);
+    hl_blocking(false);
+    return result;
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_wait_winit_host, _BYTES _I32);
+
+HL_PRIM void HL_NAME(openfl_desktop_wake_events)(void) {
+    openfl_desktop_wake_events();
+}
+DEFINE_PRIM(_VOID, openfl_desktop_wake_events, _NO_ARG);
+
 HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_transparent)(vbyte *options) {
     openfl_desktop_window_request_sdl_transparent(options);
 }

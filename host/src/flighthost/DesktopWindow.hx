@@ -273,6 +273,60 @@ class DesktopWindow
 		return sdlWindow != null || winitWindow != null;
 	}
 
+	/**
+		Whether a loop can wait for this window's events with `waitForEvents`: on SDL and Winit, where the SDK has the
+		wait
+	**/
+	public function waitsForEvents():Bool
+	{
+		return switch (backend)
+		{
+			#if openfl_flight_desktop_event_wait
+			case SDL: true;
+			#end
+			#if (openfl_flight_desktop_event_wait && openfl_flight_desktop_winit_event_wait)
+			case WINIT: true;
+			#end
+			default: false;
+		}
+	}
+
+	/**
+		Waits up to `milliseconds` for the next OS event of this window's backend, which stays queued for the next pump,
+		or for `wakeEvents`. For a loop whose windows `waitsForEvents`, after a pump; it returns at once elsewhere.
+	**/
+	public function waitForEvents(milliseconds:Float):Void
+	{
+		#if openfl_flight_desktop_event_wait
+		if (milliseconds <= 0 || !isOpen()) return;
+		final timeout = Std.int(Math.min(Math.ceil(milliseconds), 0x7fffffff));
+		#if cpp
+		// The wait blocks the main thread, so the collector is told, as it would otherwise wait for it. HashLink's
+		// natives tell it themselves.
+		cpp.vm.Gc.enterGCFreeZone();
+		#end
+		switch (backend)
+		{
+			case SDL: DesktopWindowHostsAbi.waitEvents(timeout);
+			#if openfl_flight_desktop_winit_event_wait
+			case WINIT: DesktopWindowHostsAbi.waitWinitHost(cast winitWindow, timeout);
+			#end
+			default:
+		}
+		#if cpp
+		cpp.vm.Gc.exitGCFreeZone();
+		#end
+		#end
+	}
+
+	/** Ends a wait of `waitForEvents` early, from any thread **/
+	public static function wakeEvents():Void
+	{
+		#if openfl_flight_desktop_event_wait
+		DesktopWindowHostsAbi.wakeEvents();
+		#end
+	}
+
 	private function openSdl(title:String, width:Int, height:Int, visible:Bool, transparent:Bool):Void
 	{
 		var options = flight.HostSdl.createSdlHostOptions(title, width, height, visible);
@@ -368,6 +422,19 @@ private extern class DesktopWindowHostsAbi
 	#if hl @:hlNative("flight", "openfl_desktop_create_winit_host") #else @:native("openfl_desktop_create_winit_host") #end
 	static function createWinitHost(title:#if hl hl.Bytes #else cpp.ConstCharStar #end, width:Int, height:Int, visible:Bool,
 		transparent:Bool, powerPreference:Int):#if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
+
+	#if openfl_flight_desktop_event_wait
+	#if hl @:hlNative("flight", "openfl_desktop_wait_events") #else @:native("openfl_desktop_wait_events") #end
+	static function waitEvents(milliseconds:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_wake_events") #else @:native("openfl_desktop_wake_events") #end
+	static function wakeEvents():Void;
+	#end
+
+	#if openfl_flight_desktop_winit_event_wait
+	#if hl @:hlNative("flight", "openfl_desktop_wait_winit_host") #else @:native("openfl_desktop_wait_winit_host") #end
+	static function waitWinitHost(host:#if hl hl.Bytes #else cpp.Star<cpp.Void> #end, milliseconds:Int):Bool;
+	#end
 
 	#if openfl_flight_desktop_window_without_renderer
 	#if hl @:hlNative("flight", "openfl_desktop_create_winit_host_without_surface") #else @:native("openfl_desktop_create_winit_host_without_surface") #end

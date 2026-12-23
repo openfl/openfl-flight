@@ -13,9 +13,11 @@ import lime.app.VSyncMode;
 	`Application.frameProfile`, `frameOptions`, `vsyncMode` and `Window.frameRate`
 	(`NativeApplication.configureFrameTiming`). The loop asks it when the next frame is due and how to wait for it.
 
-	The loop polls Flight's host for events between frames, so a wait is broken into short sleeps, after which the
-	events that came are handled. The profile sets how short: input wakes the precision and balanced profiles within
-	a millisecond or two, and the low-energy profile within 8 milliseconds, as Lime's profiles do on Windows.
+	Where the host can wait for its events (SDL), the loop waits for the next frame or timer as Lime's does, and input,
+	a frame asked for or a delivery from another thread ends the wait. Elsewhere a wait is broken into short sleeps,
+	after which the events that came are handled. The profile sets how short: input wakes the precision and balanced
+	profiles within a millisecond or two, and the low-energy profile within 8 milliseconds, as Lime's profiles do on
+	Windows.
 **/
 class FramePacing
 {
@@ -34,6 +36,25 @@ class FramePacing
 	private var requested = false;
 	private var deliveryRequested = false;
 
+	/**
+		Waits up to the milliseconds given for the host's next event, leaving it for the next pump, or for `wake`.
+		Set by the desktop loop where its host can; null where it can't.
+	**/
+	public static var waitForEvents:Null<Float->Void> = null;
+
+	/** Ends a wait of `waitForEvents` early, from any thread **/
+	public static var wake:Null<Void->Void> = null;
+
+	#if target.threaded
+	private static var eventWatcher:sys.thread.Thread = null;
+	#end
+
+	// Whether the main thread is in a wait the watcher may end, and whether an event was added for it while it was not,
+	// which its next wait then answers by not waiting
+	private static final watchLock = new RequestLock();
+	private static var mainWaiting = false;
+	private static var eventsAdded = false;
+
 	public function new() {}
 
 	public function configure(profile:FrameProfile, frameRate:Float, options:FrameOptions):Void
@@ -45,6 +66,33 @@ class FramePacing
 		uncapMode = options?.uncapMode ?? OFF;
 		backgroundFrameRate = options?.backgroundFrameRate ?? 30;
 		idleFrameRate = options?.idleFrameRate ?? 0;
+		if (idleFrameRate > 0) watchMainThreadEvents();
+	}
+
+	/**
+		As Lime 8.4 does where frames come at an idle rate: the main thread's events run with the timers, so one that
+		another thread adds would wait for the next of those, which may be a long way off. A thread waits on the event
+		loop while the application runs and ends the loop's wait when one is added.
+	**/
+	private static function watchMainThreadEvents():Void
+	{
+		#if (target.threaded && sys)
+		if (eventWatcher != null) return;
+		final events = sys.thread.Thread.current().events;
+		eventWatcher = sys.thread.Thread.create(function()
+		{
+			while (true)
+			{
+				if (!events.wait()) continue;
+				// The main thread adds events of its own as it runs them; only a wait needs ending
+				watchLock.acquire();
+				final waiting = mainWaiting;
+				if (!waiting) eventsAdded = true;
+				watchLock.release();
+				if (waiting && wake != null) wake();
+			}
+		});
+		#end
 	}
 
 	public function setVSyncMode(mode:VSyncMode):Void
@@ -58,6 +106,7 @@ class FramePacing
 		requestLock.acquire();
 		requested = true;
 		requestLock.release();
+		if (wake != null) wake();
 	}
 
 	/** Asks for what threads handed over to be delivered on the main thread, from any thread **/
@@ -66,6 +115,7 @@ class FramePacing
 		requestLock.acquire();
 		deliveryRequested = true;
 		requestLock.release();
+		if (wake != null) wake();
 	}
 
 	/** Whether a delivery was asked for since the last, which the caller now makes **/
@@ -135,6 +185,30 @@ class FramePacing
 		return due;
 	}
 
+	/**
+		Whether timers and the main thread's events run between frames as well as with them: where frames come at an
+		idle rate, or at the background rate while no window can be seen, as Lime's loop runs them. Elsewhere they run
+		with each update, which is soon.
+	**/
+	public function timedBetweenFrames(seen:Bool):Bool
+	{
+		if (uncapped) return false;
+		return idleFrameRate > 0 || (!seen && backgroundFrameRate > 0);
+	}
+
+	/**
+		Clears what the event watcher saw added while the loop ran, before the loop runs the main thread's events, and
+		answers whether anything was added since: what the event loop then reported as next may have missed it
+	**/
+	public static function takeEventsAdded():Bool
+	{
+		watchLock.acquire();
+		final added = eventsAdded;
+		eventsAdded = false;
+		watchLock.release();
+		return added;
+	}
+
 	/** Whether the loop busy-waits the last millisecond before a frame **/
 	public var busyWaits(get, never):Bool;
 
@@ -157,10 +231,11 @@ class FramePacing
 	}
 
 	/**
-		Waits until `due` or until it is time to look for events, whichever is first. Returns at once for a hard
-		uncapped loop, which polls for events instead of waiting.
+		Waits until `due`, or until an event comes where the host can wait for its events, waiting no longer than `cap`
+		milliseconds there; elsewhere until it is time to look for events. Returns at once for a hard uncapped loop,
+		which polls for events instead of waiting.
 	**/
-	public function wait(due:Float):Void
+	public function wait(due:Float, ?cap:Float):Void
 	{
 		if (uncapMode == HARD) return;
 		final remaining = (due - now()) / 1000;
@@ -168,6 +243,25 @@ class FramePacing
 		if (busyWaits && remaining <= 0.001)
 		{
 			while (now() < due) {}
+			return;
+		}
+		if (waitForEvents != null)
+		{
+			// An event added for the main thread while it ran is run before it waits
+			watchLock.acquire();
+			if (eventsAdded)
+			{
+				watchLock.release();
+				return;
+			}
+			mainWaiting = true;
+			watchLock.release();
+			// The last millisecond is busy-waited where the profile asks
+			final wait = (busyWaits ? remaining - 0.001 : remaining) * 1000;
+			waitForEvents(cap == null ? wait : Math.min(wait, cap));
+			watchLock.acquire();
+			mainWaiting = false;
+			watchLock.release();
 			return;
 		}
 		// A frame asked for while waiting ends an idle wait at the next look. Only the desktop loop waits; the

@@ -506,6 +506,9 @@ class Window
 			onDisplayScaleChange.dispatch();
 		}
 		host.resized.subscribe(metrics -> {
+			// As Lime's loop does, a window that changes size is drawn at its new size by the next frame, without
+			// waiting out an idle frame
+			lime.app.Application.current?.requestFrame();
 			onResize.dispatch(metrics.width, metrics.height);
 			checkScale(metrics.scale);
 		});

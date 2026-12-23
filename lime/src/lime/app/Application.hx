@@ -352,6 +352,16 @@ class Application extends Module
 			var lastFrame = __pacing.now();
 			// The idle callback runs once in each wait for a frame, and again while it asks to
 			var idleDue = true;
+			// Where the host can wait for its events, the loop waits for them as Lime's does, and other threads end
+			// the wait when they ask for a frame or a delivery, or add an event for the main thread
+			final waits = desktopWindows[0].waitsForEvents();
+			if (waits)
+			{
+				FramePacing.waitForEvents = milliseconds -> {
+					if (desktopWindows.length > 0) desktopWindows[0].waitForEvents(milliseconds);
+				};
+				FramePacing.wake = () -> flighthost.DesktopWindow.wakeEvents();
+			}
 			while (desktopWindows.length > 0)
 			{
 				final primary = desktopWindows[0];
@@ -360,7 +370,6 @@ class Application extends Module
 				// Drags over and out of windows, which X11 gives on a connection of their own
 				lime._internal.backend.flight.WindowDragDrop.pump(this);
 				#end
-				events.progress();
 				// Local servers and connections, read and written on threads of their own, are polled each pass
 				if (lime._internal.backend.native.NativeApplication.__updateLocalSockets != null)
 					lime._internal.backend.native.NativeApplication.__updateLocalSockets();
@@ -376,6 +385,11 @@ class Application extends Module
 				if (desktopWindows.length == 0) break;
 				var seen = false;
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;
+				// As Lime's loop runs them: timers and the main thread's events run with each update, and between
+				// updates only where frames come at an idle or background rate, where the next update may be far off
+				var timerDue = Math.POSITIVE_INFINITY;
+				if (__pacing.timedBetweenFrames(seen)) timerDue = runEvents(events);
+				if (desktopWindows.length == 0) break;
 				final due = __pacing.nextFrame(lastFrame, seen);
 				final now = __pacing.now();
 				// What threads handed over is delivered as soon as it is asked for, between frames as well
@@ -385,6 +399,8 @@ class Application extends Module
 					__pacing.takeRequest();
 					// What a listener threw where the system would have dropped it comes out of the next update
 					lime._internal.backend.native.NativeApplication.throwDeferredException();
+					runEvents(events);
+					if (desktopWindows.length == 0) break;
 					desktopWindows[0].host.update.dispatch(now - lastFrame);
 					for (desktop in desktopWindows.copy()) desktop.render();
 					// A frame that ran long is not made up for with a burst: the next is due a frame after this one
@@ -400,8 +416,13 @@ class Application extends Module
 						continue;
 					}
 					#end
-					__pacing.wait(due);
+					__pacing.wait(Math.min(due, timerDue), waitCap());
 				}
+			}
+			if (waits)
+			{
+				FramePacing.waitForEvents = null;
+				FramePacing.wake = null;
 			}
 			#else
 			var lastFrame = haxe.Timer.stamp();
@@ -440,6 +461,52 @@ class Application extends Module
 		desktopRunning = false;
 		return 0;
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Runs the main thread's event loop, which runs every timer that is due, and returns when the next is due, in
+		the milliseconds of `FramePacing.now`
+	**/
+	private function runEvents(events:sys.thread.EventLoop):Float
+	{
+		FramePacing.takeEventsAdded();
+		// The loop is run only when something is due: running it blocks the thread an instant, even with nothing due
+		var next = flighthost.NativeWorkerLoop.hasDueEvents(events) ? events.progress() : flighthost.NativeWorkerLoop.nextEventTime(events);
+		// What the events added as they ran is run now, as the event loop's answer missed it. A timer that is always
+		// due still runs once a turn
+		if (FramePacing.takeEventsAdded() && !next.match(Now)) next = events.progress();
+		final now = __pacing.now();
+		// The event loop reports an event due now once it has run one; when the next is really due is read from its
+		// timers, so the loop doesn't turn again only to find nothing due
+		if (next.match(Now)) next = flighthost.NativeWorkerLoop.nextEventTime(events);
+		return switch (next)
+		{
+			case Now: now;
+			case At(time): now + Math.max(0, (time - Sys.time()) * 1000);
+			case AnyTime(time) if (time != null): now + Math.max(0, (time - Sys.time()) * 1000);
+			default: Math.POSITIVE_INFINITY;
+		}
+	}
+
+	/**
+		The longest the loop waits for its host's events before it polls what has no host event to end the wait:
+		local sockets and file watchers each turn while there are any, WebSockets and web views as often as their poll
+		delays ask (each turn while a WebSocket is open, as Lime's loop does), and drags over windows, which X11 gives
+		on a connection of its own, at least 20 times a second
+	**/
+	private function waitCap():Float
+	{
+		final poll = __pacing.pollInterval * 1000;
+		if (lime._internal.backend.native.NativeApplication.__updateLocalSockets != null
+			|| lime._internal.backend.native.NativeApplication.__pollFileWatchers != null) return poll;
+		var cap = 50.0;
+		final webSockets = @:privateAccess lime._internal.backend.native.NativeApplication.__webSocketsPollDelay;
+		if (webSockets != null) cap = Math.min(cap, Math.max(webSockets(), poll));
+		final webViews = @:privateAccess lime._internal.backend.native.NativeApplication.__webViewsPollDelay;
+		if (webViews != null) cap = Math.min(cap, Math.max(webViews(), poll));
+		return cap;
+	}
+	#end
 	#end
 
 	public function removeModule(module:IModule):Void

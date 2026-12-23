@@ -160,8 +160,9 @@ so only its no-device paths ran: with `LIME_TEST_CAMERA=1` both report "There is
 (libwebkit2gtk-4.1-0), on stock and lime-flight alike; stock no longer skips their web view cases, and its earlier notes
 for them, measured without WebKitGTK, are removed. With WebKitGTK hidden from the process, lime-flight on HashLink and
 hxcpp starts and reports stock's "No web engine here" for the 20 view cases. lime-flight's four `FrameLoopTest`
-failures (an idle frame rate's sleep and resize, and a timer beside a shown window) are its loop's pacing, and fail the
-same with web views compiled out (`no-webview`); they are the FrameLoop item, not web views.
+failures then (an idle frame rate's sleep and resize, and a timer beside a shown window) were its loop's pacing, not
+web views. Since the frame loop waits (2026-12-23, `agents/flight-gaps.md`), all 40 cases and 75 assertions pass on
+HashLink with SDL and with Winit and on hxcpp, as on stock.
 
 Audio input (2026-12-23) records through OpenAL Soft 1.25.2, vendored and linked statically as stock links it, for
 capture only. There is no sound device here, so OpenAL Soft finds no capture device. `AudioInputTest`,
@@ -197,7 +198,7 @@ different cases when a Flight feature define is absent.
 | `app.ApplicationBackgroundTest` | — | 0/0/1 | — | — |
 | `app.ApplicationTest` | — | 0/0/1 (0 fail, 4 skip) | — | — |
 | `app.EventTest` | 31/31/31 | 31/31/31 | 31/31/31 | 31/31/31 |
-| `app.FrameLoopTest` | — | 36/40/40 | 36/40/40 | — |
+| `app.FrameLoopTest` | — | 40/40/40 | 40/40/40 | — |
 | `app.FrameOptionsTest` | — | 0/0/4 | — | 0/0/3 |
 | `app.FrameSwapCollectorTest` | — | 0/0/1 | — | — |
 | `app.FutureTest` | 25/25/25 | 32/32/33 | 32/32/33 | 25/25/25 |

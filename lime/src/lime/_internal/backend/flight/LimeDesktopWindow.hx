@@ -337,6 +337,12 @@ class LimeDesktopWindow
 
 	private function get_seen():Bool return visible && placement != Minimized;
 
+	/** Whether the loop can wait for this window's events (`DesktopWindow.waitForEvents`) **/
+	public inline function waitsForEvents():Bool return desktop.waitsForEvents();
+
+	/** Waits up to `milliseconds` for this window's next event (`DesktopWindow.waitForEvents`) **/
+	public inline function waitForEvents(milliseconds:Float):Void desktop.waitForEvents(milliseconds);
+
 	public function pump(primary:Bool):Void
 	{
 		if (!desktop.pump(visible, () -> {

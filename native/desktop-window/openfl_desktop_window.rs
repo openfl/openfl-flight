@@ -1814,6 +1814,80 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
     count
 }
 
+// The SDL event type `openfl_desktop_wake_events` pushes, registered on first use; 0 until then
+static WAKE_EVENT_TYPE: AtomicU32 = AtomicU32::new(0);
+// Set while a wake is queued and not yet waited past, so many wakes queue one event
+static WAKE_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// Waits up to `timeout_ms` for SDL's next event, which stays queued for the next pump, or for
+/// `openfl_desktop_wake_events`. Returns whether one came. For an SDL loop on the thread that pumps it, after a pump,
+/// so what is queued then has been taken and only something new ends the wait.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_wait_events(timeout_ms: i32) -> bool {
+    unsafe extern "C" {
+        fn SDL_WaitEventTimeout(event: *mut c_void, timeout_ms: i32) -> bool;
+    }
+    // A wake from now on queues an event of its own; one queued before was taken by the pump
+    WAKE_PENDING.store(false, Ordering::Release);
+    std::panic::catch_unwind(|| unsafe { SDL_WaitEventTimeout(std::ptr::null_mut(), timeout_ms.max(0)) }).unwrap_or(false)
+}
+
+// The wake of the Winit loop a wait last waited on, for `openfl_desktop_wake_events`
+static WINIT_WAKE: Mutex<Option<flight_host_winit::WinitHostWake>> = Mutex::new(None);
+
+/// Waits up to `timeout_ms` for the next OS event of the Winit host `host`'s loop, queued for its next pump, or for
+/// `openfl_desktop_wake_events`. Returns whether the loop could wait. For the thread that pumps it, after a pump.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_wait_winit_host(host: *mut crate::FfiWinitHostHandle, timeout_ms: i32) -> bool {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(entry) = crate::ffi_find_winit_host(host.addr()) else { return false };
+        crate::ffi_with_winit_host_mut(entry, |host| {
+            if let Ok(mut wake) = WINIT_WAKE.lock() {
+                if wake.is_none() { *wake = flight_host_winit::create_winit_host_wake(host); }
+            }
+            let timeout = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+            flight_host_winit::wait_for_winit_host_events(host, timeout).ok()
+        }).unwrap_or(false)
+    })).unwrap_or(false)
+}
+
+/// Ends a wait of `openfl_desktop_wait_events` or `openfl_desktop_wait_winit_host` early, from any thread: on SDL with
+/// an event of SDL's user range that windows ignore, once SDL has started, and on Winit through its loop's proxy.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_wake_events() {
+    if let Ok(wake) = WINIT_WAKE.lock() {
+        if let Some(wake) = wake.as_ref() { wake.wake(); }
+    }
+    unsafe extern "C" {
+        fn SDL_RegisterEvents(count: i32) -> u32;
+        fn SDL_PushEvent(event: *mut c_void) -> bool;
+        fn SDL_WasInit(flags: u32) -> u32;
+    }
+    const SDL_INIT_EVENTS: u32 = 0x4000;
+    let _ = std::panic::catch_unwind(|| {
+        if unsafe { SDL_WasInit(SDL_INIT_EVENTS) } == 0 { return; }
+        if WAKE_PENDING.swap(true, Ordering::AcqRel) { return; }
+        let mut event_type = WAKE_EVENT_TYPE.load(Ordering::Acquire);
+        if event_type == 0 {
+            let registered = unsafe { SDL_RegisterEvents(1) };
+            if registered == 0 {
+                WAKE_PENDING.store(false, Ordering::Release);
+                return;
+            }
+            event_type = match WAKE_EVENT_TYPE.compare_exchange(0, registered, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => registered,
+                Err(current) => current,
+            };
+        }
+        // SDL_UserEvent: type, reserved, timestamp, windowID (0, so no window's), code, data1, data2
+        let mut event = [0u8; 128];
+        event[..4].copy_from_slice(&event_type.to_ne_bytes());
+        if !unsafe { SDL_PushEvent(event.as_mut_ptr().cast()) } {
+            WAKE_PENDING.store(false, Ordering::Release);
+        }
+    });
+}
+
 /// Pushes an event as SDL would queue it, for Lime's suite (`lime_application_test_push_event`), which Flight's SDL
 /// host then takes from the queue as it takes SDL's own: SDL 2's text editing (0x302, or 0x305 as SDL 2.0.22 gave
 /// long text) to the window, with `start` and `length`, and the application's background and foreground events

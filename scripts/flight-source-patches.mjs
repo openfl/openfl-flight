@@ -9,4 +9,5 @@ export const nativeOverlayPatches = [
   'native/desktop-window/sdl-drop-events.patch',
   'native/desktop-window/bindgen-generic-pointer.patch',
   'native/desktop-window/window-without-renderer.patch',
+  'native/desktop-window/winit-event-wait.patch',
 ];

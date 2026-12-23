@@ -5332,3 +5332,36 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   (`org.openfl.lime.SecureStorage`, attributes `application` and `key`), through libsecret loaded at run time,
   so values Lime kept are read here and the other way round. Without libsecret or a Secret Service the store is
   unsupported, as on stock. Windows (DPAPI files) and macOS (the Keychain) are still to carry.
+
+## Lime 8.4 frame loop waits (2026-12-23)
+
+lime-flight's desktop loop (`Application.runDesktop`, paced by `FramePacing`) now runs and waits as Lime 8.4's
+native loop does (`SDLApplication`, `NativeApplication.updateTimer`). Stock Lime passes the four `app.FrameLoopTest`
+cases this fixes on the same machine.
+
+- **Timers run with the updates.** `haxe.Timer` and the main thread's events (`events.progress()`) run once before
+  each update, and between updates only where frames come at an idle frame rate, or at the background frame rate
+  while no window can be seen (`FramePacing.timedBetweenFrames`), as Lime's `TIMER` events do. Before, they ran on
+  every turn of the loop, so a 10 ms timer ran 100 times a second with 60 updates, where Lime runs it once in each.
+- **The loop waits for events.** It waits until the next frame or, between frames, the next timer, and input, a frame
+  asked for (`requestFrame`), a delivery (`__requestDelivery`) or an event another thread adds for the main thread
+  ends the wait, as Lime's `SDL_WaitEventTimeout` does. Before, it slept in slices of 2 ms (8 ms for the low-energy
+  profile), waking 1300 times a second at an idle frame rate of 1 where Lime wakes under 75. The waits are Flight
+  gaps, carried in `native/desktop-window` (`openfl_desktop_wait_events`, `openfl_desktop_wake_events`,
+  `openfl_desktop_wait_winit_host`) and, for Winit, `winit-event-wait.patch`; the ask is in
+  `agents/flight-upstream.md`. As Lime does where frames come at an idle rate, a thread waits on the main thread's
+  event loop and ends the wait when another thread adds an event (`FramePacing.watchMainThreadEvents`).
+- **What has no event to end a wait** is still polled: while there are local sockets or file watchers the loop
+  looks each 1 to 8 ms as before; WebSockets and web views as often as their poll delays ask, each look while a
+  WebSocket is open and not at all once none is, as Lime's loop asks them; and otherwise at least 20 times a second,
+  for drags over windows, which X11 gives on a connection of its own.
+- **A resized window asks for a frame**, so it is drawn at its new size without waiting out an idle frame.
+- The wait blocks the main thread, so it is marked for the collector (`hl_blocking` on HashLink, a GC-free zone on
+  hxcpp), which would otherwise wait for it when another thread collects.
+- An SDK without the waits builds and runs as before, polling (the `openfl_flight_desktop_event_wait` and
+  `openfl_flight_desktop_winit_event_wait` defines).
+- **Looking for events does not itself wake the thread.** Haxe's `EventLoop.progress()` begins with a zero-timeout
+  wait on its lock, which on HashLink is a voluntary context switch on every call; called each pass for the main
+  thread and for the desktop worker loop, it alone took an idle Winit window past the test's bound of 100 a second.
+  The loop now reads when the next event is due under the loop's mutex (`NativeWorkerLoop.nextEventTime`, which also
+  counts `MainLoop`'s pending events) and calls `progress()` only when one is (`hasDueEvents`).

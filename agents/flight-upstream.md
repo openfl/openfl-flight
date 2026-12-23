@@ -1546,3 +1546,22 @@ for the remaining patches and their probe coverage.
   Vulkan surface. `flight_get_native_window_descriptor` takes Flight's own native window handle, not an SDL GL host
   or Winit host, so the overlay reads them from `flight_host_sdl`'s and `flight_host_winit`'s handle accessors. A
   Flight call on the desktop window would replace it.
+
+### Waiting for events between frames, and waking the wait (2026-12-23)
+
+- **Ask: a pump that waits for the next event, and a wake from any thread.** A consumer that drives its own frames
+  (Lime 8.4's desktop loop, which lime-flight follows) sleeps until its next frame or timer is due, but must wake at
+  once for input, and when another thread asks for a frame or hands something to the main thread. Flight's pumps
+  never block, so the loop could only sleep in short slices and poll: at an idle frame rate of 1 it woke 350 to 1300
+  times a second, where Lime's loop wakes under 75 (`app.FrameLoopTest`). The proposal, for both desktop hosts:
+  - a pump that waits up to a timeout for the first event when none is queued, and queues what comes for the
+    windows it names, as the non-blocking pump does;
+  - a wake handle that ends that wait from any thread.
+
+  SDL 3 already gives both (`SDL_WaitEventTimeout` with no event, and `SDL_PushEvent` of a registered user event
+  from any thread), so `native/desktop-window` calls them directly (`openfl_desktop_wait_events`,
+  `openfl_desktop_wake_events`). Winit is patched here, with no Lime or OpenFL names in Flight
+  (review-fbb79da7): `native/desktop-window/winit-event-wait.patch` adds `wait_for_winit_host_events`, which pumps the
+  shared loop with a timeout under `ControlFlow::Wait` and restores `ControlFlow::Poll`, and `create_winit_host_wake`,
+  a `WinitHostWake` over the loop's `EventLoopProxy`. The overlay's `openfl_desktop_wait_winit_host` calls them.
+  lime-flight's use is recorded in `agents/flight-gaps.md` (Lime 8.4 frame loop waits).

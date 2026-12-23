@@ -21,6 +21,12 @@ uint32_t openfl_desktop_pump_winit_host(void *host);
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 void openfl_desktop_window_request_sdl_stencil(void *options);
 void openfl_desktop_window_request_sdl_without_renderer(void *options);
+/* Waits up to timeout_ms for SDL's next event, leaving it queued, or for openfl_desktop_wake_events; true if one came */
+bool openfl_desktop_wait_events(int32_t timeout_ms);
+/* Waits up to timeout_ms for the Winit host's next event, leaving it queued, or for openfl_desktop_wake_events */
+bool openfl_desktop_wait_winit_host(void *host, int32_t timeout_ms);
+/* Ends a wait of openfl_desktop_wait_events or openfl_desktop_wait_winit_host early, from any thread */
+void openfl_desktop_wake_events(void);
 void openfl_desktop_window_request_sdl_transparent(void *options);
 DesktopWindowGeometry *openfl_desktop_window_geometry(const void *window, bool winit);
 void openfl_desktop_window_watch_wgpu_loss(const DesktopWindowGeometry *geometry, const void *state);
