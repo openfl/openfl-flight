@@ -15,6 +15,12 @@ for mode in ("stock-openfl", "openfl-flight"):
         for suffix in suffixes:
             source = runs / f"linux-{mode}{suffix}" / "result.json"
             rows.extend(row for row in json.loads(source.read_text()) if row["runtime"] == runtime)
+        if runtime == "cpp":
+            unique = {(row["name"], row["host"]): row for row in rows}
+            for resume in sorted(runs.glob(f"linux-{mode}-cpp-resume-*/result.json")):
+                for row in json.loads(resume.read_text()):
+                    unique[(row["name"], row["host"])] = row
+            rows = list(unique.values())
         for host in ("sdl", "winit"):
             cases = [row for row in rows if row["host"] == host]
             assert len(cases) == len(expected), (mode, runtime, host, len(cases))

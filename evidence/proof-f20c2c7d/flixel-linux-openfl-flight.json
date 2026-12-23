@@ -5206,6 +5206,557 @@
     }
   },
   {
+    "name": "BlendModes",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "cairo",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.13299051920572916,
+      "checkedChangedPixels": 0.000774383544921875,
+      "limit": 0.02,
+      "regions": {
+        "normal": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0,
+          "guardedFallback": false
+        },
+        "darken": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.3570309001343484,
+          "guardedFallback": false
+        },
+        "multiply": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.9679802955665024,
+          "guardedFallback": false
+        },
+        "lighten": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.3992200328407225,
+          "guardedFallback": false
+        },
+        "screen": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.954452157038364,
+          "guardedFallback": false
+        },
+        "overlay": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.6675623227347365,
+          "guardedFallback": false
+        },
+        "hardlight": {
+          "result": "PASS",
+          "changedPixels": 0.011344976862218241,
+          "limit": 0.02,
+          "candidateVsFlash": 0.006082997462307807,
+          "referenceVsFlash": 0.005261979399910435,
+          "referenceVsNormal": 0.6417189132706375,
+          "guardedFallback": false
+        },
+        "difference": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.9805008210180624,
+          "guardedFallback": false
+        },
+        "add": {
+          "result": "PASS",
+          "changedPixels": 0,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0,
+          "referenceVsNormal": 0.9874234960441857,
+          "guardedFallback": false
+        },
+        "subtract": {
+          "result": "PASS",
+          "changedPixels": 0.989457381698761,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0.989457381698761,
+          "referenceVsNormal": 0,
+          "guardedFallback": true
+        },
+        "invert": {
+          "result": "PASS",
+          "changedPixels": 0.9507389162561576,
+          "limit": 0.02,
+          "candidateVsFlash": 0,
+          "referenceVsFlash": 0.9507389162561576,
+          "referenceVsNormal": 0,
+          "guardedFallback": true
+        }
+      }
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-cairo/BlendModes",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-cairo/BlendModes/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-winit/BlendModes",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/BlendModes/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxInputText",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.004768518518518518,
+        0.004768518518518518
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/FlxInputText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxInputText/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxInputText/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-sdl/FlxInputText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/FlxInputText/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/FlxInputText/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxInputText",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.004768518518518518,
+        0.004768518518518518
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/FlxInputText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxInputText/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxInputText/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-winit/FlxInputText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/FlxInputText/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/FlxInputText/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "TiledEditor",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.005253110859728507,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.048484848484848485,
+        0.048484848484848485
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/TiledEditor",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/TiledEditor/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/TiledEditor/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-sdl/TiledEditor",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/TiledEditor/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/TiledEditor/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "TiledEditor",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "cairo",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.006015807962529274,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.04155844155844156,
+        0.5632034632034632
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-cairo/TiledEditor",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-cairo/TiledEditor/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-cairo/TiledEditor/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-winit/TiledEditor",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/TiledEditor/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/TiledEditor/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSound",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.8601986249045073,
+        0.8601986249045073
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/FlxSound",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxSound/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxSound/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-sdl/FlxSound",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/FlxSound/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/FlxSound/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSound",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.8601986249045073,
+        0.8601986249045073
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/FlxSound",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxSound/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxSound/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-winit/FlxSound",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/FlxSound/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/FlxSound/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxCollisions",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.5233289930555556,
+        0.6136067708333334
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/FlxCollisions",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxCollisions/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxCollisions/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-sdl/FlxCollisions",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/FlxCollisions/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/FlxCollisions/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxCollisions",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.5233289930555556,
+        0.6539713541666666
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/FlxCollisions",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxCollisions/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/FlxCollisions/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-winit/FlxCollisions",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/FlxCollisions/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-winit/FlxCollisions/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Tooltips",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.0012167616334283,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.7183372183372183,
+        0.6397630147630148
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-lh1rNs/reference/linux-cpp-sdl/Tooltips",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/Tooltips/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/reference/linux-cpp-sdl/Tooltips/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-lh1rNs/candidate/linux-cpp-sdl/Tooltips",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/Tooltips/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp/run-lh1rNs/candidate/linux-cpp-sdl/Tooltips/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
     "name": "FlxFloodFill",
     "target": "linux",
     "candidateRuns": "openfl-flight",
@@ -5735,6 +6286,449 @@
       ],
       "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/ScaleModes/gate-frame.png",
       "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/ScaleModes/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Save",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.001749271137026239,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.21775025799793601,
+        0.21775025799793601
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/Save",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/Save/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/Save/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-sdl/Save",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/Save/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/Save/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Save",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.001749271137026239,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.21775025799793601,
+        0.21775025799793601
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/Save",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/Save/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/Save/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-winit/Save",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/Save/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/Save/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "TexturePackerAtlas",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/TexturePackerAtlas",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/TexturePackerAtlas/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-sdl/TexturePackerAtlas",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/TexturePackerAtlas/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "TexturePackerAtlas",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/TexturePackerAtlas",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/TexturePackerAtlas/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-winit/TexturePackerAtlas",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/TexturePackerAtlas/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxAsepriteUtil",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.052752293577981654,
+        0.052752293577981654
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/FlxAsepriteUtil",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxAsepriteUtil/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxAsepriteUtil/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-sdl/FlxAsepriteUtil",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/FlxAsepriteUtil/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/FlxAsepriteUtil/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxAsepriteUtil",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.052752293577981654,
+        0.12155963302752294
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/FlxAsepriteUtil",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxAsepriteUtil/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxAsepriteUtil/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-winit/FlxAsepriteUtil",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/FlxAsepriteUtil/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/FlxAsepriteUtil/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxPexParser",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.19037940379403795,
+        0.2093721770551039
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-sdl/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxPexParser",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.19037940379403795,
+        0.05993676603432701
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-winit/FlxPexParser",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/FlxPexParser/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/FlxPexParser/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSimplex",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.5810946059839865,
+        0.5810946059839865
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/FlxSimplex",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxSimplex/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxSimplex/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-sdl/FlxSimplex",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/FlxSimplex/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-sdl/FlxSimplex/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxSimplex",
+    "target": "linux",
+    "candidateRuns": "openfl-flight",
+    "runtime": "cpp",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.002155513368137953,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.5810946059839865,
+        0.5826836634358759
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-Q1IIkQ/reference/linux-cpp-sdl/FlxSimplex",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxSimplex/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/reference/linux-cpp-sdl/FlxSimplex/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-Q1IIkQ/candidate/linux-cpp-winit/FlxSimplex",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/FlxSimplex/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-f20c2c7d/flixel-runs/linux-openfl-flight-cpp-tail/run-Q1IIkQ/candidate/linux-cpp-winit/FlxSimplex/gate-frame-before.png",
       "result": "PASS",
       "detail": "Rendered demo artwork"
     }

@@ -41,3 +41,11 @@ All four named controls passed on reference and candidate in both modes. BlendMo
 ## Native Flixel
 
 Both HashLink modes passed all 43 demos each on SDL and Winit with FlxSpriteFilters as the single known artwork divergence per lane. The C++ sweeps are divided into the first 22 demos and the last 21. Their result logs and captures are retained. Only disposable build products from the current test runs were released to preserve disk space.
+
+Review rebased the milestone to 4bf734b5. The two delivered aggregate diffs matched byte for byte. Results retain the f20c2c7d evidence label.
+
+## Disk-space interruption
+
+The native hxcpp Flixel sweep recorded 106 passing results out of 172 scheduled mode/backend/demo combinations before the disk guard stopped the four runners. None of those completed results had an unexpected artwork mismatch. After releasing completed temporary outputs from this run, a restart for the missing demos stopped again during setup, with about 1.1 GiB free. The remaining 66 combinations are unverified. The prior accepted milestone's generated outputs and committed evidence remain available. [Disk guard log](logs/flixel-disk-guard.log) [Recorded lane totals](flixel-summary.tsv)
+
+The SDK, five Flight patch checks, Vulkan, audio input, ResourceLeak, gate with clipboard replay, npm/AS3, compatibility, native suites, Lime, browser Flixel, and native HashLink Flixel are complete.

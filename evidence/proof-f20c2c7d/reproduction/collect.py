@@ -83,6 +83,11 @@ for lane in ("html5-stock-openfl", "html5-openfl-flight", "linux-stock-openfl", 
             if tail_source.is_file():
                 for case in json.loads(tail_source.read_text()):
                     cpp_cases.setdefault((case["name"], case["host"]), (tail_base, case))
+            for resume in sorted(base.parent.glob(lane + "-cpp-resume-*")):
+                resume_result = resume / "result.json"
+                if resume_result.is_file():
+                    for case in json.loads(resume_result.read_text()):
+                        cpp_cases[(case["name"], case["host"])] = (resume, case)
             cases += list(cpp_cases.values())
     (out / f"flixel-{lane}.json").write_text(json.dumps([case for _, case in cases], indent=2) + "\n")
     rows = []
