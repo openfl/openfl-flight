@@ -1,5 +1,0 @@
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-OPENFL_PUBLIC_TEXT_READY 27 142 144 25 79 87
-OPENFL_PUBLIC_TEXT_BLINK
-OPENFL_PUBLIC_TEXT_INTERACTION
-PASS public desktop TextField pointer, focus, and typing on sdl

@@ -1,5 +1,0 @@
-Source/Main.hx:375: The Vulkan device draws in software, so frame pacing was not measured
-Source/Main.hx:308: VKRenderer presents with llvmpipe (LLVM 19.1.7, 256 bits) | Vulkan 1.4.305 | present mailbox here, so pacing with slow frames on a hardware mailbox swapchain was not measured
-Source/Main.hx:1347: Renderer recovery not checked: natives built without LIME_VULKAN_RENDERER_TESTS ignore the fault
-Source/Main.hx:1334: Two Vulkan devices at once, and one made after another was disposed, each recorded its own commands
-Writing to mapped memory after upload() into it: a crash from here on is #2688's upload path

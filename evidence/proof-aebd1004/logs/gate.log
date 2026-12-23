@@ -1,1 +1,0 @@
-RUN 001 L015 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt"

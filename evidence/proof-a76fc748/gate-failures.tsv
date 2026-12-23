@@ -1,3 +1,0 @@
-Step	Source line	Previous step	Previous exit	Current exit	Log	Diagnostic
-191	245	191	0	1	191-L245.log	src/module.c(373) : FATAL ERROR : Failed to load library fmt.hdll
-209	245	209	0	1	209-L245.log	src/module.c(373) : FATAL ERROR : Failed to load library fmt.hdll

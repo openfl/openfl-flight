@@ -1,5 +1,0 @@
-Uncaught exception: A direct Flight bitmap call needs the region's size
-Called from openfl.display._internal.$NativeBitmapOperations.flightRegion(openfl/display/_internal/NativeBitmapOperations.hx:116)
-Called from openfl.display._internal.$NativeBitmapOperations.applyBitmapColorScaleBias(openfl/display/_internal/NativeBitmapOperations.hx:96)
-Called from $NativeBitmapOperationsSmoke.main(NativeBitmapOperationsSmoke.hx:42)
-Called from .init(?:1)

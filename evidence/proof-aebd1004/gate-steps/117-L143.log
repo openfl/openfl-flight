@@ -1,4 +1,0 @@
-(node:768041) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
-(Use `node --trace-warnings ...` to show where the warning was created)
-KNOWN vector scroll rect: 18 browser pixels differ from Cairo
-scaled nearest: 66 pixels differ from Cairo

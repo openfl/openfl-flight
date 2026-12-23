@@ -1,4 +1,0 @@
-Group	Runtime	Build exit	Run exit	Complete	Methods	Pass	Fail	Skip	Assertions	Successes	Assertion failures	Errors	Warnings
-focused	hl	0	1	True	66	57	4	5	156	152	4	0	0
-focused	cpp	0	1	True	66	57	4	5	156	152	4	0	0
-regression-available	hl	0	1	True	286	256	12	18	723	708	15	0	0

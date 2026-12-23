@@ -1,6 +1,0 @@
-1 / 6 ('net.HTTPRequestMethodsTest', True, True, 0, 0, 0, True, False, 15, 15, 0, 0, 0, 0)
-2 / 6 ('net.HTTPRequestResponseTest', True, True, 0, 0, 1, True, False, 23, 22, 1, 0, 0, 0)
-3 / 6 ('net.HTTPRequestRedirectTest', True, True, 0, 0, 0, True, False, 23, 23, 0, 0, 0, 0)
-4 / 6 ('net.CURLTest', True, True, 0, 0, 0, True, False, 3, 3, 0, 0, 0, 0)
-5 / 6 ('net.CURLMultiTest', True, True, 0, 0, 0, True, False, 8, 8, 0, 0, 0, 0)
-6 / 6 ('net.HTTPRequestTransferTest', True, True, 0, 0, 1, True, False, 23, 22, 1, 0, 0, 0)

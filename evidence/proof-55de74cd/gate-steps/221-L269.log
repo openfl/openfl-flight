@@ -1,6 +1,0 @@
-(node:2020022) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
-(Use `node --trace-warnings ...` to show where the warning was created)
-ERROR: You are using the SDL disk i/o audio driver!
-ERROR:  Writing to file [/home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/build-cache/tmp/openfl-audio-capture-KXtXK4/mixed.f32le], format=F32LE channels=2 freq=44100.
-PASS native Sound playback, loops, mixing, completion, and close on winit
-PASS captured SDL stereo PCM (1764 mixed, 14112 looped, 3528 pending, 12288 streamed frames)

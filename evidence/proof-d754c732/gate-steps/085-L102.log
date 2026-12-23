@@ -1,2 +1,0 @@
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-PASS sdl tile alpha, color transform, subtract blend, clipping, and custom shader

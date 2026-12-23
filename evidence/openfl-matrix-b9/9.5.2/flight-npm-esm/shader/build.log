@@ -1,3 +1,0 @@
-OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/product/build-cache/proof-b9/npm-package/lib/openfl/Lib.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/tmp-tests/openfl-suite-deg6_ye5/utest/src/utest/Runner.hx
-/tmp/quimby-openfl-b9/tmp-tests/openfl-suite-deg6_ye5/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`

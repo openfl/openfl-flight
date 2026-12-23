@@ -1,2 +1,0 @@
-Lane	Group	Method	Detail
-hl	window	ui.WindowOrderTest.testWindowsAreStackedAsAsked	"[""src/ui/WindowOrderTest.hx:175: window a is not above the other after a.orderAbove(b)"", ""src/ui/WindowOrderTest.hx:175: window a is not above the other after b.orderBelow(a)""]"

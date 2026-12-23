@@ -1,9 +1,0 @@
-Lane	Group	Build exit	Run exit	Completion	Passed	Failed	Skipped
-hl	cairo	0	0	True	277	0	0
-hl	window	0	1	True	5	1	7
-hl	frame	0	0	True	4	0	1
-cpp	cairo	0	0	True	277	0	0
-cpp	window	0	134	False	0	0	0
-cpp	fullscreen	0	134	False	0	0	0
-cpp	compositor	0	134	False	0	0	0
-cpp	order	0	134	False	0	0	0

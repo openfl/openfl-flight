@@ -1,3 +1,0 @@
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-PASS Flight SDL DXT1 ATF texture and six cube faces
-PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, cube render targets, and multisample composition

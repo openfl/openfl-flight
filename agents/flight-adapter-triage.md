@@ -285,7 +285,7 @@ and SDK (Winit, xvfb):
   `libhl` and the SDK's hdlls. The hdlls export prims as `flight_hl_<name>` while HL/C calls
   `flight_<name>`, so `objcopy --redefine-syms` maps them. The codec hdlls export only `hlp_`
   tables, and their 22 unused symbols are stubbed. Recipe and logs are in
-  `evidence/97fe-targets/`.
+  `evidence/97fe-targets/` beside the repo.
 
 The bench gained a tuned colorTransform: the same rule through 256-entry channel tables and a
 64K unpremultiply table, 0 pixels different. ns per pixel on 1024×1024, median of 5:
@@ -403,7 +403,7 @@ Reading:
   decide that deliberately. Turning the define on by default is a one-line change in
   `ExtraParamsMacro` and `build-flight-app.mjs`.
 
-Logs: `evidence/97fe-targets/stage-filter-bench.txt`.
+The run log is `evidence/97fe-targets/stage-filter-bench.txt` beside the repo.
 
 ## Measurements (review-880a79ed)
 

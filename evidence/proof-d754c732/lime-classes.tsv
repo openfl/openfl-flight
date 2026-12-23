@@ -1,6 +1,0 @@
-Class	Pre-b18 tests executed	Has lime_cffi guard	Compiled	Prepare exit	Build exit	Run exit	Suite complete	Printed No tests executed	Tests executed	Passed	Failed	Skipped reports	Setup failures
-graphics.ImageCodecTest	0	True	True	0	0	0	True	False	59	59	0	0	0
-graphics.ImageDecodeOutputTest	0	True	True	0	0	1	True	False	13	3	10	0	0
-graphics.ImageOperationOutputTest	0	True	True	0	0	0	True	False	33	33	0	0	0
-graphics.OpenGLTest	0	True	False	0	1		False	False	0	0	0	0	0
-media.AudioBufferDecodeTest	0	True	True	0	0	0	True	False	11	11	0	0	0

@@ -579,7 +579,8 @@ counts above. Every package now has at least one guarded shared fixture.
 This percentage measures package breadth. The coverage of methods and edge
 cases within each package has no measured denominator. For the separate API
 signature audit and prior dedicated behavior probes, see
-[Lime progress and evidence](../../../agents/remaining-work.md#lime-behavior-fixture-audit).
+[Lime progress](../../../agents/remaining-work.md#lime-behavior-fixture-audit) and
+[verification ledger](../../../agents/verification-ledger.md).
 
 ## Reference capture
 

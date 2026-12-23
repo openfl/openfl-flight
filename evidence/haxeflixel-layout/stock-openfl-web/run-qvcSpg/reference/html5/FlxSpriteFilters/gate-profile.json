@@ -1,8 +1,0 @@
-{
-  "demo": "Effects/FlxSpriteFilters",
-  "size": [
-    640,
-    480
-  ],
-  "coverage": "Sprite bitmap filter frames, displacement maps, and tween setup"
-}

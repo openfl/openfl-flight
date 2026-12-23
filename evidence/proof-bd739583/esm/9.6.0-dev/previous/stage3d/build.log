@@ -1,6 +1,0 @@
-OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/control-package/lib/openfl/Lib.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/tmp-tests/openfl-suite-fimsnndq/utest/src/utest/Runner.hx
-src/AGALConverterTest.hx:4: characters 8-45 : Type not found : openfl.display._internal.SamplerState
-src/AGALConverterTest.hx:5: characters 8-48 : Type not found : openfl.display3D._internal.AGALConverter
-/tmp/quimby-bd739583/tmp-tests/openfl-suite-fimsnndq/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
-src/AGALConverterTest.hx:104: characters 98-110 : Type not found : SamplerState

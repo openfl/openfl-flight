@@ -1,9 +1,0 @@
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-Uncaught exception: Clipboard did not observe the external replacement.
-Called from openfl.display.Application.exec(openfl/display/Application.hx:130)
-Called from $PublicClipboardProbe.main(PublicClipboardProbe.hx:88)
-Called from .init(?:1)
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-OPENFL_CLIPBOARD_READY
-PASS system clipboard peer
-xvfb-run: error: problem while cleaning up temporary directory

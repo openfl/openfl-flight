@@ -1,2 +1,0 @@
-Demo	Reference	Candidate	Artwork	Changed pixels	Detail
-FlxSpriteFilters	PASS	PASS	KNOWN DIVERGENCE	0.02607421875	known divergence (2.607421875%, recorded up to 3%): Real Lime 8.4.0-rc.1's StackBlur blurs the unclipped sourceRect after copyPixels stopped clipping it in place; lime-flight blurs the area copied. With the bug reproduced in lime-flight the row matches real 8.4 (0.72%); measured 2.61% with the fix. See agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels).

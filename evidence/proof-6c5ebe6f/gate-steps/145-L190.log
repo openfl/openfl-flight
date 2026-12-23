@@ -1,3 +1,0 @@
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-OPENFL_FLIGHT_NATIVE_FRAME_READY
-PASS native sdl window resize, motion, press, release, and wheel coordinates

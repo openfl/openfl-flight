@@ -1,2 +1,0 @@
-PASS Flight SDL DXT1 ATF texture and six cube faces
-PASS Flight SDL native AGAL shaders, indexed draw, camera matrix, mipmapped texture, cube render targets, and multisample composition

@@ -1,4 +1,0 @@
-OPENFL_SUITE_SOURCE /home/joshua/.quimby/workspaces/4d0661cc-d5a0-4539-9291-68007b2ad606/.quimby/agents/bf06e57e-c3dd-43cd-bf99-d8429ef9ccfa/repo/build-cache/proof-c584faa0/npm-package/lib/openfl/Lib.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-c584-checks/tmp-tests/openfl-suite-qvuqhtrv/utest/src/utest/Runner.hx
-/tmp/quimby-c584-checks/tmp-tests/openfl-suite-qvuqhtrv/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
-src/FileTest.hx:4: characters 8-35 : Type not found : openfl.events.FileListEvent

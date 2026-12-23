@@ -1,7 +1,0 @@
-OPENFL_SUITE_SOURCE /tmp/quimby-aebd1004/product/lime/src/lime/app/Application.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-aebd1004/product/openfl/src/openfl/Lib.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-aebd1004/tmp-tests/openfl-suite-vx_3x47r/utest/src/utest/Runner.hx
-(node:735603) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:736340) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
-(Use `node --trace-warnings ...` to show where the warning was created)

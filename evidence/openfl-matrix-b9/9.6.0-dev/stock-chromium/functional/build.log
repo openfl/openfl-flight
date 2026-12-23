@@ -1,9 +1,0 @@
-Warning: Could not generate *.woff web font for "assets/unifont-8.0.01.ttf"
-OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/tmp-tests/openfl-suite-5gnx_qz1/lime84/src/lime/app/Application.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-openfl-b9/tmp-tests/openfl-suite-5gnx_qz1/openfl/src/openfl/Lib.hx
-(unknown) : Uncaught exception File not found 'utest/Runner.hx'
-/tmp/integration-haxe/std/haxe/macro/Context.hx:117: characters 10-39 : Called from here
-/tmp/quimby-openfl-b9/product/build-cache/proof-b9/runner/src/opensuite/SuiteMacro.hx:28: characters 40-66 : Called from here
-/tmp/quimby-openfl-b9/product/build-cache/proof-b9/runner/src/opensuite/SuiteMacro.hx:21: characters 3-41 : Called from here
-/tmp/quimby-openfl-b9/product/build-cache/proof-b9/runner/src/opensuite/SuiteMacro.hx:15: characters 3-32 : Called from here
-(unknown) : Called from here

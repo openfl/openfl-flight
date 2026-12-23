@@ -15,7 +15,7 @@ lime-flight splits off.
 | `lime/` | `lime` | today's `lime-flight/`: `src`, `tools`, `haxelib.json`, `extraParams.hxml`, `run.n` |
 | `host/` | `flighthost` | `src/flighthost` (today's `shared/src`), `native/` with the C bindings compiled at app build time, and `scripts/` with the app build tooling both libraries call |
 | `native/` | none | Flight SDK build overlays and patches (`desktop-*`, `compression`, `cargo-dev-profile.toml`); development lane only |
-| `scripts/`, `test/`, `agents/`, `evidence/` | none | repository tooling, harness, records |
+| `scripts/`, `test/`, `agents/` | none | repository tooling, harness, records |
 
 ### What moves into `host/`
 
@@ -50,7 +50,7 @@ lime-flight splits off.
 
 1. Pure renames in one commit (`git mv` only), so peers' rebases follow them.
 2. Path fixes in scripts, tests, harness, workflows, README and agent docs.
-   `evidence/` stays as recorded.
+   The [verification ledger](verification-ledger.md) is tracked. Raw logs stay in `evidence/` beside the repo.
 3. `flighthost` as a dependency; remove the relative class paths (couplings 1–3).
 4. Rebuild `openfl/run.n` and `lime/run.n`.
 5. A check that installs each library alone from `git archive` of its folder into an

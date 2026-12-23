@@ -1,2 +1,0 @@
-Step	Source line	Previous step	Previous exit	Current exit	Log	Diagnostic
-165	212	165	0	1	165-L212.log	Uncaught exception: Clipboard did not observe the external replacement.

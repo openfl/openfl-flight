@@ -1,8 +1,0 @@
-OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/control-package/lib/openfl/Lib.hx
-OPENFL_SUITE_SOURCE /tmp/quimby-bd739583/tmp-tests/openfl-suite-fimsnndq/utest/src/utest/Runner.hx
-/tmp/quimby-bd739583/tmp-tests/openfl-suite-fimsnndq/utest/src/utest/utils/TestBuilder.hx:12: characters 1-7 : Warning : (WDeprecatedEnumAbstract) `@:enum abstract` is deprecated in favor of `enum abstract`
-src/StageTest.hx:57: characters 36-47 : openfl.display.Stage has no field application
-src/StageTest.hx:186: characters 36-42 : openfl.display.Stage has no field window
-src/StageTest.hx:216: characters 37-55 : openfl.display.Stage has no field __renderAfterEvent
-src/StageTest.hx:241: characters 9-15 : openfl.display.Stage has no field window
-src/StageTest.hx:243: characters 9-20 : openfl.display.Stage has no field application

@@ -1,1 +1,0 @@
-^net\.CURL(Easy|Multi)?Test$

@@ -1,3 +1,0 @@
-| Test class | Flight pass / stock pass | Stock fail | Stock skip |
-| --- | ---: | ---: | ---: |
-| `graphics.ImagePixelTest` | 61/61 | 0 | 0 |

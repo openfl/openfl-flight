@@ -1,5 +1,0 @@
-Group	Runtime	Completed	First method	Methods	Pass	Fail	Skip	Assertions	Assertion passes	Assertion failures
-regression	hl	True	ui.WindowCompositorTest.testEachOpaqueWindowAsksTheSame	251	239	1	11	641	639	2
-regression	cpp	True	app.PromiseTest.testSingleThreadedCompleteAsyncReportsThroughTheApplicationLoop	251	239	1	11	642	640	2
-curl	hl	True	net.CURLMultiTest.testWaitingWithNothingToDoReturns	52	49	0	3	322	319	0
-curl	cpp	True	net.CURLMultiTest.testWaitingWithNothingToDoReturns	50	47	0	3	316	313	0

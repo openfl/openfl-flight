@@ -94,12 +94,7 @@ Every previously passing case that passed both stock references still passed.
 The sample sweep repeated 25/32 passes, two expected failures and five
 skips on each of HTML5, `neko` and cpp. Flight routes `neko` through hxcpp.
 
-- [Paired project matrix](../evidence/openfl-matrix-29972c0c/paired-matrix.tsv)
-- [Case regressions](../evidence/openfl-matrix-29972c0c/regressions.tsv)
-- [Failures and logs](../evidence/openfl-matrix-29972c0c/failures.tsv)
-- [Comparison on common stock cases](../evidence/openfl-matrix-29972c0c/common-stock-cases.tsv)
-- [Paired samples](../evidence/openfl-matrix-29972c0c/paired-samples.tsv)
-- [Run notes and tree provenance](../evidence/openfl-matrix-29972c0c/run-notes.txt)
+See the [verification ledger](verification-ledger.md), Flight `29972c0c`.
 
 ### Flight `6b9d6892` proof pass
 
@@ -124,9 +119,7 @@ Both trees were tested in isolated checkouts over `4a8ce400`.
 
 The 9.6.0-dev XML project passed 216/216 on all five Flight routes.
 The new Chromium run uses ANGLE over Mesa. The fresh 9.6.0-dev
-Chromium stock baseline gained 85 passing cases. See the
-[common-stock comparison](../evidence/openfl-matrix-6b9d6892/common-stock-cases.tsv)
-for deltas on matching stock-passing cases.
+Chromium stock baseline gained 85 passing cases. See the [verification ledger](verification-ledger.md), Flight `6b9d6892`, for the comparison.
 
 Stock OpenFL over lime-flight Chromium remained at 922/964 paired
 cases. The 43 HaxeFlixel demos are pending the landed B-7 AssetsMacro
@@ -134,11 +127,7 @@ change. The pinned sample sweep repeated 25/32 passes, two expected
 failures and five skips per target. The `neko` target uses hxcpp
 through the Flight CLI.
 
-- [Full route results](../evidence/openfl-matrix-6b9d6892/summary.tsv)
-- [Project deltas](../evidence/openfl-matrix-6b9d6892/project-delta.tsv)
-- [Failures and logs](../evidence/openfl-matrix-6b9d6892/failures.tsv)
-- [Run notes and tree provenance](../evidence/openfl-matrix-6b9d6892/run-notes.txt)
-- [Sample results](../evidence/openfl-matrix-6b9d6892/samples.tsv)
+See the [verification ledger](verification-ledger.md), Flight `6b9d6892`.
 
 Earlier runs are recorded first. See the [current-pin proof pass](#openfl-952-proof-pass-at-3e3deb12) for the December 17 verification.
 
@@ -169,21 +158,18 @@ and runtime, with documented Flash divergences reported separately.
 The OpenFL 9.5.2 and 9.6.0-dev matrix records 528 project-route outcomes
 plus 32 npm ESM outcomes, using Flight `97fe0b0f` and Flight-hx `1c06696f`.
 
-- [Totals by edition and route](../evidence/openfl-matrix-97fe0b0f/summary.tsv)
-- [Per-project results](../evidence/openfl-matrix-97fe0b0f/matrix.tsv)
-- [Case failures and log paths](../evidence/openfl-matrix-97fe0b0f/failures.tsv)
-- [Commands and stock reference provenance](../evidence/openfl-matrix-97fe0b0f/run-notes.txt)
+See the [verification ledger](verification-ledger.md), `3e3deb12` with Flight `97fe0b0f`.
 
 The separate stock OpenFL over lime-flight Chromium gate built 30 of 32
 upstream projects and passed 922 of 964 paired cases. All 43 HaxeFlixel
 demos failed to build with a missing `lime._internal.macros.AssetsMacro`.
-[Browser gate results](../evidence/lime-browser-97fe0b0f/summary.txt)
+See the [verification ledger](verification-ledger.md), `3e3deb12`, for the targeted Chromium gate.
 
 ### OpenFL 9.5.2 proof pass at `3e3deb12`
 
 Flight is pinned to `97fe0b0f` and Flight-hx to `1c06696f`.
 Stock totals count all reported cases. Flight totals use the corresponding
-stock-passing cases. [Verified Git trees](../evidence/proof-3e3deb12/flight-trees.txt)
+stock-passing cases. See the [verification ledger](verification-ledger.md), `3e3deb12`.
 
 | Project | Stock HashLink | Stock hxcpp | Flight SDL HashLink | Flight Winit HashLink | Flight SDL hxcpp | Flight Winit hxcpp |
 | --- | ---: | ---: | --- | --- | --- | --- |
@@ -235,9 +221,7 @@ stock-passing cases. [Verified Git trees](../evidence/proof-3e3deb12/flight-tree
 | `urlrequest` | 17/19 | 17/17 |
 | `utils` | 80/84 | Build failed |
 
-The [commands](../evidence/proof-3e3deb12/commands.txt) and
-[failure rows](../evidence/proof-3e3deb12/failures.tsv) link the
-observations to build and runtime logs.
+The [verification ledger](verification-ledger.md) records this proof under `3e3deb12`.
 
 ### OpenFL samples conformance
 

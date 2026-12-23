@@ -1,5 +1,0 @@
-flight-host-sdl OpenGL context note: the GLX display rejected an sRGB window visual; retrying with a linear default framebuffer
-READY Lime Mouse Lock Probe
-LOCKED
-Error : Unexpected locked coordinates [] and relative motion []
-xvfb-run: error: problem while cleaning up temporary directory

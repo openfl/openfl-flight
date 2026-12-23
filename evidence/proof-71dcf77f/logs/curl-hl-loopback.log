@@ -1,6 +1,0 @@
-(node:1129594) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
-(Use `node --trace-warnings ...` to show where the warning was created)
-Uncaught exception: Lime cURL probe failed at error/version info
-Called from $LimeCurlProbe.require(LimeCurlProbe.hx:140)
-Called from $LimeCurlProbe.main(LimeCurlProbe.hx:23)
-Called from .init(?:1)

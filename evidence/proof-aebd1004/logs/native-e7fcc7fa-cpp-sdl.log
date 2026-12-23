@@ -1,3 +1,0 @@
-MEASURED {"rightExpectedX":166,"rightFirstX":141,"centerExpectedX":108,"rightSecondX":40,"centerFirstX":95.5}
-FAIL text/text-field: fixture.autoSizeMutations.center.first.x: expected 108, got 95.5
-0 passed, 1 failed, 0 blocked

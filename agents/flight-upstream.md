@@ -1185,9 +1185,8 @@ Flight-hx 4718ecaf pins Flight develop 211bba2d. All four carried source patches
   needed them is gone).
 - **Nine-slice paint mapping: not adopted.** Flight's per-region paint model does not match the OpenFL 9.5.2
   fixtures, and no Flash reference settles which is right (see flight-gaps, "Open: nine-slice paint model"). The
-  overlay keeps the 9.5.2 paint rules after Flight's geometry mapping. Three findings for upstream follow; the
-  repro is `evidence/scale9-211bba2d/scale9_repro.rs`, an example against `flight-shape` alone, grid
-  (8, 6, 16, 8) on bounds 32×20 at scale 2×1.5.
+  overlay keeps the 9.5.2 paint rules after Flight's geometry mapping. Three findings for upstream follow; the repro uses `flight-shape` alone with grid (8, 6, 16, 8) on bounds 32×20 at scale 2×1.5.
+  Source: `evidence/scale9-211bba2d/scale9_repro.rs` beside the repo.
   1. **The line split drops the stroke thickness.** `split_line_paint` keeps only the last line command and
      re-emits it after each `endStroke`. For `lineStyle(4, …)` then `lineTextureStyle(texture, null)` then
      `drawRectangle`, the mapped stream is `lineStyle, lineTextureStyle, endStroke, lineTextureStyle, drawPath,
@@ -1226,7 +1225,8 @@ Flight-hx 5cc4ac98 pins Flight develop bb3653c7, 36 commits after 211bba2d. Flig
 - **Nine-slice paint (82f5e6f18, 846482f12, 953f7cb0f).** Radial gradient and texture fills and radial strokes
   are now fixed per region, and radial strokes are refused at non-normal scale modes. The overlay still maps
   only geometry through Flight and keeps the 9.5.2 paint rules, so this does not reach us. The three asks of
-  the 211bba2d re-pin were re-run with the same repro (`evidence/scale9-bb3653c7/scale9_repro.txt`):
+  the 211bba2d re-pin were re-run with the same repro. The log is
+  `evidence/scale9-bb3653c7/scale9_repro.txt` beside the repo.
   1. **Line state: open.** The mapped stream still has no `lineStyle` after the first `endStroke`.
   2. **Fill-group triangles: open.** `beginTextureFill, drawTriangles, endFill` still maps to `moveTo, endFill`,
      and `explain_scale9_shape_paint` still reports `complete`.
@@ -1234,7 +1234,7 @@ Flight-hx 5cc4ac98 pins Flight develop bb3653c7, 36 commits after 211bba2d. Flig
      paint and 4.1 µs geometry-only (210 and 9 at 211bba2d). Both got faster, but paint is now about 37 times
      geometry-only, against 23 times before. Our hybrid (`Scale9MapBench`, 8 rows of 40 commands) maps in
      55–58 µs per call on all four lanes, HashLink and hxcpp under SDL and Winit, the same as at 211bba2d
-     (`evidence/scale9-bb3653c7/bench-hybrid.txt`).
+     (`evidence/scale9-bb3653c7/bench-hybrid.txt` beside the repo).
   Nothing more moves to Flight.
 - **Signals (4ae8bc70e, fda11e620).** Once slots are consumed before they run, and `getSignalSlotCount` is added.
   No change for us: no openfl-flight or lime-flight code connects a once slot (every `connectSignal` is a plain
