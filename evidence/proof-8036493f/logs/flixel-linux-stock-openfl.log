@@ -1,0 +1,10 @@
+(node:3064288) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Reference: real Lime 8.4.0-rc.1 with OpenFL 9.5.2
+Note: native stock-openfl lanes run openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend), not stock OpenFL.
+linux hl sdl SplitScreen reference PASS candidate PASS artwork PASS (0.22%)
+linux hl winit SplitScreen reference PASS candidate PASS artwork PASS (0.22%)
+linux hl sdl Particles reference PASS candidate PASS artwork PASS (0.00%)
+linux hl winit Particles reference PASS candidate PASS artwork PASS (0.00%)
+linux hl sdl FlxBitmapText reference PASS candidate PASS artwork PASS (0.00%)
+linux hl winit FlxBitmapText reference PASS candidate PASS artwork PASS (0.25%)

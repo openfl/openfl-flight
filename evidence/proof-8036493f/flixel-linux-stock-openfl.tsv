@@ -1,0 +1,7 @@
+Host	Runtime	Demo	Reference	Candidate	Artwork	Difference	Build or runtime detail	Comparison detail
+sdl	hl	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
+winit	hl	SplitScreen	PASS	PASS	PASS	0.0021583333333333333	Rendered demo artwork	
+sdl	hl	Particles	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	Particles	PASS	PASS	PASS	0	Rendered demo artwork	
+sdl	hl	FlxBitmapText	PASS	PASS	PASS	0	Rendered demo artwork	
+winit	hl	FlxBitmapText	PASS	PASS	PASS	0.002525462962962963	Rendered demo artwork	

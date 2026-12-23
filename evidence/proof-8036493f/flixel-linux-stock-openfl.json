@@ -1,0 +1,263 @@
+[
+  {
+    "name": "SplitScreen",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "hl",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.0021583333333333333,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.0044444444444444444,
+        0.0044444444444444444
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-PsRVKG/reference/linux-hl-sdl/SplitScreen",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/SplitScreen/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/SplitScreen/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-PsRVKG/candidate/linux-hl-sdl/SplitScreen",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-sdl/SplitScreen/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-sdl/SplitScreen/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "SplitScreen",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "hl",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.0021583333333333333,
+      "limit": 0.02,
+      "inputChangedPixels": [
+        0.0044444444444444444,
+        0.0044444444444444444
+      ]
+    },
+    "reference": {
+      "logDirectory": "run-PsRVKG/reference/linux-hl-sdl/SplitScreen",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/SplitScreen/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/SplitScreen/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-PsRVKG/candidate/linux-hl-winit/SplitScreen",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-winit/SplitScreen/gate-frame.png",
+      "before": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-winit/SplitScreen/gate-frame-before.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Particles",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "hl",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.03
+    },
+    "reference": {
+      "logDirectory": "run-PsRVKG/reference/linux-hl-sdl/Particles",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/Particles/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-PsRVKG/candidate/linux-hl-sdl/Particles",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-sdl/Particles/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "Particles",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "hl",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.03
+    },
+    "reference": {
+      "logDirectory": "run-PsRVKG/reference/linux-hl-sdl/Particles",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/Particles/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-PsRVKG/candidate/linux-hl-winit/Particles",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-winit/Particles/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxBitmapText",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "hl",
+    "host": "sdl",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-PsRVKG/reference/linux-hl-sdl/FlxBitmapText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/FlxBitmapText/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-PsRVKG/candidate/linux-hl-sdl/FlxBitmapText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-sdl/FlxBitmapText/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  },
+  {
+    "name": "FlxBitmapText",
+    "target": "linux",
+    "candidateRuns": "openfl-flight built by lime-flight tools (lime-flight has no native stock OpenFL frontend)",
+    "runtime": "hl",
+    "host": "winit",
+    "referenceHost": "sdl",
+    "comparison": {
+      "result": "PASS",
+      "changedPixels": 0.002525462962962963,
+      "limit": 0.02
+    },
+    "reference": {
+      "logDirectory": "run-PsRVKG/reference/linux-hl-sdl/FlxBitmapText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/reference/linux-hl-sdl/FlxBitmapText/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    },
+    "candidate": {
+      "logDirectory": "run-PsRVKG/candidate/linux-hl-winit/FlxBitmapText",
+      "command": [
+        "haxelib",
+        "run",
+        "lime",
+        "build",
+        "linux",
+        "-hl",
+        "-Dopenfl_flight_winit"
+      ],
+      "frame": "/tmp/quimby-6c5ebe6f/verify-8036493f/flixel-runs/linux-stock-openfl/run-PsRVKG/candidate/linux-hl-winit/FlxBitmapText/gate-frame.png",
+      "result": "PASS",
+      "detail": "Rendered demo artwork"
+    }
+  }
+]

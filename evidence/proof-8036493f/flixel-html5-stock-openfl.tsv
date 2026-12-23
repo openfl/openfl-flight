@@ -39,3 +39,6 @@ browser		Colors	PASS	PASS	PASS	0	Rendered demo artwork
 browser		FlxSubState	PASS	PASS	PASS	0	Rendered demo artwork	
 browser		Tilemap	PASS	PASS	PASS	0	Rendered demo artwork	
 browser		GridMovement	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxPieDial	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		FlxAtlas	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		HeatmapPathfinding	PASS	PASS	PASS	0	Rendered demo artwork	

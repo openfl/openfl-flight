@@ -5,7 +5,7 @@ pins="$agent/flight-08-wrap-evidence/pins"
 mkdir -p "$p/flixel-runs"
 cd "$p/flixel-runs"
 unset HAXELIB_PATH HAXEFLIXEL_DEMO HAXEFLIXEL_LINUX_HOST HAXEFLIXEL_LINUX_RUNTIME
-for target in html5 linux; do
+for target in html5; do
   for mode in stock-openfl openfl-flight; do
     label="flixel-$target-$mode"
     code=0

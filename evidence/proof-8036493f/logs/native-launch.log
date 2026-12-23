@@ -13,3 +13,25 @@
 2026-12-23T07:54:27Z stage3d-resources-hl-winit start
 2026-12-23T07:54:27Z stage3d-resources-hl-winit exit 0
 2026-12-23T07:54:27Z NativeStage3DWgpuResourcesProbe-cpp-build start
+2026-12-23T07:56:51Z NativeStage3DWgpuResourcesProbe-cpp-build exit 0
+2026-12-23T07:56:51Z stage3d-resources-cpp-sdl start
+2026-12-23T07:56:52Z stage3d-resources-cpp-sdl exit 0
+2026-12-23T07:56:52Z stage3d-resources-cpp-winit start
+2026-12-23T07:56:52Z stage3d-resources-cpp-winit exit 0
+2026-12-23T07:56:52Z BitmapMaskCaptureProbe-hl-build start
+2026-12-23T07:57:09Z BitmapMaskCaptureProbe-hl-build exit 0
+2026-12-23T07:57:09Z bitmap-mask-hl start
+2026-12-23T07:57:09Z bitmap-mask-hl exit 0
+2026-12-23T07:57:09Z BitmapMaskCaptureProbe-cpp-build start
+2026-12-23T07:59:09Z BitmapMaskCaptureProbe-cpp-build exit 0
+2026-12-23T07:59:09Z bitmap-mask-cpp start
+2026-12-23T07:59:09Z bitmap-mask-cpp exit 0
+2026-12-23T07:59:09Z bitmap-mask-web-build start
+2026-12-23T07:59:22Z bitmap-mask-web-build exit 0
+2026-12-23T07:59:22Z bitmap-mask-web-run start
+2026-12-23T07:59:24Z bitmap-mask-web-run exit 0
+2026-12-23T07:59:24Z harness.Main-hl-build start
+2026-12-23T07:59:51Z harness.Main-hl-build exit 0
+2026-12-23T07:59:51Z display-hl start
+2026-12-23T07:59:51Z display-hl exit 0
+2026-12-23T07:59:51Z harness.Main-cpp-build start

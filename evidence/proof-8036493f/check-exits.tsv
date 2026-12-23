@@ -1,5 +1,12 @@
 Check	Exit
+BitmapMaskCaptureProbe-cpp-build	0
+BitmapMaskCaptureProbe-hl-build	0
+NativeStage3DWgpuResourcesProbe-cpp-build	0
 NativeStage3DWgpuResourcesProbe-hl-build	0
+bitmap-mask-cpp	0
+bitmap-mask-hl	0
+bitmap-mask-web-build	0
+bitmap-mask-web-run	0
 catalog-browser	1
 catalog-cpp-build	1
 catalog-cpp-replay-launch-attempt2	1
@@ -10,6 +17,10 @@ catalog-hl	0
 catalog-launch	0
 catalog-replay-cpp-build-attempt2	1
 catalog-replay-cpp-build	0
+display-hl	0
+flixel-html5-stock-openfl-replay	0
+flixel-html5-stock-openfl	1
+harness.Main-hl-build	0
 lime-videobytes-cpp-build	0
 lime-videobytes-cpp-launch	0
 lime-videobytes-cpp-prepare	0
@@ -34,5 +45,7 @@ nativewindow-sdl-cpp	0
 nativewindow-sdl-hl	0
 nativewindow-winit-cpp	0
 nativewindow-winit-hl	0
+stage3d-resources-cpp-sdl	0
+stage3d-resources-cpp-winit	0
 stage3d-resources-hl-sdl	0
 stage3d-resources-hl-winit	0
