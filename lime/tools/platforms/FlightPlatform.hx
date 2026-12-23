@@ -17,7 +17,8 @@ class FlightPlatform extends PlatformTarget
 	static inline final nativeLibrary = "libflight_ffi.so";
 	static final replacedDefines = [
 		"lime-canvas", "lime-dom", "lime-webgl", "lime-howlerjs", "howlerjs", "lime-cffi", "lime-opengl",
-		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz", "lime-webview"
+		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz", "lime-webview",
+		"lime-vulkan"
 	];
 
 	final root:String;
@@ -289,6 +290,12 @@ class FlightPlatform extends PlatformTarget
 		if (runtime != "web" && !project.defines.exists("no-webview") && !project.defines.exists("lime-no-webview")
 			&& !project.haxedefs.exists("no-webview") && !project.haxedefs.exists("lime-no-webview"))
 			kept.push("lime-webview");
+		// lime-vulkan, as Lime 8.4's include.xml defines it: for hxcpp on Linux, and for any native build with the
+		// vulkan define, unless no-vulkan or lime-no-vulkan is set. Lime's Vulkan code is carried in host/native/vulkan
+		// (flighthost.VulkanNatives), over the Vulkan loader the system has, which it opens at run time as SDL does
+		final defined = name -> project.defines.exists(name) || project.haxedefs.exists(name);
+		if (runtime != "web" && (runtime == "cpp" || defined("vulkan")) && !defined("no-vulkan") && !defined("lime-no-vulkan"))
+			kept.push("lime-vulkan");
 		if (stockOpenFL)
 		{
 			kept.push("lime-stock-openfl");

@@ -10,5 +10,6 @@ enum abstract RenderContextType(String) from String to String
 	var OPENGL = "opengl";
 	var OPENGLES = "opengles";
 	var WEBGL = "webgl";
+	var VULKAN = "vulkan";
 	var CUSTOM = "custom";
 }

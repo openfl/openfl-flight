@@ -233,3 +233,15 @@ engine links GTK 3 and WebKitGTK 4.1 (LGPL-2.1-or-later and others), which are n
 where they are installed. `host/native/thirdparty/lime/ui` carries Lime 8.4.0-rc.1's `project/include/ui/WebView.h` and
 `project/src/backend/sdl/SDLWebView.cpp`, as `FlightWebView.cpp`, with its parent window and event delivery changed
 for lime-flight's host (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+
+`host/native/vulkan` carries Lime 8.4.0-rc.1's Vulkan bindings: the Vulkan regions of `project/src/ExternalInterface.cpp`
+(its shared Vulkan helpers and every `lime_vk_*`, `lime_vulkan_renderer_*` and window Vulkan call, with their HashLink
+versions), `project/src/graphics/vulkan/VKRenderer.cpp` and `project/include/graphics/vulkan/VKRenderer.h`, with the
+parts of `project/src/system/CFFIPointer.cpp` and `project/src/utils/Bytes.cpp` they use (MIT,
+[License](test/harness/lime/vendor/lime-8.4.0-rc.1)). Each call is built for the one target it serves, the Vulkan
+loader is opened where Lime asks SDL for it, and the window they take is lime-flight's. `host/native/vulkan/include/vulkan`
+and `include/vk_video` vendor the Khronos Vulkan headers (`vulkan.h`, `vulkan_core.h`, `vk_platform.h` and the video
+codec headers, VK_HEADER_VERSION 275, unchanged), as SDL bundles them at `5d249570`, the SDL commit Lime 8.4.0-rc.1
+pins, under the Apache License 2.0 (Copyright The Khronos Group Inc., [License](host/native/vulkan/include/vulkan/LICENSE)).
+The Vulkan loader itself is not distributed or
+linked: it is opened at run time, where it is installed.

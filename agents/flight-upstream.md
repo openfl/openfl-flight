@@ -1521,3 +1521,27 @@ for the remaining patches and their probe coverage.
   `SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS` hint by the window that has focus, as Lime's SDL window does. Flight has no
   such setting; Winit has no equivalent, and the setting is kept but has no effect there.
 - SDL's `SDL_SYSTEM_CURSOR_NOT_ALLOWED` (10) and Winit's `not-allowed` cursor, which Flight's cursor set lacks.
+
+### Windows with no draw or present context, and their platform handles (2026-12-23)
+
+- **Ask: a window backend that makes no draw or present context.** A Flight window today always comes with one:
+  - on SDL, Flight's GL host makes an OpenGL context;
+  - on Winit, the host makes a WGPU device and surface.
+
+  An application that draws through its own graphics API, as Lime 8.4's Vulkan windows do, needs a window that
+  Flight shows, sizes and delivers input for, but never draws or presents to. With a context already on the window,
+  a driver that allows one presentation engine per window can refuse the application's own surface
+  (`VK_ERROR_NATIVE_WINDOW_IN_USE_KHR`); Wayland with EGL, or a WGPU swapchain that is itself Vulkan, are the likely
+  cases. The proposal:
+  - a render-backend choice of "none" for `SdlHostOptions` and for Winit's host, which leaves the context out and
+    keeps every other window capability;
+  - on SDL, the window can be made with `SDL_WINDOW_VULKAN` when asked, so SDL loads the Vulkan library as it does for
+    Lime.
+
+  Patched here first for both hosts (review-6fe89b5e), with no Lime names in Flight; lime-flight's phase A, a surface
+  on the window as Flight makes it today, is recorded in `agents/flight-gaps.md` (Lime 8.4 Vulkan).
+- **Ask: a window's platform handles.** `openfl_desktop_window_native_handles` (`native/desktop-window`) gives an
+  SDL or Winit window's display and window handles, as raw-window-handle reports them (Xlib, XCB or Wayland), for a
+  Vulkan surface. `flight_get_native_window_descriptor` takes Flight's own native window handle, not an SDL GL host
+  or Winit host, so the overlay reads them from `flight_host_sdl`'s and `flight_host_winit`'s handle accessors. A
+  Flight call on the desktop window would replace it.

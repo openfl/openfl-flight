@@ -5114,6 +5114,61 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   pass the same 17 cases, with and without `LIME_TEST_CAMERA=1`, and lime-flight also with GStreamer hidden. Chromium
   passes 18, as stock does. Verifying on another machine needs the same packages, and a camera to go further.
 
+## Lime 8.4 Vulkan (b30, 2026-12-23)
+
+- **Classes, verbatim.** The 37 classes of `lime.graphics.vulkan`, `VulkanRenderContext`, `RenderContextType.VULKAN`,
+  `RenderContext.vulkan` and `Window.vsyncMode` are stock Lime 8.4.
+- **Natives, carried from Lime** (`host/native/vulkan`, `flighthost.VulkanNatives`). These are Lime's own C++:
+  - the Vulkan regions of `ExternalInterface.cpp`: the shared helpers, and the 109 `lime_vk_*`,
+    `lime_vulkan_renderer_*` and window Vulkan calls with their HashLink versions;
+  - `VKRenderer.cpp` and `VKRenderer.h`;
+  - the parts of `CFFIPointer.cpp` and `Bytes.cpp` they use.
+
+  Changes from stock:
+  - Each call is built only for the target it serves, inside a guard.
+  - `VKRenderer` opens the Vulkan loader itself (`libvulkan.so.1`, or `SDL_VULKAN_LIBRARY`), as SDL does, where Lime
+    asks SDL for it.
+  - Its debug note goes to stderr under `SDL_LOGGING=render=debug`.
+
+  On hxcpp, the calls are compiled into the application and register themselves under Lime's names. Stock's
+  `NativeCFFI` declarations (`cpp.Prime._loadPrime("lime", …)`) are carried unchanged. On HashLink they are in
+  `flighthost_vulkan.hdll`, and the declarations name that library. `NativeBindingBuild` gained C++ sources and a
+  module `include` directory for this.
+- **Headers.** The Khronos headers are those SDL bundles at the SDL commit Lime pins (`5d249570`,
+  VK_HEADER_VERSION 275). Lime builds against the same headers.
+- **Defines.** `lime-vulkan` follows Lime's `include.xml`: on for hxcpp on Linux, and on for any native build with
+  `vulkan`, unless `no-vulkan` or `lime-no-vulkan` is set. As in stock, every hxcpp Linux application then carries the
+  calls (stock's are in `lime.ndll`). A window is a Vulkan one when it asks for `VULKAN`. With the `vulkan` define, a
+  window that names no type and doesn't ask for software rendering is also a Vulkan one.
+- **The window** (phase A).
+  - Lime makes the surface with `SDL_Vulkan_CreateSurface` on its own SDL window. lime-flight's window belongs to
+    Flight, so the surface is made from the window's platform handles instead: Xlib, XCB or Wayland. Those handles
+    come from a new overlay call, `openfl_desktop_window_native_handles` (`native/desktop-window`), on SDL or Winit.
+  - The window reports the matching instance extensions (`lime_vulkan_window.cpp`).
+  - A Vulkan window is not drawn or presented with OpenGL.
+  - Without a loader or handles, the window is an OpenGL one, as Lime falls back to OpenGL.
+  - The application's vsync mode reaches every Vulkan window at once, as `lime_application_set_vsync_mode` does.
+  - `Window.readPixels` reads through the renderer that last presented, as Lime's SDL window does. It gives an empty
+    image where nothing has been presented.
+- **Limit of phase A: the host's own context is still on the window.** On SDL that is an OpenGL context; on Winit,
+  a WGPU surface. Neither is used on a Vulkan window, but the window holds them. A driver that allows one presentation
+  engine per window can therefore refuse the Vulkan surface with `VK_ERROR_NATIVE_WINDOW_IN_USE_KHR`, where stock's
+  works. Wayland with EGL, or a WGPU swapchain that is itself Vulkan, are the likely cases. Phase B removes this:
+  - Flight gets a window backend that makes no draw or present context, on SDL and Winit, as a neutral patch (asked in
+    `agents/flight-upstream.md`).
+  - Review requires it (review-6fe89b5e), right after this.
+- **Not carried.**
+  - Only Linux surfaces are made. On Windows, macOS (MoltenVK), Android and iOS there is no surface here, so the
+    window stays OpenGL. Those platforms are not built here.
+  - `LIME_VULKAN_RENDERER_TESTS`, the fault injection for renderer recovery, is not built. Stock's default build
+    doesn't build it either.
+- **Tested** against stock's `tests/vulkan-smoke` (Lime's CI check), with lavapipe (`lvp_icd.json`) under Xvfb:
+  - stock Lime 8.4.0-rc.1 passes on hxcpp and HashLink;
+  - lime-flight passes on HashLink (SDL and Winit) and on hxcpp (SDL), with stock's output line for line, including
+    its mailbox present.
+
+  Logs: `evidence/vulkan-b30`. Lime's unit suite has no Vulkan tests. No hardware Vulkan driver has been tried.
+
 ## Lime 8.4 audio input (b30, 2026-12-23)
 
 - **Audio input** (`host/native/audio-capture`, `flighthost.AudioCaptures`, over `host/native/thirdparty/openal`).

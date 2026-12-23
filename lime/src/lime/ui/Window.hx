@@ -913,6 +913,9 @@ class Window
 		copy.getContext2d().drawImage(canvas, -rect.x, -rect.y);
 		return Image.fromCanvas(copy);
 		#elseif (openfl_flight_native_host && (hl || cpp))
+		#if (lime_vulkan && lime >= "8.4.0-rc.1")
+		if (context.vulkan != null) return readVulkanPixels(rect);
+		#end
 		final cairo = host.operations.context()?.cairo;
 		final gl = cairo == null ? context.gl : null;
 		if (cairo == null && gl == null) return readCapturedPixels(rect);
@@ -947,6 +950,31 @@ class Window
 		return null;
 		#end
 	}
+
+	#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0-rc.1")
+	/**
+		As Lime reads a Vulkan window: the last frame a VKRenderer presented to it, as RGBA, or, where nothing has been
+		presented, an empty image.
+	**/
+	private function readVulkanPixels(rect:Rectangle):Image
+	{
+		final handle = @:privateAccess context.vulkan.__windowHandle;
+		final size = Bytes.alloc(8);
+		var buffer:ImageBuffer = null;
+		if (@:privateAccess lime._internal.backend.native.NativeCFFI.lime_flight_vulkan_window_read_pixels(handle, rect == null ? 0 : rect.x,
+			rect == null ? 0 : rect.y, rect == null ? 0 : rect.width, rect == null ? 0 : rect.height, rect != null, size))
+		{
+			final columns = size.getInt32(0);
+			final rows = size.getInt32(4);
+			final pixels = Bytes.alloc(columns * rows * 4);
+			if (@:privateAccess lime._internal.backend.native.NativeCFFI.lime_flight_vulkan_window_take_pixels(handle, pixels))
+				buffer = new ImageBuffer(UInt8Array.fromBytes(pixels), columns, rows, 32, RGBA32);
+		}
+		if (buffer == null) buffer = new ImageBuffer(new UInt8Array(Bytes.alloc(0)));
+		buffer.format = RGBA32;
+		return new Image(buffer);
+	}
+	#end
 
 	#if (openfl_flight_native_host && (hl || cpp))
 	private function readCapturedPixels(rect:Rectangle):Image

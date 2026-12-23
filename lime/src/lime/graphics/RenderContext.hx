@@ -58,6 +58,17 @@ class RenderContext
 			}
 		}
 		#end
+		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0-rc.1")
+		// As Lime's window: a Vulkan context's version is the one its attributes ask for, or empty
+		if (Std.isOfType(host, lime._internal.backend.flight.LimeVulkanContext))
+		{
+			final vulkanHost:lime._internal.backend.flight.LimeVulkanContext = cast host;
+			vulkan = @:privateAccess new VulkanRenderContext(vulkanHost.window);
+			type = VULKAN;
+			version = attributes.version != null ? attributes.version : "";
+			attributes.hardware = true;
+		}
+		#end
 		attributes.type = type;
 	}
 

@@ -11,6 +11,7 @@ import flighthost.SystemPaths;
 import flighthost.WindowHost;
 import flighthost.WindowHost.WindowPlacement;
 import flighthost.WindowHost.WindowPosition;
+import lime._internal.backend.native.NativeCFFI;
 import lime.ui.WindowAttributes;
 
 /** Adapts an owned Flight desktop window to the Lime application event loop. **/
@@ -44,6 +45,10 @@ class LimeDesktopWindow
 	#end
 	private final services:DesktopServices;
 	private var renderContext:RenderContext;
+	#if (lime_vulkan && lime >= "8.4.0-rc.1")
+	// The native window Lime's Vulkan calls take, for a Vulkan window; null for an OpenGL one
+	private var vulkanWindow:lime.system.CFFIPointer;
+	#end
 	private final contextAttributes:Dynamic;
 	// When to try restoring the SDL context after a loss, or null while it is not lost
 	private var restoreAfter:Null<Float>;
@@ -113,6 +118,15 @@ class LimeDesktopWindow
 				if (context.colorDepth == null || context.colorDepth < 32) context.colorDepth = 32;
 			}
 			contextAttributes = context;
+			#if (lime_vulkan && lime >= "8.4.0-rc.1")
+			vulkanWindow = createVulkanWindow(context, transparent);
+			if (vulkanWindow != null)
+			{
+				renderContext = new LimeVulkanContext(cast contextAttributes, vulkanWindow);
+				updateVulkanWindow();
+			}
+			else
+			#end
 			renderContext = new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM, cast contextAttributes,
 				gl ? () -> desktop.makeGlContextCurrent() : null);
 			host = new WindowHost(desktop.input.events, {
@@ -338,6 +352,15 @@ class LimeDesktopWindow
 		#if openfl_flight_desktop_context_loss
 		if (!pollRenderContext()) return;
 		#end
+		#if (lime_vulkan && lime >= "8.4.0-rc.1")
+		// A Vulkan window draws and presents through Lime's Vulkan calls; the window's OpenGL context is not used
+		if (vulkanWindow != null)
+		{
+			updateVulkanWindow();
+			host.render.dispatch(renderContext);
+			return;
+		}
+		#end
 		final gl = desktop.backend == SDL;
 		if (gl && !desktop.makeGlContextCurrent()) throw new haxe.Exception("Flight could not select the SDL render context.");
 		host.render.dispatch(renderContext);
@@ -358,6 +381,10 @@ class LimeDesktopWindow
 	**/
 	private function pollRenderContext():Bool
 	{
+		#if (lime_vulkan && lime >= "8.4.0-rc.1")
+		// A Vulkan window's device is lost and remade through Lime's Vulkan calls, not as an OpenGL context
+		if (vulkanWindow != null) return true;
+		#end
 		if (renderContext != null)
 		{
 			if (!desktop.pollContextLoss()) return true;
@@ -388,6 +415,13 @@ class LimeDesktopWindow
 		if (closing) return;
 		closing = true;
 		renderContext?.closeNativeGL();
+		#if (lime_vulkan && lime >= "8.4.0-rc.1")
+		if (vulkanWindow != null)
+		{
+			@:privateAccess NativeCFFI.lime_flight_vulkan_window_destroy(vulkanWindow);
+			vulkanWindow = null;
+		}
+		#end
 		try desktop?.destroy() catch (error:haxe.Exception)
 		{
 			closing = false;
@@ -401,6 +435,41 @@ class LimeDesktopWindow
 		}
 		if (failure != null) throw failure;
 	}
+
+	#if (lime_vulkan && lime >= "8.4.0-rc.1")
+	/**
+		The native window Lime's Vulkan calls take, for a window made with a `VULKAN` context type, as Lime 8.4 makes
+		one: one that names it, or, in an application built with the `vulkan` define, one that names no type and does
+		not ask for software rendering. Null otherwise, and where the window has no platform handles or the Vulkan
+		loader can't be opened, where it is an OpenGL window, as Lime's falls back to OpenGL.
+	**/
+	private function createVulkanWindow(context:Dynamic, transparent:Bool):lime.system.CFFIPointer
+	{
+		final requested:String = context == null ? null : context.type;
+		#if vulkan
+		if (requested != "vulkan" && (requested != null || (context != null && context.hardware == false))) return null;
+		#else
+		if (requested != "vulkan") return null;
+		#end
+		#if openfl_flight_desktop_window_native_handles
+		final handles = desktop.nativeHandles();
+		if (handles == null) return null;
+		flighthost.VulkanNatives.link();
+		return @:privateAccess NativeCFFI.lime_flight_vulkan_window_create(handles, transparent);
+		#else
+		return null;
+		#end
+	}
+
+	/** Gives the Vulkan window its size in pixels; lime.app.Application gives the vsync mode **/
+	private function updateVulkanWindow():Void
+	{
+		final scaleValue = desktop.isOpen() ? desktop.query(2) : null;
+		final scale = scaleValue == null ? 1.0 : scaleValue[0];
+		@:privateAccess NativeCFFI.lime_flight_vulkan_window_update(vulkanWindow, Math.round(bounds.width * scale),
+			Math.round(bounds.height * scale));
+	}
+	#end
 
 	#if (lime >= "8.4.0-rc.1")
 	/**

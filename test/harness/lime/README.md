@@ -15,13 +15,14 @@ assets and compression.
 
 | Owner | hxcpp match / expected | JavaScript match / expected |
 | --- | ---: | ---: |
-| builder | 3,589/4,315 | 1,981/2,700 |
-| builder2 | 284/480 | 284/480 |
-| builder3 | 2,153/2,673 | 2,052/2,558 |
-| **Total** | **6,026/7,468** | **4,317/5,738** |
+| builder | 4,306/4,315 | 2,686/2,700 |
+| builder2 | 472/480 | 472/480 |
+| builder3 | 2,510/2,673 | 2,397/2,558 |
+| **Total** | **7,288/7,468** | **5,555/5,738** |
 
-The largest hxcpp declaration gaps are Vulkan (692), media (204), UI
-(181), networking (101), system (82) and tools (61). The checker prints each
+Measured 2026-12-23, with `lime.graphics.vulkan` complete (692/692).
+The largest hxcpp declaration gaps are tools (61), media (46), system (32),
+OpenAL (15), app (8) and UI (6). The checker prints each
 package's totals and each missing or changed signature.
 
 For the 8.4 behavior captures, use the commands below with the 8.4 release and

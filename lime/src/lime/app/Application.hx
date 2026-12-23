@@ -935,6 +935,16 @@ class Application extends Module
 		if (lock) __frameConfigured = true;
 		__pacing.configure(__frameProfile, __frameRate, __copyFrameOptions(__frameOptions));
 		__pacing.setVSyncMode(__vsyncMode);
+		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0-rc.1")
+		// As Lime's lime_application_set_vsync_mode: every Vulkan window's next swapchain takes it at once
+		@:privateAccess lime._internal.backend.native.NativeCFFI.lime_flight_vulkan_set_vsync_mode(switch (__vsyncMode)
+		{
+			case ON: 1;
+			case ADAPTIVE: 2;
+			case AUTO: 3;
+			default: 0;
+		});
+		#end
 	}
 
 	@:noCompletion private function __copyFrameOptions(value:FrameOptions):FrameOptions
