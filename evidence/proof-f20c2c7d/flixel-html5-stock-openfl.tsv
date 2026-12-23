@@ -1,0 +1,7 @@
+Host	Runtime	Demo	Reference	Candidate	Artwork	Difference	Build or runtime detail	Comparison detail
+browser		SplitScreen	PASS	PASS	PASS	0.011633333333333334	Rendered demo artwork	
+browser		Particles	PASS	PASS	PASS	4.664179104477612e-05	Rendered demo artwork	
+browser		FlxBitmapText	PASS	PASS	PASS	0.004361111111111111	Rendered demo artwork	
+browser		FlxTextFormat	PASS	PASS	PASS	0.0109	Rendered demo artwork	
+browser		ProjectJumper	PASS	PASS	PASS	0	Rendered demo artwork	
+browser		GamepadTest	PASS	PASS	PASS	0	Rendered demo artwork	

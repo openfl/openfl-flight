@@ -1,0 +1,17 @@
+Check	Exit
+lime-audioinput-web-build	0
+lime-audioinput-web-launch	0
+lime-audioinput-web-prepare	0
+lime-audioinput-web-run	0
+lime-resourceleak-web-build	0
+lime-resourceleak-web-launch	0
+lime-resourceleak-web-prepare	0
+lime-resourceleak-web-run	0
+lime-videobytes-web-build	0
+lime-videobytes-web-launch	0
+lime-videobytes-web-prepare	0
+lime-videobytes-web-run	0
+lime-webview-web-build	0
+lime-webview-web-launch	1
+lime-webview-web-prepare	0
+lime-webview-web-run	1

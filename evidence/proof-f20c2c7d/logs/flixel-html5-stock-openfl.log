@@ -1,0 +1,9 @@
+(node:3632908) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Reference: real Lime 8.4.0-rc.1 with OpenFL 9.5.2
+html5 web sdl SplitScreen reference PASS candidate PASS artwork PASS (1.16%)
+html5 web sdl Particles reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl FlxBitmapText reference PASS candidate PASS artwork PASS (0.44%)
+html5 web sdl FlxTextFormat reference PASS candidate PASS artwork PASS (1.09%)
+html5 web sdl ProjectJumper reference PASS candidate PASS artwork PASS (0.00%)
+html5 web sdl GamepadTest reference PASS candidate PASS artwork PASS (0.00%)
