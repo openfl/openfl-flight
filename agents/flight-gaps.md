@@ -5503,3 +5503,9 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
   nothing (`TypedArrayAllocationTest` 2/2), and so do `getPixel32` without a format and `getColorBoundsRect`, which
   read pixels through `UInt8Array` (`ImageAllocationTest` 3/3). The `openfl.Vector` constructor argument Lime 8.3.2
   and 8.4 both declare stays out, as lime-flight imports nothing from OpenFL.
+
+## Lime 8.4 Android font list (item 3, 2026-12-24)
+
+- `lime._internal.text.AndroidFontList`, Lime 8.4's reader for Android's `/system/etc/fonts.xml`, is carried
+  unchanged in 8.4 mode. It is plain Haxe, and only Lime's Android build reads it for `Font.fromSystem()`, so
+  nothing in lime-flight calls it; `text.AndroidFontListTest` 8/8 on HashLink.

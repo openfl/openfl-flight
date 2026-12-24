@@ -328,7 +328,7 @@ API of all four is unchanged between the two releases.
 | `system.TrashTest` | — | 0/0/8 | — | 0/0/2 |
 | `system.UserDirectoryTest` | — | 0/0/8 | — | — |
 | `system.UserIdleTimeTest` | — | 0/0/1 | — | 0/0/1 |
-| `text.AndroidFontListTest` | — | 0/0/8 | — | — |
+| `text.AndroidFontListTest` | — | 8/8/8 | — | — |
 | `text.FontGlyphOutputTest` | — | 0/0/6 | — | — |
 | `text.FontReleasedDuringACallTest` | — | 0/0/6 | — | 1/1/1 |
 | `text.FontRenderTest` | — | 0/0/8 | — | — |
