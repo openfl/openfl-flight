@@ -754,6 +754,11 @@ The image paths Lime serves through CFFI are served from Flight:
   match Lime's; the memory a long stream holds does not. A buffer made from a `VorbisFile` still renders as it
   plays, and `readSamples` reads that file and puts its position back, as Lime's does. Upstream candidate:
   incremental decoding in Flight's audio resources.
+- `VorbisFile.readFloat` writes interleaved floats sized by the channels of the link being read, as Lime 8.4's
+  `ReadFloat` does, and reads nothing when there is room for less than a frame, no bytes or no samples asked for.
+  It wrote each channel's run in turn and gave `OV_EINVAL` for too little room (2026-12-24). With `lime_vorbis`
+  defined for the experiment, `media.VorbisFileTest` passes 6/6 and `media.AudioBufferDurationTest` 4/4 on
+  HashLink and hxcpp, as on stock.
 - Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
   futures (lime #2527). lime-flight's shared `flighthost.Future.__decode` and `PromiseWork.runDecode` do the same,
   and `Image.loadFromBytes` and `loadFromFile` use them.

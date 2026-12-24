@@ -292,24 +292,30 @@ int openfl_vorbis_read(void *handle, unsigned char *output, int offset, int leng
 
 int openfl_vorbis_read_float(void *handle, unsigned char *output, int length, int samples)
 {
+    /* As Lime 8.4's ReadFloat: up to samples frames as interleaved floats, as many as fit in length, sized by
+       the channels of the link being read, which ov_read_float may change to; room for less than a frame reads 0. */
     OpenflVorbis *reader = (OpenflVorbis *)handle;
-    const size_t capacity = (size_t)length / sizeof(float) / (size_t)reader->max_channels;
-    if (capacity == 0) return OV_EINVAL;
-    if ((size_t)samples > capacity) samples = (int)capacity;
+    const vorbis_info *info = ov_info(&reader->decoder, -1);
+    if (!info || info->channels <= 0) return OV_EINVAL;
+    const int capacity = length / (int)(sizeof(float) * (size_t)info->channels);
+    if (samples > capacity) samples = capacity;
+    if (samples <= 0) return 0;
     float **channels_data = NULL;
-    const int frames = (int)ov_read_float(&reader->decoder, &channels_data, samples, &reader->bitstream);
-    if (frames <= 0) return frames;
-    const vorbis_info *info = ov_info(&reader->decoder, reader->bitstream);
-    if (!info || info->channels <= 0) return OV_EBADLINK;
-    if ((size_t)frames > (size_t)length / sizeof(float) / (size_t)info->channels) return OV_EINVAL;
-    for (int channel = 0; channel < info->channels; ++channel)
-        for (int frame = 0; frame < frames; ++frame)
+    long frames = ov_read_float(&reader->decoder, &channels_data, samples, &reader->bitstream);
+    if (frames <= 0) return (int)frames;
+    info = ov_info(&reader->decoder, -1);
+    const int channels = info ? info->channels : 0;
+    if (channels <= 0) return OV_EINVAL;
+    const long fit = length / (long)(sizeof(float) * (size_t)channels);
+    if (frames > fit) frames = fit;
+    for (long frame = 0; frame < frames; ++frame)
+        for (int channel = 0; channel < channels; ++channel)
         {
             uint32_t sample;
             memcpy(&sample, &channels_data[channel][frame], sizeof(sample));
-            write_integer(output + ((size_t)channel * frames + frame) * sizeof(sample), sample, sizeof(sample));
+            write_integer(output + ((size_t)frame * (size_t)channels + (size_t)channel) * sizeof(sample), sample, sizeof(sample));
         }
-    return frames;
+    return (int)frames;
 }
 
 int openfl_vorbis_bitstream(void *handle)

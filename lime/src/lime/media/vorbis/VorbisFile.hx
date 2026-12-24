@@ -249,8 +249,9 @@ class VorbisFile
 	public function readFloat(pcmChannels:Bytes, samples:Int):Int
 	{
 		#if openfl_flight_desktop_audio
-		if (handle == null || pcmChannels == null || samples < 0) return INVALID_ARGUMENT;
-		if (samples == 0 || pcmChannels.length == 0) return 0;
+		if (handle == null) return INVALID_ARGUMENT;
+		// As Lime: no bytes, or no room asked for, reads nothing
+		if (pcmChannels == null || samples <= 0 || pcmChannels.length == 0) return 0;
 		final read = VorbisAbi.readFloat(handle, pointer(pcmChannels), pcmChannels.length, samples);
 		bitstream = VorbisAbi.bitstream(handle);
 		return read;
