@@ -5203,8 +5203,14 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   that stock 8.4 adds for capture are carried: `captureOpenDevice`, `captureCloseDevice`, `captureStart`,
   `captureStop`, `captureSamples` with stock's buffer checks (#2748), `getStringList`, `isExtensionPresent`, and the
   `CAPTURE_*` and `CONNECTED` names; `getString`, `getIntegerv` and `getError` answer for a capture device from
-  OpenAL Soft. A capture device is a separate handle from Flight's playback devices. The rest of 8.4's ALC additions
-  (`eventIsSupported`, `reopenDevice` and the event names) belong to the OpenAL item and are not carried yet.
+  OpenAL Soft. A capture device is a separate handle from Flight's playback devices. The rest of 8.4's ALC additions are
+  carried too (2026-12-24): the `ALC_SOFT_system_events` names (`PLAYBACK_DEVICE_SOFT`, `CAPTURE_DEVICE_SOFT`, the
+  three `EVENT_TYPE_*_SOFT` values and `EVENT_SUPPORTED_SOFT`/`EVENT_NOT_SUPPORTED_SOFT`), `eventIsSupported` and
+  `reopenDevice`. Neither Flight's playback devices nor the capture devices name `ALC_SOFT_system_events` or
+  `ALC_SOFT_reopen_device`, so they answer as stock does without those extensions: every event is
+  `EVENT_NOT_SUPPORTED_SOFT`, and `reopenDevice` returns `false`, leaving the device on its output. Moving playback to
+  another output would need Flight's mixer to choose its output device. `OpenALTest`, which covers them, compiles
+  only with `lime_openal`.
   `NativeCFFI.lime_alc_capture_open_device` opens a device past `captureOpenDevice` as stock's native call does, so
   every read from it is refused; Lime's `ALCCaptureTest` opens one that way.
 - **Voice processing capture.** Stock opens one on Windows, macOS, iOS and Android; on Linux `VoiceCapture::Open`

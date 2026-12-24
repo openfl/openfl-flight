@@ -73,6 +73,40 @@ class ALC
 		the `ALC_EXT_disconnect` extension, which `isExtensionPresent` checks for.
 	**/
 	public static inline var CONNECTED:Int = 0x313;
+	/**
+		The device type of playback devices, for `eventIsSupported`, from the
+		`ALC_SOFT_system_events` extension of OpenAL Soft.
+	**/
+	public static inline var PLAYBACK_DEVICE_SOFT:Int = 0x19D4;
+	/**
+		The device type of capture devices, for `eventIsSupported`, from the
+		`ALC_SOFT_system_events` extension of OpenAL Soft.
+	**/
+	public static inline var CAPTURE_DEVICE_SOFT:Int = 0x19D5;
+	/**
+		The event type of the system's default device changing, for
+		`eventIsSupported`.
+	**/
+	public static inline var EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT:Int = 0x19D6;
+	/**
+		The event type of a device being added to the system, for
+		`eventIsSupported`.
+	**/
+	public static inline var EVENT_TYPE_DEVICE_ADDED_SOFT:Int = 0x19D7;
+	/**
+		The event type of a device being removed from the system, for
+		`eventIsSupported`.
+	**/
+	public static inline var EVENT_TYPE_DEVICE_REMOVED_SOFT:Int = 0x19D8;
+	/**
+		What `eventIsSupported` returns when OpenAL can report the event.
+	**/
+	public static inline var EVENT_SUPPORTED_SOFT:Int = 0x19D9;
+	/**
+		What `eventIsSupported` returns when OpenAL can't report the event, or
+		doesn't have the `ALC_SOFT_system_events` extension.
+	**/
+	public static inline var EVENT_NOT_SUPPORTED_SOFT:Int = 0x19DA;
 	#end
 
 	private static inline final DEVICE_NAME = "Flight";
@@ -169,6 +203,20 @@ class ALC
 		handle.device.contexts.remove(handle);
 		handle.close();
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Returns `EVENT_SUPPORTED_SOFT` if OpenAL can report `eventType`, one of the
+		`EVENT_TYPE_*_SOFT` values, for `deviceType`, which is `PLAYBACK_DEVICE_SOFT`
+		or `CAPTURE_DEVICE_SOFT`, on this system. Returns `EVENT_NOT_SUPPORTED_SOFT`
+		otherwise, and without the `ALC_SOFT_system_events` extension of OpenAL Soft.
+	**/
+	public static function eventIsSupported(eventType:Int, deviceType:Int):Int
+	{
+		// Flight's playback devices and the capture devices report no system events (no ALC_SOFT_system_events)
+		return EVENT_NOT_SUPPORTED_SOFT;
+	}
+	#end
 
 	public static function getContextsDevice(context:ALContext):ALDevice
 	{
@@ -589,6 +637,24 @@ class ALC
 		handle.listener.suspended = false;
 		handle.updateSpatial();
 	}
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Moves the playback `device` to the output named `deviceName`, or to the
+		default output when `deviceName` is `null`, keeping its contexts, sources and
+		buffers. Sources that were playing carry on from where they were.
+
+		`attributes` are the same as for `createContext()`, ending with `0`, or
+		`null` for the defaults. Needs the `ALC_SOFT_reopen_device` extension of
+		OpenAL Soft. Returns `false` if the output could not be opened, and the
+		device then keeps the output it had.
+	**/
+	public static function reopenDevice(device:ALDevice, deviceName:String = null, attributes:Array<Int> = null):Bool
+	{
+		// Flight's playback devices have no ALC_SOFT_reopen_device, so a device keeps its output, as without it
+		return false;
+	}
+	#end
 
 	public static function resumeDevice(device:ALDevice):Void
 	{
