@@ -1623,3 +1623,40 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
   none. Ask: have the SDL host return `HandleError::NotSupported` (or `Unavailable`) for those drivers rather than
   reaching the panic, for example by checking `SDL_GetCurrentVideoDriver` first. Until then the overlay asks SDL for
   its driver and requests the handle only on `x11` (`agents/flight-gaps.md`, SDL window notices on X11).
+- **Rich text into caller pixels (`flight_draw_canvas_rich_text_into_pixels`) versus `flight-canvas.patch` (2026-12-24).**
+  The patch has two halves. `dep:tiny-skia` is for our own overlay code compiled into flight-ffi: the text canvas
+  and the shape-fill fallback, which paints into that canvas's pixmap. It stays whatever happens to text. The
+  other half makes the GL renderer's `layout_rich_text` and `draw_rich_text_to_canvas` public, so that
+  `BitmapData.draw` of a TextField paints with the stage's own painter. Flight's call could replace that half
+  only.
+  - **Measured.** For the comparison, our rasterizer also ran Flight's call (`draw_canvas_rich_text_into_pixels`) and
+    counted differing pixels. Flight's call used our text canvas, lent through our existing `HostCanvasCapability`,
+    so both draws used the same glyphs. The fields came from `PublicDesktopTextProbe` and a scratch probe, all at
+    1x, on SDL and Winit; both backends gave the same counts. Logs and the probe are in
+    `evidence/rich-text-into-pixels` beside the repo.
+  - **Identical (0 pixels differ):** plain text, wrapped and underlined text, a field scrolled to line 2, and a
+    bullet format. So layout and the formatted runs are already the same.
+  - **Border (434 pixels differ with border and background, 126 with auto-size and a border).** Flight strokes
+    `(0, 0, w, h)` over the auto-size bounds. OpenFL 9.5.2 strokes `(0.5, 0.5, w - 1, h - 1)` in both its canvas
+    (`CanvasTextField`) and Cairo (`CairoTextField`) renderers, a crisp line on the field's edge pixels, and so do
+    we. The harness fixtures record state, not pixels, so OpenFL's renderers are the reference here.
+  - **Caret (22 pixels) and selection (1232 pixels).** The call returns only `bool`, so the caller never gets the
+    layout and cannot draw the text-input overlay (`draw_gl_text_input_overlay`) as the stage does. The call
+    also paints its own selection, a #0078d7 fill at 0.35 alpha drawn only when the field is selectable, which is
+    not the stage's.
+  - **Monochrome (792 pixels).** The call sends the field's `CanvasTextRaster` through the capability's
+    `set_text_raster`, which our text canvas leaves `None`, so the text came out antialiased. That one is ours to
+    fix by implementing the hook, so it needs no ask.
+  - **Device scale (read from the code, not measured).** The call creates its own surface and paints in its
+    identity space at 1x. Our stage text rasterizes at the renderer's pixel ratio (`set_transform(ratio)`), and
+    the call has no parameter for it. `BitmapData.draw` always runs at ratio 1 here, so this could not be
+    measured.
+  - **Not adopted.** The call does not cover the border, caret, selection or scale, so the patch stays.
+  - **Ask (smallest, neutral):** make the shared step public, laying out and painting a RichText into a caller's
+    `Canvas2DContext` in that context's current transform and returning the `TextLayoutResult`. In Flight's code
+    that is `layout_and_paint_canvas_rich_text(context, field, alpha)`. The transform carries the scale, and the
+    returned layout lets the caller draw the caret and selection.
+  - **Second ask, a correctness fix:** stroke the border at `(0.5, 0.5, w - 1, h - 1)` as OpenFL's renderers do,
+    and leave the selection to the caller, or paint it as the GL text-input overlay does.
+  - **With both:** the overlay would call Flight's painter on its own text canvas, and the GL `pub` half of the
+    patch would go. `dep:tiny-skia` would remain until the shape-fill fallback has a Flight rasterizer.
