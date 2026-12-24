@@ -360,7 +360,7 @@ API of all four is unchanged between the two releases.
 | `ui.WindowCompositorTest` | — | 0/0/0 (0 fail, 4 skip) | — | — |
 | `ui.WindowDisplayTest` | — | 0/0/9 (0 fail, 3 skip) | — | 0/0/1 |
 | `ui.WindowEventTest` | — | 0/0/26 | — | — |
-| `ui.WindowFullscreenStateTest` | — | 0/0/4 (0 fail, 1 skip) | — | — |
+| `ui.WindowFullscreenStateTest` | — | 4/4/4 (0 fail, 1 skip) | — | — |
 | `ui.WindowOrderTest` | — | 0/0/3 (1 fail, 0 skip) | — | 0/0/2 |
 | `ui.WindowStateTest` | — | 0/0/6 (0 fail, 1 skip) | — | — |
 | `ui.WindowTest` | — | 16/16/16 | — | 0/0/1 |

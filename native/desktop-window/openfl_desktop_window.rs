@@ -1132,8 +1132,16 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
                 if first != 0 { (visible.show)(window); } else { (visible.hide)(window); }
             }
             4 => (host.state.as_ref()?.minimize)(window),
-            5 => (host.state.as_ref()?.maximize)(window),
-            6 => (host.state.as_ref()?.restore)(window),
+            5 => {
+                (host.state.as_ref()?.maximize)(window);
+                #[cfg(target_os = "linux")]
+                x11_window_control::request_maximized(geometry.native_window.addr(), true);
+            }
+            6 => {
+                (host.state.as_ref()?.restore)(window);
+                #[cfg(target_os = "linux")]
+                x11_window_control::request_maximized(geometry.native_window.addr(), false);
+            }
             7 => (host.size_constraints.as_ref()?.set_minimum_size)(window, first as f32, second as f32),
             8 => (host.size_constraints.as_ref()?.set_maximum_size)(window, first as f32, second as f32),
             9 => (host.size_constraints.as_ref()?.set_resizable.as_ref()?)(window, first != 0),
@@ -1510,6 +1518,11 @@ mod x11_window_control {
         maximized_vertical: c_ulong,
         requested_visible: bool,
         pending_visibility: std::collections::VecDeque<bool>,
+        // A maximize or restore asked of the window, taken as its placement until the window manager next says,
+        // as SDL 2's X11 driver marks the window when it asks; with no window manager none ever does
+        requested_maximized: Option<bool>,
+        // Notices from a request, given with the next poll as Lime queues them
+        queued: Vec<&'static str>,
         mapped: bool,
         wm_hidden: bool,
         wm_maximized: bool,
@@ -1541,6 +1554,8 @@ mod x11_window_control {
                 maximized_vertical: atom(c"_NET_WM_STATE_MAXIMIZED_VERT"),
                 requested_visible: true,
                 pending_visibility: std::collections::VecDeque::new(),
+                requested_maximized: None,
+                queued: Vec::new(),
                 mapped: false, wm_hidden: false, wm_maximized: false,
                 shown: false, minimized: false, maximized: false,
                 listeners: Vec::new(),
@@ -1564,6 +1579,17 @@ mod x11_window_control {
             } else {
                 self.pending_visibility.push_back(visible);
             }
+        }
+
+        // Lime 8.4 queues a maximize or restore for the change itself on X11 (SDLWindow::SetMaximized), since SDL's
+        // X11 driver marks the window as it asks the window manager, so the window manager's change is nothing new
+        fn request_maximized(&mut self, maximized: bool) {
+            self.requested_maximized = Some(maximized);
+            let mut notices = std::mem::take(&mut self.queued);
+            self.update_state(&mut notices);
+            // Only the placement changes, as Lime queues nothing else
+            notices.retain(|notice| *notice == "maximize" || *notice == "restore");
+            self.queued = notices;
         }
 
         fn observe_map(&mut self, mapped: bool) {
@@ -1599,7 +1625,7 @@ mod x11_window_control {
         fn update_state(&mut self, notices: &mut Vec<&'static str>) {
             let shown = self.mapped && !self.wm_hidden;
             let minimized = !shown && self.requested_visible;
-            let maximized = self.wm_maximized && !minimized;
+            let maximized = self.requested_maximized.unwrap_or(self.wm_maximized) && !minimized;
             if self.shown && !shown { notices.push("hide"); }
             if minimized && !self.minimized {
                 notices.push("minimize");
@@ -1614,7 +1640,7 @@ mod x11_window_control {
         }
 
         fn poll(&mut self) -> Vec<&'static str> {
-            let mut notices = Vec::new();
+            let mut notices = std::mem::take(&mut self.queued);
             unsafe {
                 while (self.library.pending)(self.display) > 0 {
                     let mut event = XEvent::new();
@@ -1630,7 +1656,11 @@ mod x11_window_control {
                             }
                             self.observe_map(false);
                         }
-                        PROPERTY_NOTIFY if unsafe { event.property.atom } == self.state => self.read_placement(),
+                        PROPERTY_NOTIFY if unsafe { event.property.atom } == self.state => {
+                            // The window manager's answer replaces what was asked
+                            self.read_placement();
+                            self.requested_maximized = None;
+                        }
                         // The last of a run of exposures
                         EXPOSE if unsafe { event.expose.count } == 0 => {
                             notices.push("expose");
@@ -1698,6 +1728,15 @@ mod x11_window_control {
                 for notify in &listeners { notify(notice); }
             }
         }
+    }
+
+    // A maximize, or a restore, asked of the host `host`
+    pub fn request_maximized(host: usize, maximized: bool) {
+        NOTICES.with(|sources| {
+            if let Some((_, source)) = sources.borrow_mut().iter_mut().find(|(watched, _)| *watched == host) {
+                source.request_maximized(maximized);
+            }
+        });
     }
 
     // A show or hide asked of the host `host`, so the unmap it makes is not taken for minimizing
