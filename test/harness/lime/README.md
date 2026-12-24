@@ -200,6 +200,12 @@ errors. The initial Chromium subset passed 651 cases. Subsequent runs passed
 656, including the focused asset retry. Some compiled classes also register
 different cases when a Flight feature define is absent.
 
+Re-measured on HashLink, 2026-12-24 (`evidence/lime84-gaps-remeasure` beside the repo): of the 114 classes that were
+not fully passing here, lime-flight passed 1,509 of the 1,647 cases stock passed, compared case by case on the same day.
+Rows below are updated as each gap closes; rows not yet updated keep their earlier counts. The math classes
+(`ColorMatrix`, `Matrix3`, `Matrix4`, `Vector4`) now carry Lime 8.4's code, which fixed bugs 8.3.2 had; the public
+API of all four is unchanged between the two releases.
+
 <details>
 <summary>Results by class and target</summary>
 
@@ -243,15 +249,15 @@ different cases when a Flight feature define is absent.
 | `graphics.ImageRegionTest` | — | 22/26/26 | — | 22/26/26 |
 | `graphics.ImageWorkerTest` | — | 0/0/8 | — | — |
 | `graphics.OpenGLTest` | — | 36/36/20 (hxcpp crashes) | 20/20/20 (hxcpp crashes) | 0/0/1 |
-| `math.ARGBTest` | 18/22/22 | 18/22/22 | — | 18/22/22 |
-| `math.BGRATest` | 20/22/22 | 20/22/22 | — | 20/22/22 |
-| `math.ColorMatrixTest` | 9/13/13 | 9/13/13 | — | 9/13/13 |
+| `math.ARGBTest` | 18/22/22 | 22/22/22 | — | 18/22/22 |
+| `math.BGRATest` | 20/22/22 | 22/22/22 | — | 20/22/22 |
+| `math.ColorMatrixTest` | 9/13/13 | 13/13/13 | — | 9/13/13 |
 | `math.Matrix3Test` | 36/36/36 | 36/36/36 | — | 36/36/36 |
-| `math.Matrix4Test` | 41/53/53 | 41/53/53 | — | 41/53/53 |
-| `math.RGBATest` | 20/22/22 | 20/22/22 | — | 20/22/22 |
-| `math.RectangleTest` | 25/29/29 | 25/29/29 | — | 25/29/29 |
+| `math.Matrix4Test` | 41/53/53 | 53/53/53 | — | 41/53/53 |
+| `math.RGBATest` | 20/22/22 | 22/22/22 | — | 20/22/22 |
+| `math.RectangleTest` | 25/29/29 | 29/29/29 | — | 25/29/29 |
 | `math.Vector2Test` | 16/16/16 | 16/16/16 | — | 16/16/16 |
-| `math.Vector4Test` | 24/25/25 | 24/25/25 | — | 24/25/25 |
+| `math.Vector4Test` | 24/25/25 | 25/25/25 | — | 24/25/25 |
 | `media.ALCCaptureTest` | — | 0/0/4 | 0/0/4 | 1/1/1 |
 | `media.AudioBufferDecodeTest` | — | 0/0/15 | — | — |
 | `media.AudioBufferDurationTest` | — | 0/0/4 | — | 0/0/1 |
