@@ -5493,3 +5493,13 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
 - `system.GeolocationTest` passes all 17 of stock's methods (72 assertions) on HashLink and on hxcpp.
   `ui.DesktopMisuseTest`, which needed nothing new, passes its 4 on both. Chromium does not run here;
   the browser keeps stock's `HTML5Geolocation` unchanged, so integration's browser run is the check there.
+
+## Lime 8.4 typed array reads (item 2, 2026-12-24)
+
+- **Element reads and writes as Lime 8.4 makes them.** lime-flight's typed arrays were Lime 8.3.2's, whose reads go
+  through `ArrayBufferIO` and give a `Null<UInt>`, an object HashLink allocates for every element read. Lime 8.4's
+  element access is carried into all nine: unsigned reads come straight from the buffer on HashLink, and debug
+  builds read 0 outside the view and ignore writes there, as ECMAScript does. Reading 64 elements now allocates
+  nothing (`TypedArrayAllocationTest` 2/2), and so do `getPixel32` without a format and `getColorBoundsRect`, which
+  read pixels through `UInt8Array` (`ImageAllocationTest` 3/3). The `openfl.Vector` constructor argument Lime 8.3.2
+  and 8.4 both declare stays out, as lime-flight imports nothing from OpenFL.

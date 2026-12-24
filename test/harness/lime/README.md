@@ -234,7 +234,7 @@ API of all four is unchanged between the two releases.
 | `graphics.CairoTransformTest` | — | 0/0/16 | — | — |
 | `graphics.CairoWorkerTest` | — | 0/0/3 | — | — |
 | `graphics.GIFDecodeTest` | — | 6/6/6 | — | — |
-| `graphics.ImageAllocationTest` | — | 0/3/3 | — | — |
+| `graphics.ImageAllocationTest` | — | 3/3/3 | — | — |
 | `graphics.ImageBlurNativeTest` | — | 0/0/7 | — | 0/0/6 |
 | `graphics.ImageBlurTest` | — | 0/0/1 | — | 0/0/1 |
 | `graphics.ImageCodecTest` | — | 0/0/59 | — | — |
@@ -386,7 +386,7 @@ API of all four is unchanged between the two releases.
 | `utils.ObjectPoolTest` | 16/16/16 | 16/16/16 | — | 16/16/16 |
 | `utils.PackedAssetLibraryTest` | — | 20/20/22 | — | — |
 | `utils.PreloaderTest` | — | 18/18/18 | — | 18/18/18 |
-| `utils.TypedArrayAllocationTest` | — | 0/2/2 | — | — |
+| `utils.TypedArrayAllocationTest` | — | 2/2/2 | — | — |
 | `utils.UInt16ArrayTest` | 9/9/9 | 9/9/9 | — | 9/9/9 |
 | `utils.UInt32ArrayTest` | 13/13/13 | 13/13/13 | — | 13/13/13 |
 | `utils.UInt8ArrayTest` | 9/9/9 | 9/9/9 | — | 9/9/9 |
