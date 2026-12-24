@@ -1,5 +1,8 @@
 package lime.media;
 
+#if (lime >= "8.4.0-rc.1")
+import lime.app.Event;
+#end
 #if openfl_flight_desktop_audio
 import flighthost.AudioDevice;
 import lime.media.openal.ALC;
@@ -15,6 +18,89 @@ class AudioManager
 {
 	public static var context:AudioContext;
 	private static var defaultDevicePending = false;
+
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		The audio output device that sound plays through, or `null` when no
+		output is open or the platform does not name it. Native targets report
+		it; HTML5 and Flash do not.
+	**/
+	public static var currentOutputDevice(get, never):AudioOutputDevice;
+
+	/**
+		Dispatched when the device that sound plays through changes: when the
+		system's default output changes and Lime follows it, when the device in
+		use is lost and sound moves to another, when a lost device that was
+		chosen returns, and after `setOutputDevice()` moves the sound.
+	**/
+	public static var onOutputDeviceChange(default, null) = new Event<Void->Void>();
+
+	/**
+		Dispatched when audio output devices are added or removed, or another
+		becomes the system's default. Native targets with OpenAL Soft report
+		this where its backend tells it of these changes, as WASAPI, Core Audio,
+		PulseAudio and PipeWire do.
+	**/
+	public static var onOutputDevicesChange(default, null) = new Event<Void->Void>();
+
+	/**
+		The audio output devices of the system. Native targets list them, and
+		HTML5 and Flash give an empty array.
+	**/
+	public static var outputDevices(get, never):Array<AudioOutputDevice>;
+
+	/**
+		How the application's sound plays beside other applications' audio, and
+		whether the Ring/Silent switch silences it, on iOS. It changes nothing on
+		other platforms.
+
+		In the default mode, `SOLO_AMBIENT`, opening the audio output stops
+		other applications' audio, and the output opens as the application
+		starts. To keep the user's music playing from the start, set the mode
+		with the `lime-audio-playback-mode` define, which applies it before the
+		output opens: `<haxedef name="lime-audio-playback-mode" value="ambient" />`
+		(or `media`). An `AudioInput` with echo cancellation, noise suppression or
+		automatic gain uses the voice chat category while it records, and puts
+		this mode back when it stops.
+	**/
+	public static var playbackMode(get, set):AudioPlaybackMode;
+
+	private static var __playbackMode:AudioPlaybackMode = #if (lime_audio_playback_mode == "ambient") AudioPlaybackMode.AMBIENT #elseif (lime_audio_playback_mode == "media") AudioPlaybackMode.MEDIA #else AudioPlaybackMode.SOLO_AMBIENT #end;
+
+	/**
+		Chooses the audio output device that sound plays through, or with
+		`null`, follows the system's default output, as it does at first.
+		A chosen device that is lost leaves sound on the default output until
+		it returns. Returns whether sound now plays through the device asked
+		for. Native targets can choose; HTML5 and Flash return `false`.
+	**/
+	public static function setOutputDevice(device:AudioOutputDevice):Bool
+	{
+		// As Lime without OpenAL Soft (lime_openal), which names and chooses no device
+		return false;
+	}
+
+	@:noCompletion private static function get_currentOutputDevice():AudioOutputDevice
+	{
+		return null;
+	}
+
+	@:noCompletion private static function get_outputDevices():Array<AudioOutputDevice>
+	{
+		return [];
+	}
+
+	@:noCompletion private static function get_playbackMode():AudioPlaybackMode
+	{
+		return __playbackMode;
+	}
+
+	@:noCompletion private static function set_playbackMode(value:AudioPlaybackMode):AudioPlaybackMode
+	{
+		// Only iOS has these categories, so elsewhere the mode is only kept, as Lime keeps it
+		return __playbackMode = value == null ? AudioPlaybackMode.SOLO_AMBIENT : value;
+	}
+	#end
 
 	#if openfl_flight_desktop_audio
 	@:allow(lime.media.AudioSource)

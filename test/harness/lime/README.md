@@ -269,13 +269,13 @@ API of all four is unchanged between the two releases.
 | `media.AudioInputOptionsTest` | — | 12/12/12 | 12/12/12 | 7/7/7 |
 | `media.AudioInputTest` | — | 4/4/6 | 4/4/6 | 6/6/6 |
 | `media.AudioManagerTest` | — | 0/0/2 | — | — |
-| `media.AudioOutputDeviceTest` | — | 0/0/4 | — | 0/0/2 |
+| `media.AudioOutputDeviceTest` | — | 1/1/4 | — | 0/0/2 |
 | `media.AudioSourceTest` | — | 0/0/22 | — | 0/0/0 (0 fail, 2 skip) |
 | `media.AudioStreamDownloadTest` | — | 0/0/9 | — | — |
 | `media.AudioStreamQueueTest` | — | 0/0/13 | — | — |
 | `media.AudioStreamVorbisFileTest` | — | 0/0/5 | — | — |
 | `media.CameraInputTest` | — | 17/17/17 | 17/17/17 | 18/18/18 |
-| `media.MediaMisuseTest` | — | 0/0/8 | — | 1/1/1 |
+| `media.MediaMisuseTest` | — | 8/8/8 (1 fail, 0 skip) | — | 1/1/1 |
 | `media.OpenALSourceTest` | — | 0/0/42 | — | — |
 | `media.OpenALStateTest` | — | 0/0/30 | — | — |
 | `media.OpenALTest` | — | 0/0/31 | — | — |

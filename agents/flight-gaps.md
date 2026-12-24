@@ -5509,3 +5509,23 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
 - `lime._internal.text.AndroidFontList`, Lime 8.4's reader for Android's `/system/etc/fonts.xml`, is carried
   unchanged in 8.4 mode. It is plain Haxe, and only Lime's Android build reads it for `Font.fromSystem()`, so
   nothing in lime-flight calls it; `text.AndroidFontListTest` 8/8 on HashLink.
+
+## Lime 8.4 audio output devices and playing together (item 3, 2026-12-24)
+
+- `AudioManager.outputDevices`, `currentOutputDevice`, `setOutputDevice()`, `onOutputDeviceChange`,
+  `onOutputDevicesChange` and `playbackMode`, with `AudioOutputDevice` and `AudioPlaybackMode`, are carried in 8.4
+  mode. Lime names and chooses devices only through OpenAL Soft (`lime_openal`), which lime-flight leaves undefined
+  (2026-12-22 ruling), and Flight's desktop audio host has no device list or choice, so they answer as Lime without
+  OpenAL Soft does: no devices, no current device, `setOutputDevice()` false, and the two events never dispatch.
+  `playbackMode` is kept, `null` restoring `SOLO_AMBIENT`, and the `lime-audio-playback-mode` define sets its first
+  value; only Lime's iOS build applies it to an audio session, which lime-flight has none of.
+  `media.AudioOutputDeviceTest` then takes its cases for a build without `lime_openal` and passes both; stock, with
+  OpenAL Soft, passes the playback mode case and skips its three device cases here, which have no audio output.
+- `AudioSource.playTogether()` starts each listed source once, skipping nulls and a source listed twice, and when one
+  throws it starts the rest before rethrowing the first error, as Lime does. Lime starts them in one `alSourcePlayv`,
+  in one mixer update; Flight's audio host has no grouped start, so here they start in turn within the one call,
+  which can straddle a mixer update. Upstream: a grouped start on Flight's audio voices.
+  `MediaMisuseTest.testPlayingTogetherWhatCannotPlayStartsTheRest` fails here as it does on stock: with SDL's dummy
+  audio driver no source, played together or alone, has advanced within the test's 50 ms. `AudioSourceTest`'s
+  same-mixer-update case needs `lime_sdl_sound` and is classified with item 4. On hxcpp the two classes give the same results (17 of 18 assertions, the
+  one failure being that case).

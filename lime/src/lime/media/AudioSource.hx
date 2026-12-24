@@ -77,6 +77,42 @@ class AudioSource
 		#end
 	}
 
+	#if (lime >= "8.4.0-rc.1")
+	/**
+		Plays or resumes each of `sources`, so they begin at the same moment. On native targets they start in one
+		`alSourcePlayv`, in the same mixer update, rather than in whichever one each `play()` happened to reach (a
+		period, often 10-20 ms, apart). Use it to start tracks that must stay aligned, such as a song's instrumental
+		and vocals. On HTML5 with Web Audio, they start on one `AudioContext` time, a moment ahead, so they begin on
+		the same sample. Sounds played through an HTML5 audio element, and sources on Flash, are played in turn.
+		Null sources are skipped, and a null array plays nothing.
+	**/
+	public static function playTogether(sources:Array<AudioSource>):Void
+	{
+		if (sources == null) return;
+
+		// Flight's audio host has no grouped start, so each source starts in turn in this one call. As Lime, a source
+		// listed twice starts once, and one that fails leaves the rest started before its error is thrown.
+		final started:Array<AudioSource> = [];
+		var error:Dynamic = null;
+		var failed = false;
+		for (source in sources)
+		{
+			if (source == null || started.indexOf(source) > -1) continue;
+			started.push(source);
+			try
+			{
+				source.play();
+			}
+			catch (e:Dynamic)
+			{
+				if (!failed) error = e;
+				failed = true;
+			}
+		}
+		if (failed) throw error;
+	}
+	#end
+
 	public function play():Void
 	{
 		if (disposed || buffer == null || voice.playing) return;
