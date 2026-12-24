@@ -5,6 +5,7 @@
   "libpng": {"repository": "https://github.com/glennrp/libpng", "commit": "cd952f49f95bb27154ae77dbb103032d95f6e580", "license": "png/LICENSE"},
   "libjpeg-turbo": {"repository": "https://github.com/libjpeg-turbo/libjpeg-turbo", "commit": "8ecba3647edb6dd940463fedf38ca33a8e2a73d1", "license": "jpeg/LICENSE.md"},
   "zlib-ng": {"repository": "https://github.com/zlib-ng/zlib-ng", "commit": "12731092979c6d07f42da27da673a9f6c7b13586", "license": "zlib-ng/LICENSE.md"},
+  "lzma": {"repository": "https://github.com/openfl/liblzma", "commit": "5748ce6ad668bb10e1a1fe322b37245d0053e71a", "license": "lzma/src/LzmaEnc.c (public domain, in each file's header)"},
   "cairo": {"repository": "https://gitlab.freedesktop.org/cairo/cairo", "commit": "018b3424a10ecd37450360f21454ecf0f3007e17", "license": "cairo/COPYING"},
   "pixman": {"repository": "https://gitlab.freedesktop.org/pixman/pixman", "commit": "9cc163c9da0fb4da430641715313d95a6ec466d9", "license": "pixman/COPYING"},
   "freetype": {"repository": "https://github.com/freetype/freetype", "commit": "0a0221a1347e2f1e07c395263540026e9a0aa7c7", "license": "freetype/LICENSE.TXT"},

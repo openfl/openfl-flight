@@ -139,6 +139,8 @@ keeps its upstream license file:
   [License](host/native/thirdparty/mbedtls/LICENSE)
 - zlib-ng (`12731092`), under the zlib license.
   [License](host/native/thirdparty/zlib-ng/LICENSE.md)
+- The LZMA SDK, as Lime builds it (`openfl/liblzma` `5748ce6a`), by Igor Pavlov, in the public domain as each
+  file's header states. Lime's `LZMA.cpp` encoder settings, carried to `host/native/lzma`, are Lime's (MIT).
 - libpng (`cd952f49`), under the PNG Reference Library License version 2.
   [License](host/native/thirdparty/png/LICENSE)
 - libjpeg-turbo (`8ecba364`), under the IJG License and the Modified (3-clause) BSD License; it is based in part

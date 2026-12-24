@@ -4924,6 +4924,13 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   window bits negated. The collector runs during it, as with Lime's binding. Still open on HashLink and hxcpp
   alike: Flight's zlib decompression and LZMA compression hold the collector (`CompressionOutputTest`), and
   Flight's LZMA encoder takes no preset (`CompressionTest.testLZMAPresetsReachTheEncoder`).
+- **LZMA presets through the LZMA SDK** (`host/native/lzma`, `flighthost.LzmaCompress`, 2026-12-24). Flight's
+  LZMA encoder has one fixed mode, so native Lime 8.4 builds compress through the LZMA SDK at the commit Lime pins
+  (`openfl/liblzma` `5748ce6a`, `host/native/thirdparty/lzma`, Lime's `lzma-files.xml`), with Lime's `Encode` carried
+  from its `LZMA.cpp`: no level is preset 5 with a 1 MB dictionary, a level is its preset with the preset's
+  dictionary capped to the data, no end mark, one thread, and the 13-byte .lzma header. The collector runs during
+  it, as with Lime's binding. Decompression stays with lime-flight's `LZMADecoder`, and 8.3.2 builds keep Flight's
+  encoder. `CompressionTest` 45/45 on HashLink and hxcpp.
 ## Lime 8.4 menus and input events (item 2, 2026-12-21)
 
 - **Menus, tray and dock icons.** Lime 8.4's `Menu`, `MenuItem`, `TrayIcon` and `DockIcon` are carried with their

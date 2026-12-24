@@ -100,6 +100,8 @@ class NativeToolkit
 				case "jpeg":
 					add("custom/jpeg");
 					add("jpeg");
+				case "lzma":
+					add("lzma/src");
 				case "curl":
 					add("curl/include");
 				case "ipc":

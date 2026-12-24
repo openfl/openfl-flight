@@ -374,7 +374,7 @@ API of all four is unchanged between the two releases.
 | `utils.Base64Test` | 9/9/9 | 9/9/9 | 9/9/9 | 9/9/9 |
 | `utils.BytesTest` | 9/9/9 | 9/9/22 | — | 9/9/9 |
 | `utils.CompressionOutputTest` | — | 0/0/12 | — | — |
-| `utils.CompressionTest` | — | 44/45/45 | — | 44/45/45 |
+| `utils.CompressionTest` | — | 45/45/45 | — | 45/45/45 |
 | `utils.DataViewTest` | 6/6/6 | 6/6/6 | — | 6/6/6 |
 | `utils.Float32ArrayTest` | 15/15/15 | 15/15/15 | — | 15/15/15 |
 | `utils.Float64ArrayTest` | 13/13/13 | 13/13/13 | — | 13/13/13 |

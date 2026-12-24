@@ -35,6 +35,16 @@
 		<set name="FLIGHTHOST_TOOLKIT_ZLIB_LINKED" value="1" />
 	</section>
 
+	<!-- The LZMA SDK, at the commit Lime 8.4.0-rc.1 pins, with Lime's file list: its encoder and decoder, single
+	     threaded off Windows as Lime builds them -->
+	<section if="FLIGHTHOST_TOOLKIT_LZMA" unless="FLIGHTHOST_TOOLKIT_LZMA_LINKED">
+		<include name="${this_dir}/lzma-files.xml" />
+		<target id="haxe">
+			<files id="native-toolkit-lzma" />
+		</target>
+		<set name="FLIGHTHOST_TOOLKIT_LZMA_LINKED" value="1" />
+	</section>
+
 	<section if="FLIGHTHOST_TOOLKIT_MBEDTLS" unless="FLIGHTHOST_TOOLKIT_MBEDTLS_LINKED">
 		<include name="${this_dir}/mbedtls-files.xml" />
 		<target id="haxe">

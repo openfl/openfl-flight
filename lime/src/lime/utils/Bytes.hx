@@ -57,7 +57,10 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 			case ZLIB: encodeDeflate(this, false, deflateLevel);
 			case GZIP: Gzip.encode(this, encodeDeflate(this, true, deflateLevel), deflateLevel);
 			case LZMA:
-				#if (flight >= "0.6.0" && (js || hl || cpp))
+				#if (lime >= "8.4.0-rc.1" && openfl_flight_native_host && (hl || cpp))
+				// The LZMA SDK at Lime's preset, as Lime compresses, where Flight's encoder has no presets
+				flighthost.LzmaCompress.compress(this, level < -1 ? 0 : (level > 9 ? 9 : level));
+				#elseif (flight >= "0.6.0" && (js || hl || cpp))
 				final input = CompressionBuffers.input(this);
 				CompressionBuffers.consume(#if js compressLzma(input) #else compressLzma(input, this.length) #end);
 				#else
