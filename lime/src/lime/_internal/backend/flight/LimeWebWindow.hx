@@ -93,7 +93,7 @@ class LimeWebWindow
 			setTextInputEnabled: value -> textEnabled = web.input.setTextInputEnabled(value),
 			setTextInputRect: web.input.setTextInputRect,
 			exitCode: () -> 0
-		}, attributes);
+		}, LimeWindowAttributes.host(attributes));
 		web.observeElementFullscreen(fullscreenTarget, value -> host.fullscreenChanged.dispatch(value));
 		web.input.window = host;
 		if (automaticSize && element != canvas)

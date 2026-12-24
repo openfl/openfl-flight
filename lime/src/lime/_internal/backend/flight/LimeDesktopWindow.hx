@@ -264,7 +264,7 @@ class LimeDesktopWindow
 					value;
 				},
 				exitCode: () -> 0
-			}, attributes);
+			}, LimeWindowAttributes.host(attributes));
 			host.notifications.subscribe(notification -> {
 				switch (notification)
 				{
