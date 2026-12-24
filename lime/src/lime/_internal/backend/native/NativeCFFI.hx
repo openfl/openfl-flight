@@ -10,7 +10,8 @@ import lime.ui.Window;
 	calls measured in use by code that reaches past Lime's public API: the Lime 8.4 suite's OpenGLTest makes a
 	window's OpenGL context current through `lime_window_context_make_current` in a helper most of its cases use,
 	and Lime's own `Deflate` compresses through `lime_deflate_compress_level` and `lime_deflate_decompress`, which
-	its HashLinkBytesTest calls directly.
+	its HashLinkBytesTest calls directly. Its FinalizerTest counts the Vorbis files not yet freed through
+	`lime_vorbis_file_test_live_count`.
 **/
 @:noCompletion
 @:access(lime.ui.Window)
@@ -25,6 +26,14 @@ class NativeCFFI
 		gl.makeCurrent();
 		NativeOpenGLRenderContext.selected = gl;
 	}
+
+	#if openfl_flight_desktop_audio
+	/** The Vorbis files opened and not yet freed, which Lime's binding counts for its finalizer tests **/
+	private static function lime_vorbis_file_test_live_count():Int
+	{
+		return flighthost.NativeVorbisAbi.liveCount();
+	}
+	#end
 
 	#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_window)
 	/**

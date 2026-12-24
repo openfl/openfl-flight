@@ -16,6 +16,8 @@ typedef VorbisBytePointer = cpp.Star<cpp.UInt8>;
 @:noCompletion
 extern class NativeVorbisAbi
 {
+	#if hl @:hlNative("openfl_vorbis", "live_count") #else @:native("openfl_vorbis_live_count") #end
+	public static function liveCount():Int;
 	#if hl @:hlNative("openfl_vorbis", "open_bytes") #else @:native("openfl_vorbis_open_bytes") #end
 	public static function openBytes(bytes:VorbisBytePointer, length:Int):VorbisHandle;
 	#if hl @:hlNative("openfl_vorbis", "open_file") #else @:native("openfl_vorbis_open_file") #end

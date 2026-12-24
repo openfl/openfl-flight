@@ -10,6 +10,7 @@ extern "C" {
 void *openfl_vorbis_open_bytes(const unsigned char *bytes, int length);
 void *openfl_vorbis_open_file(const unsigned char *path);
 void openfl_vorbis_close(void *handle);
+int openfl_vorbis_live_count(void);
 int openfl_vorbis_query(void *handle, int operation, int stream);
 void openfl_vorbis_position(void *handle, int operation, int stream, unsigned char *result);
 double openfl_vorbis_time(void *handle, bool total, int stream);

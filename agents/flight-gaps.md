@@ -759,6 +759,13 @@ The image paths Lime serves through CFFI are served from Flight:
   It wrote each channel's run in turn and gave `OV_EINVAL` for too little room (2026-12-24). With `lime_vorbis`
   defined for the experiment, `media.VorbisFileTest` passes 6/6 and `media.AudioBufferDurationTest` 4/4 on
   HashLink and hxcpp, as on stock.
+- The Vorbis binding counts the files it has opened and not yet freed, and `NativeCFFI.lime_vorbis_file_test_live_count`
+  returns that count, as Lime's binding does for `system.FinalizerTest`, which checks that dropped `VorbisFile`s are
+  freed by their finalizers (lime-flight frees them on HashLink and hxcpp). With `lime_vorbis` defined for the
+  experiment, every case of the classes it lets compile passes on HashLink and hxcpp: `AudioBufferDecodeTest` 11,
+  `AudioBufferReadSamplesTest` 6, `AudioBufferTest` 9, `AudioBufferDurationTest` 4, `VorbisFileTest` 6,
+  `FinalizerTest` 5 and `NativeStringTest` 4 (45 cases). Whether lime-flight defines `lime_vorbis` is open, for the
+  user (item 4, 2026-12-24).
 - Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
   futures (lime #2527). lime-flight's shared `flighthost.Future.__decode` and `PromiseWork.runDecode` do the same,
   and `Image.loadFromBytes` and `loadFromFile` use them.

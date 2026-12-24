@@ -32,11 +32,36 @@ typedef struct OpenflVorbis {
     bool opened;
 } OpenflVorbis;
 
+/* The files opened and not yet closed, as Lime's binding counts them for its tests */
+static int live_files = 0;
+
+static void count_live(int change)
+{
+#ifdef _MSC_VER
+    InterlockedExchangeAdd((volatile LONG *)&live_files, change);
+#else
+    __atomic_add_fetch(&live_files, change, __ATOMIC_SEQ_CST);
+#endif
+}
+
+int openfl_vorbis_live_count(void)
+{
+#ifdef _MSC_VER
+    return (int)InterlockedCompareExchange((volatile LONG *)&live_files, 0, 0);
+#else
+    return __atomic_load_n(&live_files, __ATOMIC_SEQ_CST);
+#endif
+}
+
 void openfl_vorbis_close(void *handle)
 {
     OpenflVorbis *reader = (OpenflVorbis *)handle;
     if (!reader) return;
-    if (reader->opened) ov_clear(&reader->decoder);
+    if (reader->opened)
+    {
+        ov_clear(&reader->decoder);
+        count_live(-1);
+    }
     if (reader->file) fclose(reader->file);
     free(reader->bytes);
 #ifdef OPENFL_HASHLINK
@@ -91,6 +116,7 @@ static bool open_stream(OpenflVorbis *reader, void *source, ov_callbacks callbac
 {
     reader->opened = ov_open_callbacks(source, &reader->decoder, NULL, 0, callbacks) == 0;
     if (!reader->opened) return false;
+    count_live(1);
     const long streams = ov_streams(&reader->decoder);
     for (int link = 0; link < streams; ++link)
     {
@@ -362,6 +388,7 @@ int openfl_vorbis_render_stereo(void *handle, unsigned char *output, int frames,
 }
 
 #ifdef OPENFL_HASHLINK
+DEFINE_PRIM(_I32, live_count, _NO_ARG);
 DEFINE_PRIM(_BYTES, open_bytes, _BYTES _I32);
 DEFINE_PRIM(_BYTES, open_file, _BYTES);
 DEFINE_PRIM(_VOID, close, _BYTES);
