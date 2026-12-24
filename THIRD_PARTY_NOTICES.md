@@ -175,7 +175,7 @@ The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
 headers under `custom/` (for OpenAL Soft also its almalloc.cpp and SIMD mixer wrappers), and the cURL certificate handling
 (`lime/net/curl/CURLCertificates.cpp`) come from Lime 8.4.0-rc.1 (MIT), as do the
 PNG and JPEG settings in `host/native/imagecodec`, carried from Lime's `PNG.cpp`
-and `JPEG.cpp`. The
+and `JPEG.cpp`, and its GIF decoder there, carried to C from Lime's `GIF.cpp`. The
 bundled certificate authorities in `custom/curl/ca_certificates.h` are
 Mozilla's, from curl's `cacert.pem`, under the Mozilla Public License 2.0.
 

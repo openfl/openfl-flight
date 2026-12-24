@@ -723,6 +723,11 @@ The image paths Lime serves through CFFI are served from Flight:
   that ends a truncated file with an end of image marker, and `jpeg_set_quality` encoding of RGB rows. Pixels are
   decoded straight into the image's buffer. `ImageDecodeOutputTest` 13/13, `ImageEncodeOutputTest` 7/7,
   `ImageDecodeBufferTest` 9/9, `ImageCodecTest` and `ImageOperationOutputTest` pass on HashLink and hxcpp.
+  GIF (2026-12-24): Flight's image codecs have no GIF decoder (`gif: None`), so native `Image.fromBytes` decoded
+  none. Lime 8.4's own decoder (`project/src/graphics/format/GIF.cpp`, no third-party library) is carried to C in
+  the same file with its rules: the first frame, the graphic control's transparent index, interlaced rows, a frame
+  inside the screen leaving the rest transparent, a zero-size screen taking the first frame's, and data that ends
+  early keeping what decoded. `GIFDecodeTest` 6/6 on HashLink and hxcpp.
   openfl-flight keeps Flight's decoders (review ruling, 2026-12-19). Flight may want to match libjpeg-turbo's IDCT
   and upsampling.
 - **Flight gap (GIF):** Flight's image decoder gives no image for GIF, which Lime 8.4 decodes itself;

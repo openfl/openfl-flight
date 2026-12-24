@@ -1,7 +1,8 @@
 /*
  * PNG and JPEG encoding and decoding with the vendored libpng and libjpeg-turbo (native/thirdparty, at the commits
  * Lime 8.4 pins), as Lime 8.4 does them: carried from Lime's project/src/graphics/format/PNG.cpp and JPEG.cpp (MIT),
- * with their settings, so lime-flight decodes and encodes as Lime does, byte for byte.
+ * with their settings, so lime-flight decodes and encodes as Lime does, byte for byte. GIF decoding (the first frame)
+ * is Lime 8.4's own decoder, project/src/graphics/format/GIF.cpp (MIT), carried to C with the same rules.
  */
 #include "flighthost_image_codec.h"
 
@@ -448,16 +449,265 @@ static FlighthostImageCodecResult *encode_jpeg(const unsigned char *rgba, int wi
 
 /* The ABI */
 
+/* GIF, as Lime 8.4's GIF.cpp decodes it: the first frame, with what it does not cover transparent */
+
+typedef struct {
+    const unsigned char *data;
+    int length;
+    int position;
+} GifReader;
+
+static int gif_has(GifReader *r, int count) { return r->position + count <= r->length; }
+/* Gives 0 past the end, which the checks below treat as the end */
+static int gif_byte(GifReader *r) { return r->position < r->length ? r->data[r->position++] : 0; }
+static int gif_short(GifReader *r) { int low = gif_byte(r); return low | (gif_byte(r) << 8); }
+static void gif_skip(GifReader *r, int count) { r->position += count; }
+
+/* Skips data sub-blocks, each a length then its bytes, up to an empty one */
+static void gif_skip_blocks(GifReader *r)
+{
+    while (gif_has(r, 1)) {
+        int size = gif_byte(r);
+        if (size == 0) break;
+        gif_skip(r, size);
+    }
+}
+
+#define GIF_MAX_CODES 4096
+
+/* The LZW codes of the image's data sub-blocks, decoded to colour indices */
+static int gif_decode_lzw(GifReader *r, int minimum_code_size, unsigned char *indices, int count)
+{
+    if (minimum_code_size < 1 || minimum_code_size > 11) return 0;
+    unsigned short prefix[GIF_MAX_CODES];
+    unsigned char suffix[GIF_MAX_CODES];
+    unsigned char stack[GIF_MAX_CODES + 1];
+    const int clear_code = 1 << minimum_code_size;
+    const int end_code = clear_code + 1;
+    int code_size = minimum_code_size + 1;
+    int next_code = end_code + 1;
+    int previous = -1;
+    int first = 0;
+    for (int i = 0; i < clear_code && i < GIF_MAX_CODES; i++) {
+        prefix[i] = 0;
+        suffix[i] = (unsigned char)i;
+    }
+    int written = 0;
+    unsigned int bits = 0;
+    int bit_count = 0;
+    int block_left = 0;
+    int ended = 0;
+    while (written < count && !ended) {
+        /* The next code, least significant bit first, across sub-blocks */
+        while (bit_count < code_size) {
+            if (block_left == 0) {
+                if (!gif_has(r, 1)) { ended = 1; break; }
+                block_left = gif_byte(r);
+                if (block_left == 0) { ended = 1; break; }
+            }
+            if (!gif_has(r, 1)) { ended = 1; break; }
+            bits |= (unsigned int)gif_byte(r) << bit_count;
+            bit_count += 8;
+            block_left--;
+        }
+        if (ended) break;
+        int code = bits & ((1 << code_size) - 1);
+        bits >>= code_size;
+        bit_count -= code_size;
+        if (code == clear_code) {
+            code_size = minimum_code_size + 1;
+            next_code = end_code + 1;
+            previous = -1;
+            continue;
+        }
+        if (code == end_code) break;
+        if (previous == -1) {
+            if (code >= clear_code) return 0;
+            indices[written++] = suffix[code];
+            first = code;
+            previous = code;
+            continue;
+        }
+        if (code > next_code) return 0;
+        int current = code;
+        int depth = 0;
+        if (code == next_code) {
+            /* The code being made: the previous string and its own first byte */
+            stack[depth++] = (unsigned char)first;
+            code = previous;
+        }
+        while (code >= clear_code) {
+            if (depth >= GIF_MAX_CODES) return 0;
+            stack[depth++] = suffix[code];
+            code = prefix[code];
+        }
+        first = suffix[code];
+        stack[depth++] = (unsigned char)first;
+        while (depth > 0 && written < count) indices[written++] = stack[--depth];
+        if (next_code < GIF_MAX_CODES) {
+            prefix[next_code] = (unsigned short)previous;
+            suffix[next_code] = (unsigned char)first;
+            next_code++;
+            if (next_code == (1 << code_size) && code_size < 12) code_size++;
+        }
+        previous = current;
+    }
+    /* A frame whose data ends early keeps what was decoded, as browsers draw it */
+    return written > 0;
+}
+
+static FlighthostImageCodecResult *decode_gif(const unsigned char *bytes, int length, int decode_data, unsigned char *target, size_t capacity)
+{
+    GifReader reader = {bytes, length, 0};
+    GifReader *r = &reader;
+    if (!gif_has(r, 13) || memcmp(bytes, "GIF8", 4) != 0 || (bytes[4] != '7' && bytes[4] != '9') || bytes[5] != 'a')
+        return NULL;
+    FlighthostImageCodecResult *result = make_result();
+    if (!result) return NULL;
+    gif_skip(r, 6);
+    int width = gif_short(r);
+    int height = gif_short(r);
+    int flags = gif_byte(r);
+    gif_skip(r, 2);
+    const unsigned char *global_palette = NULL;
+    int global_colors = 0;
+    if (flags & 0x80) {
+        global_colors = 2 << (flags & 0x07);
+        global_palette = bytes + r->position;
+        gif_skip(r, global_colors * 3);
+    }
+    int transparent_index = -1;
+    int decoded = 0;
+    int failed = 0;
+    while (gif_has(r, 1) && !decoded && !failed) {
+        int block = gif_byte(r);
+        if (block == 0x21) {
+            int label = gif_byte(r);
+            if (label == 0xF9 && gif_has(r, 6)) {
+                /* Graphic control: whether a colour index is transparent */
+                int size = gif_byte(r);
+                int packed = gif_byte(r);
+                gif_skip(r, 2);
+                int index = gif_byte(r);
+                if (packed & 0x01) transparent_index = index;
+                gif_skip(r, size - 4);
+            }
+            gif_skip_blocks(r);
+        } else if (block == 0x2C) {
+            if (!gif_has(r, 9)) { failed = 1; break; }
+            int left = gif_short(r);
+            int top = gif_short(r);
+            int frame_width = gif_short(r);
+            int frame_height = gif_short(r);
+            int frame_flags = gif_byte(r);
+            const unsigned char *palette = global_palette;
+            int colors = global_colors;
+            if (frame_flags & 0x80) {
+                colors = 2 << (frame_flags & 0x07);
+                palette = bytes + r->position;
+                gif_skip(r, colors * 3);
+            }
+            /* A screen with no size is the first frame's */
+            if (width == 0 || height == 0) {
+                width = left + frame_width;
+                height = top + frame_height;
+            }
+            /* A palette that runs past the end of the data leaves the position past it */
+            if (r->position > r->length || !palette || frame_width == 0 || frame_height == 0 || width <= 0 || height <= 0) {
+                failed = 1;
+                break;
+            }
+            result->transparent = transparent_index >= 0 || left > 0 || top > 0 || left + frame_width < width
+                || top + frame_height < height;
+            result->width = width;
+            result->height = height;
+            if (!decode_data) {
+                decoded = 1;
+                break;
+            }
+            int minimum_code_size = gif_byte(r);
+            long long frame_size = (long long)frame_width * frame_height;
+            size_t stride = (size_t)width * 4;
+            /* Too large for its size to be held, so nothing is decoded, as Lime (#2564) */
+            if (frame_size > 0x7FFFFFFF || (size_t)height > ((size_t)0x7fffffff) / stride) { failed = 1; break; }
+            unsigned char *pixels = target;
+            if (pixels) {
+                if (capacity < (size_t)height * stride) { failed = 1; break; }
+            } else {
+                result->data = (unsigned char *)malloc((size_t)height * stride);
+                if (!result->data) { failed = 1; break; }
+                result->length = result->capacity = (size_t)height * stride;
+                pixels = result->data;
+            }
+            unsigned char *indices = (unsigned char *)malloc((size_t)frame_size);
+            if (!indices) { failed = 1; break; }
+            memset(indices, transparent_index >= 0 ? transparent_index : 0, (size_t)frame_size);
+            if (!gif_decode_lzw(r, minimum_code_size, indices, (int)frame_size)) {
+                free(indices);
+                failed = 1;
+                break;
+            }
+            /* What the frame doesn't cover is transparent, as Flash shows it */
+            memset(pixels, 0, (size_t)height * stride);
+            int interlaced = (frame_flags & 0x40) != 0;
+            int row = 0;
+            int pass = 0;
+            static const int pass_start[] = {0, 4, 2, 1};
+            static const int pass_step[] = {8, 8, 4, 2};
+            for (int i = 0; i < frame_height; i++) {
+                /* Interlaced rows come every 8th from 0, every 8th from 4, every 4th from 2, then every 2nd from 1 */
+                int y = i;
+                if (interlaced) {
+                    while (pass < 4 && row >= frame_height) {
+                        pass++;
+                        if (pass < 4) row = pass_start[pass];
+                    }
+                    y = row;
+                    row += pass_step[pass < 4 ? pass : 3];
+                }
+                int target_y = top + y;
+                if (target_y < 0 || target_y >= height) continue;
+                const unsigned char *source = indices + (size_t)i * frame_width;
+                unsigned char *out = pixels + (size_t)target_y * stride;
+                for (int x = 0; x < frame_width; x++) {
+                    int target_x = left + x;
+                    if (target_x >= width) break;
+                    int index = source[x];
+                    if (index == transparent_index || index >= colors) continue;
+                    unsigned char *pixel = out + target_x * 4;
+                    pixel[0] = palette[index * 3];
+                    pixel[1] = palette[index * 3 + 1];
+                    pixel[2] = palette[index * 3 + 2];
+                    pixel[3] = 0xFF;
+                }
+            }
+            free(indices);
+            decoded = 1;
+        } else if (block == 0x3B) {
+            break;
+        }
+        /* Other bytes between blocks, as a 0 some encoders leave after the palette, are skipped, as browsers and
+         * other decoders skip them */
+    }
+    if (!decoded || failed) {
+        flighthost_image_codec_free(result);
+        return NULL;
+    }
+    return result;
+}
+
 FlighthostImageCodecResult *flighthost_image_codec_decode(const unsigned char *bytes, int length, int jpeg, int decode_data)
 {
     if (!bytes || length <= 0) return NULL;
+    if (jpeg == 2) return decode_gif(bytes, length, decode_data, NULL, 0);
     return jpeg ? decode_jpeg(bytes, length, decode_data, NULL, 0) : decode_png(bytes, length, decode_data, NULL, 0);
 }
 
 int flighthost_image_codec_decode_into(const unsigned char *bytes, int length, int jpeg, unsigned char *target, int capacity)
 {
     if (!bytes || length <= 0 || !target || capacity <= 0) return 0;
-    FlighthostImageCodecResult *result = jpeg ? decode_jpeg(bytes, length, 1, target, (size_t)capacity)
+    FlighthostImageCodecResult *result = jpeg == 2 ? decode_gif(bytes, length, 1, target, (size_t)capacity)
+        : jpeg ? decode_jpeg(bytes, length, 1, target, (size_t)capacity)
         : decode_png(bytes, length, 1, target, (size_t)capacity);
     if (!result) return 0;
     flighthost_image_codec_free(result);

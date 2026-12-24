@@ -233,7 +233,7 @@ API of all four is unchanged between the two releases.
 | `graphics.CairoTextTest` | — | 0/0/27 | — | — |
 | `graphics.CairoTransformTest` | — | 0/0/16 | — | — |
 | `graphics.CairoWorkerTest` | — | 0/0/3 | — | — |
-| `graphics.GIFDecodeTest` | — | 0/0/6 | — | — |
+| `graphics.GIFDecodeTest` | — | 6/6/6 | — | — |
 | `graphics.ImageAllocationTest` | — | 0/3/3 | — | — |
 | `graphics.ImageBlurNativeTest` | — | 0/0/7 | — | 0/0/6 |
 | `graphics.ImageBlurTest` | — | 0/0/1 | — | 0/0/1 |

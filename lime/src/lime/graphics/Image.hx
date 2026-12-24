@@ -1632,6 +1632,12 @@ class Image
 			final decoded = flighthost.NativeImageCodec.decode(bytes, !png, true);
 			return decoded == null ? null : {width: decoded.width, height: decoded.height, pixels: decoded.pixels};
 		}
+		// GIF's first frame, with Lime 8.4's own decoder, as Lime decodes it natively
+		if (__isGIF(bytes))
+		{
+			final decoded = flighthost.NativeImageCodec.decodeGIF(bytes, true);
+			return decoded == null ? null : {width: decoded.width, height: decoded.height, pixels: decoded.pixels};
+		}
 		return NativeImageCodecs.decode(bytes);
 	}
 	#end

@@ -8,6 +8,7 @@ extern "C" {
 /* A decoded image (32-bit RGBA, unpremultiplied, rows packed) or encoded bytes, freed with flighthost_image_codec_free */
 typedef struct FlighthostImageCodecResult FlighthostImageCodecResult;
 
+/* `jpeg` is the format: 0 PNG, 1 JPEG, 2 GIF (decoding only) */
 FlighthostImageCodecResult *flighthost_image_codec_decode(const unsigned char *bytes, int length, int jpeg, int decode_data);
 /* Decodes into `target`, which holds width * height * 4 bytes as a header-only decode gives them; 1 on success */
 int flighthost_image_codec_decode_into(const unsigned char *bytes, int length, int jpeg, unsigned char *target, int capacity);

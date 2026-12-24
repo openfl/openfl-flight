@@ -16,7 +16,8 @@ private typedef BytePointer = cpp.RawPointer<cpp.UInt8>;
 
 /**
 	PNG and JPEG with the vendored libpng and libjpeg-turbo, at the commits Lime 8.4 pins, decoded and encoded with
-	Lime's settings (native/imagecodec). Decoded pixels are 32-bit RGBA, unpremultiplied, with rows packed.
+	Lime's settings, and GIF's first frame decoded as Lime 8.4's own decoder does (native/imagecodec). Decoded pixels
+	are 32-bit RGBA, unpremultiplied, with rows packed.
 **/
 @:noCompletion
 class NativeImageCodec
@@ -24,9 +25,20 @@ class NativeImageCodec
 	/** The image `bytes` hold, or null where they don't decode; with `decodeData` false, only its size and transparency **/
 	public static function decode(bytes:Bytes, jpeg:Bool, decodeData:Bool):{width:Int, height:Int, transparent:Bool, pixels:Bytes}
 	{
+		return decodeFormat(bytes, jpeg ? 1 : 0, decodeData);
+	}
+
+	/** The first frame of the GIF `bytes` hold, as `decode` gives PNG and JPEG **/
+	public static function decodeGIF(bytes:Bytes, decodeData:Bool):{width:Int, height:Int, transparent:Bool, pixels:Bytes}
+	{
+		return decodeFormat(bytes, 2, decodeData);
+	}
+
+	private static function decodeFormat(bytes:Bytes, format:Int, decodeData:Bool):{width:Int, height:Int, transparent:Bool, pixels:Bytes}
+	{
 		if (bytes == null || bytes.length == 0) return null;
 		// The header first, then the pixels straight into their buffer, so a decode holds one copy of them, as Lime's
-		final result = ImageCodecAbi.decode(pointer(bytes), bytes.length, jpeg ? 1 : 0, 0);
+		final result = ImageCodecAbi.decode(pointer(bytes), bytes.length, format, 0);
 		if (result == null) return null;
 		final width = ImageCodecAbi.info(result, 0);
 		final height = ImageCodecAbi.info(result, 1);
@@ -37,7 +49,7 @@ class NativeImageCodec
 		{
 			if (width <= 0 || height <= 0 || width > Std.int(0x7fffffff / 4 / height)) return null;
 			pixels = Bytes.alloc(width * height * 4);
-			if (ImageCodecAbi.decodeInto(pointer(bytes), bytes.length, jpeg ? 1 : 0, pointer(pixels), pixels.length) == 0) return null;
+			if (ImageCodecAbi.decodeInto(pointer(bytes), bytes.length, format, pointer(pixels), pixels.length) == 0) return null;
 		}
 		return {width: width, height: height, transparent: transparent, pixels: pixels};
 	}
