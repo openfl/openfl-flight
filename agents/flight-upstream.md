@@ -1576,3 +1576,42 @@ for the remaining patches and their probe coverage.
   `native/desktop-window/sdl-gl-context-sharing.patch` sets the attribute when a GL context is current as the window
   is made, retries without it if creation fails, and clears it after. It has no Lime or OpenFL names. lime-flight's
   use is recorded in `agents/flight-gaps.md` (Lime 8.4 OpenGL calls).
+
+## Flight d3f6ae64 re-pin (2026-12-24)
+
+Flight-hx 211d540c pins Flight develop d3f6ae64, 41 commits after bb3653c7, and carries no producer patches of its
+own. The user updated Flight for the patches this repo carried (review-b40edaae). Each was checked against the commit
+that covers it:
+
+| Patch | Outcome | Covered by |
+| --- | --- | --- |
+| `host/patches/web-pointer-exact-position.patch` | Dropped | 9c83d7063 multiplies before dividing in the drawn-canvas step, as the patch did, and in the layout step too. |
+| `native/desktop-window/bindgen-generic-pointer.patch` | Dropped | bf0fb799d gives each host scalar pointer its own typed carrier, so the functions the patch left to the raw generator are generated directly (with eb22bf8e7, 36af90aae and 54adcc666). |
+| `native/desktop-window/sdl-drop-events.patch` | Dropped; overlay moved | 5d169e522 and 28f7da0dd: `DesktopWindow::set_drop_listener` gives every drop part (begin, file, text, complete) in SDL's order, and windowless drops to every window. The overlay sets the window's listener through a mutable borrow of the host. |
+| `native/desktop-window/window-without-renderer.patch` | Dropped; overlay moved | 9f45f2180 and 870692efb: `SdlHostRenderBackend::None` and `WinitHostRenderBackend::None`, with `flight_create_winit_native_window_from_options`. On Winit the window now has no WGPU device either (the patch kept one), which a Vulkan window does not need. |
+| `native/desktop-window/winit-event-wait.patch` | Dropped; overlay moved | 78bd3f086, 2d82fc3ec and e70646b98: `pump_winit_host_timeout` and `WinitHost::wake_handle`. Flight's timed pump waits and then pumps, where the patch's wait only queued events for the next pump; an exit seen in the wait is reported again by the next pump. |
+| `native/desktop-text-canvas/flight-canvas.patch` | Kept, rebased | 84b628fed links the canvas and text hosts for Winit, but `flight-ffi` still has no direct `tiny-skia` dependency and `draw_rich_text_to_canvas` and `layout_rich_text` are still private. The patch now adds `dep:tiny-skia` to the new `host-winit` feature line. |
+| `native/desktop-window/sdl-gl-context-sharing.patch` | Kept | Not upstream (asked above, "Windows' GL contexts sharing objects"). |
+
+The SDL frame-loop wait stays on SDL's own calls (`SDL_WaitEventTimeout`, and `SDL_PushEvent` of a registered event to
+wake it). It is not a Flight patch: it waits once for every SDL window without dispatching, which a per-host
+`pump_sdl_host_timeout` would not do, so moving it gains nothing here.
+
+- **Nine-slice paint (af719938e).** Findings 1 and 2 of "Nine-slice paint mapping: not adopted" are fixed: the full line
+  state is re-emitted before each region's pieces, and `drawTriangles` keeps its geometry
+  (`evidence/scale9-d3f6ae6/scale9_repro.txt`). Finding 3 (cost) stands: on an idle machine 56 commands map in
+  144.6 µs with paint and 4.0 µs geometry-only, still about 36 times. The overlay still keeps the 9.5.2 paint rules,
+  since the paint model question in flight-gaps is unchanged.
+- **Finding: the hxcpp facade's scalar pointer types lag the C functions (flight-hx 211d540c).** With bf0fb799d and
+  1f74ad2cb, `flight_copy_to_audio_buffer_channel` takes `const float *` and the raw extern
+  (`flight.nativeapi.NativeCopy`) declares `cpp.RawConstPointer<cpp.Float32>`, but `flight._cpp._fn.Audio` still
+  declares `source:cpp.Star<cpp.Void>`. hxcpp emits the call with a `void *` argument, which C++ does not convert to
+  `const float *`, so any hxcpp call through the facade fails to compile. 134 facade functions have such a parameter,
+  among them the bitmap pixel writes, effect uniforms and compression. Ask: give the facade the typed carrier the
+  raw extern has. Until then `scripts/flight-typed-calls.mjs` (run by `build-flight-desktop.mjs`) routes those 134
+  through a forwarder that casts each argument to the C parameter type, as do the five of this repo's own externs
+  that bind such a function (`FlightC` and the custom shader effect binding). On HashLink the facade's `hl.Bytes` still
+  fits. `EmbeddedFonts` follows the HashLink and hxcpp rename of `TextHostPointer` to
+  `TextHostUint8Pointer`.
+- **Build: the Winit host links the canvas host (84b628fed).** The desktop header now has a `FLIGHT_HOST_CANVAS`
+  section, so `scripts/build-flight-desktop.mjs` adds it to the profile's expected sections beside its own.

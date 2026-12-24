@@ -334,6 +334,8 @@ private class EffectAbi
 
 #if cpp
 @:include("flight_ffi.h")
+// FLIGHT_TYPED_CALL casts to the C parameter types (scripts/flight-typed-calls.mjs)
+@:include("flight_typed_call.h")
 #end
 private extern class EffectNative
 {
@@ -343,7 +345,7 @@ private extern class EffectNative
 	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_shader_key") #else @:native("flight_set_custom_shader_effect_shader_key") #end
 	static function setShaderKey(effect:NativePtr, key:NativeText):Bool;
 
-	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_uniform_numbers") #else @:native("flight_set_custom_shader_effect_uniform_numbers") #end
+	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_uniform_numbers") #else @:native("FLIGHT_TYPED_CALL(flight_set_custom_shader_effect_uniform_numbers)") #end
 	static function setUniformNumbers(effect:NativePtr, name:NativeText, values:NativePtr, count:Int):Void;
 
 	#if hl @:hlNative("flight", "flight_upcast_custom_shader_effect") #else @:native("flight_upcast_custom_shader_effect") #end

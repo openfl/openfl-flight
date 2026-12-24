@@ -11,7 +11,7 @@ import js.lib.Uint8Array;
 import flight.HostText.createTextHost;
 import flight.HostText.loadFontBytesWithTextHost;
 import flight.TextHost;
-import flight.TextHostPointer;
+import flight.TextHostUint8Pointer;
 #end
 
 /** Registers embedded fonts on the Flight host shared by the two facades. **/
@@ -48,7 +48,7 @@ class EmbeddedFonts
 	public static function register(bytes:Bytes, name:String):Bool
 	{
 		final data = bytes.getData();
-		final pointer:TextHostPointer = #if hl cast data.bytes #else cast cpp.Pointer.ofArray(data).raw #end;
+		final pointer:TextHostUint8Pointer = #if hl cast data.bytes #else cast cpp.Pointer.ofArray(data).raw #end;
 		final text = host();
 		return text != null && loadFontBytesWithTextHost(text, name, pointer, bytes.length, null);
 	}

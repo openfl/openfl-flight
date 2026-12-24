@@ -12,7 +12,8 @@ use futures::FutureExt;
 
 use super::openfl_desktop_input::{set_winit_window_metrics, winit_pointer_grab, with_sdl_host_mut, with_window_host};
 use super::openfl_desktop_display::x11;
-use flight_host_platform_native::desktop::{DesktopTheme, DesktopWindow, PointerRectangle, ResizeEdge, StackPosition};
+use flight_host_platform_native::desktop::{DesktopTheme, DesktopWindow, DropPart, NativeWakeHandle, PointerRectangle, ResizeEdge,
+    StackPosition};
 
 // Flight's desktop window operations on the window's SDL or Winit host. Reads borrow the host shared, so they also
 // work while Flight's pump holds it so; changes borrow it alone.
@@ -51,7 +52,7 @@ pub unsafe extern "C" fn openfl_desktop_window_request_sdl_transparent(
 }
 
 /// Asks for an SDL window with no GL context and no WGPU surface, for a caller that draws to it through its own
-/// graphics API (a Vulkan one), through the host's renderer-less backend (`window-without-renderer.patch`).
+/// graphics API (a Vulkan one), through the host's caller-presents backend.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_request_sdl_without_renderer(
     options: *mut flight_host_sdl::SdlHostOptions,
@@ -249,7 +250,8 @@ impl DesktopWindowGeometry {
 
     fn wgpu_device(&self) -> Option<WgpuNativeDevice> {
         with_window_host(self.native_window, self.winit, |_| None, |host| {
-            flight_host_winit::get_winit_host_wgpu_device(host)
+            // A window with no WGPU device (Flight's caller-presents backend) has none to watch
+            flight_host_winit::get_winit_host_wgpu_device(host)?
                 .handle.downcast_ref::<WgpuNativeDevice>().cloned()
         }).flatten()
     }
@@ -677,18 +679,27 @@ fn find_window(
     notification: Arc<dyn Fn(&'static str) + Send + Sync>,
     mouse_lock_requested: &Arc<AtomicBool>,
 ) -> Option<(HostWindowCapabilities, [AppUnsubscribe; 2])> {
+    // SDL gives every part of a drop, in its order, to the window's one drop listener, which is set through a mutable
+    // borrow of the host before the shared borrow below. Releasing stops it reporting.
+    let sdl_drops: AppUnsubscribe = if winit { Arc::new(|| {}) } else {
+        let active = Arc::new(AtomicBool::new(true));
+        let listening = Arc::clone(&active);
+        let dropped = Arc::clone(&dropped);
+        with_sdl_host_mut(window, move |host| host.set_drop_listener(Some(Box::new(move |_, part| {
+            if !listening.load(Ordering::Acquire) { return; }
+            match part {
+                DropPart::Begin => dropped(DROP_BEGIN, ""),
+                DropPart::File(path) => dropped(DROP_FILE, path),
+                DropPart::Text(text) => dropped(DROP_TEXT, text),
+                DropPart::Complete => dropped(DROP_COMPLETE, ""),
+            }
+        }))));
+        Arc::new(move || active.store(false, Ordering::Release))
+    };
     with_window_host(window, winit,
         |host| {
             let capabilities = flight_host_sdl::get_sdl_host_window_capabilities(host);
-            let dropped = Arc::clone(&dropped);
-            let drops = host.on_drop(Arc::new(move |kind, text| {
-                dropped(match kind {
-                    flight_host_sdl::contract::SdlHostDropKind::File => DROP_FILE,
-                    flight_host_sdl::contract::SdlHostDropKind::Text => DROP_TEXT,
-                    flight_host_sdl::contract::SdlHostDropKind::Begin => DROP_BEGIN,
-                    flight_host_sdl::contract::SdlHostDropKind::Complete => DROP_COMPLETE,
-                }, text);
-            }));
+            let drops = sdl_drops;
             let releases = subscribe_window(capabilities, drops,
                 flight_host_sdl::get_sdl_host_input_focus_capability(host),
                 flight_host_sdl::get_sdl_host_pointer_lock_target(host),
@@ -1182,8 +1193,8 @@ pub unsafe extern "C" fn openfl_desktop_create_winit_host(
     unsafe { create_winit_host(title, width, height, visible, transparent, power_preference, true) }
 }
 
-/// Creates a Winit host as `openfl_desktop_create_winit_host` does, with no WGPU presentation surface on the window, for
-/// a caller that draws to it through its own graphics API (a Vulkan one). The host keeps its WGPU device.
+/// Creates a Winit host as `openfl_desktop_create_winit_host` does, with no WGPU device or presentation surface on the
+/// window, for a caller that draws to it through its own graphics API (a Vulkan one).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_create_winit_host_without_surface(
     title: *const std::ffi::c_char,
@@ -1239,7 +1250,7 @@ unsafe fn create_winit_host(
     std::ptr::without_provenance_mut(token)
 }
 
-// `flight_create_winit_native_window_with_transparency`, with the host option that leaves the presentation surface out.
+// `flight_create_winit_native_window_with_transparency`, with Flight's caller-presents render backend.
 unsafe fn create_winit_window_without_surface(
     event_loop: *mut crate::FfiNativeEventLoopHandle,
     title: *const std::ffi::c_char,
@@ -1249,44 +1260,30 @@ unsafe fn create_winit_window_without_surface(
     transparent: bool,
     power_preference: u32,
 ) -> *mut crate::FfiNativeWindowHandle {
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if !crate::ffi_native_event_loop_accepts(event_loop, crate::FfiNativeBackendKind::Winit) {
-            return Err(crate::FfiWindowFailure::local("event-loop", "the winit native event loop is invalid, busy or wrong-thread"));
+    let preference = match power_preference {
+        0 => flight_host_winit::WinitHostPowerPreference::None,
+        1 => flight_host_winit::WinitHostPowerPreference::LowPower,
+        2 => flight_host_winit::WinitHostPowerPreference::HighPerformance,
+        _ => return std::ptr::null_mut(),
+    };
+    if width == 0 || height == 0 {
+        return std::ptr::null_mut();
+    }
+    let title = if title.is_null() {
+        "Flight"
+    } else {
+        match unsafe { std::ffi::CStr::from_ptr(title) }.to_str() {
+            Ok(title) => title,
+            Err(_) => return std::ptr::null_mut(),
         }
-        let preference = match power_preference {
-            0 => flight_host_winit::WinitHostPowerPreference::None,
-            1 => flight_host_winit::WinitHostPowerPreference::LowPower,
-            2 => flight_host_winit::WinitHostPowerPreference::HighPerformance,
-            _ => return Err(crate::FfiWindowFailure::local("options", format!("unknown winit power preference {power_preference}"))),
-        };
-        if width == 0 || height == 0 {
-            return Err(crate::FfiWindowFailure::local("options", "winit native-window dimensions must be nonzero"));
-        }
-        let title = if title.is_null() {
-            None
-        } else {
-            Some(unsafe { std::ffi::CStr::from_ptr(title) }
-                .to_str()
-                .map_err(|_| crate::FfiWindowFailure::local("options", "winit native-window title is not UTF-8"))?)
-        };
-        let options = flight_host_winit::WinitHostOptions {
-            transparent,
-            power_preference: preference,
-            presentation_surface: false,
-            ..flight_host_winit::create_winit_window_options(title, f64::from(width), f64::from(height), visible)
-        };
-        let host = crate::ffi_create_winit_event_loop_host(event_loop, &options)?;
-        let pointer = crate::ffi_create_native_window(host)
-            .ok_or_else(|| crate::FfiWindowFailure::local("event-loop", "the winit native event loop is invalid, busy or wrong-thread"))?;
-        if crate::ffi_populate_winit_native_window(pointer).is_none() {
-            let handle = crate::ffi_native_window_handle(pointer).unwrap_or(std::ptr::null_mut());
-            let _ = unsafe { crate::flight_destroy_native_window(handle) };
-            return Err(crate::FfiWindowFailure::local("carriers", "could not expose the winit native window carriers"));
-        }
-        return crate::ffi_native_window_handle(pointer)
-            .ok_or_else(|| crate::FfiWindowFailure::local("carriers", "the winit native window alignment could not be tagged"));
-    }));
-    unsafe { crate::ffi_finish_window_creation(event_loop, std::ptr::null_mut(), result, "winit native window creation panicked") }
+    };
+    let options = flight_host_winit::WinitHostOptions {
+        transparent,
+        power_preference: preference,
+        render_backend: flight_host_winit::WinitHostRenderBackend::None,
+        ..flight_host_winit::create_winit_host_options(title, f64::from(width), f64::from(height), visible)
+    };
+    unsafe { crate::flight_create_winit_native_window_from_options(event_loop, &options, std::ptr::null_mut()) }
 }
 
 /// Pumps one Winit host made by `openfl_desktop_create_winit_host` without pumping or ending its
@@ -1300,7 +1297,7 @@ pub unsafe extern "C" fn openfl_desktop_pump_winit_host(host: *mut crate::FfiWin
     if !entry.event_loop.get().is_null() {
         return unsafe { crate::flight_pump_winit_host(host, std::ptr::null_mut()) };
     }
-    crate::ffi_pump_one_native_window(entry.window.get()).map_or(2, |(status, _)| status)
+    crate::ffi_pump_one_native_window(entry.window.get(), 0).map_or(2, |(status, _)| status)
 }
 
 // What Flight does not give on X11, with libX11 loaded at run time, as an X11 host already has it: the decoration
@@ -1833,20 +1830,20 @@ pub unsafe extern "C" fn openfl_desktop_wait_events(timeout_ms: i32) -> bool {
 }
 
 // The wake of the Winit loop a wait last waited on, for `openfl_desktop_wake_events`
-static WINIT_WAKE: Mutex<Option<flight_host_winit::WinitHostWake>> = Mutex::new(None);
+static WINIT_WAKE: Mutex<Option<NativeWakeHandle>> = Mutex::new(None);
 
-/// Waits up to `timeout_ms` for the next OS event of the Winit host `host`'s loop, queued for its next pump, or for
-/// `openfl_desktop_wake_events`. Returns whether the loop could wait. For the thread that pumps it, after a pump.
+/// Waits up to `timeout_ms` for the next OS event of the Winit host `host`'s loop, or for `openfl_desktop_wake_events`,
+/// and then pumps the host once, through Flight's timed pump. An exit seen here is reported again by the next pump, since
+/// the host stays closed. Returns whether the loop could wait. For the thread that pumps it, after a pump.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_wait_winit_host(host: *mut crate::FfiWinitHostHandle, timeout_ms: i32) -> bool {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let Some(entry) = crate::ffi_find_winit_host(host.addr()) else { return false };
         crate::ffi_with_winit_host_mut(entry, |host| {
             if let Ok(mut wake) = WINIT_WAKE.lock() {
-                if wake.is_none() { *wake = flight_host_winit::create_winit_host_wake(host); }
+                if wake.is_none() { *wake = host.wake_handle(); }
             }
-            let timeout = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
-            flight_host_winit::wait_for_winit_host_events(host, timeout).ok()
+            Some(flight_host_winit::pump_winit_host_timeout(host, timeout_ms.max(0) as u32).is_ok())
         }).unwrap_or(false)
     })).unwrap_or(false)
 }

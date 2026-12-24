@@ -1048,10 +1048,10 @@ patches land to determine whether those four need changes.
 | [flight-canvas.patch](../native/desktop-text-canvas/flight-canvas.patch) | `Cargo.lock`, `flight-ffi/Cargo.toml`, `flight-scene2d-gl/src/gl_rich_text.rs` | Build the overlay's tiny-skia canvas and draw rich text into caller pixels for BitmapData.draw. Kept at 4c413c7d although section R adds `draw_canvas_rich_text_into_pixels` and a native canvas: the shape-fill fallback paints into the overlay canvas's pixmap, which Flight's canvas does not lend and for which Flight registers no rasterizer; R4 takes no device scale and draws no caret or selection; and our text uses rounded desktop advances | `afc19e5d` | `PublicDesktopTextProbe` on SDL and Winit |
 | `sdl3-src-wm-name.patch` with `sdl3-src-lock.patch` (removed at Flight 4c413c7d: SDL declined; the desktop build no longer hands Cargo patched crates) | crates.io `sdl3-src` 3.4.22 `SDL/src/video/x11/SDL_x11window.c`; Flight `Cargo.lock` | Write `WM_NAME` with `XStdICCTextStyle` rather than in the locale's encoding. Without it, find an SDL hxcpp window with `xdotool search --classname`, or run under `LC_ALL=C` ([lime harness README](../test/harness/lime/README.md)) | `524eb196` | `LimeMouseLockProbe` on SDL hxcpp |
 | `sdl-transparent-window.patch` (removed at Flight 4c413c7d: `SdlHostOptions.transparent` and the Winit transparent window landed upstream; the overlay sets them through `flight_set_sdl_host_options_transparent` and `flight_create_winit_native_window_with_transparency`, and reads them back with `is_sdl_host_transparent` / `is_winit_host_transparent`) | `flight-host-sdl/src/sdl_host.rs` | A transparent SDL window for Lime's `transparent` window attribute | `524eb196` | `ui.WindowCompositorTest`, `ui.WindowTest` transparency cases |
-| [bindgen-generic-pointer.patch](../native/desktop-window/bindgen-generic-pointer.patch) | `flight-bindgen/src/haxe_host.rs` | Leave functions with scalar pointer parameters (`float *` … `uint32_t *`) out of the section's typed host facade, which has one generic pointer carrier; the raw externs still carry them. Flight 4c413c7d's desktop window glue takes scalar out-pointers and bindgen otherwise refuses the SDK. The overlay calls those functions from Rust. Upstream ask in [flight-upstream.md](flight-upstream.md#flight-4c413c7d-re-pin-2026-12-21) | `4c413c7d` | Desktop SDK build; `check-flight-source-patches` |
-| [web-pointer-exact-position.patch](../host/patches/web-pointer-exact-position.patch) | `host-web/src/webInputIngress.ts` | Multiply before dividing when mapping a pointer to canvas pixels, so whole-pixel positions on an unscaled canvas stay whole (Flash reports integer stage coordinates there) | `4c413c7d` | `PublicStageWebSmoke` scaled pointer, `BrowserFlightSmoke` |
+| `bindgen-generic-pointer.patch` (removed at Flight d3f6ae64: bf0fb799d gives each host scalar pointer its own typed carrier) | `flight-bindgen/src/haxe_host.rs` | Leave functions with scalar pointer parameters (`float *` … `uint32_t *`) out of the section's typed host facade, which has one generic pointer carrier; the raw externs still carry them. Flight 4c413c7d's desktop window glue takes scalar out-pointers and bindgen otherwise refuses the SDK. The overlay calls those functions from Rust. Upstream ask in [flight-upstream.md](flight-upstream.md#flight-4c413c7d-re-pin-2026-12-21) | `4c413c7d` | Desktop SDK build; `check-flight-source-patches` |
+| `web-pointer-exact-position.patch` (removed at Flight d3f6ae64: 9c83d7063 multiplies before dividing) | `host-web/src/webInputIngress.ts` | Multiply before dividing when mapping a pointer to canvas pixels, so whole-pixel positions on an unscaled canvas stay whole (Flash reports integer stage coordinates there) | `4c413c7d` | `PublicStageWebSmoke` scaled pointer, `BrowserFlightSmoke` |
 | Desktop window cursor area on a hidden window ([adapter](../native/desktop-window/openfl_desktop_window.rs)) | Flight `DesktopWindow::set_pointer_rectangle` | Flight's X11 confinement grabs at once and refuses on a window that is not viewable; keep the area and apply it at the first per-frame poll that finds the window viewable, as SDL 2 kept it | `4c413c7d` | `ui.WindowTest.testMouseRectKeepsTheCursorWhereItIsSet` on SDL and Winit |
-| [sdl-drop-events.patch](../native/desktop-window/sdl-drop-events.patch) | `flight-host-sdl/src/sdl_host.rs` | A neutral `SdlHost::on_drop`: every part of a drop on the window, in SDL's order (`SDL_EVENT_DROP_BEGIN`, `_FILE`, `_TEXT`, `_COMPLETE`), including a drop SDL names no window for, which reaches every window. Flight's drop-file capability gives only files. The overlay queues the parts for Lime 8.4's `onDropStart`, `onDropFile`, `onDropText` and `onDropEnd`; on Winit, which reports only files, the files reported between two reads are one drop | `524eb196` | Lime 8.4 drop probe (synthetic `ui.InputEventTest` drop cases and real XDND drops under Xvfb) on SDL HL and hxcpp, and Winit HL |
+| `sdl-drop-events.patch` (removed at Flight d3f6ae64: 5d169e522 and 28f7da0dd give every drop part through `DesktopWindow::set_drop_listener`) | `flight-host-sdl/src/sdl_host.rs` | A neutral `SdlHost::on_drop`: every part of a drop on the window, in SDL's order (`SDL_EVENT_DROP_BEGIN`, `_FILE`, `_TEXT`, `_COMPLETE`), including a drop SDL names no window for, which reaches every window. Flight's drop-file capability gives only files. The overlay queues the parts for Lime 8.4's `onDropStart`, `onDropFile`, `onDropText` and `onDropEnd`; on Winit, which reports only files, the files reported between two reads are one drop | `524eb196` | Lime 8.4 drop probe (synthetic `ui.InputEventTest` drop cases and real XDND drops under Xvfb) on SDL HL and hxcpp, and Winit HL |
 
 When landing or re-pinning a producer patch, update the register and
 [`scripts/flight-source-patches.mjs`](../scripts/flight-source-patches.mjs),
@@ -4858,8 +4858,9 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
 ## Lime 8.4 drops and clipboard formats (item e, 2026-12-21)
 
 - **Drops.** `Window.onDropStart`, `onDropText` and `onDropEnd` come from every part of a drop, through the shared
-  host's `WindowHost.drops` signal, so lime-flight's events stay on the one window-host path. On SDL the parts are
-  `sdl-drop-events.patch`'s (see the patch register); Flight's drop-file capability gives only files. Winit reports
+  host's `WindowHost.drops` signal, so lime-flight's events stay on the one window-host path. On SDL the parts come
+  from Flight's window drop listener (`DesktopWindow::set_drop_listener`, Flight d3f6ae64), which the patch register's
+  former `sdl-drop-events.patch` gave before. Winit reports
   only files, so the overlay counts the files it reports between two reads as one drop, between one start and end.
   `NativeApplication.handleDropEvent` dispatches a drop with no window to every window, as Lime 8.4 does. In the
   browser a drop of files or text comes between a start and an end, as Lime 8.4's HTML5 window dispatches it.
@@ -5150,12 +5151,12 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
     image where nothing has been presented.
 - **A Vulkan window has no other renderer on it** (review-6fe89b5e). Lime's Vulkan SDL window carries no OpenGL
   context, so a driver that allows one presentation engine per window never refuses its surface
-  (`VK_ERROR_NATIVE_WINDOW_IN_USE_KHR`). lime-flight opens a Vulkan window the same way, through a Flight patch,
-  `native/desktop-window/window-without-renderer.patch`:
-  - `flight-host-sdl` gains `SdlHostRenderBackend::None`: the window is made with no OpenGL context and no WGPU
-    surface, and the FFI owns it as it owns a WGPU window;
-  - `flight-host-winit` gains `WinitHostOptions::presentation_surface`: false makes no WGPU surface on the window,
-    and the host keeps its device.
+  (`VK_ERROR_NATIVE_WINDOW_IN_USE_KHR`). lime-flight opens a Vulkan window the same way, through Flight's
+  caller-presents backends (Flight d3f6ae64; until then `window-without-renderer.patch`):
+  - `SdlHostRenderBackend::None`: the window is made with no OpenGL context and no WGPU surface, and the FFI owns it
+    as it owns a WGPU window;
+  - `WinitHostRenderBackend::None`, through `flight_create_winit_native_window_from_options`: no WGPU surface and no
+    device on the window.
 
   The overlay asks for these with `openfl_desktop_window_request_sdl_without_renderer` and
   `openfl_desktop_create_winit_host_without_surface`, and its input lookup now also finds an SDL window owned this
@@ -5348,8 +5349,9 @@ cases this fixes on the same machine.
   ends the wait, as Lime's `SDL_WaitEventTimeout` does. Before, it slept in slices of 2 ms (8 ms for the low-energy
   profile), waking 1300 times a second at an idle frame rate of 1 where Lime wakes under 75. The waits are Flight
   gaps, carried in `native/desktop-window` (`openfl_desktop_wait_events`, `openfl_desktop_wake_events`,
-  `openfl_desktop_wait_winit_host`) and, for Winit, `winit-event-wait.patch`; the ask is in
-  `agents/flight-upstream.md`. As Lime does where frames come at an idle rate, a thread waits on the main thread's
+  `openfl_desktop_wait_winit_host`). On Winit the wait is Flight's timed pump (`pump_winit_host_timeout`) and its wake
+  handle (`WinitHost::wake_handle`, Flight d3f6ae64; until then `winit-event-wait.patch`); the SDL wait stays on SDL's
+  own calls. As Lime does where frames come at an idle rate, a thread waits on the main thread's
   event loop and ends the wait when another thread adds an event (`FramePacing.watchMainThreadEvents`).
 - **What has no event to end a wait** is still polled: while there are local sockets or file watchers the loop
   looks each 1 to 8 ms as before; WebSockets and web views as often as their poll delays ask, each look while a

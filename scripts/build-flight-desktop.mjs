@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { applyTypedCalls } from './flight-typed-calls.mjs';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,7 +48,12 @@ try {
   const extraDefines = "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_WINIT'";
   if (!profile.includes(extraFeatures) || !profile.includes(extraDefines))
     throw new Error('The pinned Flight-hx desktop host profile changed');
+  // Flight's Winit host links the canvas host (84b628fed), so the header has its section too.
+  const canvasDefines = "'FLIGHT_HOST_AUDIO_CODECS', 'FLIGHT_HOST_IMAGE_CODECS'";
+  if (!profile.includes("'FLIGHT_HOST_CANVAS'") && !profile.includes(canvasDefines))
+    throw new Error('The pinned Flight-hx desktop host profile changed');
   writeFileSync(profilePath, profile
+    .replace(canvasDefines, "'FLIGHT_HOST_AUDIO_CODECS', 'FLIGHT_HOST_CANVAS', 'FLIGHT_HOST_IMAGE_CODECS'")
     .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit', 'wgpu/glsl', 'wgpu/naga-ir'"
       + (stockStage3D ? ", 'glsl-to-wgsl'" : ''))
     .replace(extraDefines, "'FLIGHT_HOST_SHELL', 'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
@@ -116,6 +122,7 @@ if (hlInclude) {
   for (const {directory, name} of nativeBindings) {
     copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
   }
+  console.log(`Typed Flight calls: ${applyTypedCalls(output)} hxcpp facade functions`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

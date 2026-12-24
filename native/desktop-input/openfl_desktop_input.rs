@@ -241,7 +241,7 @@ pub(super) fn with_window_host<T>(
         let entry = crate::ffi_find_winit_host(window.addr())?;
         return crate::ffi_with_winit_host(entry, |host| Some(winit_host(host)));
     }
-    // A window without a renderer (window-without-renderer.patch) is owned as an SDL WGPU window is.
+    // A window without a renderer (Flight's caller-presents backend) is owned as an SDL WGPU window is.
     if let Some(owner) = crate::ffi_find_sdl_wgpu_compat(window.addr()) {
         return crate::ffi_with_sdl_native_window_host(owner.window.get(), sdl_host);
     }
