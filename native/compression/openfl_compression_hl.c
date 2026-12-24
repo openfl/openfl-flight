@@ -1,17 +1,29 @@
 #include "openfl_compression.h"
 
 HL_PRIM vbyte *HL_NAME(openfl_compression_decode_raw_deflate)(const vbyte *input, int length) {
-    return (vbyte *)openfl_compression_decode_raw_deflate(input, length);
+    /* The collector runs meanwhile, as Lime's own binding lets it; the caller keeps the input alive */
+    hl_blocking(true);
+    vbyte *member = (vbyte *)openfl_compression_decode_raw_deflate(input, length);
+    hl_blocking(false);
+    return member;
 }
 DEFINE_PRIM(_BYTES, openfl_compression_decode_raw_deflate, _BYTES _I32);
 
 HL_PRIM vbyte *HL_NAME(openfl_compression_decode_zlib_member)(const vbyte *input, int length) {
-    return (vbyte *)openfl_compression_decode_zlib_member(input, length);
+    /* The collector runs meanwhile, as Lime's own binding lets it; the caller keeps the input alive */
+    hl_blocking(true);
+    vbyte *member = (vbyte *)openfl_compression_decode_zlib_member(input, length);
+    hl_blocking(false);
+    return member;
 }
 DEFINE_PRIM(_BYTES, openfl_compression_decode_zlib_member, _BYTES _I32);
 
 HL_PRIM vbyte *HL_NAME(openfl_compression_decode_lime_zlib)(const vbyte *input, int length) {
-    return (vbyte *)openfl_compression_decode_lime_zlib(input, length);
+    /* The collector runs meanwhile, as Lime's own binding lets it; the caller keeps the input alive */
+    hl_blocking(true);
+    vbyte *member = (vbyte *)openfl_compression_decode_lime_zlib(input, length);
+    hl_blocking(false);
+    return member;
 }
 DEFINE_PRIM(_BYTES, openfl_compression_decode_lime_zlib, _BYTES _I32);
 

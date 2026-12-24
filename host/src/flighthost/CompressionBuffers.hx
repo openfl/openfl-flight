@@ -29,7 +29,16 @@ class CompressionBuffers
 		if (!raw) return decompressZlibMember(bytes);
 		#if openfl_flight_desktop_checked_raw_deflate
 		if (bytes.length == 0) return null;
-		return consumeZlibMember(ZlibMemberAbi.decodeRaw(cast input(bytes), bytes.length));
+		final data:ZlibBytes = cast input(bytes);
+		#if cpp
+		// The collector runs meanwhile, as Lime's own binding lets it; this frame keeps the input alive
+		cpp.vm.Gc.enterGCFreeZone();
+		final member = ZlibMemberAbi.decodeRaw(data, bytes.length);
+		cpp.vm.Gc.exitGCFreeZone();
+		#else
+		final member = ZlibMemberAbi.decodeRaw(data, bytes.length);
+		#end
+		return consumeZlibMember(member);
 		#end
 		#end
 		#if !openfl_flight_desktop_checked_raw_deflate
@@ -42,14 +51,32 @@ class CompressionBuffers
 	private static function decompressZlibMember(bytes:Bytes):Bytes
 	{
 		if (bytes.length == 0) return null;
-		return consumeZlibMember(ZlibMemberAbi.decode(cast input(bytes), bytes.length));
+		final data:ZlibBytes = cast input(bytes);
+		#if cpp
+		// The collector runs meanwhile, as Lime's own binding lets it; this frame keeps the input alive
+		cpp.vm.Gc.enterGCFreeZone();
+		final member = ZlibMemberAbi.decode(data, bytes.length);
+		cpp.vm.Gc.exitGCFreeZone();
+		#else
+		final member = ZlibMemberAbi.decode(data, bytes.length);
+		#end
+		return consumeZlibMember(member);
 	}
 
 	#if openfl_flight_desktop_lime_zlib
 	public static function decompressLimeZlib(bytes:Bytes):Bytes
 	{
 		if (bytes.length == 0) return Bytes.alloc(0);
-		return consumeZlibMember(ZlibMemberAbi.decodeLime(cast input(bytes), bytes.length));
+		final data:ZlibBytes = cast input(bytes);
+		#if cpp
+		// The collector runs meanwhile, as Lime's own binding lets it; this frame keeps the input alive
+		cpp.vm.Gc.enterGCFreeZone();
+		final member = ZlibMemberAbi.decodeLime(data, bytes.length);
+		cpp.vm.Gc.exitGCFreeZone();
+		#else
+		final member = ZlibMemberAbi.decodeLime(data, bytes.length);
+		#end
+		return consumeZlibMember(member);
 	}
 	#end
 

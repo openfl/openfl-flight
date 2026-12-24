@@ -4921,9 +4921,10 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   Flight's deflate encoder
   has no levels (one fixed-Huffman block), so native builds deflate through the zlib-ng Lime 8.4 builds, already
   vendored for the image codec, with `deflateInit`'s settings (window 15, memory level 8), raw streams with the
-  window bits negated. The collector runs during it, as with Lime's binding. Still open on HashLink and hxcpp
-  alike: Flight's zlib decompression and LZMA compression hold the collector (`CompressionOutputTest`), and
-  Flight's LZMA encoder takes no preset (`CompressionTest.testLZMAPresetsReachTheEncoder`).
+  window bits negated. The collector runs during it, as with Lime's binding. The zlib decoder in the native
+  overlay (`native/compression`) lets the collector run as well (2026-12-24): its HashLink primitives block, and
+  hxcpp calls them in a GC-free zone, as Lime's own `GCEnterBlocking` does, so a worker inflating no longer
+  holds up collections (`CompressionOutputTest` 12/12 on HashLink and hxcpp). LZMA follows below.
 - **LZMA presets through the LZMA SDK** (`host/native/lzma`, `flighthost.LzmaCompress`, 2026-12-24). Flight's
   LZMA encoder has one fixed mode, so native Lime 8.4 builds compress through the LZMA SDK at the commit Lime pins
   (`openfl/liblzma` `5748ce6a`, `host/native/thirdparty/lzma`, Lime's `lzma-files.xml`), with Lime's `Encode` carried
