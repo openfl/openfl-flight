@@ -357,7 +357,7 @@ different cases when a Flight feature define is absent.
 | `ui.WindowFullscreenStateTest` | — | 0/0/4 (0 fail, 1 skip) | — | — |
 | `ui.WindowOrderTest` | — | 0/0/3 (1 fail, 0 skip) | — | 0/0/2 |
 | `ui.WindowStateTest` | — | 0/0/6 (0 fail, 1 skip) | — | — |
-| `ui.WindowTest` | — | 0/0/16 | — | 0/0/1 |
+| `ui.WindowTest` | — | 16/16/16 | — | 0/0/1 |
 | `utils.ArrayBufferTest` | 2/2/2 | 2/2/2 | — | 2/2/2 |
 | `utils.AssetBundleTest` | 6/6/6 (8 fail, 0 skip) | 0/0/19 | — | — |
 | `utils.AssetCacheTest` | 0/0/0 (1 fail, 0 skip) | 31/31/31 | — | 0/0/24 |

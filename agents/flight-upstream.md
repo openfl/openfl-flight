@@ -1615,3 +1615,11 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
   `TextHostUint8Pointer`.
 - **Build: the Winit host links the canvas host (84b628fed).** The desktop header now has a `FLIGHT_HOST_CANVAS`
   section, so `scripts/build-flight-desktop.mjs` adds it to the profile's expected sections beside its own.
+- **Finding: SDL windows on other video drivers panic when asked for their handle (sdl3 0.22.1, 2026-12-24).**
+  `get_sdl_host_window_handle` passes through to the `sdl3` crate's `HasWindowHandle`, which on Linux matches the
+  current video driver and calls `panic!` for anything but `x11` and `wayland` ("video driver is not supported");
+  its `HasDisplayHandle` does the same. Under `SDL_VIDEO_DRIVER=offscreen` (and SDL's dummy and KMSDRM drivers) a
+  caller that asks for the handle to learn what kind of window it has therefore aborts instead of being told there is
+  none. Ask: have the SDL host return `HandleError::NotSupported` (or `Unavailable`) for those drivers rather than
+  reaching the panic, for example by checking `SDL_GetCurrentVideoDriver` first. Until then the overlay asks SDL for
+  its driver and requests the handle only on `x11` (`agents/flight-gaps.md`, SDL window notices on X11).

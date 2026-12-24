@@ -114,8 +114,25 @@ unsafe extern "C" {
 
 // Returns the native X11 window ID when this Winit host uses X11.
 pub(super) fn winit_x11_window_id(host: &flight_host_winit::WinitHost) -> Option<u64> {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    match host.window_handle().ok()?.as_raw() {
+    use raw_window_handle::HasWindowHandle;
+    x11_window_id(host.window_handle().ok()?.as_raw())
+}
+
+// Whether SDL runs on the video driver `name`. The sdl3 crate's window_handle panics for a driver other than X11
+// and Wayland, such as offscreen, so SDL is asked first
+#[cfg(target_os = "linux")]
+fn sdl_video_driver_is(name: &CStr) -> bool {
+    unsafe extern "C" {
+        fn SDL_GetCurrentVideoDriver() -> *const c_char;
+    }
+    let driver = unsafe { SDL_GetCurrentVideoDriver() };
+    !driver.is_null() && unsafe { CStr::from_ptr(driver) } == name
+}
+
+// The X11 window behind a native handle, on Xlib or XCB, for either host
+fn x11_window_id(handle: raw_window_handle::RawWindowHandle) -> Option<u64> {
+    use raw_window_handle::RawWindowHandle;
+    match handle {
         RawWindowHandle::Xlib(handle) => Some(handle.window as u64),
         RawWindowHandle::Xcb(handle) => Some(u64::from(handle.window.get())),
         _ => None,
@@ -700,13 +717,28 @@ fn find_window(
         |host| {
             let capabilities = flight_host_sdl::get_sdl_host_window_capabilities(host);
             let drops = sdl_drops;
+            // On X11 the overlay's notice source reports exposure, visibility and placement in Lime's (SDL 2's)
+            // order. SDL 3 takes an unmap it did not ask for as minimizing alone, with no hide, and so drops the
+            // show of the map that follows.
+            #[cfg(target_os = "linux")]
+            let native = if sdl_video_driver_is(c"x11") {
+                use raw_window_handle::HasWindowHandle;
+                host.window_handle().ok().and_then(|handle| x11_window_id(handle.as_raw()))
+                    .and_then(|id| x11_window_control::watch_notices(window.addr(), id, Arc::clone(&notification)))
+            } else {
+                None
+            };
+            #[cfg(not(target_os = "linux"))]
+            let native: Option<AppUnsubscribe> = None;
+            let x11 = native.is_some();
+            let app = subscribe_app_notices(capabilities, flight_host_sdl::get_sdl_host_lifecycle_capability(host),
+                !x11, Arc::clone(&notification));
             let releases = subscribe_window(capabilities, drops,
                 flight_host_sdl::get_sdl_host_input_focus_capability(host),
                 flight_host_sdl::get_sdl_host_pointer_lock_target(host),
                 Arc::clone(&notification),
-                subscribe_app_notices(capabilities, flight_host_sdl::get_sdl_host_lifecycle_capability(host), true,
-                    Arc::clone(&notification)),
-                false);
+                Arc::new(move || { app(); if let Some(native) = &native { native(); } }),
+                x11);
             (capabilities.clone(), releases)
         },
         |host| {
@@ -942,8 +974,13 @@ pub unsafe extern "C" fn openfl_desktop_window_take_drop(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_window_take_notification(geometry: *const DesktopWindowGeometry) -> i32 {
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return 0 };
-    let Ok(mut pending) = geometry.notifications.pending.lock() else { return 0 };
-    i32::from(pending.pop_front().unwrap_or(0))
+    let take = || geometry.notifications.pending.lock().ok().and_then(|mut pending| pending.pop_front());
+    if let Some(notification) = take() { return i32::from(notification); }
+    // An SDL window's X11 notices are read as its notifications are drained, after SDL's pump; a Winit host's
+    // are read before each of its pumps
+    #[cfg(target_os = "linux")]
+    if !geometry.winit { x11_window_control::poll_notices(geometry.native_window.addr()); }
+    i32::from(take().unwrap_or(0))
 }
 
 /// Copies the logical window bounds into a caller-owned 16-byte record.
@@ -1091,7 +1128,7 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
             3 => {
                 let visible = host.visibility.as_ref()?;
                 #[cfg(target_os = "linux")]
-                if geometry.winit { x11_window_control::request_visible(geometry.native_window.addr(), first != 0); }
+                x11_window_control::request_visible(geometry.native_window.addr(), first != 0);
                 if first != 0 { (visible.show)(window); } else { (visible.hide)(window); }
             }
             4 => (host.state.as_ref()?.minimize)(window),
@@ -1304,7 +1341,7 @@ pub unsafe extern "C" fn openfl_desktop_pump_winit_host(host: *mut crate::FfiWin
 // hint GTK window managers read for a light or dark frame, and window notices in Lime's order.
 #[cfg(target_os = "linux")]
 mod x11_window_control {
-    use std::ffi::{CStr, c_char, c_long, c_ulong, c_void};
+    use std::ffi::{CStr, c_char, c_int, c_long, c_ulong, c_void};
     use std::sync::OnceLock;
 
     unsafe extern "C" {
@@ -1323,20 +1360,71 @@ mod x11_window_control {
         open_display: unsafe extern "C" fn(*const c_char) -> *mut c_void,
         close_display: unsafe extern "C" fn(*mut c_void) -> i32,
         select_input: unsafe extern "C" fn(*mut c_void, c_ulong, c_long) -> i32,
-        get_window_attributes: unsafe extern "C" fn(*mut c_void, c_ulong, *mut XEvent) -> i32,
+        get_window_attributes: unsafe extern "C" fn(*mut c_void, c_ulong, *mut XWindowAttributes) -> i32,
         pending: unsafe extern "C" fn(*mut c_void) -> i32,
         next_event: unsafe extern "C" fn(*mut c_void, *mut XEvent) -> i32,
         check_typed_window_event: unsafe extern "C" fn(*mut c_void, c_ulong, i32, *mut XEvent) -> i32,
     }
 
-    // Room for an XEvent, and for XWindowAttributes, with the LP64 field offsets read below
-    #[repr(C, align(8))]
-    struct XEvent([u8; 192]);
+    // Xlib's structures as Xlib.h declares them, so the compiler lays out their fields for the target. Only the
+    // fields read here are named past the ones before them
+    #[allow(dead_code)]
+    #[repr(C)]
+    struct XWindowAttributes {
+        x: c_int, y: c_int, width: c_int, height: c_int, border_width: c_int, depth: c_int,
+        visual: *mut c_void,
+        root: c_ulong,
+        class: c_int, bit_gravity: c_int, win_gravity: c_int, backing_store: c_int,
+        backing_planes: c_ulong, backing_pixel: c_ulong,
+        save_under: c_int,
+        colormap: c_ulong,
+        map_installed: c_int,
+        map_state: c_int,
+        all_event_masks: c_long, your_event_mask: c_long, do_not_propagate_mask: c_long,
+        override_redirect: c_int,
+        screen: *mut c_void,
+    }
+
+    #[allow(dead_code)]
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct XPropertyEvent {
+        kind: c_int, serial: c_ulong, send_event: c_int, display: *mut c_void, window: c_ulong,
+        atom: c_ulong, time: c_ulong, state: c_int,
+    }
+
+    #[allow(dead_code)]
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct XExposeEvent {
+        kind: c_int, serial: c_ulong, send_event: c_int, display: *mut c_void, window: c_ulong,
+        x: c_int, y: c_int, width: c_int, height: c_int, count: c_int,
+    }
+
+    // Xlib's XEvent union, whose padding of 24 longs holds every event
+    #[allow(dead_code)]
+    #[repr(C)]
+    union XEvent {
+        kind: c_int,
+        property: XPropertyEvent,
+        expose: XExposeEvent,
+        pad: [c_long; 24],
+    }
 
     impl XEvent {
-        fn new() -> Self { XEvent([0; 192]) }
-        fn int(&self, offset: usize) -> i32 { i32::from_ne_bytes(self.0[offset..offset + 4].try_into().unwrap()) }
-        fn ulong(&self, offset: usize) -> c_ulong { u64::from_ne_bytes(self.0[offset..offset + 8].try_into().unwrap()) as c_ulong }
+        fn new() -> Self { XEvent { pad: [0; 24] } }
+        fn kind(&self) -> c_int { unsafe { self.kind } }
+    }
+
+    // IsUnmapped and IsViewable, XWindowAttributes.map_state
+    const IS_UNMAPPED: c_int = 0;
+    const IS_VIEWABLE: c_int = 2;
+
+    // The window's attributes, or None when Xlib could not read them
+    unsafe fn window_attributes(library: &Library, display: *mut c_void, window: c_ulong) -> Option<XWindowAttributes> {
+        let mut attributes = std::mem::MaybeUninit::<XWindowAttributes>::zeroed();
+        (unsafe { (library.get_window_attributes)(display, window, attributes.as_mut_ptr()) } != 0)
+            .then(|| unsafe { attributes.assume_init() })
     }
 
     unsafe impl Send for Library {}
@@ -1387,9 +1475,7 @@ mod x11_window_control {
     // Whether the window and all its ancestors are mapped, which a pointer grab on it needs
     pub fn viewable(display: *mut c_void, window: u64) -> bool {
         let Some(x11) = library() else { return false };
-        let mut attributes = XEvent::new();
-        // XWindowAttributes.map_state; IsViewable is 2
-        unsafe { (x11.get_window_attributes)(display, window as c_ulong, &mut attributes) != 0 && attributes.int(100) == 2 }
+        unsafe { window_attributes(x11, display, window as c_ulong) }.is_some_and(|attributes| attributes.map_state == IS_VIEWABLE)
     }
 
     pub fn appearance(display: *mut c_void, window: u64) -> i32 {
@@ -1410,10 +1496,10 @@ mod x11_window_control {
         }
     }
 
-    // Exposure, visibility and placement notices for a Winit window on X11, in Lime's (SDL 2's) order: "show",
-    // "hide", "minimize", "maximize", "restore" and "expose". A transient reparent reports nothing. Flight's X11
-    // window state observer orders and names these differently, so they are read here from a private X connection,
-    // whose event masks leave Winit's own selection intact.
+    // Exposure, visibility and placement notices for an SDL or Winit window on X11, in Lime's (SDL 2's) order:
+    // "show", "hide", "minimize", "maximize", "restore" and "expose". A transient reparent reports nothing. Flight's
+    // X11 window state observer and SDL 3 order and name these differently, so they are read here from a private X
+    // connection, whose event masks leave the host's own selection intact.
     struct Notices {
         library: &'static Library,
         display: *mut c_void,
@@ -1461,10 +1547,9 @@ mod x11_window_control {
             };
             // ExposureMask, StructureNotifyMask and PropertyChangeMask
             unsafe { (library.select_input)(display, window, (1 << 15) | (1 << 17) | (1 << 22)) };
-            let mut attributes = XEvent::new();
-            if unsafe { (library.get_window_attributes)(display, window, &mut attributes) } == 0 { return None; }
-            // XWindowAttributes.map_state; IsUnmapped is 0
-            source.mapped = attributes.int(100) != 0;
+            // An SDL window is mapped before its source attaches, so no MapNotify comes to say so
+            let attributes = unsafe { window_attributes(library, display, window) }?;
+            source.mapped = attributes.map_state != IS_UNMAPPED;
             source.read_placement();
             source.shown = source.mapped && !source.wm_hidden;
             source.minimized = source.wm_hidden;
@@ -1534,7 +1619,7 @@ mod x11_window_control {
                 while (self.library.pending)(self.display) > 0 {
                     let mut event = XEvent::new();
                     (self.library.next_event)(self.display, &mut event);
-                    match event.int(0) {
+                    match event.kind() {
                         MAP_NOTIFY => self.observe_map(true),
                         UNMAP_NOTIFY => {
                             // Reparenting transiently unmaps and maps the client, leaving visibility and placement
@@ -1545,10 +1630,9 @@ mod x11_window_control {
                             }
                             self.observe_map(false);
                         }
-                        // XPropertyEvent.atom
-                        PROPERTY_NOTIFY if event.ulong(40) == self.state => self.read_placement(),
-                        // XExposeEvent.count
-                        EXPOSE if event.int(56) == 0 => {
+                        PROPERTY_NOTIFY if unsafe { event.property.atom } == self.state => self.read_placement(),
+                        // The last of a run of exposures
+                        EXPOSE if unsafe { event.expose.count } == 0 => {
                             notices.push("expose");
                             continue;
                         }
@@ -1572,7 +1656,7 @@ mod x11_window_control {
         static NEXT_LISTENER: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     }
 
-    // Watches the X11 window of the Winit host `host` until the returned call. One source serves every watcher of
+    // Watches the X11 window of the SDL or Winit host `host` until the returned call. One source serves every watcher of
     // the window, so each hears every notice.
     pub fn watch_notices(host: usize, window: u64, notify: std::sync::Arc<dyn Fn(&'static str) + Send + Sync>)
         -> Option<flight_sdk::AppUnsubscribe>
@@ -1600,7 +1684,7 @@ mod x11_window_control {
         }))
     }
 
-    // Reports what the X server said since the last pump of the Winit host `host`
+    // Reports what the X server said since the last poll of the host `host`
     pub fn poll_notices(host: usize) {
         let polled = NOTICES.with(|sources| {
             let mut sources = sources.borrow_mut();
@@ -1616,7 +1700,7 @@ mod x11_window_control {
         }
     }
 
-    // A show or hide asked of the Winit host `host`, so the unmap it makes is not taken for minimizing
+    // A show or hide asked of the host `host`, so the unmap it makes is not taken for minimizing
     pub fn request_visible(host: usize, visible: bool) {
         NOTICES.with(|sources| {
             if let Some((_, source)) = sources.borrow_mut().iter_mut().find(|(watched, _)| *watched == host) {
