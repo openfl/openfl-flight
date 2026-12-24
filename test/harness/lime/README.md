@@ -305,7 +305,7 @@ different cases when a Flight feature define is absent.
 | `system.FileSystemInfoTest` | — | 0/0/8 | — | 0/0/2 |
 | `system.FinalizerTest` | — | 0/0/7 | — | — |
 | `system.FullPathTest` | — | 1/1/1 | — | — |
-| `system.GeolocationTest` | — | 0/0/17 | — | 0/0/14 |
+| `system.GeolocationTest` | — | 17/17/17 | — | 0/0/14 |
 | `system.HTML5ThreadPoolTest` | — | — | — | 2/4/4 |
 | `system.LocaleTest` | — | 0/0/2 | — | — |
 | `system.NativeBytesThreadTest` | — | 0/0/3 | — | — |
@@ -334,7 +334,7 @@ different cases when a Flight feature define is absent.
 | `text.UTF8StringTest` | — | 27/30/30 | — | 27/30/30 |
 | `tools.IconHelperTest` | — | 0/0/5 | — | — |
 | `tools.ImageHelperTest` | — | 0/0/5 | — | — |
-| `ui.DesktopMisuseTest` | — | 0/0/4 | — | 0/0/1 |
+| `ui.DesktopMisuseTest` | — | 4/4/4 | — | 0/0/1 |
 | `ui.DragDropTest` | — | 0/0/19 | — | 0/0/4 |
 | `ui.FileDialogTest` | — | — | — | 1/6/6 |
 | `ui.GamepadTest` | — | 0/0/5 | — | — |

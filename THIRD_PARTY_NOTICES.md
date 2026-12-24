@@ -58,6 +58,10 @@ Lime 8.3.2. The browser stack blur follows Lime's `StackBlur.hx`, which
 its notice attributes to Mario Klingemann and the EaselJS project under MIT.
 
 The vendored unit, tools, and smoke tests come from Lime 8.4.0-rc.1.
+`lime.system.Geolocation` and its option, position, accuracy and error types, with
+the native and HTML5 backends, come from Lime 8.4.0-rc.1 unchanged; the location
+calls in lime-flight's `NativeCFFI` follow its `GeolocationStub.cpp` and the
+event queue of its `Geolocation.cpp`.
 The 8.4 compatibility captures use the source and native libraries in the
 pinned release package.
 [Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0-rc.1)

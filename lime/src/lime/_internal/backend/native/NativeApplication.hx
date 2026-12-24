@@ -76,6 +76,9 @@ class NativeApplication
 	{
 		this.parent = parent;
 		handle = parent;
+		#if (lime >= "8.4.0-rc.1" && openfl_flight_native_host)
+		NativeCFFI.lime_geolocation_event_manager_register(handleGeolocationEvent, geolocationEventInfo);
+		#end
 	}
 
 	public function configureFrameTiming(profile:FrameProfile, frameRate:Float, options:FrameOptions):Void
@@ -131,6 +134,27 @@ class NativeApplication
 		Set by FileWatcher once one watches a folder
 	**/
 	@:noCompletion @:allow(lime.app.Application) @:allow(lime.system.FileWatcher) private static var __pollFileWatchers:Void->Void = null;
+
+	/**
+		Dispatches what the location reported, queued in NativeCFFI. Set once something is queued
+	**/
+	@:noCompletion @:allow(lime.app.Application) @:allow(lime._internal.backend.native.NativeCFFI) private static var __updateGeolocation:Void->Void = null;
+
+	#if (lime >= "8.4.0-rc.1")
+	private function handleGeolocationEvent():Void
+	{
+		switch (geolocationEventInfo.type)
+		{
+			case GEOLOCATION_ERROR:
+				NativeGeolocation.handleError(geolocationEventInfo.code);
+
+			case GEOLOCATION_UPDATE:
+				var info = geolocationEventInfo;
+				NativeGeolocation.handleUpdate(new lime.system.GeolocationPosition(info.latitude, info.longitude, info.altitude,
+					info.horizontalAccuracy, info.verticalAccuracy, info.speed, info.heading, info.timestamp));
+		}
+	}
+	#end
 
 	// Lime 8.4's, which dispatches each local socket event as it is polled (NativeLocalSocket.update). What a handler
 	// throws is thrown from the frame loop instead, as for menus and drags, so later events are still dispatched

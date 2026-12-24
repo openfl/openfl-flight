@@ -1371,6 +1371,121 @@ class NativeCFFI
 	{
 		return flighthost.SystemFiles.secureRandom(buffer, offset, length);
 	}
+
+	// Lime 8.4's location. lime-flight builds Linux, which stock gives no location (GeolocationStub: denied, not
+	// supported, and a start that cannot begin). What a platform reports waits in a queue for the application's loop,
+	// as in stock's Geolocation.cpp, and is dispatched through the handler registered here on its next pass. Here only
+	// Lime's suite fills it, through the test hook.
+
+	private static inline var GEOLOCATION_MAX_QUEUED = 64;
+
+	private static var geolocationCallback:Void->Void = null;
+	private static var geolocationEventObject:Dynamic = null;
+	private static var geolocationQueue:Array<{type:Int, code:Int, values:Array<Float>}> = [];
+	private static var geolocationDispatching = false;
+
+	public static function lime_geolocation_event_manager_register(callback:Void->Void, eventObject:Dynamic):Void
+	{
+		geolocationCallback = callback;
+		geolocationEventObject = eventObject;
+	}
+
+	public static function lime_geolocation_get_permission_status():Int
+	{
+		return 2;
+	}
+
+	public static function lime_geolocation_is_supported():Bool
+	{
+		return false;
+	}
+
+	public static function lime_geolocation_request_permission():Void {}
+
+	public static function lime_geolocation_start(accuracy:Int, interval:Int):Bool
+	{
+		return false;
+	}
+
+	public static function lime_geolocation_stop():Void {}
+
+	/**
+		Queues an error (type 0, with its code) or a location (type 1, with its eight values as text separated by
+		spaces: latitude, longitude, altitude, horizontal and vertical accuracy, speed, heading and time), as stock's
+		test hook does. Returns false for another type or a location without eight numbers.
+	**/
+	public static function lime_geolocation_test_push_event(type:Int, code:Int, values:String):Bool
+	{
+		var numbers:Array<Float> = [];
+		switch (type)
+		{
+			case 0:
+			case 1:
+				final parts = values == null ? [] : ~/\s+/g.split(StringTools.trim(values));
+				for (i in 0...8)
+				{
+					final value = i < parts.length ? parseGeolocationNumber(parts[i]) : null;
+					if (value == null) return false;
+					numbers.push(value);
+				}
+			default:
+				return false;
+		}
+		if (geolocationQueue.length >= GEOLOCATION_MAX_QUEUED) geolocationQueue.shift();
+		geolocationQueue.push({type: type, code: code, values: numbers});
+		NativeApplication.__updateGeolocation = updateGeolocation;
+		// As stock's wake handler ends the loop's wait
+		final application = lime.app.Application.current;
+		if (application != null) @:privateAccess application.__backend.requestDelivery();
+		return true;
+	}
+
+	// Called by the application's loop on each pass. A listener that runs the loop again leaves the rest for later
+	private static function updateGeolocation():Void
+	{
+		if (geolocationDispatching || geolocationCallback == null || geolocationQueue.length == 0) return;
+		final events = geolocationQueue;
+		geolocationQueue = [];
+		geolocationDispatching = true;
+		try
+		{
+			for (event in events)
+			{
+				// The whole event is copied over the registered object, as HashLink copies the native one
+				final info:Dynamic = geolocationEventObject;
+				final values = event.type == 1 ? event.values : [for (i in 0...8) 0.0];
+				info.type = event.type;
+				info.code = event.code;
+				info.latitude = values[0];
+				info.longitude = values[1];
+				info.altitude = values[2];
+				info.horizontalAccuracy = values[3];
+				info.verticalAccuracy = values[4];
+				info.speed = values[5];
+				info.heading = values[6];
+				info.timestamp = values[7];
+				geolocationCallback();
+			}
+		}
+		catch (exception:Dynamic)
+		{
+			geolocationDispatching = false;
+			throw exception;
+		}
+		geolocationDispatching = false;
+	}
+
+	// As strtod reads a number: decimal or exponent forms, and nan and infinity with an optional sign
+	private static function parseGeolocationNumber(text:String):Null<Float>
+	{
+		final lower = text.toLowerCase();
+		final sign = StringTools.startsWith(lower, "-") ? -1.0 : 1.0;
+		final unsigned = StringTools.startsWith(lower, "-") || StringTools.startsWith(lower, "+") ? lower.substr(1) : lower;
+		if (unsigned == "nan") return Math.NaN;
+		if (unsigned == "inf" || unsigned == "infinity") return sign * Math.POSITIVE_INFINITY;
+		if (!~/^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?$/.match(lower)) return null;
+		return Std.parseFloat(text);
+	}
 	#end
 }
 #else

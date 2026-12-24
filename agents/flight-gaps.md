@@ -5457,3 +5457,19 @@ does on HashLink. On hxcpp both pass 20 and then crash in `testGLObjectsStayRegi
 fault in hxcpp 4.3.2's collector when several threads force collections at once, reproduced without Lime or GL
 (`agents/lime-upstream.md`); with that case left out lime-flight passes the other 35 on hxcpp. Logs are in
 `evidence/opengl-b30` beside the repo.
+
+## Lime 8.4 geolocation (2026-12-24)
+
+- **Geolocation** (`lime.system.Geolocation`, `NativeCFFI`). Lime 8.4's `Geolocation`, `GeolocationOptions`,
+  `GeolocationPosition`, `GeolocationAccuracy` and `GeolocationError`, with `NativeGeolocation` and
+  `HTML5Geolocation`, are carried from stock unchanged. Stock gives Linux and Windows no location
+  (`GeolocationStub.cpp`, as AIR gives the desktop none), so lime-flight's `NativeCFFI` answers as the stub does:
+  permission denied, not supported, and a start that cannot begin. What a platform reports waits in a queue of at
+  most 64, as in stock's `Geolocation.cpp`, for the application's loop, which dispatches it on its next pass through
+  the handler the native application registers (`handleGeolocationEvent`, as stock's). Here only the suite's test
+  hook (`lime_geolocation_test_push_event`) fills the queue; a push asks the loop for a delivery, as stock's wake
+  handler ends its wait.
+- Android, iOS and macOS are not carried, as none builds here. GeoClue on Linux is not used, as stock does not use it.
+- `system.GeolocationTest` passes all 17 of stock's methods (72 assertions) on HashLink and on hxcpp.
+  `ui.DesktopMisuseTest`, which needed nothing new, passes its 4 on both. Chromium does not run here;
+  the browser keeps stock's `HTML5Geolocation` unchanged, so integration's browser run is the check there.

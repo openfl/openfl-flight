@@ -413,6 +413,9 @@ class Application extends Module
 				// What file watchers heard is delivered between frames, as they ask
 				if (lime._internal.backend.native.NativeApplication.__pollFileWatchers != null)
 					lime._internal.backend.native.NativeApplication.__pollFileWatchers();
+				// What the location reported is dispatched on each pass, as Lime's loop updates it
+				if (lime._internal.backend.native.NativeApplication.__updateGeolocation != null)
+					lime._internal.backend.native.NativeApplication.__updateGeolocation();
 				if (desktopWindows.length == 0) break;
 				var seen = false;
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;
