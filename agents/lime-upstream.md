@@ -183,3 +183,19 @@ was copied, clipped as `copyPixels` clips it. lime-flight works out that size in
 A test would apply `ImageDataUtil.gaussianBlur` with a `sourceRect` wider than
 the destination and compare the result with the same blur on a fitting
 rectangle.
+
+## OpenGLTest's collection test crashes hxcpp 4.3.2 itself
+
+`graphics.OpenGLTest.testGLObjectsStayRegisteredWhileOtherThreadsCollect`
+starts three threads that loop on `cpp.vm.Gc.run(true)` while the main thread
+makes and deletes GL objects. On Linux with hxcpp 4.3.2 it ends in a
+segmentation fault in `GlobalAllocator::MarkAll`, inside `hx::InternalCollect`
+on one of those threads, for stock Lime 8.4.0-rc.1 and lime-flight alike, and
+more often on a loaded machine. A program with no Lime and no GL (three threads
+forcing full collections while the main thread allocates) crashes in the same
+frame 10 times out of 10 (`evidence/opengl-b30/hxcpp-gc-repro`). So the case
+tests hxcpp's concurrent forced collection rather than Lime's GL objects, and
+it ends the suite on hxcpp. Proposal: on hxcpp, let one thread force the
+collections, or run the case in its own child process as proposed under
+"Isolate native collection tests", until hxcpp collects safely from several
+threads at once.

@@ -164,6 +164,16 @@ failures then (an idle frame rate's sleep and resize, and a timer beside a shown
 web views. Since the frame loop waits (2026-12-23, `agents/flight-gaps.md`), all 40 cases and 75 assertions pass on
 HashLink with SDL and with Winit and on hxcpp, as on stock.
 
+OpenGL (2026-12-24): `OpenGLTest` gave 12 failures and errors on lime-flight from its own GL layer (WebGL 2
+offsets taken as bytes, state queries its native table did not list, `getQueryParameter`, mapped buffer pointers,
+GL calls that did not follow the current context, and `Window.readPixels` reading the current context). With those
+fixed (`agents/flight-gaps.md`), and with the windows' contexts sharing objects as Lime's do, it passes all 36
+cases (110 assertions, as stock) on HashLink with SDL and with Winit. On hxcpp lime-flight and stock both pass the
+first 20 and then end in a segmentation fault in `testGLObjectsStayRegisteredWhileOtherThreadsCollect`, so the
+hxcpp cells count those 20. The fault is hxcpp 4.3.2's own: the case has three threads force full collections at
+once, and a program with no Lime and no GL that does the same crashes in the same collector frame every time
+(`agents/lime-upstream.md`). With that case left out, lime-flight passes the other 35 on hxcpp with no failures. Logs are in `evidence/opengl-b30`.
+
 Audio input (2026-12-23) records through OpenAL Soft 1.25.2, vendored and linked statically as stock links it, for
 capture only. There is no sound device here, so OpenAL Soft finds no capture device. `AudioInputTest`,
 `AudioInputOptionsTest` and `ALCCaptureTest` give stock's result on every case both compile, on HashLink and hxcpp, with
@@ -232,7 +242,7 @@ different cases when a Flight feature define is absent.
 | `graphics.ImagePixelTest` | — | 0/0/57 | — | 0/0/61 |
 | `graphics.ImageRegionTest` | — | 22/26/26 | — | 22/26/26 |
 | `graphics.ImageWorkerTest` | — | 0/0/8 | — | — |
-| `graphics.OpenGLTest` | — | 0/0/39 | — | 0/0/1 |
+| `graphics.OpenGLTest` | — | 36/36/20 (hxcpp crashes) | 20/20/20 (hxcpp crashes) | 0/0/1 |
 | `math.ARGBTest` | 18/22/22 | 18/22/22 | — | 18/22/22 |
 | `math.BGRATest` | 20/22/22 | 20/22/22 | — | 20/22/22 |
 | `math.ColorMatrixTest` | 9/13/13 | 9/13/13 | — | 9/13/13 |

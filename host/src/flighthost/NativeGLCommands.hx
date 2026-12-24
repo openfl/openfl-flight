@@ -258,6 +258,27 @@ class NativeGLCommands
 		return isObjectName(type, object.id);
 	}
 
+	/**
+		Whether the object is one in this context: its own, or another context's of a kind GL shares between contexts
+		made to share (buffers, textures, renderbuffers, programs, shaders and samplers), found by its name here.
+		Framebuffers, vertex arrays, queries and transform feedbacks stay in the context that made them.
+	**/
+	public function isObjectHere(type:NativeGLObjectType, object:NativeGLObject):Bool
+	{
+		if (object == null || object.type != type || closed) return false;
+		if (object.owner == this) return isObject(type, object);
+		if (object.owner.isClosed() || !object.owner.isCurrentObject(object)) return false;
+		final shared = switch (type)
+		{
+			case NativeGLObjectType.BUFFER, NativeGLObjectType.TEXTURE, NativeGLObjectType.RENDERBUFFER, NativeGLObjectType.PROGRAM,
+				NativeGLObjectType.SHADER, NativeGLObjectType.SAMPLER: true;
+			default: false;
+		};
+		if (!shared) return false;
+		makeCurrent();
+		return isObjectName(type, object.id);
+	}
+
 	private function checkOwner(type:NativeGLObjectType, object:NativeGLObject):Void
 	{
 		if (object.owner != this) throw new haxe.Exception("The OpenGL object belongs to a different context.");

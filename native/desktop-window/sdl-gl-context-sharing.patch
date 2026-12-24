@@ -1,0 +1,33 @@
+diff --git a/crates/flight-host-sdl/src/sdl_host.rs b/crates/flight-host-sdl/src/sdl_host.rs
+index 8da49ef3..2801324d 100644
+--- a/crates/flight-host-sdl/src/sdl_host.rs
++++ b/crates/flight-host-sdl/src/sdl_host.rs
+@@ -1342,7 +1342,20 @@ fn create_sdl_window_host(
+     let alive = Arc::new(AtomicBool::new(true));
+     let (gl_context, gl_token, get_graphics_reset_status, gpu) = match options.render_backend {
+         SdlHostRenderBackend::Gl => {
++            // A window's context shares objects with the context current when it is made, so
++            // windows of one application can draw each other's textures and buffers. Where
++            // sharing is refused the context is made on its own.
++            // SAFETY: SDL_GL_GetCurrentContext only reads SDL's current-context slot for this thread.
++            let share = !unsafe { sdl3::sys::video::SDL_GL_GetCurrentContext() }.is_null();
++            video.gl_attr().set_share_with_current_context(share);
+             let mut context_result = window.gl_create_context();
++            if context_result.is_err() && share {
++                eprintln!(
++                    "flight-host-sdl OpenGL context note: the context could not share with the current one; making it on its own"
++                );
++                video.gl_attr().set_share_with_current_context(false);
++                context_result = window.gl_create_context();
++            }
+             if context_result.is_err() && gl_reset_requested {
+                 eprintln!(
+                     "flight-host-sdl OpenGL context note: reset notification was refused while creating the context; retrying an ordinary core context"
+@@ -1357,6 +1370,7 @@ fn create_sdl_window_host(
+                 );
+                 context_result = window.gl_create_context();
+             }
++            video.gl_attr().set_share_with_current_context(false);
+             let context =
+                 context_result.map_err(|error| failure(SdlHostFailureKind::GlContext, error))?;
+             window

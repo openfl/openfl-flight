@@ -280,6 +280,7 @@ import lime.utils.ArrayBufferView;
 import lime.utils.DataPointer;
 
 @:access(lime.graphics.RenderContext)
+@:access(lime.utils.ArrayBufferView)
 @:transitive
 abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to OpenGLRenderContext
 {
@@ -1824,29 +1825,29 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 	public function compressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
 			srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadCompressedTexImage2D(target, level, internalformat, width, height, border, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadCompressedTexImage2D(target, level, internalformat, width, height, border, viewBytes(srcData, srcOffset, srcLengthOverride), viewPointer(srcData, srcOffset), available);
 	}
 
 	public function compressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
 			srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadCompressedTexImage3D(target, level, internalformat, width, height, depth, border, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadCompressedTexImage3D(target, level, internalformat, width, height, depth, border, viewBytes(srcData, srcOffset, srcLengthOverride), viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
 			format:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadCompressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadCompressedTexSubImage2D(target, level, xoffset, yoffset, width, height, format, viewBytes(srcData, srcOffset, srcLengthOverride), viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function compressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
 			height:Int, depth:Int, format:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?srcLengthOverride:Int):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadCompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, srcLengthOverride ?? available, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadCompressedTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, viewBytes(srcData, srcOffset, srcLengthOverride), viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
@@ -1961,36 +1962,36 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 
 	public inline function readPixels(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, pixels:ArrayBufferView, dstOffset:Int = 0):Void
 	{
-		final available = (pixels?.byteLength ?? 0) - dstOffset;
-		this.readPixelsView(x, y, width, height, format, type, viewRange(pixels, dstOffset, 0), available);
+		final available = viewBytes(pixels, dstOffset, null);
+		this.readPixelsView(x, y, width, height, format, type, viewPointer(pixels, dstOffset), available);
 	}
 
 	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
 			type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadTexImage2D(target, level, internalformat, width, height, border, format, type, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadTexImage2D(target, level, internalformat, width, height, border, format, type, viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
 			format:Int, type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadTexImage3D(target, level, internalformat, width, height, depth, border, format, type, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadTexImage3D(target, level, internalformat, width, height, depth, border, format, type, viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
 			type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int,
 			depth:Int, format:Int, type:Int, srcData:ArrayBufferView, srcOffset:Int = 0):Void
 	{
-		final available = (srcData?.byteLength ?? 0) - srcOffset;
-		this.uploadTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, viewRange(srcData, srcOffset, 0), available);
+		final available = viewBytes(srcData, srcOffset, null);
+		this.uploadTexSubImage3D(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, viewPointer(srcData, srcOffset), available);
 	}
 
 	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
@@ -2295,14 +2296,12 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 
 	public function bufferData(target:Int, srcData:ArrayBufferView, usage:Int, srcOffset:Int = 0, length:Int = 0):Void
 	{
-		final size = length == 0 ? (srcData?.byteLength ?? 0) - srcOffset : length;
-		this.bufferData(target, size, viewRange(srcData, srcOffset, size), usage);
+		this.bufferData(target, viewBytes(srcData, srcOffset, length), viewPointer(srcData, srcOffset), usage);
 	}
 
 	public inline function bufferSubData(target:Int, offset:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?length:Int):Void
 	{
-		final size = length ?? (srcData?.byteLength ?? 0) - srcOffset;
-		this.bufferSubData(target, offset, size, viewRange(srcData, srcOffset, size));
+		this.bufferSubData(target, offset, viewBytes(srcData, srcOffset, length), viewPointer(srcData, srcOffset));
 	}
 
 	public inline function getBufferSubData(target:Int, srcByteOffset:DataPointer, dstData:ArrayBuffer, srcOffset:Int = 0, ?length:Int):Void
@@ -2333,126 +2332,116 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 	// The native Lime vector overloads use the entire typed view.
 	public inline function uniform1fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform1fv(location, (v == null ? 0 : v.length), v);
+		this.uniform1fv(location, viewElements(v, srcOffset, srcLength), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform1iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform1iv(location, (v == null ? 0 : v.length), v);
+		this.uniform1iv(location, viewElements(v, srcOffset, srcLength), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform1uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform1uiv(location, (v == null ? 0 : v.length), v);
+		this.uniform1uiv(location, viewElements(v, srcOffset, srcLength), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform2fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform2fv(location, Std.int((v == null ? 0 : v.length) / 2), v);
+		this.uniform2fv(location, Std.int(viewElements(v, srcOffset, srcLength) / 2), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform2iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform2iv(location, Std.int((v == null ? 0 : v.length) / 2), v);
+		this.uniform2iv(location, Std.int(viewElements(v, srcOffset, srcLength) / 2), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform2uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform2uiv(location, Std.int((v == null ? 0 : v.length) / 2), v);
+		this.uniform2uiv(location, Std.int(viewElements(v, srcOffset, srcLength) / 2), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform3fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform3fv(location, Std.int((v == null ? 0 : v.length) / 3), v);
+		this.uniform3fv(location, Std.int(viewElements(v, srcOffset, srcLength) / 3), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform3iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform3iv(location, Std.int((v == null ? 0 : v.length) / 3), v);
+		this.uniform3iv(location, Std.int(viewElements(v, srcOffset, srcLength) / 3), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform3uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform3uiv(location, Std.int((v == null ? 0 : v.length) / 3), v);
+		this.uniform3uiv(location, Std.int(viewElements(v, srcOffset, srcLength) / 3), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform4fv(location:GLUniformLocation, v:Float32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform4fv(location, Std.int((v == null ? 0 : v.length) / 4), v);
+		this.uniform4fv(location, Std.int(viewElements(v, srcOffset, srcLength) / 4), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform4iv(location:GLUniformLocation, v:Int32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform4iv(location, Std.int((v == null ? 0 : v.length) / 4), v);
+		this.uniform4iv(location, Std.int(viewElements(v, srcOffset, srcLength) / 4), viewPointer(v, srcOffset));
 	}
 
 	public inline function uniform4uiv(location:GLUniformLocation, v:UInt32Array, ?srcOffset:Int, ?srcLength:Int):Void
 	{
-		this.uniform4uiv(location, Std.int((v == null ? 0 : v.length) / 4), v);
+		this.uniform4uiv(location, Std.int(viewElements(v, srcOffset, srcLength) / 4), viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 16);
-		this.uniformMatrix2fv(location, count, transpose, viewRange(v, srcOffset, count * 16));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 4);
+		this.uniformMatrix2fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix2x3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 24);
-		this.uniformMatrix2x3fv(location, count, transpose, viewRange(v, srcOffset, count * 24));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 6);
+		this.uniformMatrix2x3fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix2x4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 32);
-		this.uniformMatrix2x4fv(location, count, transpose, viewRange(v, srcOffset, count * 32));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 8);
+		this.uniformMatrix2x4fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 36);
-		this.uniformMatrix3fv(location, count, transpose, viewRange(v, srcOffset, count * 36));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 9);
+		this.uniformMatrix3fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix3x2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 24);
-		this.uniformMatrix3x2fv(location, count, transpose, viewRange(v, srcOffset, count * 24));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 6);
+		this.uniformMatrix3x2fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix3x4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 48);
-		this.uniformMatrix3x4fv(location, count, transpose, viewRange(v, srcOffset, count * 48));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 12);
+		this.uniformMatrix3x4fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix4fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 64);
-		this.uniformMatrix4fv(location, count, transpose, viewRange(v, srcOffset, count * 64));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 16);
+		this.uniformMatrix4fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix4x2fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 32);
-		this.uniformMatrix4x2fv(location, count, transpose, viewRange(v, srcOffset, count * 32));
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 8);
+		this.uniformMatrix4x2fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public function uniformMatrix4x3fv(location:GLUniformLocation, transpose:Bool, v:Float32Array, srcOffset:Int = 0, ?srcLength:Int):Void
 	{
-		final count = matrixCount(v, srcOffset, srcLength, 48);
-		this.uniformMatrix4x3fv(location, count, transpose, viewRange(v, srcOffset, count * 48));
-	}
-
-	private static function matrixCount(values:Float32Array, offset:Int, requested:Null<Int>, stride:Int):Int
-	{
-		final length = values == null ? 0 : values.byteLength;
-		if (offset < 0 || offset > length) throw haxe.io.Error.OutsideBounds;
-		final available = Std.int((length - offset) / stride);
-		if (requested == null) return available;
-		if (requested < 0 || requested > available) throw haxe.io.Error.OutsideBounds;
-		return requested;
+		final count = Std.int(viewElements(v, srcOffset, srcLength) / 12);
+		this.uniformMatrix4x3fv(location, count, transpose, viewPointer(v, srcOffset));
 	}
 
 	public inline function blitFramebuffer(srcX0:Int, srcY0:Int, srcX1:Int, srcY1:Int, dstX0:Int, dstY0:Int, dstX1:Int, dstY1:Int,
@@ -2478,20 +2467,17 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 
 	public function clearBufferfv(buffer:Int, drawbuffer:Int, values:ArrayBufferView, srcOffset:Int = 0):Void
 	{
-		final size = buffer == GL.COLOR ? 16 : 4;
-		this.clearBufferfv(buffer, drawbuffer, viewRange(values, srcOffset, size));
+		this.clearBufferfv(buffer, drawbuffer, viewPointer(values, srcOffset));
 	}
 
 	public function clearBufferiv(buffer:Int, drawbuffer:Int, values:ArrayBufferView, ?srcOffset:Int):Void
 	{
-		final size = buffer == GL.COLOR ? 16 : 4;
-		this.clearBufferiv(buffer, drawbuffer, viewRange(values, srcOffset ?? 0, size));
+		this.clearBufferiv(buffer, drawbuffer, viewPointer(values, srcOffset));
 	}
 
 	public function clearBufferuiv(buffer:Int, drawbuffer:Int, values:ArrayBufferView, ?srcOffset:Int):Void
 	{
-		final size = buffer == GL.COLOR ? 16 : 4;
-		this.clearBufferuiv(buffer, drawbuffer, viewRange(values, srcOffset ?? 0, size));
+		this.clearBufferuiv(buffer, drawbuffer, viewPointer(values, srcOffset));
 	}
 
 	public inline function beginQuery(target:Int, query:GLQuery):Void
@@ -2564,12 +2550,32 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		return this.getSamplerParameter(sampler, pname);
 	}
 
-	private static function viewRange(data:ArrayBufferView, offset:Int, size:Int):DataPointer
+	// srcOffset, srcLength and length count elements of the view, as in WebGL 2 and Lime 8.4. A length of 0 or none
+	// takes the rest of the view. An offset or length past the view is rejected, as WebGL 2 rejects it, where Lime
+	// keeps it within the view
+	private static function viewElements(view:ArrayBufferView, offset:Null<Int>, length:Null<Int>):Int
 	{
-		if (offset < 0 || size < 0 || offset > (data?.byteLength ?? 0) - size) throw haxe.io.Error.OutsideBounds;
-		if (data == null) return null;
-		final pointer:DataPointer = data;
-		return pointer + offset;
+		final start = offset ?? 0;
+		final size = view?.length ?? 0;
+		if (start < 0 || start > size) throw haxe.io.Error.OutsideBounds;
+		final available = size - start;
+		if (length == null || length == 0) return available;
+		if (length < 0 || length > available) throw haxe.io.Error.OutsideBounds;
+		return length;
+	}
+
+	private static inline function viewBytes(view:ArrayBufferView, offset:Null<Int>, length:Null<Int>):Int
+	{
+		return view != null ? viewElements(view, offset, length) * view.bytesPerElement : 0;
+	}
+
+	private static function viewPointer(view:ArrayBufferView, offset:Null<Int>):DataPointer
+	{
+		final start = offset ?? 0;
+		if (start < 0 || start > (view?.length ?? 0)) throw haxe.io.Error.OutsideBounds;
+		if (view == null) return null;
+		final pointer:DataPointer = view;
+		return start == 0 ? pointer : pointer + start * view.bytesPerElement;
 	}
 
 	@:from private static function fromRenderContext(context:RenderContext):WebGL2RenderContext return context.webgl2;

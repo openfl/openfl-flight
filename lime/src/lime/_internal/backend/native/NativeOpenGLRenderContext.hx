@@ -2316,17 +2316,37 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	private inline function get_MAX_CLIENT_WAIT_TIMEOUT_WEBGL():Int return 0x9247;
 
+	/**
+		The context made current through Lime's `lime_window_context_make_current`. As on Lime, where GL calls go to the
+		current context, every window's GL then goes to it, until the application next renders a window
+	**/
+	@:noCompletion public static var selected:NativeGLCommands;
+
 	private inline function commands():NativeGLCommands
 	{
-		this.makeCurrent();
-		return this;
+		final gl = selected != null && !selected.isClosed() ? selected : this;
+		gl.makeCurrent();
+		return gl;
+	}
+
+	/** The context GL calls go to, without making it current: a closed one answers no object as its own **/
+	private inline function currentContext():NativeGLCommands
+	{
+		return selected != null && !selected.isClosed() ? selected : this;
+	}
+
+	// An object is named and deleted in the context that made it, whichever is current, as Lime defers a delete from
+	// another context to the object's own
+	private inline function ownerOf(object:flighthost.NativeGLObject):NativeGLCommands
+	{
+		return object != null ? @:privateAccess object.owner : commands();
 	}
 
 	private inline function objectName(type:NativeGLObjectType, object:GLObject):Int
 	{
 		final handle = GLObject.unwrap(object);
 		// An object made from a raw GL name has no host handle; its name is used as it is
-		return handle == null && object != null ? @:privateAccess object.id : this.objectName(type, handle);
+		return handle == null && object != null ? @:privateAccess object.id : ownerOf(handle).objectName(type, handle);
 	}
 
 	public inline function getInteger(pname:Int):Int
@@ -3003,17 +3023,17 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function createTransformFeedback():GLTransformFeedback
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.TRANSFORM_FEEDBACK));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.TRANSFORM_FEEDBACK));
 	}
 
 	public inline function deleteTransformFeedback(transformFeedback:GLTransformFeedback):Void
 	{
-		this.deleteObject(NativeGLObjectType.TRANSFORM_FEEDBACK, GLObject.unwrap(transformFeedback));
+		ownerOf(GLObject.unwrap(transformFeedback)).deleteObject(NativeGLObjectType.TRANSFORM_FEEDBACK, GLObject.unwrap(transformFeedback));
 	}
 
 	public inline function isTransformFeedback(transformFeedback:GLTransformFeedback):Bool
 	{
-		return this.isObject(NativeGLObjectType.TRANSFORM_FEEDBACK, GLObject.unwrap(transformFeedback));
+		return currentContext().isObjectHere(NativeGLObjectType.TRANSFORM_FEEDBACK, GLObject.unwrap(transformFeedback));
 	}
 
 	public inline function bindTransformFeedback(target:Int, transformFeedback:GLTransformFeedback):Void
@@ -3225,19 +3245,31 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function mapBufferRange(target:Int, offset:DataPointer, length:Int, access:Int):DataPointer
 	{
-		final bytes = commands().mapBufferRange(target, vertexBufferOffset(offset), length, access);
-		return bytes == null ? null : (bytes : DataPointer);
+		return mappedPointer(commands().mapBufferRange(target, vertexBufferOffset(offset), length, access));
 	}
 
-	public inline function unmapBuffer(target:Int):Bool
+	public function unmapBuffer(target:Int):Bool
 	{
+		final bytes = commands().getBufferPointerv(target, 0x88BD); // BUFFER_MAP_POINTER
+		if (bytes != null) mappedPointers.remove(bytes);
 		return commands().unmapBuffer(target);
+	}
+
+	// A mapping is one pointer, as Lime's address is one number: mapBufferRange and getBufferPointerv give the same
+	// DataPointer for it while it stays mapped
+	private static final mappedPointers = new haxe.ds.ObjectMap<haxe.io.Bytes, DataPointer>();
+
+	private static function mappedPointer(bytes:haxe.io.Bytes):DataPointer
+	{
+		if (bytes == null) return null;
+		var pointer = mappedPointers.get(bytes);
+		if (pointer == null) mappedPointers.set(bytes, pointer = (bytes : DataPointer));
+		return pointer;
 	}
 
 	public inline function getBufferPointerv(target:Int, pname:Int):DataPointer
 	{
-		final bytes = commands().getBufferPointerv(target, pname);
-		return bytes == null ? null : (bytes : DataPointer);
+		return mappedPointer(commands().getBufferPointerv(target, pname));
 	}
 
 	public inline function getBufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
@@ -3831,107 +3863,107 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public function createBuffer():GLBuffer
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.BUFFER));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.BUFFER));
 	}
 
 	public function createFramebuffer():GLFramebuffer
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.FRAMEBUFFER));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.FRAMEBUFFER));
 	}
 
 	public function createProgram():GLProgram
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.PROGRAM));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.PROGRAM));
 	}
 
 	public function createRenderbuffer():GLRenderbuffer
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.RENDERBUFFER));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.RENDERBUFFER));
 	}
 
 	public function createShader(type:Int):GLShader
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.SHADER, type));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.SHADER, type));
 	}
 
 	public function createTexture():GLTexture
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.TEXTURE));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.TEXTURE));
 	}
 
 	public function createVertexArray():GLVertexArrayObject
 	{
-		return GLObject.wrap(this.createObject(NativeGLObjectType.VERTEX_ARRAY_OBJECT));
+		return GLObject.wrap(commands().createObject(NativeGLObjectType.VERTEX_ARRAY_OBJECT));
 	}
 
 	public function deleteBuffer(buffer:GLBuffer):Void
 	{
-		this.deleteObject(NativeGLObjectType.BUFFER, GLObject.unwrap(buffer));
+		ownerOf(GLObject.unwrap(buffer)).deleteObject(NativeGLObjectType.BUFFER, GLObject.unwrap(buffer));
 	}
 
 	public function deleteFramebuffer(framebuffer:GLFramebuffer):Void
 	{
-		this.deleteObject(NativeGLObjectType.FRAMEBUFFER, GLObject.unwrap(framebuffer));
+		ownerOf(GLObject.unwrap(framebuffer)).deleteObject(NativeGLObjectType.FRAMEBUFFER, GLObject.unwrap(framebuffer));
 	}
 
 	public function deleteProgram(program:GLProgram):Void
 	{
-		this.deleteObject(NativeGLObjectType.PROGRAM, GLObject.unwrap(program));
+		ownerOf(GLObject.unwrap(program)).deleteObject(NativeGLObjectType.PROGRAM, GLObject.unwrap(program));
 	}
 
 	public function deleteRenderbuffer(renderbuffer:GLRenderbuffer):Void
 	{
-		this.deleteObject(NativeGLObjectType.RENDERBUFFER, GLObject.unwrap(renderbuffer));
+		ownerOf(GLObject.unwrap(renderbuffer)).deleteObject(NativeGLObjectType.RENDERBUFFER, GLObject.unwrap(renderbuffer));
 	}
 
 	public function deleteShader(shader:GLShader):Void
 	{
-		this.deleteObject(NativeGLObjectType.SHADER, GLObject.unwrap(shader));
+		ownerOf(GLObject.unwrap(shader)).deleteObject(NativeGLObjectType.SHADER, GLObject.unwrap(shader));
 	}
 
 	public function deleteTexture(texture:GLTexture):Void
 	{
-		this.deleteObject(NativeGLObjectType.TEXTURE, GLObject.unwrap(texture));
+		ownerOf(GLObject.unwrap(texture)).deleteObject(NativeGLObjectType.TEXTURE, GLObject.unwrap(texture));
 	}
 
 	public function deleteVertexArray(vertexArray:GLVertexArrayObject):Void
 	{
-		this.deleteObject(NativeGLObjectType.VERTEX_ARRAY_OBJECT, GLObject.unwrap(vertexArray));
+		ownerOf(GLObject.unwrap(vertexArray)).deleteObject(NativeGLObjectType.VERTEX_ARRAY_OBJECT, GLObject.unwrap(vertexArray));
 	}
 
 	public function isBuffer(buffer:GLBuffer):Bool
 	{
-		return this.isObject(NativeGLObjectType.BUFFER, GLObject.unwrap(buffer));
+		return currentContext().isObjectHere(NativeGLObjectType.BUFFER, GLObject.unwrap(buffer));
 	}
 
 	public function isFramebuffer(framebuffer:GLFramebuffer):Bool
 	{
-		return this.isObject(NativeGLObjectType.FRAMEBUFFER, GLObject.unwrap(framebuffer));
+		return currentContext().isObjectHere(NativeGLObjectType.FRAMEBUFFER, GLObject.unwrap(framebuffer));
 	}
 
 	public function isProgram(program:GLProgram):Bool
 	{
-		return this.isObject(NativeGLObjectType.PROGRAM, GLObject.unwrap(program));
+		return currentContext().isObjectHere(NativeGLObjectType.PROGRAM, GLObject.unwrap(program));
 	}
 
 	public function isRenderbuffer(renderbuffer:GLRenderbuffer):Bool
 	{
-		return this.isObject(NativeGLObjectType.RENDERBUFFER, GLObject.unwrap(renderbuffer));
+		return currentContext().isObjectHere(NativeGLObjectType.RENDERBUFFER, GLObject.unwrap(renderbuffer));
 	}
 
 	public function isShader(shader:GLShader):Bool
 	{
-		return this.isObject(NativeGLObjectType.SHADER, GLObject.unwrap(shader));
+		return currentContext().isObjectHere(NativeGLObjectType.SHADER, GLObject.unwrap(shader));
 	}
 
 	public function isTexture(texture:GLTexture):Bool
 	{
-		return this.isObject(NativeGLObjectType.TEXTURE, GLObject.unwrap(texture));
+		return currentContext().isObjectHere(NativeGLObjectType.TEXTURE, GLObject.unwrap(texture));
 	}
 
 	public function isVertexArray(vertexArray:GLVertexArrayObject):Bool
 	{
-		return this.isObject(NativeGLObjectType.VERTEX_ARRAY_OBJECT, GLObject.unwrap(vertexArray));
+		return currentContext().isObjectHere(NativeGLObjectType.VERTEX_ARRAY_OBJECT, GLObject.unwrap(vertexArray));
 	}
 
 	public inline function createQuery():GLQuery
@@ -3941,12 +3973,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function deleteQuery(query:GLQuery):Void
 	{
-		commands().deleteObject(NativeGLObjectType.QUERY, GLObject.unwrap(query));
+		ownerOf(GLObject.unwrap(query)).deleteObject(NativeGLObjectType.QUERY, GLObject.unwrap(query));
 	}
 
 	public inline function isQuery(query:GLQuery):Bool
 	{
-		return commands().isObject(NativeGLObjectType.QUERY, GLObject.unwrap(query));
+		return currentContext().isObjectHere(NativeGLObjectType.QUERY, GLObject.unwrap(query));
 	}
 
 	public inline function beginQuery(target:Int, query:GLQuery):Void
@@ -3965,10 +3997,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 		return GLObject.wrap(gl.rememberObject(NativeGLObjectType.QUERY, gl.getQueryi(target, pname)));
 	}
 
-	public inline function getQueryParameter(query:GLQuery, pname:Int):Dynamic
+	public function getQueryParameter(query:GLQuery, pname:Int):Dynamic
 	{
-		// Lime 8.3.2 returns native query results through the typed methods.
-		return null;
+		// What WebGL 2 gives, built on the typed getter, as in Lime 8.4 (#2677)
+		if (query == null) return null;
+		final value = getQueryObjectui(query, pname);
+		return pname == 0x8867 /* QUERY_RESULT_AVAILABLE */ ? value != 0 : value;
 	}
 
 	public inline function getQueryi(target:Int, pname:Int):Int
@@ -3998,12 +4032,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function deleteSampler(sampler:GLSampler):Void
 	{
-		commands().deleteObject(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler));
+		ownerOf(GLObject.unwrap(sampler)).deleteObject(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler));
 	}
 
 	public inline function isSampler(sampler:GLSampler):Bool
 	{
-		return commands().isObject(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler));
+		return currentContext().isObjectHere(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler));
 	}
 
 	public inline function bindSampler(unit:Int, sampler:GLSampler):Void

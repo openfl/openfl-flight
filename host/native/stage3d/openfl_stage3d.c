@@ -516,6 +516,10 @@ int openfl_stage3d_getStateCount(int parameter, bool indexed)
         case 0x90D5: /* SHADER_STORAGE_BUFFER_SIZE */
         case 0x91BE: /* MAX_COMPUTE_WORK_GROUP_COUNT */
         case 0x91BF: /* MAX_COMPUTE_WORK_GROUP_SIZE */
+        case 0x8F4F: /* VERTEX_BINDING_BUFFER */
+        case 0x82D6: /* VERTEX_BINDING_DIVISOR */
+        case 0x82D7: /* VERTEX_BINDING_OFFSET */
+        case 0x82D8: /* VERTEX_BINDING_STRIDE */
             return 1;
         default:
             return -1;
@@ -529,6 +533,7 @@ int openfl_stage3d_getStateCount(int parameter, bool indexed)
     switch (parameter) {
     case 0x846E: /* ALIASED_LINE_WIDTH_RANGE */ return 2;
     case 0x846D: /* ALIASED_POINT_SIZE_RANGE */ return 2;
+    case 0x0B12: /* POINT_SIZE_RANGE */ return 2;
     case 0x0B70: /* DEPTH_RANGE */ return 2;
     case 0x0D3A: /* MAX_VIEWPORT_DIMS */ return 2;
     case 0x8005: /* BLEND_COLOR */ return 4;
@@ -680,6 +685,11 @@ int openfl_stage3d_getStateCount(int parameter, bool indexed)
     case 0x8F37: /* COPY_WRITE_BUFFER_BINDING */
     case 0x0C02: /* READ_BUFFER */
     case 0x84FD: /* MAX_TEXTURE_LOD_BIAS */
+    case 0x0B11: /* POINT_SIZE */
+    case 0x0B13: /* POINT_SIZE_GRANULARITY */
+    case 0x8D6A: /* MAX_VERTEX_ATTRIB_BINDINGS */
+    case 0x82D9: /* MAX_VERTEX_ATTRIB_RELATIVE_OFFSET */
+    case 0x82DA: /* MAX_VERTEX_ATTRIB_STRIDE */
         return 1;
     default:
         return -1;

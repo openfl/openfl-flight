@@ -10,4 +10,5 @@ export const nativeOverlayPatches = [
   'native/desktop-window/bindgen-generic-pointer.patch',
   'native/desktop-window/window-without-renderer.patch',
   'native/desktop-window/winit-event-wait.patch',
+  'native/desktop-window/sdl-gl-context-sharing.patch',
 ];

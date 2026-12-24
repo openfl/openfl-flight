@@ -1025,6 +1025,27 @@ class Window
 
 	private static function readGL(gl:flighthost.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
 	{
+		// As Lime 8.4 (#2649): the window's own context, and its own frame, whichever context is current and whatever
+		// framebuffer its context has bound
+		gl.makeCurrent();
+		final readFramebuffer = gl.getInteger(0x8CAA); // GL_READ_FRAMEBUFFER_BINDING
+		if (readFramebuffer != 0) gl.bindFramebuffer(0x8CA8, 0); // GL_READ_FRAMEBUFFER
+		var read = false;
+		try
+		{
+			read = readGLFrame(gl, x, y, columns, rows, output);
+		}
+		catch (error:Dynamic)
+		{
+			if (readFramebuffer != 0) gl.bindFramebuffer(0x8CA8, readFramebuffer);
+			throw error;
+		}
+		if (readFramebuffer != 0) gl.bindFramebuffer(0x8CA8, readFramebuffer);
+		return read;
+	}
+
+	private static function readGLFrame(gl:flighthost.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
+	{
 		final pixelBytes = columns * 4;
 		final alignment = gl.getInteger(0x0D05); // GL_PACK_ALIGNMENT
 		final rowLength = gl.getInteger(0x0D02); // GL_PACK_ROW_LENGTH

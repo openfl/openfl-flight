@@ -74,10 +74,20 @@ class LimeNativeGLSmoke
 		second.bindBuffer(GL.ARRAY_BUFFER, secondBuffer);
 		second.bufferData(GL.ARRAY_BUFFER, 8, Bytes.alloc(8), GL.STATIC_DRAW);
 		final secondMapping = second.mapBufferRange(GL.ARRAY_BUFFER, 0, 8, 1);
-		check(!second.isBuffer(firstBuffer) && !gl.isBuffer(secondBuffer), "GL names must remain scoped to their own window.");
-		var foreignRejected = false;
-		try second.deleteBuffer(firstBuffer) catch (_:haxe.Exception) foreignRejected = true;
-		check(foreignRejected && gl.isBuffer(firstBuffer) && second.isBuffer(secondBuffer), "Deleting a foreign name must preserve both buffers.");
+		// As on Lime, whose windows' contexts share objects: buffers are found from either window's GL
+		check(second.isBuffer(firstBuffer) && gl.isBuffer(secondBuffer), "The windows' contexts must share their buffers.");
+		final firstFramebuffer = gl.createFramebuffer();
+		gl.bindFramebuffer(GL.FRAMEBUFFER, firstFramebuffer);
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		check(gl.isFramebuffer(firstFramebuffer) && !second.isFramebuffer(firstFramebuffer), "A framebuffer must stay in the context that made it.");
+		// A delete from another window's GL deletes the object in its own context, as Lime does, and leaves the rest
+		final spare = gl.createBuffer();
+		gl.bindBuffer(GL.ARRAY_BUFFER, spare);
+		gl.bindBuffer(GL.ARRAY_BUFFER, firstBuffer);
+		second.deleteBuffer(spare);
+		second.deleteFramebuffer(firstFramebuffer);
+		check(!gl.isBuffer(spare) && !gl.isFramebuffer(firstFramebuffer) && gl.isBuffer(firstBuffer) && second.isBuffer(secondBuffer),
+			"Deleting another window's objects must delete them in their own context and preserve the others.");
 		check(gl.getParameter(GL.ARRAY_BUFFER_BINDING) == firstBuffer && second.getParameter(GL.ARRAY_BUFFER_BINDING) == secondBuffer,
 			"Stored views must select their own bindings.");
 		final firstFence = gl.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -875,7 +885,7 @@ class LimeNativeGLSmoke
 		check(gl.checkFramebufferStatus(GL.FRAMEBUFFER) == GL.FRAMEBUFFER_COMPLETE, "The color and depth/stencil attachments must be complete.");
 
 		webgl2.drawBuffers([GL.COLOR_ATTACHMENT0, GL.COLOR_ATTACHMENT1, GL.COLOR_ATTACHMENT2]);
-		webgl2.clearBufferfv(GL.COLOR, 0, new Float32Array([12.0, 1.0, 0.0, 0.0, 1.0]), 4);
+		webgl2.clearBufferfv(GL.COLOR, 0, new Float32Array([12.0, 1.0, 0.0, 0.0, 1.0]), 1);
 		es3.clearBufferiv(GL.COLOR, 1, new Int32Array([-3, 2, -1, 4]));
 		GL.clearBufferuiv(GL.COLOR, 2, new UInt32Array([5, 6, 7, 8]));
 		GL.clearBufferfi(GL.DEPTH_STENCIL, 0, 0.5, 7);
@@ -1079,7 +1089,7 @@ class LimeNativeGLSmoke
 		GL.uniform1f(gl.getUniformLocation(program, "f1"), 0.5);
 		gl.uniform2f(gl.getUniformLocation(program, "f2"), 0.25, 0.75);
 		GL.uniform3f(gl.getUniformLocation(program, "f3"), 0.125, 0.5, 0.875);
-		webgl2.uniform2iv(gl.getUniformLocation(program, "i2"), new Int32Array([-2, 3]), 4, 1);
+		webgl2.uniform2iv(gl.getUniformLocation(program, "i2"), new Int32Array([100, -2, 3]), 1, 2);
 		GL.uniform3i(gl.getUniformLocation(program, "i3"), 4, -5, 6);
 		gl.uniform4i(gl.getUniformLocation(program, "i4"), 7, 8, -9, 10);
 		GL.uniform1ui(gl.getUniformLocation(program, "u1"), -1);
@@ -1092,7 +1102,7 @@ class LimeNativeGLSmoke
 		web.uniformMatrix2fv(gl.getUniformLocation(program, "square"), false, new Float32Array([1.0, 2.0, 3.0, 4.0]));
 		final columns = gl.getUniformLocation(program, "columns");
 		final matrix = new Float32Array([100.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
-		webgl2.uniformMatrix2x3fv(columns, false, matrix, 4, 1);
+		webgl2.uniformMatrix2x3fv(columns, false, matrix, 1, 6);
 		final uniformReadback = Bytes.alloc(32);
 		uniformReadback.fill(0, uniformReadback.length, 0xa5);
 		final uniformOut:DataPointer = uniformReadback;
@@ -1121,7 +1131,7 @@ class LimeNativeGLSmoke
 		var vectorRejected = false;
 		try GL.uniform2fv(vectors, 0x7fffffff, values + 4) catch (_:haxe.io.Error) vectorRejected = true;
 		var matrixRejected = false;
-		try webgl2.uniformMatrix2x3fv(columns, false, matrix, 4, 2) catch (_:haxe.io.Error) matrixRejected = true;
+		try webgl2.uniformMatrix2x3fv(columns, false, matrix, 1, 12) catch (_:haxe.io.Error) matrixRejected = true;
 		check(vectorRejected && matrixRejected, "Uniform uploads must reject a count beyond the source range.");
 		#end
 		Sys.println("PASS native GL uniform value readback");
@@ -1203,7 +1213,8 @@ class LimeNativeGLSmoke
 			"A completed query must become readable and release its active binding.");
 		es3.getQueryObjectuiv(query, GL.QUERY_RESULT, pointer + 4);
 		check(values.getInt32(4) == 1 && values.sub(0, 4).toHex() == "aabbccdd" && values.sub(8, 4).toHex() == "aabbccdd"
-			&& webgl2.getQueryParameter(query, GL.QUERY_RESULT) == null, "The native query must write its result through the selected pointer range.");
+			&& webgl2.getQueryParameter(query, GL.QUERY_RESULT) == 1 && webgl2.getQueryParameter(query, GL.QUERY_RESULT_AVAILABLE) == true,
+			"The native query must write its result through the selected pointer range, and Lime 8.4's getQueryParameter give it (#2677).");
 		#if !harness_capture
 		var rejected = false;
 		try GL.getQueryObjectuiv(query, GL.QUERY_RESULT, pointer + 9) catch (_:haxe.io.Error) rejected = true;

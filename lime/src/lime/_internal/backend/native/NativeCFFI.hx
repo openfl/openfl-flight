@@ -21,7 +21,9 @@ class NativeCFFI
 	{
 		final window = Std.downcast(handle, Window);
 		if (window == null || window.context == null || window.context.gl == null) return;
-		(window.context.gl : NativeGLCommands).makeCurrent();
+		final gl:NativeGLCommands = window.context.gl;
+		gl.makeCurrent();
+		NativeOpenGLRenderContext.selected = gl;
 	}
 
 	#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_window)

@@ -5409,3 +5409,45 @@ browser (`lime-stock-openfl`) and build it through the lime frontend, without op
   43 of 43 demos on HashLink and on hxcpp. The first hxcpp pass hit a full shared disk at Tilemap, and its
   FlxPexParser frame differed by 3.56% in particle timing; both, and the three demos left unrun, passed on rerun
   (0.00%).
+
+## Lime 8.4 OpenGL calls (b30, 2026-12-24)
+
+Lime 8.4's `graphics.OpenGLTest` failed 12 of its 36 cases on lime-flight here (9 failures, 3 errors). Stock
+passes all 36. Each came from lime-flight's own GL layer, not from Flight:
+
+- **WebGL 2 offsets count elements.** `bufferData`, `bufferSubData`, `readPixels`, the texture uploads, the
+  `uniform*v` and `uniformMatrix*fv` calls and `clearBuffer*v` took `srcOffset`, `dstOffset`, `srcLength` and
+  `length` as bytes, and the vector uniforms ignored them. As in WebGL 2 and Lime 8.4, they now count elements of
+  the view (helpers after stock's `__viewElements`, `__viewBytes` and `__viewPointer`). An offset or length past
+  the view still throws `OutsideBounds`, as lime-flight did before and as WebGL 2 rejects it; stock Lime clamps it
+  to the view. Lime's test does not reach that case. `test/flight-app/LimeNativeGLSmoke.hx` had encoded the byte
+  offsets for its Float32 and Int32 views; its calls now give elements.
+- **State the native table did not list.** `getFloat(POINT_SIZE)` read 0 and `getIntegeri_v` threw for the vertex
+  binding queries, because `openfl_stage3d_getStateCount` sizes each query from a table. It now lists
+  `POINT_SIZE`, `POINT_SIZE_RANGE`, `POINT_SIZE_GRANULARITY`, the vertex attribute binding limits, and (indexed)
+  `VERTEX_BINDING_BUFFER`, `_DIVISOR`, `_OFFSET` and `_STRIDE`.
+- **`getQueryParameter`** returned null. As Lime 8.4 (#2677) it reads the query through the typed getter, with
+  `QUERY_RESULT_AVAILABLE` as a Bool. The native GL smoke had asserted the old null; it now checks the result.
+- **A buffer mapping is one pointer.** `mapBufferRange` and `getBufferPointerv` gave two `DataPointer` objects for
+  one mapping, where Lime's address is one number; they now give the same one while it stays mapped.
+- **GL calls go to the current context.** On Lime, a window's `context.gl` calls whatever context is current.
+  lime-flight's made its own window's context current on every call. A context made current through Lime's
+  `lime_window_context_make_current` now takes every window's GL calls, as on Lime, until the application next
+  renders a window (which makes that window's own current, as Lime's loop does). An object is named and deleted in
+  the context that made it, as Lime defers a delete from another context to the object's own. Whether an object
+  is one is asked of the current context: another context's buffers, textures, renderbuffers, programs, shaders
+  and samplers are found there by name, since the contexts share them; framebuffers, vertex arrays, queries and
+  transform feedbacks are not, as in GL (`NativeGLCommands.isObjectHere`).
+- **Windows' contexts share objects.** Flight's SDL host made each window's GL context on its own. As Lime's SDL
+  backend does, `native/desktop-window/sdl-gl-context-sharing.patch` shares a new window's context with the one
+  current as it is made, and makes it unshared where sharing is refused (recorded in `agents/flight-upstream.md`).
+  lime-flight's own native GL smoke (`test/flight-app/LimeNativeGLSmoke.hx`) had asserted the earlier isolation
+  (buffers not found across windows, a delete from another window refused); it now checks Lime's behaviour.
+- **`Window.readPixels` reads its own window (#2649).** It makes the window's context current and reads its
+  default framebuffer, whatever framebuffer that context has bound, and restores the read binding.
+
+Result: `OpenGLTest` passes 36 of 36 cases (110 assertions, as stock) on HashLink with SDL and with Winit, as stock
+does on HashLink. On hxcpp both pass 20 and then crash in `testGLObjectsStayRegisteredWhileOtherThreadsCollect`, a
+fault in hxcpp 4.3.2's collector when several threads force collections at once, reproduced without Lime or GL
+(`agents/lime-upstream.md`); with that case left out lime-flight passes the other 35 on hxcpp. Logs are in
+`evidence/opengl-b30`.

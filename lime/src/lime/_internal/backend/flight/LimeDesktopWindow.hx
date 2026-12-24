@@ -386,6 +386,8 @@ class LimeDesktopWindow
 		}
 		#end
 		final gl = desktop.backend == SDL;
+		// The window's own context is current for its frame, as in Lime's loop
+		lime._internal.backend.native.NativeOpenGLRenderContext.selected = null;
 		if (gl && !desktop.makeGlContextCurrent()) throw new haxe.Exception("Flight could not select the SDL render context.");
 		host.render.dispatch(renderContext);
 		if (gl && desktop.isOpen() && !desktop.presentGl()) throw new haxe.Exception("Flight could not present the SDL frame.");

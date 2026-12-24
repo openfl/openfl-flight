@@ -1565,3 +1565,14 @@ for the remaining patches and their probe coverage.
   shared loop with a timeout under `ControlFlow::Wait` and restores `ControlFlow::Poll`, and `create_winit_host_wake`,
   a `WinitHostWake` over the loop's `EventLoopProxy`. The overlay's `openfl_desktop_wait_winit_host` calls them.
   lime-flight's use is recorded in `agents/flight-gaps.md` (Lime 8.4 frame loop waits).
+
+### Windows' GL contexts sharing objects (2026-12-24)
+
+- **Ask: an SDL window's GL context shares objects with the context current when it is made.** Flight's SDL host
+  made each window's GL context on its own, so one window's textures and buffers could not be drawn in another.
+  Lime's SDL backend shares each new window's context with the current one (`SDL_GL_SHARE_WITH_CURRENT_CONTEXT`),
+  falling back to an unshared context where sharing is refused, and Lime 8.4's `OpenGLTest`
+  (`testWindowsShareTextures`) checks that a texture made for one window is one in another's context.
+  `native/desktop-window/sdl-gl-context-sharing.patch` sets the attribute when a GL context is current as the window
+  is made, retries without it if creation fails, and clears it after. It has no Lime or OpenFL names. lime-flight's
+  use is recorded in `agents/flight-gaps.md` (Lime 8.4 OpenGL calls).
