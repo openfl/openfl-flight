@@ -1645,8 +1645,11 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
     also paints its own selection, a #0078d7 fill at 0.35 alpha drawn only when the field is selectable, which is
     not the stage's.
   - **Monochrome (792 pixels).** The call sends the field's `CanvasTextRaster` through the capability's
-    `set_text_raster`, which our text canvas leaves `None`, so the text came out antialiased. That one is ours to
-    fix by implementing the hook, so it needs no ask.
+    `set_text_raster`, which our text canvas leaves `None`, so the text came out antialiased. Our canvas could
+    honour `antialiasing`, but not `hinting` or `fractional_positioning`. It is left unset: once the hook is set,
+    `explain_canvas_text_raster` reports every raster field as applied, so the canvas would claim settings it
+    ignores (review ruling, 2026-12-24). The GL and WGPU stage renderers call the same hook on this capability,
+    and our adapter keeps RichText at the default `Greyscale`, so setting it would not change stage pixels.
   - **Device scale (read from the code, not measured).** The call creates its own surface and paints in its
     identity space at 1x. Our stage text rasterizes at the renderer's pixel ratio (`set_transform(ratio)`), and
     the call has no parameter for it. `BitmapData.draw` always runs at ratio 1 here, so this could not be
@@ -1658,5 +1661,8 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
     returned layout lets the caller draw the caret and selection.
   - **Second ask, a correctness fix:** stroke the border at `(0.5, 0.5, w - 1, h - 1)` as OpenFL's renderers do,
     and leave the selection to the caller, or paint it as the GL text-input overlay does.
+  - **Third ask:** let a canvas capability declare which `CanvasTextRaster` fields it applies (for example a
+    set of applied fields beside `set_text_raster`), so `explain_canvas_text_raster` lists the rest as
+    unsupported instead of reporting all of them applied. A host could then honour `antialiasing` alone.
   - **With both:** the overlay would call Flight's painter on its own text canvas, and the GL `pub` half of the
     patch would go. `dep:tiny-skia` would remain until the shape-fill fallback has a Flight rasterizer.
