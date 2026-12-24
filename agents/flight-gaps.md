@@ -5421,8 +5421,12 @@ passes all 36. Each came from lime-flight's own GL layer, not from Flight:
   `uniform*v` and `uniformMatrix*fv` calls and `clearBuffer*v` took `srcOffset`, `dstOffset`, `srcLength` and
   `length` as bytes, and the vector uniforms ignored them. As in WebGL 2 and Lime 8.4, they now count elements of
   the view (helpers after stock's `__viewElements`, `__viewBytes` and `__viewPointer`). An offset or length past
-  the view still throws `OutsideBounds`, as lime-flight did before and as WebGL 2 rejects it; stock Lime clamps it
-  to the view. Lime's test does not reach that case. `test/flight-app/LimeNativeGLSmoke.hx` had encoded the byte
+  the view is kept within it, as stock Lime keeps it (review ruling 2026-12-24: lime-flight matches Lime, not
+  WebGL 2, which would reject it): a negative offset counts from 0, an offset past the end leaves nothing, and a
+  length past the view (or negative) takes the rest. Lime's test does not reach that case;
+  `LimeNativeGLSmoke` covers it for buffers, a uniform matrix and a compressed upload, where the driver then
+  rejects the short block with `INVALID_VALUE`. Raw-pointer calls (`DataPointer` plus a count) still throw
+  `OutsideBounds` past their bytes, since nothing there gives a view to keep within. `test/flight-app/LimeNativeGLSmoke.hx` had encoded the byte
   offsets for its Float32 and Int32 views; its calls now give elements.
 - **State the native table did not list.** `getFloat(POINT_SIZE)` read 0 and `getIntegeri_v` threw for the vertex
   binding queries, because `openfl_stage3d_getStateCount` sizes each query from a table. It now lists
@@ -5452,4 +5456,4 @@ Result: `OpenGLTest` passes 36 of 36 cases (110 assertions, as stock) on HashLin
 does on HashLink. On hxcpp both pass 20 and then crash in `testGLObjectsStayRegisteredWhileOtherThreadsCollect`, a
 fault in hxcpp 4.3.2's collector when several threads force collections at once, reproduced without Lime or GL
 (`agents/lime-upstream.md`); with that case left out lime-flight passes the other 35 on hxcpp. Logs are in
-`evidence/opengl-b30`.
+`evidence/opengl-b30` beside the repo.

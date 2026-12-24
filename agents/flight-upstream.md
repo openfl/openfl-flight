@@ -1599,7 +1599,7 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
 
 - **Nine-slice paint (af719938e).** Findings 1 and 2 of "Nine-slice paint mapping: not adopted" are fixed: the full line
   state is re-emitted before each region's pieces, and `drawTriangles` keeps its geometry
-  (`evidence/scale9-d3f6ae6/scale9_repro.txt`). Finding 3 (cost) stands: on an idle machine 56 commands map in
+  (`evidence/scale9-d3f6ae6/scale9_repro.txt` beside the repo). Finding 3 (cost) stands: on an idle machine 56 commands map in
   144.6 µs with paint and 4.0 µs geometry-only, still about 36 times. The overlay still keeps the 9.5.2 paint rules,
   since the paint model question in flight-gaps is unchanged.
 - **Finding: the hxcpp facade's scalar pointer types lag the C functions (flight-hx 211d540c).** With bf0fb799d and

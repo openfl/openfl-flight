@@ -279,6 +279,18 @@ class LimeNativeGLSmoke
 		webgl2.getBufferSubData(GL.ARRAY_BUFFER, 0, viewBytes);
 		check(gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE) == 2 && viewBytes.toHex() == "1122",
 			"The WebGL 2 view must preserve the typed array offset and requested length.");
+		// Lime keeps an offset or length past the view within it rather than rejecting it as WebGL 2 does
+		webgl2.bufferData(GL.ARRAY_BUFFER, view, GL.STATIC_DRAW, 2, 9);
+		final pastLength = gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE);
+		webgl2.bufferSubData(GL.ARRAY_BUFFER, 0, view, 3, -1);
+		final clampedBytes = Bytes.alloc(2);
+		webgl2.getBufferSubData(GL.ARRAY_BUFFER, 0, clampedBytes);
+		webgl2.bufferData(GL.ARRAY_BUFFER, view, GL.STATIC_DRAW, 7, 1);
+		final pastOffset = gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE);
+		webgl2.bufferData(GL.ARRAY_BUFFER, view, GL.STATIC_DRAW, -3, 0);
+		final negativeOffset = gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE);
+		check(pastLength == 2 && clampedBytes.toHex() == "3333" && pastOffset == 0 && negativeOffset == 4 && gl.getError() == GL.NO_ERROR,
+			"A WebGL 2 offset or length past the view must be kept within the view, as Lime keeps it.");
 		#end
 		GL.deleteBuffer(buffer);
 		check(!gl.isBuffer(buffer) && GL.getParameter(GL.ARRAY_BUFFER_BINDING) == null, "Deleting a bound buffer must remove its binding.");
@@ -667,10 +679,9 @@ class LimeNativeGLSmoke
 		source.blit(8, red, 0, 8);
 		webgl2.compressedTexImage2D(GL.TEXTURE_2D, 0, etc2, 4, 4, 0, new UInt8Array(source, 4, 12), 4, 8);
 		#if !harness_capture
-		var rejected = false;
-		try webgl2.compressedTexImage2D(GL.TEXTURE_2D, 0, etc2, 4, 4, 0, new UInt8Array(source, 4, 11), 4, 8)
-		catch (error:haxe.io.Error) rejected = error == haxe.io.Error.OutsideBounds;
-		check(rejected, "A compressed upload must respect the end of its typed view.");
+		// The length past the view is kept within it, as Lime keeps it, so the driver gets 7 of the block's 8 bytes
+		webgl2.compressedTexImage2D(GL.TEXTURE_2D, 0, etc2, 4, 4, 0, new UInt8Array(source, 4, 11), 4, 8);
+		check(gl.getError() == GL.INVALID_VALUE, "A compressed upload must stop at the end of its typed view.");
 		#end
 
 		final layers = gl.createTexture();
@@ -1130,9 +1141,13 @@ class LimeNativeGLSmoke
 		check(readRejected, "A uniform query must reject insufficient space for the linked type.");
 		var vectorRejected = false;
 		try GL.uniform2fv(vectors, 0x7fffffff, values + 4) catch (_:haxe.io.Error) vectorRejected = true;
-		var matrixRejected = false;
-		try webgl2.uniformMatrix2x3fv(columns, false, matrix, 1, 12) catch (_:haxe.io.Error) matrixRejected = true;
-		check(vectorRejected && matrixRejected, "Uniform uploads must reject a count beyond the source range.");
+		check(vectorRejected, "A raw uniform upload must reject a count beyond the source range.");
+		// A WebGL 2 length past the view is kept within it, as Lime keeps it, so this uploads the six values left
+		matrix[1] = 7.0;
+		webgl2.uniformMatrix2x3fv(columns, false, matrix, 1, 12);
+		final clampedMatrix:Float32Array = webgl2.getUniform(program, columns);
+		check(gl.getError() == GL.NO_ERROR && clampedMatrix[0] == 7 && clampedMatrix[5] == 6,
+			"A WebGL 2 uniform length past the view must upload what the view holds.");
 		#end
 		Sys.println("PASS native GL uniform value readback");
 

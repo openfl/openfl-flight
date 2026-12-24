@@ -193,7 +193,7 @@ segmentation fault in `GlobalAllocator::MarkAll`, inside `hx::InternalCollect`
 on one of those threads, for stock Lime 8.4.0-rc.1 and lime-flight alike, and
 more often on a loaded machine. A program with no Lime and no GL (three threads
 forcing full collections while the main thread allocates) crashes in the same
-frame 10 times out of 10 (`evidence/opengl-b30/hxcpp-gc-repro`). So the case
+frame 10 times out of 10 (`evidence/opengl-b30/hxcpp-gc-repro` beside the repo). So the case
 tests hxcpp's concurrent forced collection rather than Lime's GL objects, and
 it ends the suite on hxcpp. Proposal: on hxcpp, let one thread force the
 collections, or run the case in its own child process as proposed under

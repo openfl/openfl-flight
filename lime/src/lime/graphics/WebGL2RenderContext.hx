@@ -2550,18 +2550,16 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		return this.getSamplerParameter(sampler, pname);
 	}
 
-	// srcOffset, srcLength and length count elements of the view, as in WebGL 2 and Lime 8.4. A length of 0 or none
-	// takes the rest of the view. An offset or length past the view is rejected, as WebGL 2 rejects it, where Lime
-	// keeps it within the view
+	// srcOffset, srcLength and length count elements of the view, as in WebGL 2 and Lime 8.4, and are kept within
+	// it as Lime keeps them: a negative offset counts from 0, an offset past the end leaves nothing, and a length of
+	// 0, none, a negative one or one past the view takes the rest of the view
 	private static function viewElements(view:ArrayBufferView, offset:Null<Int>, length:Null<Int>):Int
 	{
-		final start = offset ?? 0;
-		final size = view?.length ?? 0;
-		if (start < 0 || start > size) throw haxe.io.Error.OutsideBounds;
-		final available = size - start;
-		if (length == null || length == 0) return available;
-		if (length < 0 || length > available) throw haxe.io.Error.OutsideBounds;
-		return length;
+		if (view == null) return 0;
+		final start = (offset != null && offset > 0) ? offset : 0;
+		final available = view.length - start;
+		if (available <= 0) return 0;
+		return (length != null && length > 0 && length < available) ? length : available;
 	}
 
 	private static inline function viewBytes(view:ArrayBufferView, offset:Null<Int>, length:Null<Int>):Int
@@ -2571,11 +2569,11 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 
 	private static function viewPointer(view:ArrayBufferView, offset:Null<Int>):DataPointer
 	{
-		final start = offset ?? 0;
-		if (start < 0 || start > (view?.length ?? 0)) throw haxe.io.Error.OutsideBounds;
 		if (view == null) return null;
 		final pointer:DataPointer = view;
-		return start == 0 ? pointer : pointer + start * view.bytesPerElement;
+		if (offset == null || offset <= 0) return pointer;
+		final start = offset > view.length ? view.length : offset;
+		return pointer + start * view.bytesPerElement;
 	}
 
 	@:from private static function fromRenderContext(context:RenderContext):WebGL2RenderContext return context.webgl2;
