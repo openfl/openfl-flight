@@ -1,5 +1,7 @@
 package lime.system;
 
+#if (lime >= "8.4.0-rc.1")
+
 /**
 	A location the device reported, from `Geolocation.onUpdate`. A value the
 	device doesn't know, as the altitude of a location from the network, is
@@ -77,3 +79,4 @@ class GeolocationPosition
 		this.timestamp = timestamp;
 	}
 }
+#end

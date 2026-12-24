@@ -1,5 +1,7 @@
 package lime._internal.backend.html5;
 
+#if (lime >= "8.4.0-rc.1")
+
 import haxe.Timer;
 import js.Browser;
 import lime.system.Geolocation;
@@ -226,3 +228,4 @@ class HTML5Geolocation
 			number(coords.altitudeAccuracy), number(coords.speed), number(coords.heading), number(position.timestamp));
 	}
 }
+#end
