@@ -421,18 +421,30 @@ class Window
 	private var primaryTouch:Touch;
 	#end
 
+	#if lime_stock_openfl
+	// The attributes the window was made with, as Lime keeps them; stock OpenFL's NativeWindow reads them
+	@:noCompletion private var __attributes:WindowAttributes;
+	#end
+
 	private function new(application:Application, #if lime_stock_openfl attributes:WindowAttributes, ?host:WindowHost #else host:WindowHost #end)
 	{
 		#if lime_stock_openfl
+		__attributes = attributes ?? {};
 		final createsHost = host == null;
-		if (createsHost) host = lime._internal.backend.flight.LimeWebWindow.open(attributes ?? {});
+		#if (js && html5)
+		if (createsHost) host = lime._internal.backend.flight.LimeWebWindow.open(__attributes);
+		#else
+		// Natively, the application opens the desktop window its loop runs, as it does for createWindow
+		if (createsHost) host = application.__openStockWindowHost(__attributes);
+		#end
 		#end
 		this.application = application;
 		this.host = host;
 		id = nextId++;
 		parameters = host.parameters;
 		element = host.element;
-		#if (!lime_doc_gen || flash || openfl)
+		#if ((!lime_doc_gen || flash || openfl) && !lime_stock_openfl)
+		// Stock OpenFL's Window makes its own Stage after this constructor, as on Lime
 		stage = host.stage;
 		#end
 		context = wrapContext(host.operations.context());

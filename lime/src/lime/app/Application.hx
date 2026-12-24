@@ -259,27 +259,9 @@ class Application extends Module
 		#if (js && html5 && flight_esm)
 		final host = LimeWebWindow.open(attributes ?? {});
 		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-		#if (lime >= "8.4.0-rc.1")
-		__seedFrameConfiguration(attributes);
-		#end
-		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(),
-			value -> #if (lime >= "8.4.0-rc.1") desktopFrameRate = __setFrameRateFromWindow(value) #else desktopFrameRate = value #end)
-		catch (error:DesktopWindowCreationError)
-		{
-			var detail = error.detail ?? error.message;
-			// The Flight SDL diagnostic prefixes the platform message with its failing stage.
-			if (StringTools.startsWith(detail, "flight-host-sdl "))
-			{
-				final separator = " failed: ";
-				final stageEnd = detail.indexOf(separator);
-				if (stageEnd >= 0) detail = detail.substr(stageEnd + separator.length);
-			}
-			__windowCreationError = detail;
-			return null;
-		};
+		final desktop = openDesktopWindow(attributes);
+		if (desktop == null) return null;
 		final host = desktop.host;
-		desktopWindows.push(desktop);
-		host.events.subscribeClose(() -> desktopWindows.remove(desktop));
 		#end
 		#if ((js && html5 && flight_esm) || (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp)))
 		try
@@ -301,6 +283,55 @@ class Application extends Module
 		throw new haxe.Exception("Creating a Lime window requires the Flight desktop or browser host.");
 		#end
 	}
+
+	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	// Opens a desktop window the loop runs, or gives null with the reason in __windowCreationError
+	private function openDesktopWindow(attributes:WindowAttributes):LimeDesktopWindow
+	{
+		#if (lime >= "8.4.0-rc.1")
+		__seedFrameConfiguration(attributes);
+		#end
+		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(),
+			value -> #if (lime >= "8.4.0-rc.1") desktopFrameRate = __setFrameRateFromWindow(value) #else desktopFrameRate = value #end)
+		catch (error:DesktopWindowCreationError)
+		{
+			var detail = error.detail ?? error.message;
+			// The Flight SDL diagnostic prefixes the platform message with its failing stage.
+			if (StringTools.startsWith(detail, "flight-host-sdl "))
+			{
+				final separator = " failed: ";
+				final stageEnd = detail.indexOf(separator);
+				if (stageEnd >= 0) detail = detail.substr(stageEnd + separator.length);
+			}
+			__windowCreationError = detail;
+			return null;
+		};
+		desktopWindows.push(desktop);
+		desktop.host.events.subscribeClose(() -> desktopWindows.remove(desktop));
+		return desktop;
+	}
+
+	// The desktop window a window's host belongs to
+	@:allow(lime._internal.backend.flight.LimeWindowBackend)
+	private function __desktopWindow(window:Window):LimeDesktopWindow
+	{
+		for (desktop in desktopWindows) if (desktop.host == window.host) return desktop;
+		return null;
+	}
+	#end
+
+	#if (lime_stock_openfl && openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	// The host of a window stock OpenFL makes itself (`new openfl.display.Window(application, attributes)`), which
+	// opens no host of its own natively; as Lime's native window, one that cannot be opened ends the constructor
+	@:allow(lime.ui.Window)
+	private function __openStockWindowHost(attributes:WindowAttributes):WindowHost
+	{
+		__windowCreationError = null;
+		final desktop = openDesktopWindow(attributes);
+		if (desktop == null) throw new haxe.Exception('Could not create a window: $__windowCreationError');
+		return desktop.host;
+	}
+	#end
 
 	/** Executes the application through the Flight host. **/
 	public function exec():Int
@@ -622,7 +653,20 @@ class Application extends Module
 			#end
 			__checkForAllWindowsClosed();
 		});
+		#if (js && html5)
 		if (webRunning && !host.events.closed) host.operations.exec();
+		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		// As bind does for the windows it makes: the services, touches, controllers and, with the first window, sound
+		retainedServicesClosed = false;
+		attachTouchCallbacks();
+		attachControllerCallbacks();
+		if (__window == null)
+		{
+			AudioManager.init();
+			AudioManager.openDefaultDevice();
+		}
+		__desktopWindow(window)?.watchClose(() -> window.close());
+		#end
 	}
 	#end
 

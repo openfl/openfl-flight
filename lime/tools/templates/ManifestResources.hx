@@ -60,13 +60,25 @@ class ManifestResources
 		final library = AssetLibrary.fromManifest(manifest);
 		if (library == null) throw 'Invalid asset manifest for ${name}';
 		Assets.registerLibrary(name, library);
-		::if coupled::
+		::if (coupled && !stockOpenFL)::
 		#if sys
 		for (asset in manifest.assets)
 		{
 			if (asset.type != AssetType.FONT) continue;
 			final font = Assets.getFont(name + ":" + asset.id, false);
 			if (font.fontType == FontType.EMBEDDED) @:privateAccess font.__registerAssetFont();
+		}
+		#end
+		::elseif stockOpenFL::
+		#if sys
+		// As Lime's ManifestResources does for stock OpenFL: each font asset is registered with OpenFL as an
+		// openfl.text.Font copied from Lime's, so text formats find it by name
+		for (asset in manifest.assets)
+		{
+			if (asset.type != AssetType.FONT) continue;
+			final font = new openfl.text.Font();
+			@:privateAccess font.__fromLimeFont(lime.utils.Assets.getFont(name + ":" + asset.id, false));
+			openfl.text.Font.registerFont(font);
 		}
 		#end
 		::end::

@@ -4057,7 +4057,23 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	public function getExtension(name:String):Dynamic
 	{
 		final gl = commands();
+		if (name == "EXT_bgra" && hasCoreBGRA(gl))
+		{
+			var extension = bgraExtensions.get(gl);
+			if (extension == null) bgraExtensions.set(gl, extension = @:privateAccess new lime.graphics.opengl.ext.EXT_bgra());
+			return extension;
+		}
 		return gl.getExtensionObject(name, () -> NativeGLExtensions.create(name, (this : OpenGLRenderContext)) ?? gl.getExtension(name));
+	}
+
+	// BGRA pixel data is core in desktop OpenGL from 1.2. Flight's core-profile context no longer lists GL_EXT_bgra,
+	// which the compatibility context Lime makes does, and stock OpenFL uploads its BGRA bitmaps only where it is found
+	private static final bgraExtensions = new haxe.ds.ObjectMap<NativeGLCommands, Dynamic>();
+
+	private static function hasCoreBGRA(gl:NativeGLCommands):Bool
+	{
+		final version:String = gl.getParameter(0x1F02); // VERSION
+		return version != null && !StringTools.startsWith(version, "OpenGL ES");
 	}
 }
 #end

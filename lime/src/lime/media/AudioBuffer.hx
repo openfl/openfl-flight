@@ -33,6 +33,9 @@ class AudioBuffer
 	private var load:Void->Future<AudioClip>;
 	private var generation = 0;
 	@:noCompletion private var __isDisposed = false;
+	// Lime's open Vorbis stream, which it holds without lime-vorbis as Dynamic; lime-flight decodes through Flight, so
+	// it stays null, as stock OpenFL's Sound reads it
+	@:noCompletion private var __srcVorbisFile:Dynamic;
 	/**
 		A streamed buffer (`fromBytesStream`, `fromFileStream` and the like) leaves `data` null, as Lime 8.4's does.
 		Flight decodes a sound whole, so its 16-bit samples are kept here for `readSamples` instead of being decoded

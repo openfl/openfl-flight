@@ -5365,3 +5365,47 @@ cases this fixes on the same machine.
   thread and for the desktop worker loop, it alone took an idle Winit window past the test's bound of 100 a second.
   The loop now reads when the next event is due under the loop's mutex (`NativeWorkerLoop.nextEventTime`, which also
   counts `MainLoop`'s pending events) and calls `progress()` only when one is (`hasDueEvents`).
+
+## Stock OpenFL natively over lime-flight (b19, 2026-12-23)
+
+Unchanged OpenFL 9.5.2 now builds and runs natively over lime-flight, on HashLink and hxcpp under SDL. Before
+this, lime-flight's tools built native apps with the openfl-flight frontend only, so the native "stock-openfl"
+HaxeFlixel lanes ran openfl-flight. The tools now detect stock OpenFL natively as they already did in the
+browser (`lime-stock-openfl`) and build it through the lime frontend, without openfl-flight's sources.
+
+- **One desktop detector.** The Flight desktop package detector (`openfl_flight_native_host`, the
+  `openfl_flight_desktop_*` defines, the Stage3D WGPU defines) moved from openfl-flight's `ExtraParamsMacro`
+  into the shared `flighthost.DesktopDefines`. openfl-flight calls it, and the lime frontend calls it directly,
+  so both see the same 66 defines.
+- **The `native` define.** Native builds define `native`, as real Lime's `include.xml` does. Stock OpenFL's
+  native paths test it, embedded font loading among them. Nothing in lime-flight, openfl-flight or flighthost
+  tests it.
+- **Windows.** Stock OpenFL makes its windows itself (`openfl.display.Window` calls `lime.ui.Window`'s
+  constructor, and stock `Application.createWindow` wires the window signals). Under `lime_stock_openfl` the
+  native constructor takes its desktop host from `Application.__openStockWindowHost`, and the stage is left to
+  stock OpenFL. Stock Stage's `__renderAfterEvent` reaches `render()` and `contextFlip()` on the window backend,
+  which make the SDL GL context current and present it.
+- **Fonts.** As Lime's ManifestResources does, each font asset is registered with OpenFL as an
+  `openfl.text.Font` copied from Lime's. `lime.text.Font` carries `__fontID`, `__fontPathWithoutDirectory` and an
+  empty `__initializeSource` (lime-flight reads a face's names and metrics as it loads it), which stock OpenFL's
+  `Font` and `TextEngine` use.
+- **BGRA uploads.** Stock OpenFL keeps native bitmaps as premultiplied BGRA and uploads them as BGRA only when
+  `getExtension("EXT_bgra")` returns an object; otherwise it uploads BGRA bytes as RGBA, swapping red and blue.
+  BGRA pixel data is core in desktop OpenGL from 1.2, and the compatibility context real Lime makes lists
+  `GL_EXT_bgra`, but Flight's core-profile context does not. lime-flight's `getExtension` returns `EXT_bgra` on
+  desktop OpenGL (not OpenGL ES). openfl-flight does not use this path.
+- **Audio.** The stock path opens the default audio device for the first window, as lime-flight's own windows do.
+  `AudioBuffer.__srcVorbisFile` exists (always null), since lime-flight decodes Vorbis without Lime's VorbisFile.
+- **Winit: out of scope (user, 2026-12-23).** Winit draws through WGPU alone, and stock OpenFL has no WGPU
+  renderer, so a stock window on Winit gets a custom context with no Cairo surface and draws nothing. Real Lime
+  has no Winit backend. A Cairo-only Winit path is not planned unless it proves useful. The HaxeFlixel check runs
+  stock OpenFL under SDL only and rejects `HAXEFLIXEL_LINUX_HOST=winit` with it.
+- **Check.** `scripts/check-haxeflixel.mjs` compares native stock OpenFL with the real-Lime reference like the
+  browser stock lane (BlendModes included, instead of openfl-flight's Flash blend check). The linux stock-openfl
+  FlxSpriteFilters known-divergence record is removed: it was measured on openfl-flight, which those lanes ran
+  before. Native stock OpenFL measures 1.89% on HashLink and hxcpp under SDL, inside the 2% artwork limit; the
+  browser stock lane, 2.61%, keeps its record.
+- **Result.** The HaxeFlixel catalog as stock OpenFL under SDL matches the real Lime 8.4.0-rc.1 reference on
+  43 of 43 demos on HashLink and on hxcpp. The first hxcpp pass hit a full shared disk at Tilemap, and its
+  FlxPexParser frame differed by 3.56% in particle timing; both, and the three demos left unrun, passed on rerun
+  (0.00%).

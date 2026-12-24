@@ -23,6 +23,20 @@ class LimeWindowBackend
 		this.window = window;
 	}
 
+	#if (lime_stock_openfl && openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	/** Selects the window's context, as Lime's NativeWindow does for stock OpenFL's Stage drawing after an event **/
+	public function render():Void
+	{
+		@:privateAccess window.application.__desktopWindow(window)?.makeContextCurrent();
+	}
+
+	/** Presents what was drawn, as Lime's NativeWindow does after stock OpenFL's Stage drew after an event **/
+	public function contextFlip():Void
+	{
+		@:privateAccess window.application.__desktopWindow(window)?.presentContext();
+	}
+	#end
+
 	#if (lime >= "8.4.0-rc.1")
 	/** The window's drags, made as the window is first asked to take or start one **/
 	public var drag(get, never):WindowDragDrop;

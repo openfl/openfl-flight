@@ -138,6 +138,15 @@ class Font
 	#end
 
 	@:noCompletion private var __fontPath:String;
+	// The font file's name, as Lime keeps it beside the path; stock OpenFL finds a registered font by either
+	@:noCompletion private var __fontPathWithoutDirectory(get, never):String;
+	// The asset a font is read from when first used, as Lime's ManifestResources gives it to stock OpenFL's fonts
+	@:noCompletion private var __fontID:String;
+
+	private function get___fontPathWithoutDirectory():String
+	{
+		return __fontPath == null ? null : haxe.io.Path.withoutDirectory(__fontPath);
+	}
 	@:noCompletion private var __fontFaceIndex:Int = 0;
 	#if sys
 	private var cmap:FontCmap;
@@ -296,7 +305,12 @@ class Font
 		#end
 		__fontPath = other.__fontPath;
 		__fontFaceIndex = other.__fontFaceIndex;
+		__fontID = other.__fontID;
 	}
+
+	// Lime reads a loaded face's names and metrics here; lime-flight reads them as the face is loaded (__fromBytes,
+	// __fromFile), so a font with a source has them already
+	@:noCompletion private function __initializeSource():Void {}
 	#end
 
 	#if (lime >= "8.4.0-rc.1")

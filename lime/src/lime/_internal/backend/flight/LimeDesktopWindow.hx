@@ -391,6 +391,20 @@ class LimeDesktopWindow
 		if (gl && desktop.isOpen() && !desktop.presentGl()) throw new haxe.Exception("Flight could not present the SDL frame.");
 	}
 
+	#if lime_stock_openfl
+	// Stock OpenFL's Stage draws a frame itself after an event, between Lime's NativeWindow.render, which selects the
+	// window's context, and contextFlip, which presents it
+	public function makeContextCurrent():Void
+	{
+		if (desktop.isOpen() && desktop.backend == SDL) desktop.makeGlContextCurrent();
+	}
+
+	public function presentContext():Void
+	{
+		if (desktop.isOpen() && desktop.backend == SDL) desktop.presentGl();
+	}
+	#end
+
 	private function inBackground():Bool
 	{
 		final value = desktop.query(6);

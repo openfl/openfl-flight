@@ -32,7 +32,11 @@ class ApplicationMain
 		::end::
 		#else
 		application.createWindow(attributes);
+		::if stockOpenFL::
+		// stock OpenFL makes its stage from the window itself, as on Lime
+		::else::
 		ApplicationBootstrap.bind(metadata);
+		::end::
 		#end
 		ManifestResources.load(start);
 		#if sys

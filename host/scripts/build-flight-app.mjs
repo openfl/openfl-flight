@@ -9,9 +9,8 @@ const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxm
 if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !main || !outputPath) {
   throw new Error('Usage: node host/scripts/build-flight-app.mjs <web|hl|cpp> <extracted Flight package> <source dir> <Main> <output dir> [assets dir] [project HXML] [openfl|lime]');
 }
-if (frontend !== 'openfl' && (frontend !== 'lime' || target !== 'web')) {
-  throw new Error('The Lime frontend currently supports web builds.');
-}
+// The lime frontend builds Lime or stock OpenFL over lime-flight without openfl-flight's sources.
+if (!['openfl', 'lime'].includes(frontend)) throw new Error(`Unknown frontend ${frontend}`);
 // The flighthost library root (host/ in the openfl-flight repository).
 const root = path.resolve(import.meta.dirname, '..');
 // The OpenFL frontend's sources: OPENFL_FLIGHT_ROOT, the openfl/ library beside host/, or the installed openfl-flight haxelib.
@@ -57,8 +56,10 @@ try {
     const runtimeMacro = nativeRuntime ? path.join(nativeRuntime, 'haxe') : compilerDirectory;
     if (!nativeRuntime) prepareFlightRuntimeMacro(flight, runtimeMacro);
     args.push('-cp', runtimeMacro);
-    // The desktop capabilities come from the one detector the haxelib also uses.
-    args.push('--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightDesktop()');
+    // The desktop capabilities come from the one detector (flighthost.DesktopDefines), which openfl-flight's
+    // macro, also used by the haxelib, adds OpenFL's defines to.
+    args.push('--macro', frontend === 'openfl' ? 'openfl.utils._internal.ExtraParamsMacro.configureFlightDesktop()'
+      : 'flighthost.DesktopDefines.configure()');
     // HashLink's fmt library beside an application that binds it (flighthost.HashLinkFormat)
     if (target === 'hl') args.push('--macro', 'flighthost.HashLinkFormat.configure()');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));

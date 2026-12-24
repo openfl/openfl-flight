@@ -44,7 +44,7 @@ class FlightPlatform extends PlatformTarget
 		final flight = Haxelib.getPath(new Haxelib("flight"), true);
 		sdk = FileSystem.exists(Path.combine(flight, "haxelib.json")) ? flight : Path.directory(flight);
 		usesOpenFL = Lambda.exists(project.haxelibs, library -> library.name == "openfl");
-		stockOpenFL = runtime == "web" && usesOpenFL && {
+		stockOpenFL = usesOpenFL && {
 			final library = Haxelib.getPath(new Haxelib("openfl"), true);
 			final marker = "openfl/_internal/Html5Esm.hx";
 			!FileSystem.exists(Path.combine(library, marker)) && !FileSystem.exists(Path.combine(library, "src/" + marker));
@@ -149,6 +149,7 @@ class FlightPlatform extends PlatformTarget
 		}
 		final coupled = usesOpenFL;
 		write("ManifestResources.hx", {libraries: Json.stringify(names), preload: Json.stringify(preload), coupled: coupled,
+			stockOpenFL: stockOpenFL,
 			embedded: embedded.length > 0 ? embedded : null});
 		final attributes:Dynamic = if (coupled)
 		{
@@ -209,7 +210,9 @@ class FlightPlatform extends PlatformTarget
 		final script = Path.combine(hostRoot(), "scripts/build-flight-app.mjs");
 		final hxml = Path.combine(haxeDirectory, buildType + ".hxml");
 		final output = runtime == "web" ? bin : Path.combine(targetDirectory, "obj");
-		final frontend = runtime == "web" && (!usesOpenFL || stockOpenFL) ? "lime" : "openfl";
+		// Stock OpenFL builds through the lime frontend on every runtime; Lime alone does on the web, and natively still
+		// takes the openfl frontend's desktop setup
+		final frontend = stockOpenFL || (runtime == "web" && !usesOpenFL) ? "lime" : "openfl";
 		final result = Sys.command("node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml, frontend]);
 		if (result != 0) Sys.exit(result);
 		if (runtime == "web")
@@ -275,7 +278,8 @@ class FlightPlatform extends PlatformTarget
 		final context = project.templateContext;
 		final lines:Array<String> = context.HAXE_FLAGS.split("\n");
 		final compileCpp = build && runtime == "cpp";
-		// As real Lime's include.xml, native builds define lime-cffi and lime-opengl; lime-flight serves the
+		// As real Lime's include.xml, native builds define native (which stock OpenFL's native paths test), lime-cffi
+		// and lime-opengl; lime-flight serves the
 		// CFFI-guarded paths from Flight. FlightPlatform builds only Linux and HTML5 (CommandLineTools), so a
 		// native build here is always a desktop one; mobile and wasm would take lime-opengles, as FlightDefines does. A native
 		// C-library define is turned on in the change that vendors its library, and only then (review ruling, 2026-12-19):
@@ -283,7 +287,7 @@ class FlightPlatform extends PlatformTarget
 		// pixman, FreeType and HarfBuzz there, linked as Lime links them with LIME_FREETYPE). lime-openal and
 		// lime-vorbis stay out until theirs are vendored.
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
-			: ["lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl", "lime-cairo",
+			: ["native", "lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl", "lime-cairo",
 				"lime-harfbuzz"];
 		// lime-webview, as Lime 8.4's include.xml defines it for native builds unless no-webview or lime-no-webview is
 		// set: StageWebView's client is vendored in host/native/thirdparty/stagewebview, with its pinned engine
@@ -299,7 +303,7 @@ class FlightPlatform extends PlatformTarget
 		if (stockOpenFL)
 		{
 			kept.push("lime-stock-openfl");
-			kept.push("howlerjs");
+			if (runtime == "web") kept.push("howlerjs");
 		}
 		if (!compileCpp) kept.push("no-compilation");
 		final result = lines.filter(line -> {

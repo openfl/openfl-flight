@@ -120,14 +120,6 @@
       },
       {
         "target": "linux",
-        "candidate": "stock-openfl",
-        "referenceLime": "8.4.0-rc.1",
-        "maxDifference": 0.03,
-        "reason": "The same StackBlur bug as the html5 row: real Lime 8.4.0-rc.1 blurs in Haxe on native too, and lime-flight blurs the area copied. Measured 2.26% under SDL and 2.37% under Winit, on HashLink and hxcpp.",
-        "record": "agents/lime-upstream.md (StackBlur blurs the unclipped rectangle after copyPixels)"
-      },
-      {
-        "target": "linux",
         "candidate": "openfl-flight",
         "referenceLime": "8.4.0-rc.1",
         "maxDifference": 0.04,
