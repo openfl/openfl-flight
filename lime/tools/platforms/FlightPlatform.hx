@@ -284,8 +284,9 @@ class FlightPlatform extends PlatformTarget
 		// native build here is always a desktop one; mobile and wasm would take lime-opengles, as FlightDefines does. A native
 		// C-library define is turned on in the change that vendors its library, and only then (review ruling, 2026-12-19):
 		// lime-curl (curl, Mbed TLS and zlib-ng in host/native/thirdparty), and lime-cairo and lime-harfbuzz (Cairo,
-		// pixman, FreeType and HarfBuzz there, linked as Lime links them with LIME_FREETYPE). lime-openal and
-		// lime-vorbis stay out until theirs are vendored.
+		// pixman, FreeType and HarfBuzz there, linked as Lime links them with LIME_FREETYPE), and lime-vorbis (libvorbis
+		// and libogg at Lime's pins in host/native/vorbis, behind lime.media.vorbis.VorbisFile) where the Flight package
+		// builds desktop audio, which that binding is part of. lime-openal stays out (review ruling, 2026-12-22).
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
 			: ["native", "lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl", "lime-cairo",
 				"lime-harfbuzz"];
@@ -300,6 +301,7 @@ class FlightPlatform extends PlatformTarget
 		final defined = name -> project.defines.exists(name) || project.haxedefs.exists(name);
 		if (runtime != "web" && (runtime == "cpp" || defined("vulkan")) && !defined("no-vulkan") && !defined("lime-no-vulkan"))
 			kept.push("lime-vulkan");
+		if (runtime != "web" && FileSystem.exists(Path.combine(sdk, "native/include/openfl_desktop_audio.h"))) kept.push("lime-vorbis");
 		if (stockOpenFL)
 		{
 			kept.push("lime-stock-openfl");

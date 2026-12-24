@@ -169,8 +169,9 @@ keeps its upstream license file:
   [License](host/native/thirdparty/openal/COPYING) · [BSD 3-clause portions](host/native/thirdparty/openal/BSD-3Clause) ·
   [PFFFT](host/native/thirdparty/openal/LICENSE-pffft) · [fmt](host/native/thirdparty/openal/fmt-11.2.0/LICENSE) ·
   [GSL](host/native/thirdparty/openal/gsl/LICENSE)
-- libogg 1.3.5 and libvorbis 1.3.7 from Xiph.Org, as included in SDL_mixer 3.2.4, under the
-  BSD 3-clause license. They are vendored in [host/native/vorbis](host/native/vorbis).
+- libogg 1.3.6 and libvorbis 1.3.7 from Xiph.Org, at the commits Lime 8.4 pins (`xiph/ogg` `be05b13e`,
+  `xiph/vorbis` `0657aee6`), under the BSD 3-clause license, with libvorbis' later bounds fix in `psy.c` kept.
+  They are vendored in [host/native/vorbis](host/native/vorbis).
   [libogg license](host/native/vorbis/ogg/COPYING) · [libvorbis license](host/native/vorbis/vorbis/COPYING)
 
 The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration

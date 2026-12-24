@@ -206,6 +206,23 @@ Rows below are updated as each gap closes; rows not yet updated keep their earli
 (`ColorMatrix`, `Matrix3`, `Matrix4`, `Vector4`) now carry Lime 8.4's code, which fixed bugs 8.3.2 had; the public
 API of all four is unchanged between the two releases.
 
+Audio defines (2026-12-24, `agents/flight-gaps.md`): native lime-flight now defines `lime_vorbis` wherever its
+Flight package builds desktop audio, since `VorbisFile` runs over the vendored libvorbis, at Lime 8.4's pins. The
+seven classes it lets compile (`AudioBufferDecodeTest`, `AudioBufferDurationTest`, `AudioBufferReadSamplesTest`,
+`AudioBufferTest`, `VorbisFileTest`, `FinalizerTest`, `NativeStringTest`) pass every case that compiles: 45 cases and
+282 assertions on HashLink, and the same 282 assertions on hxcpp, which has no stock run to compare. The cases left
+out of those classes, and `AudioBufferFormatTest`, `AudioSourceTest`, `AudioStreamDownloadTest`, `AudioStreamQueueTest`
+and `AudioStreamVorbisFileTest`, need one of two defines lime-flight leaves off:
+
+- `lime_sdl_sound`, which Lime defines where SDL_sound's decoders are built. lime-flight has neither their AIFF, AU and
+  FLAC decoding (`AudioBufferFormatTest`; a recorded gap, queued) nor the SDL_sound bindings and backend internals
+  the gated cases reach into (`lime_sdl_sound_*`, `AudioSource.__backend` and its OpenAL handles,
+  `AudioBuffer.__getReader`, `AudioManager.outputDeviceCanReopen`), so defining it would claim formats it lacks and
+  stop those classes compiling.
+- `lime_audio_test_hooks`, which only Lime's test project sets. Its hooks report the buffers of stock's incremental
+  stream queue, which lime-flight does not have while Flight decodes a sound whole (the incremental-decode upstream
+  ask).
+
 <details>
 <summary>Results by class and target</summary>
 
@@ -259,13 +276,13 @@ API of all four is unchanged between the two releases.
 | `math.Vector2Test` | 16/16/16 | 16/16/16 | — | 16/16/16 |
 | `math.Vector4Test` | 24/25/25 | 25/25/25 | — | 24/25/25 |
 | `media.ALCCaptureTest` | — | 0/0/4 | 0/0/4 | 1/1/1 |
-| `media.AudioBufferDecodeTest` | — | 0/0/15 | — | — |
-| `media.AudioBufferDurationTest` | — | 0/0/4 | — | 0/0/1 |
+| `media.AudioBufferDecodeTest` | — | 11/11/15 | — | — |
+| `media.AudioBufferDurationTest` | — | 4/4/4 | — | 0/0/1 |
 | `media.AudioBufferFormatTest` | — | 0/0/4 | — | 1/1/1 |
 | `media.AudioBufferLoadTest` | — | 0/0/6 | — | — |
-| `media.AudioBufferReadSamplesTest` | — | 0/0/7 | — | 0/0/2 |
+| `media.AudioBufferReadSamplesTest` | — | 6/6/7 | — | 0/0/2 |
 | `media.AudioBufferStreamLoadTest` | — | 0/0/11 | — | 0/0/3 |
-| `media.AudioBufferTest` | — | 0/0/12 | — | — |
+| `media.AudioBufferTest` | — | 9/9/12 | — | — |
 | `media.AudioInputOptionsTest` | — | 12/12/12 | 12/12/12 | 7/7/7 |
 | `media.AudioInputTest` | — | 4/4/6 | 4/4/6 | 6/6/6 |
 | `media.AudioManagerTest` | — | 0/0/2 | — | — |
@@ -288,7 +305,7 @@ API of all four is unchanged between the two releases.
 | `media.VideoSourceEventTest` | — | 8/8/8 | 8/8/8 | 11/11/11 |
 | `media.VideoSourceTest` | — | 20/20/22 (0 fail, 13 skip) | 20/20/22 (0 fail, 13 skip) | 1/1/1 |
 | `media.VideoTextureOpenGLTest` | — | 3/3/3 (1 fail, 0 skip) | 3/3/3 (1 fail, 0 skip) | — |
-| `media.VorbisFileTest` | — | 0/0/6 | — | — |
+| `media.VorbisFileTest` | — | 6/6/6 | — | — |
 | `net.CURLEasyTest` | — | 0/0/37 (1 fail, 3 skip) | — | — |
 | `net.CURLMultiTest` | — | 0/0/8 | — | — |
 | `net.CURLTest` | — | 0/0/3 | — | — |
@@ -309,13 +326,13 @@ API of all four is unchanged between the two releases.
 | `system.ClipboardFormatTest` | — | 11/11/11 | — | 6/7/6 (0 fail, 1 skip) |
 | `system.DisplayTest` | — | 0/0/4 | — | — |
 | `system.FileSystemInfoTest` | — | 0/0/8 | — | 0/0/2 |
-| `system.FinalizerTest` | — | 0/0/7 | — | — |
+| `system.FinalizerTest` | — | 5/5/7 | — | — |
 | `system.FullPathTest` | — | 1/1/1 | — | — |
 | `system.GeolocationTest` | — | 17/17/17 | — | 0/0/14 |
 | `system.HTML5ThreadPoolTest` | — | — | — | 2/4/4 |
 | `system.LocaleTest` | — | 0/0/2 | — | — |
 | `system.NativeBytesThreadTest` | — | 0/0/3 | — | — |
-| `system.NativeStringTest` | — | 0/0/5 | — | — |
+| `system.NativeStringTest` | — | 4/4/5 | — | — |
 | `system.PrivateMemoryTest` | — | 0/0/2 | — | 0/0/1 |
 | `system.ProcessTest` | — | 1/1/1 | — | — |
 | `system.ResourceLeakTest` | — | 0/0/16 (0 fail, 5 skip) | — | 1/1/1 |

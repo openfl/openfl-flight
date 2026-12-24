@@ -764,8 +764,18 @@ The image paths Lime serves through CFFI are served from Flight:
   freed by their finalizers (lime-flight frees them on HashLink and hxcpp). With `lime_vorbis` defined for the
   experiment, every case of the classes it lets compile passes on HashLink and hxcpp: `AudioBufferDecodeTest` 11,
   `AudioBufferReadSamplesTest` 6, `AudioBufferTest` 9, `AudioBufferDurationTest` 4, `VorbisFileTest` 6,
-  `FinalizerTest` 5 and `NativeStringTest` 4 (45 cases). Whether lime-flight defines `lime_vorbis` is open, for the
-  user (item 4, 2026-12-24).
+  `FinalizerTest` 5 and `NativeStringTest` 4 (45 cases).
+- `lime_vorbis` is defined for native builds whose Flight package builds desktop audio (review ruling, 2026-12-24):
+  it declares `VorbisFile`, an API lime-flight already serves over the vendored libvorbis, now at Lime 8.4's pins
+  (libogg 1.3.6 `be05b13e`, libvorbis 1.3.7 `0657aee6`, keeping libvorbis' later `psy.c` bounds fix).
+  `lime_sdl_sound` stays undefined: Lime defines it where SDL_sound's decoders are built, and lime-flight has neither
+  their formats (below) nor the SDL_sound bindings its tests reach into. `lime_audio_test_hooks` is set only by Lime's
+  test project; its hooks report the buffers of stock's incremental stream queue, which lime-flight does not have
+  until Flight decodes incrementally (the upstream ask above).
+- **Gap (AIFF, AU and FLAC):** Lime 8.4 decodes AIFF, Sun AU and FLAC through SDL_sound, from files, bytes and
+  streams, extension or not (`media.AudioBufferFormatTest`); lime-flight decodes none of them, and Flight's audio
+  resources take none. AIFF and AU are plain PCM containers; FLAC is to be decoded with dr_flac at the version
+  SDL_sound pins. Queued after the `lime/tools` retarget (review ruling, 2026-12-24).
 - Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
   futures (lime #2527). lime-flight's shared `flighthost.Future.__decode` and `PromiseWork.runDecode` do the same,
   and `Image.loadFromBytes` and `loadFromFile` use them.
