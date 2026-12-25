@@ -13,14 +13,19 @@ if (!['web', 'hl', 'cpp'].includes(target) || !packagePath || !sourcePath || !ma
 if (!['openfl', 'lime'].includes(frontend)) throw new Error(`Unknown frontend ${frontend}`);
 // The flighthost library root (host/ in the openfl-flight repository).
 const root = path.resolve(import.meta.dirname, '..');
-// The OpenFL frontend's sources: OPENFL_FLIGHT_ROOT, the openfl/ library beside host/, or the installed openfl-flight haxelib.
+// The OpenFL frontend's sources: OPENFL_FLIGHT_ROOT, the openfl/ library beside host/, or the openfl haxelib when it is
+// openfl-flight's (its haxelib name is openfl, version 9.5.2, as the library it provides).
 function openflSource() {
   const sibling = path.join(root, '../openfl');
   if (process.env.OPENFL_FLIGHT_ROOT) return path.join(path.resolve(process.env.OPENFL_FLIGHT_ROOT), 'src');
   if (existsSync(path.join(sibling, 'haxelib.json'))) return path.join(sibling, 'src');
-  const result = spawnSync('haxelib', ['libpath', 'openfl-flight'], { encoding: 'utf8' });
-  if (result.status !== 0) throw new Error('Cannot locate openfl-flight: set OPENFL_FLIGHT_ROOT or install the openfl-flight haxelib');
-  return path.join(result.stdout.trim(), 'src');
+  const result = spawnSync('haxelib', ['libpath', 'openfl'], { encoding: 'utf8' });
+  const library = result.status === 0 ? result.stdout.trim() : null;
+  const manifest = library && existsSync(path.join(library, 'haxelib.json')) ? JSON.parse(readFileSync(path.join(library, 'haxelib.json'), 'utf8')) : null;
+  if (!manifest?.url?.includes('flighthq/openfl-flight')) {
+    throw new Error('Cannot locate openfl-flight: set OPENFL_FLIGHT_ROOT or run haxelib dev openfl <openfl-flight>/openfl');
+  }
+  return path.join(library, 'src');
 }
 const flight = path.resolve(packagePath);
 const output = path.resolve(outputPath);

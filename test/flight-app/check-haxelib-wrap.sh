@@ -20,12 +20,12 @@ fi
 if [ "$mode" = web-package ]; then
   # Each library installs alone from an archive of its own directory.
   git -C "$root" archive --format=zip --prefix=flighthost/ --output="$scratch/flighthost.zip" HEAD:host
-  git -C "$root" archive --format=zip --prefix=openfl-flight/ --output="$scratch/openfl-flight.zip" HEAD:openfl
+  git -C "$root" archive --format=zip --prefix=openfl/ --output="$scratch/openfl.zip" HEAD:openfl
   haxelib install "$scratch/flighthost.zip" --skip-dependencies --quiet
-  haxelib install "$scratch/openfl-flight.zip" --skip-dependencies --quiet
+  haxelib install "$scratch/openfl.zip" --skip-dependencies --quiet
 else
   haxelib dev flighthost "$root/host"
-  haxelib dev openfl-flight "$root/openfl"
+  haxelib dev openfl "$root/openfl"
 fi
 font="$root/openfl/assets/fonts/NotoSerif-Regular.ttf"
 
@@ -35,7 +35,7 @@ case "$mode" in
     mkdir -p "$out/assets"
     cp "$font" "$out/assets/"
     printf '%s\n' '<!doctype html><body><script type="module" src="./app.mjs"></script></body>' > "$out/index.html"
-    haxe -lib flight -lib openfl-flight -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D html5 -D flight_esm -dce full -js "$out/app.mjs"
+    haxe -lib flight -lib openfl -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D html5 -D flight_esm -dce full -js "$out/app.mjs"
     if [ "$mode" = web ]; then
       node "$root/test/flight-app/check-web.mjs" "$out" --consumer-wrap
     else
@@ -46,8 +46,8 @@ case "$mode" in
     haxelib dev flight "$FLIGHT_DESKTOP_PACKAGE"
     haxelib dev hxcpp "$hxcpp"
     mkdir -p "$out/hl" "$out/cpp"
-    haxe -lib flight -lib openfl-flight -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D desktop -dce full -hl "$out/hl/app.hl"
-    haxe -lib flight -lib openfl-flight -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D desktop -dce full -cpp "$out/cpp"
+    haxe -lib flight -lib openfl -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D desktop -dce full -hl "$out/hl/app.hl"
+    haxe -lib flight -lib openfl -cp "$root/test/flight-app" -main ConsumerWrapSmoke -D desktop -dce full -cpp "$out/cpp"
     LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/hl/app.hl" "$font"
     xvfb-run -a "$out/cpp/ConsumerWrapSmoke" "$font"
     ;;

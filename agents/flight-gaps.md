@@ -5137,7 +5137,7 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
     with an invented family name; it failed on HashLink before the change. An installed family is still used
     by name, as a Flash device font is.
 - **`display/screen-window` blocked.** Desktop capability defines were detected twice: in `ExtraParamsMacro`
-  for haxelib builds (the harness and any `-lib openfl-flight` consumer), and in `build-flight-app.mjs` for
+  for haxelib builds (the harness and any `-lib openfl` consumer of openfl-flight), and in `build-flight-app.mjs` for
   app builds. The two had drifted. The macro lacked `screens`, the window controls, icon, mouse lock, drops,
   notifications and capture, the clipboard watch and formats, and `display_modes`. The script lacked
   `text_input_rect`. So haxelib builds silently lost those features, and the harness blocked the screen

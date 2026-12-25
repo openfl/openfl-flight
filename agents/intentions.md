@@ -28,8 +28,8 @@ underneath is Flight.
   future migration candidate (user decision, 2026-12-02).
 - The library works in full through both OpenFL routes: the standard Haxe library and
   the npm (`openfljs`) library.
-- An existing OpenFL project can swap its haxelib dependency from `openfl` to `openfl-flight`
-  and compile without source changes.
+- An existing OpenFL project can register openfl-flight's library in place of OpenFL (its haxelib is
+  `openfl` 9.5.2, the API it provides) and compile without source changes.
 
 ## What this is not
 

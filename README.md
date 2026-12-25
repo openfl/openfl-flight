@@ -22,7 +22,7 @@ Haxe library, with the shared host library it depends on.
 
 ```sh
 haxelib dev flighthost /absolute/path/to/openfl-flight/host
-haxelib dev openfl-flight /absolute/path/to/openfl-flight/openfl
+haxelib dev openfl /absolute/path/to/openfl-flight/openfl
 ```
 
 For lime-flight, register `lime/` as `lime` the same way.
@@ -37,7 +37,7 @@ node "$FLIGHT_HX_ROOT/tools/externs/generate.mjs"
 node "$FLIGHT_HX_ROOT/tools/package-haxelib.mjs" --externs-only --out "$PWD/flight-web.zip"
 unzip -q flight-web.zip -d flight-web
 haxelib dev flight "$PWD/flight-web"
-haxe -lib flight -lib openfl-flight -cp src -main Main -D html5 -D flight_esm -js public/app.mjs
+haxe -lib flight -lib openfl -cp src -main Main -D html5 -D flight_esm -js public/app.mjs
 ```
 
 The OpenFL haxelib macro runs the Flight ESM generator and bundles the
@@ -60,8 +60,8 @@ Then compile from your application directory. Use the matching HashLink
 runtime or the installed hxcpp toolchain.
 
 ```sh
-haxe -lib flight -lib openfl-flight -cp src -main Main -D desktop -hl build/hl/app.hl
-haxe -lib flight -lib openfl-flight -cp src -main Main -D desktop -cpp build/cpp
+haxe -lib flight -lib openfl -cp src -main Main -D desktop -hl build/hl/app.hl
+haxe -lib flight -lib openfl -cp src -main Main -D desktop -cpp build/cpp
 ```
 
 The desktop compiler macro selects the OpenFL bindings from the registered

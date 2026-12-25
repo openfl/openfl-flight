@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -69,15 +69,11 @@ verifyReference(path.dirname(path.resolve(limeToolsSupport)), 'lime', '8.3.2');
 console.log(`Reference: real Lime ${referenceLimeVersion} with OpenFL 9.5.2`);
 const flixel = extract(flixelArchive, 'haxeflixel');
 const demos = extract(demosArchive, 'haxeflixel-demos');
-const openfl = path.join(work, 'candidate-openfl');
-mkdirSync(openfl);
-const openflLibrary = path.join(repo, 'openfl');
-const candidateManifest = JSON.parse(readFileSync(path.join(openflLibrary, 'haxelib.json'), 'utf8'));
-// Flixel requests the compatibility library using the existing openfl haxelib name.
-writeFileSync(path.join(openfl, 'haxelib.json'), JSON.stringify({ ...candidateManifest, name: 'openfl', version: '9.5.2' }));
-for (const file of readdirSync(openflLibrary)) {
-  if (file !== 'haxelib.json') symlinkSync(path.join(openflLibrary, file), path.join(openfl, file));
-}
+// openfl-flight's library is the openfl haxelib 9.5.2 (user, 2026-12-25), so it is registered as it is.
+const openfl = path.join(repo, 'openfl');
+const candidateManifest = JSON.parse(readFileSync(path.join(openfl, 'haxelib.json'), 'utf8'));
+assert.equal(candidateManifest.name, 'openfl', 'openfl-flight haxelib name');
+assert.equal(candidateManifest.version, '9.5.2', 'openfl-flight haxelib version');
 
 // HAXEFLIXEL_CANDIDATE=stock-openfl puts the unchanged OpenFL 9.5.2 library beside lime-flight: stock OpenFL
 // over lime-flight, in the browser and natively, the parity gate that must match real Lime. Native stock OpenFL

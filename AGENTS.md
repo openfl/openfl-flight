@@ -95,6 +95,14 @@ are deliberate.
     in the public API allow-list as a compatibility shim and recorded in
     `agents/flight-gaps.md`. It is the one exception to "no new public API".
 
+- **Library names emulate the libraries they replace (user decision, 2026-12-25).**
+  openfl-flight's haxelib (`openfl/haxelib.json`) is named `openfl` with version
+  `9.5.2`, the API it provides, so `haxelib dev openfl <clone>/openfl` stands in
+  for OpenFL and `-D openfl` version checks pass. lime-flight's is `lime` with
+  the version of the Lime API mode it provides (8.3.2 now; 8.4.0 when the
+  default moves). Scripts register these directories under those names, never
+  under a renamed copy.
+
 ## lime-flight (user decision, 2026-12-04)
 
 **Retarget to Lime 8.4 (user, 2026-12-14).** The contract moves from Lime
