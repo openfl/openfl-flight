@@ -17,7 +17,7 @@ class FlightDesktopTiles
 		Registers a shader's desktop sources natively and returns their id for `setShader`, or 0 if they could not be
 		registered. Each shader does this once per source, so a draw sends only its own values.
 	**/
-	public static function encodeShaderSources(source:String, vertex:String, tile:Bool):Int
+	public static function encodeShaderSources(source:String, vertex:String, tile:Bool, uniformNames:Array<String>, samplers:Array<String>):Int
 	{
 		final desktopVertex = vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile);
 		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
@@ -31,7 +31,9 @@ class FlightDesktopTiles
 			triangleVertex: triangleVertex,
 			wgpu: FlightWgpuShaderSource.display(desktopVertex, desktopFragment),
 			wgpuAtlas: atlasVertex == null ? null : FlightWgpuShaderSource.display(atlasVertex, desktopFragment),
-			wgpuTriangles: triangleVertex == null ? null : FlightWgpuShaderSource.display(triangleVertex, desktopFragment)
+			wgpuTriangles: triangleVertex == null ? null : FlightWgpuShaderSource.display(triangleVertex, desktopFragment),
+			uniformNames: uniformNames,
+			samplers: samplers
 		}));
 		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
 		return TileAbi.shaderSources(data, payload.length);
@@ -53,6 +55,13 @@ class FlightDesktopTiles
 		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
 		TileAbi.shader(node, sources, data, payload.length);
 	}
+
+	/**
+		Sets the node's shader from sources registered by `encodeShaderSources` and this draw's values: `count` numbers in
+		`values`, 1 and the paint inverse matrix or 0 for a tile, then each registered uniform's value count and values.
+	**/
+	public static inline function setShaderValues(node:FlightNode, sources:Int, values:Bytes, count:Int):Void
+		TileAbi.shaderValues(node, sources, #if hl values.getData().bytes #else (cpp.Pointer.ofArray(values.getData()).reinterpret() : cpp.Pointer<Float>).raw #end, count);
 
 	public static inline function setShaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void
 		TileAbi.shaderInput(node, index, bitmap, linear);
@@ -102,6 +111,9 @@ private extern class TileAbi
 {
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_sources") #else @:native("openfl_desktop_tile_shader_sources") #end
 	static function shaderSources(data:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_values") #else @:native("openfl_desktop_tile_shader_values") #end
+	static function shaderValues(node:FlightNode, sources:Int, data:#if hl hl.Bytes #else cpp.RawPointer<Float> #end, count:Int):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader") #else @:native("openfl_desktop_tile_shader") #end
 	static function shader(node:FlightNode, sources:Int, data:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Void;

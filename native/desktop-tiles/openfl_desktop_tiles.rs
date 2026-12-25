@@ -242,12 +242,16 @@ struct ShaderSources {
     triangle_vertex: Option<String>,
     wgpu_atlas: Option<Arc<DisplaySource>>,
     wgpu_triangles: Option<Arc<DisplaySource>>,
+    // The shader's uniform names, in the order `openfl_desktop_tile_shader_values` reads their values, and its samplers
+    uniform_names: Vec<String>,
+    samplers: Vec<String>,
 }
 
 static SHADER_SOURCES: std::sync::Mutex<Vec<Arc<ShaderSources>>> = std::sync::Mutex::new(Vec::new());
 
-/// Registers a shader's sources (JSON: vertex, fragment, wgpu, and for a paint atlasVertex, triangleVertex, wgpuAtlas
-/// and wgpuTriangles) and returns the id `openfl_desktop_tile_shader` takes, or 0 when they cannot be read.
+/// Registers a shader's sources (JSON: vertex, fragment, wgpu, uniformNames and samplers, and for a paint atlasVertex,
+/// triangleVertex, wgpuAtlas and wgpuTriangles) and returns the id `openfl_desktop_tile_shader` and
+/// `openfl_desktop_tile_shader_values` take, or 0 when they cannot be read.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_tile_shader_sources(data: *const u8, length: i32) -> i32 {
     if data.is_null() || length <= 0 { return 0; }
@@ -262,6 +266,8 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader_sources(data: *const u8, len
         triangle_vertex: value["triangleVertex"].as_str().map(str::to_owned),
         wgpu_atlas: DisplaySource::from_json(&value["wgpuAtlas"]).map(Arc::new),
         wgpu_triangles: DisplaySource::from_json(&value["wgpuTriangles"]).map(Arc::new),
+        uniform_names: json_strings(&value["uniformNames"]),
+        samplers: json_strings(&value["samplers"]),
     });
     let Ok(mut registry) = SHADER_SOURCES.lock() else { return 0 };
     registry.push(sources);
@@ -296,6 +302,55 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNo
         vertex: sources.vertex.clone(), fragment: sources.fragment.clone(), wgpu: sources.wgpu.clone(),
         uniforms: value["uniforms"].clone(), samplers, inputs, paint,
     }));
+}
+
+/// Sets the node's shader from registered sources and this draw's values as numbers: 1 and the six paint inverse values
+/// (a, b, c, d, tx, ty) or 0 for a tile, then for each registered uniform name its value count and values. A uniform
+/// with no values is left out, one value is a number and more are an array, as the JSON `openfl_desktop_tile_shader`
+/// takes would give them.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_tile_shader_values(node: *const crate::FlightNode, sources: i32, data: *const f64, count: i32) {
+    let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
+    if sources <= 0 || data.is_null() || count <= 0 { return; }
+    let Some(sources) = SHADER_SOURCES.lock().ok().and_then(|registry| registry.get(sources as usize - 1).cloned()) else { return };
+    // The caller's buffer need not be 8-byte aligned (hxcpp's Bytes are not), so the values are read one at a time
+    let data: Vec<f64> = (0..count as usize).map(|index| unsafe { std::ptr::read_unaligned(data.add(index)) }).collect();
+    let (inverse, mut rest) = match data.as_slice() {
+        [flag, values @ ..] if *flag != 0.0 && values.len() >= 6 => (Some(std::array::from_fn(|i| values[i] as f32)), &values[6..]),
+        [_, rest @ ..] => (None, rest),
+        [] => return,
+    };
+    let mut uniforms = serde_json::Map::new();
+    for name in &sources.uniform_names {
+        let Some((&length, values)) = rest.split_first() else { break };
+        let length = (length as usize).min(values.len());
+        let (value, next) = values.split_at(length);
+        rest = next;
+        if name.is_empty() { continue; }
+        match value {
+            [] => (),
+            [single] => { uniforms.insert(name.clone(), Value::from(*single)); }
+            values => { uniforms.insert(name.clone(), Value::Array(values.iter().map(|&value| Value::from(value)).collect())); }
+        }
+    }
+    let inputs = RwLock::new((0..sources.samplers.len()).map(|_| None).collect());
+    let paint = inverse.map(|inverse| ShapeShaderPaint {
+        inverse,
+        atlas_vertex: sources.atlas_vertex.clone(),
+        triangle_vertex: sources.triangle_vertex.clone(),
+        wgpu_atlas: sources.wgpu_atlas.clone(),
+        wgpu_triangles: sources.wgpu_triangles.clone(),
+        meshes: RwLock::new(None),
+    });
+    update_shader_binding(node, Some(DisplayShader {
+        vertex: sources.vertex.clone(), fragment: sources.fragment.clone(), wgpu: sources.wgpu.clone(),
+        uniforms: if uniforms.is_empty() { Value::Null } else { Value::Object(uniforms) },
+        samplers: sources.samplers.clone(), inputs, paint,
+    }));
+}
+
+fn json_strings(value: &Value) -> Vec<String> {
+    return value.as_array().into_iter().flatten().filter_map(|name| name.as_str().map(str::to_owned)).collect();
 }
 
 fn update_shader_binding(node: &crate::FlightNode, shader: Option<DisplayShader>) {

@@ -104,6 +104,7 @@ class Shader
 			shader.__attachDesktopShader(owner.node, inverse);
 		};
 		FlightDesktopGraphics.copyShaderPaint = (source, target) -> FlightDesktopTiles.copyShapeShader(source.node, target.node);
+		FlightDesktopGraphics.clearShaderPaint = owner -> FlightDesktopTiles.setShader(owner.node, null, null);
 	}
 	#end
 
@@ -120,21 +121,88 @@ class Shader
 		final inputs = tile ? __getFlightTileInputs() : __inputBitmapData;
 		final sources = if (tile)
 		{
-			if (__desktopTileSources == 0) __desktopTileSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, true);
+			if (__desktopTileSources == 0)
+				__desktopTileSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, true, __getFlightUniformNames(),
+					[for (input in inputs) input.name]);
 			__desktopTileSources;
 		}
 		else
 		{
-			if (__desktopPaintSources == 0) __desktopPaintSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, false);
+			if (__desktopPaintSources == 0)
+				__desktopPaintSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, false, __getFlightUniformNames(),
+					[for (input in inputs) input.name]);
 			__desktopPaintSources;
 		}
-		FlightDesktopTiles.setShader(node, sources, __getFlightUniforms(), [for (input in inputs) input.name], paintInverse);
+		if (sources == 0) FlightDesktopTiles.setShader(node, null, null);
+		else FlightDesktopTiles.setShaderValues(node, sources, __desktopValues, __encodeDesktopValues(paintInverse));
 		for (index in (tile ? 1 : 0)...inputs.length)
 		{
 			final input = inputs[index];
 			if (input.input != null) FlightDesktopTiles.setShaderInput(node, index, input.input.__flightBitmap, input.filter == LINEAR);
 		}
 	}
+	#end
+
+	#if openfl_flight_desktop_tiles
+	// The uniform names `__encodeDesktopValues` writes values for, in order (as __getFlightUniforms visits them)
+	@:noCompletion private function __getFlightUniformNames():Array<String>
+	{
+		final names = [];
+		for (parameter in __paramBool) names.push(parameter.name == null ? "" : parameter.name);
+		for (parameter in __paramFloat) names.push(parameter.name == null ? "" : parameter.name);
+		for (parameter in __paramInt) names.push(parameter.name == null ? "" : parameter.name);
+		return names;
+	}
+
+	// Writes this draw's values into __desktopValues as setShaderValues reads them, and returns their count: HaxeFlixel
+	// sets a shader on every quad batch, so the values go as numbers rather than JSON
+	@:noCompletion private function __encodeDesktopValues(paintInverse:Matrix):Int
+	{
+		var count = 0;
+		inline function write(value:Float):Void
+		{
+			if ((count + 1) * 8 > __desktopValues.length)
+			{
+				final grown = haxe.io.Bytes.alloc(__desktopValues.length * 2);
+				grown.blit(0, __desktopValues, 0, count * 8);
+				__desktopValues = grown;
+			}
+			__desktopValues.setDouble(count * 8, value);
+			count++;
+		}
+		if (paintInverse == null) write(0);
+		else
+		{
+			write(1);
+			write(paintInverse.a);
+			write(paintInverse.b);
+			write(paintInverse.c);
+			write(paintInverse.d);
+			write(paintInverse.tx);
+			write(paintInverse.ty);
+		}
+		for (parameter in __paramBool)
+		{
+			final value = parameter.name == null ? null : parameter.value;
+			write(value == null ? 0 : value.length);
+			if (value != null) for (item in value) write(item ? 1 : 0);
+		}
+		for (parameter in __paramFloat)
+		{
+			final value = parameter.name == null ? null : parameter.value;
+			write(value == null ? 0 : value.length);
+			if (value != null) for (item in value) write(item);
+		}
+		for (parameter in __paramInt)
+		{
+			final value = parameter.name == null ? null : parameter.value;
+			write(value == null ? 0 : value.length);
+			if (value != null) for (item in value) write(item);
+		}
+		return count;
+	}
+
+	@:noCompletion private static var __desktopValues:haxe.io.Bytes = haxe.io.Bytes.alloc(1024);
 	#end
 
 	@:noCompletion private function __clearUseArray():Void

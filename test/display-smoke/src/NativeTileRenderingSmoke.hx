@@ -76,7 +76,7 @@ class NativeTileRenderingSmoke
 					openfl_TextureCoordv = openfl_TextureCoord;
 					openfl_Alphav = openfl_Alpha;
 				}";
-			final shaderSources = FlightDesktopTiles.encodeShaderSources(source, vertex, true);
+			final shaderSources = FlightDesktopTiles.encodeShaderSources(source, vertex, true, ["gain"], ["openfl_Texture", "overlay"]);
 			FlightDesktopTiles.setShader(shaded, shaderSources, {gain: 1.0}, ["openfl_Texture", "overlay"]);
 			FlightDesktopTiles.setShaderInput(shaded, 1, overlay, false);
 

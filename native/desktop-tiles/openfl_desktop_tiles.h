@@ -16,6 +16,7 @@ int32_t openfl_desktop_graphics_render_paths(const FlightNode *node);
 void openfl_desktop_graphics_end_frame(void);
 int32_t openfl_desktop_tile_shader_sources(const uint8_t *data, int32_t length);
 void openfl_desktop_tile_shader(const FlightNode *node, int32_t sources, const uint8_t *data, int32_t length);
+void openfl_desktop_tile_shader_values(const FlightNode *node, int32_t sources, const double *data, int32_t count);
 void openfl_desktop_tile_shader_input(const FlightNode *node, int32_t index, const void *bitmap, bool linear);
 void openfl_desktop_copy_shape_shader(const FlightNode *source, const FlightNode *target);
 void openfl_desktop_tiles_install_gl(void *state);

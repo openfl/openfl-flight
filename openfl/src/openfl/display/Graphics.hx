@@ -89,6 +89,10 @@ private typedef GraphicsBitmapPaint =
 	private var __shapeOwners:Array<FlightDesktopNodeOwner>;
 	private var __shapeBlendModes:Array<BlendMode>;
 	private var __segmentRootOwner:FlightDesktopNodeOwner;
+	// Segment nodes kept from the last clear for the next drawing: HaxeFlixel clears and redraws one segment per shader
+	// batch every frame, and making the nodes again cost more than drawing them
+	private var __spareShapeOwners:Array<FlightDesktopNodeOwner>;
+	private var __spareSegmentRootOwner:FlightDesktopNodeOwner;
 	private var __scale9Owner:FlightDesktopNodeOwner;
 	private var __desktopShader(get, set):Shader;
 	private var __desktopShaderValue:Shader;
@@ -1229,20 +1233,39 @@ private typedef GraphicsBitmapPaint =
 			__clearScale9();
 			FlightNode.removeNodeChild(__owner.__flightNode, __flightShape);
 			#if openfl_flight_native_host
-			__segmentRoot = flight.Scene2D.createDisplayObject();
-			__segmentRootOwner = FlightDesktopNodeOwner.adopt(__segmentRoot);
+			if (__spareSegmentRootOwner != null)
+			{
+				__segmentRootOwner = __spareSegmentRootOwner;
+				__spareSegmentRootOwner = null;
+				__segmentRoot = __segmentRootOwner.node;
+			}
+			else
+			{
+				__segmentRoot = flight.Scene2D.createDisplayObject();
+				__segmentRootOwner = FlightDesktopNodeOwner.adopt(__segmentRoot);
+			}
 			#else
 			__segmentRoot = FlightScene2D.createDisplayObject();
 			#end
 			FlightNode.addNodeChildAt(__owner.__flightNode, __segmentRoot, 0);
 			FlightNode.addNodeChildAt(__segmentRoot, __flightShape, 0);
 		}
-		__flightShape = FlightShape.createShape();
 		#if openfl_flight_native_host
+		final spare = __spareShapeOwners == null ? null : __spareShapeOwners.pop();
+		if (spare != null)
+		{
+			// As fresh as a new shape, the way clear() resets the first segment
+			__flightShape = spare.node;
+			FlightShape.clearShapeCommands(__flightShape);
+			__flightShape.setNode2dBlendMode(4, false);
+			if (FlightShape.clearShaderPaint != null) FlightShape.clearShaderPaint(spare);
+		}
+		else __flightShape = FlightShape.createShape();
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeOwners.length);
-		__shapeOwners.push(FlightDesktopNodeOwner.adopt(__flightShape));
+		__shapeOwners.push(spare != null ? spare : FlightDesktopNodeOwner.adopt(__flightShape));
 		__shapeBlendModes.push(__shapeBlendModes[__shapeBlendModes.length - 1]);
 		#else
+		__flightShape = FlightShape.createShape();
 		FlightNode.addNodeChildAt(__segmentRoot, __flightShape, __shapeSegments.length);
 		__shapeSegments.push(__flightShape);
 		FlightWebGraphicsShaders.setShapeOwner(__flightShape, this);
@@ -1273,9 +1296,16 @@ private typedef GraphicsBitmapPaint =
 		FlightNode.addNodeChildAt(__owner.__flightNode, __flightShape, 0);
 		__segmentRoot = null;
 		#if openfl_flight_native_host
-		__segmentRootOwner.close();
+		if (__spareShapeOwners == null) __spareShapeOwners = [];
+		for (index in 1...__shapeOwners.length)
+		{
+			final owner = __shapeOwners[index];
+			FlightNode.removeNodeChild(__segmentRootOwner.node, owner.node);
+			__spareShapeOwners.push(owner);
+		}
+		if (__spareSegmentRootOwner != null) __spareSegmentRootOwner.close();
+		__spareSegmentRootOwner = __segmentRootOwner;
 		__segmentRootOwner = null;
-		for (index in 1...__shapeOwners.length) __shapeOwners[index].close();
 		__shapeOwners.resize(1);
 		#else
 		__shapeSegments = [__flightShape];

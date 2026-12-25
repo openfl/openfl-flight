@@ -44,6 +44,10 @@ HL_PRIM void HL_NAME(openfl_desktop_tile_shader)(vbyte *node, int sources, vbyte
     openfl_desktop_tile_shader((const FlightNode *)node, sources, data, length);
 }
 DEFINE_PRIM(_VOID, openfl_desktop_tile_shader, _BYTES _I32 _BYTES _I32);
+HL_PRIM void HL_NAME(openfl_desktop_tile_shader_values)(vbyte *node, int sources, vbyte *data, int count) {
+    openfl_desktop_tile_shader_values((const FlightNode *)node, sources, (const double *)data, count);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_tile_shader_values, _BYTES _I32 _BYTES _I32);
 
 HL_PRIM void HL_NAME(openfl_desktop_tile_shader_input)(vbyte *node, int index, const vbyte *bitmap, bool linear) {
     openfl_desktop_tile_shader_input((const FlightNode *)node, index, bitmap, linear);

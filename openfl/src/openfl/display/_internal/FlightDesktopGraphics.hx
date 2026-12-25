@@ -30,6 +30,7 @@ class FlightDesktopGraphics
 {
 	public static var shaderPaint:(FlightDesktopNodeOwner, Shader, Matrix)->Void;
 	public static var copyShaderPaint:(FlightDesktopNodeOwner, FlightDesktopNodeOwner)->Void;
+	public static var clearShaderPaint:FlightDesktopNodeOwner->Void;
 
 	public static function createShape():DisplayNode
 	{
