@@ -1,3 +1,5 @@
 .quimby
 build/
+# OpenAL Soft's configured headers, carried from Lime 8.4 (lib/custom/openal/build)
+!host/native/thirdparty/custom/openal/build/
 test/openfl-samples/
