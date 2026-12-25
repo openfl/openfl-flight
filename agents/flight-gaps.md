@@ -799,11 +799,15 @@ launcher does.
   with CrossByte compiled in, so a clean install serves on port 3000. The
   tools now compile against carried copies of the CrossByte 1.0.1 and
   emitter 2.0.0 modules they use (`lime/tools/vendor`, 297 files listed by
-  `-D dump-dependencies`, 7.3 MB of which Brotli's tables are about 4 MB),
-  with the `-lib` defines and CrossByte's host-platform macro, and serve as
+  `-D dump-dependencies`, 3.2 MB), with the `-lib` defines and CrossByte's host-platform macro, and serve as
   stock's does (200, ranges as 206, no-store, open CORS) with no crossbyte
-  haxelib. `test/flight-app/check-stock-openfl-tools.sh` (gate, needs
-  `OPENFL_REFERENCE`) builds a stock OpenFL 9.5.2 project through the tools
+  haxelib. Patch (review ruling): CrossByte's pure Haxe Brotli codec
+  (`crossbyte/_internal/brotli`, 75 files, about 4 MB, mostly dictionary
+  tables) is replaced by a stub `Brotli` class with the same API that
+  reports no codec, so the server never offers `br`; the dev server does
+  not compress responses in the first place, so what it serves is
+  unchanged. `test/flight-app/check-stock-openfl-tools.sh` (gate, skipped
+  with a message when `OPENFL_REFERENCE` is unset) builds a stock OpenFL 9.5.2 project through the tools
   in the browser through that server, on HashLink and on hxcpp.
 - **Stripped package, kept symbols (2026-12-25).** flighthost strips the
   desktop package's libraries, as a release is stripped, so the HaxeFlixel

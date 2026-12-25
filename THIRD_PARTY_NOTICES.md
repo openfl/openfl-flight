@@ -67,7 +67,9 @@ SOFTWARE.
 
 lime-flight's tools carry the CrossByte 1.0.1 modules that serve `lime test html5`
 (its HTTP server and what that server uses) in `lime/tools/vendor/crossbyte`, as
-Lime 8.4's release builds CrossByte into its tools. CrossByte is licensed under
+Lime 8.4's release builds CrossByte into its tools. One change: its pure Haxe
+Brotli codec (`crossbyte/_internal/brotli`) is replaced by a stub that reports no
+codec, as the development server does not use it. CrossByte is licensed under
 the Apache License, Version 2.0; the full text is in
 [lime/tools/vendor/crossbyte/LICENSE](lime/tools/vendor/crossbyte/LICENSE).
 
