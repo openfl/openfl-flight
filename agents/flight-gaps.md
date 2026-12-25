@@ -702,6 +702,11 @@ Found by the HaxeFlixel 43-demo Chromium gate in stock-OpenFL mode (B-12). Each 
   into the pattern, as fills already did. Flight's own web path draws one period into a strip and repeats it as a
   pattern, so it does not have this problem and no upstream ask is needed. Checked by `--scale9-gradient-strokes`,
   now in the gate for canvas and WebGL.
+  Correction (2026-12-25): only strokes are drawn period by period now. The clips antialias each seam, which mixed
+  a fill's seam pixel with the period before it (PublicAlternateRenderEventWebSmoke's skewed repeat sample read
+  189/0/67 against Flash's hard seam, 226/0/29), so fills keep the single tiled gradient, which that probe and
+  the stroke check both pass on canvas and WebGL. The probe had been listed as failing only on builder's machine;
+  it was this regression.
 - **Empty bitmaps.** A `Bitmap` whose `BitmapData` has a 0 width or height (OpenFL allows it) gives Flight no
   texture; Flight's canvas renderer cannot make an image of it.
 - **Desktop Graphics during static initialization.** The desktop command buffers are made on first use, so a
