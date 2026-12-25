@@ -13,14 +13,18 @@ import openfl.geom.Matrix;
 @:noCompletion
 class FlightDesktopTiles
 {
-	public static function encodeShaderSources(source:String, vertex:String, tile:Bool):String
+	/**
+		Registers a shader's desktop sources natively and returns their id for `setShader`, or 0 if they could not be
+		registered. Each shader does this once per source, so a draw sends only its own values.
+	**/
+	public static function encodeShaderSources(source:String, vertex:String, tile:Bool):Int
 	{
 		final desktopVertex = vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile);
 		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
 			: tile ? FlightWebShaderSource.tileFragment(source) : FlightWebShaderSource.paintFragment(source);
 		final atlasVertex = tile ? null : FlightWebShaderSource.quadVertex(desktopVertex);
 		final triangleVertex = tile ? null : FlightWebShaderSource.triangleVertex(desktopVertex);
-		return haxe.Json.stringify({
+		final payload = Bytes.ofString(haxe.Json.stringify({
 			vertex: desktopVertex,
 			fragment: desktopFragment,
 			atlasVertex: atlasVertex,
@@ -28,25 +32,26 @@ class FlightDesktopTiles
 			wgpu: FlightWgpuShaderSource.display(desktopVertex, desktopFragment),
 			wgpuAtlas: atlasVertex == null ? null : FlightWgpuShaderSource.display(atlasVertex, desktopFragment),
 			wgpuTriangles: triangleVertex == null ? null : FlightWgpuShaderSource.display(triangleVertex, desktopFragment)
-		});
+		}));
+		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
+		return TileAbi.shaderSources(data, payload.length);
 	}
 
-	public static function setShader(node:FlightNode, sources:String, uniforms:Dynamic, ?samplers:Array<String>, ?paintInverse:Matrix):Void
+	/** Sets the node's shader from sources registered by `encodeShaderSources` and this draw's values, or removes it (null or 0) **/
+	public static function setShader(node:FlightNode, sources:Null<Int>, uniforms:Dynamic, ?samplers:Array<String>, ?paintInverse:Matrix):Void
 	{
-		if (sources == null)
+		if (sources == null || sources == 0)
 		{
-			TileAbi.shader(node, null, 0);
+			TileAbi.shader(node, 0, null, 0);
 			return;
 		}
-		final values = haxe.Json.stringify({
+		final payload = Bytes.ofString(haxe.Json.stringify({
 			uniforms: uniforms,
 			samplers: samplers,
 			inverse: paintInverse == null ? null : [paintInverse.a, paintInverse.b, paintInverse.c, paintInverse.d, paintInverse.tx, paintInverse.ty]
-		});
-		// Send the cached source fields and the current draw's values in the same native payload.
-		final payload = Bytes.ofString(sources.substring(0, sources.length - 1) + "," + values.substring(1));
+		}));
 		final data = #if hl payload.getData().bytes #else cpp.Pointer.ofArray(payload.getData()).raw #end;
-		TileAbi.shader(node, data, payload.length);
+		TileAbi.shader(node, sources, data, payload.length);
 	}
 
 	public static inline function setShaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void
@@ -95,8 +100,11 @@ class FlightDesktopTiles
 #end
 private extern class TileAbi
 {
+	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_sources") #else @:native("openfl_desktop_tile_shader_sources") #end
+	static function shaderSources(data:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Int;
+
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader") #else @:native("openfl_desktop_tile_shader") #end
-	static function shader(node:FlightNode, data:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Void;
+	static function shader(node:FlightNode, sources:Int, data:#if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #end, length:Int):Void;
 
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_input") #else @:native("openfl_desktop_tile_shader_input") #end
 	static function shaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void;

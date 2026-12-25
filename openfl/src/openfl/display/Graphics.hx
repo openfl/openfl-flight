@@ -1021,6 +1021,8 @@ private typedef GraphicsBitmapPaint =
 		FlightNode.invalidateNodeAppearance(__flightShape);
 		__invalidate();
 		#elseif openfl_flight_native_host
+		// As on the web: an unchanged mode needs no new segment (HaxeFlixel sets it before every batch)
+		if (__shapeBlendModes[__shapeBlendModes.length - 1] == blendMode) return;
 		if (!__hasOpenContour()) __splitDesktopShape(true);
 		__shapeBlendModes[__shapeBlendModes.length - 1] = blendMode;
 		__setDesktopShapeBlendMode(blendMode);

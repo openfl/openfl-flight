@@ -51,8 +51,16 @@ class Shader
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __data:ShaderData;
 	#if openfl_flight_desktop_tiles
-	private var __desktopPaintSources:String;
-	private var __desktopTileSources:String;
+	// The ids of this shader's sources, registered natively once per source (0 until then)
+	private var __desktopPaintSources:Int = 0;
+	private var __desktopTileSources:Int = 0;
+	#end
+	#if openfl_flight_web
+	// This shader's paint sources for Flight's web canvas, converted once per source (null until then)
+	@:noCompletion private var __webPaintVertex:String;
+	@:noCompletion private var __webPaintFragment:String;
+	@:noCompletion private var __webTileVertex:String;
+	@:noCompletion private var __webTileFragment:String;
 	#end
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __flightEffect:RenderEffect;
@@ -112,12 +120,12 @@ class Shader
 		final inputs = tile ? __getFlightTileInputs() : __inputBitmapData;
 		final sources = if (tile)
 		{
-			if (__desktopTileSources == null) __desktopTileSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, true);
+			if (__desktopTileSources == 0) __desktopTileSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, true);
 			__desktopTileSources;
 		}
 		else
 		{
-			if (__desktopPaintSources == null) __desktopPaintSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, false);
+			if (__desktopPaintSources == 0) __desktopPaintSources = FlightDesktopTiles.encodeShaderSources(__glFragmentSource, __glVertexSource, false);
 			__desktopPaintSources;
 		}
 		FlightDesktopTiles.setShader(node, sources, __getFlightUniforms(), [for (input in inputs) input.name], paintInverse);
@@ -168,8 +176,14 @@ class Shader
 			program = null;
 			glProgram = null;
 			#if openfl_flight_desktop_tiles
-			__desktopPaintSources = null;
-			__desktopTileSources = null;
+			__desktopPaintSources = 0;
+			__desktopTileSources = 0;
+			#end
+			#if openfl_flight_web
+			__webPaintVertex = null;
+			__webPaintFragment = null;
+			__webTileVertex = null;
+			__webTileFragment = null;
 			#end
 
 			__inputBitmapData = [];
@@ -430,7 +444,16 @@ class Shader
 
 	@:noCompletion private function set_glFragmentSource(value:String):String
 	{
-		if (value != __glFragmentSource) __glSourceDirty = true;
+		if (value != __glFragmentSource)
+		{
+			__glSourceDirty = true;
+			#if openfl_flight_web
+			__webPaintVertex = null;
+			__webPaintFragment = null;
+			__webTileVertex = null;
+			__webTileFragment = null;
+			#end
+		}
 		return __glFragmentSource = value;
 	}
 
@@ -441,7 +464,16 @@ class Shader
 
 	@:noCompletion private function set_glVertexSource(value:String):String
 	{
-		if (value != __glVertexSource) __glSourceDirty = true;
+		if (value != __glVertexSource)
+		{
+			__glSourceDirty = true;
+			#if openfl_flight_web
+			__webPaintVertex = null;
+			__webPaintFragment = null;
+			__webTileVertex = null;
+			__webTileFragment = null;
+			#end
+		}
 		return __glVertexSource = value;
 	}
 }

@@ -232,29 +232,68 @@ pub unsafe extern "C" fn openfl_desktop_tile_subtract(node: *const crate::Flight
     view.write().unwrap().node2d_fields_mut().blend_mode = Some("Subtract".to_owned());
 }
 
+// A shader's sources, parsed once when the shader first draws and kept for the process, so each draw sends only its
+// uniforms, samplers and paint matrix. HaxeFlixel sets a shader on every quad batch, every frame.
+struct ShaderSources {
+    vertex: String,
+    fragment: String,
+    wgpu: Option<Arc<DisplaySource>>,
+    atlas_vertex: Option<String>,
+    triangle_vertex: Option<String>,
+    wgpu_atlas: Option<Arc<DisplaySource>>,
+    wgpu_triangles: Option<Arc<DisplaySource>>,
+}
+
+static SHADER_SOURCES: std::sync::Mutex<Vec<Arc<ShaderSources>>> = std::sync::Mutex::new(Vec::new());
+
+/// Registers a shader's sources (JSON: vertex, fragment, wgpu, and for a paint atlasVertex, triangleVertex, wgpuAtlas
+/// and wgpuTriangles) and returns the id `openfl_desktop_tile_shader` takes, or 0 when they cannot be read.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNode, data: *const u8, length: i32) {
+pub unsafe extern "C" fn openfl_desktop_tile_shader_sources(data: *const u8, length: i32) -> i32 {
+    if data.is_null() || length <= 0 { return 0; }
+    let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
+    let Ok(value) = serde_json::from_slice::<Value>(data) else { return 0 };
+    let (Some(vertex), Some(fragment)) = (value["vertex"].as_str(), value["fragment"].as_str()) else { return 0 };
+    let sources = Arc::new(ShaderSources {
+        vertex: vertex.to_owned(),
+        fragment: fragment.to_owned(),
+        wgpu: DisplaySource::from_json(&value["wgpu"]).map(Arc::new),
+        atlas_vertex: value["atlasVertex"].as_str().map(str::to_owned),
+        triangle_vertex: value["triangleVertex"].as_str().map(str::to_owned),
+        wgpu_atlas: DisplaySource::from_json(&value["wgpuAtlas"]).map(Arc::new),
+        wgpu_triangles: DisplaySource::from_json(&value["wgpuTriangles"]).map(Arc::new),
+    });
+    let Ok(mut registry) = SHADER_SOURCES.lock() else { return 0 };
+    registry.push(sources);
+    registry.len() as i32
+}
+
+/// Sets the node's shader from registered sources (`sources`, an id from `openfl_desktop_tile_shader_sources`) and this
+/// draw's values (JSON: uniforms, samplers, and inverse for a paint), or removes it when `sources` is 0.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_tile_shader(node: *const crate::FlightNode, sources: i32, data: *const u8, length: i32) {
     let Some(node) = (unsafe { crate::ffi_node_handle(node) }) else { return };
-    if data.is_null() || length <= 0 {
+    if sources <= 0 {
         update_shader_binding(node, None);
         return;
     }
+    let Some(sources) = SHADER_SOURCES.lock().ok().and_then(|registry| registry.get(sources as usize - 1).cloned()) else { return };
+    if data.is_null() || length <= 0 { return; }
     let data = unsafe { std::slice::from_raw_parts(data, length as usize) };
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return };
-    let (Some(vertex), Some(fragment)) = (value["vertex"].as_str(), value["fragment"].as_str()) else { return };
     let samplers: Vec<String> = value["samplers"].as_array().into_iter().flatten()
         .filter_map(|name| name.as_str().map(str::to_owned)).collect();
     let inputs = RwLock::new((0..samplers.len()).map(|_| None).collect());
     let paint = value["inverse"].as_array().filter(|values| values.len() == 6).map(|values| ShapeShaderPaint {
         inverse: std::array::from_fn(|i| values[i].as_f64().unwrap_or(0.0) as f32),
-        atlas_vertex: value["atlasVertex"].as_str().map(str::to_owned),
-        triangle_vertex: value["triangleVertex"].as_str().map(str::to_owned),
-        wgpu_atlas: DisplaySource::from_json(&value["wgpuAtlas"]).map(Arc::new),
-        wgpu_triangles: DisplaySource::from_json(&value["wgpuTriangles"]).map(Arc::new),
+        atlas_vertex: sources.atlas_vertex.clone(),
+        triangle_vertex: sources.triangle_vertex.clone(),
+        wgpu_atlas: sources.wgpu_atlas.clone(),
+        wgpu_triangles: sources.wgpu_triangles.clone(),
         meshes: RwLock::new(None),
     });
     update_shader_binding(node, Some(DisplayShader {
-        vertex: vertex.to_owned(), fragment: fragment.to_owned(), wgpu: DisplaySource::from_json(&value["wgpu"]).map(Arc::new),
+        vertex: sources.vertex.clone(), fragment: sources.fragment.clone(), wgpu: sources.wgpu.clone(),
         uniforms: value["uniforms"].clone(), samplers, inputs, paint,
     }));
 }

@@ -129,11 +129,17 @@ class FlightWebGraphicsShaders
 		final input = inputs[0];
 		final inverse = matrix == null ? new Matrix() : matrix.clone();
 		inverse.invert();
-		final customVertex = shader.glVertexSource != null;
+		// Converted once per shader source: HaxeFlixel sets a shader on every quad batch, every frame
+		if (shader.__webPaintFragment == null)
+		{
+			final customVertex = shader.glVertexSource != null;
+			shader.__webPaintVertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, false) : FlightWebShaderSource.paintVertex;
+			shader.__webPaintFragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, false)
+				: FlightWebShaderSource.paintFragment(shader.glFragmentSource);
+		}
 		paints.set(shape, {
-			vertex: customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, false) : FlightWebShaderSource.paintVertex,
-			fragment: customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, false)
-				: FlightWebShaderSource.paintFragment(shader.glFragmentSource),
+			vertex: shader.__webPaintVertex,
+			fragment: shader.__webPaintFragment,
 			inputs: inputs,
 			uniforms: effect.uniforms,
 			bitmap: input == null ? null : input.bitmap,
@@ -645,10 +651,16 @@ class FlightWebGraphicsShaders
 		if (bitmap == null || sprite.data.texture == null) return;
 		final gl:Dynamic = state.gl;
 		final shader = paint.shader;
-		final customVertex = shader.glVertexSource != null;
-		final vertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, true) : FlightWebShaderSource.paintVertex;
-		final fragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, true)
-			: FlightWebShaderSource.tileFragment(shader.glFragmentSource);
+		// Converted once per shader source, as attach does
+		if (shader.__webTileFragment == null)
+		{
+			final customVertex = shader.glVertexSource != null;
+			shader.__webTileVertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, true) : FlightWebShaderSource.paintVertex;
+			shader.__webTileFragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, true)
+				: FlightWebShaderSource.tileFragment(shader.glFragmentSource);
+		}
+		final vertex = shader.__webTileVertex;
+		final fragment = shader.__webTileFragment;
 		final binding = getBinding(state, programs, vertex, fragment);
 		final program = binding.program;
 		final effect:CustomShaderEffect = cast shader.__getFlightEffect();
