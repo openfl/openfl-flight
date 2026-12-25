@@ -100,6 +100,13 @@ for entry in DisplayListContainmentProbe:display-list-containment:test/flight-ap
 done
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app StageScale9ShaderQuadProbe "$out/StageScale9ShaderQuadProbe"
 $browser_display node test/flight-app/check-web.mjs "$out/StageScale9ShaderQuadProbe" --scale9-shader-quads-swiftshader --query=canvas
+# SwiftShader WebGL checks. These need a Chromium whose SwiftShader WebGL works; builder's container has none.
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DProfileParityProbe "$out/Stage3DProfileParityProbe"
+for request in standard auto software matching reuse; do
+  $browser_display node test/flight-app/check-web.mjs "$out/Stage3DProfileParityProbe" --stage3d-profile --query=mode=$request
+done
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DTriangleProbe "$out/Stage3DTriangleProbe"
+$browser_display node test/flight-app/check-web.mjs "$out/Stage3DTriangleProbe" --stage3d-triangle
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
 node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
