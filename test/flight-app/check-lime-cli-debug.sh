@@ -1,9 +1,8 @@
 #!/bin/sh
 # Builds a Lime project through the lime-flight CLI with -debug and checks that a null field
-# write throws. Usage: check-lime-cli-debug.sh <flight desktop SDK> <hxp> <format> <hxcpp> [linux|hl]
-# LIME_TOOLS_SUPPORT must name the pinned Lime 8.3.2 src directory, as for the suite runner.
+# write throws. Usage: check-lime-cli-debug.sh <flight desktop SDK> <hxcpp> [linux|hl]
 set -eu
-sdk=$1 hxp=$2 format=$3 hxcpp=$4 target=${5:-linux}
+sdk=$1 hxcpp=$2 target=${3:-linux}
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -13,20 +12,6 @@ mkdir "$work/.haxelib"
 for entry in "lime=$repo/lime" "flighthost=$repo/host" "flight=$sdk" "hxcpp=$hxcpp"; do
 	mkdir "$work/.haxelib/${entry%%=*}"
 	echo "${entry#*=}" > "$work/.haxelib/${entry%%=*}/.dev"
-done
-# lime-flight compiles its tools with -lib hxp:<version> and format:<version>, which a dev registration
-# does not satisfy, so these two are registered as installed versions.
-for entry in "hxp=$hxp=1.3.1" "format=$format=3.8.0"; do
-	name=${entry%%=*} rest=${entry#*=}
-	library=${rest%=*} required=${rest##*=}
-	version=$(sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' "$library/haxelib.json" | head -n 1)
-	if [ "$version" != "$required" ]; then
-		echo "FAIL $name at $library is version $version; lime-flight's tools need $name $required (lime/tools/FlightRunScript.hx)" >&2
-		exit 1
-	fi
-	mkdir "$work/.haxelib/$name"
-	ln -s "$library" "$work/.haxelib/$name/$(echo "$version" | tr . ,)"
-	echo "$version" > "$work/.haxelib/$name/.current"
 done
 cp -R "$repo/test/flight-app/lime-cli-debug" "$work/project"
 sed -i "s#<source path=\"..\" />#<source path=\"$repo/test/flight-app\" />#" "$work/project/project.xml"

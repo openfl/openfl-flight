@@ -231,7 +231,7 @@ class Cairo
 		return value;
 	}
 }
-#elseif ((js && html5) || eval)
+#elseif ((js && html5) || eval || neko)
 // Lime 8.3.2 exposes these results when the native Cairo backend is disabled.
 import lime.math.Matrix3;
 import lime.math.Vector2;

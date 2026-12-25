@@ -57,7 +57,7 @@ against lime-flight's tools, built as the `lime` command builds them. lime-fligh
 folder, so the run takes stock's from `LIME_84_SOURCE`, beside lime-flight's own files.
 
 ```sh
-LIME_84_SOURCE=<Lime 8.4.0-rc.1 checkout or release> LIME_TOOLS_SUPPORT=<pinned Lime 8.3.2 src> \
+LIME_84_SOURCE=<Lime 8.4.0-rc.1 checkout or release> \
   sh test/harness/lime/check-tools.sh build/lime-tools
 ```
 

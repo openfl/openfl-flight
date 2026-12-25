@@ -295,7 +295,7 @@ abstract WebGLRenderContext(WebGL2RenderContext)
 	@:from private static function fromRenderContext(context:RenderContext):WebGLRenderContext return context.webgl;
 	@:from private static function fromGL(gl:Class<GL>):WebGLRenderContext return cast GL.context;
 }
-#elseif eval
+#elseif (eval || neko)
 @:forward()
 @:transitive
 abstract WebGLRenderContext(Dynamic) from Dynamic to Dynamic

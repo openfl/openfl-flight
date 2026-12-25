@@ -714,10 +714,22 @@ The CLI sources (`lime/tools`) and the `lime.tools` package are carried from
 Lime 8.4.0-rc.1 (`982bb212`; they were 8.3.2 until 2026-12-25). They keep the
 pinned project XML and HXP loaders, platform dispatch, and asset packaging
 logic; `CommandLineTools` differs from stock only where it sends the Linux and
-HTML5 targets to `FlightPlatform`. The Flight launcher uses Haxe eval, in
-Lime 8.4 mode, so that it never rebuilds the stock Lime NDLLs. The build-time
-CLI requires the Haxe libraries hxp and format, and uses crossbyte to serve
-`lime test html5` where it is installed, as Lime 8.4's launcher does.
+HTML5 targets to `FlightPlatform`. The Flight launcher builds the tools in
+Lime 8.4 mode, so that it never rebuilds the stock Lime NDLLs, and uses
+crossbyte to serve `lime test html5` where it is installed, as Lime 8.4's
+launcher does.
+
+- **No stock Lime source (2026-12-25).** The tools compile against
+  lime-flight's own `src` and flighthost's with CFFI off, where they used
+  Lime 8.3.2's `src` (`LIME_TOOLS_SUPPORT`). Under CFFI off both give the
+  tools the same pure Haxe helpers; the image helpers that need Lime's NDLL
+  (`Image.fromFile`) report unsupported on both. lime-flight's eval-only
+  stubs (Cairo values, the WebGL contexts) now cover Neko too, and Neko is no
+  lime-flight runtime. The hxp 1.3.1 and format 3.8.0 modules the tools use
+  are carried in `lime/tools/support`, so a clone needs no other haxelib.
+- **Compiled once.** The launcher compiles the tools to Neko in
+  `lime/.cache/tools`, keyed by the sources, Haxe and crossbyte, as Lime
+  ships `run.n`, instead of compiling them in eval on every command.
 
 - **8.3.2 surface.** In the default 8.3.2 mode the 8.4 additions to
   `lime.tools` (two new classes and 18 members) carry `@:noCompletion`, and

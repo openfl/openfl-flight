@@ -686,7 +686,10 @@ class Application extends Module
 		if (__timersPausedAt < 0) return;
 		final offset = Math.ffloor(@:privateAccess System.__getTimer()) - __timersPausedAt;
 		__timersPausedAt = -1;
+		// Only lime-flight's own haxe.Timer (lime_cffi, outside macros) keeps the running timers; the tools build uses Haxe's
+		#if (lime_cffi && !macro)
 		for (timer in @:privateAccess haxe.Timer.sRunningTimers) if (@:privateAccess timer.mRunning) @:privateAccess timer.mFireAt += offset;
+		#end
 	}
 	#end
 

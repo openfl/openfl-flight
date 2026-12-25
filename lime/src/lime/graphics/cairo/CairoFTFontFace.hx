@@ -21,7 +21,7 @@ abstract CairoFTFontFace(CairoFontFace) from CairoFontFace to CairoFontFace from
 		return ft == null ? cast null : cast ft.cairoFace(loadFlags);
 	}
 }
-#elseif ((js && html5) || eval)
+#elseif ((js && html5) || eval || neko)
 import lime.system.CFFIPointer;
 import lime.text.Font;
 

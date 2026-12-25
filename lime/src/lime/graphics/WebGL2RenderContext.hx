@@ -2580,7 +2580,7 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 	@:from private static function fromOpenGLES3RenderContext(gl:OpenGLES3RenderContext):WebGL2RenderContext return cast gl;
 	@:from private static function fromGL(gl:Class<GL>):WebGL2RenderContext return GL.context;
 }
-#elseif eval
+#elseif (eval || neko)
 @:forward()
 @:transitive
 abstract WebGL2RenderContext(Dynamic) from Dynamic to Dynamic

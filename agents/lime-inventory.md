@@ -519,13 +519,12 @@ The reference pair is OpenFL 9.5.2 with Lime 8.4.0-rc.1 (user decision,
 2026-12-14). Pass the pinned Lime 8.4.0-rc.1 Haxelib release zip
 (`lime-8.4-release` in `test/harness/vendored-sources.json`). Its pinned
 Haxelib dependencies (native-desktop, native-ipc, StageWebView, wsproto) are read
-from the zip's directory. Set `LIME_TOOLS_SUPPORT` to the Lime 8.3.2 `src`
-directory, which lime-flight's tools still use for build-time helpers. A Lime
-8.3.2 source root is still accepted in place of the zip to reproduce earlier
+from the zip's directory. lime-flight's tools need no Lime source of their own
+(2026-12-25). A Lime 8.3.2 source root is still accepted in place of the zip to reproduce earlier
 evidence; the gate prints which reference it used.
 
 ```sh
-LIME_TOOLS_SUPPORT="$LIME_832/src" node scripts/check-haxeflixel.mjs \
+node scripts/check-haxeflixel.mjs \
   "$HAXEFLIXEL_ARCHIVE" "$HAXEFLIXEL_DEMOS_ARCHIVE" \
   "$PINS/lime-8.4.0-rc.1-haxelib.zip" "$OPENFL_952" "$FLIGHT_HAXELIB" "$OUT"
 ```

@@ -13,16 +13,20 @@ tools in 8.4 mode.
 
 Build the haxelib launcher from the Lime package directory by running
 `haxe tools/run-flight.hxml`. Run `haxelib run lime` or put the `tools/lime`
-launcher on the path. The build-time dependencies are hxp 1.3.1 and format
-3.8.0. Lime 8.4 adds CrossByte, which serves `lime test html5`: the launcher
+launcher on the path. Lime 8.4 adds CrossByte, which serves `lime test html5`: the launcher
 uses the crossbyte haxelib where it is installed and Haxe is 4.3 or later, as
 Lime's own `RunScript` does. Without it, `lime test html5` says how to serve
 the output instead.
 
-Set `LIME_TOOLS_SUPPORT` to the `src` directory of the pinned Lime 8.3.2
-archive. The vendored CLI uses its pure Haxe helpers in eval, with CFFI
-disabled. Lime 8.4.0-rc.1's `src` works there too, with the same tools test
-results. The application compiler gets the Flight facade and SDK through
+The tools need nothing beyond the four registered libraries (2026-12-25). They
+compile against lime-flight's own `src` and flighthost's, with CFFI disabled, as
+Lime's tools compile against Lime's. The hxp 1.3.1 and format 3.8.0 modules they
+use are carried in `support/` (MIT and BSD, see the notices). The launcher
+compiles them once to Neko in `lime/.cache/tools` (ignored by git), as Lime ships
+its `run.n`, and rebuilds that when a source file, Haxe or the crossbyte library
+changes: a command starts in about 0.5 s, against 1.9 s when the tools were
+compiled in eval on every command. Lime 8.4's tools tests fail the same 55 tests
+either way. The application compiler gets the Flight facade and SDK through
 Haxelib. Its classpath guard rejects stock Lime. The Linux packaging step
 carries Flight's shared library and, for HashLink, the Flight HDLL.
 

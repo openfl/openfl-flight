@@ -46,7 +46,7 @@ abstract CairoFontOptions(CFFIPointer) from CFFIPointer to CFFIPointer
 		return value;
 	}
 }
-#elseif ((js && html5) || eval)
+#elseif ((js && html5) || eval || neko)
 import lime.system.CFFIPointer;
 
 @:access(lime._internal.backend.native.NativeCFFI)

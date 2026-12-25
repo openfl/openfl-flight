@@ -45,8 +45,8 @@ mkdirSync(output, { recursive: true });
 const work = mkdtempSync(path.join(output, 'run-'));
 // The stock reference pair is OpenFL 9.5.2 with Lime 8.4.0-rc.1 (user decision, 2026-12-14): the pinned Lime
 // release zip, with its pinned Haxelib dependencies read from the zip's directory. A Lime 8.3.2 directory is still
-// accepted to reproduce earlier evidence. lime-flight's tools take their build-time helpers from Lime 8.3.2's
-// source either way (LIME_TOOLS_SUPPORT, or the 8.3.2 reference directory).
+// accepted to reproduce earlier evidence. lime-flight's tools need nothing from either: they compile against
+// lime-flight's own sources and carry the hxp and format modules they use.
 const limeRelease = limeReference.endsWith('.zip');
 const referenceLimeVersion = limeRelease ? pins['lime-8.4-release'].version : '8.3.2';
 const referenceLime = limeRelease ? extractZip(limeReference, 'lime-8.4-release', 'reference-lime') : limeReference;
@@ -63,9 +63,6 @@ if (limeRelease) {
     referenceDependencies[library] = location;
   }
 }
-const limeToolsSupport = limeRelease ? process.env.LIME_TOOLS_SUPPORT : path.join(limeReference, 'src');
-assert.ok(limeToolsSupport, 'Set LIME_TOOLS_SUPPORT to the pinned Lime 8.3.2 src directory for lime-flight\'s tools');
-verifyReference(path.dirname(path.resolve(limeToolsSupport)), 'lime', '8.3.2');
 console.log(`Reference: real Lime ${referenceLimeVersion} with OpenFL 9.5.2`);
 const flixel = extract(flixelArchive, 'haxeflixel');
 const demos = extract(demosArchive, 'haxeflixel-demos');
@@ -122,26 +119,6 @@ const setups = Object.fromEntries(Object.entries(profiles).map(([name, libraries
   mkdirSync(temporary);
   const env = { ...process.env, HAXELIB_PATH: registry };
   if (process.env.HXCPP_HAXELIB) libraries.hxcpp = path.resolve(process.env.HXCPP_HAXELIB);
-  if (name === 'candidate') {
-    env.LIME_TOOLS_SUPPORT = path.resolve(limeToolsSupport);
-    for (const library of ['hxp', 'format']) {
-      const archive = process.env[library.toUpperCase() + '_HAXELIB_ARCHIVE'];
-      const installed = process.env[library.toUpperCase() + '_HAXELIB'];
-      if (archive) {
-        verifyArchive(archive, library);
-        runSetup('haxelib', ['install', path.resolve(archive), '--quiet'], root, env);
-      } else if (installed) {
-        // An already installed copy of the pinned release (a registry version directory), placed as
-        // haxelib install would place it.
-        const manifest = JSON.parse(readFileSync(path.join(installed, 'haxelib.json'), 'utf8'));
-        assert.equal(manifest.name, library, `${library} haxelib`);
-        assert.equal(manifest.version, pins[library].version, `${library} version`);
-        const target = path.join(registry, library, pins[library].version.replaceAll('.', ','));
-        cpSync(path.resolve(installed), target, { recursive: true });
-        writeFileSync(path.join(registry, library, '.current'), pins[library].version);
-      }
-    }
-  }
   for (const [library, location] of Object.entries({ ...libraries, ...extraLibraries })) {
     runSetup('haxelib', ['dev', library, location], root, env);
   }

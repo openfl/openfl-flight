@@ -48,7 +48,7 @@ abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface from 
 	private inline function get_stride():Int return (cast this:CairoSurface.ImageSurfaceStorage).stride;
 	private inline function get_width():Int return (cast this:CairoSurface.ImageSurfaceStorage).context.width;
 }
-#elseif ((js && html5) || eval)
+#elseif ((js && html5) || eval || neko)
 import lime.system.CFFIPointer;
 import lime.utils.DataPointer;
 

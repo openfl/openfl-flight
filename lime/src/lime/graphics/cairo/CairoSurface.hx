@@ -22,7 +22,7 @@ typedef ImageSurfaceStorage =
 	final format:CairoFormat;
 	final stride:Int;
 }
-#elseif ((js && html5) || eval)
+#elseif ((js && html5) || eval || neko)
 import lime.system.CFFIPointer;
 
 @:access(lime._internal.backend.native.NativeCFFI)
