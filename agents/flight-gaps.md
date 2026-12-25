@@ -580,6 +580,29 @@ certificate failure.
 [AIR NetStatusEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/NetStatusEvent.html#info)
 [AIR runtime errors](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html)
 
+## Winit lanes that built SDL (2026-12-25)
+
+lime-flight picks SDL or Winit at compile time (`-Dopenfl_flight_winit`, read in `host/src/flighthost/DesktopWindow.hx`)
+and never reads `OPENFL_FLIGHT_TEST_BACKEND`. Several of my Lime 8.4 unit runs labelled Winit set only that variable,
+so they built and ran SDL twice: `ui.Window*Test` (2026-12-21 and 12-24), `ui.InputEventTest` (12-21),
+`graphics.OpenGLTest` (12-24) and two `app.FrameLoopTest` reruns (12-24). The FrameLoop runs of 12-23 and the X11
+notification probe's Winit lane did build Winit. Rerun with the define:
+
+- `ui.InputEventTest`: 69/69, as on SDL.
+- `graphics.OpenGLTest`: passes, but tests nothing: a Winit window has no OpenGL context (it renders through WGPU),
+  so every case reports that and returns. SDL runs 110 assertions.
+- `ui.Window*Test` (8 classes): `testFlashing` aborted the process, so the classes after it never ran. Fixed:
+  - **Flash:** Flight's Winit host has no frame flash and throws when asked (see `agents/flight-upstream.md`).
+    `FlightDesktopWindowGeometry.flash` flashes briefly on Winit as SDL 3 does on X11.
+  - **Position:** a coordinate not given was left where the window opened, which Winit leaves to the window manager
+    (0,0 under Xvfb). `LimeDesktopWindow` now centers each coordinate not given on the display, as SDL 3 does for
+    Lime 8.4's undefined position, on both backends.
+  - **Keyboard grab:** asked on an unfocused window, Flight's Winit host refuses it. `Window.keyboardGrab` keeps the
+    request, as SDL 3 does, and asks again when the window gains the focus.
+  - **Expected on Winit:** `WindowCompositorTest`'s three cases read SDL's
+    `SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR` hint, and `WindowDisplayTest.testAWindowCreatedFullscreenAtADisplayModeUsesIt`
+    reads SDL's window flags. Stock Lime has no Winit backend, so these test SDL itself and stay failures on Winit.
+
 ## Lime Application and Window startup
 
 The application observes SDL display orientation through the native display

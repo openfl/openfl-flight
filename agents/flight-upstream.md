@@ -38,6 +38,19 @@ deleted. Still carried, as Flight has no equivalent:
   flag), read with `SDL_GetWindowFullscreenMode`. `desktop_fullscreen` says only whether it is fullscreen.
 - **Synchronous fullscreen:** after a fullscreen change on an SDL window, `SDL_SyncWindow`, so the window reads
   back its new state at once. SDL 3 applies it asynchronously on X11, where SDL 2 did not.
+- **Keyboard grab on an unfocused Winit window:** Flight's Winit host grabs the X11 keyboard at once
+  (`grab_x11_keyboard`), which X refuses for a window without the focus, so it reports false. SDL 3 keeps the request
+  and takes the keys when the window gains the focus (`SDL_SetWindowKeyboardGrab`), and Lime 8.4's
+  `ui.WindowTest.testKeyboardGrabIsKeptUntilReleased` asks on an unfocused window. lime-flight's `Window` keeps such a
+  request and asks again on focus-in. Ask: keep a refused grab and apply it on focus, as SDL does.
+- **Brief frame flash on Winit:** Flight's Winit attention capability leaves `flash_window_frame` empty, and
+  `flashWindowFrame` throws on an empty slot; thrown across the FFI, that aborts the process (Lime 8.4's
+  `ui.WindowTest.testFlashing`). The host layer flashes briefly on Winit as SDL 3 does on X11 (`X11_FlashWindow`): the
+  attention request, only on an unfocused window, cleared a second later. Ask: fill the slot on Winit (winit's
+  `UserAttentionType::Informational`), or a way to ask whether an optional slot is filled before calling it.
+- **New window position on Winit:** a Winit window goes where the window manager puts it (0,0 with none), where
+  Flight's SDL host centers it as SDL 3 does. lime-flight centers each coordinate not given itself. Ask: center a new
+  Winit window on its display by default, so both hosts open windows in the same place.
 
 ## Per-draw immediate data for custom draws
 

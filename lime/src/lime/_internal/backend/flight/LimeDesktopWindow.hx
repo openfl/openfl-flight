@@ -101,10 +101,12 @@ class LimeDesktopWindow
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
 			if (attributes.borderless == true) desktop.windowCommand(DECORATED, 0);
 			#if (lime >= "8.4.0-rc.1")
-			if (attributes.display != null) placeOnDisplay(attributes.display, attributes.x, attributes.y);
-			else
-			#end
+			// SDL 3 centers each coordinate not given on the display (SDL_CreateWindow), as Lime 8.4 leaves them
+			// undefined; Winit leaves it to the window manager, so the window is put there on every backend
+			placeOnDisplay(attributes.display ?? 0, attributes.x, attributes.y);
+			#else
 			if (attributes.x != null || attributes.y != null) move(attributes.x ?? bounds.x, attributes.y ?? bounds.y);
+			#end
 			#if (lime >= "8.4.0-rc.1")
 			// The mode for exclusive fullscreen, as setting Window.displayMode gives it: with fullscreen, the window
 			// opens at it, and without, it is the mode the window takes when it goes fullscreen

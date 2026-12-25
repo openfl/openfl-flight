@@ -465,6 +465,7 @@ class Window
 			#end
 			#if (lime >= "8.4.0-rc.1" && !(js && html5))
 			if (focused) __keyboardFocus = this; else if (__keyboardFocus == this) __keyboardFocus = null;
+			if (focused && __keyboardGrab && host.operations.setKeyboardGrab != null) host.operations.setKeyboardGrab(true);
 			#end
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
@@ -1460,7 +1461,13 @@ class Window
 	{
 		// Kept where the window system grabbed the keyboard; elsewhere it stays false
 		if (host.events.closed || host.operations.setKeyboardGrab == null) return __keyboardGrab = false;
-		return __keyboardGrab = host.operations.setKeyboardGrab(value) ? value : false;
+		if (host.operations.setKeyboardGrab(value)) return __keyboardGrab = value;
+		#if (lime >= "8.4.0-rc.1" && !(js && html5))
+		// SDL 3 keeps a grab asked for while the window hasn't the focus, and takes the keys when it gains it
+		// (SDL_SetWindowKeyboardGrab); Flight's Winit host can only grab for a focused window, so it is asked again then
+		if (value && __keyboardFocus != this) return __keyboardGrab = true;
+		#end
+		return __keyboardGrab = false;
 	}
 
 	private inline function get_mouseRect():Rectangle return __mouseRect == null ? null : __mouseRect.clone();

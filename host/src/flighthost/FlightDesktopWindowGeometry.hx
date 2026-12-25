@@ -337,14 +337,31 @@ class FlightDesktopWindowGeometry
 		if (appWindow == null || (winitHost == null && sdlHost == null)) return false;
 		final attention = winitHost != null ? flight.HostWinit.getWinitHostWindowAttentionCapability(winitHost)
 			: flight.HostSdl.getSdlHostWindowAttentionCapability(sdlHost);
+		flashSerial++;
 		switch (mode)
 		{
 			case 0: flight.App.requestWindowAttention(attention, appWindow, false);
-			case 2: flight.App.requestWindowAttention(attention, appWindow, true);
-			default: flight.App.flashWindowFrame(attention, appWindow);
+			// SDL 3 asks only for an unfocused window (X11_FlashWindow); Flight's Winit host asks regardless
+			case 2: if (winitHost == null || !appWindow.focused) flight.App.requestWindowAttention(attention, appWindow, true);
+			default:
+				if (winitHost == null) flight.App.flashWindowFrame(attention, appWindow);
+				else if (!appWindow.focused)
+				{
+					// Flight's Winit host has no frame flash (calling it throws), so a brief flash is done as SDL 3 does it
+					// on X11 (X11_FlashWindow): the attention request, only on an unfocused window, cleared a second later
+					// unless something else has asked since
+					flight.App.requestWindowAttention(attention, appWindow, true);
+					final serial = flashSerial;
+					haxe.Timer.delay(function()
+					{
+						if (serial == flashSerial && appWindow != null && winitHost != null) flight.App.requestWindowAttention(attention, appWindow, false);
+					}, 1000);
+				}
 		}
 		return true;
 	}
+
+	private var flashSerial = 0;
 
 	/** Puts the window just above or below `other`, or behind all windows with no `other`, without activating it **/
 	private function order(other:FlightDesktopWindowGeometry, above:Bool):Bool
