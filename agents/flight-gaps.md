@@ -755,6 +755,13 @@ launcher does.
   It now sets the stage reference first, adds it and dispatches
   `ADDED_TO_STAGE`, as openfl-flight's and stock OpenFL's `DocumentClass`
   do.
+- **A page-filling HTML5 window (2026-12-25).** `<window width="0"
+  height="0" if="html5"/>` (PiratePig) means fill the page on Lime's HTML5
+  template. The tools' page handed the window a new canvas, so the window
+  measured the canvas's default 300 x 150. That canvas now fills the page
+  when both sizes are 0. **Open:** neither web window path follows later
+  browser resizes yet (Lime's HTML5 window resizes the stage with its
+  container); queued with review.
 
 - **8.3.2 surface.** In the default 8.3.2 mode the 8.4 additions to
   `lime.tools` (two new classes and 18 members) carry `@:noCompletion`, and

@@ -21,6 +21,13 @@ class ApplicationMain
 		final attributes:Dynamic = haxe.Json.parse(::attributes::);
 		#if html5
 		final canvas = js.Browser.document.createCanvasElement();
+		// A window of width 0 and height 0 fills the page, as on Lime's HTML5 template, so the window measures the
+		// page and not the canvas's default 300 x 150
+		if ((attributes.width ?? 0) == 0 && (attributes.height ?? 0) == 0)
+		{
+			canvas.style.width = "100%";
+			canvas.style.height = "100%";
+		}
 		js.Browser.document.body.appendChild(canvas);
 		attributes.element = canvas;
 		application.createWindow(attributes);
