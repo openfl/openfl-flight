@@ -167,6 +167,10 @@ untested unless `LIME_TEST_SECURE_STORAGE=1`. With no libsecret here, they were 
 for `libsecret-1.so.0` on `LD_LIBRARY_PATH` (2026-12-22): every case passed, 18 methods on hxcpp (139 assertions,
 with the class's no-session-bus and later-run cases) and 16 on HashLink. A real keyring has not been tried.
 
+`media.AudioBufferLoadTest` fails `testTheMainThreadKeepsRunningWhileALongSoundDecodes` on lime-flight HashLink (a
+known failure, queued, 2026-12-25): the main thread went 743 ms without an update while a sound that takes 438 ms to
+decode loaded. It failed the same way on 2026-12-24, before Shorten decoding was added.
+
 `ui.DragDropTest` passes on HashLink, hxcpp and Chromium. On native targets its drags go through
 `NativeApplication.handleDragEvent`, as Lime's suite drives them. Real X11 drags are checked by
 `test/display-smoke/check-native-lime-drag.sh` with `test/flight-app/LimeDragProbe`: text and files dragged onto
