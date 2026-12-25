@@ -438,7 +438,7 @@ async function checkBrowser(bin, env, name, artwork) {
   server.listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
-    return await run(process.execPath, [browser, `http://127.0.0.1:${server.address().port}/index.html`, '--haxeflixel', name, ...artwork], bin, env, 90000);
+    return await run(process.execPath, [browser, `http://127.0.0.1:${server.address().port}/index.html`, '--haxeflixel', name, ...artwork], bin, env, 150000);
   } finally {
     server.close();
   }

@@ -737,7 +737,16 @@ async function checkSteppedArtwork(send, readFrame, step, { x, y, width, height 
   }
 }
 
-async function checkHaxeFlixelArtwork(send, evaluate, profile, filename) {
+async function checkHaxeFlixelArtwork(send, evaluate, demoProfile, filename) {
+  // Browser captures wait at least 30 seconds for a demo's scene, before and after input, on both the reference and
+  // the candidate: a loaded runner can take longer than the 15-second default, as Tooltips and Transitions did.
+  // Declared here, not at module level: the check runs from top-level code before later declarations exist.
+  const browserCaptureWindowMs = 30000;
+  const profile = {
+    ...demoProfile,
+    timeoutMs: Math.max(demoProfile.timeoutMs ?? 0, browserCaptureWindowMs),
+    beforeTimeoutMs: Math.max(demoProfile.beforeTimeoutMs ?? demoProfile.timeoutMs ?? 0, browserCaptureWindowMs),
+  };
   // After a step, wait until the compositor presents it, so a screenshot shows that frame and not the one before.
   const step = async count => { await evaluate(`(window.__flixelStep(${count}), window.__flixelPresented())`); };
   const rect = await until(async () => (profile.frameClock ? await step(1) : null, evaluate(`(() => {
