@@ -126,6 +126,9 @@ class LimeDesktopWindow
 			if (attributes.alwaysOnTop == true) desktop.setAlwaysOnTop(true);
 			#if (lime >= "8.4.0-rc.1")
 			// An omitted appearance leaves the platform's default; one given is applied at once, as Lime's is
+			// As SDL does for stock Lime: an opaque window asks an X11 compositor to bypass it, unless the application
+			// keeps the compositor with lime-keep-compositor; a transparent window needs the compositor and never asks
+			desktop.setBypassCompositor(!transparent #if lime_keep_compositor && false #end);
 			if (attributes.appearance != null) desktop.setAppearance(attributes.appearance == lime.ui.WindowAppearance.DARK ? 2 : attributes.appearance == lime.ui.WindowAppearance.LIGHT ? 1 : 0);
 			#end
 			if (attributes.maximized == true) setPlacement(Maximized);

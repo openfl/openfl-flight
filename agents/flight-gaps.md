@@ -599,9 +599,18 @@ notification probe's Winit lane did build Winit. Rerun with the define:
     Lime 8.4's undefined position, on both backends.
   - **Keyboard grab:** asked on an unfocused window, Flight's Winit host refuses it. `Window.keyboardGrab` keeps the
     request, as SDL 3 does, and asks again when the window gains the focus.
-  - **Expected on Winit:** `WindowCompositorTest`'s three cases read SDL's
-    `SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR` hint, and `WindowDisplayTest.testAWindowCreatedFullscreenAtADisplayModeUsesIt`
-    reads SDL's window flags. Stock Lime has no Winit backend, so these test SDL itself and stay failures on Winit.
+  - **Compositor bypass (2026-12-25):** `WindowCompositorTest`'s three cases read the window's
+    `_NET_WM_BYPASS_COMPOSITOR` property, which stock Lime's SDL sets to 1 on each opaque window unless the
+    application defines `lime_keep_compositor`. That is observable behaviour, not an SDL detail, so it is a gap:
+    SDL 3 set it on its own (hence SDL passed), Winit never did, and neither backend honoured
+    `lime_keep_compositor`. `LimeDesktopWindow` now sets it on every new window through
+    `openfl_desktop_window_set_bypass_compositor` (Xlib, in the overlay): 1 on an opaque window, removed on a
+    transparent one or with `lime_keep_compositor`.
+  - **Exclusive fullscreen (2026-12-25):** `WindowDisplayTest.testAWindowCreatedFullscreenAtADisplayModeUsesIt`
+    reads Lime's window flags through `lime_application_test_window_flags`. A Winit window created fullscreen at a
+    display mode did enter exclusive fullscreen (Flight's `set_exclusive_fullscreen`), but the query asked only SDL,
+    so it reported desktop fullscreen. The overlay now records whether a Winit window entered exclusive fullscreen,
+    in both places it asks for it, and the query reports it.
 
 ## Lime Application and Window startup
 

@@ -491,7 +491,7 @@ pub unsafe extern "C" fn openfl_desktop_display_set_mode(
             if fullscreen == Some(true) {
                 let capability = flight_host_winit::get_winit_host_window_fullscreen_capability(host)?;
                 let apply = capability.set_exclusive_fullscreen.as_ref()?;
-                let _ = apply(&geometry.window, screen, &mode);
+                geometry.winit_exclusive.set(apply(&geometry.window, screen, &mode));
             }
             Some(mode)
         }).flatten();

@@ -204,6 +204,11 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_set_appearance)(vbyte *geometry, int 
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_set_appearance, _BYTES _I32);
 
+HL_PRIM bool HL_NAME(openfl_desktop_window_set_bypass_compositor)(vbyte *geometry, int bypass) {
+    return openfl_desktop_window_set_bypass_compositor((const DesktopWindowGeometry *)geometry, bypass);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_set_bypass_compositor, _BYTES _I32);
+
 HL_PRIM int HL_NAME(openfl_desktop_window_query)(vbyte *geometry, int query, vbyte *out, int capacity) {
     return openfl_desktop_window_query((const DesktopWindowGeometry *)geometry, (uint32_t)query, out, capacity);
 }

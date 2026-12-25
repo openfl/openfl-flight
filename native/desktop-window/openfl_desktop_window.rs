@@ -207,6 +207,8 @@ pub struct DesktopWindowGeometry {
     pub(super) winit: bool,
     pub(super) display_mode: std::cell::Cell<Option<super::openfl_desktop_display::DisplayMode>>,
     pub(super) winit_display_mode: RefCell<Option<(f64, ScreenMode)>>,
+    // Whether the Winit window entered exclusive fullscreen at that mode, which SDL 2's flags would report
+    pub(super) winit_exclusive: std::cell::Cell<bool>,
     sdl_cursors: RefCell<[*mut c_void; 12]>,
     close_requests: RefCell<Option<DesktopCloseRequests>>,
     drops: DesktopDrops,
@@ -859,6 +861,7 @@ pub extern "C" fn openfl_desktop_window_geometry(
             host, window: app_window, native_window: window, winit,
             display_mode: std::cell::Cell::new(None),
             winit_display_mode: RefCell::new(None),
+            winit_exclusive: std::cell::Cell::new(false),
             sdl_cursors: RefCell::new([std::ptr::null_mut(); 12]),
             close_requests: RefCell::new(None),
             drops: DesktopDrops { pending, open: drop_open, unsubscribe },
@@ -1107,6 +1110,7 @@ pub unsafe extern "C" fn openfl_desktop_window_command(
                 // clears the window's mode first, which is desktop fullscreen, so that window is set fullscreen
                 // directly and Flight follows SDL's enter-fullscreen event.
                 let sdl_mode = first != 0 && !geometry.winit && geometry.display_mode.get().is_some();
+                if geometry.winit { geometry.winit_exclusive.set(exclusive); }
                 if !exclusive && !sdl_mode { (fullscreen.set_fullscreen)(window, first != 0); }
                 // Flight queues the change for its next pump, and SDL 3 applies it asynchronously on X11. An SDL
                 // window is given it now and waited for, so it reads back the state it was given at once, as SDL 2
@@ -1460,6 +1464,25 @@ mod x11_window_control {
                 check_typed_window_event: std::mem::transmute(symbol(c"XCheckTypedWindowEvent")?),
             })
         }).as_ref()
+    }
+
+    // _NET_WM_BYPASS_COMPOSITOR, which SDL sets to 1 on each window it makes unless told not to: 1 asks the compositor
+    // to stop compositing while the window is open, and no property leaves it to the compositor
+    pub fn set_bypass_compositor(display: *mut c_void, window: u64, bypass: bool) -> bool {
+        let Some(x11) = library() else { return false };
+        unsafe {
+            let property = (x11.intern_atom)(display, c"_NET_WM_BYPASS_COMPOSITOR".as_ptr(), 0);
+            if bypass {
+                let cardinal = (x11.intern_atom)(display, c"CARDINAL".as_ptr(), 0);
+                let value: c_long = 1;
+                (x11.change_property)(display, window as c_ulong, property, cardinal, 32, 0,
+                    (&value as *const c_long).cast(), 1);
+            } else {
+                (x11.delete_property)(display, window as c_ulong, property);
+            }
+            (x11.flush)(display);
+        }
+        true
     }
 
     // The decoration hint GTK window managers read for a light or dark frame, as Lime 8.4's WindowAppearance.cpp
@@ -1904,7 +1927,8 @@ pub unsafe extern "C" fn openfl_desktop_window_query(
                 // SDL 3 is in exclusive fullscreen where the window has a display mode of its own, which Flight does
                 // not report
                 unsafe extern "C" { fn SDL_GetWindowFullscreenMode(window: *mut c_void) -> *const c_void; }
-                let exclusive = geometry.sdl_window().is_some_and(|window| !unsafe { SDL_GetWindowFullscreenMode(window) }.is_null());
+                let exclusive = if geometry.winit { geometry.winit_exclusive.get() }
+                    else { geometry.sdl_window().is_some_and(|window| !unsafe { SDL_GetWindowFullscreenMode(window) }.is_null()) };
                 out[0] = if !fullscreen { 0.0 } else if exclusive { f64::from(0x1) } else { f64::from(0x1001) };
                 1
             }
@@ -2064,6 +2088,22 @@ pub unsafe extern "C" fn openfl_desktop_window_set_appearance(geometry: *const D
         }
         #[allow(unreachable_code)]
         { let _ = (geometry, appearance); false }
+    })).unwrap_or(false)
+}
+
+/// Asks an X11 compositor to bypass the window (1) or leaves it to the compositor (0), through
+/// `_NET_WM_BYPASS_COMPOSITOR`. False where there is no X11 window.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_set_bypass_compositor(geometry: *const DesktopWindowGeometry, bypass: i32) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(target_os = "linux")]
+        {
+            let Some((display, window)) = x11_window(geometry) else { return false };
+            return x11_window_control::set_bypass_compositor(display, window, bypass != 0);
+        }
+        #[allow(unreachable_code)]
+        { let _ = (geometry, bypass); false }
     })).unwrap_or(false)
 }
 

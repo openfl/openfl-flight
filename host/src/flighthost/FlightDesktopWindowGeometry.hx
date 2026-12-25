@@ -402,6 +402,9 @@ class FlightDesktopWindowGeometry
 
 	private inline function setAppearance(appearance:Int):Bool return geometry != null && DesktopWindowAbi.setAppearance(geometry, appearance);
 
+	/** Asks an X11 compositor to bypass the window, or leaves it to the compositor; false without an X11 window **/
+	private inline function setBypassCompositor(bypass:Bool):Bool return geometry != null && DesktopWindowAbi.setBypassCompositor(geometry, bypass ? 1 : 0);
+
 	/** One value the window or system reports (see openfl_desktop_window_query), or null where it can't be read **/
 	private function query(kind:Int):Array<Float>
 	{
@@ -581,6 +584,9 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_set_appearance") #else @:native("openfl_desktop_window_set_appearance") #end
 	static function setAppearance(geometry:GeometryHandle, appearance:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_set_bypass_compositor") #else @:native("openfl_desktop_window_set_bypass_compositor") #end
+	static function setBypassCompositor(geometry:GeometryHandle, bypass:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_query") #else @:native("openfl_desktop_window_query") #end
 	static function query(geometry:GeometryHandle, query:Int, out:RecordPointer, capacity:Int):Int;
