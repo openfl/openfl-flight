@@ -90,15 +90,25 @@ private typedef GraphicsBitmapPaint =
 	private var __shapeBlendModes:Array<BlendMode>;
 	private var __segmentRootOwner:FlightDesktopNodeOwner;
 	private var __scale9Owner:FlightDesktopNodeOwner;
-	private var __desktopShader:Shader;
+	private var __desktopShader(get, set):Shader;
+	private var __desktopShaderValue:Shader;
 	private var __desktopShaderMatrix:Matrix;
+	// A shader fill that ended defers its segment split: a next shader fill needs a segment of its own anyway, so the
+	// split's empty segment is skipped then, and anything else that touches the shape makes the split first
+	private var __shaderSplitPending:Bool = false;
 	#end
 	@:noCompletion private var __dirty:Bool;
 	@:noCompletion private var __owner:DisplayObject;
 	@:noCompletion private var __positionX:Float;
 	@:noCompletion private var __positionY:Float;
 	@:noCompletion private var __fillActive:Bool;
+	#if openfl_flight_native_host
+	// Reading the current shape (or __desktopShader) first makes the segment split a shader fill deferred
+	@:noCompletion @:unreflective private var __flightShape(get, set):FlightShapeData;
+	@:noCompletion @:unreflective private var __flightShapeNode:FlightShapeData;
+	#else
 	@:noCompletion @:unreflective private var __flightShape:FlightShapeData;
+	#end
 	#if (openfl_flight_web || openfl_flight_native_host)
 	@:unreflective private var __segmentRoot:DisplayNode;
 	@:unreflective private var __scale9Root:DisplayNode;
@@ -290,6 +300,8 @@ private typedef GraphicsBitmapPaint =
 		__invalidate();
 		#elseif openfl_flight_native_host
 		if (shader.glFragmentSource == null || FlightShape.shaderPaint == null) return;
+		// HaxeFlixel begins a shader fill per quad batch: two segments per fill made the draw cost several times stock's
+		__shaderSplitPending = false;
 		if (__desktopShader == null) __splitDesktopShape(false); else __finishShaderFill();
 		__desktopShader = shader;
 		__desktopShaderMatrix = matrix == null ? null : matrix.clone();
@@ -364,6 +376,7 @@ private typedef GraphicsBitmapPaint =
 			FlightWebGraphicsShaders.copy(source, __flightShape);
 		}
 		#elseif openfl_flight_native_host
+		if (sourceGraphics.__shaderSplitPending) sourceGraphics.__splitPendingShaderFill();
 		__resetShapeSegments();
 		for (index in 0...sourceGraphics.__shapeOwners.length)
 		{
@@ -883,6 +896,15 @@ private typedef GraphicsBitmapPaint =
 		__closeFlightPath();
 		__fillActive = false;
 		FlightShape.appendShapeEndFill(__flightShape);
+		#if openfl_flight_native_host
+		if (__desktopShaderValue != null)
+		{
+			__desktopShaderValue = null;
+			__desktopShaderMatrix = null;
+			__shaderSplitPending = true;
+			return;
+		}
+		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__finishShaderFill();
 		#end
@@ -1149,6 +1171,28 @@ private typedef GraphicsBitmapPaint =
 		return fill;
 	}
 
+	private inline function get___flightShape():FlightShapeData
+	{
+		if (__shaderSplitPending) __splitPendingShaderFill();
+		return __flightShapeNode;
+	}
+
+	private inline function set___flightShape(value:FlightShapeData):FlightShapeData return __flightShapeNode = value;
+
+	private inline function get___desktopShader():Shader
+	{
+		if (__shaderSplitPending) __splitPendingShaderFill();
+		return __desktopShaderValue;
+	}
+
+	private inline function set___desktopShader(value:Shader):Shader return __desktopShaderValue = value;
+
+	private function __splitPendingShaderFill():Void
+	{
+		__shaderSplitPending = false;
+		__splitDesktopShape(false);
+	}
+
 	private function __finishShaderFill():Void
 	{
 		if (__desktopShader == null) return;
@@ -1207,6 +1251,9 @@ private typedef GraphicsBitmapPaint =
 
 	private function __resetShapeSegments():Void
 	{
+		#if openfl_flight_native_host
+		__shaderSplitPending = false;
+		#end
 		__clearScale9();
 		#if openfl_flight_native_host
 		__flightShape = __shapeOwners[0].node;
