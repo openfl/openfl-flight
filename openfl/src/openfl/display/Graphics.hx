@@ -1290,7 +1290,19 @@ private typedef GraphicsBitmapPaint =
 		__flightShape.blendMode = null;
 		FlightNode.invalidateNodeAppearance(__flightShape);
 		#end
-		if (__segmentRoot == null) return;
+		if (__segmentRoot == null)
+		{
+			#if openfl_flight_native_host
+			// A drawing without segments needs no spares
+			if (__spareShapeOwners != null) while (__spareShapeOwners.length > 0) __spareShapeOwners.pop().close();
+			if (__spareSegmentRootOwner != null)
+			{
+				__spareSegmentRootOwner.close();
+				__spareSegmentRootOwner = null;
+			}
+			#end
+			return;
+		}
 		FlightNode.removeNodeChild(__segmentRoot, __flightShape);
 		FlightNode.removeNodeChild(__owner.__flightNode, __segmentRoot);
 		FlightNode.addNodeChildAt(__owner.__flightNode, __flightShape, 0);
@@ -1303,6 +1315,9 @@ private typedef GraphicsBitmapPaint =
 			FlightNode.removeNodeChild(__segmentRootOwner.node, owner.node);
 			__spareShapeOwners.push(owner);
 		}
+		// Keep only as many as the drawing just cleared used, so one large drawing does not hold nodes for good
+		final keep = __shapeOwners.length - 1;
+		while (__spareShapeOwners.length > keep) __spareShapeOwners.pop().close();
 		if (__spareSegmentRootOwner != null) __spareSegmentRootOwner.close();
 		__spareSegmentRootOwner = __segmentRootOwner;
 		__segmentRootOwner = null;
