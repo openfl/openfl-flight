@@ -98,8 +98,11 @@ class AudioClip
 		final clip = fromResource(resource);
 		if (exposePCM)
 		{
-			clip.pcm = bytes.length >= 4 && bytes.getString(0, 4) == "OggS"
-				? NativeAudioCodecs.readPCM16(resource)
+			final signature = bytes.length >= 4 ? bytes.getString(0, 4) : "";
+			// Ogg and FLAC samples come from Flight's decoder; WAV ones are read as they are stored. FLAC wider than
+			// 16 bits is narrowed as dr_flac narrows it for Lime 8.4, by a shift; Ogg Vorbis is rounded, as libvorbis does
+			clip.pcm = signature == "OggS" || signature == "fLaC"
+				? NativeAudioCodecs.readPCM16(resource, signature == "fLaC")
 				: WavePCM.read(bytes, clip.channels, clip.sampleRate);
 		}
 		return Future.withValue(clip);

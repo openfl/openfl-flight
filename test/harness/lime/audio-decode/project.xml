@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<meta title="AudioDecodeProbe" package="org.openfl.flight.audiodecode" version="1.0.0" company="openfl-flight" />
+	<app main="AudioDecodeProbe" file="AudioDecodeProbe" path="bin" />
+	<window width="64" height="64" />
+	<source path="." />
+	<!-- harness.CaptureProvenance, which keeps a capture to the stock release -->
+	<source path="../../src" />
+	<haxelib name="lime" />
+</project>

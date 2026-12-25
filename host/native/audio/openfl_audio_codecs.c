@@ -35,7 +35,7 @@ void *openfl_audio_decode(const unsigned char *bytes, int offset, int length)
     return resource;
 }
 
-bool openfl_audio_read_pcm16(void *resource, unsigned char *pcm, int length)
+bool openfl_audio_read_pcm16(void *resource, unsigned char *pcm, int length, bool floor)
 {
     if (!resource || !pcm || length <= 0 || (size_t)length != flight_get_audio_resource_byte_size(resource) / 2)
         return false;
@@ -65,6 +65,7 @@ bool openfl_audio_read_pcm16(void *resource, unsigned char *pcm, int length)
                 int value = 0;
                 if (sample <= -32768.0f) value = -32768;
                 else if (sample >= 32767.0f) value = 32767;
+                else if (sample == sample && floor) value = (int)sample - (sample < (float)(int)sample ? 1 : 0);
                 else if (sample == sample) value = (int)(sample + (sample < 0.0f ? -0.5f : 0.5f));
                 const uint16_t packed = (uint16_t)value;
                 const size_t offset = ((start + i) * channels + channel) * 2;
@@ -80,5 +81,5 @@ bool openfl_audio_read_pcm16(void *resource, unsigned char *pcm, int length)
 
 #ifdef OPENFL_HASHLINK
 DEFINE_PRIM(_BYTES, decode, _BYTES _I32 _I32);
-DEFINE_PRIM(_BOOL, read_pcm16, _BYTES _BYTES _I32);
+DEFINE_PRIM(_BOOL, read_pcm16, _BYTES _BYTES _I32 _BOOL);
 #endif

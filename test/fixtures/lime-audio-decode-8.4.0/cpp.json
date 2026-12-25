@@ -1,0 +1,334 @@
+{
+  "aifc-16-mono-short-comm.aifc": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "a3ffd40d74170918",
+      "frames": 1000,
+      "last": "28e84fde77d5bad0",
+      "sampleRate": 16000,
+      "sha1": "0f3aae7f59f3fc02dc86f9f7ca0f822854d08f8f"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "a3ffd40d74170918",
+      "frames": 1000,
+      "last": "28e84fde77d5bad0",
+      "sampleRate": 16000,
+      "sha1": "0f3aae7f59f3fc02dc86f9f7ca0f822854d08f8f"
+    }
+  },
+  "aifc-8-mono.aifc": {
+    "bytes": null,
+    "file": null
+  },
+  "aiff-16-stereo.aiff": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "09fd92fb0901e107",
+      "frames": 1500,
+      "last": "172a48384c21f132",
+      "sampleRate": 22050,
+      "sha1": "9bb4b3e933e24033921b65b7cb974d313e425d89"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "09fd92fb0901e107",
+      "frames": 1500,
+      "last": "172a48384c21f132",
+      "sampleRate": 22050,
+      "sha1": "9bb4b3e933e24033921b65b7cb974d313e425d89"
+    }
+  },
+  "aiff-truncated.aiff": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "09fd92fb0901e107",
+      "frames": 1249,
+      "last": "1dbebb3239bbd43a",
+      "sampleRate": 22050,
+      "sha1": "5f23a21cf5e5e3c45f40e5d029fec9ee33ece9b2"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "09fd92fb0901e107",
+      "frames": 1249,
+      "last": "1dbebb3239bbd43a",
+      "sampleRate": 22050,
+      "sha1": "5f23a21cf5e5e3c45f40e5d029fec9ee33ece9b2"
+    }
+  },
+  "au-16-stereo.au": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "4a0370fe7505320d",
+      "frames": 1100,
+      "last": "2a243b3206174923",
+      "sampleRate": 22050,
+      "sha1": "f4989932f28fd8cd5a677d1e5fcbb5c1df419c43"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "4a0370fe7505320d",
+      "frames": 1100,
+      "last": "2a243b3206174923",
+      "sampleRate": 22050,
+      "sha1": "f4989932f28fd8cd5a677d1e5fcbb5c1df419c43"
+    }
+  },
+  "au-linear8-stereo.au": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "00030006000b0015",
+      "frames": 900,
+      "last": "00cb00b300d100c6",
+      "sampleRate": 11025,
+      "sha1": "294568a0613f0d96fed48b96161a38602f28d722"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "00030006000b0015",
+      "frames": 900,
+      "last": "00cb00b300d100c6",
+      "sampleRate": 11025,
+      "sha1": "294568a0613f0d96fed48b96161a38602f28d722"
+    }
+  },
+  "au-mulaw-mono.au": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "2800fc167c227c3a",
+      "frames": 1000,
+      "last": "7c227c387c417c45",
+      "sampleRate": 8000,
+      "sha1": "824a7df22586f2754d65473777123be9b6ba245a"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "2800fc167c227c3a",
+      "frames": 1000,
+      "last": "7c227c387c417c45",
+      "sampleRate": 8000,
+      "sha1": "824a7df22586f2754d65473777123be9b6ba245a"
+    }
+  },
+  "au-truncated.au": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "4a0370fe7505320d",
+      "frames": 905,
+      "last": "43faebf5cff6c3ea",
+      "sampleRate": 22050,
+      "sha1": "4c8e0f43b1d5d5bf32f2f40ec6b07b43363a8679"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "4a0370fe7505320d",
+      "frames": 905,
+      "last": "43faebf5cff6c3ea",
+      "sampleRate": 22050,
+      "sha1": "4c8e0f43b1d5d5bf32f2f40ec6b07b43363a8679"
+    }
+  },
+  "flac-16-stereo.flac": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "9df94706aa071f08",
+      "frames": 5000,
+      "last": "b0b642b749bf19bb",
+      "sampleRate": 22050,
+      "sha1": "d07b33b43db3d5f62d4248d81f3fec375fe5aa9e"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "9df94706aa071f08",
+      "frames": 5000,
+      "last": "b0b642b749bf19bb",
+      "sampleRate": 22050,
+      "sha1": "d07b33b43db3d5f62d4248d81f3fec375fe5aa9e"
+    }
+  },
+  "flac-24-mono.flac": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "83fcacffc508cb0a",
+      "frames": 3000,
+      "last": "32274b2646230117",
+      "sampleRate": 44100,
+      "sha1": "8665549e8a0dca39941e3270f20735eed46baef3"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "83fcacffc508cb0a",
+      "frames": 3000,
+      "last": "32274b2646230117",
+      "sampleRate": 44100,
+      "sha1": "8665549e8a0dca39941e3270f20735eed46baef3"
+    }
+  },
+  "flac-8-mono.flac": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00fd0010001f002d",
+      "frames": 1500,
+      "last": "00b500b400ba00cc",
+      "sampleRate": 11025,
+      "sha1": "7bf31905d0eab5eb51bab7038c50325692c4c3a8"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00fd0010001f002d",
+      "frames": 1500,
+      "last": "00b500b400ba00cc",
+      "sampleRate": 11025,
+      "sha1": "7bf31905d0eab5eb51bab7038c50325692c4c3a8"
+    }
+  },
+  "headerless.au": {
+    "bytes": null,
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "1c06fc147c247c3a",
+      "frames": 800,
+      "last": "84c184cd84db04eb",
+      "sampleRate": 8000,
+      "sha1": "48c0dde4e602c28d67e22f149bade0e1a1703c8f"
+    }
+  },
+  "tone.raw": {
+    "bytes": null,
+    "file": null
+  },
+  "voc-16-stereo.voc": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "e505f7f999023d0c",
+      "frames": 900,
+      "last": "d81ed327d11b4228",
+      "sampleRate": 22050,
+      "sha1": "48c00761598fa61d6bf8b06b76b9733fad5cd0a2"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "e505f7f999023d0c",
+      "frames": 900,
+      "last": "d81ed327d11b4228",
+      "sampleRate": 22050,
+      "sha1": "48c00761598fa61d6bf8b06b76b9733fad5cd0a2"
+    }
+  },
+  "voc-8-data16-mono.voc": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0006000900100021",
+      "frames": 600,
+      "last": "004a004100450038",
+      "sampleRate": 16000,
+      "sha1": "b31a3fed45f6ec9bd927d6b8dac214222ebd3769"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0006000900100021",
+      "frames": 600,
+      "last": "004a004100450038",
+      "sampleRate": 16000,
+      "sha1": "b31a3fed45f6ec9bd927d6b8dac214222ebd3769"
+    }
+  },
+  "voc-8-mono.voc": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0000000b0021002a",
+      "frames": 1400,
+      "last": "00cc00dc00e700f9",
+      "sampleRate": 10989,
+      "sha1": "1ed6370820ba3b3e4b4b763822ab1e80bc746403"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0000000b0021002a",
+      "frames": 1400,
+      "last": "00cc00dc00e700f9",
+      "sampleRate": 10989,
+      "sha1": "1ed6370820ba3b3e4b4b763822ab1e80bc746403"
+    }
+  },
+  "voc-extended-stereo.voc": {
+    "bytes": null,
+    "file": null
+  },
+  "voc-marker.voc": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0003000d0022002e",
+      "frames": 300,
+      "last": "00cc00d800e900f7",
+      "sampleRate": 10989,
+      "sha1": "81628b72f18590e6ff637837354002d30a7251dc"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0003000d0022002e",
+      "frames": 300,
+      "last": "00cc00d800e900f7",
+      "sampleRate": 10989,
+      "sha1": "81628b72f18590e6ff637837354002d30a7251dc"
+    }
+  },
+  "voc-rate-change.voc": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0000000b0021002a",
+      "frames": 700,
+      "last": "00d100e400eb00fc",
+      "sampleRate": 10989,
+      "sha1": "5a0cdf7ef600cbf4613b83a0a1794631d44042f3"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0000000b0021002a",
+      "frames": 700,
+      "last": "00d100e400eb00fc",
+      "sampleRate": 10989,
+      "sha1": "5a0cdf7ef600cbf4613b83a0a1794631d44042f3"
+    }
+  },
+  "voc-silence-first.voc": {
+    "bytes": null,
+    "file": null
+  },
+  "voc-truncated.voc": {
+    "bytes": null,
+    "file": null
+  }
+}

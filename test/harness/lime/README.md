@@ -35,6 +35,19 @@ builds. For the stock native build also supply `-D lime_sdl_sound` so the
 HashLink types match the release libraries. Add `--lime-version 8.4.0-rc.1`
 before the `capture` or `compare` argument to `check-behavior.py`.
 
+### Audio decode comparison
+
+`audio-decode/AudioDecodeProbe` decodes each file in `test/fixtures/media/decode` through `AudioBuffer.fromFile`
+and `fromBytes` and prints the channels, rate, sample size, frame count, first and last samples and a SHA-1 of all
+of them. `audio-decode/make_fixtures.py` writes those files (AIFF, AIFC, AU in three encodings and headerless, FLAC at 8, 16
+and 24 bits through the system libFLAC 1.5, VOC with each block type SDL_sound reads, raw PCM, and truncated AIFF,
+AU and VOC), byte for byte the same on every run. Build the project in
+`audio-decode` with `lime build linux [-hl] -release`, set `LIME_AUDIO_DECODE_FIXTURES` to the fixture folder, and
+run it from its output folder through `check-behavior.py --lime-version 8.4.0-rc.1 --suite audio-decode capture|compare
+hl|cpp -- <command>`. The reference is built against the stock 8.4.0-rc.1 release with `-D harness_lime_capture -D
+lime_sdl_sound`, and is in `test/fixtures/lime-audio-decode-8.4.0` (the same on HashLink and hxcpp). lime-flight
+matches it on both (2026-12-25).
+
 ### Tools tests
 
 `check-tools.sh` runs Lime 8.4.0-rc.1's tools tests (`vendor/lime-8.4.0-rc.1/tests/tools`, 577 tests)
@@ -253,9 +266,10 @@ seven classes it lets compile (`AudioBufferDecodeTest`, `AudioBufferDurationTest
 out of those classes, and `AudioBufferFormatTest`, `AudioSourceTest`, `AudioStreamDownloadTest`, `AudioStreamQueueTest`
 and `AudioStreamVorbisFileTest`, need one of two defines lime-flight leaves off:
 
-- `lime_sdl_sound`, which Lime defines where SDL_sound's decoders are built. lime-flight has neither their AIFF, AU and
-  FLAC decoding (`AudioBufferFormatTest`; a recorded gap, queued) nor the SDL_sound bindings and backend internals
-  the gated cases reach into (`lime_sdl_sound_*`, `AudioSource.__backend` and its OpenAL handles,
+- `lime_sdl_sound`, which Lime defines where SDL_sound's decoders are built. lime-flight now decodes FLAC, AIFF and AU
+  as stock does (`AudioBufferFormatTest` passes 82/82 when built with the define as an experiment; see Audio decode
+  comparison below), but not yet SDL_sound's other formats (VOC, raw, MOD, Shorten), nor has it the SDL_sound
+  bindings and backend internals the gated cases reach into (`lime_sdl_sound_*`, `AudioSource.__backend` and its OpenAL handles,
   `AudioBuffer.__getReader`, `AudioManager.outputDeviceCanReopen`), so defining it would claim formats it lacks and
   stop those classes compiling.
 - `lime_audio_test_hooks`, which only Lime's test project sets. Its hooks report the buffers of stock's incremental

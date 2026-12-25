@@ -254,3 +254,8 @@ codec headers, VK_HEADER_VERSION 275, unchanged), as SDL bundles them at `5d2495
 pins, under the Apache License 2.0 (Copyright The Khronos Group Inc., [License](host/native/vulkan/include/vulkan/LICENSE)).
 The Vulkan loader itself is not distributed or
 linked: it is opened at run time, where it is installed.
+
+`lime.media.AudioBuffer` reads AIFF, Sun AU and Creative Voice as SDL_sound 2 does at `502409fb`, the commit Lime
+8.4.0-rc.1 pins: its readers are written in Haxe after `SDL_sound_aiff.c`, `SDL_sound_au.c` and `SDL_sound_voc.c`
+(the SANE sample-rate conversion, the chunk walk, the headerless `.au` rule and the VOC block reader), under the zlib license (Copyright Ryan C. Gordon and the SDL_sound
+contributors). No SDL_sound source is vendored.

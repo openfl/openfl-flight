@@ -65,7 +65,7 @@ def loopback(bundle=None, howler=None):
             thread.join()
 
 
-def run_probe(target, command, howler=None):
+def run_probe(target, command, howler=None, server=True):
     if target == "chromium":
         executable, bundle = command
         bundle = Path(bundle).resolve()
@@ -80,7 +80,7 @@ def run_probe(target, command, howler=None):
         match = re.search(r'<pre id="lime-behavior">(.*?)</pre>', output, re.DOTALL)
         if match:
             return json.loads(unescape(match.group(1)))
-    elif target == "eval":
+    elif target == "eval" or not server:
         output = run(command)
     else:
         with loopback() as url:
@@ -115,6 +115,8 @@ def formatted(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lime-version", choices=["8.3.2", "8.4.0-rc.1"], default="8.3.2")
+    # audio-decode: audio-decode/AudioDecodeProbe, Lime 8.4 on hl and cpp only
+    parser.add_argument("--suite", choices=["behavior", "audio-decode"], default="behavior")
     parser.add_argument("mode", choices=["capture", "compare"])
     parser.add_argument("target", choices=["eval", "hl", "cpp", "chromium"])
     parser.add_argument("command", nargs=argparse.REMAINDER)
@@ -130,7 +132,7 @@ def main():
             raise SystemExit(f"Lime {args.lime_version} Howler script digest mismatch.")
     if not command or (args.target == "chromium" and len(command) != 2):
         parser.error("Supply a probe command, or the Chromium executable and browser bundle.")
-    result = run_probe(args.target, command, howler)
+    result = run_probe(args.target, command, howler, server=args.suite == "behavior")
     if result.get("reference") is not reference:
         raise SystemExit(f"{args.mode} received the wrong probe build. Only a guarded Lime build may capture.")
     if result.get("target") != args.target:
@@ -138,7 +140,12 @@ def main():
     if result.get("version", "8.3.2") != args.lime_version:
         raise SystemExit(f"Expected Lime {args.lime_version} observations, got {result.get('version')}.")
     snapshot = formatted(result["observations"])
-    directory = "lime-behavior" if args.lime_version == "8.3.2" else "lime-behavior-8.4.0"
+    if args.suite == "audio-decode":
+        if args.lime_version != "8.4.0-rc.1" or args.target not in ("hl", "cpp"):
+            parser.error("The audio-decode suite is Lime 8.4.0-rc.1 on hl or cpp.")
+        directory = "lime-audio-decode-8.4.0"
+    else:
+        directory = "lime-behavior" if args.lime_version == "8.3.2" else "lime-behavior-8.4.0"
     fixture = Path(__file__).resolve().parents[2] / "fixtures" / directory / f"{args.target}.json"
     if reference:
         fixture.parent.mkdir(parents=True, exist_ok=True)
@@ -150,7 +157,7 @@ def main():
         if expected != snapshot:
             diff = unified_diff(expected.splitlines(True), snapshot.splitlines(True), fromfile=str(fixture), tofile="candidate")
             raise SystemExit("".join(diff))
-    print(f"PASS Lime behavior {args.mode} {args.target}")
+    print(f"PASS Lime {args.suite} {args.mode} {args.target}")
 
 
 if __name__ == "__main__":

@@ -822,14 +822,37 @@ The image paths Lime serves through CFFI are served from Flight:
 - `lime_vorbis` is defined for native builds whose Flight package builds desktop audio (review ruling, 2026-12-24):
   it declares `VorbisFile`, an API lime-flight already serves over the vendored libvorbis, now at Lime 8.4's pins
   (libogg 1.3.6 `be05b13e`, libvorbis 1.3.7 `0657aee6`, keeping libvorbis' later `psy.c` bounds fix).
-  `lime_sdl_sound` stays undefined: Lime defines it where SDL_sound's decoders are built, and lime-flight has neither
-  their formats (below) nor the SDL_sound bindings its tests reach into. `lime_audio_test_hooks` is set only by Lime's
+  `lime_sdl_sound` stays undefined: Lime defines it where SDL_sound's decoders are built, and lime-flight has
+  neither all their formats (below) nor the SDL_sound bindings its tests reach into. `lime_audio_test_hooks` is set only by Lime's
   test project; its hooks report the buffers of stock's incremental stream queue, which lime-flight does not have
   until Flight decodes incrementally (the upstream ask above).
-- **Gap (AIFF, AU and FLAC):** Lime 8.4 decodes AIFF, Sun AU and FLAC through SDL_sound, from files, bytes and
-  streams, extension or not (`media.AudioBufferFormatTest`); lime-flight decodes none of them, and Flight's audio
-  resources take none. AIFF and AU are plain PCM containers; FLAC is to be decoded with dr_flac at the version
-  SDL_sound pins. Queued after the `lime/tools` retarget (review ruling, 2026-12-24).
+- **SDL_sound formats, step 1 (FLAC, AIFF and AU, 2026-12-25):** Lime 8.4 decodes these through SDL_sound
+  (`lime_sdl_sound`, on by default in its Build.xml) from files, bytes and streams, extension or not. lime-flight
+  now gives the same samples (review ruling, 2026-12-24: Flight first, then what stock decodes):
+  - FLAC through Flight's decoder (`flac-codec`), whose float samples the host binding narrows to 16 bits with a
+    floor, as dr_flac 0.13.2's shift does for SDL_sound; rounding them, as for Ogg Vorbis, put 24-bit FLAC one
+    step above stock on about half its samples.
+  - **Flight gap (AIFF and AU):** Flight's audio resources take neither. `AudioBuffer` reads them in Haxe after
+    SDL_sound 2 at `502409fb`: AIFF and AIFC chunks walked by size alone, 8- and 16-bit big-endian samples, the
+    80-bit sample rate as `SANE_to_Uint32` converts it, and frames from COMM or, when it says 0, from SSND;
+    AU with its `.snd` header (mu-law, 8- and 16-bit linear; a data size past the end reads to the end), or, for
+    a file named `.au` with no header, 8 kHz mono mu-law. Playback resources are made from those samples.
+    Upstream candidate: AIFF and AU in Flight's audio resources.
+  - SDL_sound 2 reads the compression type of an AIFC's COMM chunk in the wrong byte order, so it refuses any AIFC
+    whose COMM names one, even `NONE`; Lime 8.4 decodes only the plain 18-byte COMM, and lime-flight does the same.
+  - Decode comparison against stock (`test/harness/lime/audio-decode`, `check-behavior.py --suite audio-decode`):
+    21 fixtures in `test/fixtures/media/decode` made by `make_fixtures.py` (FLAC encoded by libFLAC 1.5) give
+    stock's channels, rate, sample size, frame count and every sample, through `fromFile` and `fromBytes`, on
+    HashLink and hxcpp. `media.AudioBufferFormatTest`, built with `-Dlime_sdl_sound` as an experiment, passes 82/82.
+  - **Flight gap (VOC):** Flight reads no Creative Voice file. `AudioBuffer` follows SDL_sound 2's VOC decoder at
+    `502409fb` (`VOCReader`), quirks kept as they decide what Lime gives: format and rate from the first sound
+    block (`1000000 / (256 - code)`, truncated, for 8-bit data blocks); silence blocks advance without adding samples;
+    a marker skips two bytes more than it holds; an extended block leaves the channel count unset, so Lime refuses the
+    sound; a block whose rate differs ends the sound there; a read past the end fails the whole decode. A sniffed VOC
+    goes only to that reader, as SDL_sound's refusal is Lime's. Upstream candidate: VOC in Flight's audio resources.
+  - Raw PCM: Lime asks SDL_sound for no particular format, which its raw decoder needs, so stock decodes no raw
+    file; neither does lime-flight (`tone.raw` gives null on both).
+  - Still to come: MOD (libmodplug at Lime's pin) and Shorten.
 - Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
   futures (lime #2527). lime-flight's shared `flighthost.Future.__decode` and `PromiseWork.runDecode` do the same,
   and `Image.loadFromBytes` and `loadFromFile` use them.

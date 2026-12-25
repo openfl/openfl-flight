@@ -26,14 +26,15 @@ class NativeAudioCodecs
 		return cast AudioCodecsAbi.decode(pointer, offset, length);
 	}
 
-	public static function readPCM16(resource:AudioResource):DecodedPCM
+	/** The decoded samples as 16-bit ones, rounded, or with `floor` taken down as a shift would take them **/
+	public static function readPCM16(resource:AudioResource, floor:Bool = false):DecodedPCM
 	{
 		final length = AudioAbi.getAudioResourceByteSize(cast resource) >> 1;
 		if (length <= 0) return null;
 		final bytes = Bytes.alloc(length);
 		final data = bytes.getData();
 		final pointer = #if hl data.bytes #else cpp.Pointer.arrayElem(data, 0).ptr #end;
-		return AudioCodecsAbi.readPCM16(cast resource, pointer, length) ? {bitsPerSample: 16, bytes: bytes} : null;
+		return AudioCodecsAbi.readPCM16(cast resource, pointer, length, floor) ? {bitsPerSample: 16, bytes: bytes} : null;
 	}
 }
 
@@ -46,6 +47,6 @@ private extern class AudioCodecsAbi
 	#if hl @:hlNative("openfl_audio_codecs", "decode") #else @:native("openfl_audio_decode") #end
 	static function decode(bytes:BytePointer, offset:Int, length:Int):ResourcePointer;
 	#if hl @:hlNative("openfl_audio_codecs", "read_pcm16") #else @:native("openfl_audio_read_pcm16") #end
-	static function readPCM16(resource:ResourcePointer, bytes:BytePointer, length:Int):Bool;
+	static function readPCM16(resource:ResourcePointer, bytes:BytePointer, length:Int, floor:Bool):Bool;
 }
 #end
