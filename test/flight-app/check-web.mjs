@@ -8,6 +8,9 @@ import path from 'node:path';
 const directory = process.argv[2];
 if (!directory) throw new Error('Supply the compiled browser app directory');
 const probeMode = process.argv[3] ?? '--flight-app';
+// `--query=canvas` selects the probe's render context through the page query, as `?canvas` does.
+const queryArgument = process.argv.slice(4).find(argument => argument.startsWith('--query='));
+const extraArguments = process.argv.slice(4).filter(argument => argument !== queryArgument);
 const routes = new Map([
   ['/index.html', 'text/html'],
   ['/app.mjs', 'application/javascript'],
@@ -22,14 +25,15 @@ const routes = new Map([
 ]);
 const assetRequests = [];
 const server = createServer(async (request, response) => {
-  const contentType = routes.get(request.url);
+  const requestPath = request.url.split('?')[0];
+  const contentType = routes.get(requestPath);
   if (!contentType) {
     response.writeHead(404).end();
     return;
   }
   try {
-    const body = await readFile(path.join(directory, request.url));
-    if (probeMode === '--asset-startup' && request.url.startsWith('/assets/')) assetRequests.push(request.url);
+    const body = await readFile(path.join(directory, requestPath));
+    if (probeMode === '--asset-startup' && requestPath.startsWith('/assets/')) assetRequests.push(requestPath);
     response.writeHead(200, { 'Content-Type': contentType, 'Content-Length': body.length }).end(body);
   } catch {
     response.writeHead(500).end();
@@ -38,9 +42,9 @@ const server = createServer(async (request, response) => {
 server.listen(0, '127.0.0.1');
 try {
   await once(server, 'listening');
-  const url = `http://127.0.0.1:${server.address().port}/index.html`;
+  const url = `http://127.0.0.1:${server.address().port}/index.html${queryArgument ? `?${queryArgument.slice(8)}` : ''}`;
   const probe = spawn(process.execPath,
-    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, probeMode, ...process.argv.slice(4)],
+    [path.resolve(import.meta.dirname, '../display-smoke/check-browser.mjs'), url, probeMode, ...extraArguments],
     { stdio: 'inherit' });
   const [status] = await once(probe, 'exit');
   if (status !== 0) throw new Error('The Lime-free browser application smoke failed');

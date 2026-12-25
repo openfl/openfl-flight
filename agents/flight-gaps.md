@@ -681,6 +681,18 @@ Found by the HaxeFlixel 43-demo Chromium gate in stock-OpenFL mode (B-12). Each 
   `BitmapData.draw` then captures with the canvas renderer for the rest of the session. Stage3D is unavailable
   in that case, as in OpenFL's canvas mode. Found by Transitions, FlxPieDial and FlxClothSprite, whose gate
   browser had no X display for its GPU process. Upstream candidate: a canvas fallback in Flight's web host.
+- **Gate browser display (2026-12-25).** Chromium gets a GPU process only with an X display; without one it rasters
+  canvas in software and WebGL times out. The gate's browser steps now run under `xvfb-run -a` when `DISPLAY` is
+  unset, so they check the GPU raster path most users run, as integration's runs already did. The earlier note that
+  builder's Chromium could not start its GPU process was this missing display, not a broken browser.
+- **Scale9 repeat and reflect gradients on GPU raster (2026-12-25).** A mapped repeat or reflect gradient in a
+  nine-slice region was one canvas gradient holding every period's stops (about 125 stops for 25 periods).
+  Chromium's GPU rasterizer turns a gradient with that many stops into a lookup table, which moved the hard repeat
+  seams by about half a pixel (integration's canvas and WebGL failures at (35,76)). `FlightWebCanvasCommands` now
+  draws each period as its own small gradient clipped to its band, and strokes take the context's device transform
+  into the pattern, as fills already did. Flight's own web path draws one period into a strip and repeats it as a
+  pattern, so it does not have this problem and no upstream ask is needed. Checked by `--scale9-gradient-strokes`,
+  now in the gate for canvas and WebGL.
 - **Empty bitmaps.** A `Bitmap` whose `BitmapData` has a 0 width or height (OpenFL allows it) gives Flight no
   texture; Flight's canvas renderer cannot make an image of it.
 - **Desktop Graphics during static initialization.** The desktop command buffers are made on first use, so a

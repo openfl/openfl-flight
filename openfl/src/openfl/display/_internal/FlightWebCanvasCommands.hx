@@ -251,46 +251,80 @@ class FlightWebCanvasCommands
 		final extent = determinant / (matrix.c * matrix.c + matrix.d * matrix.d) * steps;
 		// The bands run along the paint's y axis (Flight places a skewed linear gradient's end point on that axis's
 		// normal), so the tile keeps the paint's y axis and runs its x axis along that normal.
-		final paintMatrix = Geometry.createMatrix(matrix.d * extent, -matrix.c * extent, matrix.c, matrix.d, matrix.tx, matrix.ty);
-		final tiledColors:Array<Float> = [];
-		final tiledRatios:Array<Float> = [];
-		function addStop(index:Int, ratio:Float):Void
+		var paintMatrix = Geometry.createMatrix(matrix.d * extent, -matrix.c * extent, matrix.c, matrix.d, matrix.tx, matrix.ty);
+		// A stroke paints in laid-out device pixels, as OpenFL's canvas renderer does: the tile is drawn through
+		// the context transform and the pattern undoes it, so the tile's hard repeat seams are sampled 1:1
+		// instead of magnified and filtered differently by Chromium's software and GPU rasterizers.
+		final device:js.html.DOMMatrix = stroke ? (cast context : Dynamic).getTransform() : null;
+		if (device != null)
 		{
-			tiledColors.push(colors[index]);
-			tiledRatios.push(Math.max(0, Math.min(1, ratio)) * 255);
+			final p = paintMatrix;
+			paintMatrix = Geometry.createMatrix(device.a * p.a + device.c * p.b, device.b * p.a + device.d * p.b, device.a * p.c + device.c * p.d,
+				device.b * p.c + device.d * p.d, device.a * p.tx + device.c * p.ty + device.e, device.b * p.tx + device.d * p.ty + device.f);
 		}
-		var position = 0.0;
-		while (position < 1)
+		// Each period is its own few-stop gradient, drawn over the periods before it from the point where it
+		// starts. One gradient holding every period's stops is rasterized from a lookup table on Chromium's GPU
+		// path, which moves the hard seams between periods; a gradient per period stays exact on both
+		// rasterizers, and each seam becomes the antialiased edge of that period's clip.
+		final paintDeterminant = paintMatrix.a * paintMatrix.d - paintMatrix.b * paintMatrix.c;
+		if (paintDeterminant == 0) return null;
+		final inverseB = -paintMatrix.b / paintDeterminant;
+		final inverseD = paintMatrix.a / paintDeterminant;
+		final inverseTy = (paintMatrix.b * paintMatrix.tx - paintMatrix.a * paintMatrix.ty) / paintDeterminant;
+		var top = Math.POSITIVE_INFINITY;
+		var bottom = Math.NEGATIVE_INFINITY;
+		for (corner in [[0.0, 0.0], [tile.width * 1.0, 0.0], [0.0, tile.height * 1.0], [tile.width * 1.0, tile.height * 1.0]])
 		{
-			for (index in 0...colors.length)
-			{
-				final ratio = position + ratios[index] / 255 * step;
-				addStop(index, reflect ? ratio : Math.min(0.999, ratio));
-			}
-			if (reflect)
-			{
-				position += step;
-				var index = colors.length;
-				while (index > 0)
-				{
-					--index;
-					addStop(index, position + (1 - ratios[index] / 255) * step);
-				}
-			}
-			else
-			{
-				final seam = Math.min(1, position + 0.001);
-				addStop(colors.length - 1, seam - 0.001);
-				addStop(0, seam);
-			}
-			position += step;
+			final y = inverseB * corner[0] + inverseD * corner[1] + inverseTy;
+			top = Math.min(top, y);
+			bottom = Math.max(bottom, y);
 		}
-		tileContext.fillStyle = Canvas.createGradientPattern(tileContext, state.canvasTextureResolvers, "linear", tiledColors, tiledRatios,
-			paintMatrix, "pad", "rgb", 0);
-		tileContext.fillRect(0, 0, tile.width, tile.height);
+		top -= 1;
+		bottom += 1;
+		for (period in 0...steps)
+		{
+			final from = period * step;
+			final forward = !reflect || period % 2 == 0;
+			final periodColors:Array<Float> = [];
+			final periodRatios:Array<Float> = [];
+			for (offset in 0...colors.length)
+			{
+				final index = forward ? offset : colors.length - 1 - offset;
+				final within = ratios[index] / 255;
+				final ratio = from + (forward ? within : 1 - within) * step;
+				periodColors.push(colors[index]);
+				periodRatios.push(Math.max(0, Math.min(1, reflect ? ratio : Math.min(0.999, ratio))) * 255);
+			}
+			if (!reflect)
+			{
+				// A repeat seam blends from the last color into the first over a thousandth of the axis.
+				periodColors.push(colors[colors.length - 1]);
+				periodRatios.push(from * 255);
+				periodColors.push(colors[0]);
+				periodRatios.push(Math.min(1, from + 0.001) * 255);
+			}
+			tileContext.save();
+			if (period > 0)
+			{
+				tileContext.transform(paintMatrix.a, paintMatrix.b, paintMatrix.c, paintMatrix.d, paintMatrix.tx, paintMatrix.ty);
+				final x = -half + from * 2 * half;
+				tileContext.beginPath();
+				tileContext.rect(x, top, 4 * half, bottom - top);
+				tileContext.clip();
+				tileContext.setTransform(1, 0, 0, 1, 0, 0);
+			}
+			tileContext.fillStyle = Canvas.createGradientPattern(tileContext, state.canvasTextureResolvers, "linear", periodColors, periodRatios,
+				paintMatrix, "pad", "rgb", 0);
+			tileContext.fillRect(0, 0, tile.width, tile.height);
+			tileContext.restore();
+		}
 		final pattern = context.createPattern(tile, "no-repeat");
 		context.imageSmoothingEnabled = true;
-		if (pattern != null && !stroke)
+		if (pattern != null && device != null)
+		{
+			pattern.setTransform(cast device.inverse());
+		}
+		else if (pattern != null)
 		{
 			final cosine = Math.cos(Math.atan2(matrix.c, matrix.a));
 			pattern.setTransform(cast {e: matrix.tx - matrix.a / cosine * half, f: matrix.ty - matrix.d / cosine * half});

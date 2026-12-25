@@ -10,6 +10,10 @@ set -eu
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
 
 cd "$(dirname "$0")/../.."
+# Chromium needs a display for its GPU process, which is the raster path most users run; without one it falls back
+# to software raster, which hides GPU-only differences. Give browser steps an Xvfb display when there is none.
+browser_display=""
+if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then browser_display="xvfb-run -a"; fi
 out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
 api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt" || api_status=$?
@@ -18,57 +22,65 @@ node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp openfl/src
 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
 sh test/flight-app/check-haxelib-wrap.sh web-package "$out/consumer-wrap-package"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app BrowserFlightSmoke "$out/web" test/flight-app/assets
-node test/flight-app/check-web.mjs "$out/web"
+$browser_display node test/flight-app/check-web.mjs "$out/web"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app AssetStartupProbe "$out/asset-startup" test/flight-app/asset-startup
-node test/flight-app/check-web.mjs "$out/asset-startup" --asset-startup
+$browser_display node test/flight-app/check-web.mjs "$out/asset-startup" --asset-startup
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src FileReferenceTransferSmoke "$out/file-reference"
-node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromium}" "$out/file-reference/app.mjs"
+$browser_display node test/display-smoke/file-reference-loopback.mjs browser "${CHROMIUM:-chromium}" "$out/file-reference/app.mjs"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes URLLoaderCancellationProbe "$out/url-loader"
-node test/harness/native-http-host.mjs --browser "${CHROMIUM:-chromium}" "$out/url-loader/app.mjs"
+$browser_display node test/harness/native-http-host.mjs --browser "${CHROMIUM:-chromium}" "$out/url-loader/app.mjs"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebXMLSocketProbe "$out/xml-socket"
-node test/harness/web-xml-socket.mjs --browser "${CHROMIUM:-chromium}" "$out/xml-socket/app.mjs"
+$browser_display node test/harness/web-xml-socket.mjs --browser "${CHROMIUM:-chromium}" "$out/xml-socket/app.mjs"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebSoundSamplesProbe "$out/web-sound-samples"
 node test/harness/web-sound-capture.mjs "$out/web-sound-samples/app.mjs"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicTextWebSmoke "$out/public-text" openfl/assets/fonts
-node test/flight-app/check-web.mjs "$out/public-text" --public-text
+$browser_display node test/flight-app/check-web.mjs "$out/public-text" --public-text
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src BrowserEmbeddedFontSmoke "$out/embedded-font" openfl/assets/fonts
-node test/flight-app/check-web.mjs "$out/embedded-font" --embedded-font
+$browser_display node test/flight-app/check-web.mjs "$out/embedded-font" --embedded-font
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageWebSmoke "$out/public-stage"
-node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
+$browser_display node test/flight-app/check-web.mjs "$out/public-stage" --public-stage
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageTouchProbe "$out/public-stage-touch"
-node test/flight-app/check-web.mjs "$out/public-stage-touch" --public-stage-touch
+$browser_display node test/flight-app/check-web.mjs "$out/public-stage-touch" --public-stage-touch
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicBrowserStageContactProbe "$out/public-stage-contact"
-node test/flight-app/check-web.mjs "$out/public-stage-contact" --public-stage-contact
+$browser_display node test/flight-app/check-web.mjs "$out/public-stage-contact" --public-stage-contact
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageFullscreenWebSmoke "$out/public-stage-fullscreen"
-node test/flight-app/check-web.mjs "$out/public-stage-fullscreen" --public-stage-fullscreen
+$browser_display node test/flight-app/check-web.mjs "$out/public-stage-fullscreen" --public-stage-fullscreen
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicClipboardProbe "$out/public-clipboard"
-node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
+$browser_display node test/flight-app/check-web.mjs "$out/public-clipboard" --public-clipboard
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicRenderEventWebSmoke "$out/public-render-event"
-node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
+$browser_display node test/flight-app/check-web.mjs "$out/public-render-event" --public-render-event
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src NativeCachedRenderEventProbe "$out/cached-render-event"
-node test/flight-app/check-web.mjs "$out/cached-render-event" --cached-render-event
+$browser_display node test/flight-app/check-web.mjs "$out/cached-render-event" --cached-render-event
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-smoke/src StaticTextDisplayProbe "$out/static-text-display"
-node test/flight-app/check-web.mjs "$out/static-text-display" --public-render-event
+$browser_display node test/flight-app/check-web.mjs "$out/static-text-display" --public-render-event
 for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke PublicRenderEligibilityWebSmoke PublicStageAppearanceWebSmoke NestedBitmapCacheWebSmoke; do
   node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
-  node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
+  $browser_display node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
 done
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageSamplingWebSmoke "$out/PublicStageSamplingWebSmoke" openfl/assets/fonts
-node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
+$browser_display node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"
-node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-web" --stage3d-buffers
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DPipelineStateProbe "$out/stage3d-pipeline"
-node test/flight-app/check-web.mjs "$out/stage3d-pipeline" --stage3d-pipeline
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-pipeline" --stage3d-pipeline
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DCompositionProbe "$out/stage3d-composition"
-node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
-node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d-hidpi
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-composition" --stage3d-hidpi
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DDomProbe "$out/stage3d-dom" '' test/flight-app/lime-native-gl.hxml
-node test/flight-app/check-web.mjs "$out/stage3d-dom" --stage3d-dom
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-dom" --stage3d-dom
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DZoomProbe "$out/stage3d-zoom"
-node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom
-node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom-hidpi
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-zoom" --stage3d-zoom-hidpi
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DVideoTextureProbe "$out/stage3d-video"
-node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
+$browser_display node test/flight-app/check-web.mjs "$out/stage3d-video" --stage3d-video
+for pair in StageScale9GradientStrokeProbe:scale9-gradient-strokes StageScale9BitmapStrokeProbe:scale9-bitmap-strokes \
+  StageScale9ShaderFillProbe:scale9-shader-fills StageShaderTriangleProbe:shader-fill-triangles; do
+  probe=${pair%%:*}
+  node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$probe" "$out/$probe"
+  for context in canvas webgl; do
+    $browser_display node test/flight-app/check-web.mjs "$out/$probe" "--${pair##*:}" --query=$context
+  done
+done
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
 node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
@@ -158,7 +170,7 @@ node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/display-sm
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/hl"
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src PortableDrawProbe "$draw_out/cpp"
 (cd "$draw_out/web" && node app.mjs) > "$draw_out/portable.txt"
-node test/flight-app/check-web.mjs "$draw_out/web" --portable-draw "$draw_out/browser.txt"
+$browser_display node test/flight-app/check-web.mjs "$draw_out/web" --portable-draw "$draw_out/browser.txt"
 LD_LIBRARY_PATH="$draw_out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$draw_out/hl/app.hl" > "$draw_out/hl.txt"
 xvfb-run -a "$draw_out/cpp/PortableDrawProbe" > "$draw_out/cpp.txt"
@@ -168,7 +180,7 @@ mask_out="$out/bitmap-mask-capture"
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/web"
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/hl"
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes BitmapMaskCaptureProbe "$mask_out/cpp"
-node test/flight-app/check-web.mjs "$mask_out/web" --bitmap-mask-capture
+$browser_display node test/flight-app/check-web.mjs "$mask_out/web" --bitmap-mask-capture
 LD_LIBRARY_PATH="$mask_out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$mask_out/hl/app.hl"
 xvfb-run -a "$mask_out/cpp/BitmapMaskCaptureProbe"
@@ -293,8 +305,8 @@ npm_api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/npm-public-api-diff.txt" --npm-artifact "$out/npm" || npm_api_status=$?
 node scripts/npm/smoke.cjs "$out/npm"
 node scripts/npm/build-swc.mjs "$out/npm"
-node scripts/npm/check-royale.mjs "$out/npm"
-node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
+$browser_display node scripts/npm/check-royale.mjs "$out/npm"
+$browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
   demos/BunnyMark demos/HerokuShaders demos/NyanCat demos/PiratePig \
   features/display/AddingAnimation features/display/DisplayingABitmap features/display/DrawingShapes \
   features/display/CustomRendering features/display3D/HelloTriangle features/display3D/Stage3DCamera features/display3D/Stage3DMipmap \
