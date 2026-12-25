@@ -17,19 +17,58 @@ assets and compression.
 | --- | ---: | ---: |
 | builder | 4,306/4,315 | 2,686/2,700 |
 | builder2 | 472/480 | 472/480 |
-| builder3 | 2,510/2,673 | 2,397/2,558 |
-| **Total** | **7,288/7,468** | **5,555/5,738** |
+| builder3 | 2,625/2,673 | 2,512/2,558 |
+| **Total** | **7,403/7,468** | **5,670/5,738** |
 
-Measured 2026-12-23, with `lime.graphics.vulkan` complete (692/692).
-The largest hxcpp declaration gaps are tools (61), media (46), system (32),
-OpenAL (15), app (8) and UI (6). The checker prints each
-package's totals and each missing or changed signature.
+Measured 2026-12-25, with `lime.tools` complete (446/446) after the tools moved to Lime 8.4.0-rc.1, and
+`lime.graphics.vulkan` complete (692/692). The checker prints each package's totals and each missing or
+changed signature.
+
+In the default 8.3.2 mode, `lime.tools` still matches the 8.3.2 snapshot: its 8.4 additions carry
+`@:noCompletion` there (the checker's internal marker), and the three changed signatures
+(`AIRHelper.build`, `HashlinkHelper.copyHashlink` and `WindowData`) keep their 8.3.2 form. The package
+compiles in both modes.
 
 For the 8.4 behavior captures, use the commands below with the 8.4 release and
 add `-D lime=8.4.0-rc.1 -D harness_lime_840` to the reference and candidate
 builds. For the stock native build also supply `-D lime_sdl_sound` so the
 HashLink types match the release libraries. Add `--lime-version 8.4.0-rc.1`
 before the `capture` or `compare` argument to `check-behavior.py`.
+
+### Tools tests
+
+`check-tools.sh` runs Lime 8.4.0-rc.1's tools tests (`vendor/lime-8.4.0-rc.1/tests/tools`, 577 tests)
+against lime-flight's tools, built as the `lime` command builds them. lime-flight ships no `templates`
+folder, so the run takes stock's from `LIME_84_SOURCE`, beside lime-flight's own files.
+
+```sh
+LIME_84_SOURCE=<Lime 8.4.0-rc.1 checkout or release> LIME_TOOLS_SUPPORT=<pinned Lime 8.3.2 src> \
+  sh test/harness/lime/check-tools.sh build/lime-tools
+```
+
+Measured 2026-12-25 on Linux. Stock is the 8.4.0-rc.1 checkout running the same tests on its own tools.
+
+| | Assertions | Passing | Tests failing |
+| --- | ---: | ---: | ---: |
+| Stock Lime 8.4.0-rc.1 | 2,014 | 2,009 | 4 |
+| lime-flight | 1,803 | 1,744 | 56 |
+
+- Both fail the same three: `BuildEnvironmentTest.testABuildWithAnHxcppThatIsNotLibhxcppWarns` and the two
+  `ElectronOutputTest` cases.
+- Stock alone fails `CommandLineTest.testAMainClassInASourcePathIsFound`.
+- The 53 that only lime-flight fails read Lime's own repository rather than running the tools: its CI
+  workflow (`WorkflowTest`, 24), native C++ and Objective-C sources and build lists (`DesktopSourceTest` 11,
+  `VulkanSourceTest` 6, `AndroidSourceTest` 2, `NativeBuildFlagsTest` 2, `NativeFilesTest` 1), and its
+  changelog and Android extension files (`ChangelogTest` 1, `WindowsOutputTest` 2, `AndroidOutputTest` 1).
+  Three more `DesktopSourceTest` cases read source text: lime-flight's own `NativeApplication`, stock's
+  `templates/haxe/ApplicationMain.hx`, and the 8.4 doc comments on `Display.bounds` and `DisplayMode`, which
+  lime-flight's `Display` does not have yet. Those errors stop each test early, which is why fewer
+  assertions run.
+- `OpenURLTest.testOpeningDoesNotWaitForXdgOpen` can error in its teardown, while the stand-in `xdg-open` it
+  starts is still writing; it passed on the other runs, and `CommandHelper` is stock's.
+
+The support directory does not change the results: the run with Lime 8.4.0-rc.1's `src` as the support
+gives the same tests.
 
 ### Vendored utest suite
 

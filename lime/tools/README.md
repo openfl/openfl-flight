@@ -1,18 +1,33 @@
 # Lime tools
 
-These are the Lime 8.3.2 CLI sources from the release pinned in
-[`vendored-sources.json`](../../test/harness/vendored-sources.json).
-The public tool types live in [`src/lime/tools`](../src/lime/tools). The
-license is in [Third-party notices](../../THIRD_PARTY_NOTICES.md).
+These are the Lime 8.4.0-rc.1 CLI sources, tag `8.4.0-rc.1` (`982bb212`), the commit the vendored
+Lime 8.4 tests are pinned to in [`vendored-sources.json`](../../test/harness/vendored-sources.json).
+The public tool types live in [`src/lime/tools`](../src/lime/tools). The license is in
+[Third-party notices](../../THIRD_PARTY_NOTICES.md).
+
+lime-flight changes two things in them. `CommandLineTools` sends the Linux and HTML5 targets to
+`platforms/FlightPlatform.hx`, which builds Flight applications in place of Lime's NDLL builds.
+`lime.tools` keeps the Lime 8.3.2 public surface in the default 8.3.2 mode: its 8.4 additions carry
+`@:noCompletion` there, and the three changed signatures keep their 8.3.2 form. The launcher runs the
+tools in 8.4 mode.
 
 Build the haxelib launcher from the Lime package directory by running
 `haxe tools/run-flight.hxml`. Run `haxelib run lime` or put the `tools/lime`
 launcher on the path. The build-time dependencies are hxp 1.3.1 and format
-3.8.0. Lime 8.3.2 CI and tools.hxml use unversioned dependencies. The selected
-release archives and checksums are recorded in the source pins.
+3.8.0. Lime 8.4 adds CrossByte, which serves `lime test html5`: the launcher
+uses the crossbyte haxelib where it is installed and Haxe is 4.3 or later, as
+Lime's own `RunScript` does. Without it, `lime test html5` says how to serve
+the output instead.
 
 Set `LIME_TOOLS_SUPPORT` to the `src` directory of the pinned Lime 8.3.2
 archive. The vendored CLI uses its pure Haxe helpers in eval, with CFFI
-disabled. The application compiler gets the Flight facade and SDK through
+disabled. Lime 8.4.0-rc.1's `src` works there too, with the same tools test
+results. The application compiler gets the Flight facade and SDK through
 Haxelib. Its classpath guard rejects stock Lime. The Linux packaging step
 carries Flight's shared library and, for HashLink, the Flight HDLL.
+
+Lime's own `templates` folder is not shipped: `FlightPlatform` writes its few
+templates from `templates/` here. A tools feature that reads one of Lime's
+templates, such as `-minify` (Closure Compiler), `-yui` or `webify`, reports
+the missing template. `test/harness/lime/check-tools.sh` runs Lime 8.4's tools
+tests against these tools.

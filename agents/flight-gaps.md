@@ -666,11 +666,42 @@ Found by the HaxeFlixel 43-demo Chromium gate in stock-OpenFL mode (B-12). Each 
 
 ## Lime CLI on Flight
 
-The Lime 8.3.2 CLI sources retain the pinned project XML and HXP loaders,
-platform dispatch, and asset packaging logic. The Flight launcher uses Haxe
-eval so that it never rebuilds the stock Lime NDLLs. The build-time CLI
-requires the Haxe libraries hxp and format. Flight-specific template output
-and Linux SDK packaging still need integration with the host bootstrap.
+The CLI sources (`lime/tools`) and the `lime.tools` package are carried from
+Lime 8.4.0-rc.1 (`982bb212`; they were 8.3.2 until 2026-12-25). They keep the
+pinned project XML and HXP loaders, platform dispatch, and asset packaging
+logic; `CommandLineTools` differs from stock only where it sends the Linux and
+HTML5 targets to `FlightPlatform`. The Flight launcher uses Haxe eval, in
+Lime 8.4 mode, so that it never rebuilds the stock Lime NDLLs. The build-time
+CLI requires the Haxe libraries hxp and format, and uses crossbyte to serve
+`lime test html5` where it is installed, as Lime 8.4's launcher does.
+
+- **8.3.2 surface.** In the default 8.3.2 mode the 8.4 additions to
+  `lime.tools` (two new classes and 18 members) carry `@:noCompletion`, and
+  `AIRHelper.build`, `HashlinkHelper.copyHashlink` and `WindowData` keep their
+  8.3.2 signatures, so the 8.3.2 snapshot still matches and the package still
+  compiles there. One implementation serves both modes.
+- **FlightPlatform, as Lime's platforms behave** (found by Lime 8.4's tools
+  tests): it finds lime-flight's root through the `lime` haxelib when the
+  launcher has not named it (stock's launcher, `--haxelib-lime=`); it runs the
+  application and the build through `System.runCommand`, so `-dryrun`,
+  `-verbose` and a failing command behave as on Lime's platforms, and the
+  application gets `-verbose` and `-livereload` as from Lime's
+  `LinuxPlatform`; and the web page is an update file carrying the project's
+  title, which `-noupdate` keeps, as Lime's HTML5 `index.html` is. The page
+  had the title "OpenFL app" before.
+- **Gap: Lime's templates.** lime-flight ships no `templates` folder, so tools
+  features that read one of Lime's templates report it missing: `-minify`
+  (Closure Compiler), `-yui`, `webify` for fonts, and the templates of targets
+  Flight does not build. The tools tests take stock's folder for their run.
+  `lime create` has no samples or project templates to copy for the same
+  reason ("Could not find sample"); that was so with the 8.3.2 tools too.
+- **Gap: HXP projects.** `HXProject.fromFile` compiles a `project.hxp` for
+  Neko or eval with `-lib lime`, and lime-flight's library setup rejects both
+  targets ("Flight has no backend for this target"), so HXP projects do not
+  load. This predates the 8.4 tools; project.xml is unaffected.
+- **Not checked: CrossByte.** The crossbyte haxelib is pinned in the source
+  pins but is not installed here, so `lime test html5` serving through it is
+  not exercised; without it the tools give stock's message.
 
 The Flight manifest names the copied font file so the runtime can load it
 through the existing font loader. It retains the asset ID and library from

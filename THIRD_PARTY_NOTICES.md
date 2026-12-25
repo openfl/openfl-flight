@@ -34,7 +34,7 @@ DAMAGE.
 
 ## Lime
 
-The asset manifest support, CLI sources, typed events, byte buffers, typed
+The asset manifest support, typed events, byte buffers, typed
 arrays, window and render-context attribute declarations, image pixel operations
 and BMP encoding, WebGL declarations and forwarding methods, OpenGL extension
 value types and browser interfaces, Cairo value types and disabled-backend
@@ -58,6 +58,8 @@ Lime 8.3.2. The browser stack blur follows Lime's `StackBlur.hx`, which
 its notice attributes to Mario Klingemann and the EaselJS project under MIT.
 
 The vendored unit, tools, and smoke tests come from Lime 8.4.0-rc.1.
+The command-line tools in `lime/tools` and the `lime.tools` package come from Lime 8.4.0-rc.1 (commit
+`982bb21`, MIT); `CommandLineTools` routes two targets to lime-flight's own `FlightPlatform`.
 `lime.system.Geolocation` and its option, position, accuracy and error types, with
 the native and HTML5 backends, come from Lime 8.4.0-rc.1 unchanged; the location
 calls in lime-flight's `NativeCFFI` follow its `GeolocationStub.cpp` and the

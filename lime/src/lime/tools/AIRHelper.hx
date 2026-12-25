@@ -5,21 +5,26 @@ import sys.FileSystem;
 
 class AIRHelper
 {
-	public static function build(project:HXProject, workingDirectory:String, targetPlatform:Platform, targetPath:String, applicationXML:String,
-			files:Array<String>, fileDirectory:String = null):String
+	public static function build(project:HXProject, workingDirectory:String, targetPlatform:Platform, #if (lime >= "8.4.0-rc.1") targetPathWithoutExtension #else targetPath #end:String,
+			applicationXML:String, files:Array<String>, fileDirectory:String = null):String
 	{
-		// var airTarget = "air";
-		// var extension = ".air";
+		#if !(lime >= "8.4.0-rc.1")
+		var targetPathWithoutExtension = targetPath;
+		#end
 		var airTarget = "bundle";
-		var extension = "";
 
 		switch (targetPlatform)
 		{
-			case MAC:
-
-				if (airTarget == "bundle")
+			case WINDOWS:
+				if (project.targetFlags.exists("shared"))
 				{
-					extension = ".app";
+					airTarget = "air";
+				}
+
+			case MAC:
+				if (project.targetFlags.exists("shared"))
+				{
+					airTarget = "air";
 				}
 
 			case IOS:
@@ -49,7 +54,8 @@ class AIRHelper
 							exportMethod = m;
 						}
 					}
-					if (exportMethod == null && project.targetFlags.exists("final")) {
+					if (exportMethod == null && project.targetFlags.exists("final"))
+					{
 						exportMethod = "appstore";
 					}
 
@@ -75,19 +81,80 @@ class AIRHelper
 					}
 				}
 
-			// extension = ".ipa";
-
 			case ANDROID:
-				if (project.debug)
+				if (project.targetFlags.exists("aab"))
 				{
-					airTarget = "apk-debug";
+					if (project.debug)
+					{
+						airTarget = "aab-debug";
+					}
+					else
+					{
+						airTarget = "aab";
+					}
+				}
+				else if (project.targetFlags.exists("android-studio"))
+				{
+					if (project.debug)
+					{
+						airTarget = "android-studio-debug";
+					}
+					else
+					{
+						airTarget = "android-studio";
+					}
 				}
 				else
 				{
-					airTarget = "apk";
+					if (project.debug)
+					{
+						airTarget = "apk-debug";
+					}
+					else
+					{
+						airTarget = "apk";
+					}
 				}
 
-			// extension = ".apk";
+			default:
+		}
+
+		var extension = "";
+
+		switch (targetPlatform)
+		{
+			case WINDOWS:
+				if (airTarget == "air")
+				{
+					extension = ".air";
+				}
+
+			case MAC:
+				if (airTarget == "bundle")
+				{
+					extension = ".app";
+				}
+				else if (airTarget == "air")
+				{
+					extension = ".air";
+				}
+
+			case ANDROID:
+				if (StringTools.startsWith(airTarget, "aab"))
+				{
+					extension = ".aab";
+				}
+				else if (StringTools.startsWith(airTarget, "android-studio"))
+				{
+					// no extension
+				}
+				else
+				{
+					extension = ".apk";
+				}
+
+			case IOS:
+				extension = ".ipa";
 
 			default:
 		}
@@ -188,7 +255,7 @@ class AIRHelper
 			}
 		}
 
-		args = args.concat([targetPath + extension, applicationXML]);
+		args = args.concat([targetPathWithoutExtension + extension, applicationXML]);
 
 		if (targetPlatform == IOS && System.hostPlatform == MAC && project.targetFlags.exists("simulator"))
 		{
@@ -236,7 +303,7 @@ class AIRHelper
 
 		System.runCommand(workingDirectory, project.defines.get("AIR_SDK") + "/bin/adt", args);
 
-		return targetPath + extension;
+		return targetPathWithoutExtension + extension;
 	}
 
 	public static function getExtDirs(project:HXProject):Array<String>

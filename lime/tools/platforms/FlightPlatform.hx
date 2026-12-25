@@ -1,6 +1,7 @@
 import haxe.Json;
 import haxe.Template;
 import hxp.Haxelib;
+import hxp.Log;
 import hxp.Path;
 import hxp.System;
 import lime.tools.AssetHelper;
@@ -33,7 +34,10 @@ class FlightPlatform extends PlatformTarget
 	public function new(command:String, project:HXProject, flags:Map<String, String>)
 	{
 		super(command, project, flags);
-		root = FileSystem.fullPath(Sys.getEnv("LIME_FLIGHT_ROOT"));
+		// The launcher names lime-flight's root; started any other way (stock's launcher or --haxelib-lime=), the
+		// tools find it as Lime's own platforms find Lime, through the lime haxelib
+		final launched = Sys.getEnv("LIME_FLIGHT_ROOT");
+		root = FileSystem.fullPath(launched != null && launched != "" ? launched : Haxelib.getPath(new Haxelib("lime"), true));
 		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
 		applyWindowDefaults(runtime == "web");
 		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
@@ -189,6 +193,21 @@ class FlightPlatform extends PlatformTarget
 			stockOpenFL: stockOpenFL
 		});
 		File.saveContent(Path.combine(haxeDirectory, buildType + ".hxml"), hxml + "\n");
+		// The page is an update file, as Lime's HTML5Platform writes index.html from its template here: it carries the
+		// project's title, and a build with -noupdate keeps the one an earlier update wrote
+		if (runtime == "web") File.saveContent(Path.combine(bin, "index.html"), page());
+	}
+
+	// The Flight web host's page, with the project's title and the layout Lime's HTML5 template gives the stage
+	function page():String
+	{
+		// Lime's HTML5 template puts the stage in a black element when the window has a background colour, so
+		// pixels the stage leaves transparent (a SUBTRACT blend, an alpha context) show black, not the page.
+		final backing = project.windows.length > 0 && project.windows[0].background != null ? " background: #000000;" : "";
+		final title = StringTools.htmlEscape(project.meta.title ?? project.app.file ?? "");
+		return '<!doctype html>\n<meta charset="utf-8">\n<title>$title</title>\n'
+			+ '<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; } canvas { display: block;$backing }</style>\n'
+			+ '<body><script type="module" src="./app.mjs"></script></body>\n';
 	}
 
 	// The flighthost library holds the app build tooling: the host/ library beside lime/ in the
@@ -213,16 +232,16 @@ class FlightPlatform extends PlatformTarget
 		// Stock OpenFL builds through the lime frontend on every runtime; Lime alone does on the web, and natively still
 		// takes the openfl frontend's desktop setup
 		final frontend = stockOpenFL || (runtime == "web" && !usesOpenFL) ? "lime" : "openfl";
-		final result = Sys.command("node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml, frontend]);
-		if (result != 0) Sys.exit(result);
+		// The build script writes a page of its own; the one update wrote (or, with -noupdate, an earlier update) stays
+		final index = Path.combine(bin, "index.html");
+		final updated = runtime == "web" && FileSystem.exists(index) ? File.getContent(index) : null;
+		// Through System.runCommand, as Lime's platforms run their compilers: it logs the command with -verbose,
+		// leaves it out with -dryrun and fails the tools on an error
+		System.runCommand("", "node", [script, runtime, sdk, haxeDirectory, "ApplicationMain", output, "", hxml, frontend]);
+		if (System.dryRun) return;
 		if (runtime == "web")
 		{
-			final index = Path.combine(bin, "index.html");
-			// Lime's HTML5 template puts the stage in a black element when the window has a background colour, so
-			// pixels the stage leaves transparent (a SUBTRACT blend, an alpha context) show black, not the page.
-			final backing = project.windows.length > 0 && project.windows[0].background != null ? " background: #000000;" : "";
-			final layout = '<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; } canvas { display: block;$backing }</style>';
-			File.saveContent(index, StringTools.replace(File.getContent(index), "<body>", layout + "\n<body>"));
+			File.saveContent(index, updated ?? page());
 			return;
 		}
 
@@ -268,8 +287,11 @@ class FlightPlatform extends PlatformTarget
 			HTML5Helper.launch(project, bin);
 		else
 		{
-			Sys.setCwd(bin);
-			Sys.exit(Sys.command(executable, additionalArguments));
+			// As Lime's LinuxPlatform runs the application: from its folder, with -verbose when the tools are verbose and
+			// -livereload, through System.runCommand, which logs the command, keeps to -dryrun and fails on an error
+			final arguments = additionalArguments.copy();
+			if (Log.verbose) arguments.push("-verbose");
+			System.runCommand(bin, "./" + Path.withoutDirectory(executable), arguments.concat(["-livereload"]));
 		}
 	}
 
