@@ -171,6 +171,14 @@ keeps its upstream license file:
   [License](host/native/thirdparty/openal/COPYING) · [BSD 3-clause portions](host/native/thirdparty/openal/BSD-3Clause) ·
   [PFFFT](host/native/thirdparty/openal/LICENSE-pffft) · [fmt](host/native/thirdparty/openal/fmt-11.2.0/LICENSE) ·
   [GSL](host/native/thirdparty/openal/gsl/LICENSE)
+- PulseAudio 17.0 client headers (`1f020889`) and alsa-lib 1.2.14 headers (`81d70a27`), under the GNU Lesser
+  General Public License version 2.1 or later. They are headers only: OpenAL Soft's PulseAudio and ALSA backends
+  compile against them and load `libpulse` and `libasound` at run time, so no PulseAudio or ALSA code is built or
+  linked. They are vendored in [host/native/thirdparty/audio-headers](host/native/thirdparty/audio-headers), with
+  the three headers each project's build generates (`pulse/version.h`, `alsa/asoundlib.h`, `alsa/version.h`)
+  written out for those releases.
+  [PulseAudio license](host/native/thirdparty/audio-headers/pulse/LICENSE) ·
+  [LGPL](host/native/thirdparty/audio-headers/pulse/LGPL) · [alsa-lib license](host/native/thirdparty/audio-headers/alsa/COPYING)
 - libogg 1.3.6 and libvorbis 1.3.7 from Xiph.Org, at the commits Lime 8.4 pins (`xiph/ogg` `be05b13e`,
   `xiph/vorbis` `0657aee6`), under the BSD 3-clause license, with libvorbis' later bounds fix in `psy.c` kept.
   They are vendored in [host/native/vorbis](host/native/vorbis).

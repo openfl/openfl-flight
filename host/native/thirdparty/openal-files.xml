@@ -154,6 +154,9 @@
 
             <compilerflag value="-mfpu=neon" if="rpi" unless="HXCPP_ARM64" />
 
+            <!-- PulseAudio and ALSA headers carried in the tree, so no system -dev package is needed. -->
+            <compilerflag value="-I${NATIVE_TOOLKIT_PATH}/audio-headers/" />
+
             <file name="${NATIVE_TOOLKIT_PATH}/openal/alc/backends/alsa.cpp" />
             <file name="${NATIVE_TOOLKIT_PATH}/openal/alc/backends/oss.cpp" />
             <file name="${NATIVE_TOOLKIT_PATH}/openal/alc/backends/pulseaudio.cpp" />

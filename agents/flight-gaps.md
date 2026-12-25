@@ -5326,6 +5326,15 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   HashLink: AudioManagerTest's program names no capture native and ships no capture binding; the capture tests do.
   OpenAL Soft opens its PulseAudio, ALSA and OSS backends itself at run time, as in stock; PipeWire is reached through
   PulseAudio, as Lime's configuration leaves PipeWire out.
+- **Backend headers (2026-12-25).** Lime 8.4 enables the same three backends on Linux but ships no PulseAudio or
+  ALSA headers; its own build relies on the build machine's `libpulse-dev` and `libasound2-dev`. A lime-flight
+  application compiles the binding itself, so it needed those packages too, which integration's clean replay found
+  (`pulse/pulseaudio.h` missing). The headers the two backends include, 27 from PulseAudio 17.0 and 20 from alsa-lib
+  1.2.14, are now carried at their tags in `host/native/thirdparty/audio-headers` and searched first; the libraries
+  are still loaded at run time. OSS needs only the kernel's `linux/soundcard.h`, which comes with the C library's
+  headers. Checked by compiling the three backends with `-nostdinc` against libc6-dev, linux-libc-dev and the
+  compiler's own headers only: ALSA and PulseAudio fail as on integration's runner without the vendored headers and
+  compile with them.
 - **Build.** Lime's list asks hxcpp for C++20 with `cxx_standard`. The hxcpp pinned here (4.3.2) predates it and
   appends `-std=c++11` after a group's own flags, so it cannot compile OpenAL Soft. hxcpp builds therefore link
   OpenAL Soft from the cached archive HashLink links (`flighthost.NativeToolkit`, which compiles with the group's
