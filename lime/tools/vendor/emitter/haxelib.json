@@ -1,0 +1,11 @@
+{
+	"name": "emitter",
+	"url" : "https://github.com/Dimensionscape/Emitter",
+	"license": "MIT",
+	"tags": ["eventdispatcher", "eventemitter", "signal", "signals", "event", "events", "emitter", "dispatcher", "observer", "cross"],
+	"description": "Typed events and signals for Haxe: ActionScript-style events with priorities and bubbling, and typed signals of up to five arguments, with nothing allocated to dispatch them.",
+	"version": "2.0.0",
+	"classPath": "src/",
+	"releasenote": "2.0.0: events and typed signals on one emitter, built for frameworks to extend.",
+	"contributors": [ "Dimensionscape" ]
+}

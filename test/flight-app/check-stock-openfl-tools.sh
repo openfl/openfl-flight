@@ -1,0 +1,42 @@
+#!/bin/sh
+# Stock OpenFL 9.5.2 built by lime-flight's tools, as a stock OpenFL user over lime-flight builds it: the generated
+# entry code must compile against stock OpenFL (no openfl-flight internals) on HTML5 and native, and the document must
+# reach the stage, and lime test html5 serves the page with no other haxelib installed. Usage: check-stock-openfl-tools.sh <stock openfl 9.5.2 haxelib directory> <html5|hl|cpp> [hxcpp]
+set -eu
+openfl=$1 target=$2 hxcpp=${3:-}
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+flight=$(haxelib libpath flight)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/.haxelib"
+for entry in "openfl=$openfl" "lime=$repo/lime" "flighthost=$repo/host" "flight=$flight" ${hxcpp:+"hxcpp=$hxcpp"}; do
+	mkdir "$work/.haxelib/${entry%%=*}"
+	echo "${entry#*=}" > "$work/.haxelib/${entry%%=*}/.dev"
+done
+grep -q '"version": *"9.5.2"' "$openfl/haxelib.json" || { echo "FAIL $openfl is not OpenFL 9.5.2"; exit 1; }
+grep -q '"name": *"openfl"' "$openfl/haxelib.json" || { echo "FAIL $openfl is not the openfl haxelib"; exit 1; }
+cp -R "$repo/test/flight-app/stock-openfl-tools" "$work/project"
+cd "$work/project"
+case $target in
+	html5)
+		# lime test html5 builds and serves the page itself, as Lime 8.4's tools do with no other haxelib installed
+		HAXELIB_PATH="$work/.haxelib" haxelib run lime test html5 -nolaunch -nocolor > "$work/serve.log" 2>&1 &
+		server=$!
+		trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
+		url=
+		for _ in $(seq 1 600); do
+			url=$(grep -o 'http://[0-9a-zA-Z.:]*' "$work/serve.log" | head -n 1 || true)
+			if [ -n "$url" ] || ! kill -0 $server 2>/dev/null; then break; fi
+			sleep 1
+		done
+		[ -n "$url" ] || { cat "$work/serve.log"; echo "FAIL lime test html5 did not serve the page"; exit 1; }
+		echo "lime test html5 serves $url"
+		node "$repo/test/display-smoke/check-browser.mjs" "$url/index.html" --stock-openfl-tools ;;
+	hl)
+		HAXELIB_PATH="$work/.haxelib" haxelib run lime build linux -hl -nocolor
+		xvfb-run -a "$(find export -path '*/bin/StockOpenFLTools' -type f | head -n 1)" ;;
+	cpp)
+		HAXELIB_PATH="$work/.haxelib" haxelib run lime build linux -nocolor
+		xvfb-run -a "$(find export -path '*/bin/StockOpenFLTools' -type f | head -n 1)" ;;
+	*) echo "Unknown target $target"; exit 1 ;;
+esac

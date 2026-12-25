@@ -5,6 +5,7 @@ set -eu
 : "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
 : "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
+: "${OPENFL_REFERENCE:?Set OPENFL_REFERENCE to the stock OpenFL 9.5.2 haxelib directory}"
 
 cd "$(dirname "$0")/../.."
 # The gate takes the four registrations a user makes (README, Get started): openfl, lime and flighthost from this
@@ -23,6 +24,12 @@ api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt" || api_status=$?
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
 node scripts/check-user-build-env.mjs
+# Stock OpenFL 9.5.2 over lime-flight through the lime tools: the generated entry code must compile against stock
+# OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
+# on HashLink and hxcpp
+sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" html5
+sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" hl
+sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" cpp "$(haxelib libpath hxcpp)"
 node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp openfl/src -cp test/harness/probes --run DnsResolverProbe
 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
 sh test/flight-app/check-haxelib-wrap.sh web-package "$out/consumer-wrap-package"

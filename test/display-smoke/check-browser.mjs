@@ -50,6 +50,7 @@ const deviceScaleFactor = stage3D?.dpr ?? 1;
 const startupUrl = stage3D || flixelArtwork ? 'about:blank' : url;
 const flightApp = process.argv[3] === '--flight-app';
 const pageFillResize = process.argv[3] === '--page-fill-resize';
+const stockOpenFLTools = process.argv[3] === '--stock-openfl-tools';
 const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
@@ -587,6 +588,11 @@ try {
     const trace = await until(() => evaluate('document.body?.dataset.limeTouch'), 'Lime touch event trace');
     console.log(trace);
     console.log('PASS Lime touch IDs, pressure, deltas, cancellation and browser mouse emulation');
+  } else if (stockOpenFLTools) {
+    // Stock OpenFL 9.5.2 built by lime-flight's tools: its document class reaches a 64 x 48 stage
+    const message = await until(() => evaluate('document.body?.dataset.stockOpenfl ?? null'), 'the stock OpenFL document on the stage');
+    assert(message.startsWith('PASS'), message);
+    console.log(message);
   } else if (pageFillResize) {
     // A window of width 0 and height 0 fills the page and follows each browser resize with a resize event, and its
     // canvas takes the new size

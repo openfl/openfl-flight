@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+	<meta title="StockOpenFLTools" package="org.openflflight.stockopenfltools" version="1.0.0" company="openfl-flight" />
+	<app main="StockOpenFLToolsMain" path="export" file="StockOpenFLTools" />
+	<window width="64" height="48" background="#204060" />
+	<source path="." />
+	<haxelib name="openfl" />
+</project>

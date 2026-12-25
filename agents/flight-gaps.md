@@ -789,6 +789,22 @@ launcher does.
   a file on the user build path reads a removed name. HashLink's
   `HASHLINK_INCLUDE` and `FLIGHT_HL_RUNTIME` go with HashLink built from
   source (next).
+- **Stock OpenFL through lime-flight's tools (2026-12-25).** Two
+  regressions from the install work, found by integration on addd16c6. The
+  generated entry code set `DisplayObject.__initStageReference`, which only
+  openfl-flight has, so stock OpenFL 9.5.2 projects failed to compile; the
+  entry macro now emits it only when the compiled `DisplayObject` has that
+  static. And `lime test html5` printed "These tools were built without
+  CrossByte" after the README install: Lime 8.4's release ships `tools.n`
+  with CrossByte compiled in, so a clean install serves on port 3000. The
+  tools now compile against carried copies of the CrossByte 1.0.1 and
+  emitter 2.0.0 modules they use (`lime/tools/vendor`, 297 files listed by
+  `-D dump-dependencies`, 7.3 MB of which Brotli's tables are about 4 MB),
+  with the `-lib` defines and CrossByte's host-platform macro, and serve as
+  stock's does (200, ranges as 206, no-store, open CORS) with no crossbyte
+  haxelib. `test/flight-app/check-stock-openfl-tools.sh` (gate, needs
+  `OPENFL_REFERENCE`) builds a stock OpenFL 9.5.2 project through the tools
+  in the browser through that server, on HashLink and on hxcpp.
 
 - **8.3.2 surface.** In the default 8.3.2 mode the 8.4 additions to
   `lime.tools` (two new classes and 18 members) carry `@:noCompletion`, and

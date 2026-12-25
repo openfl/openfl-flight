@@ -712,9 +712,12 @@ SDL and Winit with HashLink and hxcpp. On SDL it also creates a public
 `Context3D` and samples the composited Stage3D layer.
 
 On Linux, run the required Lime-free integration gate with
-`test/flight-app/gate.sh`. Set `FLIGHT_WEB_PACKAGE`,
-`FLIGHT_DESKTOP_PACKAGE`, and `OPENFL_NPM_REFERENCE` to absolute paths to the
-extracted packages. The gate runs Chromium, native HL and hxcpp display/input
+`test/flight-app/gate.sh`. Register the libraries as the README's Get started
+section does; the gate takes flight from that registration. Set
+`OPENFL_NPM_REFERENCE` to the extracted openfl@9.5.2 npm package and
+`OPENFL_REFERENCE` to the stock OpenFL 9.5.2 haxelib directory, which
+`check-stock-openfl-tools.sh` builds through lime-flight's tools in the browser
+(through `lime test html5`'s own server), on HashLink and on hxcpp. The gate runs Chromium, native HL and hxcpp display/input
 checks, and the npm build and smoke. Set `CHROMIUM` or `FLIGHT_HL_RUNTIME` to
 override either executable. Use Xvfb, xdotool, ImageMagick and a Vulkan driver
 as in the [native probe recipe](../test/display-smoke/README.md#native-winit-frame-probe).

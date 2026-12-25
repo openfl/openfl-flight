@@ -23,23 +23,24 @@ class FlightRunScript
 			return;
 		}
 
-		// The tools compile against lime-flight's own sources (lime/src and flighthost's src, with CFFI off) and the hxp
-		// and format modules they use, carried in tools/support. They are compiled once to Neko, as Lime ships its
-		// run.n, and rebuilt when a source, Haxe or the crossbyte haxelib changes.
+		// The tools compile against lime-flight's own sources (lime/src and flighthost's src, with CFFI off), the hxp and
+		// format modules they use, carried in tools/support, and the CrossByte and emitter modules that serve lime test
+		// html5, carried in tools/vendor, so no other haxelib is needed: Lime 8.4's release ships tools.n with the same
+		// CrossByte built in. They are compiled once to Neko, as Lime ships its run.n, and rebuilt when a source or Haxe
+		// changes. CrossByte's own classpaths come after Lime's, so Lime's haxe.Timer is the one compiled, as in Lime's.
 		final tools = Path.join([root, "tools"]);
 		final classPaths = [
 			Path.join([root, "src"]), flighthostSource(root), tools, Path.join([tools, "platforms"]), Path.join([tools, "classpath"]),
-			Path.join([tools, "support"])
+			Path.join([tools, "support"]), Path.join([tools, "vendor", "crossbyte"]), Path.join([tools, "vendor", "emitter"])
 		];
-		final defines = ["lime=8.4.0-rc.1", "nocffi", "lime_flight_tools"];
-		// As Lime 8.4's RunScript: CrossByte serves lime test html5 where it is installed and Haxe is 4.3 or later;
-		// without it the tools say how to serve the output instead
-		final crossByte = hasCrossByte() ? output("haxelib", ["libpath", "crossbyte"]) : null;
+		// The defines -lib crossbyte and -lib emitter set, with the macro of CrossByte's extraParams.hxml that the Neko
+		// tools use (StdOverrides only adds Java classpaths)
+		final defines = ["lime=8.4.0-rc.1", "nocffi", "lime_flight_tools", "crossbyte=1.0.1", "emitter=2.0.0"];
 		// lime rebuild tools (or lime rebuild lime tools) compiles the tools again, as Lime's runs its rebuild.hxml
 		final rebuildTools = args[0] == "rebuild" && args.length >= 2 && args[args.length - 1] == "tools"
 			&& (args.length == 2 || (args.length == 3 && args[1] == "lime"));
 		if (rebuildTools) clearTools(root);
-		final compiled = compiledTools(root, classPaths, defines, crossByte);
+		final compiled = compiledTools(root, classPaths, defines);
 		if (rebuildTools) return;
 		Sys.putEnv("LIME_FLIGHT_ROOT", root);
 		Sys.setCwd(caller);
@@ -62,12 +63,12 @@ class FlightRunScript
 
 	/**
 		The tools compiled to Neko in lime/.cache/tools, keyed by every source file's path, size and modification time,
-		the Haxe version and the crossbyte library; a missing or stale build is compiled first
+		the Haxe version and the defines; a missing or stale build is compiled first
 	**/
-	static function compiledTools(root:String, classPaths:Array<String>, defines:Array<String>, crossByte:Null<String>):String
+	static function compiledTools(root:String, classPaths:Array<String>, defines:Array<String>):String
 	{
 		final key = new StringBuf();
-		key.add(StringTools.trim(output("haxe", ["-version"]) ?? "") + "\n" + (crossByte ?? "") + "\n" + defines.join(" ") + "\n");
+		key.add(StringTools.trim(output("haxe", ["-version"]) ?? "") + "\n" + defines.join(" ") + "\n");
 		for (classPath in classPaths)
 		{
 			final files = [];
@@ -88,7 +89,7 @@ class FlightRunScript
 		final arguments = [];
 		for (classPath in classPaths) arguments.push('-cp\n' + classPath);
 		for (define in defines) arguments.push('-D\n' + define);
-		if (crossByte != null) arguments.push("-lib\ncrossbyte");
+		arguments.push("--macro\ncrossbyte._internal.macro.HostPlatform.define()");
 		final building = compiled + ".building";
 		final flat = [for (pair in arguments) for (part in pair.split("\n")) part];
 		final result = Sys.command("haxe", flat.concat(["-main", "CommandLineTools", "-neko", building]));
@@ -124,14 +125,6 @@ class FlightRunScript
 		if (FileSystem.exists(directory)) return;
 		createDirectory(Path.directory(directory));
 		FileSystem.createDirectory(directory);
-	}
-
-	static function hasCrossByte():Bool
-	{
-		if (output("haxelib", ["path", "crossbyte"]) == null) return false;
-		final version = output("haxe", ["-version"]);
-		final parts = version == null ? [] : StringTools.trim(version).split("-")[0].split(".").map(Std.parseInt);
-		return parts.length >= 2 && (parts[0] > 4 || (parts[0] == 4 && parts[1] >= 3));
 	}
 
 	static function output(command:String, arguments:Array<String>):Null<String>

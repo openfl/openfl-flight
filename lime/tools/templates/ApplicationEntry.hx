@@ -15,11 +15,17 @@ class ApplicationEntry
 				if (type.get().statics.get().exists(field -> field.name == "main"))
 					return Context.parse('@:privateAccess ${entry}.main()', Context.currentPos());
 				// As OpenFL's DocumentClass: the document's constructor already sees the stage, then it joins Lib.current
-				// and receives ADDED_TO_STAGE
+				// and receives ADDED_TO_STAGE. openfl-flight's DisplayObject takes the stage its constructor reports from
+				// __initStageReference; stock OpenFL has no such field, so its document is built as stock's tools build it.
+				final stageReference = switch (Context.follow(Context.getType("openfl.display.DisplayObject")))
+				{
+					case TInst(display, _): display.get().statics.get().exists(field -> field.name == "__initStageReference");
+					default: false;
+				}
 				if (type.get().constructor != null)
 					return Context.parse('{
 						final current = openfl.Lib.current;
-						@:privateAccess openfl.display.DisplayObject.__initStageReference = current.stage;
+						${stageReference ? "@:privateAccess openfl.display.DisplayObject.__initStageReference = current.stage;" : ""}
 						final document = new ${entry}();
 						current.addChild(document);
 						document.dispatchEvent(new openfl.events.Event(openfl.events.Event.ADDED_TO_STAGE, false, false));
