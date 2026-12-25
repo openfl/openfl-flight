@@ -70,7 +70,7 @@ window geometry bindings onto the pinned Flight-hx checkout. Build it using
 the HashLink SDK headers that match the runtime:
 
 ```sh
-node scripts/build-flight-desktop.mjs /path/to/flight-hx /path/to/hashlink/src build/flight-desktop
+node host/scripts/build-flight-desktop.mjs /path/to/flight-hx /path/to/hashlink/src build/flight-desktop
 node host/scripts/build-flight-app.mjs hl build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/hl
 node host/scripts/build-flight-app.mjs cpp build/flight-desktop test/display-smoke/src NativeDesktopPointerSmoke build/pointer/cpp
 ```
@@ -401,8 +401,8 @@ drives the native bridge without a window or external hardware. On Linux,
 use the SDL3 headers and static archive from the Flight desktop build:
 
 ```sh
-rustc --edition=2024 --crate-type staticlib native/desktop-gamepad/openfl_desktop_gamepad.rs -o build/libopenfl-gamepad.a
-cc -I "$SDL3_INCLUDE" -I native/desktop-gamepad test/display-smoke/src/NativeDesktopGamepadBridgeSmoke.c \
+rustc --edition=2024 --crate-type staticlib host/native/flight/desktop-gamepad/openfl_desktop_gamepad.rs -o build/libopenfl-gamepad.a
+cc -I "$SDL3_INCLUDE" -I host/native/flight/desktop-gamepad test/display-smoke/src/NativeDesktopGamepadBridgeSmoke.c \
   build/libopenfl-gamepad.a "$SDL3_STATIC" -lm -lpthread -ldl -o build/desktop-gamepad-smoke
 build/desktop-gamepad-smoke
 ```

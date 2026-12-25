@@ -1767,6 +1767,10 @@ class CommandLineTools
 
 		if (project == null)
 		{
+			// lime-flight: a native Flight build links the Flight desktop package flighthost provides, so the flight
+			// haxelib (the flight-hx clone, whose include.xml names binaries the clone does not build) is pointed at it
+			// before the project and its libraries are read
+			FlightPlatform.prepareNativeFlight(command, target, targetFlags, userDefines);
 			HXProject._command = command;
 			HXProject._debug = debug;
 			HXProject._environment = environment;

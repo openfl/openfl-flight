@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const forwarder = `#pragma once
 #include "flight_ffi.h"
-// Written by openfl-flight's scripts/flight-typed-calls.mjs: calls a Flight C function with each argument cast to its
+// Written by openfl-flight's host/scripts/flight-typed-calls.mjs: calls a Flight C function with each argument cast to its
 // declared parameter type, for hxcpp facade functions that still declare a typed pointer parameter as void *.
 namespace flight_typed_call {
 template <class F> struct Call;

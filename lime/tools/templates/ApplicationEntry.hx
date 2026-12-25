@@ -14,8 +14,16 @@ class ApplicationEntry
 			case TInst(type, _):
 				if (type.get().statics.get().exists(field -> field.name == "main"))
 					return Context.parse('@:privateAccess ${entry}.main()', Context.currentPos());
+				// As OpenFL's DocumentClass: the document's constructor already sees the stage, then it joins Lib.current
+				// and receives ADDED_TO_STAGE
 				if (type.get().constructor != null)
-					return Context.parse('openfl.Lib.current.addChild(new ${entry}())', Context.currentPos());
+					return Context.parse('{
+						final current = openfl.Lib.current;
+						@:privateAccess openfl.display.DisplayObject.__initStageReference = current.stage;
+						final document = new ${entry}();
+						current.addChild(document);
+						document.dispatchEvent(new openfl.events.Event(openfl.events.Event.ADDED_TO_STAGE, false, false));
+					}', Context.currentPos());
 			default:
 		}
 		return Context.error('Invalid OpenFL entry point ${entry}', Context.currentPos());

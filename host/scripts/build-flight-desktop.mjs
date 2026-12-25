@@ -3,22 +3,26 @@ import { applyTypedCalls } from './flight-typed-calls.mjs';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-source-patches.mjs';
+import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
 
-const [flightPath, hashLinkPath, packagePath, network] = process.argv.slice(2);
-if (!flightPath || !hashLinkPath || !packagePath || (network && network !== '--allow-network')) {
-  throw new Error('Usage: node scripts/build-flight-desktop.mjs <Flight-hx checkout> <HashLink headers> <output directory> [--allow-network]');
+const [flightPath, hashLinkPath, packagePath, ...options] = process.argv.slice(2);
+// --release builds Flight's release profile (flighthost's cached library); the default is the tuned dev profile the
+// gates have used. A HashLink headers path of - builds no HashLink adapter.
+const network = options.includes('--allow-network') ? '--allow-network' : undefined;
+const cargoProfile = options.includes('--release') ? 'release' : 'dev';
+if (!flightPath || !hashLinkPath || !packagePath || options.some(option => !['--allow-network', '--release'].includes(option))) {
+  throw new Error('Usage: node host/scripts/build-flight-desktop.mjs <Flight-hx checkout> <HashLink headers|-> <output directory> [--allow-network] [--release]');
 }
 
 const flight = path.resolve(flightPath);
-const headers = path.resolve(hashLinkPath);
+const headers = hashLinkPath === '-' ? null : path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
 const root = path.resolve(import.meta.dirname, '..');
 // OPENFL_FLIGHT_STAGE3D_STOCK=1 adds Flight's GLSL-to-WGSL translation for the dev Stage3D lane (openfl_flight_stage3d_wgpu_stock).
 const stockStage3D = process.env.OPENFL_FLIGHT_STAGE3D_STOCK === '1';
 const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-stage3d-wgpu', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-video', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window',
 ].map(directory => ({
-  directory: path.resolve(import.meta.dirname, '../native', directory),
+  directory: path.resolve(import.meta.dirname, '../native/flight', directory),
   name: `openfl_${directory.replaceAll('-', '_')}`,
   hasBindings: !['desktop-shape-rasterizer', 'desktop-wgpu-display', 'desktop-wgpu-filter'].includes(directory),
 }));
@@ -27,7 +31,7 @@ const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
 // Cargo reads .cargo/config.toml from parent directories, so the dev profile tuning reaches the
 // checkout below without patching Flight's Cargo.toml.
 mkdirSync(path.join(temporary, '.cargo'));
-copyFileSync(path.join(root, 'native/cargo-dev-profile.toml'), path.join(temporary, '.cargo/config.toml'));
+copyFileSync(path.join(root, 'native/flight/cargo-dev-profile.toml'), path.join(temporary, '.cargo/config.toml'));
 
 try {
   const checkout = path.join(temporary, 'flight-hx');
@@ -112,7 +116,8 @@ if (hlInclude) {
   // Cargo runs in a temporary checkout and Flight strips staged Unix libraries.
   if (process.platform !== 'win32') cargoEnvironment.CARGO_PROFILE_DEV_DEBUG ??= '0';
   run(process.execPath, ['tools/externs/generate.mjs', ...host, ...networkArgs], checkout, cargoEnvironment);
-  run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', 'dev', '--hl-include', headers, ...networkArgs], checkout, cargoEnvironment);
+  const hashLink = headers ? ['--hl-include', headers] : ['--without-hl'];
+  run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', cargoProfile, ...hashLink, ...networkArgs], checkout, cargoEnvironment);
   const archive = path.join(temporary, 'flight-desktop.zip');
   run(process.execPath, ['tools/package-haxelib.mjs', ...host, '--out', archive], checkout);
   // The staged archive is self-contained. Release the Cargo build tree first.

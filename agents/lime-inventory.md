@@ -585,10 +585,9 @@ generated HXML and selects the Flight SDK compiler and host.
 | HTML5 | `html5`, `web`, `openfl-html5`, `lime-html5`, `lime-threads`, `no-compilation`, `tools=8.3.2` | `lime-canvas`, `lime-dom`, `lime-webgl`, `lime-howlerjs`, `howlerjs` yield to `flight_esm` and `openfl_flight_web`. |
 | Linux | `linux`, `desktop`, `native`, `openfl-native`, `lime-native`, `lime-threads`, `lime-threads-deque`, `no-compilation`, `tools=8.3.2` | `lime-cffi`, `lime-opengl`, `lime-openal`, `lime-openalsoft`, `lime-vorbis`, `lime-curl`, `lime-cairo`, `lime-harfbuzz` yield to `openfl_flight_native_host` and the capabilities exposed by the desktop SDK. |
 
-Set `HXP_HAXELIB_ARCHIVE` and `FORMAT_HAXELIB_ARCHIVE` to the pinned local
-1.3.1 and 3.8.0 archives, and `FLIGHT_DESKTOP_HAXELIB` to the extracted
-Flight desktop SDK for the paired candidate Linux run. The gate verifies the
-archives and configures the CLI's isolated build-time source support.
+The candidate registers `flight` as the pinned flight-hx clone, as the README's Get started
+steps do; Linux runs take Flight's desktop package from flighthost
+(`host/scripts/flight-native.mjs`), which builds it once into `host/.native`.
 
 
 ### Linux hxcpp reference rerun

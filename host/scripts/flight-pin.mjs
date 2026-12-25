@@ -5,3 +5,11 @@ export const flightHxCommit = '211d540c28db787a3e7c520ce5694de3e9199104';
 export const flightSourceCommit = 'd3f6ae64448130d0ea0fd71187376c127b6f5fd6';
 // [Flight source file(s), patch path relative to host/] applied when bundling Flight's ESM sources.
 export const webSourcePatches = [];
+// Flight patches the desktop build applies, relative to host/: [patch, path in Flight-hx's patch manifest], then the
+// patches appended to the generated overlay patch.
+export const nativeManifestPatches = [
+  ['native/flight/desktop-text-canvas/flight-canvas.patch', 'patches/flight/openfl-desktop-text-canvas.patch'],
+];
+export const nativeOverlayPatches = [
+  'native/flight/desktop-window/sdl-gl-context-sharing.patch',
+];

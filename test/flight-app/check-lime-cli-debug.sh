@@ -16,7 +16,7 @@ done
 cp -R "$repo/test/flight-app/lime-cli-debug" "$work/project"
 sed -i "s#<source path=\"..\" />#<source path=\"$repo/test/flight-app\" />#" "$work/project/project.xml"
 cd "$work/project"
-HAXELIB_PATH="$work/.haxelib" FLIGHT_DESKTOP_HAXELIB="$sdk" haxelib run lime build "$target" -debug -nocolor
+HAXELIB_PATH="$work/.haxelib" haxelib run lime build "$target" -debug -nocolor
 hxml=$(find export -name debug.hxml | head -n 1)
 grep -qx -- '-debug' "$hxml" || { echo "FAIL $hxml has no -debug"; exit 1; }
 if [ "$target" = hl ]; then

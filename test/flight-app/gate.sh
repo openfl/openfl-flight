@@ -1,15 +1,19 @@
 #!/bin/sh
 set -eu
 
-: "${FLIGHT_HX_ROOT:?Set FLIGHT_HX_ROOT to the prepared pinned Flight-hx checkout}"
-: "${FLIGHT_WEB_PACKAGE:?Set FLIGHT_WEB_PACKAGE to the extracted Flight ESM package}"
-: "${FLIGHT_DESKTOP_PACKAGE:?Set FLIGHT_DESKTOP_PACKAGE to the extracted Flight desktop package}"
 : "${ROYALE_HOME:?Set ROYALE_HOME to the Apache Royale royale-asjs directory}"
 : "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
 : "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
 
 cd "$(dirname "$0")/../.."
+# The gate takes the four registrations a user makes (README, Get started): openfl, lime and flighthost from this
+# clone and flight, the pinned flight-hx clone. The browser builds compile against that clone; flighthost builds
+# Flight's desktop package from it once, or reuses its cached build (host/scripts/flight-native.mjs).
+FLIGHT_HX_ROOT=$(haxelib libpath flight)
+FLIGHT_WEB_PACKAGE=$FLIGHT_HX_ROOT
+FLIGHT_DESKTOP_PACKAGE=$(node host/scripts/flight-native.mjs --hashlink)
+export FLIGHT_HX_ROOT FLIGHT_WEB_PACKAGE FLIGHT_DESKTOP_PACKAGE
 # Chromium needs a display for its GPU process, which is the raster path most users run; without one it falls back
 # to software raster, which hides GPU-only differences. Give browser steps an Xvfb display when there is none.
 browser_display=""

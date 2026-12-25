@@ -20,7 +20,7 @@ const options = process.argv.slice(8);
 const expanded = options.includes('--expanded');
 const targetOption = options.find(value => value !== '--expanded');
 if (args.length !== 6 || options.length > 2 || (targetOption && !['html5', 'linux'].includes(targetOption))) {
-  throw new Error('Usage: check-haxeflixel.mjs <flixel archive> <demos archive> <reference Lime 8.4.0-rc.1 release zip> <reference OpenFL> <Flight haxelib> <output> [html5|linux] [--expanded]');
+  throw new Error('Usage: check-haxeflixel.mjs <flixel archive> <demos archive> <reference Lime 8.4.0-rc.1 release zip> <reference OpenFL> <flight-hx clone> <output> [html5|linux] [--expanded]');
 }
 const [flixelArchive, demosArchive, limeReference, openflReference, flight, output] = args.map(value => path.resolve(value));
 const targets = targetOption ? [targetOption] : ['html5', 'linux'];
@@ -85,8 +85,11 @@ const profiles = {
   reference: { lime: referenceLime, openfl: openflReference, flixel, ...referenceDependencies },
   candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight, flighthost: path.join(repo, 'host') },
 };
-const desktopPackage = path.resolve(process.env.FLIGHT_DESKTOP_HAXELIB ?? flight);
-const nativeRuntime = targets.includes('linux') ? stageNativeSdkRuntime(desktopPackage) : null;
+// The candidate registers flight as a user does (README, Get started): the pinned flight-hx clone. The lime tools take
+// the browser bindings from it and Flight's desktop package from flighthost, which builds that package once and caches
+// it in host/.native; the native runtime staged for the runs comes from the same package.
+const desktopPackage = targets.includes('linux') ? flightDesktopPackage() : null;
+const nativeRuntime = desktopPackage ? stageNativeSdkRuntime(desktopPackage) : null;
 const sharedCppCache = process.env.HXCPP_COMPILE_CACHE;
 const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
   ? path.resolve(sharedCppCache || path.join(work, 'hxcpp-cache')) : null;
@@ -264,6 +267,14 @@ function verifyReference(directory, name, version) {
   assert.equal(digest, pin, `${name} reference source digest`);
 }
 
+function flightDesktopPackage() {
+  const hashLink = linuxRuntime === 'hl' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME);
+  const result = spawnSync(process.execPath, [path.join(repo, 'host/scripts/flight-native.mjs'), '--flight', flight, ...(hashLink ? ['--hashlink'] : [])],
+    { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' });
+  assert.equal(result.status, 0, 'flighthost could not provide Flight\'s desktop package (host/scripts/flight-native.mjs)');
+  return result.stdout.trim();
+}
+
 function stageNativeSdkRuntime(sdk) {
   const manifestPath = 'native/artifacts/Linux64.json';
   if (!existsSync(path.join(sdk, manifestPath))) return null;
@@ -299,10 +310,6 @@ async function check(profile, testcase, target, runtime, host) {
     const window = /(<window\b[^>]*\bhardware=")true(")/g;
     assert.equal([...xml.matchAll(window)].length, 1, `Expected one explicit hardware window in ${demo}`);
     writeFileSync(projectFile, xml.replace(window, '$1false$2'));
-  }
-  if (profile === 'candidate') {
-    const sdk = target === 'linux' ? desktopPackage : flight;
-    runSetup('haxelib', ['dev', 'flight', sdk], root, env);
   }
   const buildArgs = ['run', 'lime', 'build', target];
   if (target === 'linux' && runtime === 'hl') buildArgs.push('-hl');

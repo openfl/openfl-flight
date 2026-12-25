@@ -33,7 +33,7 @@ try {
   }
   for (const patch of manifest.patches) apply(flightHx, patch, false);
   for (const patch of [...nativeManifestPatches.map(([filename]) => filename), ...nativeOverlayPatches]) {
-    apply(openfl, patch, true);
+    apply(path.join(openfl, 'host'), patch, true);
   }
 
 } finally {

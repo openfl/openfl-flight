@@ -11,10 +11,9 @@ lime-flight splits off.
 
 | Path | Haxelib | Contents |
 | --- | --- | --- |
-| `openfl/` | `openfl-flight` (publish name still open; see below) | `src`, `lib`, `assets`, `include.xml`, `extraParams.hxml`, `haxelib.json`, `run.n` |
+| `openfl/` | `openfl` | `src`, `lib`, `assets`, `include.xml`, `extraParams.hxml`, `haxelib.json`, `run.n` |
 | `lime/` | `lime` | today's `lime-flight/`: `src`, `tools`, `haxelib.json`, `extraParams.hxml`, `run.n` |
-| `host/` | `flighthost` | `src/flighthost` (today's `shared/src`), `native/` with the C bindings compiled at app build time, and `scripts/` with the app build tooling both libraries call |
-| `native/` | none | Flight SDK build overlays and patches (`desktop-*`, `compression`, `cargo-dev-profile.toml`); development lane only |
+| `host/` | `flighthost` | `src/flighthost` (today's `shared/src`), `native/` with the C bindings compiled at app build time and `native/flight/` with the Flight desktop build overlays and patches (`desktop-*`, `compression`, `cargo-dev-profile.toml`), and `scripts/` with the app build tooling both libraries call, including `flight-native.mjs`, which builds Flight's desktop package once into the ignored `host/.native/` (2026-12-25) |
 | `scripts/`, `test/`, `agents/` | none | repository tooling, harness, records |
 
 ### What moves into `host/`

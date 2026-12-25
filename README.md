@@ -4,75 +4,80 @@ This repository holds three Haxe libraries over [Flight](https://github.com/flig
 
 | Directory | Haxelib | What it is |
 | --- | --- | --- |
-| [`openfl/`](openfl) | `openfl-flight` | The OpenFL 9.5.2 public API on Flight. Works without Lime. |
+| [`openfl/`](openfl) | `openfl` | openfl-flight: the OpenFL 9.5.2 public API on Flight. Works without Lime. |
 | [`lime/`](lime) | `lime` | lime-flight: the Lime public API and `lime` tools on Flight. Works without openfl-flight. |
 | [`host/`](host) | `flighthost` | The Flight host layer both depend on: native bindings and app build tooling. |
 
-`native/` holds the Flight patches and native overlays used to build the desktop
-Flight package; `test/`, `scripts/` and `agents/` serve the whole repository.
-See [agents/repo-layout.md](agents/repo-layout.md).
+`host/native/flight/` holds the Flight patches and native overlays flighthost builds Flight's desktop
+library with; `test/`, `scripts/` and `agents/` serve the whole repository. See
+[agents/repo-layout.md](agents/repo-layout.md).
 
-## Build an application with Haxe
+## Get started
 
-Use a clean Flight-hx checkout at the `flightHxCommit` in
-[host/scripts/flight-pin.mjs](host/scripts/flight-pin.mjs) with its local dependencies prepared,
-including its locked Flight source and esbuild. Set `FLIGHT_HX_ROOT` to its
-absolute path and put Node.js and Haxe on `PATH`. Register this checkout as a
-Haxe library, with the shared host library it depends on.
+You need Haxe 4.3 (with Neko, which its installers include), Node.js and Git. A Linux build also needs Rust
+(`cargo`, from <https://rustup.rs>), CMake and a C compiler the first time, when flighthost builds Flight's library;
+HashLink builds need HashLink (`hl` on the path, or `HASHLINK_INCLUDE` naming the directory with `hl.h`), and hxcpp
+builds need the hxcpp haxelib.
+
+Clone openfl-flight, and flight-hx at the commit in [host/scripts/flight-pin.mjs](host/scripts/flight-pin.mjs)
+(`flightHxCommit`), and prepare flight-hx's Node packages and its locked Flight source:
 
 ```sh
-haxelib dev flighthost /absolute/path/to/openfl-flight/host
-haxelib dev openfl /absolute/path/to/openfl-flight/openfl
+git clone https://github.com/flighthq/openfl-flight
+git clone https://github.com/flighthq/flight-hx
+git -C flight-hx checkout 211d540c28db787a3e7c520ce5694de3e9199104
+(cd flight-hx && npm ci && npm run rehydrate)
 ```
 
-For lime-flight, register `lime/` as `lime` the same way.
-
-### HTML5
-
-If you need a Flight Haxe package for this target, generate the web externs
-from the pinned Flight-hx checkout and extract its externs-only package.
+Register the four libraries:
 
 ```sh
-node "$FLIGHT_HX_ROOT/tools/externs/generate.mjs"
-node "$FLIGHT_HX_ROOT/tools/package-haxelib.mjs" --externs-only --out "$PWD/flight-web.zip"
-unzip -q flight-web.zip -d flight-web
-haxelib dev flight "$PWD/flight-web"
+haxelib dev openfl "$PWD/openfl-flight/openfl"
+haxelib dev lime "$PWD/openfl-flight/lime"
+haxelib dev flighthost "$PWD/openfl-flight/host"
+haxelib dev flight "$PWD/flight-hx"
+```
+
+Then build and run an OpenFL or Lime project as with stock OpenFL:
+
+```sh
+haxelib run lime test html5
+haxelib run lime test linux -hl
+haxelib run lime test linux
+```
+
+Nothing else is set up by hand:
+
+- **The browser** compiles against the flight-hx clone's bindings and bundles its locked Flight source.
+- **Linux** links Flight's desktop library. The first Linux build of a pin builds it, with Flight's release profile,
+  from the registered flight-hx and openfl-flight's patches, into `host/.native/` in the openfl-flight clone
+  (ignored by Git). Later builds reuse it until the pin, the patches or the build scripts change. Pass
+  `-Dflight_native=<dir>` to use a prebuilt Flight desktop package instead.
+- **The `lime` tools** compile once to Neko in `lime/.cache/` and need neither stock Lime nor any other haxelib.
+- **A wrong pin** stops the build with the commit the flight-hx clone has and the one it needs.
+
+openfl and lime declare flighthost as their dependency, and flighthost declares flight; openfl and lime use Flight's
+bindings directly as well.
+
+### Without the lime tools
+
+Compile with Haxe directly against the same registrations. For the browser:
+
+```sh
 haxe -lib flight -lib openfl -cp src -main Main -D html5 -D flight_esm -js public/app.mjs
 ```
 
-The OpenFL haxelib macro runs the Flight ESM generator and bundles the
-patched Flight source automatically. Load `app.mjs` in your page with
-`<script type="module" src="./app.mjs"></script>` and serve the page and assets
-from your application's web server.
-
-### HashLink and hxcpp
-
-Build the patched desktop Flight package once from the OpenFL checkout or
-use an extracted desktop package built by the same command for your platform.
-Pass the directory containing HashLink's `hl.h`.
+The OpenFL haxelib macro runs the Flight ESM generator and bundles the patched Flight source. Load `app.mjs` with
+`<script type="module" src="./app.mjs"></script>`. For HashLink and hxcpp, get the desktop package flighthost builds
+and register it as flight for the compile:
 
 ```sh
-node scripts/build-flight-desktop.mjs "$FLIGHT_HX_ROOT" /absolute/path/to/hashlink/src "$PWD/flight-desktop"
-haxelib dev flight "$PWD/flight-desktop"
+node openfl-flight/host/scripts/flight-native.mjs --hashlink   # prints the package directory
 ```
 
-Then compile from your application directory. Use the matching HashLink
-runtime or the installed hxcpp toolchain.
-
-```sh
-haxe -lib flight -lib openfl -cp src -main Main -D desktop -hl build/hl/app.hl
-haxe -lib flight -lib openfl -cp src -main Main -D desktop -cpp build/cpp
-```
-
-The desktop compiler macro selects the OpenFL bindings from the registered
-package, and Flight stages the native runtime files alongside the build.
-The [desktop build and timing notes](test/display-smoke/README.md#sdl-and-winit-pointer-probe)
-describe the SDK profile and how to verify the native library your app loads.
-Rebuild the desktop package when the Flight pin or its OpenFL patches change.
-The [patch register](agents/flight-gaps.md#flight-source-patches) lists the
-carried changes. The [integration gate](test/flight-app/gate.sh) applies all
-registered patches to clean pinned sources and tests wrapping in an app built
-with the same haxelib commands.
+The [desktop build and timing notes](test/display-smoke/README.md#sdl-and-winit-pointer-probe) describe the package and
+how to verify the native library your app loads. The [patch register](agents/flight-gaps.md#flight-source-patches)
+lists the carried changes.
 
 ## Check the public API
 
