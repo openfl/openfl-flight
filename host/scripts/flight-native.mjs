@@ -74,12 +74,14 @@ async function ensure() {
     rmSync(building, { recursive: true, force: true });
     throw new Error(`Building Flight's library failed (${result.status ?? result.signal}); the output above says why.`);
   }
-  stripLibraries(building);
+  stripLibraries(building, `${building}.symbols`);
   checkPackage(building, needHashLink, 'The Flight package just built');
   rmSync(directory, { recursive: true, force: true });
+  rmSync(`${directory}.symbols`, { recursive: true, force: true });
   renameSync(building, directory);
+  if (existsSync(`${building}.symbols`)) renameSync(`${building}.symbols`, `${directory}.symbols`);
   // Keep only this build: an earlier key's package is a stale pin or patch set.
-  for (const name of readdirSync(cache)) if (name !== key && !name.includes('.building-')) rmSync(path.join(cache, name), { recursive: true, force: true });
+  for (const name of readdirSync(cache)) if (name !== key && name !== `${key}.symbols` && !name.includes('.building-')) rmSync(path.join(cache, name), { recursive: true, force: true });
   process.stderr.write(`Built Flight's library in ${Math.round((Date.now() - started) / 1000)} s: ${directory}\n`);
   return directory;
 }
@@ -119,8 +121,12 @@ function checkPackage(directory, hashLink, what) {
 
 // Flight strips debug sections from the staged library (strip -S); the symbol table goes as well, as a release
 // library ships, and the artifact manifest records the new sizes and checksums Flight-hx's native macro checks
-function stripLibraries(directory) {
+// The package's libraries are stripped, as a release is. Their symbols are kept first, outside the package, in
+// <package>.symbols/<library path>.debug (objcopy --only-keep-debug), for tools that need internal addresses, such as
+// the gamepad fixture (test/display-smoke/check-native-gamepad.sh --symbols).
+function stripLibraries(directory, symbols) {
   if (process.platform !== 'linux' || !run('strip', ['--version'])) return;
+  const keepSymbols = run('objcopy', ['--version']);
   const manifests = path.join(directory, 'native/artifacts');
   if (!existsSync(manifests)) return;
   for (const name of readdirSync(manifests).filter(file => file.endsWith('.json'))) {
@@ -129,6 +135,11 @@ function stripLibraries(directory) {
     for (const entry of manifest.files) {
       if (!/\.(so|hdll)$/u.test(entry.path)) continue;
       const file = path.join(directory, entry.path);
+      if (keepSymbols) {
+        const debug = path.join(symbols, `${entry.path}.debug`);
+        mkdirSync(path.dirname(debug), { recursive: true });
+        if (!run('objcopy', ['--only-keep-debug', file, debug])) throw new Error(`Could not keep the symbols of ${file}`);
+      }
       if (!run('strip', ['--strip-unneeded', file])) throw new Error(`Could not strip ${file}`);
       const bytes = readFileSync(file);
       entry.size = bytes.length;

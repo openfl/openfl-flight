@@ -805,6 +805,14 @@ launcher does.
   haxelib. `test/flight-app/check-stock-openfl-tools.sh` (gate, needs
   `OPENFL_REFERENCE`) builds a stock OpenFL 9.5.2 project through the tools
   in the browser through that server, on HashLink and on hxcpp.
+- **Stripped package, kept symbols (2026-12-25).** flighthost strips the
+  desktop package's libraries, as a release is stripped, so the HaxeFlixel
+  GamepadTest fixture, which finds SDL's internal `SDL_*_REAL` functions with
+  `nm`, found none (integration, addd16c6). Before stripping, flighthost now
+  keeps each library's symbols with `objcopy --only-keep-debug` in
+  `<package>.symbols/<library>.debug` beside the cached package, and
+  `check-native-gamepad.sh --symbols` reads them; the user's library stays
+  stripped.
 
 - **8.3.2 surface.** In the default 8.3.2 mode the 8.4 additions to
   `lime.tools` (two new classes and 18 members) carry `@:noCompletion`, and

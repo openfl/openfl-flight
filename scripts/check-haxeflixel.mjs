@@ -87,7 +87,9 @@ const profiles = {
 // The candidate registers flight as a user does (README, Get started): the pinned flight-hx clone. The lime tools take
 // the browser bindings from it and Flight's desktop package from flighthost, which builds that package once and caches
 // it in host/.native. It is built here, before the demos, so no demo build waits on it or builds it twice.
-if (targets.includes('linux')) flightDesktopPackage();
+const desktopPackage = targets.includes('linux') ? flightDesktopPackage() : null;
+// The package is stripped; the gamepad fixture reads SDL's internal addresses from the symbols flighthost keeps beside it
+const desktopSymbols = desktopPackage && path.join(`${desktopPackage}.symbols`, 'native/bin/Linux64/libflight_ffi.so.debug');
 const sharedCppCache = process.env.HXCPP_COMPILE_CACHE;
 const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
   ? path.resolve(sharedCppCache || path.join(work, 'hxcpp-cache')) : null;
@@ -346,7 +348,8 @@ async function check(profile, testcase, target, runtime, host) {
     try {
       const headers = process.env.HAXEFLIXEL_SDL3_INCLUDE;
       if (!headers) throw new Error('Set HAXEFLIXEL_SDL3_INCLUDE to the SDL3 headers used to build the desktop SDK');
-      runSetup('sh', [gamepadFixture, '--compile', fixture, library, path.resolve(headers)], project, childEnv);
+      const symbols = desktopSymbols && existsSync(desktopSymbols) ? ['--symbols', desktopSymbols] : [];
+      runSetup('sh', [gamepadFixture, ...symbols, '--compile', fixture, library, path.resolve(headers)], project, childEnv);
     } catch (error) {
       return { ...base, result: 'setup failure', detail: error.message };
     }

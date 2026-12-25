@@ -3,6 +3,13 @@ set -eu
 
 fixture=
 bridge=false
+symbols=
+# --symbols <file>: read the SDL internals' addresses from that debug-symbols file (flighthost keeps one beside its
+# cached, stripped package: <package>.symbols/<library path>.debug) instead of the library itself
+if [ "${1:-}" = --symbols ]; then
+  symbols=$(realpath "$2")
+  shift 2
+fi
 if [ "${1:-}" = --bridge ]; then
   bridge=true
   shift
@@ -23,7 +30,7 @@ root=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT HUP INT TERM
 mkdir "$work/storage"
-nm "$lib" > "$work/symbols"
+nm "${symbols:-$lib}" > "$work/symbols"
 get_symbol() {
   awk -v name="${1}_REAL" '$3 == name { print "0x" $1; found = 1; exit } END { if (!found) exit 1 }' "$work/symbols"
 }
