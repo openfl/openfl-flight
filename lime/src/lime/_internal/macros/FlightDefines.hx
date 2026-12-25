@@ -72,8 +72,14 @@ class FlightDefines
 
 		if (cffi)
 		{
-			for (define in ["lime-cffi", "lime-openal", "lime-cairo", "lime-curl", "lime-harfbuzz", "lime-vorbis"])
+			// As FlightPlatform sets them for builds through the tools: the native libraries lime-flight vendors, and
+			// lime-vorbis where the Flight package builds desktop audio (its VorbisFile binding is part of it).
+			// lime-openal stays undefined (review ruling, 2026-12-22)
+			for (define in ["lime-cffi", "lime-cairo", "lime-curl", "lime-harfbuzz"])
 				Compiler.define(define);
+			if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp"))
+				&& Lambda.exists(Context.getClassPath(), directory -> FileSystem.exists(Path.join([directory, "../native/include/openfl_desktop_audio.h"]))))
+				Compiler.define("lime-vorbis");
 		}
 		else
 		{
