@@ -141,6 +141,30 @@ class WebWindowHost
 
 	public function fitTo(element:Element, allowHighDPI:Bool):Void
 	{
+		followResize(allowHighDPI);
+		App.attachWindowResize(HostWeb.webHostWindowGeometry, window, HostWeb.createWebWindowResizeTargetHandle(element));
+	}
+
+	/**
+		Fits the canvas to the browser's viewport and follows it as the browser window resizes, as a Lime HTML5
+		window that fills the page does. The viewport has no element to observe, so the page's resize events are
+		reported through Flight's window resize path, which sets the window's size and emits its onResize.
+	**/
+	public function fitToPage(allowHighDPI:Bool):Void
+	{
+		followResize(allowHighDPI);
+		final geometry:Dynamic = {
+			subscribeResize: (_:Dynamic, listener:(Int, Int, Float) -> Void) -> {
+				final report = (_:Dynamic) -> listener(host.innerWidth, host.innerHeight, host.devicePixelRatio > 0 ? host.devicePixelRatio : 1);
+				host.addEventListener("resize", report);
+				return () -> host.removeEventListener("resize", report);
+			}
+		};
+		App.attachWindowResize(geometry, window, HostWeb.createWebWindowResizeTargetHandle(canvas.ownerDocument.documentElement));
+	}
+
+	private function followResize(allowHighDPI:Bool):Void
+	{
 		fitWidth = Std.int(window.width);
 		fitHeight = Std.int(window.height);
 		Signals.connectSignal(window.onResize, cast function():Void {
@@ -149,7 +173,6 @@ class WebWindowHost
 			fitHeight = Std.int(window.height);
 			resize(fitWidth, Std.int(Math.max(0, fitHeight - topInset)));
 		});
-		App.attachWindowResize(HostWeb.webHostWindowGeometry, window, HostWeb.createWebWindowResizeTargetHandle(element));
 	}
 
 	public function syncBrowserZoom(allowHighDPI:Bool):Bool

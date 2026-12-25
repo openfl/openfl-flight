@@ -49,6 +49,7 @@ const deviceScaleFactor = stage3D?.dpr ?? 1;
 // clock when the profile asks for it) are installed before any of the demo's scripts run.
 const startupUrl = stage3D || flixelArtwork ? 'about:blank' : url;
 const flightApp = process.argv[3] === '--flight-app';
+const pageFillResize = process.argv[3] === '--page-fill-resize';
 const limeAudio = process.argv[3] === '--lime-audio';
 const limeHapticInputValues = process.argv[3] === '--lime-haptic-input-values';
 const sharedLimeBootstrap = process.argv[3] === '--shared-lime-bootstrap';
@@ -586,6 +587,28 @@ try {
     const trace = await until(() => evaluate('document.body?.dataset.limeTouch'), 'Lime touch event trace');
     console.log(trace);
     console.log('PASS Lime touch IDs, pressure, deltas, cancellation and browser mouse emulation');
+  } else if (pageFillResize) {
+    // A window of width 0 and height 0 fills the page and follows each browser resize with a resize event, and its
+    // canvas takes the new size
+    const sized = (width, height) => evaluate(`(() => {
+      const [size, resizes] = (document.body?.dataset.pageFill ?? '').split(':');
+      const canvas = document.querySelector('canvas');
+      return size === '${width}x${height}' && canvas?.style.width === '${width}px' && canvas?.style.height === '${height}px'
+        && canvas.width === ${width} && canvas.height === ${height} ? { resizes: Number(resizes) } : null;
+    })()`);
+    const state = () => evaluate(`JSON.stringify({ pageFill: document.body?.dataset.pageFill,
+      canvas: [...document.querySelectorAll('canvas')].map(c => [c.width, c.height, c.style.width, c.style.height]) })`);
+    let first, second;
+    try {
+      first = await until(() => sized(160, 100), 'the page-filling window at 160 x 100');
+      await send('Emulation.setDeviceMetricsOverride', { width: 300, height: 200, deviceScaleFactor, mobile: false });
+      second = await until(() => sized(300, 200), 'the page-filling window following the browser to 300 x 200');
+    } catch (error) {
+      console.error(`Page-filling window state: ${await state()}`);
+      throw error;
+    }
+    assert(second.resizes > first.resizes, `The window reported no resize event for the browser resize (${first.resizes} then ${second.resizes})`);
+    console.log('PASS page-filling window follows browser resizes');
   } else if (flightApp || publicStage) {
     const canvas = await until(() => evaluate(`document.body?.dataset.flightApp === 'ready'
       ? document.querySelector('canvas').getBoundingClientRect().toJSON() : null`), 'Flight app pixels and asset', renderReadinessTimeout);

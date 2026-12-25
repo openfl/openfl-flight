@@ -20,17 +20,15 @@ class ApplicationMain
 		application.meta = metadata;
 		final attributes:Dynamic = haxe.Json.parse(::attributes::);
 		#if html5
-		final canvas = js.Browser.document.createCanvasElement();
-		// A window of width 0 and height 0 fills the page, as on Lime's HTML5 template, so the window measures the
-		// page and not the canvas's default 300 x 150
+		// The window goes in a content element, as on Lime's HTML5 template. A window of width 0 and height 0 fills
+		// it, and the element fills the page, so the window measures the page and follows the browser's resizes
+		final content = js.Browser.document.createDivElement();
 		if ((attributes.width ?? 0) == 0 && (attributes.height ?? 0) == 0)
-		{
-			canvas.style.width = "100%";
-			canvas.style.height = "100%";
-		}
-		js.Browser.document.body.appendChild(canvas);
-		attributes.element = canvas;
+			content.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;";
+		js.Browser.document.body.appendChild(content);
+		attributes.element = content;
 		application.createWindow(attributes);
+		final canvas:js.html.CanvasElement = cast content.querySelector("canvas");
 		canvas.focus();
 		::if stockOpenFL::
 		application.exec();

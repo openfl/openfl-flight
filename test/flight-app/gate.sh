@@ -61,6 +61,11 @@ for sample in PublicAlternateRenderEventWebSmoke PublicDomRenderEventWebSmoke Pu
   node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "$sample" "$out/$sample"
   $browser_display node test/flight-app/check-web.mjs "$out/$sample" --public-render-event
 done
+# A window of width 0 and height 0 fills the page and follows the browser's resizes, in OpenFL and in Lime
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PageFillResizeWebProbe "$out/page-fill-openfl"
+$browser_display node test/flight-app/check-web.mjs "$out/page-fill-openfl" --page-fill-resize
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app LimePageFillResizeWebProbe "$out/page-fill-lime" "" test/flight-app/lime-web.hxml lime
+$browser_display node test/flight-app/check-web.mjs "$out/page-fill-lime" --page-fill-resize
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PublicStageSamplingWebSmoke "$out/PublicStageSamplingWebSmoke" openfl/assets/fonts
 $browser_display node test/flight-app/check-web.mjs "$out/PublicStageSamplingWebSmoke" --public-render-event
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DBufferProbe "$out/stage3d-web"

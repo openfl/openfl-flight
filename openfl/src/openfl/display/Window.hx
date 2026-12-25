@@ -468,6 +468,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		var element:js.html.Element = Reflect.field(__attributes, "element");
 		if (__flightWindow.resizable && element != null && element != canvas)
 			__webWindow.fitTo(element, Reflect.field(__attributes, "allowHighDPI") == true);
+		// A window of width 0 and height 0 on no element fills the page, and follows the browser's resizes as Lime's
+		// HTML5 window does
+		else if (element == null && (Reflect.field(__attributes, "width") ?? 0) == 0 && (Reflect.field(__attributes, "height") ?? 0) == 0)
+			__webWindow.fitToPage(Reflect.field(__attributes, "allowHighDPI") == true);
 		__sharedWindow = __makeSharedWindow(__webWindow.input.events);
 		__webWindow.input.window = __sharedWindow;
 		FlightSignals.connectSignal(__flightWindow.onResize, cast function():Void {

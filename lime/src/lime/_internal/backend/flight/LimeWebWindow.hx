@@ -98,7 +98,8 @@ class LimeWebWindow
 		web.input.window = host;
 		if (automaticSize && element != canvas)
 		{
-			web.fitTo(container, allowHighDPI);
+			if (element == null) web.fitToPage(allowHighDPI);
+			else web.fitTo(container, allowHighDPI);
 			Signals.connectSignal(window.onResize, cast function():Void {
 				host.resized.dispatch(measure());
 			});
