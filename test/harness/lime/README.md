@@ -582,7 +582,10 @@ The five-class stock run had no failures or skips.
   `Int` popped from the `Deque` the finished download thread filled, under hxcpp 4.3.2. Recorded as a stock failure,
   not as not applicable (review ruling, 2026-12-19).
 - fail · `net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`. "Memory exhausted" in the test's forced collections,
-  as in the stock hxcpp recovery run above. With it and the case above excluded, the three curl classes pass 314
+  as in the stock hxcpp recovery run above. Stock Lime 8.4 on its own `CURLEasyTest` ends the same way (2026-12-24:
+  "Memory exhausted", "Illegal instruction", exit 132), and lime-flight passes the body to curl as a copy
+  (`COPYPOSTFIELDS`), so no Haxe memory is held by curl. A crash ends the hxcpp run, so hxcpp runs of the vendored
+  classes pass `--exclude net.CURLEasyTest.testPostFieldsLastUntilTheTransfer` to `prepare`. With it and the case above excluded, the three curl classes pass 314
   assertions on hxcpp after streaming `perform()` (2026-12-21). `net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread`
   misses its 10 s limit in about a third of hxcpp runs (2026-12-21: 3 of 10 at `ab2fac09`, before the Flight
   211bba2d re-pin, and 4 of 10 at `26774907`, before the 8.3.2 guards, zlib-ng deflate and fmt, so none of them
