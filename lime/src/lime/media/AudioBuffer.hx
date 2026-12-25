@@ -4,6 +4,9 @@ import flighthost.AudioClip;
 #if openfl_flight_desktop_audio_samples
 import flighthost.AudioVoice.AudioSampleSource;
 #end
+#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+import lime._internal.format.ShortenDecoder;
+#end
 #if (openfl_flight_desktop_audio_samples || lime_vorbis)
 import lime.media.vorbis.VorbisFile;
 #end
@@ -118,6 +121,8 @@ class AudioBuffer
 		if (au != null) return au;
 		// A Creative Voice file goes only to SDL_sound's VOC decoder, whose refusal is Lime's
 		if (isVOC(bytes)) return fromVOCBytes(bytes);
+		// Shorten, which SDL_sound reads from bytes only when the magic number starts them
+		if (ShortenDecoder.isShorten(bytes)) return fromShortenBytes(bytes, 5);
 		#end
 		return make(() -> AudioClip.decode(bytes, true));
 	}
@@ -367,6 +372,13 @@ class AudioBuffer
 		return pcmBuffer(reader.channels, reader.rate, whole == samples.length ? samples : samples.sub(0, whole));
 	}
 
+	/** A Shorten stream whose version byte is at `start - 1`, decoded as SDL_sound 2 decodes it (see ShortenDecoder) **/
+	@:noCompletion private static function fromShortenBytes(bytes:Bytes, start:Int):AudioBuffer
+	{
+		final decoded = start < 0 ? null : ShortenDecoder.decode(bytes, start);
+		return decoded == null ? null : pcmBuffer(decoded.channels, decoded.rate, decoded.samples);
+	}
+
 	private static inline function isVOC(bytes:Bytes):Bool
 	{
 		return bytes.length >= 20 && bytes.getString(0, 19) == "Creative Voice File" && bytes.get(19) == 0x1A;
@@ -439,6 +451,14 @@ class AudioBuffer
 				default: fromAUBytes(bytes, headerlessAU);
 			}
 			if (decoded != null || (bytes != null && isVOC(bytes))) return decoded;
+		}
+		// SDL_sound searches a file named .shn for the Shorten magic number, and takes others only when they start with it
+		final shorten = haxe.io.Path.extension(path).toLowerCase() == "shn";
+		if (shorten || signature == ShortenDecoder.MAGIC)
+		{
+			final bytes = try sys.io.File.getBytes(path) catch (_:haxe.Exception) null;
+			if (bytes != null && (shorten || ShortenDecoder.isShorten(bytes)))
+				return fromShortenBytes(bytes, shorten ? ShortenDecoder.search(bytes) : 5);
 		}
 		#end
 		return make(() -> AudioClip.load(path, null, true));

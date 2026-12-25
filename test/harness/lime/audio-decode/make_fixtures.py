@@ -128,6 +128,162 @@ class FlacEncoder:
         self.lib.FLAC__stream_encoder_delete(encoder)
 
 
+def c_div(a, b):
+    """C's integer division, which truncates toward zero."""
+    q = abs(a) // abs(b)
+    return q if (a >= 0) == (b > 0) else -q
+
+
+class ShortenWriter:
+    """Writes a Shorten stream the way SDL_sound's SDL_sound_shn.c reads it back.
+
+    The writer keeps the decoder's state (history, running means, bit shift) and writes each residual as the
+    difference between the wanted value and what the decoder will predict, so the decoded stream is exact. `blocks`
+    is a list of commands: ("diff", n, resn), ("qlpc", coefficients, resn), ("zero",), ("bitshift", n) and
+    ("blocksize", n); each "diff", "qlpc" and "zero" takes the next block of values for every channel in turn.
+    """
+
+    def __init__(self, version, datatype, nchan, blocksize=256, maxnlpc=0, nmean=0):
+        self.version, self.datatype, self.nchan = version, datatype, nchan
+        self.blocksize, self.maxnlpc = blocksize, maxnlpc
+        self.nmean = nmean if version > 0 else -1
+        self.bits = []
+        self.bitshift = 0
+        self.nwrap = max(maxnlpc, 3)
+        self.history = [[0] * self.nwrap for _ in range(nchan)]
+        mean = {2: 0x80, 4: 0x8000, 6: 0x8000}.get(datatype, 0)
+        self.offset = [[mean] * max(1, self.nmean) for _ in range(nchan)]
+
+    def put(self, value, count):
+        for bit in range(count - 1, -1, -1):
+            self.bits.append((value >> bit) & 1)
+
+    def uvar(self, value, nbin):
+        self.bits.extend([0] * (value >> nbin))
+        self.bits.append(1)
+        self.put(value & ((1 << nbin) - 1), nbin)
+
+    def var(self, value, nbin):
+        self.uvar((value << 1) if value >= 0 else ((~value) << 1) | 1, nbin + 1)
+
+    def uint(self, value, nbit):
+        if self.version == 0:
+            self.uvar(value, nbit)
+        else:
+            width = value.bit_length()
+            self.uvar(width, 2)
+            self.uvar(value, width)
+
+    def header(self, channels, rate, bits):
+        self.uint(self.datatype, 4)
+        self.uint(self.nchan, 0)
+        if self.version > 0:
+            self.uint(self.blocksize, int(math.log(256) / math.log(2)))
+            self.uint(self.maxnlpc, 2)
+            self.uint(self.nmean, 0)
+            self.uint(0, 1)  # no extra bytes to skip
+        width = bits // 8
+        riff = (b"RIFF" + struct.pack("<I", 36) + b"WAVE" + b"fmt " + struct.pack("<IHHIIHH", 16, 1, channels, rate, rate * channels * width, channels * width, bits)
+                + b"data" + struct.pack("<I", 1000 * channels * width))
+        self.uvar(9, 2)  # VERBATIM
+        self.uvar(len(riff), 5)
+        for byte in riff:
+            self.uvar(byte, 8)
+
+    def mean_offset(self, chan):
+        if self.nmean == 0:
+            return self.offset[chan][0]
+        total = 0 if self.version < 2 else c_div(self.nmean, 2)
+        for value in self.offset[chan][: max(0, self.nmean)]:
+            total += value
+        if self.version < 2:
+            return c_div(total, self.nmean)
+        shifted = c_div(total, self.nmean)
+        return shifted if self.bitshift == 0 else (shifted >> (self.bitshift - 1)) >> 1
+
+    def block(self, command, values):
+        """values: one list of blocksize values per channel, as the decoder holds them before its bit shift."""
+        for chan in range(self.nchan):
+            history = self.history[chan]
+            wanted = values[chan]
+            coffset = self.mean_offset(chan)
+            kind = command[0]
+            if kind == "zero":
+                self.uvar(8, 2)
+                block = [0] * self.blocksize
+            elif kind == "diff":
+                order, resn = command[1], command[2]
+                self.uvar(order, 2)
+                self.uvar(resn + (1 if self.version == 0 else 0), 3)
+                block = []
+                for i in range(self.blocksize):
+                    past = (history + block)[-3:]
+                    p1, p2, p3 = past[-1], past[-2], past[-3]
+                    guess = (coffset, p1, 2 * p1 - p2, 3 * (p1 - p2) + p3)[order]
+                    self.var(wanted[i] - guess, resn)
+                    block.append(wanted[i])
+            else:  # qlpc
+                coefficients, resn = command[1], command[2]
+                self.uvar(7, 2)
+                self.uvar(resn + (1 if self.version == 0 else 0), 3)
+                self.uvar(len(coefficients), 2)
+                for value in coefficients:
+                    self.var(value, 5)
+                work = [v - coffset for v in history[-len(coefficients):]] if coefficients else []
+                lpcqoffset = (1 << 5) if self.version > 1 else 0
+                block = []
+                for i in range(self.blocksize):
+                    total = lpcqoffset + sum(coefficients[j] * work[-1 - j] for j in range(len(coefficients)))
+                    target = wanted[i] - coffset
+                    self.var(target - (total >> 5), resn)
+                    work.append(target)
+                    block.append(wanted[i])
+            if self.nmean > 0:
+                total = 0 if self.version < 2 else c_div(self.blocksize, 2)
+                total += sum(block)
+                self.offset[chan] = self.offset[chan][1:] + [c_div(total, self.blocksize) << (self.bitshift if self.version >= 2 else 0)]
+            self.history[chan] = (history + block)[-self.nwrap:]
+
+    def command(self, command):
+        if command[0] == "bitshift":
+            self.uvar(6, 2)
+            self.uvar(command[1], 2)
+            self.bitshift = command[1]
+        elif command[0] == "blocksize":
+            self.uvar(5, 2)
+            self.uint(command[1], int(math.log(self.blocksize) / math.log(2)))
+            self.blocksize = command[1]
+
+    def finish(self, quit=True):
+        if quit:
+            self.uvar(4, 2)
+        while len(self.bits) % 32:
+            self.bits.append(0)
+        data = bytearray()
+        for start in range(0, len(self.bits), 8):
+            data.append(int("".join(map(str, self.bits[start:start + 8])), 2))
+        return bytes(data)
+
+
+def shorten(path, version, datatype, channels, rate, bits, commands, values, nmean=0, maxnlpc=0, blocksize=256, quit=True, prefix=b""):
+    """values: one list of decoder values per channel, taken a block at a time by the commands that need samples."""
+    writer = ShortenWriter(version, datatype, channels, blocksize, maxnlpc, nmean)
+    writer.header(channels, rate, bits)
+    position = 0
+    for command in commands:
+        if command[0] in ("diff", "qlpc", "zero"):
+            size = writer.blocksize
+            writer.block(command, [channel[position:position + size] for channel in values])
+            position += size
+        else:
+            writer.command(command)
+    path.write_bytes(prefix + b"ajkg" + bytes([version]) + writer.finish(quit))
+
+
+def channels_of(samples, channels, transform=lambda v: v):
+    return [[transform(v) for v in samples[c::channels]] for c in range(channels)]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     aiff(OUT / "aiff-16-stereo.aiff", 22050, 2, 16, signal(1500, 2, 22050, 16, 2))
@@ -167,6 +323,29 @@ def main():
     voc(OUT / "voc-truncated.voc", [voc_block(1, bytes([code, 0]) + first, size=2 + len(first) + 500)], terminate=False)
     # Raw samples, which Lime 8.4 asks SDL_sound for with no format, so its raw decoder refuses them
     (OUT / "tone.raw").write_bytes(b"".join(struct.pack("<h", v) for v in signal(500, 1, 22050, 16, 18)))
+    # Shorten, as SDL_sound's decoder reads it: each prediction, a running mean, LPC, bit shift and block size changes
+    stereo = channels_of(signal(256 * 6, 2, 22050, 16, 19), 2)
+    shorten(OUT / "shn-16-stereo.shn", 2, 5, 2, 22050, 16,
+            [("diff", 0, 9), ("diff", 1, 8), ("diff", 2, 8), ("diff", 3, 9), ("zero",), ("qlpc", [40, -12], 8)], stereo, nmean=4, maxnlpc=2)
+    mono = channels_of(signal(256 * 3 + 100 * 2, 1, 16000, 16, 20), 1, lambda v: v >> 2)
+    shorten(OUT / "shn-16-bitshift-mono.shn", 3, 5, 1, 16000, 16,
+            [("bitshift", 2), ("diff", 1, 7), ("diff", 2, 7), ("qlpc", [32], 7), ("blocksize", 100), ("diff", 1, 7), ("diff", 0, 9)], mono, nmean=4, maxnlpc=1)
+    # Big-endian 16-bit, which SDL_sound writes in the machine's order and labels big-endian
+    shorten(OUT / "shn-16be-mono.shn", 1, 3, 1, 11025, 16, [("diff", 1, 8)] * 3, channels_of(signal(256 * 3, 1, 11025, 16, 21), 1), nmean=4)
+    # Version 0: no mean, block size 256, the residual size written one higher
+    shorten(OUT / "shn-v0-16-mono.shn", 0, 5, 1, 8000, 16, [("diff", 2, 8)] * 2, channels_of(signal(256 * 2, 1, 8000, 16, 22), 1))
+    shorten(OUT / "shn-u8-mono.shn", 2, 2, 1, 11025, 8, [("diff", 1, 4)] * 3, channels_of(signal(256 * 3, 1, 11025, 8, 23), 1, lambda v: v + 128), nmean=4)
+    shorten(OUT / "shn-s8-stereo.shn", 2, 1, 2, 11025, 8, [("diff", 1, 4)] * 2, channels_of(signal(256 * 2, 2, 11025, 8, 24), 2), nmean=4)
+    shorten(OUT / "shn-u16-stereo.shn", 2, 6, 2, 22050, 16, [("diff", 2, 8)] * 2, channels_of(signal(256 * 2, 2, 22050, 16, 25), 2, lambda v: v + 0x8000), nmean=4)
+    # mu-law and A-law: SDL_sound encodes the decoded values again and hands the codes over as unsigned 8-bit samples
+    shorten(OUT / "shn-ulaw-mono.shn", 2, 7, 1, 8000, 8, [("diff", 1, 6)] * 2, channels_of(signal(256 * 2, 1, 8000, 13, 26), 1), nmean=4)
+    shorten(OUT / "shn-alaw-mono.shn", 2, 10, 1, 8000, 8, [("diff", 1, 6)] * 2, channels_of(signal(256 * 2, 1, 8000, 13, 27), 1), nmean=4)
+    shorten(OUT / "shn-au1-mono.shn", 2, 0, 1, 8000, 8, [("diff", 1, 5)] * 2, channels_of(signal(256 * 2, 1, 8000, 8, 28), 1), nmean=0)
+    shorten(OUT / "shn-au3-mono.shn", 2, 9, 1, 8000, 8, [("diff", 1, 5)] * 2, channels_of(signal(256 * 2, 1, 8000, 8, 29), 1), nmean=0)
+    # Data after the magic number found by a search, which SDL_sound makes only for a file named .shn
+    shorten(OUT / "shn-prefixed.shn", 2, 5, 1, 22050, 16, [("diff", 1, 8)] * 2, channels_of(signal(256 * 2, 1, 22050, 16, 30), 1), nmean=4, prefix=b"lime")
+    # No QUIT command: the decoder runs out of data, which SDL_sound reports as an error
+    shorten(OUT / "shn-no-quit.shn", 2, 5, 1, 22050, 16, [("diff", 1, 8)] * 2, channels_of(signal(256 * 2, 1, 22050, 16, 31), 1), nmean=4, quit=False)
     flac = FlacEncoder()
     flac.write(OUT / "flac-16-stereo.flac", 22050, 2, 16, signal(5000, 2, 22050, 16, 8), 8, 1152)
     flac.write(OUT / "flac-24-mono.flac", 44100, 1, 24, signal(3000, 1, 44100, 24, 9), 5, 1024)

@@ -215,6 +215,242 @@
       "sha1": "48c0dde4e602c28d67e22f149bade0e1a1703c8f"
     }
   },
+  "shn-16-bitshift-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "94ff58099814bc19",
+      "frames": 968,
+      "last": "eccaa4d3b8dc38e9",
+      "sampleRate": 16000,
+      "sha1": "4e68c7578388de5db3a4906fdcf00d1a801ea042"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "94ff58099814bc19",
+      "frames": 968,
+      "last": "eccaa4d3b8dc38e9",
+      "sampleRate": 16000,
+      "sha1": "4e68c7578388de5db3a4906fdcf00d1a801ea042"
+    }
+  },
+  "shn-16-stereo.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "59ffd7fc0507e40e",
+      "frames": 1536,
+      "last": "6ce6cb49dbee094d",
+      "sampleRate": 22050,
+      "sha1": "e4dd8c1314392dcccc52ded98d46052dcfee8df3"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "59ffd7fc0507e40e",
+      "frames": 1536,
+      "last": "6ce6cb49dbee094d",
+      "sampleRate": 22050,
+      "sha1": "e4dd8c1314392dcccc52ded98d46052dcfee8df3"
+    }
+  },
+  "shn-16be-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "027a13091e3a298f",
+      "frames": 768,
+      "last": "cac8d677dd43eea3",
+      "sampleRate": 11025,
+      "sha1": "0f38972262d030f58387aa4c000cb9a36666b0e2"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "027a13091e3a298f",
+      "frames": 768,
+      "last": "cac8d677dd43eea3",
+      "sampleRate": 11025,
+      "sha1": "0f38972262d030f58387aa4c000cb9a36666b0e2"
+    }
+  },
+  "shn-alaw-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00db00030035003e",
+      "frames": 512,
+      "last": "008e00d500060037",
+      "sampleRate": 8000,
+      "sha1": "b26dcfca72aa8dda95c58659ffc0f1ad4346f094"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00db00030035003e",
+      "frames": 512,
+      "last": "008e00d500060037",
+      "sampleRate": 8000,
+      "sha1": "b26dcfca72aa8dda95c58659ffc0f1ad4346f094"
+    }
+  },
+  "shn-au1-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00fe0066005c0045",
+      "frames": 512,
+      "last": "00ed00fb00680055",
+      "sampleRate": 8000,
+      "sha1": "1a5b755978b2ef1aee9e675ed35fc6ab86dfb171"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00fe0066005c0045",
+      "frames": 512,
+      "last": "00ed00fb00680055",
+      "sampleRate": 8000,
+      "sha1": "1a5b755978b2ef1aee9e675ed35fc6ab86dfb171"
+    }
+  },
+  "shn-au3-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0057004400710064",
+      "frames": 512,
+      "last": "00cd00d0005a0074",
+      "sampleRate": 8000,
+      "sha1": "fc5a54dd2f970944e4c019755df5018b8608d6a4"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0057004400710064",
+      "frames": 512,
+      "last": "00cd00d0005a0074",
+      "sampleRate": 8000,
+      "sha1": "fc5a54dd2f970944e4c019755df5018b8608d6a4"
+    }
+  },
+  "shn-no-quit.shn": {
+    "bytes": null,
+    "file": null
+  },
+  "shn-prefixed.shn": {
+    "bytes": null,
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "6a026907850de914",
+      "frames": 512,
+      "last": "16d60ed1a0c856c2",
+      "sampleRate": 22050,
+      "sha1": "433bb30be3818faaa759b9cb21462ff3616047fe"
+    }
+  },
+  "shn-s8-stereo.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "0006000200140017",
+      "frames": 512,
+      "last": "0048001c004e0005",
+      "sampleRate": 11025,
+      "sha1": "d81a141f4de42dbf5feeca1b7461217d3e306919"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "0006000200140017",
+      "frames": 512,
+      "last": "0048001c004e0005",
+      "sampleRate": 11025,
+      "sha1": "d81a141f4de42dbf5feeca1b7461217d3e306919"
+    }
+  },
+  "shn-u16-stereo.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "ecfbbdfad800230f",
+      "frames": 512,
+      "last": "dfcb1ebaa9beb0b3",
+      "sampleRate": 22050,
+      "sha1": "4a20aff6697b76c4adc48625fa2fb1356d97c33d"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 2,
+      "first": "ecfbbdfad800230f",
+      "frames": 512,
+      "last": "dfcb1ebaa9beb0b3",
+      "sampleRate": 22050,
+      "sha1": "4a20aff6697b76c4adc48625fa2fb1356d97c33d"
+    }
+  },
+  "shn-u8-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0006000e00200024",
+      "frames": 768,
+      "last": "00ce00d800e000e8",
+      "sampleRate": 11025,
+      "sha1": "d2793490feefb32051a434e72f371be55919bd30"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "0006000e00200024",
+      "frames": 768,
+      "last": "00ce00d800e000e8",
+      "sampleRate": 11025,
+      "sha1": "d2793490feefb32051a434e72f371be55919bd30"
+    }
+  },
+  "shn-ulaw-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00ce002e001f0017",
+      "frames": 512,
+      "last": "00a800600030001f",
+      "sampleRate": 8000,
+      "sha1": "462bded1014bbe4d095c4ea14b3d434b382d1924"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "00ce002e001f0017",
+      "frames": 512,
+      "last": "00a800600030001f",
+      "sampleRate": 8000,
+      "sha1": "462bded1014bbe4d095c4ea14b3d434b382d1924"
+    }
+  },
+  "shn-v0-16-mono.shn": {
+    "bytes": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "b502240e2c293c3a",
+      "frames": 512,
+      "last": "57f0ebffe414d32a",
+      "sampleRate": 8000,
+      "sha1": "2d8828ad1e6d41268a2b90d81d474396f313d59d"
+    },
+    "file": {
+      "bitsPerSample": 16,
+      "channels": 1,
+      "first": "b502240e2c293c3a",
+      "frames": 512,
+      "last": "57f0ebffe414d32a",
+      "sampleRate": 8000,
+      "sha1": "2d8828ad1e6d41268a2b90d81d474396f313d59d"
+    }
+  },
   "tone.raw": {
     "bytes": null,
     "file": null

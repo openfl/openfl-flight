@@ -862,7 +862,7 @@ The image paths Lime serves through CFFI are served from Flight:
   - SDL_sound 2 reads the compression type of an AIFC's COMM chunk in the wrong byte order, so it refuses any AIFC
     whose COMM names one, even `NONE`; Lime 8.4 decodes only the plain 18-byte COMM, and lime-flight does the same.
   - Decode comparison against stock (`test/harness/lime/audio-decode`, `check-behavior.py --suite audio-decode`):
-    21 fixtures in `test/fixtures/media/decode` made by `make_fixtures.py` (FLAC encoded by libFLAC 1.5) give
+    34 fixtures in `test/fixtures/media/decode` made by `make_fixtures.py` (FLAC encoded by libFLAC 1.5) give
     stock's channels, rate, sample size, frame count and every sample, through `fromFile` and `fromBytes`, on
     HashLink and hxcpp. `media.AudioBufferFormatTest`, built with `-Dlime_sdl_sound` as an experiment, passes 82/82.
   - **Flight gap (VOC):** Flight reads no Creative Voice file. `AudioBuffer` follows SDL_sound 2's VOC decoder at
@@ -873,7 +873,17 @@ The image paths Lime serves through CFFI are served from Flight:
     goes only to that reader, as SDL_sound's refusal is Lime's. Upstream candidate: VOC in Flight's audio resources.
   - Raw PCM: Lime asks SDL_sound for no particular format, which its raw decoder needs, so stock decodes no raw
     file; neither does lime-flight (`tone.raw` gives null on both).
-  - Still to come: MOD (libmodplug at Lime's pin) and Shorten.
+  - **Flight gap (Shorten):** Flight reads no Shorten. `lime._internal.format.ShortenDecoder` follows SDL_sound 2's
+    `SDL_sound_shn.c` at `502409fb` (bit reader, versions 0 to 3, DIFF0-3, QLPC, ZERO, BLOCKSIZE, BITSHIFT, the
+    running mean), with the quirks that decide what Lime gives: channel count and rate come from the WAVE header the
+    stream carries; big-endian 16-bit data is written in the machine's order but labelled big-endian, so Lime gets it
+    byte-swapped; mu-law, A-law and the AU types come out as 8-bit codes Lime reads as unsigned samples; a stream that
+    ends without QUIT is an error, so no sound. A file named `.shn` is searched for the magic number; bytes and other
+    files must start with it. Where SDL_sound would overrun its buffers (a block size above the first, more LPC
+    coefficients than the header allows, a bit shift past its mu-law table), lime-flight refuses the sound. 13 Shorten
+    fixtures match stock through `fromFile` and `fromBytes` on HashLink and hxcpp. Upstream candidate: Shorten in
+    Flight's audio resources.
+  - Still to come: MOD (libmodplug at Lime's pin).
 - Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
   futures (lime #2527). lime-flight's shared `flighthost.Future.__decode` and `PromiseWork.runDecode` do the same,
   and `Image.loadFromBytes` and `loadFromFile` use them.

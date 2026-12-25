@@ -21,7 +21,9 @@ class AudioDecodeProbe extends Application
 		"aiff-16-stereo.aiff", "aifc-8-mono.aifc", "aifc-16-mono-short-comm.aifc", "au-mulaw-mono.au", "au-linear8-stereo.au", "au-16-stereo.au",
 		"headerless.au", "flac-16-stereo.flac", "flac-24-mono.flac", "flac-8-mono.flac", "aiff-truncated.aiff",
 		"au-truncated.au", "voc-8-mono.voc", "voc-16-stereo.voc", "voc-8-data16-mono.voc", "voc-extended-stereo.voc",
-		"voc-rate-change.voc", "voc-marker.voc", "voc-silence-first.voc", "voc-truncated.voc", "tone.raw"
+		"voc-rate-change.voc", "voc-marker.voc", "voc-silence-first.voc", "voc-truncated.voc", "tone.raw", "shn-16-stereo.shn",
+		"shn-16-bitshift-mono.shn", "shn-16be-mono.shn", "shn-v0-16-mono.shn", "shn-u8-mono.shn", "shn-s8-stereo.shn", "shn-u16-stereo.shn",
+		"shn-ulaw-mono.shn", "shn-alaw-mono.shn", "shn-au1-mono.shn", "shn-au3-mono.shn", "shn-prefixed.shn", "shn-no-quit.shn"
 	];
 
 	public function new()
