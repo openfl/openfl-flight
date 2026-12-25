@@ -308,6 +308,7 @@
     "demo": "Effects/FlxSkewedSprite",
     "size": [600, 200],
     "coverage": "Three animated grass layers that skew above a fixed ground strip",
+    "libraries": ["flixel-addons"],
     "requiredColors": [["4D9BD3", 0.70, 8], ["161B3A", 0.015, 8], ["ACD300", 0.004, 12], ["037B1C", 0.003, 12]],
     "comparisonCrop": [0.01, 0.977, 0.98, 0.010],
     "motionCrop": [0, 0.68, 1, 0.29],
