@@ -357,15 +357,16 @@ class DesktopWindow
 		winitWindow = DesktopWindowHosts.createWinitHost(title, width, height, visible, transparent, hasRenderer);
 		if (winitWindow == null) throw new DesktopWindowCreationError("Flight could not create the Winit window.");
 
-		wgpuDevice = flight.HostWinit.getWinitHostWgpuDevice(winitWindow);
-		// A window without a presentation surface has nothing to render to
+		// A window without a renderer, as for Vulkan, has no WGPU device or presentation surface: Flight makes neither
+		// for a surface-free host, as Lime 8.4 makes no GL context for a Vulkan window
+		wgpuDevice = hasRenderer ? flight.HostWinit.getWinitHostWgpuDevice(winitWindow) : null;
 		renderTarget = hasRenderer ? flight.HostWinit.createWinitHostRenderTarget(winitWindow) : null;
 		inputSource = flight.HostWinit.getWinitHostInputSource(winitWindow);
 		inputIngress = flight.HostWinit.getWinitHostInputIngressCapability(winitWindow);
 		lifecycle = flight.HostWinit.getWinitHostLifecycleCapability(winitWindow);
 		appLoop = flight.HostWinit.getWinitHostAppLoopCapability(winitWindow);
 
-		if (wgpuDevice == null || (hasRenderer && renderTarget == null) || inputSource == null || inputIngress == null || lifecycle == null
+		if ((hasRenderer && (wgpuDevice == null || renderTarget == null)) || inputSource == null || inputIngress == null || lifecycle == null
 			|| appLoop == null)
 			throw new haxe.Exception("Flight could not obtain the Winit window capabilities.");
 	}

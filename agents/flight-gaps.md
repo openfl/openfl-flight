@@ -5233,6 +5233,13 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   OpenGL one, as Lime opens an OpenGL window where SDL can't open a Vulkan one. With no loader, lime-flight on SDL and
   Winit and stock Lime all end the smoke the same way, with an OpenGL primary window. The patch is neutral (no Lime
   names) and asked upstream in `agents/flight-upstream.md`.
+  - Flight's surface-free Winit host has no WGPU device unless one is asked for (`request_offscreen_device`), where
+    the patch had kept one. `DesktopWindow` asked for the device on every Winit window and refused the window
+    without it, so after the move to d3f6ae64 every Vulkan window on Winit failed to open ("Flight could not obtain
+    the Winit window capabilities", integration milestone 3, 2026-12-24). It now takes the device only for a window
+    with a renderer, the only kind that draws through it (2026-12-25). The re-pin check had built the smoke without
+    `-Dopenfl_flight_winit`, so its Winit run opened an SDL window; the four lanes are now run with the backend
+    built in. Flight is right here; nothing goes upstream.
 - **Not carried.**
   - Only Linux surfaces are made. On Windows, macOS (MoltenVK), Android and iOS there is no surface here, so the
     window stays OpenGL. Those platforms are not built here.
