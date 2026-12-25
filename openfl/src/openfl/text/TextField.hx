@@ -172,6 +172,11 @@ class TextField extends InteractiveObject
 	@:noCompletion private var __hasTextLinks = false;
 	@:noCompletion private var __fontRegistryRevision:Int;
 	#if openfl_flight_desktop_text
+	// The formats last given to the native text node, as sent; cleared by any native edit of its text, which may move
+	// the node's format ranges
+	@:noCompletion private var __flightFormatsSent:String;
+	#end
+	#if openfl_flight_desktop_text
 	private final __desktopTextOwner:FlightDesktopNodeOwner;
 	@:noCompletion @:unreflective private var __flightText(get, never):FlightRichText;
 	@:unreflective private inline function get___flightText():FlightRichText return __desktopTextOwner.node;
@@ -795,7 +800,11 @@ class TextField extends InteractiveObject
 		final begin = selectionBeginIndex;
 		final end = selectionEndIndex;
 		final insertion = FlightDesktopText.filter(__flightText, value, end - begin);
-		if (insertion != "" || begin != end) FlightDesktopText.insert(__flightText, insertion);
+		if (insertion != "" || begin != end)
+		{
+			FlightDesktopText.insert(__flightText, insertion);
+			__flightFormatsSent = null;
+		}
 		__syncDesktopEdit(begin, end, true);
 	}
 
@@ -818,6 +827,7 @@ class TextField extends InteractiveObject
 					if (!__displayAsPassword && begin != end && flighthost.ClipboardText.write(__text.substring(begin, end)) && key.key.toLowerCase() == "x")
 					{
 						FlightDesktopText.insert(__flightText, "");
+						__flightFormatsSent = null;
 						__syncDesktopEdit(begin, end);
 					}
 					return true;
@@ -828,6 +838,7 @@ class TextField extends InteractiveObject
 				default:
 			}
 		}
+		__flightFormatsSent = null;
 		if (!FlightDesktopText.key(__flightText, key)) return false;
 		__syncDesktopEdit(begin, end);
 		return true;
@@ -1030,6 +1041,7 @@ class TextField extends InteractiveObject
 		setRichTextMultiline(__flightText, __effectiveMultiline());
 		#if openfl_flight_desktop_text
 		FlightDesktopText.write(__flightText, __text);
+		__flightFormatsSent = null;
 		#else
 		setRichTextString(__flightText, __text);
 		#end
@@ -1044,7 +1056,14 @@ class TextField extends InteractiveObject
 		#if openfl_flight_desktop_text
 		final ranges:Array<Array<Dynamic>> = [];
 		__forEachFormatRun((start, end, format) -> ranges.push([start, end, __toFlightTextFormat(format)]));
-		FlightDesktopText.setFormats(__flightText, __toFlightTextFormat(__textFormat), ranges);
+		// HaxeFlixel sets a field's properties one at a time, and about half the syncs then repeat the formats the node
+		// already has; those skip Flight's relayout
+		final formats = FlightDesktopText.encodeFormats(__toFlightTextFormat(__textFormat), ranges);
+		if (formats != __flightFormatsSent)
+		{
+			FlightDesktopText.setEncodedFormats(__flightText, formats);
+			__flightFormatsSent = formats;
+		}
 		#else
 		setRichTextDefaultTextFormat(__flightText, __toFlightTextFormat(__textFormat));
 		clearRichTextFormatRanges(__flightText);

@@ -108,9 +108,35 @@ pub unsafe extern "C" fn openfl_desktop_tile_capture(target: *const flight_sdk::
     }
 }
 
+/// A registered shader source: shared rather than copied per draw, with its hash taken once, so a draw finds its GL
+/// program without copying or rehashing the text
+#[derive(Clone)]
+struct SourceText(Arc<(String, u64)>);
+
+impl SourceText {
+    fn new(text: &str) -> Self {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        text.hash(&mut hasher);
+        Self(Arc::new((text.to_owned(), hasher.finish())))
+    }
+
+    fn as_str(&self) -> &str { &self.0.0 }
+}
+
+impl PartialEq for SourceText {
+    fn eq(&self, other: &Self) -> bool { Arc::ptr_eq(&self.0, &other.0) || (self.0.1 == other.0.1 && self.0.0 == other.0.0) }
+}
+
+impl Eq for SourceText {}
+
+impl std::hash::Hash for SourceText {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) { state.write_u64(self.0.1) }
+}
+
 struct DisplayShader {
-    vertex: String,
-    fragment: String,
+    vertex: SourceText,
+    fragment: SourceText,
     wgpu: Option<Arc<DisplaySource>>,
     uniforms: Value,
     samplers: Vec<String>,
@@ -120,8 +146,8 @@ struct DisplayShader {
 
 struct ShapeShaderPaint {
     inverse: [f32; 6],
-    atlas_vertex: Option<String>,
-    triangle_vertex: Option<String>,
+    atlas_vertex: Option<SourceText>,
+    triangle_vertex: Option<SourceText>,
     wgpu_atlas: Option<Arc<DisplaySource>>,
     wgpu_triangles: Option<Arc<DisplaySource>>,
     meshes: RwLock<Option<Arc<ShapeShaderMeshes>>>,
@@ -161,6 +187,11 @@ enum ShaderMeshAttributes<'a> {
 
 impl ShaderMeshAttributes<'_> {
     fn value(self, uniforms: &Value, name: &str, components: usize, vertex: usize, component: usize) -> f32 {
+        self.value_in(&uniforms[name], name, components, vertex, component)
+    }
+
+    /// As `value`, with the attribute's uniform value already found, so a mesh's vertices don't look it up again
+    fn value_in(self, value: &Value, name: &str, components: usize, vertex: usize, component: usize) -> f32 {
         let slot = match self {
             Self::Atlas(atlas) => {
                 if name == "a_openflQuadSource" { return atlas.source_pixels[vertex][component]; }
@@ -171,7 +202,7 @@ impl ShaderMeshAttributes<'_> {
                 triangles.vertices[vertex]
             }
         };
-        shader_attribute_value(uniforms, name, components, slot, component)
+        shader_attribute_number(value, components, slot, component)
     }
 
     fn texture(self, input: Option<&Texture2D>) -> Option<Texture2D> {
@@ -190,7 +221,11 @@ struct ShaderAttribute {
 
 struct GlDisplayProgram {
     binding: GlShapeMeshBinding,
-    uniforms: Vec<(String, u32)>,
+    // Each active uniform's name (as GL lists it, with "[0]" for an array), type and location
+    uniforms: Vec<(String, u32, Option<glow::NativeUniformLocation>)>,
+    // The location of every active uniform by name, an array's under its name with and without "[0]", found once
+    // when the program is linked rather than asked of GL on each draw
+    locations: HashMap<String, glow::NativeUniformLocation>,
     attributes: Vec<ShaderAttribute>,
     attribute_buffer: Option<glow::NativeBuffer>,
 }
@@ -202,10 +237,42 @@ struct BrushCoordinates {
     y: [f32; 3],
 }
 
+/// Small quad batches by their quads, in two generations: a batch found in the older one moves to the newer, and when
+/// the newer fills the older is dropped. A frame's batches stay cached into the next frame however many there are
+/// (HaxeFlixel draws one per graphic), while batches no longer drawn are let go.
+#[derive(Default)]
+struct AtlasBatchCache {
+    current: HashMap<Vec<u64>, Arc<AtlasBatch>>,
+    previous: HashMap<Vec<u64>, Arc<AtlasBatch>>,
+}
+
+impl AtlasBatchCache {
+    const GENERATION: usize = 1024;
+
+    fn get(&mut self, key: &Vec<u64>) -> Option<Arc<AtlasBatch>> {
+        if let Some(batch) = self.current.get(key) { return Some(batch.clone()); }
+        let (key, batch) = self.previous.remove_entry(key)?;
+        self.insert(key, batch.clone());
+        Some(batch)
+    }
+
+    fn insert(&mut self, key: Vec<u64>, batch: Arc<AtlasBatch>) {
+        if self.current.len() >= Self::GENERATION {
+            self.previous = std::mem::take(&mut self.current);
+        }
+        self.current.insert(key, batch);
+    }
+
+    fn clear(&mut self) {
+        self.current.clear();
+        self.previous.clear();
+    }
+}
+
 thread_local! {
-    static PROGRAMS: RefCell<HashMap<usize, HashMap<(String, String), Option<Arc<GlDisplayProgram>>>>> =
+    static PROGRAMS: RefCell<HashMap<usize, HashMap<(SourceText, SourceText), Option<Arc<GlDisplayProgram>>>>> =
         RefCell::new(HashMap::new());
-    static ATLAS_BATCHES: RefCell<HashMap<Vec<u64>, Arc<AtlasBatch>>> = RefCell::new(HashMap::new());
+    static ATLAS_BATCHES: RefCell<AtlasBatchCache> = RefCell::new(AtlasBatchCache::default());
 }
 
 #[unsafe(no_mangle)]
@@ -235,11 +302,11 @@ pub unsafe extern "C" fn openfl_desktop_tile_subtract(node: *const crate::Flight
 // A shader's sources, parsed once when the shader first draws and kept for the process, so each draw sends only its
 // uniforms, samplers and paint matrix. HaxeFlixel sets a shader on every quad batch, every frame.
 struct ShaderSources {
-    vertex: String,
-    fragment: String,
+    vertex: SourceText,
+    fragment: SourceText,
     wgpu: Option<Arc<DisplaySource>>,
-    atlas_vertex: Option<String>,
-    triangle_vertex: Option<String>,
+    atlas_vertex: Option<SourceText>,
+    triangle_vertex: Option<SourceText>,
     wgpu_atlas: Option<Arc<DisplaySource>>,
     wgpu_triangles: Option<Arc<DisplaySource>>,
     // The shader's uniform names, in the order `openfl_desktop_tile_shader_values` reads their values, and its samplers
@@ -259,11 +326,11 @@ pub unsafe extern "C" fn openfl_desktop_tile_shader_sources(data: *const u8, len
     let Ok(value) = serde_json::from_slice::<Value>(data) else { return 0 };
     let (Some(vertex), Some(fragment)) = (value["vertex"].as_str(), value["fragment"].as_str()) else { return 0 };
     let sources = Arc::new(ShaderSources {
-        vertex: vertex.to_owned(),
-        fragment: fragment.to_owned(),
+        vertex: SourceText::new(vertex),
+        fragment: SourceText::new(fragment),
         wgpu: DisplaySource::from_json(&value["wgpu"]).map(Arc::new),
-        atlas_vertex: value["atlasVertex"].as_str().map(str::to_owned),
-        triangle_vertex: value["triangleVertex"].as_str().map(str::to_owned),
+        atlas_vertex: value["atlasVertex"].as_str().map(SourceText::new),
+        triangle_vertex: value["triangleVertex"].as_str().map(SourceText::new),
         wgpu_atlas: DisplaySource::from_json(&value["wgpuAtlas"]).map(Arc::new),
         wgpu_triangles: DisplaySource::from_json(&value["wgpuTriangles"]).map(Arc::new),
         uniform_names: json_strings(&value["uniformNames"]),
@@ -984,7 +1051,7 @@ fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
             quad[..10].iter().copied().chain([quad.get(12).copied().unwrap_or(index as f64)])
         }).map(f64::to_bits).collect::<Vec<_>>()
     });
-    if let Some(cached) = cache_key.as_ref().and_then(|key| ATLAS_BATCHES.with(|cache| cache.borrow().get(key).cloned())) {
+    if let Some(cached) = cache_key.as_ref().and_then(|key| ATLAS_BATCHES.with_borrow_mut(|cache| cache.get(key))) {
         quads.clear();
         fills.push(ShaderFill::Atlas(cached));
         return;
@@ -1033,11 +1100,7 @@ fn append_shader_atlas(fills: &mut Vec<ShaderFill>, quads: &mut Vec<&[f64]>) {
         quad_slots,
     });
     if let Some(key) = cache_key {
-        ATLAS_BATCHES.with(|cache| {
-            let mut cache = cache.borrow_mut();
-            if cache.len() == 32 { cache.clear(); }
-            cache.insert(key, batch.clone());
-        });
+        ATLAS_BATCHES.with_borrow_mut(|cache| cache.insert(key, batch.clone()));
     }
     fills.push(ShaderFill::Atlas(batch));
 }
@@ -1088,16 +1151,16 @@ fn draw_shader_meshes(
 ) -> bool {
     if meshes.is_empty() { return false }
     let vertex = match vertex_attributes {
-        Some(ShaderMeshAttributes::Atlas(_)) => shader.paint.as_ref().and_then(|paint| paint.atlas_vertex.as_deref()),
-        Some(ShaderMeshAttributes::Triangles(_)) => shader.paint.as_ref().and_then(|paint| paint.triangle_vertex.as_deref()),
-        None => Some(shader.vertex.as_str()),
+        Some(ShaderMeshAttributes::Atlas(_)) => shader.paint.as_ref().and_then(|paint| paint.atlas_vertex.as_ref()),
+        Some(ShaderMeshAttributes::Triangles(_)) => shader.paint.as_ref().and_then(|paint| paint.triangle_vertex.as_ref()),
+        None => Some(&shader.vertex),
     };
     let Some(program) = vertex.and_then(|vertex| get_program(state, vertex, &shader.fragment)) else { return false };
     let binding = &program.binding;
     let premultiply = vertex_attributes.is_some();
     flush_gl_quad_batch_writer(state);
     for (unit, input) in inputs.iter().enumerate().skip(1) {
-        if unsafe { state.gl.get_uniform_location(binding.program, &shader.samplers[unit]) }.is_none() { continue }
+        if !program.locations.contains_key(shader.samplers[unit].as_str()) { continue }
         unsafe { state.gl.active_texture(glow::TEXTURE0 + unit as u32) };
         bind_shader_texture(state, input.as_ref().map(|texture| texture as &dyn TextureVariant), premultiply);
     }
@@ -1108,7 +1171,7 @@ fn draw_shader_meshes(
     ));
     draw_gl_shape_mesh_batch(state, proxy, meshes, binding, Some(&|state| {
         let gl = &state.gl;
-        let location = |name| unsafe { gl.get_uniform_location(binding.program, name) };
+        let location = |name: &str| program.locations.get(name).cloned();
         unsafe {
             let primary_sampler = shader.samplers.first().map(String::as_str).unwrap_or("openfl_Texture");
             gl.uniform_1_i32(location(primary_sampler).as_ref(), 0);
@@ -1129,12 +1192,12 @@ fn draw_shader_meshes(
             gl.uniform_4_f32_slice(location("openfl_ColorOffsetv").as_ref(), &bias);
             gl.uniform_4_f32_slice(location("openfl_ColorMultiplier").as_ref(), &scale);
             gl.uniform_4_f32_slice(location("openfl_ColorOffset").as_ref(), &bias.map(|channel| channel * 255.0));
-            for (name, kind) in &program.uniforms {
+            for (name, kind, uniform) in &program.uniforms {
                 let key = name.strip_suffix("[0]").unwrap_or(name);
                 if key == "openfl_TextureSize" { continue }
                 let Some(value) = shader.uniforms.get(key) else { continue };
-                let Some(uniform) = location(name) else { continue };
-                apply_uniform(gl, &uniform, *kind, value);
+                let Some(uniform) = uniform else { continue };
+                apply_uniform(gl, uniform, *kind, value);
             }
         }
     }));
@@ -1157,10 +1220,11 @@ fn bind_shader_attributes(
     let buffer = program.attribute_buffer?;
     let stride = program.attributes.iter().map(|attribute| attribute.components).sum::<usize>() * 4;
     let mut data = Vec::with_capacity(vertices * stride);
+    let values: Vec<&Value> = program.attributes.iter().map(|attribute| &uniforms[attribute.name.as_str()]).collect();
     for vertex in 0..vertices {
-        for attribute in &program.attributes {
+        for (attribute, uniform) in program.attributes.iter().zip(&values) {
             for component in 0..attribute.components {
-                let value = attributes.value(uniforms, &attribute.name, attribute.components, vertex, component);
+                let value = attributes.value_in(uniform, &attribute.name, attribute.components, vertex, component);
                 data.extend(value.to_ne_bytes());
             }
         }
@@ -1183,7 +1247,10 @@ fn bind_shader_attributes(
 }
 
 fn shader_attribute_value(uniforms: &Value, name: &str, components: usize, vertex: usize, component: usize) -> f32 {
-    let value = &uniforms[name];
+    shader_attribute_number(&uniforms[name], components, vertex, component)
+}
+
+fn shader_attribute_number(value: &Value, components: usize, vertex: usize, component: usize) -> f32 {
     let number = if let Some(values) = value.as_array() {
         let start = if values.len() > components { components * vertex } else { 0 };
         values.get(start + component).and_then(Value::as_f64)
@@ -1202,12 +1269,13 @@ fn bind_shader_texture(state: &mut GlRenderState, texture: Option<&dyn TextureVa
     false
 }
 
-fn get_program(state: &GlRenderState, vertex: &str, fragment: &str) -> Option<Arc<GlDisplayProgram>> {
+fn get_program(state: &GlRenderState, vertex: &SourceText, fragment: &SourceText) -> Option<Arc<GlDisplayProgram>> {
     PROGRAMS.with_borrow_mut(|programs| {
         let bindings = programs.entry(state as *const GlRenderState as usize).or_default();
-        bindings.entry((vertex.to_owned(), fragment.to_owned())).or_insert_with(|| {
+        bindings.entry((vertex.clone(), fragment.clone())).or_insert_with(|| {
             let stock = ensure_gl_shape_mesh_program(state);
             let gl = &state.gl;
+            let (vertex, fragment) = (vertex.as_str(), fragment.as_str());
             let program = create_gl_program(gl, &native_glsl_source(vertex),
                 &native_glsl_source(fragment), Some("OpenFL display shader"))
                 .inspect_err(|message| eprintln!("{message}")).ok()?;
@@ -1219,10 +1287,17 @@ fn get_program(state: &GlRenderState, vertex: &str, fragment: &str) -> Option<Ar
                     color_location: gl.get_uniform_location(program, "u_color"),
                     ..stock
                 };
-                let uniforms = (0..gl.get_active_uniforms(program)).filter_map(|index| {
+                let uniforms: Vec<_> = (0..gl.get_active_uniforms(program)).filter_map(|index| {
                     let uniform = gl.get_active_uniform(program, index)?;
-                    Some((uniform.name, uniform.utype))
+                    let location = gl.get_uniform_location(program, &uniform.name);
+                    Some((uniform.name, uniform.utype, location))
                 }).collect();
+                let mut locations = HashMap::new();
+                for (name, _, location) in &uniforms {
+                    let Some(location) = location else { continue };
+                    if let Some(base) = name.strip_suffix("[0]") { locations.insert(base.to_owned(), location.clone()); }
+                    locations.insert(name.clone(), location.clone());
+                }
                 let mut attributes = Vec::new();
                 if vertex.contains("a_openflQuadSource") || vertex.contains("a_openflTriangleUVT") {
                     for index in 0..gl.get_active_attributes(program) {
@@ -1240,7 +1315,7 @@ fn get_program(state: &GlRenderState, vertex: &str, fragment: &str) -> Option<Ar
                     }
                 }
                 let attribute_buffer = if attributes.is_empty() { None } else { gl.create_buffer().ok() };
-                Some(Arc::new(GlDisplayProgram { binding, uniforms, attributes, attribute_buffer }))
+                Some(Arc::new(GlDisplayProgram { binding, uniforms, locations, attributes, attribute_buffer }))
             }
         }).clone()
     })

@@ -72,8 +72,14 @@ class FlightDesktopText
 	#end
 
 	public static function setFormats(node:FlightNode, base:Dynamic, ranges:Array<Array<Dynamic>>):Void
+		setEncodedFormats(node, encodeFormats(base, ranges));
+
+	public static function encodeFormats(base:Dynamic, ranges:Array<Array<Dynamic>>):String
+		return Json.stringify({base: base, ranges: ranges});
+
+	public static function setEncodedFormats(node:FlightNode, formats:String):Void
 	{
-		final bytes = Bytes.ofString(Json.stringify({base: base, ranges: ranges}));
+		final bytes = Bytes.ofString(formats);
 		if (!DesktopTextAbi.formats(node, pointer(bytes), bytes.length)) throw new haxe.Exception("Flight could not set text formats.");
 	}
 

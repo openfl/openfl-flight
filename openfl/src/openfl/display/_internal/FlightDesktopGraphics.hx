@@ -178,8 +178,59 @@ class FlightDesktopGraphics
 		command(shape, "beginFill", [Math.ffloor(color / 256.0) * 256.0, fallback], pixels, smooth, repeat);
 	}
 
+	// As command(shape, "drawPath", [SHADER_QUAD_COMMANDS, points, "evenOdd", atlasQuad]), written straight into the
+	// buffer: HaxeFlixel draws one of these per sprite, every frame
 	public static function appendShapeShaderQuad(shape:DisplayNode, points:Array<Float>, atlasQuad:Array<Float>):Void
-		command(shape, "drawPath", [SHADER_QUAD_COMMANDS, points, "evenOdd", atlasQuad]);
+	{
+		final name = codes("drawPath");
+		final winding = codes("evenOdd");
+		final commands = SHADER_QUAD_COMMANDS;
+		// The token count; tags for the name, the argument count and the four arguments; then their payloads
+		final count = 13 + name.length + commands.length + points.length + winding.length + atlasQuad.length;
+		final size = count * 8;
+		if (buffer == null || buffer.length < size) buffer = Bytes.alloc(Std.int(Math.max(1024, size * 2)));
+		final out = buffer;
+		out.setDouble(0, 6);
+		out.setDouble(8, 3);
+		out.setDouble(16, 2);
+		out.setDouble(24, 4);
+		out.setDouble(32, 4);
+		out.setDouble(40, 3);
+		out.setDouble(48, 4);
+		var offset = writeValues(out, 56, name);
+		out.setDouble(offset, 4);
+		offset += 8;
+		offset = writeValues(out, offset, commands);
+		offset = writeValues(out, offset, points);
+		offset = writeValues(out, offset, winding);
+		writeValues(out, offset, atlasQuad);
+		final data:CommandBytes = #if hl out.getData() #else cpp.Pointer.arrayElem(out.getData(), 0).ptr #end;
+		if (!GraphicsAbi.command(shape, data, size, null, false, false)) throw new haxe.Exception('Flight could not append the drawing command drawPath.');
+	}
+
+	private static inline function writeValues(out:Bytes, offset:Int, values:Array<Float>):Int
+	{
+		out.setDouble(offset, values.length);
+		offset += 8;
+		for (value in values)
+		{
+			out.setDouble(offset, value);
+			offset += 8;
+		}
+		return offset;
+	}
+
+	// A command name's or enum string's code points, made once per string
+	private static function codes(text:String):Array<Float>
+	{
+		var list = codeCache.get(text);
+		if (list == null)
+		{
+			list = [for (code in new haxe.iterators.StringIteratorUnicode(text)) code];
+			codeCache.set(text, list);
+		}
+		return list;
+	}
 
 	// Shape command tokens in Flight's flat command buffer format (`read_shape_command_buffer`): the token count,
 	// one tag per token, then each token's payload in order. Command names and enum strings travel as code points.
@@ -194,6 +245,10 @@ class FlightDesktopGraphics
 	private static var tagList:Array<Int>;
 	private static var payloadList:Array<Float>;
 	private static var buffer:Bytes;
+	private static var codeCacheMap:Map<String, Array<Float>>;
+	private static var codeCache(get, never):Map<String, Array<Float>>;
+
+	private static function get_codeCache():Map<String, Array<Float>> return codeCacheMap ?? (codeCacheMap = new Map());
 
 	private static function get_TEXTURE():TextureToken return texture ?? (texture = new TextureToken());
 	private static function get_SHADER_QUAD_COMMANDS():Array<Float> return shaderQuadCommands ?? (shaderQuadCommands = [1, 2, 2, 2, 2]);
@@ -205,7 +260,10 @@ class FlightDesktopGraphics
 	{
 		tags.resize(0);
 		payload.resize(0);
-		encode(name);
+		final nameCodes = codes(name);
+		tags.push(3);
+		payload.push(nameCodes.length);
+		for (code in nameCodes) payload.push(code);
 		encode(arguments.length);
 		for (argument in arguments) encode(argument);
 		final size = (1 + tags.length + payload.length) * 8;

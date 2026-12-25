@@ -53,6 +53,13 @@ import openfl.geom.Rectangle;
 
 #if openfl_flight_native_host
 private typedef FlightShapeData = openfl.display._internal.DisplayNode;
+
+private typedef NativeSegmentBounds =
+{
+	var owner:FlightDesktopNodeOwner;
+	var revision:Int;
+	var bounds:Rectangle;
+}
 #end
 
 #if !openfl_flight_native_host
@@ -92,6 +99,9 @@ private typedef GraphicsBitmapPaint =
 	// Segment nodes kept from the last clear for the next drawing: HaxeFlixel clears and redraws one segment per shader
 	// batch every frame, and making the nodes again cost more than drawing them
 	private var __spareShapeOwners:Array<FlightDesktopNodeOwner>;
+	// Each segment's local bounds, with and without strokes, as of its content revision (see __getNativeShapeBounds)
+	private var __nativeFillBounds:Array<NativeSegmentBounds> = [];
+	private var __nativeStrokeBounds:Array<NativeSegmentBounds> = [];
 	private var __spareSegmentRootOwner:FlightDesktopNodeOwner;
 	private var __scale9Owner:FlightDesktopNodeOwner;
 	private var __desktopShader(get, set):Shader;
@@ -1794,14 +1804,52 @@ private typedef GraphicsBitmapPaint =
 	#if openfl_flight_native_host
 	private function __getNativeShapeBounds(rect:Rectangle, matrix:Matrix, includeStroke:Bool):Void
 	{
-		final bounds = flight.Geometry.createRectangle(0, 0, 0, 0);
+		// Each segment's local bounds are kept with the node and content revision they were read at, so repeated hit
+		// tests and bounds reads (one per pending mouse event) don't ask Flight again until a segment's drawing changes
+		final cache = includeStroke ? __nativeStrokeBounds : __nativeFillBounds;
+		var bounds:flight.Rectangle = null;
+		var index = 0;
 		for (owner in __shapeOwners)
 		{
-			if (!flight.Shape.getShapeBounds(bounds, owner.node, includeStroke ? 1 : 0) || (bounds.width == 0 && bounds.height == 0)) continue;
-			final transformed = DisplayObject.__transformRectangle(new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height), matrix);
-			rect.copyFrom(rect.union(transformed));
+			final revision = flight.Node.getNodeLocalContentRevision(owner.node);
+			var entry = index < cache.length ? cache[index] : null;
+			if (entry == null || entry.owner != owner || entry.revision != revision)
+			{
+				if (bounds == null) bounds = flight.Geometry.createRectangle(0, 0, 0, 0);
+				final found = flight.Shape.getShapeBounds(bounds, owner.node, includeStroke ? 1 : 0) && (bounds.width != 0 || bounds.height != 0);
+				entry = {owner: owner, revision: revision, bounds: found ? new Rectangle(bounds.x, bounds.y, bounds.width, bounds.height) : null};
+				cache[index] = entry;
+			}
+			index++;
+			if (entry.bounds == null) continue;
+			if (matrix.a == 1 && matrix.b == 0 && matrix.c == 0 && matrix.d == 1 && matrix.tx == 0 && matrix.ty == 0)
+			{
+				__unionInto(rect, entry.bounds);
+			}
+			else
+			{
+				__unionInto(rect, DisplayObject.__transformRectangle(entry.bounds, matrix));
+			}
 		}
-		flight.Geometry.freeRectangle(bounds);
+		if (cache.length > index) cache.resize(index);
+		if (bounds != null) flight.Geometry.freeRectangle(bounds);
+	}
+
+	// As rect.copyFrom(rect.union(other)) without the new Rectangle union makes
+	private static inline function __unionInto(rect:Rectangle, other:Rectangle):Void
+	{
+		if (rect.width == 0 || rect.height == 0)
+		{
+			rect.copyFrom(other);
+		}
+		else if (other.width != 0 && other.height != 0)
+		{
+			final left = Math.min(rect.x, other.x);
+			final top = Math.min(rect.y, other.y);
+			final right = Math.max(rect.x + rect.width, other.x + other.width);
+			final bottom = Math.max(rect.y + rect.height, other.y + other.height);
+			rect.setTo(left, top, right - left, bottom - top);
+		}
 	}
 	#end
 
