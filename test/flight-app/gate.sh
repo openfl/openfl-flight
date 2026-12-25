@@ -81,6 +81,25 @@ for pair in StageScale9GradientStrokeProbe:scale9-gradient-strokes StageScale9Bi
     $browser_display node test/flight-app/check-web.mjs "$out/$probe" "--${pair##*:}" --query=$context
   done
 done
+# Browser checks with one probe each. The lime ones add lime-flight's classpath through the project HXML.
+lime_hxml=test/flight-app/lime-native-gl.hxml
+for entry in DisplayListContainmentProbe:display-list-containment:test/flight-app: \
+  PublicStageZoomWebSmoke:public-stage-zoom:test/flight-app: TextFieldCommitProbe:text-field-commit:test/flight-app: \
+  LimeHapticInputValuesProbe:lime-haptic-input-values:test/flight-app:$lime_hxml \
+  SharedLimeBootstrapSmoke:shared-lime-bootstrap:test/flight-app:$lime_hxml \
+  SharedLimeGamepadWebProbe:shared-lime-gamepad:test/flight-app:$lime_hxml \
+  SharedLimeTouchSmoke:shared-lime-touch:test/flight-app:$lime_hxml \
+  Stage3DProgramProbe:stage3d-program:test/harness/probes:$lime_hxml \
+  WholeTransformAssignmentProbe:whole-transform-assignment:test/harness/probes:test/harness/probes/harness-src.hxml \
+  LimeAudioSourceProbe:lime-audio:test/harness/probes:$lime_hxml \
+  LimeHTML5AudioContextProbe:lime-audio:test/harness/probes:$lime_hxml; do
+  probe=${entry%%:*}; rest=${entry#*:}; mode=${rest%%:*}; rest=${rest#*:}; source=${rest%%:*}; hxml=${rest#*:}
+  node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" "$source" "$probe" "$out/$probe" '' $hxml
+  if [ "$mode" = lime-audio ]; then node test/harness/write-pitch-wav.mjs "$out/$probe/assets/pitch.wav"; fi
+  $browser_display node test/flight-app/check-web.mjs "$out/$probe" "--$mode"
+done
+node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app StageScale9ShaderQuadProbe "$out/StageScale9ShaderQuadProbe"
+$browser_display node test/flight-app/check-web.mjs "$out/StageScale9ShaderQuadProbe" --scale9-shader-quads-swiftshader --query=canvas
 node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes WebVideoAttachmentProbe "$out/video-attachment"
 node test/harness/web-video-attachment.mjs "$out/video-attachment/app.mjs"
 # SDL GL is the default desktop gate. Winit remains a separate smoke of the same Flight package.
