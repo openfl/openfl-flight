@@ -773,6 +773,23 @@ launcher does.
   observed `body`, which grew with the canvas it held (129 x 2496 after 599
   resizes in the check). Covered by `--page-fill-resize` for both.
 
+- **Rebuilds and settings as stock's (2026-12-25).** `lime rebuild linux`
+  crashed ("Output path escapes project directory") and `lime rebuild tools`
+  only warned that lime had no rebuild script. `lime rebuild linux` and
+  `lime rebuild hl` now build Flight's desktop package again (lime-flight's
+  native library) through flighthost, `lime rebuild tools` recompiles the
+  tools, and `lime rebuild html5` says there is nothing to rebuild; other
+  platforms report that only Linux is supported yet. Without lime,
+  `haxelib run flighthost rebuild [hl]` does the same. User builds no longer
+  read openfl-flight's own environment variables (review): flighthost is
+  found through Haxelib (no `FLIGHTHOST_ROOT`); the native cache location
+  and job count are `-D flighthost_native_cache`/`_jobs` or the Lime config
+  values `FLIGHTHOST_NATIVE_CACHE`/`_JOBS`; the HaxeFlixel gate's staging
+  hook left the tools. `scripts/check-user-build-env.mjs` (gate) fails when
+  a file on the user build path reads a removed name. HashLink's
+  `HASHLINK_INCLUDE` and `FLIGHT_HL_RUNTIME` go with HashLink built from
+  source (next).
+
 - **8.3.2 surface.** In the default 8.3.2 mode the 8.4 additions to
   `lime.tools` (two new classes and 18 members) carry `@:noCompletion`, and
   `AIRHelper.build`, `HashlinkHelper.copyHashlink` and `WindowData` keep their
@@ -1050,8 +1067,8 @@ loaded. Each easy handle trusts the platform's roots and Lime's bundled ones
 through Lime's `CURLCertificates.cpp`, until the application sets its own
 `CAINFO` or `CAPATH`, as Lime 8.4 does. hxcpp builds the libraries from the
 same lists. HashLink builds them into one static archive through
-`flighthost.NativeToolkit`, cached per user (`FLIGHTHOST_NATIVE_CACHE`, or the
-OS cache directory) and keyed by library, pins, lists, compiler and target. A
+`flighthost.NativeToolkit`, cached per user (`-D flighthost_native_cache`, the
+Lime config value `FLIGHTHOST_NATIVE_CACHE`, or the OS cache directory) and keyed by library, pins, lists, compiler and target. A
 missing cache compiles from source. `versionInfo` returns Lime 8.4's record
 (`age`, `features`, `versionNum`). Blocking `perform` and `wait` calls leave
 hxcpp's collector zone, as they release HashLink's. Browser and eval expose

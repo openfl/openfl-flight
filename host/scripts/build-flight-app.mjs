@@ -57,10 +57,8 @@ try {
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
     args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
-    const nativeRuntime = process.env.HAXEFLIXEL_NATIVE_RUNTIME_ROOT;
-    const runtimeMacro = nativeRuntime ? path.join(nativeRuntime, 'haxe') : compilerDirectory;
-    if (!nativeRuntime) prepareFlightRuntimeMacro(flight, runtimeMacro);
-    args.push('-cp', runtimeMacro);
+    prepareFlightRuntimeMacro(flight, compilerDirectory);
+    args.push('-cp', compilerDirectory);
     // The desktop capabilities come from the one detector (flighthost.DesktopDefines), which openfl-flight's
     // macro, also used by the haxelib, adds OpenFL's defines to.
     args.push('--macro', frontend === 'openfl' ? 'openfl.utils._internal.ExtraParamsMacro.configureFlightDesktop()'
@@ -70,7 +68,8 @@ try {
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     const env = {
       ...process.env,
-      HAXEFLIXEL_LINK_NATIVE_RUNTIME: process.env.HAXEFLIXEL_LINK_NATIVE_RUNTIME ?? path.join(root, 'scripts/stage-flight-runtime-file.mjs'),
+      // Internal: the staging script the copied deployment macro runs (prepareFlightRuntimeMacro)
+      FLIGHTHOST_STAGE_RUNTIME: path.join(root, 'scripts/stage-flight-runtime-file.mjs'),
     };
     run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory, env);
   }

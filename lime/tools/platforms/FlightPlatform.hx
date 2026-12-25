@@ -251,10 +251,7 @@ class FlightPlatform extends PlatformTarget
 		if (library == null || library == "") return;
 		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
 		if (isDesktopPackage(flight)) return;
-		final limeRoot = Sys.getEnv("LIME_FLIGHT_ROOT") ?? Haxelib.getPath(new Haxelib("lime"), true);
-		final sibling = Path.combine(Path.directory(limeRoot), "host");
-		final host = FileSystem.exists(Path.combine(sibling, "haxelib.json")) ? sibling : Haxelib.getPath(new Haxelib("flighthost"), true);
-		final arguments = [Path.combine(host, "scripts/flight-native.mjs")];
+		final arguments = [Path.combine(flighthostRoot(), "scripts/flight-native.mjs")];
 		final prebuilt:Null<String> = defines.exists("flight_native") ? Std.string(defines.get("flight_native")) : null;
 		if (prebuilt != null && prebuilt != "" && prebuilt != "1")
 		{
@@ -277,6 +274,38 @@ class FlightPlatform extends PlatformTarget
 		if (directory != "") Haxelib.pathOverrides.set("flight", directory);
 		else if (code != 0 && command != "display" && command != "clean")
 			Log.error("Flight's desktop package is not available (host/scripts/flight-native.mjs)");
+	}
+
+	/**
+		lime rebuild linux (and lime rebuild hl): builds Flight's desktop package again from the registered flight-hx
+		clone, as Lime's rebuilds its native library, with the HashLink adapter where HashLink's headers are found
+	**/
+	public static function rebuildNativeFlight(hashLink:Bool):Void
+	{
+		final library = Haxelib.getPath(new Haxelib("flight"), false);
+		if (library == null || library == "") Log.error("Register the flight-hx clone with haxelib dev flight <flight-hx clone>");
+		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
+		if (isDesktopPackage(flight))
+		{
+			Log.info("The registered flight is a prebuilt Flight desktop package; there is nothing to rebuild.");
+			return;
+		}
+		final arguments = [Path.combine(flighthostRoot(), "scripts/flight-native.mjs"), "--rebuild", "--flight", flight];
+		if (hashLink) arguments.push("--hashlink");
+		final answer = Path.combine(Sys.getEnv("TMPDIR") ?? "/tmp", "lime-flight-native-" + Std.random(0x3FFFFFFF) + ".txt");
+		arguments.push("--answer");
+		arguments.push(answer);
+		final code = Sys.command("node", arguments);
+		if (FileSystem.exists(answer)) FileSystem.deleteFile(answer);
+		if (code != 0) Log.error("Rebuilding Flight's desktop package failed (host/scripts/flight-native.mjs)");
+	}
+
+	// flighthost: the host/ library beside lime/ in the openfl-flight repository, otherwise the flighthost haxelib
+	static function flighthostRoot():String
+	{
+		final limeRoot = Sys.getEnv("LIME_FLIGHT_ROOT") ?? Haxelib.getPath(new Haxelib("lime"), true);
+		final sibling = Path.combine(Path.directory(limeRoot), "host");
+		return FileSystem.exists(Path.combine(sibling, "haxelib.json")) ? sibling : Haxelib.getPath(new Haxelib("flighthost"), true);
 	}
 
 	static function isDesktopPackage(directory:String):Bool
@@ -351,7 +380,7 @@ class FlightPlatform extends PlatformTarget
 
 	function stageRuntimeFile(source:String, destination:String):Void
 	{
-		final staging = Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME") ?? Path.combine(hostRoot(), "scripts/stage-flight-runtime-file.mjs");
+		final staging = Path.combine(hostRoot(), "scripts/stage-flight-runtime-file.mjs");
 		final result = Sys.command("node", [staging, source, destination]);
 		if (result != 0) Sys.exit(result);
 	}

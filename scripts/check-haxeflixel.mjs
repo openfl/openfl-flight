@@ -8,7 +8,6 @@ import {
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { compareArtwork, compareBlendModes, compareMosaicPhases } from '../test/display-smoke/haxeflixel-artwork.mjs';
-import { prepareFlightRuntimeMacro, stageFlightRuntimeFile } from '../host/scripts/stage-flight-runtime-file.mjs';
 
 // Browser lanes inject the same Chromium canvas-upload workaround into the reference and the candidate page
 // (test/display-smoke/canvas-upload-commit.mjs): under load Chromium can upload a 2D canvas as a WebGL texture
@@ -87,9 +86,8 @@ const profiles = {
 };
 // The candidate registers flight as a user does (README, Get started): the pinned flight-hx clone. The lime tools take
 // the browser bindings from it and Flight's desktop package from flighthost, which builds that package once and caches
-// it in host/.native; the native runtime staged for the runs comes from the same package.
-const desktopPackage = targets.includes('linux') ? flightDesktopPackage() : null;
-const nativeRuntime = desktopPackage ? stageNativeSdkRuntime(desktopPackage) : null;
+// it in host/.native. It is built here, before the demos, so no demo build waits on it or builds it twice.
+if (targets.includes('linux')) flightDesktopPackage();
 const sharedCppCache = process.env.HXCPP_COMPILE_CACHE;
 const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
   ? path.resolve(sharedCppCache || path.join(work, 'hxcpp-cache')) : null;
@@ -275,19 +273,6 @@ function flightDesktopPackage() {
   return result.stdout.trim();
 }
 
-function stageNativeSdkRuntime(sdk) {
-  const manifestPath = 'native/artifacts/Linux64.json';
-  if (!existsSync(path.join(sdk, manifestPath))) return null;
-  const destination = path.join(work, 'native-runtime');
-  prepareFlightRuntimeMacro(sdk, path.join(destination, 'haxe'));
-  const manifest = JSON.parse(readFileSync(path.join(sdk, manifestPath), 'utf8'));
-  for (const { path: filename } of manifest.files) {
-    if (!filename.startsWith('native/bin/') && !filename.endsWith('.hdll')) continue;
-    stageFlightRuntimeFile(path.join(sdk, filename), path.join(destination, path.basename(filename)));
-  }
-  return destination;
-}
-
 async function check(profile, testcase, target, runtime, host) {
   const { root, env, temporary } = setups[profile];
   const { demo } = testcase;
@@ -318,10 +303,6 @@ async function check(profile, testcase, target, runtime, host) {
   const storage = path.join(project, 'gate-data');
   mkdirSync(storage, { recursive: true });
   const childEnv = { ...env, XDG_DATA_HOME: storage };
-  if (profile === 'candidate' && target === 'linux' && nativeRuntime) {
-    childEnv.HAXEFLIXEL_LINK_NATIVE_RUNTIME = path.join(repo, 'host/scripts/stage-flight-runtime-file.mjs');
-    childEnv.HAXEFLIXEL_NATIVE_RUNTIME_ROOT = nativeRuntime;
-  }
   writeFileSync(path.join(project, 'gate-command.txt'), command.join(' ') + '\n');
   const buildEnv = { ...childEnv, TMPDIR: temporary };
   let buildCommand = command;

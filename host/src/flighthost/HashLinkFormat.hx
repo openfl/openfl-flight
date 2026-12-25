@@ -18,7 +18,7 @@ import sys.io.File;
 	fmt sources at the commit Lime 8.4.0-rc.1 pins, linked with the vendored libpng, libjpeg-turbo, zlib-ng, libogg and
 	libvorbis, and no system libraries.
 
-	It is built once into the native cache (FLIGHTHOST_NATIVE_CACHE) and copied beside each application that needs it,
+	It is built once into the native cache (NativeToolkit.cacheDirectory) and copied beside each application that needs it,
 	that is, one whose generated types still hold an `@:hlNative("fmt")` after dead code elimination: HashLink resolves
 	every native a module holds when it loads it.
 **/

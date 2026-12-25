@@ -35,25 +35,26 @@ class FlightRunScript
 		// As Lime 8.4's RunScript: CrossByte serves lime test html5 where it is installed and Haxe is 4.3 or later;
 		// without it the tools say how to serve the output instead
 		final crossByte = hasCrossByte() ? output("haxelib", ["libpath", "crossbyte"]) : null;
+		// lime rebuild tools (or lime rebuild lime tools) compiles the tools again, as Lime's runs its rebuild.hxml
+		final rebuildTools = args[0] == "rebuild" && args.length >= 2 && args[args.length - 1] == "tools"
+			&& (args.length == 2 || (args.length == 3 && args[1] == "lime"));
+		if (rebuildTools) clearTools(root);
 		final compiled = compiledTools(root, classPaths, defines, crossByte);
+		if (rebuildTools) return;
 		Sys.putEnv("LIME_FLIGHT_ROOT", root);
 		Sys.setCwd(caller);
 		Sys.exit(Sys.command("neko", [compiled].concat(args).concat([caller])));
 	}
 
-	/** flighthost's src: FLIGHTHOST_ROOT, the host/ library beside lime/ in openfl-flight, or the flighthost haxelib **/
+	/** flighthost's src: the host/ library beside lime/ in openfl-flight, or the flighthost haxelib **/
 	static function flighthostSource(root:String):String
 	{
-		var host = Sys.getEnv("FLIGHTHOST_ROOT");
-		if (host == null || host == "")
-		{
-			final sibling = Path.join([root, "..", "host"]);
-			host = FileSystem.exists(Path.join([sibling, "haxelib.json"])) ? sibling : StringTools.trim(output("haxelib", ["libpath", "flighthost"]) ?? "");
-		}
+		final sibling = Path.join([root, "..", "host"]);
+		final host = FileSystem.exists(Path.join([sibling, "haxelib.json"])) ? sibling : StringTools.trim(output("haxelib", ["libpath", "flighthost"]) ?? "");
 		final source = Path.join([host, "src"]);
 		if (host == "" || !FileSystem.exists(Path.join([source, "flighthost"])))
 		{
-			Sys.stderr().writeString("Cannot find flighthost: run haxelib dev flighthost <openfl-flight>/host, or set FLIGHTHOST_ROOT.\n");
+			Sys.stderr().writeString("Cannot find flighthost: run haxelib dev flighthost <openfl-flight>/host.\n");
 			Sys.exit(1);
 		}
 		return FileSystem.fullPath(source);
@@ -98,6 +99,13 @@ class FlightRunScript
 		}
 		FileSystem.rename(building, compiled);
 		return compiled;
+	}
+
+	static function clearTools(root:String):Void
+	{
+		final directory = Path.join([root, ".cache", "tools"]);
+		if (!FileSystem.exists(directory)) return;
+		for (name in FileSystem.readDirectory(directory)) if (StringTools.endsWith(name, ".n")) FileSystem.deleteFile(Path.join([directory, name]));
 	}
 
 	static function listSources(directory:String, relative:String, files:Array<String>):Void

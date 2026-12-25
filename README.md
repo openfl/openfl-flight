@@ -15,9 +15,11 @@ library with; `test/`, `scripts/` and `agents/` serve the whole repository. See
 ## Get started
 
 You need Haxe 4.3 (with Neko, which its installers include), Node.js and Git. A Linux build also needs Rust
-(`cargo`, from <https://rustup.rs>), CMake and a C compiler the first time, when flighthost builds Flight's library;
-HashLink builds need HashLink (`hl` on the path, or `HASHLINK_INCLUDE` naming the directory with `hl.h`), and hxcpp
-builds need the hxcpp haxelib.
+(through rustup, from <https://rustup.rs>) and a C and C++ compiler with make the first time, when flighthost builds
+Flight's library. CMake, which only SDL's source build uses, is fetched at a pinned version and cached; you need not
+install it. Before compiling anything, the build checks these and lists every missing one with the command that
+installs it. HashLink builds need HashLink (`hl` on the path, or `HASHLINK_INCLUDE` naming the directory with
+`hl.h`), and hxcpp builds need the hxcpp haxelib.
 
 Clone openfl-flight, and flight-hx at the commit in [host/scripts/flight-pin.mjs](host/scripts/flight-pin.mjs)
 (`flightHxCommit`), and prepare flight-hx's Node packages and its locked Flight source:
@@ -52,8 +54,14 @@ Nothing else is set up by hand:
 - **Linux** links Flight's desktop library. The first Linux build of a pin builds it, with Flight's release profile,
   from the registered flight-hx and openfl-flight's patches, into `host/.native/` in the openfl-flight clone
   (ignored by Git). Later builds reuse it until the pin, the patches or the build scripts change. Pass
-  `-Dflight_native=<dir>` to use a prebuilt Flight desktop package instead.
+  `-Dflight_native=<dir>` to use a prebuilt Flight desktop package instead. `lime rebuild linux` (`lime rebuild hl` for
+  the HashLink adapter) builds it again, as stock Lime's rebuilds its native library; without lime, use
+  `haxelib run flighthost rebuild [hl]`.
 - **The `lime` tools** compile once to Neko in `lime/.cache/` and need neither stock Lime nor any other haxelib.
+  `lime rebuild tools` compiles them again.
+- **Settings** come from the project, `-D` defines and Lime's config (`lime config NAME value`), as stock Lime's do:
+  `FLIGHTHOST_NATIVE_CACHE` and `FLIGHTHOST_NATIVE_JOBS` (or `-Dflighthost_native_cache` and
+  `-Dflighthost_native_jobs`) set where and how many at once the HashLink bindings' vendored libraries compile.
 - **A wrong pin** stops the build with the commit the flight-hx clone has and the one it needs.
 
 openfl and lime declare flighthost as their dependency, and flighthost declares flight; openfl and lime use Flight's

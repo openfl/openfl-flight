@@ -1,18 +1,20 @@
 // The Flight desktop package an application links: Flight's library built with openfl-flight's native overlays and
 // patches, from the registered flight-hx clone at the pinned commit.
 //
-//   node host/scripts/flight-native.mjs [--flight <flight-hx>] [--hashlink] [--prebuilt <dir>] [--answer <file>]
+//   node host/scripts/flight-native.mjs [--flight <flight-hx>] [--hashlink] [--rebuild] [--prebuilt <dir>] [--answer <file>]
 //
 // Prints the package directory, or writes it to the --answer file. With --prebuilt (-Dflight_native=<dir>) it checks and uses that package. Otherwise it
 // uses the cached build in host/.native/<key> (ignored by Git), keyed by the pins, the overlay and patch sources, the
 // build scripts and the platform, and builds it there when it is missing: Flight's release profile, stripped, as
 // host/scripts/build-flight-desktop.mjs builds it. --hashlink requires the HashLink adapter (flight.hdll), which needs
-// HashLink's headers. Progress goes to stderr, so stdout carries only the directory.
+// HashLink's headers. --rebuild builds it again even when it is cached. Progress goes to stderr, so stdout carries only
+// the directory.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { flightHxCommit, flightPackageVersion, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
+import { ensureCMake, preflight } from './flight-toolchain.mjs';
 
 const host = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -24,7 +26,7 @@ const needHashLink = args.includes('--hashlink');
 
 try {
   const prebuilt = option('--prebuilt');
-  const directory = prebuilt ? checkPackage(path.resolve(prebuilt), needHashLink, 'The prebuilt Flight package (-Dflight_native)') : ensure();
+  const directory = prebuilt ? checkPackage(path.resolve(prebuilt), needHashLink, 'The prebuilt Flight package (-Dflight_native)') : await ensure();
   if (option('--answer')) writeFileSync(option('--answer'), directory + '\n');
   else process.stdout.write(directory + '\n');
 } catch (error) {
@@ -32,14 +34,14 @@ try {
   process.exit(1);
 }
 
-function ensure() {
+async function ensure() {
   const flight = path.resolve(option('--flight') ?? libraryPath('flight'));
   checkFlightHx(flight);
   const platform = { linux: 'Linux64', darwin: 'Mac64', win32: 'Windows64' }[process.platform];
   if (!platform || process.arch !== 'x64') throw new Error(`flighthost builds Flight's library on x64 Linux, macOS and Windows; this is ${process.platform} ${process.arch}`);
   const hash = createHash('sha256');
   hash.update(JSON.stringify({ flightHxCommit, flightSourceCommit, flightPackageVersion, platform, nativeManifestPatches, nativeOverlayPatches }));
-  for (const file of [...files(path.join(host, 'native/flight')), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-typed-calls.mjs', 'flight-pin.mjs'].map(name => path.join(host, 'scripts', name))].sort()) {
+  for (const file of [...files(path.join(host, 'native/flight')), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-typed-calls.mjs', 'flight-pin.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'scripts', name))].sort()) {
     hash.update(path.relative(host, file) + '\0');
     hash.update(readFileSync(file));
   }
@@ -47,7 +49,9 @@ function ensure() {
   if (args.includes('--key')) return key;
   const cache = path.join(host, '.native');
   const directory = path.join(cache, key);
-  if (existsSync(path.join(directory, 'haxelib.json')) && (!needHashLink || hasHashLinkAdapter(directory))) return directory;
+  // --rebuild (lime rebuild linux, haxelib run flighthost rebuild) builds the package again even when it is cached
+  const rebuild = args.includes('--rebuild');
+  if (!rebuild && existsSync(path.join(directory, 'haxelib.json')) && (!needHashLink || hasHashLinkAdapter(directory))) return directory;
   // --cached-only: a command that builds nothing (lime display) takes the cached package or none
   if (args.includes('--cached-only')) throw new Error('No cached Flight desktop package yet; the first Linux build makes it.');
 
@@ -56,14 +60,16 @@ function ensure() {
     throw new Error('HashLink builds need HashLink\'s headers (hl.h) to build Flight\'s HashLink adapter. Install HashLink, or set ' +
       'HASHLINK_INCLUDE to the directory holding hl.h.');
   }
-  checkTools();
+  // Every tool is checked before anything compiles; CMake (SDL's source build only) is the pinned one, fetched once
+  preflight({ hashLink: needHashLink });
+  const cmake = await ensureCMake();
   mkdirSync(cache, { recursive: true });
   const building = `${directory}.building-${process.pid}`;
   rmSync(building, { recursive: true, force: true });
   const started = Date.now();
   process.stderr.write(`Building Flight's library for openfl-flight (${key}): Flight's release profile, which takes several minutes the first time.\n`);
   const result = spawnSync(process.execPath, [path.join(host, 'scripts/build-flight-desktop.mjs'), flight, headers ?? '-', building, '--allow-network', '--release'],
-    { stdio: ['ignore', process.stderr, process.stderr], env: process.env });
+    { stdio: ['ignore', process.stderr, process.stderr], env: { ...process.env, CMAKE: cmake } });
   if (result.status !== 0) {
     rmSync(building, { recursive: true, force: true });
     throw new Error(`Building Flight's library failed (${result.status ?? result.signal}); the output above says why.`);
@@ -149,15 +155,6 @@ function hashLinkHeaders() {
   }
   candidates.push('/usr/local/include', '/usr/include', '/opt/homebrew/include');
   return candidates.map(directory => path.resolve(directory)).find(directory => existsSync(path.join(directory, 'hl.h'))) ?? null;
-}
-
-// Rust (cargo) builds Flight; CMake builds SDL from source; a C compiler links the HashLink adapter
-function checkTools() {
-  const missing = [];
-  if (!run('cargo', ['--version'])) missing.push('Rust (cargo), from https://rustup.rs');
-  if (!run('cmake', ['--version'])) missing.push('CMake');
-  if (process.platform !== 'win32' && !run(process.env.CC ?? 'cc', ['--version'])) missing.push('a C compiler (cc)');
-  if (missing.length) throw new Error(`Building Flight's library needs ${missing.join(', ')}. Or pass -Dflight_native=<dir> with a prebuilt Flight desktop package.`);
 }
 
 function files(directory) {

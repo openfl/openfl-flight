@@ -25,7 +25,13 @@ use are carried in `support/` (MIT and BSD, see the notices). The launcher
 compiles them once to Neko in `lime/.cache/tools` (ignored by git), as Lime ships
 its `run.n`, and rebuilds that when a source file, Haxe or the crossbyte library
 changes: a command starts in about 0.5 s, against 1.9 s when the tools were
-compiled in eval on every command. Lime 8.4's tools tests fail the same 55 tests
+compiled in eval on every command. `lime rebuild tools` compiles them again, as
+Lime's runs its `rebuild.hxml`; `lime rebuild linux` (and `hl`) builds Flight's
+desktop package again through flighthost (`host/scripts/flight-native.mjs
+--rebuild`), and `lime rebuild html5` reports there is no native library to
+rebuild. After editing `FlightRunScript.hx`, run `haxe tools/run-flight.hxml`
+for `run.n`; flighthost's `run.n` (`haxelib run flighthost rebuild [hl]`) builds
+with `haxe run/run.hxml` in `host/`. Lime 8.4's tools tests fail the same 55 tests
 either way. The application compiler gets the Flight facade and SDK through
 Haxelib. Its classpath guard rejects stock Lime. The Linux packaging step
 carries Flight's shared library and, for HashLink, the Flight HDLL.

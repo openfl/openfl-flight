@@ -22,9 +22,10 @@ private typedef ToolkitGroup =
 	The vendored third-party libraries (native/thirdparty) for HashLink bindings. It reads the same toolkit.xml that
 	hxcpp includes for C++, with Lime's file lists, and builds the groups a binding links into one static archive.
 
-	The archive is a product cache, not required: it is kept in a per-user directory (FLIGHTHOST_NATIVE_CACHE, or
-	the OS cache directory), keyed by the libraries, their pins, their file lists and configuration, the compiler
-	and the target, and a missing or unreadable cache compiles from source.
+	The archive is a product cache, not required: it is kept in a per-user directory (-D flighthost_native_cache,
+	Lime's config value FLIGHTHOST_NATIVE_CACHE, or the OS cache directory), keyed by the libraries, their pins,
+	their file lists and configuration, the compiler and the target, and a missing or unreadable cache compiles from
+	source.
 **/
 class NativeToolkit
 {
@@ -135,10 +136,13 @@ class NativeToolkit
 		return directories;
 	}
 
-	/** FLIGHTHOST_NATIVE_CACHE, or flighthost/native in the user's cache directory **/
+	/**
+		-D flighthost_native_cache, Lime's config value FLIGHTHOST_NATIVE_CACHE (lime config FLIGHTHOST_NATIVE_CACHE
+		<dir>), or flighthost/native in the user's cache directory
+	**/
 	public static function cacheDirectory():String
 	{
-		final configured = Sys.getEnv("FLIGHTHOST_NATIVE_CACHE");
+		final configured = LimeConfig.setting("flighthost_native_cache", "FLIGHTHOST_NATIVE_CACHE");
 		final base = if (configured != null && configured != "") configured else
 		{
 			final home = Sys.getEnv("HOME") ?? Sys.getEnv("USERPROFILE") ?? ".";
@@ -284,7 +288,8 @@ class NativeToolkit
 				jobs.push({program: program, arguments: arguments, object: object, file: file});
 			}
 		}
-		final limit = Std.parseInt(Sys.getEnv("FLIGHTHOST_NATIVE_JOBS") ?? "") ?? processorCount();
+		// -D flighthost_native_jobs or Lime's config value FLIGHTHOST_NATIVE_JOBS, else one per processor
+		final limit = Std.parseInt(LimeConfig.setting("flighthost_native_jobs", "FLIGHTHOST_NATIVE_JOBS") ?? "") ?? processorCount();
 		// Up to `limit` compilers run at once. The macro interpreter has no threads and can only wait for a process
 		// to end, so the oldest is waited for, its errors read first so that a full pipe cannot stall it
 		final running = new List<{process:Process, file:String}>();

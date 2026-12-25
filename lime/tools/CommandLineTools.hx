@@ -334,6 +334,14 @@ class CommandLineTools
 							}
 						}
 					}
+					else if (haxelib != null && haxelib.name == "lime")
+					{
+						// lime-flight's native library is Flight's desktop package, which flighthost builds; the browser
+						// build has none
+						if (target == Platform.LINUX && System.hostPlatform == LINUX) FlightPlatform.rebuildNativeFlight(targetFlags.exists("hl"));
+						else if (target == Platform.HTML5) Log.info("lime-flight has no native library for " + targetName + ": nothing to rebuild.");
+						else Log.error("lime-flight builds its native library (Flight's desktop package) on Linux; " + targetName + " is not supported yet.");
+					}
 					else
 					{
 						HXProject._command = command;

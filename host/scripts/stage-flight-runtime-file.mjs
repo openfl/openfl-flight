@@ -11,7 +11,7 @@ export function prepareFlightRuntimeMacro(sdk, classpath) {
   const copy = 'if (Path.normalize(source) != Path.normalize(destination)) File.copy(source, destination);';
   assert.equal(source.split(copy).length, 2, 'Expected the pinned Flight native deployment macro');
   writeFileSync(path.join(directory, 'Native.hx'), source.replace(copy,
-    'if (Sys.command("node", [Sys.getEnv("HAXEFLIXEL_LINK_NATIVE_RUNTIME"), source, destination]) != 0) '
+    'if (Sys.command("node", [Sys.getEnv("FLIGHTHOST_STAGE_RUNTIME"), source, destination]) != 0) '
     + 'Context.fatalError("Could not stage Flight native runtime file: " + source, Context.currentPos());'));
 }
 
@@ -35,6 +35,5 @@ export function stageFlightRuntimeFile(source, destination) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , source, destination] = process.argv;
-  const runtime = process.env.HAXEFLIXEL_NATIVE_RUNTIME_ROOT;
-  stageFlightRuntimeFile(runtime ? path.join(runtime, path.basename(source)) : source, destination);
+  stageFlightRuntimeFile(source, destination);
 }
