@@ -115,7 +115,11 @@ function checkPackage(directory, hashLink, what) {
   if (provenance?.source?.commit !== flightSourceCommit) {
     throw new Error(`${what} at ${directory} was built from Flight ${provenance?.source?.commit ?? 'unknown'}; openfl-flight needs ${flightSourceCommit}`);
   }
-  if (!provenance.nativeHost?.defines?.includes('FLIGHT_HOST_WINIT')) throw new Error(`${what} at ${directory} is not a desktop build`);
+  // From flight-hx 9260bd3d the clone's own provenance lists the desktop features too; only lime-flight's composed
+  // package records the openfl-desktop patch it is built with.
+  if (!provenance.source?.patches?.some(patch => patch.path === 'patches/flight/openfl-desktop.patch')) {
+    throw new Error(`${what} at ${directory} is not lime-flight's desktop package`);
+  }
   if (hashLink && !hasHashLinkAdapter(directory)) throw new Error(`${what} at ${directory} has no HashLink adapter (flight.hdll)`);
   return directory;
 }

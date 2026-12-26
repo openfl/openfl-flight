@@ -247,13 +247,14 @@ class FlightPlatform extends PlatformTarget
 
 	/**
 		Before a native Linux project is read: resolves Flight's desktop package through lime-flight's tools (building it the first
-		time) and overrides the flight haxelib's path with it, so the libraries' include.xml files and the build see the
-		package with its binaries. -Dflight_native=<dir> names a prebuilt package. Commands that build nothing (display,
-		clean) use the package only when one is already built.
+		time) and passes it as -Dflight_native=<dir>, which flight-hx's include.xml reads for the binaries while the registered
+		flight haxelib keeps supplying the externs and header (identical to the package's own from flight-hx 9260bd3d).
+		A -Dflight_native=<dir> the user passes names a prebuilt package. Commands that build nothing (display, clean) use the
+		package only when one is already built.
 	**/
 	public static function prepareNativeFlight(command:String, target:Platform, targetFlags:Map<String, String>, defines:Map<String, Dynamic>):Void
 	{
-		if (target != Platform.LINUX || targetFlags.exists("neko") || Haxelib.pathOverrides.exists("flight")) return;
+		if (target != Platform.LINUX || targetFlags.exists("neko")) return;
 		final library = Haxelib.getPath(new Haxelib("flight"), false);
 		if (library == null || library == "") return;
 		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
@@ -278,7 +279,7 @@ class FlightPlatform extends PlatformTarget
 		final code = Sys.command("node", arguments);
 		final directory = FileSystem.exists(answer) ? StringTools.trim(File.getContent(answer)) : "";
 		if (FileSystem.exists(answer)) FileSystem.deleteFile(answer);
-		if (directory != "") Haxelib.pathOverrides.set("flight", directory);
+		if (directory != "") defines.set("flight_native", directory);
 		else if (code != 0 && command != "display" && command != "clean")
 			Log.error("Flight's desktop package is not available (lime/tools/flight/flight-native.mjs)");
 	}
@@ -317,7 +318,9 @@ class FlightPlatform extends PlatformTarget
 	static function isDesktopPackage(directory:String):Bool
 	{
 		final provenance = Path.combine(directory, "generated/externs/provenance.json");
-		return FileSystem.exists(provenance) && File.getContent(provenance).indexOf("FLIGHT_HOST_WINIT") >= 0;
+		// From flight-hx 9260bd3d the clone's own provenance lists the full desktop feature set too; only lime-flight's
+		// composed package records the openfl-desktop patch it is built with.
+		return FileSystem.exists(provenance) && File.getContent(provenance).indexOf("patches/flight/openfl-desktop.patch") >= 0;
 	}
 
 	override function display():Void

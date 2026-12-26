@@ -33,7 +33,7 @@ const output = path.resolve(outputPath);
 const manifest = JSON.parse(readFileSync(path.join(flight, 'haxelib.json'), 'utf8'));
 if (manifest.name !== 'flight' || manifest.version !== flightPackageVersion) throw new Error(`Use the pinned Flight ${flightPackageVersion} package`);
 const provenance = JSON.parse(readFileSync(path.join(flight, 'generated/externs/provenance.json'), 'utf8'));
-if (target !== 'web' && !provenance.nativeHost?.defines?.includes('FLIGHT_HOST_WINIT')) {
+if (target !== 'web' && !provenance.source?.patches?.some(patch => patch.path === 'patches/flight/openfl-desktop.patch')) {
   throw new Error('Use the Flight desktop package for native builds');
 }
 

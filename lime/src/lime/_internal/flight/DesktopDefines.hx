@@ -17,7 +17,15 @@ class DesktopDefines
 	{
 		Compiler.define("openfl_flight_native_host");
 		final packageFile = Context.resolvePath("flight_hx/Package.hx");
-		final root = Path.directory(Path.directory(Path.directory(packageFile)));
+		final flightRoot = Path.directory(Path.directory(Path.directory(packageFile)));
+		// From flight-hx 9260bd3d the registered flight haxelib (the flight-hx clone) supplies the externs and
+		// flight_ffi.h, and -Dflight_native=<dir> names lime-flight's composed package with the binaries, the
+		// overlay headers and the provenance that records its patches. A flight haxelib registered to the package
+		// itself still works: then both are the same directory.
+		final nativeDefine = Context.definedValue("flight_native");
+		final root = nativeDefine == null || nativeDefine == "" || nativeDefine == "1" ? flightRoot
+			: Path.normalize(sys.FileSystem.absolutePath(nativeDefine));
+		if (Context.defined("cpp") && root != flightRoot) addOverlayIncludes(Path.join([root, "native/include"]));
 		final provenance:Dynamic = haxe.Json.parse(sys.io.File.getContent(Path.join([root, "generated/externs/provenance.json"])));
 		final patches:Array<Dynamic> = provenance.source.patches;
 		final patchNames = [for (patch in patches) patch.path];
@@ -162,6 +170,23 @@ class DesktopDefines
 				if (abi.indexOf("openfl_desktop_render_shader_program(") != -1) Compiler.define("openfl_flight_desktop_render_shaders");
 			}
 		}
+	}
+
+	/** hxcpp sees flight-hx's include directory; the overlay headers are in the composed package's. **/
+	static function addOverlayIncludes(include:String):Void
+	{
+		final xml = '<files id="haxe"><compilerflag value="-I${StringTools.htmlEscape(include, true)}" /></files>';
+		Context.onGenerate(types ->
+		{
+			for (type in types)
+				switch (type)
+				{
+					case TInst(reference, _) if (!reference.get().isExtern && !reference.get().isInterface):
+						reference.get().meta.add(":buildXml", [macro $v{xml}], Context.currentPos());
+						return;
+					default:
+				}
+		});
 	}
 
 	public static function configureStage3D(root:String):Void
