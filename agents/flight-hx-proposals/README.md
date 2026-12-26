@@ -1,95 +1,148 @@
-# flight-hx proposals
+# flight.host for flight-hx
 
-Patches for the user to consider for flight-hx (user decision, 2026-12-26). They
-are the files of the former `flighthost` library that the
-[host sort](../host-sort.md) marked as thin wrappers over Flight. Nothing here is
-sent upstream by us. Whatever the user takes into flight-hx is deleted from
-lime-flight at the next pin.
+`flight.host` is a small package of Haxe helpers over Flight's host APIs:
+windows, displays, input, fonts, images, preferences, paths and the main-thread
+loop. Each file is a thin wrapper that turns Flight's free functions and handles
+into something a framework can call directly. Browser files are guarded by
+`js && flight_esm`, desktop files by `hl` or `cpp`.
 
-The proposals are in three groups (review, 2026-12-26). Group 1 is the set for
-the user; groups 2 and 3 wait on the native question.
+The files are in two sets, laid out as they would sit in flight-hx:
 
-## Form
+- `ready/lib/flight/host/`: 18 files that need only Flight;
+- `blocked/lib/flight/host/`: 19 files that call native functions Flight does
+  not export yet.
 
-- Each patch applies to flight-hx at the current pin (`211d540c`) with
-  `git apply`, and adds one file as `lib/flight/host/<Name>.hx`, package
-  `flight.host`. flight-hx packages `lib/` whole, so no packaging change is
-  needed. `flight.host` collides with no generated package.
-- The code is lime-flight's file as it is today, with three changes: the
-  package, references to other proposals pointing at `flight.host`, and
-  lime-flight's build defines renamed from `openfl_flight_*` to a neutral
-  `flight_host_*` (lime-flight's `DesktopDefines` sets the current names; in
-  flight-hx a host profile would set them).
-- Native symbol names are unchanged. An `openfl_desktop_*` or `openfl_*`
-  function comes from one of lime-flight's overlays, built into Flight's
-  library from `lime/native/flight`.
-- Grouping is transitive: a proposal that uses a blocked one is blocked too.
+## Taking the ready set
 
-## 1. Ready: need only Flight (18)
+From this directory, into a flight-hx checkout at `211d540c`:
 
-These need nothing but Flight and each other. All apply at `211d540c`. The 17
-that are not macros type-check inside flight-hx with no lime on the classpath: on JavaScript
-(`-D html5 -D flight_esm`), and on HashLink against lime-flight's desktop
-package with every `flight_host_*` guard defined. `FlightEsmGenerator` is a build macro; openfl-flight's
-browser builds exercise it.
+```sh
+cp -r ready/lib/. <flight-hx>/lib/
+```
 
-| Proposal | What it adds | Used by | Uses |
-| --- | --- | --- | --- |
-| [BrowserAccelerometer](BrowserAccelerometer.patch) | browser accelerometer over Flight's web input | lime, openfl (2 files) | HostSignal |
-| [DecodedImagePixels](DecodedImagePixels.patch) | owned RGBA from Flight's decoders | lime, openfl (4 files) | — |
-| [DesktopPreferences](DesktopPreferences.patch) | string preferences over Flight's services, for SharedObject (only OpenFL uses it) | openfl (1 files) | FlightC |
-| [DesktopWindowCreationError](DesktopWindowCreationError.patch) | window creation failure value | lime (2 files) | — |
-| [DisplayInfo](DisplayInfo.patch) | display info over Flight's host | lime, openfl (6 files) | — |
-| [EmbeddedFonts](EmbeddedFonts.patch) | registers fonts with Flight's host | lime, openfl (2 files) | — |
-| [FlightC](FlightC.patch) | untyped Flight C functions by symbol (the typed-call workaround) | openfl (2 files) | — |
-| [FlightEsmGenerator](FlightEsmGenerator.patch) | Haxe-to-ESM generator for openfl's npm/ESM output (only OpenFL); an OpenFL build macro that configures flight-hx's own `EsmGenerator` | openfl (3 files) | — |
-| [HostSignal](HostSignal.patch) | main-thread signal with per-subscription release | lime (11 files) | — |
-| [NativeDesktopLocale](NativeDesktopLocale.patch) | locale over Flight's SDL services | lime, openfl (4 files) | — |
-| [NativeWorkerLoop](NativeWorkerLoop.patch) | schedules native worker callbacks on the calling thread | lime, openfl (13 files) | — |
-| [SystemIdentity](SystemIdentity.patch) | platform identity from the OS | lime (1 files) | — |
-| [SystemPaths](SystemPaths.patch) | standard paths | lime, openfl (7 files) | NativeDesktopLocale |
-| [TextInputRectangle](TextInputRectangle.patch) | text input bounds | lime, openfl (6 files) | — |
-| [WebFileDownload](WebFileDownload.patch) | browser file download | lime, openfl (2 files) | — |
-| [WebImageCodecs](WebImageCodecs.patch) | Flight's web PNG/JPEG codecs | lime, openfl (3 files) | DecodedImagePixels |
-| [WindowCursor](WindowCursor.patch) | system cursor choices | lime, openfl (3 files) | — |
-| [WindowEvents](WindowEvents.patch) | focus and close transitions | lime, openfl (4 files) | HostSignal |
+This adds 18 files under `lib/flight/host/` and changes nothing else. `lib/` is
+already packaged whole, and `flight.host` collides with no generated package.
 
-`WebImageCodecs` joined this group when its unused `lime.app.Promise` import was
-removed (it uses `js.lib.Promise`).
+Suggested commit message:
 
-## 2. Needs our overlays (18)
+```
+feat(host): add flight.host helpers over Flight's host APIs
+```
 
-Not proposable until the native question (the Flight 0.8.0 sidecar) is settled:
-each calls functions that only lime-flight's overlays add to Flight's library.
-"Overlays" lists every overlay the proposal reaches, through itself or the
-proposals it uses.
-
-| Proposal | What it adds | Overlays | Also |
-| --- | --- | --- | --- |
-| [AudioDevice](AudioDevice.patch) | shared output over Flight's audio device | `desktop-audio`, `desktop-audio-samples` | uses `AudioClip`, which stays in lime (group 3) |
-| [AudioVoice](AudioVoice.patch) | voice over Flight's audio mixer | `desktop-audio`, `desktop-audio-samples` | uses `AudioClip`, which stays in lime (group 3) |
-| [BrowserGamepadInput](BrowserGamepadInput.patch) | browser gamepad polling with raw and standard events | `desktop-gamepad` | — |
-| [ClipboardText](ClipboardText.patch) | plain-text clipboard over Flight's host | `desktop-text` | — |
-| [CompressionBuffers](CompressionBuffers.patch) | byte ranges in and out of Flight's compression | `compression` | — |
-| [DesktopDisplayOrientation](DesktopDisplayOrientation.patch) | display orientation over Flight's SDL services | `desktop-display` | — |
-| [DesktopFileDialog](DesktopFileDialog.patch) | file dialogs over Flight's host dialog | `desktop-dialog` | — |
-| [DesktopGamepadInput](DesktopGamepadInput.patch) | gamepads over Flight's host gamepad API | `desktop-gamepad` | — |
-| [DesktopInput](DesktopInput.patch) | record queues of one Flight desktop window | `desktop-input`, `desktop-keyboard` | Lime-shaped through `WindowHost` (its records carry `lime.ui.KeyCode`); stays in lime even after the native question |
-| [DesktopServices](DesktopServices.patch) | process-wide SDL services over Flight's host | `desktop-audio`, `desktop-audio-samples`, `desktop-dialog`, `desktop-gamepad`, `desktop-text` | — |
-| [DesktopWindow](DesktopWindow.patch) | one physical window and its input queues over Flight's host | `desktop-display`, `desktop-input`, `desktop-keyboard`, `desktop-window` | Lime-shaped through `WindowHost` (its records carry `lime.ui.KeyCode`); stays in lime even after the native question |
-| [FlightDesktopKeyboardInput](FlightDesktopKeyboardInput.patch) | text input and IME over Flight's keyboard | `desktop-input`, `desktop-keyboard` | — |
-| [FlightDesktopPointerInput](FlightDesktopPointerInput.patch) | pointer input over Flight's host | `desktop-input`, `desktop-keyboard` | — |
-| [FlightDesktopWindowGeometry](FlightDesktopWindowGeometry.patch) | window geometry and operations over Flight's host | `desktop-display`, `desktop-input`, `desktop-keyboard`, `desktop-window` | Lime-shaped through `WindowHost` (its records carry `lime.ui.KeyCode`); stays in lime even after the native question |
-| [GamepadHost](GamepadHost.patch) | gamepad and motion sensor records | `desktop-gamepad` | — |
-| [ImageEncoding](ImageEncoding.patch) | Flight's PNG and JPEG encoders over RGBA bytes | `desktop-bitmap` | — |
-| [JoystickHost](JoystickHost.patch) | raw controller inventory and events | `desktop-gamepad` | — |
-| [NativeImageCodecs](NativeImageCodecs.patch) | Flight's native PNG/JPEG decoder to owned RGBA | `desktop-bitmap` | also needs its C binding (`lime/native/bitmap`) and `NativeBindingBuild` |
-
-## 3. Needs lime pieces or a C binding
-
-| File | Needs | Verdict |
+| File | Wraps | For |
 | --- | --- | --- |
-| [ChildProcess](ChildProcess.patch) | its C binding (`openfl/native/process`), compiled at app build time by `NativeBindingBuild` | Not cuttable in Haxe: it follows the native question, as group 2 does. Only OpenFL uses it (AIR's `NativeProcess`). |
-| AudioClip | lime's audio decoders (`NativeAudioCodecs`, `NativeAudioPCM`, `WavePCM`) and `lime.app.Future`/`Promise` | Lime-shaped: decoded audio built on lime's decoder stack and futures. Stays in lime; no patch. |
-| WebInput | `WindowHost` (its window, drop, mouse and touch records) | Lime-shaped: the browser half of lime's window host contract. Stays in lime; no patch. Its `lime.app.Event` import was unused and is removed. |
-| WebWindowHost | `WebInput` | Lime-shaped with WebInput. Stays in lime; no patch. Its `lime.app.Promise` import was unused and is removed. |
+| `BrowserAccelerometer.hx` | Flight's web sensors | accelerometer readings as a subscription with a release function |
+| `DecodedImagePixels.hx` | (typedef) | owned, straight RGBA pixels returned by an image decoder |
+| `DesktopPreferences.hx` | Flight's desktop services, through `FlightC` | string preferences stored by key |
+| `DesktopWindowCreationError.hx` | (exception) | the error raised when a desktop window can't be created |
+| `DisplayInfo.hx` | (typedefs) | display bounds, modes and scale |
+| `EmbeddedFonts.hx` | Flight's host font registration | registers embedded font bytes under a generated family name |
+| `FlightC.hx` | Flight's C ABI, by symbol name | untyped calls that don't depend on how the generated raw classes are grouped |
+| `FlightEsmGenerator.hx` | `tools/esm/EsmGenerator` | keeps Haxe runtime type and property lookup working in ESM output (build macro) |
+| `HostSignal.hx` | (Haxe) | a main-thread signal where each subscription has its own release function |
+| `NativeDesktopLocale.hx` | `HostSdlServices` | the user's locale and localized user folders |
+| `NativeWorkerLoop.hx` | Haxe's event loop | runs native worker callbacks on the thread that started the work |
+| `SystemIdentity.hx` | the OS | platform name, version and label |
+| `SystemPaths.hx` | the OS, with `NativeDesktopLocale` | standard user, cache and application paths |
+| `TextInputRectangle.hx` | (typedef) | text input bounds in window pixels |
+| `WebFileDownload.hx` | the browser's Blob and anchor download | saves bytes as a file from the browser |
+| `WebImageCodecs.hx` | Flight's web PNG/JPEG codecs | decode to `DecodedImagePixels`, and encode a bitmap |
+| `WindowCursor.hx` | SDL system cursor IDs | system cursor choices, also accepted by the Winit host |
+| `WindowEvents.hx` | `HostSignal` | focus and close transitions for one window |
+
+Notes:
+
+- `EmbeddedFonts.generatedName` names a font `"OpenFL <sha256>"`, the family
+  name OpenFL gives embedded fonts. Keep it for compatibility with code that
+  looks fonts up by that name, or change the prefix.
+- `FlightC.hx` says it was generated by a script that is not part of this
+  change; treat it as a hand-maintained file here.
+
+### Defines
+
+The files read one define of their own:
+
+- `flight_host_desktop_locale`: enables `NativeDesktopLocale`'s SDL lookup.
+  Without it, `NativeDesktopLocale.get()` and `getUserFolder()` return `null`.
+
+Otherwise they test only target flags: `js`, `html5`, `flight_esm`, `hl`,
+`cpp`, `sys`, `target.threaded`, `ios`, `tvos`, `android`, `macro`.
+
+### Externs two of the files need
+
+Two of the files use Flight types that the externs checked in at `211d540c`
+don't carry, although Flight itself defines them:
+
+- `NativeDesktopLocale.hx` with `flight_host_desktop_locale` defined uses
+  `HostSdlServices`, from Flight's `host-sdl-services` feature.
+- `FlightC.hx` on hxcpp declares `beginWgpuCustomDraw`, which returns
+  `FlightWgpuCustomDrawHandle`. That raw type is not in the checked-in hxcpp
+  externs. On HashLink the same declaration uses `hl.Abstract` and checks.
+
+Both check against externs generated with Flight's desktop host features on.
+To take the set before those externs land, leave `flight_host_desktop_locale`
+off and drop the custom-draw declarations from `FlightC.hx`, or take the set
+with the externs update.
+
+### Checking
+
+In the flight-hx checkout, after the copy:
+
+```sh
+classes=$(ls lib/flight/host/*.hx | xargs -n1 basename | sed 's/\.hx$//' \
+  | grep -v FlightEsmGenerator | sed 's/^/flight.host./')
+
+# JavaScript
+haxe -cp lib --macro "flight_hx.Package.configure()" -D html5 -D flight_esm \
+  --no-output -js out.js $classes
+
+# The ESM build macro
+haxe -cp lib --macro "flight_hx.Package.configure()" -D html5 -D flight_esm \
+  --no-output -js out.js flight.host.FlightEsmGenerator
+
+# HashLink and hxcpp, against the checked-in externs. Package.configure() needs
+# staged native binaries for these targets, so the externs go on the class path
+# directly.
+haxe -cp lib -cp generated/externs --no-output -hl out.hl $classes
+haxe -cp lib -cp generated/externs --no-output -cpp out-cpp $classes
+```
+
+Results at `211d540c`, with no other library on the class path:
+
+| Check | Result |
+| --- | --- |
+| JavaScript, 17 files | passes |
+| `FlightEsmGenerator` | passes |
+| HashLink, 17 files | passes |
+| HashLink, with `-D flight_host_desktop_locale` | `NativeDesktopLocale` fails: `HostSdlServices` not found |
+| hxcpp, 17 files | `FlightC` fails: `FlightWgpuCustomDrawHandle` not found |
+| HashLink and hxcpp, against externs built with the desktop host features, the define on | pass |
+
+## The blocked set
+
+These call functions that Flight does not export yet. They are kept here so the
+whole package can be read together; they are not ready to take. Each waits on
+the native functions named, which today come from native code built into
+Flight's library outside flight-hx.
+
+| File | Adds | Waits on native |
+| --- | --- | --- |
+| `AudioDevice.hx` | shared audio output over Flight's audio device | audio, audio samples; also an audio clip type that is not proposed |
+| `AudioVoice.hx` | a voice over Flight's audio mixer | audio, audio samples; also an audio clip type that is not proposed |
+| `BrowserGamepadInput.hx` | browser gamepad polling with raw and standard events | gamepad |
+| `ChildProcess.hx` | child processes | a process C binding compiled at app build time |
+| `ClipboardText.hx` | plain-text clipboard over Flight's host | text |
+| `CompressionBuffers.hx` | byte ranges in and out of Flight's compression | compression |
+| `DesktopDisplayOrientation.hx` | display orientation over Flight's SDL services | display |
+| `DesktopFileDialog.hx` | file dialogs over Flight's host dialog | dialog |
+| `DesktopGamepadInput.hx` | gamepads over Flight's host gamepad API | gamepad |
+| `DesktopInput.hx` | record queues of one desktop window | input, keyboard; its records also carry a framework key-code type |
+| `DesktopServices.hx` | process-wide SDL services over Flight's host | audio, audio samples, dialog, gamepad, text |
+| `DesktopWindow.hx` | one window and its input queues over Flight's host | display, input, keyboard, window; its records also carry a framework key-code type |
+| `FlightDesktopKeyboardInput.hx` | text input and IME over Flight's keyboard | input, keyboard |
+| `FlightDesktopPointerInput.hx` | pointer input over Flight's host | input, keyboard |
+| `FlightDesktopWindowGeometry.hx` | window geometry and operations over Flight's host | display, input, keyboard, window; its records also carry a framework key-code type |
+| `GamepadHost.hx` | gamepad and motion sensor records | gamepad |
+| `ImageEncoding.hx` | Flight's PNG and JPEG encoders over RGBA bytes | bitmap |
+| `JoystickHost.hx` | raw controller inventory and events | gamepad |
+| `NativeImageCodecs.hx` | Flight's native PNG/JPEG decoder to owned RGBA | bitmap, and a bitmap C binding compiled at app build time |
