@@ -1655,7 +1655,8 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
   raw extern has. Until then `lime/tools/flight/flight-typed-calls.mjs` (run by `build-flight-desktop.mjs`) routes those 134
   through a forwarder that casts each argument to the C parameter type, as do the five of this repo's own externs
   that bind such a function (`FlightC` and the custom shader effect binding). On HashLink the facade's `hl.Bytes` still
-  fits. `EmbeddedFonts` follows the HashLink and hxcpp rename of `TextHostPointer` to
+  fits. **Resolved by flight-hx 0.8.0** (patches 0026 and 0027 type the facades): `flight-typed-calls.mjs` and
+  `FlightC` are removed, and the custom shader effect binding calls `flight.nativeapi`. `EmbeddedFonts` follows the HashLink and hxcpp rename of `TextHostPointer` to
   `TextHostUint8Pointer`.
 - **Build: the Winit host links the canvas host (84b628fed).** The desktop header now has a `FLIGHT_HOST_CANVAS`
   section, so `lime/tools/flight/build-flight-desktop.mjs` adds it to the profile's expected sections beside its own.

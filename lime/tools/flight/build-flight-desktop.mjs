@@ -3,7 +3,6 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import os from 'node:os';
 import path from 'node:path';
 import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
-import { writeTypedCallHeader } from './flight-typed-calls.mjs';
 
 const [flightPath, hashLinkPath, packagePath, ...options] = process.argv.slice(2);
 // --release builds Flight's release profile (lime-flight's cached library); the default is the tuned dev profile the
@@ -120,7 +119,6 @@ if (hlInclude) {
   for (const {directory, name} of nativeBindings) {
     copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
   }
-  writeTypedCallHeader(output);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

@@ -63,7 +63,7 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | Event | lime → `lime.app.Event` | no | Lime's Event (Lime-exact, from Lime) | EventMacro; lime 1, openfl 2 |
 | EventMacro | lime → `lime._internal.macros.EventMacro` | no | Lime's Event macro | none; Event |
 | FileWatchers | lime | no | Lime 8.4's file watchers over efsw (third-party) | native/file-watcher; lime 1 |
-| FlightC | lime | yes | untyped Flight C functions by symbol (the typed-call workaround) | Flight C API; openfl 1 |
+| FlightC | removed | yes | was untyped Flight C functions by symbol; replaced by `flight.nativeapi` at flight-hx 0.8.0 | none |
 | FlightDesktopAudioAuxiliarySlot | lime | no | OpenAL auxiliary slots (lime.media.openal) over the sample overlay | overlay desktop-audio-samples; lime 2 |
 | FlightDesktopAudioSamples | lime | no | the desktop sample stream OpenAL-style playback uses | overlay desktop-audio-samples; lime 1, openfl 2 |
 | FlightDesktopKeyboardInput | lime | yes | text input and IME over Flight's keyboard | overlay desktop-keyboard; openfl 4 (lime's window uses it through DesktopWindow) |
@@ -181,7 +181,7 @@ Flight's internals).
 | Script | Reason |
 |---|---|
 | flight-native.mjs, flight-toolchain.mjs, hashlink-runtime.mjs, build-flight-desktop.mjs, flight-pin.mjs, stage-flight-runtime-file.mjs | the native sidecar, Flight package and HashLink builds and their cache (lime) |
-| flight-typed-calls.mjs | generates the typed-call workaround (with FlightC); flight-hx proposal |
+| flight-typed-calls.mjs | removed at flight-hx 0.8.0, whose facades are typed |
 | flight-web-bundle.mjs, flight-esm-runtime.mjs, bundle-flight-html5.mjs | Flight's web package and HTML5 bundling, which lime's tools run |
 | build-flight-app.mjs | builds an app without Lime's tools (gate probes, openfl's HTML5 ESM path); kept with the tools, as the harnesses call it |
 

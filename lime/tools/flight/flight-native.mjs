@@ -46,7 +46,7 @@ async function ensure() {
   const hash = createHash('sha256');
   hash.update(JSON.stringify({ flightHxCommit, flightSourceCommit, flightPackageVersion, platform, nativeManifestPatches, nativeOverlayPatches }));
   // Flight's HashLink adapter compiles against HashLink's headers from lime/native/hashlink, so they key it too
-  for (const file of [...files(path.join(host, 'native/flight')), path.join(hashLinkInclude, 'hl.h'), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-typed-calls.mjs', 'flight-pin.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'tools/flight', name))].sort()) {
+  for (const file of [...files(path.join(host, 'native/flight')), path.join(hashLinkInclude, 'hl.h'), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-pin.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'tools/flight', name))].sort()) {
     hash.update(path.relative(host, file) + '\0');
     hash.update(readFileSync(file));
   }

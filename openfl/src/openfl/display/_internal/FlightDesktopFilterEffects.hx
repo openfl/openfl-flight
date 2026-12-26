@@ -297,7 +297,8 @@ private class EffectAbi
 	public static inline function setShaderKey(effect:Ptr, key:String):Void EffectNative.setShaderKey(native(effect), text(key));
 
 	public static inline function setUniformNumbers(effect:Ptr, name:String, values:Ptr, count:Int):Void
-		EffectNative.setUniformNumbers(native(effect), text(name), native(values), count);
+		flight.nativeapi.NativeSet.setCustomShaderEffectUniformNumbers(flight.nativeapi.Handles.HandleRefOfCustomShaderEffect.fromRaw(native(effect)), name,
+			flight.nativeapi.Handles.HandleFloatConst.fromRaw(#if hl native(values) #else untyped __cpp__("(const float *){0}", native(values)) #end), count);
 
 	public static inline function upcast(effect:Ptr):Ptr return boxed(EffectNative.upcast(native(effect)));
 
@@ -334,8 +335,6 @@ private class EffectAbi
 
 #if cpp
 @:include("flight_ffi.h")
-// FLIGHT_TYPED_CALL casts to the C parameter types (lime/tools/flight/flight-typed-calls.mjs)
-@:include("flight_typed_call.h")
 #end
 private extern class EffectNative
 {
@@ -344,9 +343,6 @@ private extern class EffectNative
 
 	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_shader_key") #else @:native("flight_set_custom_shader_effect_shader_key") #end
 	static function setShaderKey(effect:NativePtr, key:NativeText):Bool;
-
-	#if hl @:hlNative("flight", "flight_set_custom_shader_effect_uniform_numbers") #else @:native("FLIGHT_TYPED_CALL(flight_set_custom_shader_effect_uniform_numbers)") #end
-	static function setUniformNumbers(effect:NativePtr, name:NativeText, values:NativePtr, count:Int):Void;
 
 	#if hl @:hlNative("flight", "flight_upcast_custom_shader_effect") #else @:native("flight_upcast_custom_shader_effect") #end
 	static function upcast(effect:NativePtr):NativePtr;
