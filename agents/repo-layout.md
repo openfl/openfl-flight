@@ -34,6 +34,14 @@ libraries and HashLink always come from lime.
 - **2026-12-26:** `host/` was sorted into `lime/` and `openfl/`. The install is
   three dev lines: openfl, lime and flight.
 
+## Native names
+
+The HashLink bindings keep their `flighthost_*` library and C symbol names
+(`flighthost_curl.hdll`, `flighthost_process.h`), and lime-flight's overlays in
+Flight's library keep their `openfl_*` symbols. They are internal, and renaming
+them touches every binding's C source, so they are renamed when the native code
+is restructured for the Flight 0.8.0 sidecar (review, 2026-12-26).
+
 ## Open
 
 - **Publishing.** The libraries are named `openfl` and `lime`, as the APIs they

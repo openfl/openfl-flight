@@ -782,8 +782,9 @@ launcher does.
   platforms report that only Linux is supported yet. User builds no longer
   read openfl-flight's own environment variables (review): the host layer is
   found through Haxelib, in lime (no `FLIGHTHOST_ROOT`); the native cache location
-  and job count are `-D flight_native_cache`/`_jobs` or the Lime config
-  values `FLIGHT_NATIVE_CACHE`/`_JOBS`; the HaxeFlixel gate's staging
+  and job count are the Lime config values `FLIGHT_NATIVE_CACHE`/`_JOBS`,
+  then `-D flight_native_cache`/`_jobs` (review, 12-26: config first, as
+  `HL_PATH`; tests point `LIME_CONFIG` at their own config file); the HaxeFlixel gate's staging
   hook left the tools. `scripts/check-user-build-env.mjs` (gate) fails when
   a file on the user build path reads a removed name. HashLink's
   `HASHLINK_INCLUDE` and `FLIGHT_HL_RUNTIME` went with HashLink built from
@@ -1114,8 +1115,8 @@ loaded. Each easy handle trusts the platform's roots and Lime's bundled ones
 through Lime's `CURLCertificates.cpp`, until the application sets its own
 `CAINFO` or `CAPATH`, as Lime 8.4 does. hxcpp builds the libraries from the
 same lists. HashLink builds them into one static archive through
-`lime._internal.flight.NativeToolkit`, cached per user (`-D flight_native_cache`, the
-Lime config value `FLIGHT_NATIVE_CACHE`, or the OS cache directory) and keyed by library, pins, lists, compiler and target. A
+`lime._internal.flight.NativeToolkit`, cached per user (the
+Lime config value `FLIGHT_NATIVE_CACHE`, `-D flight_native_cache`, or the OS cache directory) and keyed by library, pins, lists, compiler and target. A
 missing cache compiles from source. `versionInfo` returns Lime 8.4's record
 (`age`, `features`, `versionNum`). Blocking `perform` and `wait` calls leave
 hxcpp's collector zone, as they release HashLink's. Browser and eval expose

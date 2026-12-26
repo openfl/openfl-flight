@@ -18,10 +18,11 @@ class LimeConfig
 	/** The -D `define` value, else Lime's config value `name`, else null **/
 	public static function setting(define:String, name:String):Null<String>
 	{
-		final defined = Context.definedValue(define);
-		if (defined != null && defined != "" && defined != "1") return defined;
+		// Lime's config value first, as HL_PATH is read, then the define
 		final value = get(name);
-		return value == null || value == "" ? null : value;
+		if (value != null && value != "") return value;
+		final defined = Context.definedValue(define);
+		return defined == null || defined == "" || defined == "1" ? null : defined;
 	}
 
 	/** Lime's config value `name` (a `<set name=... value=.../>`), or null **/

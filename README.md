@@ -58,8 +58,8 @@ Nothing else is set up by hand:
 - **The `lime` tools** compile once to Neko in `lime/.cache/` and need neither stock Lime nor any other haxelib.
   `lime rebuild tools` compiles them again.
 - **Settings** come from the project, `-D` defines and Lime's config (`lime config NAME value`), as stock Lime's do:
-  `FLIGHT_NATIVE_CACHE` and `FLIGHT_NATIVE_JOBS` (or `-Dflight_native_cache` and
-  `-Dflight_native_jobs`) set where and how many at once the HashLink bindings' vendored libraries compile.
+  Lime's config values `FLIGHT_NATIVE_CACHE` and `FLIGHT_NATIVE_JOBS` (`lime config FLIGHT_NATIVE_CACHE <dir>`), or
+  else `-Dflight_native_cache` and `-Dflight_native_jobs`, set where and how many at once the HashLink bindings' vendored libraries compile.
 - **A wrong pin** stops the build with the commit the flight-hx clone has and the one it needs.
 
 openfl declares lime and flight as its dependencies, and lime declares flight, as stock OpenFL depends on Lime;

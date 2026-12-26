@@ -22,8 +22,8 @@ private typedef ToolkitGroup =
 	The vendored third-party libraries (native/thirdparty) for HashLink bindings. It reads the same toolkit.xml that
 	hxcpp includes for C++, with Lime's file lists, and builds the groups a binding links into one static archive.
 
-	The archive is a product cache, not required: it is kept in a per-user directory (-D flight_native_cache,
-	Lime's config value FLIGHT_NATIVE_CACHE, or the OS cache directory), keyed by the libraries, their pins,
+	The archive is a product cache, not required: it is kept in a per-user directory (Lime's config value
+	FLIGHT_NATIVE_CACHE, -D flight_native_cache, or the OS cache directory), keyed by the libraries, their pins,
 	their file lists and configuration, the compiler and the target, and a missing or unreadable cache compiles from
 	source.
 **/
@@ -137,8 +137,8 @@ class NativeToolkit
 	}
 
 	/**
-		-D flight_native_cache, Lime's config value FLIGHT_NATIVE_CACHE (lime config FLIGHT_NATIVE_CACHE
-		<dir>), or lime-flight/native in the user's cache directory
+		Lime's config value FLIGHT_NATIVE_CACHE (lime config FLIGHT_NATIVE_CACHE
+		<dir>), -D flight_native_cache, or lime-flight/native in the user's cache directory
 	**/
 	public static function cacheDirectory():String
 	{
@@ -288,7 +288,7 @@ class NativeToolkit
 				jobs.push({program: program, arguments: arguments, object: object, file: file});
 			}
 		}
-		// -D flight_native_jobs or Lime's config value FLIGHT_NATIVE_JOBS, else one per processor
+		// Lime's config value FLIGHT_NATIVE_JOBS or -D flight_native_jobs, else one per processor
 		final limit = Std.parseInt(LimeConfig.setting("flight_native_jobs", "FLIGHT_NATIVE_JOBS") ?? "") ?? processorCount();
 		// Up to `limit` compilers run at once. The macro interpreter has no threads and can only wait for a process
 		// to end, so the oldest is waited for, its errors read first so that a full pipe cannot stall it
