@@ -28,7 +28,7 @@ Where things land:
 against C headers alone (third-party code, the OS, HashLink); **Flight C API** calls libflight_ffi's public C
 functions; **Flight-typed** is compiled into Flight's Rust build and uses its internals (`flight_sdk`).
 
-## Haxe (host/src/flighthost, 95 files; with them the bundled `public_suffix_list.dat` and its `MPL-2.0.txt` go to openfl with PublicSuffixList)
+## Haxe (host/src/flighthost, 95 files; with them the bundled `public_suffix_list.dat` and its `MPL-2.0.txt` go to lime with PublicSuffixList)
 
 | File | Goes to | flight-hx proposal | Reason | Depends on / used by |
 |---|---|---|---|---|
@@ -85,10 +85,10 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | LocalConnectionTransport | openfl | no | transport for Flash's LocalConnection (Flash-exact) | native/local-connection; openfl 1 |
 | LocalSockets | lime | no | Lime 8.4's local sockets over native-ipc (third-party) | native/local-socket; lime 2 |
 | LzmaCompress | lime | no | LZMA SDK (third-party) for lime.utils.Bytes | native/lzma; lime 1 |
-| NativeAudioCodecs | openfl | no | openfl.media.Sound decoding with OpenFL's PCM rounding over Flight's codecs (only OpenFL) | native/audio (Flight C API); openfl 1 |
-| NativeAudioPCM | openfl | no | Sound.loadPCMFromByteArray storage rules (Flash-exact) | Flight audio; openfl 1 |
+| NativeAudioCodecs | lime | no | decoding with OpenFL's PCM rounding over Flight's codecs; lime's AudioClip uses it | native/audio (Flight C API); openfl 1 |
+| NativeAudioPCM | lime | no | Flash's PCM storage rules; lime's AudioClip and WavePCM use it | Flight audio; openfl 1 |
 | NativeBindingBuild | lime | no | the native sidecar build (`@:buildXml`/HashLink libraries) | NativeToolkit; openfl macro, lime FlightDefines, 23 host files |
-| NativeCookieJar | openfl | no | process-wide cookies for openfl.net on native (only OpenFL) | PublicSuffixList; openfl 1 |
+| NativeCookieJar | lime | no | process-wide cookies; lime's NativeURLRequest uses it | PublicSuffixList; openfl 1 |
 | NativeDesktopLocale | lime | yes | locale over Flight's SDL services | Flight services; lime 1, openfl 2 |
 | NativeGLCommands | lime | no | raw GL on Flight's SDL context for lime.graphics.opengl (Lime-exact GL surface; openfl's Stage3D uses it through lime) | SDL GL (dlopen); lime 5, openfl 1 |
 | NativeGLObject | lime | no | GL name bookkeeping for lime.graphics.opengl | none; lime 2 |
@@ -103,7 +103,7 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | NetworkInterfaces | lime | no | Lime 8.4's network interface listing (Lime code) | native/network; lime 1 |
 | PixelAlpha | lime | no | Lime's fixed-point alpha multiplier (Lime-exact) | none; lime 1, openfl 1 |
 | Promise | lime → `lime.app.Promise` | no | Lime's Promise | Future; lime 1, openfl 1 |
-| PublicSuffixList | openfl | no | public suffix check for NativeCookieJar | none; NativeCookieJar |
+| PublicSuffixList | lime | no | public suffix check for NativeCookieJar | none; NativeCookieJar |
 | RenderContext | lime → `lime.graphics.RenderContext` | no | Lime's RenderContext | none; lime 5, openfl 4 |
 | RenderContextAttributes | lime → `lime.graphics.RenderContextAttributes` | no | Lime's | none; lime 2, openfl 4 |
 | RenderContextType | lime → `lime.graphics.RenderContextType` | no | Lime's | none; lime 2, openfl 5 |
@@ -154,7 +154,7 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | video | lime/native/video | C-only | Lime's video over GStreamer |
 | webview | lime/native/webview | C-only | StageWebView client |
 | zlib | lime/native/zlib | C-only | zlib-ng |
-| audio | openfl/native/audio | Flight C API | openfl.media.Sound decoding (only OpenFL) |
+| audio | lime/native/audio | Flight C API | audio decoding for NativeAudioCodecs (lime) |
 | bitmap | lime/native/bitmap | Flight C API | Flight's image decoders, used by both; flight-hx proposal |
 | process | openfl/native/process | Flight C API | NativeProcess (only OpenFL); flight-hx proposal for the C side |
 | local-connection | openfl/native/local-connection | C-only | Flash's LocalConnection |
@@ -187,7 +187,8 @@ Flight's internals).
 
 ## Counts
 
-- Haxe: 95 files (+ FlightHostRun, removed). lime 84 (10 renamed: 9 to Lime's own `lime.*` names, EventMacro to
-  `lime._internal.macros`), openfl 11. flight-hx proposals: 40.
-- Native: 26 folders. lime 21 plus the overlay folder, openfl 4. C-only 22, Flight C API 3 (audio, bitmap, process),
+- Haxe: 95 files (+ FlightHostRun, removed). lime 88 (10 renamed: 9 to Lime's own `lime.*` names, EventMacro to
+  `lime._internal.macros`), openfl 7. flight-hx proposals: 40. Four files first marked openfl (NativeAudioCodecs,
+  NativeAudioPCM, NativeCookieJar, PublicSuffixList) go to lime because lime files use them; lime cannot import openfl.
+- Native: 26 folders. lime 22 plus the overlay folder, openfl 3. C-only 22, Flight C API 3 (audio, bitmap, process),
   Flight-typed 1 (21 overlays).
