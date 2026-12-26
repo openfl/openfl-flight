@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -15,18 +15,17 @@ export function prepareFlightRuntimeMacro(sdk, classpath) {
     + 'Context.fatalError("Could not stage Flight native runtime file: " + source, Context.currentPos());'));
 }
 
+// Copies a file of Flight's cached package beside an application. It is never hard-linked: Lime's update step copies
+// the package's ndll over the application's copy, which, as a link, truncated the cached file for every build
+// (integration-d912a419). A reflink is used where the file system has them, and the copy is left writable, as the
+// cache's files are read-only (flight-native.mjs).
 export function stageFlightRuntimeFile(source, destination) {
   const directory = mkdtempSync(path.join(path.dirname(destination), '.flight-runtime-'));
   const staged = path.join(directory, path.basename(destination));
   try {
-    const file = realpathSync(source);
-    try {
-      linkSync(file, staged);
-    } catch (error) {
-      if (error.code !== 'EXDEV') throw error;
-      copyFileSync(file, staged);
-    }
-    // Replace the directory entry so a rebuild cannot write through an existing hardlink.
+    copyFileSync(realpathSync(source), staged, constants.COPYFILE_FICLONE);
+    chmodSync(staged, statSync(staged).mode | 0o200);
+    // Replace the directory entry, so an earlier hard link from a cache staged by an older lime-flight is not written through
     renameSync(staged, destination);
   } finally {
     rmSync(directory, { recursive: true, force: true });

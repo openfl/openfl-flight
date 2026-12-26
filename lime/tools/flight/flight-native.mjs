@@ -11,7 +11,7 @@
 // the directory.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { flightHxCommit, flightPackageVersion, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
 import { ensureCMake, preflight } from './flight-toolchain.mjs';
@@ -56,7 +56,17 @@ async function ensure() {
   const directory = path.join(cache, key);
   // --rebuild (lime rebuild linux) builds the package again even when it is cached
   const rebuild = args.includes('--rebuild');
-  if (!rebuild && existsSync(path.join(directory, 'haxelib.json')) && (!needHashLink || hasHashLinkAdapter(directory))) return directory;
+  if (!rebuild && existsSync(path.join(directory, 'haxelib.json')) && (!needHashLink || hasHashLinkAdapter(directory))) {
+    // A cached file that no longer matches the package's artifact manifest was changed after it was built; it is built
+    // again rather than failing in flight-hx's check
+    const changed = changedArtifact(directory);
+    if (changed == null) {
+      protect(directory);
+      return directory;
+    }
+    if (args.includes('--cached-only')) throw new Error(`The cached Flight desktop package at ${directory} has changed (${changed}); the next Linux build makes it again.`);
+    process.stderr.write(`The cached Flight desktop package at ${directory} has changed (${changed}); building it again.\n`);
+  }
   // --cached-only: a command that builds nothing (lime display) takes the cached package or none
   if (args.includes('--cached-only')) throw new Error('No cached Flight desktop package yet; the first Linux build makes it.');
 
@@ -81,10 +91,38 @@ async function ensure() {
   rmSync(`${directory}.symbols`, { recursive: true, force: true });
   renameSync(building, directory);
   if (existsSync(`${building}.symbols`)) renameSync(`${building}.symbols`, `${directory}.symbols`);
+  protect(directory);
+  if (existsSync(`${directory}.symbols`)) protect(`${directory}.symbols`);
   // Keep only this build: an earlier key's package is a stale pin or patch set.
   for (const name of readdirSync(cache)) if (name !== key && name !== `${key}.symbols` && !name.includes('.building-')) rmSync(path.join(cache, name), { recursive: true, force: true });
   process.stderr.write(`Built Flight's library in ${Math.round((Date.now() - started) / 1000)} s: ${directory}\n`);
   return directory;
+}
+
+// The first file of the package's artifact manifest (native/artifacts/<platform>.json) whose size or SHA-256 differs,
+// or null when they all match
+function changedArtifact(directory) {
+  const artifacts = path.join(directory, 'native/artifacts');
+  if (!existsSync(artifacts)) return 'native/artifacts';
+  for (const name of readdirSync(artifacts).filter(name => name.endsWith('.json'))) {
+    const manifest = JSON.parse(readFileSync(path.join(artifacts, name), 'utf8'));
+    for (const entry of manifest.files ?? []) {
+      const file = path.join(directory, entry.path);
+      if (!existsSync(file) || statSync(file).size !== entry.size) return entry.path;
+      if (entry.sha256 && createHash('sha256').update(readFileSync(file)).digest('hex') !== entry.sha256) return entry.path;
+    }
+  }
+  return null;
+}
+
+// The cached package's files are read-only: applications get copies (stage-flight-runtime-file.mjs), so a step that
+// writes to one fails instead of changing the cache every build shares. Its folders stay writable, so it can be
+// replaced and removed.
+function protect(directory) {
+  for (const file of files(directory)) {
+    const mode = statSync(file).mode;
+    if (mode & 0o222) chmodSync(file, mode & ~0o222);
+  }
 }
 
 // The registered flight-hx must be the pinned commit, with its Flight dependency rehydrated at the pinned source.
