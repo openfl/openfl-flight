@@ -252,6 +252,14 @@ This follows Flash. Flash documents `GridFitType.PIXEL` as fitting text to the p
 
 Observed: HaxeFlixel FlxPexParser's centred caption, openfl-flight against real Lime, 1.64% on the frame clock, inside the unchanged 2% threshold. No fixture or suite case asserts the rounded offset; record one here if one ever does.
 
+## TextField underline position and thickness (review-f68cb2d8)
+
+Flight's rich text draw (`draw_rich_text_to_canvas` in flight-scene2d-gl, and the canvas path in flight-scene2d-canvas) strokes an underline at the baseline plus the line's descent, `size / 16` thick. OpenFL 9.5.2's native CairoTextField places it from the font's own metrics: `-underlinePosition / unitsPerEM * size` below the baseline, `underlineThickness / unitsPerEM * size` thick, falling back to `floor(ascent * 0.185) + 0.5` and `max(1, 0.05 * size)` when the font has none. With NotoSerif at 12-32 px Flight's line sits 2-5 px lower than stock and is thicker.
+
+The desktop text overlay (`lime/native/flight/desktop-text-canvas`) skips Flight's decoration strokes while Flight draws the text, then draws each underlined run the way CairoTextField does, using the font metrics from Flight's text host.
+
+Covered by `test/display-smoke/src/TextUnderlineCapture.hx`: underline rows for sizes 12, 16, 20 and 32 captured on stock OpenFL 9.5.2 + Lime 8.4.0-rc.1 (hxcpp). Flight's default path draws the same low line (evidence/repin-9260/measure-textfield), so this is a Flight feedback item: decorations from the font's underline metrics, as Flash and OpenFL draw them.
+
 ## Chromium canvas-upload race (review-e4a82479)
 
 Under CPU or browser load, Chromium can upload a 2D canvas as a WebGL texture without the draws issued to that canvas just before. HaxeFlixel FlxText draws its text twice in one frame, the second time after a later change, so a frame could show the first draw:

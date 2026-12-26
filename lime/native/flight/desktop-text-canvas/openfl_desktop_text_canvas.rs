@@ -44,6 +44,9 @@ struct CanvasState {
     path: PathBuilder,
     style: CanvasStyle,
     stack: Vec<CanvasStyle>,
+    // Set while Flight draws rich text: its only strokes there are text decorations, which this
+    // overlay draws itself from the font's underline metrics, as stock OpenFL's Cairo renderer does.
+    skip_strokes: bool,
 }
 
 struct TextCanvas {
@@ -106,7 +109,7 @@ impl TextCanvas {
         }
         let canvas = Arc::new(Self {
             host, width, height,
-            state: Mutex::new(CanvasState { pixmap: Pixmap::new(width, height)?, path: PathBuilder::new(), style: CanvasStyle::default(), stack: Vec::new() }),
+            state: Mutex::new(CanvasState { pixmap: Pixmap::new(width, height)?, path: PathBuilder::new(), style: CanvasStyle::default(), stack: Vec::new(), skip_strokes: false }),
         });
         CANVASES.lock().ok()?.insert(Arc::as_ptr(&canvas) as usize, Arc::downgrade(&canvas));
         Some(canvas)
@@ -452,6 +455,7 @@ impl Canvas2DContext for TextCanvas {
 
     fn stroke(&self) {
         let mut state = self.state.lock().unwrap();
+        if state.skip_strokes { return }
         let CanvasState { pixmap, path, style, .. } = &mut *state;
         if let Some(path) = path.clone().finish() { stroke_path(pixmap, style, &path); }
     }
@@ -613,13 +617,66 @@ unsafe fn rasterize_text(
     let inset = if data.border { 1.0 } else { 0.0 };
     let content_width = (field_width - inset).max(0.0) as f32;
     let content_height = (field_height - inset).max(0.0) as f32;
+    canvas.state.lock().unwrap().skip_strokes = true;
     draw_rich_text_to_canvas(&*canvas, &field, &layout, content_width, content_height, &text);
+    canvas.state.lock().unwrap().skip_strokes = false;
+    draw_underlines(&canvas, &field, &layout, content_width, content_height);
     drop(field);
     draw_gl_text_input_overlay(&context, &source, &layout, content_width, content_height, &text);
 
     let state = canvas.state.lock().unwrap();
     unsafe { std::slice::from_raw_parts_mut(pixels, length as usize) }.copy_from_slice(state.pixmap.data());
     true
+}
+
+/// Underlines as stock OpenFL 9.5.2's CairoTextField draws them: from the font's own underline
+/// position (FreeType's centre value) and thickness, falling back to `floor(ascent * 0.185) + 0.5` below the baseline and
+/// `max(1, 0.05 * size)` thick when the font has none. Flight places them at the baseline plus the
+/// group descent with a size / 16 line, about 3 px lower at 20 px (agents/flight-gaps.md).
+fn draw_underlines(canvas: &TextCanvas, field: &RichText, layout: &flight_sdk::TextLayoutResult, field_w: f32, field_h: f32) {
+    let data = &field.data;
+    let first_visible_line = data.scroll_v - 1.0;
+    let scroll_y = if first_visible_line > 0.0 {
+        layout.line_heights.iter().take(first_visible_line as usize).map(|height| f64::from(*height)).sum::<f64>()
+    } else { 0.0 };
+    let mut drawn = false;
+    for group in &layout.groups {
+        if (group.line_index as f64) < first_visible_line { continue }
+        let format = group.format.read().unwrap();
+        if !format.underline.unwrap_or(false) { continue }
+        if !drawn {
+            canvas.save();
+            canvas.begin_path();
+            canvas.rect(0.0, 0.0, f64::from(field_w), f64::from(field_h));
+            canvas.clip("nonzero");
+            drawn = true;
+        }
+        let size = f64::from(format.size.unwrap_or(12.0));
+        let host = std::ptr::with_exposed_provenance_mut(canvas.host);
+        let metrics = crate::ffi_with_text_host(host, |entry| flight_host_text::measure_font_with_text_host(&entry.host, &format)).flatten();
+        let units = metrics.map_or(0.0, |metrics| f64::from(metrics.units_per_em));
+        let thickness = match metrics {
+            Some(metrics) if units > 0.0 && metrics.underline_thickness != 0.0 => f64::from(metrics.underline_thickness) / units * size,
+            _ => (0.05 * size).max(1.0),
+        };
+        let position = match metrics {
+            // The post table gives the top of the line; stock reads it through FreeType, whose
+            // face underline_position is the centre, the post value less half the thickness.
+            Some(metrics) if units > 0.0 && metrics.underline_position != 0.0 => {
+                -(f64::from(metrics.underline_position) - f64::from(metrics.underline_thickness) / 2.0) / units * size
+            }
+            _ => (f64::from(group.ascent) * 0.185).floor() + 0.5,
+        };
+        let x = f64::from(group.offset_x) - data.scroll_h;
+        let y = f64::from(group.offset_y) + f64::from(group.ascent) - scroll_y + position;
+        canvas.set_stroke_style(&compute_rgba_css_string(format.color.unwrap_or(data.text_color)));
+        canvas.set_line_width(thickness);
+        canvas.begin_path();
+        canvas.move_to(x, y);
+        canvas.line_to(x + f64::from(group.width), y);
+        canvas.stroke();
+    }
+    if drawn { canvas.restore() }
 }
 
 #[unsafe(no_mangle)]
