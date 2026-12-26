@@ -6,7 +6,9 @@ import hxp.Path;
 import hxp.System;
 import lime.tools.AssetHelper;
 import lime.tools.AssetType;
+import lime.tools.ConfigHelper;
 import lime.tools.HTML5Helper;
+import lime.tools.HashlinkHelper;
 import lime.tools.HXProject;
 import lime.tools.Platform;
 import lime.tools.PlatformTarget;
@@ -39,6 +41,11 @@ class FlightPlatform extends PlatformTarget
 		final launched = Sys.getEnv("LIME_FLIGHT_ROOT");
 		root = FileSystem.fullPath(launched != null && launched != "" ? launched : Haxelib.getPath(new Haxelib("lime"), true));
 		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
+		// As Lime's LinuxPlatform: Haxe's default HashLink version may be newer than the HashLink the build ships, so
+		// without HL_PATH the application targets that one's version (HashlinkHelper.BUNDLED_HL_VER, which
+		// host/native/hashlink is)
+		if (runtime == "hl" && project.haxedefs.get("hl-ver") == null && project.defines.get("HL_PATH") == null)
+			project.haxedefs.set("hl-ver", HashlinkHelper.BUNDLED_HL_VER);
 		applyWindowDefaults(runtime == "web");
 		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
 		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path ?? "bin"), outputTarget);
@@ -361,9 +368,10 @@ class FlightPlatform extends PlatformTarget
 				if (name == "flight.hdll") stageRuntimeFile(Path.combine(output, name), Path.combine(bin, name));
 				else if (StringTools.endsWith(name, ".hdll")) File.copy(Path.combine(output, name), Path.combine(bin, name));
 			}
-			File.copy(Path.combine(output, "app.hl"), Path.combine(bin, "app.hl"));
-			final launcher = Path.combine(root, "tools/templates/launch-hashlink.sh");
-			File.copy(launcher, executable);
+			// As Lime's HashlinkHelper.copyHashlink: HashLink's runtime beside the application, its hl as the
+			// executable, which runs hlboot.dat from the folder it starts in, and its libraries but sdl and openal
+			copyHashLinkRuntime();
+			File.copy(Path.combine(output, "app.hl"), Path.combine(bin, "hlboot.dat"));
 		}
 		else
 		{
@@ -376,6 +384,29 @@ class FlightPlatform extends PlatformTarget
 		}
 		final chmod = Sys.command("chmod", ["+x", executable]);
 		if (chmod != 0) Sys.exit(chmod);
+	}
+
+	/**
+		HashLink's runtime: Lime's config value HL_PATH, a HashLink build, as in stock Lime, otherwise the one flighthost
+		builds from host/native/hashlink once and caches (host/scripts/hashlink-runtime.mjs), as stock Lime ships the one
+		it builds from its hashlink submodule
+	**/
+	function copyHashLinkRuntime():Void
+	{
+		var runtimeDirectory = ConfigHelper.getConfigValue("HL_PATH");
+		if (runtimeDirectory == null)
+		{
+			final answer = Path.combine(targetDirectory, "hashlink-runtime.txt");
+			final result = Sys.command("node", [Path.combine(hostRoot(), "scripts/hashlink-runtime.mjs"), "--answer", answer]);
+			if (result != 0 || !FileSystem.exists(answer)) Log.error("HashLink's runtime is not available (host/scripts/hashlink-runtime.mjs)");
+			runtimeDirectory = StringTools.trim(File.getContent(answer));
+			FileSystem.deleteFile(answer);
+		}
+		System.copyFile(Path.combine(runtimeDirectory, "hl"), executable);
+		System.copyFile(Path.combine(runtimeDirectory, "libhl.so"), Path.combine(bin, "libhl.so"));
+		for (name in FileSystem.readDirectory(runtimeDirectory))
+			if (Path.extension(name) == "hdll" && name != "sdl.hdll" && name != "openal.hdll")
+				System.copyFile(Path.combine(runtimeDirectory, name), Path.combine(bin, name));
 	}
 
 	function stageRuntimeFile(source:String, destination:String):Void

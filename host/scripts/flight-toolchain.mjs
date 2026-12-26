@@ -31,7 +31,7 @@ export function flighthostCache() {
 }
 
 // As Lime's ConfigHelper: LIME_CONFIG, else ~/.lime/config.xml; a <set name=... value=.../>
-function limeConfig(name) {
+export function limeConfig(name) {
   const file = process.env.LIME_CONFIG || path.join(os.homedir(), '.lime', 'config.xml');
   if (!existsSync(file)) return null;
   const match = readFileSync(file, 'utf8').match(new RegExp(`<set\\s+name="${name}"\\s+value="([^"]*)"`));

@@ -18,8 +18,9 @@ You need Haxe 4.3 (with Neko, which its installers include), Node.js and Git. A 
 (through rustup, from <https://rustup.rs>) and a C and C++ compiler with make the first time, when flighthost builds
 Flight's library. CMake, which only SDL's source build uses, is fetched at a pinned version and cached; you need not
 install it. Before compiling anything, the build checks these and lists every missing one with the command that
-installs it. HashLink builds need HashLink (`hl` on the path, or `HASHLINK_INCLUDE` naming the directory with
-`hl.h`), and hxcpp builds need the hxcpp haxelib.
+installs it. HashLink builds need no HashLink installed: as stock Lime does, flighthost builds HashLink from its
+source (in `host/native/hashlink`) the first time and copies it beside the application (Lime's config value
+`HL_PATH` names another HashLink build). hxcpp builds need the hxcpp haxelib.
 
 Clone openfl-flight, and flight-hx at the commit in [host/scripts/flight-pin.mjs](host/scripts/flight-pin.mjs)
 (`flightHxCommit`), and prepare flight-hx's Node packages and its locked Flight source:

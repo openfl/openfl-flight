@@ -787,8 +787,28 @@ launcher does.
   values `FLIGHTHOST_NATIVE_CACHE`/`_JOBS`; the HaxeFlixel gate's staging
   hook left the tools. `scripts/check-user-build-env.mjs` (gate) fails when
   a file on the user build path reads a removed name. HashLink's
-  `HASHLINK_INCLUDE` and `FLIGHT_HL_RUNTIME` go with HashLink built from
-  source (next).
+  `HASHLINK_INCLUDE` and `FLIGHT_HL_RUNTIME` went with HashLink built from
+  source (below).
+- **HashLink built from source (2026-12-25).** Stock Lime builds HashLink
+  from its `hashlink` submodule and ships it beside the application; a
+  Flight application ran on whichever `hl` was installed, and its HashLink
+  libraries compiled against that HashLink's headers (`HASHLINK_INCLUDE`).
+  `host/native/hashlink` now carries HashLink c3f2a156 with Lime's `jit.c`
+  and `std/sys.c`, its PCRE2, its `ssl`, `uv`, `ui` and `mysql` libraries and
+  the libuv 1.52.0 sources `uv` needs on Linux (3.8 MB, 142 files; Lime links
+  the system's libuv). `host/scripts/hashlink-runtime.mjs` builds `hl`,
+  `libhl.so` and the four libraries into flighthost's cache in about 12 s
+  (Mbed TLS from `thirdparty`), and `lime build linux -hl` lays the output
+  out as Lime's `HashlinkHelper.copyHashlink` does: `hl` as the executable,
+  the application as `hlboot.dat`, `libhl.so` and the libraries beside it,
+  `-D hl-ver=1.16.0` as Lime sets for its bundled HashLink, and Lime's config
+  `HL_PATH` instead when set. The old launcher script is gone; as in stock,
+  `hl` finds `hlboot.dat` in the folder it starts in. Non-Lime HashLink builds
+  (`build-flight-app.mjs hl`) get the runtime beside `app.hl`. `lime rebuild hl`
+  builds it again. Every HashLink library (Flight's adapter, the bindings,
+  fmt) compiles against `host/native/hashlink/src`, whose `hl.h` keys Flight's
+  package. Unlike stock, `fmt.hdll` is still only copied beside applications
+  that bind it (`flighthost.HashLinkFormat`).
 - **Stock OpenFL through lime-flight's tools (2026-12-25).** Two
   regressions from the install work, found by integration on addd16c6. The
   generated entry code set `DisplayObject.__initStageReference`, which only

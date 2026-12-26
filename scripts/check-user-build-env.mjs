@@ -12,6 +12,7 @@ const removed = [
   'FLIGHTHOST_ROOT', // the flighthost haxelib, or host/ beside lime/
   'FLIGHTHOST_NATIVE_CACHE', 'FLIGHTHOST_NATIVE_JOBS', // -D flighthost_native_cache/_jobs, or Lime config values
   'HAXEFLIXEL_LINK_NATIVE_RUNTIME', 'HAXEFLIXEL_NATIVE_RUNTIME_ROOT', // the HaxeFlixel gate's old staging hook
+  'HASHLINK_INCLUDE', 'FLIGHT_HL_RUNTIME', // HashLink built from host/native/hashlink, or Lime's config value HL_PATH
 ];
 // The variable a name appears as in code: Sys.getEnv("X"), process.env.X or process.env['X'], $X or ${X} in a script
 const reads = name => new RegExp(`getEnv\\(\\s*["']${name}["']|process\\.env(\\.${name}\\b|\\[\\s*["']${name}["'])|\\$\\{?${name}\\b|environment\\.get\\(\\s*["']${name}["']`);

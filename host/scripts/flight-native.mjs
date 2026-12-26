@@ -6,8 +6,8 @@
 // Prints the package directory, or writes it to the --answer file. With --prebuilt (-Dflight_native=<dir>) it checks and uses that package. Otherwise it
 // uses the cached build in host/.native/<key> (ignored by Git), keyed by the pins, the overlay and patch sources, the
 // build scripts and the platform, and builds it there when it is missing: Flight's release profile, stripped, as
-// host/scripts/build-flight-desktop.mjs builds it. --hashlink requires the HashLink adapter (flight.hdll), which needs
-// HashLink's headers. --rebuild builds it again even when it is cached. Progress goes to stderr, so stdout carries only
+// host/scripts/build-flight-desktop.mjs builds it. --hashlink requires the HashLink adapter (flight.hdll), built against
+// HashLink's headers in host/native/hashlink. --rebuild builds it again even when it is cached. Progress goes to stderr, so stdout carries only
 // the directory.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import path from 'node:path';
 import { flightHxCommit, flightPackageVersion, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
 import { ensureCMake, preflight } from './flight-toolchain.mjs';
+import { hashLinkInclude, hashLinkRuntime } from './hashlink-runtime.mjs';
 
 const host = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -27,6 +28,9 @@ const needHashLink = args.includes('--hashlink');
 try {
   const prebuilt = option('--prebuilt');
   const directory = prebuilt ? checkPackage(path.resolve(prebuilt), needHashLink, 'The prebuilt Flight package (-Dflight_native)') : await ensure();
+  // lime rebuild hl (haxelib run flighthost rebuild hl) builds HashLink's runtime again too, as stock's rebuilds
+  // its HashLink from its submodule
+  if (needHashLink && args.includes('--rebuild')) await hashLinkRuntime({ rebuild: true });
   if (option('--answer')) writeFileSync(option('--answer'), directory + '\n');
   else process.stdout.write(directory + '\n');
 } catch (error) {
@@ -41,7 +45,8 @@ async function ensure() {
   if (!platform || process.arch !== 'x64') throw new Error(`flighthost builds Flight's library on x64 Linux, macOS and Windows; this is ${process.platform} ${process.arch}`);
   const hash = createHash('sha256');
   hash.update(JSON.stringify({ flightHxCommit, flightSourceCommit, flightPackageVersion, platform, nativeManifestPatches, nativeOverlayPatches }));
-  for (const file of [...files(path.join(host, 'native/flight')), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-typed-calls.mjs', 'flight-pin.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'scripts', name))].sort()) {
+  // Flight's HashLink adapter compiles against HashLink's headers from host/native/hashlink, so they key it too
+  for (const file of [...files(path.join(host, 'native/flight')), path.join(hashLinkInclude, 'hl.h'), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-typed-calls.mjs', 'flight-pin.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'scripts', name))].sort()) {
     hash.update(path.relative(host, file) + '\0');
     hash.update(readFileSync(file));
   }
@@ -55,11 +60,7 @@ async function ensure() {
   // --cached-only: a command that builds nothing (lime display) takes the cached package or none
   if (args.includes('--cached-only')) throw new Error('No cached Flight desktop package yet; the first Linux build makes it.');
 
-  const headers = hashLinkHeaders();
-  if (needHashLink && !headers) {
-    throw new Error('HashLink builds need HashLink\'s headers (hl.h) to build Flight\'s HashLink adapter. Install HashLink, or set ' +
-      'HASHLINK_INCLUDE to the directory holding hl.h.');
-  }
+  const headers = hashLinkInclude;
   // Every tool is checked before anything compiles; CMake (SDL's source build only) is the pinned one, fetched once
   preflight({ hashLink: needHashLink });
   const cmake = await ensureCMake();
@@ -154,19 +155,6 @@ function hasHashLinkAdapter(directory) {
   return existsSync(ndll) && readdirSync(ndll).some(platform => existsSync(path.join(ndll, platform, 'flight.hdll')));
 }
 
-// HASHLINK_INCLUDE, then beside the hl executable (FLIGHT_HL_RUNTIME or hl on the path: its include directory or its
-// parent's, as HashLink's releases and Lime's bundled copy lay it out), then the system include directories.
-function hashLinkHeaders() {
-  const candidates = [];
-  if (process.env.HASHLINK_INCLUDE) candidates.push(process.env.HASHLINK_INCLUDE);
-  const executable = process.env.FLIGHT_HL_RUNTIME ?? which('hl');
-  if (executable) {
-    const bin = path.dirname(realPath(executable));
-    candidates.push(path.join(bin, 'include'), path.join(bin, '../include'), path.join(bin, '../include/hl'));
-  }
-  candidates.push('/usr/local/include', '/usr/include', '/opt/homebrew/include');
-  return candidates.map(directory => path.resolve(directory)).find(directory => existsSync(path.join(directory, 'hl.h'))) ?? null;
-}
 
 function files(directory) {
   return readdirSync(directory).flatMap(name => {
@@ -192,15 +180,4 @@ function run(command, commandArgs) {
   return !result.error && result.status === 0;
 }
 
-function which(command) {
-  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
-    const candidate = path.join(directory, command);
-    if (directory && existsSync(candidate)) return candidate;
-  }
-  return null;
-}
 
-function realPath(file) {
-  const result = spawnSync('realpath', [file], { encoding: 'utf8' });
-  return result.status === 0 ? result.stdout.trim() : file;
-}

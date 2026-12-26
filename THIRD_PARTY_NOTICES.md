@@ -283,6 +283,14 @@ Morten S. Mikkelsen's zlib-style license in its header; minimp3 under CC0,
 [License](host/native/fmt/minimp3.LICENSE)), and the TurboJPEG API and its BMP and PPM image I/O from
 libjpeg-turbo `8ecba364` (license above).
 
+`host/native/hashlink` carries the HashLink runtime flighthost builds and copies beside HashLink applications, as
+stock Lime builds and ships it: HashLink `c3f2a156`'s VM (`src`), its PCRE2 10.x copy (`include/pcre`) and its
+`ssl`, `uv`, `ui` and `mysql` libraries, under the MIT license ([License](host/native/hashlink/LICENSE); PCRE2
+under the BSD 3-clause license with the PCRE2 exception, [License](host/native/hashlink/pcre/LICENCE)), with Lime
+8.4.0-rc.1's own `jit.c` and `std/sys.c` (MIT) in `custom/`, and libuv 1.52.0's common and Linux sources, which
+HashLink's `uv` library is built against (MIT, with parts under the licenses in
+[LICENSE-extra](host/native/hashlink/libuv/LICENSE-extra); [License](host/native/hashlink/libuv/LICENSE)).
+
 `host/native/dragdrop` carries native-desktop 1.2.2's X11 drag and drop
 (`project/src/DragDropLinux.cpp`, MIT), and `host/native/system` its Linux
 trash (`project/src/Trash.cpp`, MIT) and mounted volumes

@@ -13,8 +13,8 @@ import sys.io.File;
 /**
 	HashLink's fmt library (native/fmt) for a HashLink application that calls it: `haxe.crypto.Md5` and `Sha1`,
 	`haxe.zip.Compress` and `Uncompress`, and `hl.Format` all bind it. Stock Lime ships fmt.hdll beside the HashLink
-	runtime it bundles, linked against the system's libpng, libturbojpeg, libvorbisfile and zlib. A Flight application
-	runs on whichever HashLink is installed, which may have no fmt.hdll, so the application carries its own: HashLink's
+	runtime it bundles, linked against the system's libpng, libturbojpeg, libvorbisfile and zlib. The runtime flighthost
+	builds from native/hashlink leaves fmt out, so an application that uses it carries its own: HashLink's
 	fmt sources at the commit Lime 8.4.0-rc.1 pins, linked with the vendored libpng, libjpeg-turbo, zlib-ng, libogg and
 	libvorbis, and no system libraries.
 
@@ -85,10 +85,11 @@ class HashLinkFormat
 		File.copy(cached, Path.join([Path.directory(Compiler.getOutput()), "fmt.hdll"]));
 	}
 
-	/** The sources are fixed by their pins, so their names and sizes, with the compiler and hl.h, key the cache **/
+	/** The sources are fixed by their pins, so their names and sizes, with the compiler and the vendored hl.h, key the cache **/
 	private static function cacheKey(directory:String, sources:Array<String>):String
 	{
-		final parts = ["flighthost-fmt-1", Sys.getEnv("CC") ?? "cc", Sys.getEnv("HASHLINK_INCLUDE") ?? "",
+		final hl = Path.join([Path.directory(directory), "hashlink", "src", "hl.h"]);
+		final parts = ["flighthost-fmt-2", Sys.getEnv("CC") ?? "cc", Sha256.make(File.getBytes(hl)).toHex(),
 			Sha256.make(File.getBytes(Path.join([directory, "fmt.c"]))).toHex()];
 		for (file in sources) parts.push(Path.withoutDirectory(Path.directory(file)) + "/" + Path.withoutDirectory(file) + ":"
 			+ FileSystem.stat(file).size);

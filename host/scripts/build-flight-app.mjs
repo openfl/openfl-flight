@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { flightPackageVersion } from './flight-pin.mjs';
+import { hashLinkRuntime } from './hashlink-runtime.mjs';
 import { prepareFlightRuntimeMacro } from './stage-flight-runtime-file.mjs';
 
 const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml, frontend = 'openfl'] = process.argv.slice(2);
@@ -65,6 +66,8 @@ try {
       : 'flighthost.DesktopDefines.configure()');
     // HashLink's fmt library beside an application that binds it (flighthost.HashLinkFormat)
     if (target === 'hl') args.push('--macro', 'flighthost.HashLinkFormat.configure()');
+    // The HashLink version the runtime beside the application is (host/native/hashlink), as Lime sets it for its own
+    if (target === 'hl' && !args.some(arg => /^hl-ver(=|$)/u.test(arg))) args.push('-D', 'hl-ver=1.16.0');
     args.push(...(target === 'hl' ? ['-hl', path.join(output, 'app.hl')] : ['-cpp', output]));
     const env = {
       ...process.env,
@@ -72,6 +75,13 @@ try {
       FLIGHTHOST_STAGE_RUNTIME: path.join(root, 'scripts/stage-flight-runtime-file.mjs'),
     };
     run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory, env);
+    // HashLink's runtime beside the application (hl, libhl and its libraries), built once from host/native/hashlink,
+    // so ./hl app.hl runs it with no HashLink installed
+    if (target === 'hl') {
+      const runtime = await hashLinkRuntime();
+      for (const name of readdirSync(runtime).filter(name => name === 'hl' || name === 'libhl.so' || name.endsWith('.hdll')))
+        if (!existsSync(path.join(output, name))) cpSync(path.join(runtime, name), path.join(output, name));
+    }
   }
   if (assetsPath) cpSync(path.resolve(assetsPath), path.join(output, 'assets'), { recursive: true });
 } finally {

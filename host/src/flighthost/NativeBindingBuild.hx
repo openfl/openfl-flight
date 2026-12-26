@@ -103,17 +103,10 @@ class NativeBindingBuild
 	private static function buildHashLink(directory:String, module:String, flightDefine:String, sources:Array<String>, position:Position,
 			root:String, toolkit:Array<String>, ?includes:Array<String>, ?flags:Array<String>, ?output:String):Void
 	{
-		final customInclude = Sys.getEnv("HASHLINK_INCLUDE");
-		final runtime = Sys.getEnv("FLIGHT_HL_RUNTIME");
-		final candidates = [customInclude, "/usr/local/include", "/usr/include"];
-		if (runtime != null)
-		{
-			final runtimeDirectory = Path.directory(runtime);
-			candidates.push(Path.join([runtimeDirectory, "src"]));
-			candidates.push(Path.join([Path.directory(runtimeDirectory), "include"]));
-		}
-		final include = Lambda.find(candidates, path -> path != null && FileSystem.exists(Path.join([path, "hl.h"])));
-		if (include == null) Context.fatalError('Set HASHLINK_INCLUDE to the directory containing hl.h to compile $module.', position);
+		// HashLink's headers from the source the runtime is built from (native/hashlink), as stock Lime compiles its
+		// libraries against its hashlink submodule
+		final include = FileSystem.absolutePath(Path.join([root, "native", "hashlink", "src"]));
+		if (!FileSystem.exists(Path.join([include, "hl.h"]))) Context.fatalError('HashLink\'s headers are missing from $include.', position);
 		output ??= Path.join([Path.directory(Compiler.getOutput()), module + ".hdll"]);
 		final mac = Sys.systemName() == "Mac";
 		final arguments = [mac ? "-dynamiclib" : "-shared", "-DOPENFL_HASHLINK", "-I" + include, "-I" + directory,

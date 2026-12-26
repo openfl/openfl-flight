@@ -32,11 +32,12 @@ case $target in
 		[ -n "$url" ] || { cat "$work/serve.log"; echo "FAIL lime test html5 did not serve the page"; exit 1; }
 		echo "lime test html5 serves $url"
 		node "$repo/test/display-smoke/check-browser.mjs" "$url/index.html" --stock-openfl-tools ;;
-	hl)
-		HAXELIB_PATH="$work/.haxelib" haxelib run lime build linux -hl -nocolor
-		xvfb-run -a "$(find export -path '*/bin/StockOpenFLTools' -type f | head -n 1)" ;;
-	cpp)
-		HAXELIB_PATH="$work/.haxelib" haxelib run lime build linux -nocolor
-		xvfb-run -a "$(find export -path '*/bin/StockOpenFLTools' -type f | head -n 1)" ;;
+	hl | cpp)
+		if [ "$target" = hl ]; then HAXELIB_PATH="$work/.haxelib" haxelib run lime build linux -hl -nocolor
+		else HAXELIB_PATH="$work/.haxelib" haxelib run lime build linux -nocolor; fi
+		# From the application's folder, as lime run starts it: a HashLink build is HashLink's hl, which runs the
+		# hlboot.dat in the folder it starts in, as in stock Lime
+		app=$(find "$PWD/export" -path '*/bin/StockOpenFLTools' -type f | head -n 1)
+		(cd "$(dirname "$app")" && xvfb-run -a ./StockOpenFLTools) ;;
 	*) echo "Unknown target $target"; exit 1 ;;
 esac

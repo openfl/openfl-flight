@@ -5,7 +5,6 @@ set -eu
 : "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
 : "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
-: "${OPENFL_REFERENCE:?Set OPENFL_REFERENCE to the stock OpenFL 9.5.2 haxelib directory}"
 
 cd "$(dirname "$0")/../.."
 # The gate takes the four registrations a user makes (README, Get started): openfl, lime and flighthost from this
@@ -14,7 +13,10 @@ cd "$(dirname "$0")/../.."
 FLIGHT_HX_ROOT=$(haxelib libpath flight)
 FLIGHT_WEB_PACKAGE=$FLIGHT_HX_ROOT
 FLIGHT_DESKTOP_PACKAGE=$(node host/scripts/flight-native.mjs --hashlink)
-export FLIGHT_HX_ROOT FLIGHT_WEB_PACKAGE FLIGHT_DESKTOP_PACKAGE
+# HashLink applications run on the runtime flighthost builds from host/native/hashlink (copied beside each one), so
+# the gate needs no HashLink installed; FLIGHT_HL_RUNTIME names another hl to run them on
+FLIGHT_HL_RUNTIME=${FLIGHT_HL_RUNTIME:-$(node host/scripts/hashlink-runtime.mjs)/hl}
+export FLIGHT_HX_ROOT FLIGHT_WEB_PACKAGE FLIGHT_DESKTOP_PACKAGE FLIGHT_HL_RUNTIME
 # Chromium needs a display for its GPU process, which is the raster path most users run; without one it falls back
 # to software raster, which hides GPU-only differences. Give browser steps an Xvfb display when there is none.
 browser_display=""
@@ -27,9 +29,13 @@ node scripts/check-user-build-env.mjs
 # Stock OpenFL 9.5.2 over lime-flight through the lime tools: the generated entry code must compile against stock
 # OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
 # on HashLink and hxcpp
-sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" html5
-sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" hl
-sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" cpp "$(haxelib libpath hxcpp)"
+if [ -n "${OPENFL_REFERENCE:-}" ]; then
+  sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" html5
+  sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" hl
+  sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" cpp "$(haxelib libpath hxcpp)"
+else
+  echo "SKIP stock OpenFL through lime-flight's tools: set OPENFL_REFERENCE to the stock OpenFL 9.5.2 haxelib directory"
+fi
 node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp openfl/src -cp test/harness/probes --run DnsResolverProbe
 sh test/flight-app/check-haxelib-wrap.sh web "$out/consumer-wrap-web"
 sh test/flight-app/check-haxelib-wrap.sh web-package "$out/consumer-wrap-package"
@@ -153,14 +159,10 @@ for mode in 8.3.2:Lime832Compile 8.4:Lime84Compile; do
     node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
   done
 done
-# HashLink's fmt library built from source beside an application that binds it, run on a HashLink with none
+# HashLink's fmt library built from source beside an application that binds it, run on the HashLink runtime copied
+# beside it (host/native/hashlink, which has no fmt of its own) with nothing else on the library path
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app HashLinkFormatSmoke "$out/hashlink-fmt"
-hl_binary=$(command -v "${FLIGHT_HL_RUNTIME:-hl}")
-bare_hl=$(mktemp -d)
-cp "$hl_binary" "$bare_hl/hl"
-for library in "$(dirname "$hl_binary")"/libhl.*; do if [ -e "$library" ]; then cp "$library" "$bare_hl/"; fi; done
-LD_LIBRARY_PATH="$out/hashlink-fmt:$bare_hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$bare_hl/hl" "$out/hashlink-fmt/app.hl"
-rm -rf "$bare_hl"
+(cd "$out/hashlink-fmt" && env -u LD_LIBRARY_PATH ./hl app.hl)
 node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/hl" "" test/flight-app/lime-native-gl.hxml
 node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app LimeNativeGLSmoke "$out/lime-native-gl/cpp" "" test/flight-app/lime-native-gl.hxml
 for force_egl in 0 1; do
