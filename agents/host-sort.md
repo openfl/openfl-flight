@@ -69,7 +69,7 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | FlightDesktopKeyboardInput | lime | yes | text input and IME over Flight's keyboard | overlay desktop-keyboard; openfl 4 (lime's window uses it through DesktopWindow) |
 | FlightDesktopPointerInput | lime | yes | pointer input over Flight's host | overlay desktop-input; openfl 1 |
 | FlightDesktopWindowGeometry | lime | yes | window geometry and operations over Flight's host | overlay desktop-window, desktop-display; lime 3, openfl 5 |
-| FlightEsmGenerator | openfl | yes | Haxe-to-ESM generator for openfl's npm/ESM output (only OpenFL) | Haxe compiler API; openfl 1 |
+| FlightEsmGenerator | lime | yes | Haxe-to-ESM generator for every Flight browser build; lime's tools configure it, so stock OpenFL and Lime-only apps need it in lime (moved from openfl, 2026-12-26) | Haxe compiler API; lime tools, openfl 1 |
 | FontCmap | lime | no | SFNT cmap for lime.text.Font (Lime-exact) | none; lime 1 |
 | FontFamily | lime | no | SFNT family naming for lime.text.Font and openfl.text.Font | none; lime 2, openfl 1 |
 | Future | lime → `lime.app.Future` | no | Lime's Future (Lime-exact) | Promise; lime 1, openfl 1 |

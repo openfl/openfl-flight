@@ -1,5 +1,5 @@
 package openfl._internal;
 
 #if macro
-typedef FlightEsmGenerator = openfl._internal.flight.FlightEsmGenerator;
+typedef FlightEsmGenerator = lime._internal.flight.FlightEsmGenerator;
 #end

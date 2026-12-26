@@ -1,4 +1,4 @@
-package openfl._internal.flight;
+package lime._internal.flight;
 
 #if macro
 import haxe.macro.Compiler;
