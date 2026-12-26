@@ -10,7 +10,8 @@ import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 #if (flight >= "0.6.0" && (hl || cpp))
-import lime._internal.flight.FlightC as NativeScene;
+import flight.nativeapi.Handles.HandleFlightNode;
+import flight.nativeapi.NativeGet;
 #end
 
 @:access(openfl.display.Bitmap)
@@ -108,7 +109,7 @@ class XPackageScenario
 		#if harness_capture
 		var textureCleared = after.width == 0 && after.height == 0;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		var texture = NativeScene.getSpriteTexture(cast bitmap.__flightNode);
+		var texture = NativeGet.getSpriteTexture(HandleFlightNode.fromRaw(cast bitmap.__flightNode))?.raw;
 		var textureCleared = texture == null;
 		if (texture != null) flight.Image.freeTextureRef(cast texture);
 		#else

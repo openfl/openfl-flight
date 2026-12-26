@@ -1,9 +1,12 @@
 package openfl._internal.flight;
 
-import lime._internal.flight.FlightC;
-
 #if (flight >= "0.6.0" && (hl || cpp))
 import flight.HostPreferencesCapability;
+import flight.nativeapi.Handles;
+import flight.nativeapi.NativeCreate;
+import flight.nativeapi.NativeFree;
+import flight.nativeapi.NativeGet;
+import flight.nativeapi.NativeSet;
 import flight.Preferences.freeStorageRemoveItemResult;
 import haxe.Json;
 #if hl
@@ -24,16 +27,18 @@ class DesktopPreferences
 		// The native out slot receives one pointer. Zero the upper word for 32-bit builds.
 		final slot = new hl.Bytes(8);
 		slot.fill(0, 8, 0);
-		if (FlightC.getStorageJson(cast host, @:privateAccess key.toUtf8(), slot, null) != 1) return null;
+		if (NativeGet.getStorageJson(capability(host), key, HandleVoidPtr.fromRaw(slot), null) != 1) return null;
 		final value = hl.Bytes.fromAddress(haxe.Int64.make(slot.getI32(4), slot.getI32(0)));
 		#else
 		var value:cpp.Star<cpp.Void> = null;
-		if (FlightC.getStorageJson(cast host, key, untyped __cpp__("&{0}", value), null) != 1) return null;
+		if (NativeGet.getStorageJson(capability(host), key, HandleVoidPtr.fromRaw(untyped __cpp__("(void **)&{0}", value)), null) != 1) return null;
 		#end
 		if (value == null) return null;
-		final raw = FlightC.getJsonValueText(value);
-		FlightC.freeJsonValue(value);
-		if (raw == null) return null;
+		final json = Handleserde_json_Value.fromRaw(value);
+		final text = NativeGet.getJsonValueText(json);
+		NativeFree.freeJsonValue(json);
+		if (text == null) return null;
+		final raw = text.raw;
 		#if hl
 		final text = @:privateAccess String.fromUTF8(raw);
 		#else
@@ -48,12 +53,15 @@ class DesktopPreferences
 	public static function setStorageItem(host:HostPreferencesCapability, key:String, value:String):Bool
 	{
 		final text = Json.stringify(value);
-		final json = FlightC.createJsonValue(#if hl @:privateAccess text.toUtf8() #else text #end);
+		final json = NativeCreate.createJsonValue(text);
 		if (json == null) return false;
-		final status = FlightC.setStorageJson(cast host, #if hl @:privateAccess key.toUtf8() #else key #end, json, null, null);
-		FlightC.freeJsonValue(json);
+		final status = NativeSet.setStorageJson(capability(host), key, json, null, null);
+		NativeFree.freeJsonValue(json);
 		return status == 1;
 	}
+
+	static inline function capability(host:HostPreferencesCapability):HandleHostPreferencesCapability
+		return HandleHostPreferencesCapability.fromRaw(cast host);
 
 	public static function removeStorageItem(host:HostPreferencesCapability, key:String):Void
 	{
