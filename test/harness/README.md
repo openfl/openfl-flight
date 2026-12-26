@@ -202,8 +202,8 @@ The default selection is point, rectangle, matrix and vector3d. See the
 [comparison results](../../agents/flight-stack.md) for the default and
 expanded selections on each pin.
 JS uses strict fixture comparison; the cpp/hl null-default policy is disabled.
-The ESM configuration enables `js-enums-as-arrays` to match the Flight
-generator's enum representation, including the AMF codec's value constructors.
+From flight-hx 0.8.0 the Flight ESM generator emits Haxe 4's own enum layout,
+so the ESM configuration no longer sets `js-enums-as-arrays`.
 
 `--package` and `--scenario` override the corresponding selectors (and reset the
 other to `all` unless supplied). Use `--package all --browser /path/to/chromium`

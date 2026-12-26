@@ -50,7 +50,7 @@ try {
   if (target === 'web') {
     const entry = path.join(compilerDirectory, 'entry.mjs');
     if (projectHxml || frontend === 'lime') args.push('-cp', path.join(flight, 'tools/esm'));
-    args.push('-D', 'html5', '-D', 'flight_esm', '-D', 'js-enums-as-arrays');
+    args.push('-D', 'html5', '-D', 'flight_esm');
     if (frontend === 'openfl') args.push('--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()');
     args.push('--macro', 'lime._internal.flight.FlightEsmGenerator.configure()', '-js', entry);
     run(process.env.HAXE_COMMAND ?? 'haxe', args, projectHxml ? process.cwd() : compilerDirectory);

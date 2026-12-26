@@ -395,7 +395,7 @@ try {
       ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),
       '-D', `flight=${flightPackageVersion}`, '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'openfl_big_endian',
       // The npm runtime exposes native JavaScript property descriptors.
-      '-D', 'html5', '-D', 'js-enums-as-arrays', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
+      '-D', 'html5', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
       ...Object.entries(externs).flatMap(([type, binding]) => [
         '--macro', `haxe.macro.Compiler.exclude("${type}", false)`,
