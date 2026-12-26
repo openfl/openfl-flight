@@ -22,7 +22,7 @@ class ExtraParamsMacro
 		{
 			Compiler.define("openfl", "9.5.2");
 			Compiler.define("js-enums-as-arrays");
-			// openfl._internal.Html5EsmConsumer configures the generator (openfl._internal.flight.FlightEsmGenerator).
+			// openfl._internal.Html5EsmConsumer configures the generator (lime._internal.flight.FlightEsmGenerator).
 		}
 		#end
 		if (Context.defined("desktop") && (Context.defined("hl") || Context.defined("cpp")))
@@ -51,14 +51,29 @@ class ExtraParamsMacro
 		}
 	}
 
+	static function isLimeFlight():Bool
+	{
+		try
+		{
+			Context.resolvePath("lime/_internal/macros/FlightDefines.hx");
+			return true;
+		}
+		catch (_:Dynamic)
+		{
+			return false;
+		}
+	}
+
 	/** Selects the Flight web host for the standard library, app and npm builds. **/
 	public static function configureFlightWeb():Void
 	{
 		#if (flight >= "0.6.0")
 		if (!Context.defined("html5") || !Context.defined("flight_esm")) return;
-		if (Context.defined("lime") && !Context.defined("lime-flight"))
+		// openfl depends on lime, so lime is defined here, but lime-flight's own defines may not be set yet when this
+		// runs: haxelib reads openfl's parameters before lime's. Ask the class path instead; real Lime has no Flight host.
+		if (Context.defined("lime") && !Context.defined("lime-flight") && !isLimeFlight())
 		{
-			Context.fatalError("Flight ESM HTML5 uses the Lime-free OpenFL web host. See the haxelib build in README.md.",
+			Context.fatalError("Flight ESM HTML5 needs lime-flight as its lime haxelib, not stock Lime. See the haxelib build in README.md.",
 				Context.currentPos());
 		}
 		includeSharedHost();
