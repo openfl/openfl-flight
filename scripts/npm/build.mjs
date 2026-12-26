@@ -389,7 +389,7 @@ try {
     if (owner) keptTypes = [...new Set([...keptTypes, ...ownedClasses(owner).map(({ type }) => type)])];
     const timerMethods = define === 'npm_esm_display' ? ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] : [];
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'host/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
+      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'lime/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),
@@ -770,7 +770,7 @@ function probeConstants(names) {
     writeFileSync(path.join(directory, 'names.json'), JSON.stringify(names));
     const values = path.join(directory, 'values.json');
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'host/src'), '-cp', directory,
+      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'lime/src'), '-cp', directory,
       '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
       '-D', `flight=${flightPackageVersion}`, '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'html5',
       '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
