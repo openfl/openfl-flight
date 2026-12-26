@@ -1,6 +1,6 @@
 import haxe.io.Bytes;
 import haxe.io.BytesBuffer;
-import flighthost.NativeURLRequest.NativeCurl;
+import lime._internal.flight.NativeURLRequest.NativeCurl;
 import openfl.events.Event;
 import openfl.events.ProgressEvent;
 import openfl.events.HTTPStatusEvent;

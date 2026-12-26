@@ -82,13 +82,13 @@ const runsStockOpenFL = target => candidateMode === 'stock-openfl';
 const candidateDescription = target => runsStockOpenFL(target) ? 'stock OpenFL 9.5.2 over lime-flight' : 'openfl-flight';
 const profiles = {
   reference: { lime: referenceLime, openfl: openflReference, flixel, ...referenceDependencies },
-  candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight, flighthost: path.join(repo, 'host') },
+  candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight },
 };
 // The candidate registers flight as a user does (README, Get started): the pinned flight-hx clone. The lime tools take
-// the browser bindings from it and Flight's desktop package from flighthost, which builds that package once and caches
-// it in host/.native. It is built here, before the demos, so no demo build waits on it or builds it twice.
+// the browser bindings from it and Flight's desktop package from lime-flight's tools, which build that package once and caches
+// it in lime/.native. It is built here, before the demos, so no demo build waits on it or builds it twice.
 const desktopPackage = targets.includes('linux') ? flightDesktopPackage() : null;
-// The package is stripped; the gamepad fixture reads SDL's internal addresses from the symbols flighthost keeps beside it
+// The package is stripped; the gamepad fixture reads SDL's internal addresses from the symbols lime-flight's tools keep beside it
 const desktopSymbols = desktopPackage && path.join(`${desktopPackage}.symbols`, 'native/bin/Linux64/libflight_ffi.so.debug');
 const sharedCppCache = process.env.HXCPP_COMPILE_CACHE;
 const cppCache = targets.includes('linux') && (linuxRuntime === 'cpp' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME))
@@ -269,9 +269,9 @@ function verifyReference(directory, name, version) {
 
 function flightDesktopPackage() {
   const hashLink = linuxRuntime === 'hl' || (expanded && !process.env.HAXEFLIXEL_LINUX_RUNTIME);
-  const result = spawnSync(process.execPath, [path.join(repo, 'host/scripts/flight-native.mjs'), '--flight', flight, ...(hashLink ? ['--hashlink'] : [])],
+  const result = spawnSync(process.execPath, [path.join(repo, 'lime/tools/flight/flight-native.mjs'), '--flight', flight, ...(hashLink ? ['--hashlink'] : [])],
     { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' });
-  assert.equal(result.status, 0, 'flighthost could not provide Flight\'s desktop package (host/scripts/flight-native.mjs)');
+  assert.equal(result.status, 0, 'lime-flight\'s tools could not provide Flight\'s desktop package (lime/tools/flight/flight-native.mjs)');
   return result.stdout.trim();
 }
 

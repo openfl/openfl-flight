@@ -5,12 +5,12 @@ import haxe.io.Path;
 import lime.app.Event;
 import lime.utils.Resource;
 #if (openfl_flight_native_host && openfl_flight_desktop_dialog && (hl || cpp))
-import flighthost.DesktopFileDialog.DesktopFileDialogMode;
-import flighthost.DesktopServices;
+import lime._internal.flight.DesktopFileDialog.DesktopFileDialogMode;
+import lime._internal.flight.DesktopServices;
 import sys.FileSystem;
 import sys.io.File;
 #elseif (js && html5)
-import flighthost.WebFileDownload;
+import lime._internal.flight.WebFileDownload;
 import lime.graphics.Image;
 #end
 

@@ -1,7 +1,7 @@
 package lime.graphics.cairo;
 
 #if (hl || cpp)
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 import lime.math.Matrix3;
 import lime.math.Rectangle;
 import lime.math.Vector2;

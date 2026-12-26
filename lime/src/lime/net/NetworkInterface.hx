@@ -124,7 +124,7 @@ class NetworkInterface
 	{
 		#if (lime_cffi && !macro)
 		// lime-flight: listed by flighthost's native/network, carried from Lime's NetworkInterfaceBindings.cpp
-		return flighthost.NetworkInterfaces.read();
+		return lime._internal.flight.NetworkInterfaces.read();
 		#else
 		return null;
 		#end
@@ -182,7 +182,7 @@ class NetworkInterface
 	@:noCompletion private static function get_isSupported():Bool
 	{
 		#if (lime_cffi && !macro)
-		return flighthost.NetworkInterfaces.isSupported();
+		return lime._internal.flight.NetworkInterfaces.isSupported();
 		#else
 		return false;
 		#end

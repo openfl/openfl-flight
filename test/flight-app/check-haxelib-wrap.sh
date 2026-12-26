@@ -19,12 +19,12 @@ if [ "$(CDPATH= cd -- "$(haxelib config)" && pwd -P)" != "$(pwd -P)/.haxelib" ];
 fi
 if [ "$mode" = web-package ]; then
   # Each library installs alone from an archive of its own directory.
-  git -C "$root" archive --format=zip --prefix=flighthost/ --output="$scratch/flighthost.zip" HEAD:host
+  git -C "$root" archive --format=zip --prefix=lime/ --output="$scratch/lime.zip" HEAD:lime
   git -C "$root" archive --format=zip --prefix=openfl/ --output="$scratch/openfl.zip" HEAD:openfl
-  haxelib install "$scratch/flighthost.zip" --skip-dependencies --quiet
+  haxelib install "$scratch/lime.zip" --skip-dependencies --quiet
   haxelib install "$scratch/openfl.zip" --skip-dependencies --quiet
 else
-  haxelib dev flighthost "$root/host"
+  haxelib dev lime "$root/lime"
   haxelib dev openfl "$root/openfl"
 fi
 font="$root/openfl/assets/fonts/NotoSerif-Regular.ttf"

@@ -2,7 +2,7 @@ package openfl.sensors;
 
 #if !flash
 #if (js && (flight_esm || html5))
-import flighthost.BrowserAccelerometer;
+import lime._internal.flight.BrowserAccelerometer;
 #end
 import haxe.Timer;
 import openfl.errors.ArgumentError;

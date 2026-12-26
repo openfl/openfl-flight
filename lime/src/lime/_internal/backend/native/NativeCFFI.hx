@@ -1,7 +1,7 @@
 package lime._internal.backend.native;
 
 #if (openfl_flight_native_host && (hl || cpp))
-import flighthost.NativeGLCommands;
+import lime._internal.flight.NativeGLCommands;
 import haxe.io.Bytes;
 import lime.ui.Window;
 
@@ -31,7 +31,7 @@ class NativeCFFI
 	/** The Vorbis files opened and not yet freed, which Lime's binding counts for its finalizer tests **/
 	private static function lime_vorbis_file_test_live_count():Int
 	{
-		return flighthost.NativeVorbisAbi.liveCount();
+		return lime._internal.flight.NativeVorbisAbi.liveCount();
 	}
 	#end
 
@@ -57,10 +57,10 @@ class NativeCFFI
 					case 2, 3, 4: b;
 					default: -1;
 				};
-				kind >= 0 && flighthost.DesktopDisplayOrientation.push(kind, a, c);
+				kind >= 0 && lime._internal.flight.DesktopDisplayOrientation.push(kind, a, c);
 			#end
 			case 0x101, 0x102, 0x103, 0x104, 0x105, 0x106:
-				flighthost.FlightDesktopWindowGeometry.pushApplicationEvent(type);
+				lime._internal.flight.FlightDesktopWindowGeometry.pushApplicationEvent(type);
 			// Lime's own events, as SDL_USEREVENT and their name: the keyboard on the screen (a the Lime window ID, or 0
 			// for the window with the keyboard focus, b whether it is shown, x, y, z and c its area)
 			case 0x8000 if (text == "screenKeyboard"):
@@ -80,7 +80,7 @@ class NativeCFFI
 			// A gamepad's touchpad (0x656 to 0x658: a the gamepad, b the touchpad, c the finger, z the pressure) or
 			// sensor (0x659: b the sensor, x, y and z its readings)
 			case 0x656, 0x657, 0x658, 0x659:
-				flighthost.DesktopGamepadInput.pushEvent(type, a, b, c, x, y, z);
+				lime._internal.flight.DesktopGamepadInput.pushEvent(type, a, b, c, x, y, z);
 			#end
 			default:
 				false;
@@ -91,26 +91,26 @@ class NativeCFFI
 	/** Attaches a virtual gamepad, which keeps the light color and rumble it is told to use, and gives its id, or -1 **/
 	public static function lime_gamepad_attach_virtual():Int
 	{
-		return flighthost.DesktopGamepadInput.control(-1, flighthost.DesktopGamepadInput.GamepadControl.ATTACH_VIRTUAL);
+		return lime._internal.flight.DesktopGamepadInput.control(-1, lime._internal.flight.DesktopGamepadInput.GamepadControl.ATTACH_VIRTUAL);
 	}
 
 	public static function lime_gamepad_detach_virtual(id:Int):Void
 	{
-		flighthost.DesktopGamepadInput.control(id, flighthost.DesktopGamepadInput.GamepadControl.DETACH_VIRTUAL);
+		lime._internal.flight.DesktopGamepadInput.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.DETACH_VIRTUAL);
 	}
 
 	/** What a virtual gamepad was told, as Lime gives it: led, lowRumble, highRumble, leftRumble and rightRumble **/
 	public static function lime_gamepad_get_virtual_output(id:Int):Dynamic
 	{
-		final input = flighthost.DesktopGamepadInput;
-		final led = input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_LED);
+		final input = lime._internal.flight.DesktopGamepadInput;
+		final led = input.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.VIRTUAL_LED);
 		if (led < -1) return null;
 		return {
 			led: led,
-			lowRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_LOW_RUMBLE),
-			highRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_HIGH_RUMBLE),
-			leftRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_LEFT_RUMBLE),
-			rightRumble: input.control(id, flighthost.DesktopGamepadInput.GamepadControl.VIRTUAL_RIGHT_RUMBLE)
+			lowRumble: input.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.VIRTUAL_LOW_RUMBLE),
+			highRumble: input.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.VIRTUAL_HIGH_RUMBLE),
+			leftRumble: input.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.VIRTUAL_LEFT_RUMBLE),
+			rightRumble: input.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.VIRTUAL_RIGHT_RUMBLE)
 		};
 	}
 	#end
@@ -188,8 +188,8 @@ class NativeCFFI
 
 	#if (lime >= "8.4.0-rc.1" && lime_vulkan)
 	/*
-		Lime 8.4's Vulkan calls, declared as Lime declares them, over its Vulkan code carried into host/native/vulkan
-		(flighthost.VulkanNatives): hxcpp registers them in the application under Lime's names, and HashLink finds them
+		Lime 8.4's Vulkan calls, declared as Lime declares them, over its Vulkan code carried into lime/native/vulkan
+		(lime._internal.flight.VulkanNatives): hxcpp registers them in the application under Lime's names, and HashLink finds them
 		in flighthost_vulkan.hdll. The lime_flight_vulkan calls give that code lime-flight's window and the application's vsync mode.
 	*/
 	#if cpp
@@ -1159,7 +1159,7 @@ class NativeCFFI
 	/** Runs the web engines' own work, as Lime's binding does, which Lime's suite calls while it waits on a view **/
 	public static function lime_web_view_process_events():Void
 	{
-		flighthost.WebViews.processEvents();
+		lime._internal.flight.WebViews.processEvents();
 	}
 	#end
 
@@ -1167,7 +1167,7 @@ class NativeCFFI
 	public static function lime_window_get_transparent(handle:Dynamic):Bool
 	{
 		final window = Std.downcast(handle, Window);
-		final desktop = window == null ? null : Std.downcast(window.host.operations.identity, flighthost.DesktopWindow);
+		final desktop = window == null ? null : Std.downcast(window.host.operations.identity, lime._internal.flight.DesktopWindow);
 		final transparent = desktop == null ? null : desktop.query(4);
 		return transparent != null && transparent[0] == 1;
 	}
@@ -1192,11 +1192,11 @@ class NativeCFFI
 	}
 	#end
 
-	private static function desktopWindow(windowID:Int):flighthost.DesktopWindow
+	private static function desktopWindow(windowID:Int):lime._internal.flight.DesktopWindow
 	{
 		final application = lime.app.Application.current;
 		final window = application == null ? null : @:privateAccess application.__windowByID.get(windowID);
-		return window == null ? null : Std.downcast(window.host.operations.identity, flighthost.DesktopWindow);
+		return window == null ? null : Std.downcast(window.host.operations.identity, lime._internal.flight.DesktopWindow);
 	}
 	#end
 
@@ -1207,7 +1207,7 @@ class NativeCFFI
 	**/
 	public static function lime_clipboard_get_text():#if hl hl.Bytes #else String #end
 	{
-		final text = flighthost.ClipboardText.read();
+		final text = lime._internal.flight.ClipboardText.read();
 		#if hl
 		return text == null ? null : @:privateAccess text.toUtf8();
 		#else
@@ -1225,11 +1225,11 @@ class NativeCFFI
 	{
 		final path = switch (type)
 		{
-			case 6: flighthost.SystemPaths.cacheDirectory(null, company, file);
-			case 1: flighthost.SystemPaths.applicationStorageDirectory(["company" => company, "file" => file]);
-			case 2: flighthost.SystemPaths.specialDirectory("Desktop");
-			case 3: flighthost.SystemPaths.specialDirectory("Documents");
-			case 5: flighthost.SystemPaths.specialDirectory();
+			case 6: lime._internal.flight.SystemPaths.cacheDirectory(null, company, file);
+			case 1: lime._internal.flight.SystemPaths.applicationStorageDirectory(["company" => company, "file" => file]);
+			case 2: lime._internal.flight.SystemPaths.specialDirectory("Desktop");
+			case 3: lime._internal.flight.SystemPaths.specialDirectory("Documents");
+			case 5: lime._internal.flight.SystemPaths.specialDirectory();
 			default: null;
 		}
 		#if hl
@@ -1247,7 +1247,7 @@ class NativeCFFI
 	**/
 	public static function lime_font_render_glyphs(src:Dynamic, indices:#if hl hl.NativeArray<Int> #else Array<Int> #end, bytes:haxe.io.Bytes):haxe.io.Bytes
 	{
-		final face = Std.downcast(src, flighthost.CairoImageContext.NativeFreeTypeFont);
+		final face = Std.downcast(src, lime._internal.flight.CairoImageContext.NativeFreeTypeFont);
 		if (face == null || indices == null) return bytes;
 		final output = new haxe.io.BytesBuffer();
 		var count = 0;
@@ -1327,13 +1327,13 @@ class NativeCFFI
 
 	public static function lime_secure_storage_clear(id:String, directory:String):Bool
 	{
-		return flighthost.SecureStore.clear(id);
+		return lime._internal.flight.SecureStore.clear(id);
 	}
 
 	// Fills bytes with the value and gives it back, or gives null where key has none, as Lime's binding does
 	public static function lime_secure_storage_get(id:String, directory:String, key:String, bytes:haxe.io.Bytes):haxe.io.Bytes
 	{
-		final value = flighthost.SecureStore.get(id, key);
+		final value = lime._internal.flight.SecureStore.get(id, key);
 		if (value == null || bytes == null) return null;
 		@:privateAccess
 		{
@@ -1346,18 +1346,18 @@ class NativeCFFI
 	public static function lime_secure_storage_is_supported():Bool
 	{
 		// Asked once, as Lime's binding asks the Secret Service once
-		if (__secureStorageSupported == null) __secureStorageSupported = flighthost.SecureStore.isSupported();
+		if (__secureStorageSupported == null) __secureStorageSupported = lime._internal.flight.SecureStore.isSupported();
 		return __secureStorageSupported;
 	}
 
 	public static function lime_secure_storage_remove(id:String, directory:String, key:String):Bool
 	{
-		return flighthost.SecureStore.remove(id, key);
+		return lime._internal.flight.SecureStore.remove(id, key);
 	}
 
 	public static function lime_secure_storage_set(id:String, directory:String, key:String, bytes:haxe.io.Bytes):Bool
 	{
-		return flighthost.SecureStore.set(id, key, bytes);
+		return lime._internal.flight.SecureStore.set(id, key, bytes);
 	}
 
 	private static var __secureStorageSupported:Null<Bool>;
@@ -1378,7 +1378,7 @@ class NativeCFFI
 	// Lime 8.4's secure random source, which WebSockets take a client's masks and key from and Lime's suite calls
 	public static function lime_system_get_secure_random_bytes(buffer:haxe.io.Bytes, offset:Int, length:Int):Bool
 	{
-		return flighthost.SystemFiles.secureRandom(buffer, offset, length);
+		return lime._internal.flight.SystemFiles.secureRandom(buffer, offset, length);
 	}
 
 	// Lime 8.4's location. lime-flight builds Linux, which stock gives no location (GeolocationStub: denied, not

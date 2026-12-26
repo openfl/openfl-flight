@@ -9,14 +9,14 @@ import lime.system.CFFIPointer;
 	with OpenGL. lime.graphics.RenderContext gives it a VulkanRenderContext over `window`.
 **/
 @:noCompletion
-class LimeVulkanContext extends flighthost.RenderContext
+class LimeVulkanContext extends lime._internal.flight.HostRenderContext
 {
 	/** The native window Lime's Vulkan calls take, as Lime's window handle **/
 	public final window:CFFIPointer;
 
-	public function new(attributes:flighthost.RenderContextAttributes, window:CFFIPointer)
+	public function new(attributes:lime.graphics.RenderContextAttributes, window:CFFIPointer)
 	{
-		super(flighthost.RenderContextType.VULKAN, attributes);
+		super(lime.graphics.RenderContextType.VULKAN, attributes);
 		this.window = window;
 	}
 }

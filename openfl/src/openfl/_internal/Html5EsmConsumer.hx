@@ -5,7 +5,7 @@ import haxe.macro.Context;
 
 /**
 	Configures the Flight ESM generator for haxelib consumers. It runs as its own init macro after
-	`ExtraParamsMacro.include()`, which checks that the flighthost library holding the generator is
+	`ExtraParamsMacro.include()`, which checks that lime-flight, which holds the generator's host layer, is
 	on the class path.
 **/
 @:noCompletion

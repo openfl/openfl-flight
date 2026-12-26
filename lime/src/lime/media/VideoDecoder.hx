@@ -245,7 +245,7 @@ class VideoDecoder
 	public var width(default, null):Int = 0;
 
 	@:noCompletion private var __frameInfo:Bytes;
-	@:noCompletion private var __handle:#if (lime_cffi && !macro) flighthost.VideoDecoders #else Dynamic #end;
+	@:noCompletion private var __handle:#if (lime_cffi && !macro) lime._internal.flight.VideoDecoders #else Dynamic #end;
 	// A file written for openBytes, deleted when the video is closed
 	@:noCompletion private var __temporaryPath:String;
 	#if (lime_opengl || lime_opengles)
@@ -370,7 +370,7 @@ class VideoDecoder
 		#if (lime_cffi && !macro)
 		if (__handle == null)
 		{
-			__handle = flighthost.VideoDecoders.create();
+			__handle = lime._internal.flight.VideoDecoders.create();
 			if (__handle == null) return false;
 
 			// Only set when turned off, so an older native library still plays
@@ -865,7 +865,7 @@ class VideoDecoder
 	@:noCompletion private static function get_isSupported():Bool
 	{
 		#if (lime_cffi && !macro)
-		return flighthost.VideoDecoders.isSupported();
+		return lime._internal.flight.VideoDecoders.isSupported();
 		#else
 		return false;
 		#end

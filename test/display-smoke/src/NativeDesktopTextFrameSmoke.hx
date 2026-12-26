@@ -1,4 +1,4 @@
-import flighthost.ClipboardText;
+import lime._internal.flight.ClipboardText;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.text.Font;

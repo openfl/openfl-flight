@@ -3,7 +3,7 @@ package lime.net.curl;
 #if (!lime_doc_gen || lime_curl)
 import lime.system.CFFIPointer;
 #if (lime_cffi && lime_curl && (hl || cpp) && !macro)
-import flighthost.CurlNative.CurlNativeMulti;
+import lime._internal.flight.CurlNative.CurlNativeMulti;
 import lime.net.curl.CURL.CurlState;
 import lime.system.CFFIPointer.ManagedHandle;
 #end

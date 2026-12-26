@@ -586,8 +586,8 @@ generated HXML and selects the Flight SDK compiler and host.
 | Linux | `linux`, `desktop`, `native`, `openfl-native`, `lime-native`, `lime-threads`, `lime-threads-deque`, `no-compilation`, `tools=8.3.2` | `lime-cffi`, `lime-opengl`, `lime-openal`, `lime-openalsoft`, `lime-vorbis`, `lime-curl`, `lime-cairo`, `lime-harfbuzz` yield to `openfl_flight_native_host` and the capabilities exposed by the desktop SDK. |
 
 The candidate registers `flight` as the pinned flight-hx clone, as the README's Get started
-steps do; Linux runs take Flight's desktop package from flighthost
-(`host/scripts/flight-native.mjs`), which builds it once into `host/.native`.
+steps do; Linux runs take Flight's desktop package from lime-flight's tools
+(`lime/tools/flight/flight-native.mjs`), which builds it once into `lime/.native`.
 
 
 ### Linux hxcpp reference rerun

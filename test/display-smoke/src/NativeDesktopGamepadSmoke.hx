@@ -1,4 +1,4 @@
-import flighthost.DesktopGamepadInput;
+import lime._internal.flight.DesktopGamepadInput;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.events.Event;

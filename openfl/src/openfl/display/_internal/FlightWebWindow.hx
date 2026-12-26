@@ -1,9 +1,9 @@
 package openfl.display._internal;
 
 #if openfl_flight_web
-import flighthost.RenderContext;
-import flighthost.RenderContextAttributes;
-import flighthost.WebWindowHost;
+import lime._internal.flight.HostRenderContext as RenderContext;
+import lime.graphics.RenderContextAttributes;
+import lime._internal.flight.WebWindowHost;
 import js.html.CanvasElement;
 import js.html.Element;
 
@@ -23,7 +23,7 @@ class FlightWebWindow extends WebWindowHost
 			return created.close;
 		});
 		frame = created;
-		final type:flighthost.RenderContextType = switch (mode)
+		final type:lime.graphics.RenderContextType = switch (mode)
 		{
 			case "canvas": CANVAS;
 			case "dom": DOM;

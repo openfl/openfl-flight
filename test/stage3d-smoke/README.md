@@ -22,7 +22,7 @@ of Stage and the display list.
 Start in the repository root and run the WebGL probe.
 
 ```sh
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
   test/harness/probes Stage3DTriangleProbe build/test/stage3d-triangle
 node test/flight-app/check-web.mjs build/test/stage3d-triangle --stage3d-triangle
 ```
@@ -34,7 +34,7 @@ The browser reports `data-result="pass"` on the body.
 Use the pinned Flight ESM package with the application build runner.
 
 ```sh
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
   test/harness/probes Stage3DBufferProbe build/test/stage3d-esm-buffers
 node test/flight-app/check-web.mjs build/test/stage3d-esm-buffers --stage3d-buffers
 ```
@@ -50,10 +50,10 @@ wall-clock deadline. The zoom probe checks layer placement and back-buffer
 dimensions at device pixel ratios 1 and 2.
 
 ```sh
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
   test/harness/probes Stage3DDomProbe build/test/stage3d-dom '' test/flight-app/lime-native-gl.hxml
 node test/flight-app/check-web.mjs build/test/stage3d-dom --stage3d-dom
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
   test/harness/probes Stage3DZoomProbe build/test/stage3d-zoom
 node test/flight-app/check-web.mjs build/test/stage3d-zoom --stage3d-zoom
 node test/flight-app/check-web.mjs build/test/stage3d-zoom --stage3d-zoom-hidpi
@@ -67,9 +67,9 @@ reads pixels, presents, and closes on HashLink and hxcpp. Use the desktop
 package and HashLink runtime from the Lime-free app gate.
 
 ```sh
-node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
   test/display-smoke/src Stage3DSdlHostProbe build/test/stage3d-sdl/hl
-node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
   test/display-smoke/src Stage3DSdlHostProbe build/test/stage3d-sdl/cpp
 sdl_storage=$(mktemp -d)
 LD_LIBRARY_PATH="$PWD/build/test/stage3d-sdl/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
@@ -88,9 +88,9 @@ enabled. Set `FLIGHT_HL_RUNTIME` when HashLink is outside `PATH`.
 out="$PWD/build/test/stage3d-resources"
 mkdir -p "$out"
 printf '%s\n' '-D openfl_flight_stage3d_wgpu_preview' > "$out/preview.hxml"
-node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" \
   test/display-smoke/src NativeStage3DWgpuResourcesProbe "$out/hl" '' "$out/preview.hxml"
-node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" \
   test/display-smoke/src NativeStage3DWgpuResourcesProbe "$out/cpp" '' "$out/preview.hxml"
 mkdir -p "$out/hl/winit" "$out/cpp/winit"
 OPENFL_FLIGHT_TEST_BACKEND=winit LD_LIBRARY_PATH="$out/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
@@ -112,7 +112,7 @@ test. Compare the output across Winit, SDL GLX, and SDL EGL. Run the same
 fixture against Chromium with the Flight web package.
 
 ```sh
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" \
   test/harness/probes Stage3DPipelineStateProbe build/test/stage3d-pipeline
 node test/flight-app/check-web.mjs build/test/stage3d-pipeline --stage3d-pipeline
 ```
@@ -135,7 +135,7 @@ presentation probe through the standard OpenFL application entry point.
 
 ```sh
 haxelib dev openfl "$PWD/openfl"
-haxelib dev flighthost "$PWD/host"
+haxelib dev lime "$PWD/lime"
 (cd test/stage3d-smoke && haxelib run lime build composition.xml html5 -debug)
 node test/display-smoke/check-browser.mjs \
   "file://$PWD/build/stage3d-composition/html5/bin/index.html" --stage3d
@@ -163,7 +163,7 @@ attaches to the already-ready stream and verifies that detaching clears the
 sampled texture while preserving the stream source and the last dimensions.
 
 ```sh
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes \
   Stage3DVideoTextureProbe build/test/stage3d-video
 node test/flight-app/check-web.mjs build/test/stage3d-video --stage3d-video
 ```

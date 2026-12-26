@@ -1,7 +1,7 @@
 package lime.graphics.cairo;
 
 #if (hl || cpp)
-import flighthost.CairoImageContext.NativeFreeTypeFont;
+import lime._internal.flight.CairoImageContext.NativeFreeTypeFont;
 import lime.system.CFFIPointer;
 import lime.text.Font;
 

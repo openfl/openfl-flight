@@ -12,9 +12,9 @@ import lime.utils.ArrayBufferView;
 import haxe.io.Bytes;
 import lime.utils.BytePointer;
 import lime.graphics.OpenGLRenderContext;
-import flighthost.NativeGLCommands;
-import flighthost.NativeGLObject;
-import flighthost.NativeGLObject.NativeGLObjectType;
+import lime._internal.flight.NativeGLCommands;
+import lime._internal.flight.NativeGLObject;
+import lime._internal.flight.NativeGLObject.NativeGLObjectType;
 import lime.utils.DataPointer;
 #end
 

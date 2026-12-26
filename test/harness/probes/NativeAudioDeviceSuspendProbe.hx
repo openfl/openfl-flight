@@ -1,6 +1,6 @@
-import flighthost.AudioClip;
-import flighthost.AudioDevice;
-import flighthost.AudioVoice;
+import lime._internal.flight.AudioClip;
+import lime._internal.flight.AudioDevice;
+import lime._internal.flight.AudioVoice;
 import haxe.Timer;
 import haxe.io.Bytes;
 import haxe.io.Float32Array;

@@ -671,7 +671,7 @@ directly and runs outside the project registry.
 From this repository, build and serve the browser sample:
 
 ```sh
-node host/scripts/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app \
   BrowserFlightSmoke build/my-app/web test/flight-app/assets
 python3 -m http.server 8765 --bind 127.0.0.1 --directory build/my-app/web
 ```
@@ -688,9 +688,9 @@ mouse press and checks the Flight web input signal and canvas-relative location.
 Use the Flight desktop package to compile the native host probe:
 
 ```sh
-node host/scripts/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src \
+node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src \
   NativeDisplayFrameSmoke build/my-app/hl
-node host/scripts/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src \
+node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src \
   NativeDisplayFrameSmoke build/my-app/cpp
 ```
 

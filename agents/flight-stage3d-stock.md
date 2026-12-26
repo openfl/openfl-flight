@@ -2,7 +2,7 @@
 
 First Haxe-only experiment for the product-shape decision (user direction via
 review-7de30cf5, 2026-12-17). It measures whether Stage3D can run as Haxe over
-Flight's C functions instead of the `host/native/flight/desktop-stage3d-wgpu` Rust overlay.
+Flight's C functions instead of the `lime/native/flight/desktop-stage3d-wgpu` Rust overlay.
 Flight pin: 97fe0b0f (flight-hx 1c06696f).
 
 ## Lane
@@ -10,11 +10,11 @@ Flight pin: 97fe0b0f (flight-hx 1c06696f).
 - **Dev define:** `-D openfl_flight_stage3d_wgpu_stock`, HashLink only, beside
   `-D openfl_flight_stage3d_wgpu_preview`. Without the define nothing changes:
   the overlay lane builds and passes as before.
-- **SDK:** build with `OPENFL_FLIGHT_STAGE3D_STOCK=1 node host/scripts/build-flight-desktop.mjs …`.
+- **SDK:** build with `OPENFL_FLIGHT_STAGE3D_STOCK=1 node lime/tools/flight/build-flight-desktop.mjs …`.
   It adds two things:
   - Flight's stock `glsl-to-wgsl` cargo feature. flight-hx then generates
     `flight.GlslToWgsl` itself, so translation needs no glue.
-  - `host/native/flight/desktop-stage3d-stock`: 89 lines of Rust and 22 lines of HL glue.
+  - `lime/native/flight/desktop-stage3d-stock`: 89 lines of Rust and 22 lines of HL glue.
     It holds the three C capabilities stock Flight lacks (see the asks below).
 - **Haxe:** `src/openfl/display3D/_internal/Stage3DWgpuStock.hx`, about 1,150 lines.
   It implements the same handle API the overlay exports. `Stage3DWgpuLayer`,
@@ -47,7 +47,7 @@ Flight pin: 97fe0b0f (flight-hx 1c06696f).
 Flight C functions used: 60 through flight-hx's generated raw externs
 (`flight._hl.raw.*`), 2 through the generated `GlslToWgsl`, plus
 `flight_free_string`. Hand-declared: only the 4 functions of
-`host/native/flight/desktop-stage3d-stock`.
+`lime/native/flight/desktop-stage3d-stock`.
 
 ## Results (HashLink, xvfb, lavapipe)
 
@@ -270,7 +270,7 @@ Reading:
 ## Stage3D features with no stock path at 97fe0b0f, and at 29972c0c
 
 At 29972c0c (B-10) the lane draws into caller-owned Flight targets and the
-`host/native/flight/desktop-stage3d-stock` overlay is deleted. `NativeStage3DWgpuStateProbe`
+`lime/native/flight/desktop-stage3d-stock` overlay is deleted. `NativeStage3DWgpuStateProbe`
 checks blend factors, colour mask, stencil and render to texture through the
 public Context3D on Winit (this lane) and SDL (GL); both pass.
 
@@ -321,7 +321,7 @@ caller-owned target costs no more than the wrapped texture render target.
 ## Can 4c03803c replace the Stage3D C GL executor?
 
 Not as a whole. `native/stage3d/openfl_stage3d.c` is the raw GL command layer
-behind `flighthost.NativeGLCommands`, about 560 commands. It serves Stage3D on
+behind `lime._internal.flight.NativeGLCommands`, about 560 commands. It serves Stage3D on
 SDL GL, and also lime-flight's `lime.graphics.opengl.GL` and
 `OpenGLRenderContext`, plus OpenFL's GL render events and shaders. That raw GL
 contract (`glGet*`, transform feedback, program binaries, queries, framebuffer

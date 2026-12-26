@@ -116,7 +116,7 @@ class Stage3DCompositionProbe extends Sprite
 		context.present();
 		texture.dispose();
 		#if openfl_flight_web
-		renderConnection = Signals.connectSignalTracked(cast stage.window.onRender, (render:flighthost.RenderContext) -> check(render.webgl));
+		renderConnection = Signals.connectSignalTracked(cast stage.window.onRender, (render:lime._internal.flight.HostRenderContext) -> check(render.webgl));
 		#else
 		stage.window.onRender.add(checkLime, false, -100);
 		#end
@@ -443,7 +443,7 @@ class Stage3DCompositionProbe extends Sprite
 			context.present();
 			layer.visible = true;
 		});
-		Signals.connectSignal(cast window.onRenderContextRestored, (restored:flighthost.RenderContext) -> {
+		Signals.connectSignal(cast window.onRenderContextRestored, (restored:lime._internal.flight.HostRenderContext) -> {
 			final context = layer.context3D;
 			if (restored.webgl != gl || context == null || context == oldContext) throw "Render context restoration preceded Stage3D recreation.";
 			renderConnection = Signals.connectSignalTracked(cast window.onRender, _ -> {

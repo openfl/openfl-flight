@@ -938,7 +938,7 @@ class LimeNativeGLSmoke
 		#if harness_capture
 		GL.readPixels(4, 4, 1, 1, GL.RGBA_INTEGER, type, result);
 		#else
-		final commands:flighthost.NativeGLCommands = gl;
+		final commands:lime._internal.flight.NativeGLCommands = gl;
 		commands.readPixels(4, 4, 1, 1, GL.RGBA_INTEGER, type, result);
 		#end
 		final channels = [for (index in 0...4) result.getInt32(index * 4)];
@@ -1234,7 +1234,7 @@ class LimeNativeGLSmoke
 		var rejected = false;
 		try GL.getQueryObjectuiv(query, GL.QUERY_RESULT, pointer + 9) catch (_:haxe.io.Error) rejected = true;
 		check(rejected, "An out-of-range query output must be rejected.");
-		final commands:flighthost.NativeGLCommands = gl;
+		final commands:lime._internal.flight.NativeGLCommands = gl;
 		final version:String = gl.getParameter(GL.VERSION);
 		if (!StringTools.startsWith(version, "OpenGL ES") && (gl.getInteger(0x821B) > 4
 			|| (gl.getInteger(0x821B) == 4 && gl.getInteger(0x821C) >= 4) || gl.getExtension("ARB_query_buffer_object") != null))

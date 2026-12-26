@@ -1,4 +1,4 @@
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 import lime.app.Application;
 import lime.system.Clipboard;
 

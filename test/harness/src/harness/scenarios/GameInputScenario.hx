@@ -1,9 +1,9 @@
 package harness.scenarios;
 
 #if harness_compare
-import flighthost.GamepadHost.GamepadInputEvent;
+import lime._internal.flight.GamepadHost.GamepadInputEvent;
 #if openfl_flight_desktop_gamepad
-import flighthost.GamepadHost;
+import lime._internal.flight.GamepadHost;
 #elseif (js && flight_esm)
 import flight.esm.Signals as FlightSignals;
 #else

@@ -8,7 +8,7 @@ import flight.esm.types.input.Types.InputGamepadAxisData as FlightGamepadAxisDat
 import flight.esm.types.input.Types.InputGamepadButtonData as FlightGamepadButtonData;
 import flight.esm.types.input.Types.InputGamepadConnectData as FlightGamepadConnectData;
 import flight.esm.types.input.Types.InputManager as FlightInputManager;
-import flighthost.BrowserGamepadInput;
+import lime._internal.flight.BrowserGamepadInput;
 import js.Browser;
 #elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.Input as FlightInput;
@@ -316,7 +316,7 @@ import openfl.events.GameInputEvent;
 	}
 
 	#if (openfl_flight_desktop_gamepad || (js && flight_esm))
-	@:noCompletion private static function __onHostGamepad(event:flighthost.GamepadHost.GamepadInputEvent):Void
+	@:noCompletion private static function __onHostGamepad(event:lime._internal.flight.GamepadHost.GamepadInputEvent):Void
 	{
 		switch (event)
 		{

@@ -45,7 +45,7 @@ class NativeCameraInput
 	private static var permissionTimer:Timer;
 
 	private var disconnected:Bool;
-	private var handle:#if (lime_cffi && !macro) flighthost.CameraCaptures #else Dynamic #end;
+	private var handle:#if (lime_cffi && !macro) lime._internal.flight.CameraCaptures #else Dynamic #end;
 	private var parent:CameraInput;
 
 	public static function getDevices():Array<CameraInputDevice>
@@ -53,7 +53,7 @@ class NativeCameraInput
 		var devices = [];
 
 		#if (lime_cffi && !macro)
-		var text:String = flighthost.CameraCaptures.getDevices();
+		var text:String = lime._internal.flight.CameraCaptures.getDevices();
 		if (text == null || text == "") return devices;
 
 		for (record in text.split("\x1E"))
@@ -85,7 +85,7 @@ class NativeCameraInput
 
 		return toPermissionStatus(lime_get_permission_status("android.permission.CAMERA"));
 		#elseif (lime_cffi && !macro)
-		return toPermissionStatus(flighthost.CameraCaptures.getPermissionStatus());
+		return toPermissionStatus(lime._internal.flight.CameraCaptures.getPermissionStatus());
 		#else
 		return UNDETERMINED;
 		#end
@@ -94,7 +94,7 @@ class NativeCameraInput
 	public static function isSupported():Bool
 	{
 		#if (lime_cffi && !macro)
-		return flighthost.CameraCaptures.isSupported();
+		return lime._internal.flight.CameraCaptures.isSupported();
 		#else
 		return false;
 		#end
@@ -112,7 +112,7 @@ class NativeCameraInput
 
 			lime_request_permission("android.permission.CAMERA");
 			#elseif (lime_cffi && !macro)
-			flighthost.CameraCaptures.requestPermission();
+			lime._internal.flight.CameraCaptures.requestPermission();
 			#end
 		}
 
@@ -185,7 +185,7 @@ class NativeCameraInput
 		if (handle == null)
 		{
 			var id = parent.device != null && parent.device.id != null ? parent.device.id : "";
-			handle = flighthost.CameraCaptures.open(id, parent.width, parent.height, parent.frameRate);
+			handle = lime._internal.flight.CameraCaptures.open(id, parent.width, parent.height, parent.frameRate);
 
 			if (handle == null)
 			{

@@ -4,7 +4,7 @@ package lime.media;
 import lime.app.Event;
 #end
 #if openfl_flight_desktop_audio
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 import lime.media.openal.ALC;
 import lime.media.openal._internal.Listener;
 #end

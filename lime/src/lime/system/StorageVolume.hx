@@ -95,7 +95,7 @@ class StorageVolume
 	{
 		#if (lime_cffi && !macro)
 		// lime-flight: listed by flighthost's native/system, carried from native-desktop's StorageVolumes.cpp
-		var text:String = flighthost.SystemFiles.storageVolumes();
+		var text:String = lime._internal.flight.SystemFiles.storageVolumes();
 		if (text == null) return null;
 
 		var volumes = [];
@@ -202,7 +202,7 @@ class StorageVolume
 	@:noCompletion private static function get_isSupported():Bool
 	{
 		#if (lime_cffi && !macro)
-		return flighthost.SystemFiles.storageVolumes() != null;
+		return lime._internal.flight.SystemFiles.storageVolumes() != null;
 		#else
 		return false;
 		#end

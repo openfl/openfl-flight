@@ -144,7 +144,7 @@ class NativeBitmapOperations
 	}
 
 	public static inline function encodeBitmap(bitmap:BitmapHandle, format:String, quality:Float):Bytes
-		return flighthost.NativeImageCodecs.encodeBitmap(bitmap, format, quality);
+		return lime._internal.flight.NativeImageCodecs.encodeBitmap(bitmap, format, quality);
 
 	private static function run(operation:String, source:BitmapRegion, dest:BitmapRegion, args:Array<Dynamic>,
 			?map:BitmapRegion, ?output:Bytes, allowUnavailable:Bool = false):Int

@@ -100,13 +100,13 @@ paint remap spends most of its 273–283 µs per 40-command shape on per-token r
 token list and its re-clone, against 55–57 µs for the same rule in Rust. A tweened scale9 object
 remaps every frame, so 100 of them cost about 28 ms per frame in Haxe against 5.6 ms in Rust.
 
-Workaround: two helpers in `host/native/flight/desktop-graphics`
+Workaround: two helpers in `lime/native/flight/desktop-graphics`
 ([triage](flight-adapter-triage.md#scale9-desktop-paint-remap-moved-to-haxe-review-b8b6c57d-step-2)).
 
 ## Text measure provider callable from native Haxe, and per-glyph access on a shaped run
 
 **open.** OpenFL's desktop layout rounds each glyph advance to whole pixels and adds tracking
-after (`round_desktop_text_advances` in `host/native/flight/desktop-text`). Moving that rule into Haxe needs
+after (`round_desktop_text_advances` in `lime/native/flight/desktop-text`). Moving that rule into Haxe needs
 two things the 97fe0b0f C surface lacks:
 1. `flight_create_text_measure_function` takes a C function pointer. flight-hx bridges some
    callbacks to native Haxe (the SDL mixer processors, 43ec5b34) but not this one, so a HashLink
@@ -117,7 +117,7 @@ two things the 97fe0b0f C surface lacks:
 
 The ask: bridge the measure-function callback for native Haxe the way the mixer processors are,
 and add indexed glyph access on a shaped run (get and set `x_advance` / `y_advance` of glyph *i*),
-from Rust, TS and C. Until then the 13-line Rust rule stays in `host/native/flight/desktop-text`. The
+from Rust, TS and C. Until then the 13-line Rust rule stays in `lime/native/flight/desktop-text`. The
 measured effect of not rounding is in
 [the triage](flight-adapter-triage.md#measurements-review-880a79ed): every textWidth changes,
 by up to 6.63 px.
@@ -165,20 +165,20 @@ openfl-flight's browser and desktop builds (the install item).
    adds most of them; openfl-flight's additions to that profile (`host-shell`, `host-video-gl`,
    `host-video-wgpu`, the `FLIGHT_HOST_CANVAS` section the Winit host links, and wgpu's `glsl` and
    `naga-ir` for Stage3D) add the rest. So the clone's committed externs cannot serve a desktop
-   compile, and flighthost regenerates them when it builds Flight's library
-   (`host/scripts/flight-native.mjs`).
+   compile, and lime-flight's tools regenerate them when it builds Flight's library
+   (`lime/tools/flight/flight-native.mjs`).
    **Ask:** commit the desktop profile's externs beside the default ones (for example
    `generated/externs-desktop`), selected by `Package.configure()` for hl and cpp, so a clone serves
    desktop compiles too and only the native library is built locally.
 3. **Host features without patching `host-profile.mjs`.** openfl-flight rewrites the desktop
    profile's feature and define lists in a temporary checkout
-   (`host/scripts/build-flight-desktop.mjs`), and checks the text it replaces so a change fails loudly.
+   (`lime/tools/flight/build-flight-desktop.mjs`), and checks the text it replaces so a change fails loudly.
    **Ask:** let `tools/externs/generate.mjs` and `tools/native/build.mjs` take extra features
    (`--features host-shell,…` with their matching `FLIGHT_HOST_*` defines), or add these features to
    the `desktop` profile, so a consumer selects them without editing the tools.
 4. **Binaries in a clone.** `include.xml` names `native/bin/<platform>/libflight_ffi.so` as an asset,
    which a clone does not have until `npm run native:build`; Lime's tools stop on the missing asset
-   while reading the project. lime-flight points the `flight` haxelib at flighthost's package before
+   while reading the project. lime-flight points the `flight` haxelib at the package lime-flight's tools build before
    it reads a native project. **Ask:** guard those assets with the file's existence, or let
    `flight_native=<dir>` name where the binaries are.
 
@@ -285,7 +285,7 @@ Ask:
 - or a documented hook that lets a caller wrap the context's `texImage2D`/`texSubImage2D`.
 
 Workaround here: the host layer wraps those two methods on the context instance it gets from
-`createWebGlContext` (`host/src/flighthost/WebGlCanvasCommit.hx`). A standalone repro is drafted for the browser
+`createWebGlContext` (`openfl/src/openfl/_internal/flight/WebGlCanvasCommit.hx`). A standalone repro is drafted for the browser
 vendor in agents/chromium-canvas-upload-race.md.
 
 ## HashLink JIT and call-granularity performance
@@ -296,7 +296,7 @@ target this consumer ships fast on; the numbers are here as performance feedback
 
 Setup: AMD EPYC (16 cores), Linux, Xvfb, Winit host, Flight 29972c0c SDK. Bitmaps are 1024x1024 premultiplied
 RGBA (1,048,576 pixels); times are medians of 5-6 runs. Bench: `test/display-smoke/src/NativeBitmapOpsBench.hx`,
-built with `node host/scripts/build-flight-app.mjs <hl|cpp> <SDK> test/display-smoke/src NativeBitmapOpsBench <out>`
+built with `node lime/tools/flight/build-flight-app.mjs <hl|cpp> <SDK> test/display-smoke/src NativeBitmapOpsBench <out>`
 and run under `xvfb-run` with `OPENFL_FLIGHT_TEST_BACKEND=winit`. HL/C uses the recipe in
 [the triage](flight-adapter-triage.md#per-pixel-haxe-on-hxcpp-and-hashlinkc-review-6a552b0d) (earlier run, same
 bench). Every Haxe row reads and writes the region once through Flight (`extract_bitmap_pixels`,
@@ -429,7 +429,7 @@ At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with 
 - **Adapted.** `flight_create_wgpu_sampler` now takes a sampler descriptor in C as well as TS. Stage3D's WGPU samplers build one, set the filters and free it, and the old defaults are unchanged. `getShapeCommandTokenNumber/Boolean` now return through typed references on HashLink; scale9 painting reads them as values. The indexed and resources Stage3D WGPU probes pass on SDL and Winit in both the overlay lane and the stock lane, with identical pixel hashes. The scale9 triangle, gradient-stroke and bitmap-stroke smokes pass on HashLink and hxcpp, SDL and Winit.
 - **Patches.** Flight did not change `flight-host-winit` or `gl_rich_text.rs` between 6b9d6892 and 29972c0c. `winit-x11-notices`, `winit-surface-alpha` and `flight-canvas` stay as reported, and all three apply cleanly.
 - **Bulk command recording stays open for WGPU.** 87ec819b records many GL custom draws in one batch. The Stage3D lane that measured the per-command cost runs on WGPU, so the ask above stands for WGPU.
-- **Ask: Winit window focus on X11 (patch `host/native/flight/desktop-window/winit-focus-request.patch`).** The Winit host's window focus capability calls winit's `Window::focus_window`. On X11 that sends a `_NET_ACTIVE_WINDOW` client message, and does nothing at all while winit still considers the window not yet visible. This causes two failures:
+- **Ask: Winit window focus on X11 (patch `lime/native/flight/desktop-window/winit-focus-request.patch`).** The Winit host's window focus capability calls winit's `Window::focus_window`. On X11 that sends a `_NET_ACTIVE_WINDOW` client message, and does nothing at all while winit still considers the window not yet visible. This causes two failures:
   - Focusing a window in the same turn that shows it is dropped, because the window is not mapped yet.
   - Without an EWMH window manager (for example a bare X server) nothing answers the message, so the window never receives focus.
 
@@ -445,20 +445,20 @@ At 29972c0c (flight-hx a659a6e6) all 32 host probes pass on SDL and Winit, with 
 Measured on Linux x64, xvfb, lavapipe (the only GPU here), HashLink and hxcpp, SDL and Winit.
 
 - **Pointer lock status (9f7c8fea6, then c48528bd5's pending read): not adopted.** On SDL a lock or release request is queued and settles at the next pump (Flight's `sdl_window_controls.c`: poll is -1 until `flight_pump_sdl_host`). Lime's `mouseLock` getter must report the new state at once, so the overlay keeps SDL relative mouse mode. Winit's capability completes synchronously and was already used. Ask stays open: apply SDL pointer lock synchronously on the creator thread, or expose the applied state.
-- **Windowless locale and user folders (c48528bd5): adopted; answers the ask above.** `NativeDesktopLocale` calls `getSdlServicePreferredLocale` / `getSdlServiceUserFolder` before any window exists; `host/native/flight/desktop-locale` is deleted. `NativeLocaleSmoke` (zh-TW, pt-BR) and `NativeUserFoldersProbe` pass on HashLink and hxcpp. Generator note: the top-level `flight.HostSdlServices.getSdlServiceUserFolder` types its folder kind as `SdlServiceGamepadEventKind`; the `_fn` wrapper is typed `Int`.
+- **Windowless locale and user folders (c48528bd5): adopted; answers the ask above.** `NativeDesktopLocale` calls `getSdlServicePreferredLocale` / `getSdlServiceUserFolder` before any window exists; `lime/native/flight/desktop-locale` is deleted. `NativeLocaleSmoke` (zh-TW, pt-BR) and `NativeUserFoldersProbe` pass on HashLink and hxcpp. Generator note: the top-level `flight.HostSdlServices.getSdlServiceUserFolder` types its folder kind as `SdlServiceGamepadEventKind`; the `_fn` wrapper is typed `Int`.
 - **Nine-slice mapper from values (272497596): answered, not adopted** (adopted for geometry at Flight 211bba2d, below). It applies the same axis rule as the overlay, but `flight_map_scale9_shape_commands` passes no bounds state, so per-shape registered remaps (OpenFL's `drawTriangles`) do not run through it, and the overlay already maps geometry in Rust. "Keep the fastest" kept the Rust remap and deleted the Haxe one: per 40-command mapping, Rust 55–57 µs (HashLink SDL/Winit), 55–97 µs (hxcpp); Haxe 257–308 µs (HashLink), 158–238 µs (hxcpp).
 - **Flat shape command streams (5dd82d689): adopted.** Graphics commands reach the overlay in Flight's buffer format instead of JSON (see flight-gaps). `GraphicsCommandBench`, µs per public Graphics command: HashLink 6.6–7.4 → 3.9–4.5, hxcpp 2.8–3.2 → 1.7–2.1, on SDL and Winit.
 - **Shaped glyph read and reposition (5ddb77346): half the ask.** `getShapedRunGlyphInto` / `setShapedRunGlyphPosition` are bound, but the whole-pixel rounding runs inside the shaper's measure callback during layout, and `flight_create_text_measure_function` still has no native-Haxe binding. `round_desktop_text_advances` stays in Rust.
 - **Device limits and downlevel flags (de11e5bda, 223ce88bc): adopted; answers "WGPU device limits from C".** The stock Stage3D lane chooses storage arrays from `vertex_storage`, `max_storage_buffers_per_shader_stage` and `max_inter_stage_shader_variables` instead of building a probe pipeline. The reads take the host's device carrier, not the render state (passing the state crashed). Storage is chosen on Winit; 1000 varying draws: 10.8 ms Stage3D / 17.2 ms frame, as before.
 - **Immediates (4ee1e6188): not usable on desktop.** Neither desktop host requests `wgpu::Features::IMMEDIATES` (SDL requests no features, Winit only compression), so a pipeline with an immediate range is refused. Ask: request it when the adapter has it.
-- **Caller-owned targets, stencil, blend components, colour mask, readback (5bc7bbd4, 8e8e3b78, 11014a25, deaa56ac, 0e5db35a, 44096f66): adopted in the stock Stage3D lane;** `host/native/flight/desktop-stage3d-stock` is deleted. See [flight-stage3d-stock.md](flight-stage3d-stock.md). The `host/native/flight/desktop-stage3d-wgpu` overlay lane keeps its own wgpu targets: moving its stencil and render-to-texture onto Flight targets means replacing the overlay with the stock lane, which is the lane decision still open.
+- **Caller-owned targets, stencil, blend components, colour mask, readback (5bc7bbd4, 8e8e3b78, 11014a25, deaa56ac, 0e5db35a, 44096f66): adopted in the stock Stage3D lane;** `lime/native/flight/desktop-stage3d-stock` is deleted. See [flight-stage3d-stock.md](flight-stage3d-stock.md). The `lime/native/flight/desktop-stage3d-wgpu` overlay lane keeps its own wgpu targets: moving its stencil and render-to-texture onto Flight targets means replacing the overlay with the stock lane, which is the lane decision still open.
 - **Effect chains (394a67c43, 69b949371, 523188202): adopted on GL for filters that read their original input; WGPU unchanged.**
   - What moved: on SDL GL, a filtered node whose filter list has a pass reading a filter's original input (glow, drop shadow and bevel combines, and any `ShaderFilter` flagged that way) now runs every pass as a Flight custom shader effect through `apply_gl_effects_to_render_texture`. The original is the chain's source for the first filter and the previous filter's named output (`set_effect_step_name`) for later ones; samplers read it through `set_custom_shader_effect_chain_input`, with per-input sampling and an explicit `replace` blend. The node bake, padding, matrix and revision cache stay in the runner: `bake_gl_effect_cache` re-bakes on every call and pads symmetrically.
   - Checks: the `StageFilterBench` still grid (16 blur, glow, drop shadow and bevel variants, inner, knockout, hide object, and two-filter chains) is pixel-identical to the runner (AE 0); `PublicDesktopStageProbe` passes on SDL and Winit with a frame identical to before.
   - Cost, `StageFilterBench` 50 animated quality-3 sprites, SDL, ms per frame: HashLink runner 108–130, chain 130–148; hxcpp runner 101–137, chain 113–135. The chain adds fixed work per filtered node: three leased render textures, a copy for each named step, and a blit of the result into the node's cache. Asks: let the driver write into a caller target (the cache) and let a named step be read in place without the copy.
   - What stays on the runner's own passes, each a general ask: a chain whose filters do not read an original (no gain, identical pixels); bitmap inputs (Flight binds a bitmap input without the row order the runner uploads, so samples flip; ask: an input orientation flag); blend modes other than replace and add (`ShaderFilter` uses multiply, screen, subtract, darken and lighten, and the runner composites a final pass's mode; ask: blend factors or more presets, as WGPU custom pipelines now have); axis-specific wrap (ask: per-axis address modes); integer uniforms (Flight uploads floats); reads of `openfl_TextureSize` (the runner sets it; ask: a texture-size uniform for custom shader effects). Runner shader passes therefore cannot be deleted yet.
   - WGPU: not moved. Flight's WGPU custom shader effect takes WGSL in its own binding layout with the uniform layout declared at registration, so each combine needs a WGSL port (as the three single-input passes have) and user `ShaderFilter`s need GLSL-to-WGSL translation (only in the stock SDK feature) plus layout reflection. The WGPU effect lane is also still opt-in because of the per-draw uniform buffer cost recorded above.
-- **GL custom-draw batching (87ec819b): not applicable.** Stage3D on SDL GL runs through the raw GL command layer (`native/stage3d`, `flighthost.NativeGLCommands`), not Flight's GL custom draws, so no GL path here records custom draws to batch. The WGPU bulk ask above stays open.
+- **GL custom-draw batching (87ec819b): not applicable.** Stage3D on SDL GL runs through the raw GL command layer (`native/stage3d`, `lime._internal.flight.NativeGLCommands`), not Flight's GL custom draws, so no GL path here records custom draws to batch. The WGPU bulk ask above stays open.
 - **Block-compressed textures (c88713d4): adopted with a patch.** Winit requests the adapter's compression features, SDL none, so the stock lane uploads BC1/BC3 directly on Winit and decodes on the CPU on SDL. Ask: the SDL host could request compression features as Winit does. Bug, patched neutrally (`wgpu-compressed-edge-blocks`): `write_wgpu_texture` passed a level-edge region's logical extent to wgpu, so mip levels under one block were refused.
 
 ## 2026-12-17 Flight 6b9d6892 host results and asks
@@ -488,7 +488,7 @@ At bc25c07a (flight-hx e6e8aedb) every host probe passes on SDL and Winit (hxcpp
 
 - **Scene2D GL proxies still typed as the render state · `flight-bindgen`.** The second afc19e5d generator failure remains: `createGlScene2dRenderProxies` returns `Null<GlRenderState>` and `prepareGlScene2dRender` takes `GlHostPointer`. OpenFL now names the proxies `GlRenderState` and casts at prepare. Ask: a distinct `GlScene2DRenderProxies` carrier, taken by `prepareGlScene2dRender`.
 - **X11 window state sequence · `flight-host-winit`.** With `subscribe_state`, `subscribe_visibility` and `subscribe_expose` on X11 and our notice source off, `LimeX11WindowNotificationsProbe` receives `hide / expose,show / expose / maximize,expose / restore,expose / hide,minimize / restore,expose,show / hide,show,expose,hide,show,expose,hide,show` for unmap, map, expose, maximize, normalize, minimize, restore, reparent. Lime (SDL2) expects `hide,minimize / restore,show,expose / expose / maximize,expose / restore,expose / hide,minimize / restore,show,expose / expose,expose`. The differences: an unmapped window is not reported minimized and its map not restored; expose is reported before show; a transient reparent is reported as three hide/show pairs instead of only its exposes. `winit-x11-notices` stays.
-- **Screen saver default through the hint · `flight-host-sdl`.** a6857bca9 sets `SDL_VIDEO_ALLOW_SCREENSAVER` before video starts. In a Winit process the SDL service host runs windowless X11 video, and with that hint its first clipboard read times out and SDL then owns the selection empty (`PublicClipboardProbe` on Winit: "Unexpected clipboard format count"). [`sdl-allow-screensaver`](../host/native/flight/desktop-display/sdl-allow-screensaver.patch) is reworked onto `initialize_sdl_video`: read whether the application or environment set the hint and whether video already runs, start video, then `enable_screen_saver()`. Flight's `sdl_services_test` and `sdl_host_test` pass with it.
+- **Screen saver default through the hint · `flight-host-sdl`.** a6857bca9 sets `SDL_VIDEO_ALLOW_SCREENSAVER` before video starts. In a Winit process the SDL service host runs windowless X11 video, and with that hint its first clipboard read times out and SDL then owns the selection empty (`PublicClipboardProbe` on Winit: "Unexpected clipboard format count"). [`sdl-allow-screensaver`](../lime/native/flight/desktop-display/sdl-allow-screensaver.patch) is reworked onto `initialize_sdl_video`: read whether the application or environment set the hint and whether video already runs, start video, then `enable_screen_saver()`. Flight's `sdl_services_test` and `sdl_host_test` pass with it.
 - **Winit screen copies.** Backdrop blends now call `enable_winit_host_screen_copy`; presented-frame capture is armed only for readback. The desktop stage probe's backdrop pixels pass on Winit.
 - **Mixer `update`.** The echo and send processors implement `update`, keeping the delay line, cursor and shelf history; reconfiguring an echo mid-tail matches the fixture.
 
@@ -498,7 +498,7 @@ The other afc19e5d asks below are unchanged at bc25c07a.
 
 Flight's patch review answered the edba4918 asks. At afc19e5d these host patches are deleted, with every host probe passing on SDL and Winit (hxcpp, plus HashLink secondary windows): `bindgen-native-host-types`, `flight-shell-process`, `sdl-touch-pointer`, `window-controls`, `winit-relative-mouse`, `winit-presented-readback`, `sdl-context-loss` and `flight-service-event-pump`. `sdl-allow-screensaver` and `winit-x11-notices` stay, as reported. One new patch is needed:
 
-- **[Bindgen GL host facade](../host/native/flight/desktop-scene/bindgen-typed-host-carriers.patch) · `flight-bindgen`.** 78bc1f08e gives `FLIGHT_GL` its own `Gl` facade. With the desktop host profile (`host-sdl`), extern generation then fails three ways, all reproduced on Flight with only flight-hx `0022`:
+- **[Bindgen GL host facade](../lime/native/flight/desktop-scene/bindgen-typed-host-carriers.patch) · `flight-bindgen`.** 78bc1f08e gives `FLIGHT_GL` its own `Gl` facade. With the desktop host profile (`host-sdl`), extern generation then fails three ways, all reproduced on Flight with only flight-hx `0022`:
   1. The facade writes `GlScreenRenderTarget` and `GlCubeRenderTarget` as opaque host carriers over their typed modules, so `verify_direct_enum_fields` reports 20 errors (`color_space` getter/setter pairs missing) and generation stops. Fix: an opaque host type whose typed module exists becomes `Existing`.
   2. `return_host_type` names a handle from the last type in its ownership type, so `RenderProxies2D<GlRenderState>` now names the render proxies `GlRenderState` (the feature `Gl` matches). Fix: only a non-generic ownership type names the carrier; the proxies become `GlScene2DRenderProxies`. Test added beside the existing SDL case.
   3. `NativeWindow` is generated as `hl.Bytes`, but the HashLink shim lends `_ABSTRACT(FlightNativeWindow)`, so every HashLink app aborts at load (`flight_create_sdl_native_gl_window`: `PBBB_B required but PBBB_XFlightNativeWindow_ found`). Fix: map `FfiNativeWindowHandle` to that abstract (the hunk the removed patch carried).
@@ -555,41 +555,41 @@ ideas below specify upstream assertions and inputs.
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Layout applies tracking once](../host/native/flight/desktop-text/letter-spacing.patch) · `flight-textlayout` | Shaper-provided tracking can also be added by layout. Count it once and remove only the final tracking advance on each actual line. | Extend the patch's shaping test with wrapped runs, differing format spans and negative tracking. Compare glyph positions and line width with an independently counted advance. | Wrapping boundaries and format transitions change when an advance is removed. |
-| [Font vertical metrics](../host/native/flight/desktop-text/font-vertical-metrics.patch) · `flight-textlayout`, `flight-text` | Fixed ascent and descent estimates clip fonts whose actual metrics differ. Allow the host to supply vertical metrics and propagate them to labels and native raster sizing. | Supply fonts or a provider with notably different ascent and descent. Check line baseline, wrap height, and a descender pixel at the raster edge. Run the same sample without a provider. | A baseline shift can alter layout everywhere a provider becomes active. Validate units and fallback for missing metrics. |
-| [Native tracked text rendering](../host/native/flight/desktop-text/render-letter-spacing.patch) · `flight-scene2d-canvas`, `flight-scene2d-gl`, `flight-scene2d-wgpu` | Native renderer draws can diverge from layout when Canvas lacks tracking support. Set and reset supported text state or use positioned drawing where needed. | Render negative and positive tracking plus a plain following run through the three renderers. Compare nonempty columns and verify spacing reset. | Per-glyph fallback can change ligatures and draw cost. Check kerning and revision invalidation. |
-| [Native Canvas text](../host/native/flight/desktop-text-canvas/flight-canvas.patch) · `flight-ffi`, `flight-scene2d-gl` | Since afc19e5d, only two things: flight-ffi depends on `tiny-skia` under `host-winit` for the overlay's Canvas provider, and `draw_rich_text_to_canvas` and `layout_rich_text` are public so the overlay can draw a TextField into caller pixels. Outlines use the text host's outline functions. | A public way to draw one rich-text node into a caller canvas without a scene render pass, and a desktop SDK built with `host-canvas` so the overlay can use `create_native_canvas_host`. | Compared at bc25c07a ([results](flight-repin-bc25.md#flight-canvas-comparison)): on Flight's native canvas host, TextField pixels differ because `fill_text` re-shapes with unrounded advances and composites hinted glyph bitmaps. Turning the node's `fractional_positioning` off halves the difference, but glyph coverage still differs. Three neutral asks would let the patch go: a way to borrow the `tiny-skia` crate or a surface pixmap for a caller's rasterizer; a public "lay out and draw this RichText into this Canvas2DContext"; and canvas `fill_text` taking a run's advances from the layout context's shaper. |
+| [Layout applies tracking once](../lime/native/flight/desktop-text/letter-spacing.patch) · `flight-textlayout` | Shaper-provided tracking can also be added by layout. Count it once and remove only the final tracking advance on each actual line. | Extend the patch's shaping test with wrapped runs, differing format spans and negative tracking. Compare glyph positions and line width with an independently counted advance. | Wrapping boundaries and format transitions change when an advance is removed. |
+| [Font vertical metrics](../lime/native/flight/desktop-text/font-vertical-metrics.patch) · `flight-textlayout`, `flight-text` | Fixed ascent and descent estimates clip fonts whose actual metrics differ. Allow the host to supply vertical metrics and propagate them to labels and native raster sizing. | Supply fonts or a provider with notably different ascent and descent. Check line baseline, wrap height, and a descender pixel at the raster edge. Run the same sample without a provider. | A baseline shift can alter layout everywhere a provider becomes active. Validate units and fallback for missing metrics. |
+| [Native tracked text rendering](../lime/native/flight/desktop-text/render-letter-spacing.patch) · `flight-scene2d-canvas`, `flight-scene2d-gl`, `flight-scene2d-wgpu` | Native renderer draws can diverge from layout when Canvas lacks tracking support. Set and reset supported text state or use positioned drawing where needed. | Render negative and positive tracking plus a plain following run through the three renderers. Compare nonempty columns and verify spacing reset. | Per-glyph fallback can change ligatures and draw cost. Check kerning and revision invalidation. |
+| [Native Canvas text](../lime/native/flight/desktop-text-canvas/flight-canvas.patch) · `flight-ffi`, `flight-scene2d-gl` | Since afc19e5d, only two things: flight-ffi depends on `tiny-skia` under `host-winit` for the overlay's Canvas provider, and `draw_rich_text_to_canvas` and `layout_rich_text` are public so the overlay can draw a TextField into caller pixels. Outlines use the text host's outline functions. | A public way to draw one rich-text node into a caller canvas without a scene render pass, and a desktop SDK built with `host-canvas` so the overlay can use `create_native_canvas_host`. | Compared at bc25c07a ([results](flight-repin-bc25.md#flight-canvas-comparison)): on Flight's native canvas host, TextField pixels differ because `fill_text` re-shapes with unrounded advances and composites hinted glyph bitmaps. Turning the node's `fractional_positioning` off halves the difference, but glyph coverage still differs. Three neutral asks would let the patch go: a way to borrow the `tiny-skia` crate or a surface pixmap for a caller's rasterizer; a public "lay out and draw this RichText into this Canvas2DContext"; and canvas `fill_text` taking a run's advances from the layout context's shaper. |
 
 ### Native bitmap, shapes, GL and WGPU rendering
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [WGPU Subtract coverage](../host/native/flight/desktop-tiles/wgpu-subtract-coverage.patch) · `flight-render-wgpu` | Subtract can remove destination coverage along with color. Subtract premultiplied RGB while retaining backdrop alpha. | Read back opaque, partial-alpha and zero-alpha source and destination combinations with Subtract. Check all four channels and an unchanged Normal control. | It changes an existing blend mode across clients. The alpha assertion should pin the intended Flight contract. |
+| [WGPU Subtract coverage](../lime/native/flight/desktop-tiles/wgpu-subtract-coverage.patch) · `flight-render-wgpu` | Subtract can remove destination coverage along with color. Subtract premultiplied RGB while retaining backdrop alpha. | Read back opaque, partial-alpha and zero-alpha source and destination combinations with Subtract. Check all four channels and an unchanged Normal control. | It changes an existing blend mode across clients. The alpha assertion should pin the intended Flight contract. |
 
 ### SDL controller service and audio
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
 
-| [Developer build profile](../host/native/flight/cargo-dev-profile.toml) · Cargo dev profile, a config file, not a source patch | Unoptimized MP3 decoding (nanomp3), text shaping and rasterizing, bitmap compositing and the bitmap bridge's JSON decoding slow developer builds. Apply scoped `profile.dev.package` optimization to those packages in Flight's `Cargo.toml`. | Run a fixed MP3 decode in dev and release, assert matching PCM, and record cold decode time and dev build cost. | Longer local builds and less convenient debugger stepping inside the decoder. |
-| [Auxiliary echo ownership](../host/native/flight/desktop-audio-samples/flight-aux-echo.patch) · `flight-ffi` | Auxiliary slot setup and send selection use Rust-owned mixer handles that the generated binding cannot represent. Put the slot lifecycle and send configuration on the Rust seam. | Verify exclusions for slot create, close, echo configure and sends. Send an impulse to the slot, then close it and confirm the next block is dry and the handle retires. | Slot deletion and queued audio can race. Keep the ownership check alongside a teardown test. |
-| [Filtered-send ownership](../host/native/flight/desktop-audio-samples/flight-filtered-sends.patch) · `flight-ffi` | Per-stream auxiliary gain and send setters also take mixer-owned handles. Route those calls through the Rust seam. | Check symbol generation and compare two streams using the same effect with different send gain and filter. | Updating a send must avoid mutating the shared effect or another stream's route. |
+| [Developer build profile](../lime/native/flight/cargo-dev-profile.toml) · Cargo dev profile, a config file, not a source patch | Unoptimized MP3 decoding (nanomp3), text shaping and rasterizing, bitmap compositing and the bitmap bridge's JSON decoding slow developer builds. Apply scoped `profile.dev.package` optimization to those packages in Flight's `Cargo.toml`. | Run a fixed MP3 decode in dev and release, assert matching PCM, and record cold decode time and dev build cost. | Longer local builds and less convenient debugger stepping inside the decoder. |
+| [Auxiliary echo ownership](../lime/native/flight/desktop-audio-samples/flight-aux-echo.patch) · `flight-ffi` | Auxiliary slot setup and send selection use Rust-owned mixer handles that the generated binding cannot represent. Put the slot lifecycle and send configuration on the Rust seam. | Verify exclusions for slot create, close, echo configure and sends. Send an impulse to the slot, then close it and confirm the next block is dry and the handle retires. | Slot deletion and queued audio can race. Keep the ownership check alongside a teardown test. |
+| [Filtered-send ownership](../lime/native/flight/desktop-audio-samples/flight-filtered-sends.patch) · `flight-ffi` | Per-stream auxiliary gain and send setters also take mixer-owned handles. Route those calls through the Rust seam. | Check symbol generation and compare two streams using the same effect with different send gain and filter. | Updating a send must avoid mutating the shared effect or another stream's route. |
 
 ### SDL and Winit window lifecycle, input and display
 
 | Patch and owner | Problem and behavior change | Flight test to add | Risk |
 | --- | --- | --- | --- |
-| [Native fullscreen state](../host/native/flight/desktop-window/fullscreen-state.patch) · `flight-host-sdl`, `flight-host-winit` | Fullscreen writes have no source-of-truth getter. Query the actual native window state through both hosts. | Enter and leave fullscreen and pump events before reading. Compare host result with the native state and check a closed window. | Fullscreen changes are asynchronous on some compositors. Test after acknowledgement. |
-| [Native IME candidate rectangle](../host/native/flight/desktop-window/text-input-rect.patch) · `flight-host-sdl`, `flight-host-winit` | Text input consumers cannot place the platform candidate popup near a caret. Forward a logical window rectangle to the native input method. | Drive an off-origin caret at two scale factors and verify the native setter receives the translated logical rectangle. Exercise disable and reopen. | Platform coordinates and scaling differ. Ensure the placement uses the owning window. |
-| [Pointer boundary events](../host/native/flight/desktop-input/host-pointer-leave.patch) · `flight-host-sdl`, `flight-host-winit` | Consumers cannot subscribe to per-window cursor entry and exit. Expose ordered crossing callbacks with an unsubscribe handle. | Move a pointer between two windows and remove one listener mid-sequence. Assert one enter and one leave each, with no callback after unsubscribe. | Pointer grabs or crossing nested windows can produce duplicate platform events. |
-| [Winit event-loop reuse](../host/native/flight/desktop-window/winit-reuse-event-loop.patch) · `flight-host-winit` | Recreating an event loop for a second sequential window lifetime can fail on platforms that allow only one. Reuse the idle creator-thread event loop. | Open, close and recreate windows in two successive application lifetimes on the same thread. Add a rejected foreign-thread call and pump the second window. | Creator-thread affinity and shutdown rules vary by platform. Do not retain closed application state in the reused loop. |
-| [Multiple native windows](../host/native/flight/desktop-window/multiple-native-windows.patch) · `flight-host-sdl`, `flight-host-winit` | Window-local pumps and state can misroute events or close all windows. Multiplex events by native window ID and keep lifetime, rendering and decorations per window. | Open two windows, resize and close one, and check callbacks, rendering and decorations independently. Then create a third after the first closes. | Ownership changes are broad. Test window ID reuse, reentrancy and final shutdown on both hosts. |
-| [Native preedit selection](../host/native/flight/desktop-keyboard/ime-ranges.patch) · `flight-host-sdl`, `flight-host-winit` | A committed-text callback cannot represent composition or selection. Add preedit callbacks and convert UTF-8 byte cursors to character ranges where needed. | Send preedit text containing CJK, an emoji and combining characters. Check valid ranges, missing cursors, invalid byte offsets and a distinct commit event. | Languages and platforms count offsets differently. Consumers need the documented unit and sentinel. |
-| [Native file drops](../host/native/flight/desktop-window/drop-files.patch) · `flight-host-sdl`, `flight-host-winit` | Window event consumers cannot receive platform file drops. Route dropped paths to subscribers on the receiving window. | Inject a drop containing spaces and Unicode into the second window. Verify path, target, unsubscribe and delivery after the first window closes. | Non-UTF-8 paths and delayed events for destroyed windows need explicit treatment. |
-| [Window focus and presentation notifications](../host/native/flight/desktop-window/window-notifications.patch) · `flight-host-sdl`, `flight-host-winit` | Consumers miss lifecycle events and cannot distinguish actual focus from stale state. Expose native notifications and report presentation-related events at the draw boundary. | Trigger focus, expose, move, minimize and restore on two windows. Test callback order and that presentation signals occur after the corresponding frame. | Some platforms report duplicate notifications. Guard reentrant callbacks and preserve ordering. |
-| [Winit display modes](../host/native/flight/desktop-display/window-modes.patch) · `flight-host-winit` | Consumers cannot enumerate real monitor modes or request an exclusive mode. Return monitor modes and choose a supported resolution and refresh rate. | Use a deterministic monitor-mode fixture with equal resolutions and several refresh rates. Exercise requested mode, unavailable mode and fullscreen state on exit. | Exclusive mode support varies by platform. Do not report a synthetic mode as selected. |
-| [SDL screen saver by default](../host/native/flight/desktop-display/sdl-allow-screensaver.patch) · `flight-host-sdl` | SDL video init disables the screen saver unless `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` is set. The first keep-awake hold then records it as disabled, so the last release never enables it again, and an app with no hold still keeps the display awake. Set the hint before SDL init, unless the application already chose, so holds own the switch as they do on Winit. Since afc19e5d it no longer sets the hint: the caller that starts SDL video re-enables the screen saver right after, unless video was already running or the application chose through the hint. The hint broke windowless X11 video (the SDL service host in a Winit process): its first clipboard read timed out, after which SDL owned the selection with empty text (`PublicClipboardProbe` on Winit, HL and hxcpp). Forcing the hint off in the reading process alone made it pass; the mechanism inside SDL's X11 driver is not identified. | Create a host, acquire keep-awake, release it, and assert `SDL_ScreenSaverEnabled` is true. Assert it is also true with no hold. | An application that wants SDL's old default sets the hint or holds keep-awake. |
-| [Winit X11 visibility and placement](../host/native/flight/desktop-window/winit-x11-notices.patch) · `flight-host-winit` | Winit alone does not expose the X11 events needed for visibility, exposure and placement, and transient reparenting can look like hiding. Observe the filtered X11 window lifecycle. | Use an X11 test WM setup to reparent, hide, expose, move and remap a window. Assert real notifications and no visibility transition for transient reparenting. | Display connection and event subscriptions must close correctly. Xwayland and compositor behavior differ. |
+| [Native fullscreen state](../lime/native/flight/desktop-window/fullscreen-state.patch) · `flight-host-sdl`, `flight-host-winit` | Fullscreen writes have no source-of-truth getter. Query the actual native window state through both hosts. | Enter and leave fullscreen and pump events before reading. Compare host result with the native state and check a closed window. | Fullscreen changes are asynchronous on some compositors. Test after acknowledgement. |
+| [Native IME candidate rectangle](../lime/native/flight/desktop-window/text-input-rect.patch) · `flight-host-sdl`, `flight-host-winit` | Text input consumers cannot place the platform candidate popup near a caret. Forward a logical window rectangle to the native input method. | Drive an off-origin caret at two scale factors and verify the native setter receives the translated logical rectangle. Exercise disable and reopen. | Platform coordinates and scaling differ. Ensure the placement uses the owning window. |
+| [Pointer boundary events](../lime/native/flight/desktop-input/host-pointer-leave.patch) · `flight-host-sdl`, `flight-host-winit` | Consumers cannot subscribe to per-window cursor entry and exit. Expose ordered crossing callbacks with an unsubscribe handle. | Move a pointer between two windows and remove one listener mid-sequence. Assert one enter and one leave each, with no callback after unsubscribe. | Pointer grabs or crossing nested windows can produce duplicate platform events. |
+| [Winit event-loop reuse](../lime/native/flight/desktop-window/winit-reuse-event-loop.patch) · `flight-host-winit` | Recreating an event loop for a second sequential window lifetime can fail on platforms that allow only one. Reuse the idle creator-thread event loop. | Open, close and recreate windows in two successive application lifetimes on the same thread. Add a rejected foreign-thread call and pump the second window. | Creator-thread affinity and shutdown rules vary by platform. Do not retain closed application state in the reused loop. |
+| [Multiple native windows](../lime/native/flight/desktop-window/multiple-native-windows.patch) · `flight-host-sdl`, `flight-host-winit` | Window-local pumps and state can misroute events or close all windows. Multiplex events by native window ID and keep lifetime, rendering and decorations per window. | Open two windows, resize and close one, and check callbacks, rendering and decorations independently. Then create a third after the first closes. | Ownership changes are broad. Test window ID reuse, reentrancy and final shutdown on both hosts. |
+| [Native preedit selection](../lime/native/flight/desktop-keyboard/ime-ranges.patch) · `flight-host-sdl`, `flight-host-winit` | A committed-text callback cannot represent composition or selection. Add preedit callbacks and convert UTF-8 byte cursors to character ranges where needed. | Send preedit text containing CJK, an emoji and combining characters. Check valid ranges, missing cursors, invalid byte offsets and a distinct commit event. | Languages and platforms count offsets differently. Consumers need the documented unit and sentinel. |
+| [Native file drops](../lime/native/flight/desktop-window/drop-files.patch) · `flight-host-sdl`, `flight-host-winit` | Window event consumers cannot receive platform file drops. Route dropped paths to subscribers on the receiving window. | Inject a drop containing spaces and Unicode into the second window. Verify path, target, unsubscribe and delivery after the first window closes. | Non-UTF-8 paths and delayed events for destroyed windows need explicit treatment. |
+| [Window focus and presentation notifications](../lime/native/flight/desktop-window/window-notifications.patch) · `flight-host-sdl`, `flight-host-winit` | Consumers miss lifecycle events and cannot distinguish actual focus from stale state. Expose native notifications and report presentation-related events at the draw boundary. | Trigger focus, expose, move, minimize and restore on two windows. Test callback order and that presentation signals occur after the corresponding frame. | Some platforms report duplicate notifications. Guard reentrant callbacks and preserve ordering. |
+| [Winit display modes](../lime/native/flight/desktop-display/window-modes.patch) · `flight-host-winit` | Consumers cannot enumerate real monitor modes or request an exclusive mode. Return monitor modes and choose a supported resolution and refresh rate. | Use a deterministic monitor-mode fixture with equal resolutions and several refresh rates. Exercise requested mode, unavailable mode and fullscreen state on exit. | Exclusive mode support varies by platform. Do not report a synthetic mode as selected. |
+| [SDL screen saver by default](../lime/native/flight/desktop-display/sdl-allow-screensaver.patch) · `flight-host-sdl` | SDL video init disables the screen saver unless `SDL_HINT_VIDEO_ALLOW_SCREENSAVER` is set. The first keep-awake hold then records it as disabled, so the last release never enables it again, and an app with no hold still keeps the display awake. Set the hint before SDL init, unless the application already chose, so holds own the switch as they do on Winit. Since afc19e5d it no longer sets the hint: the caller that starts SDL video re-enables the screen saver right after, unless video was already running or the application chose through the hint. The hint broke windowless X11 video (the SDL service host in a Winit process): its first clipboard read timed out, after which SDL owned the selection with empty text (`PublicClipboardProbe` on Winit, HL and hxcpp). Forcing the hint off in the reading process alone made it pass; the mechanism inside SDL's X11 driver is not identified. | Create a host, acquire keep-awake, release it, and assert `SDL_ScreenSaverEnabled` is true. Assert it is also true with no hold. | An application that wants SDL's old default sets the hint or holds keep-awake. |
+| [Winit X11 visibility and placement](../lime/native/flight/desktop-window/winit-x11-notices.patch) · `flight-host-winit` | Winit alone does not expose the X11 events needed for visibility, exposure and placement, and transient reparenting can look like hiding. Observe the filtered X11 window lifecycle. | Use an X11 test WM setup to reparent, hide, expose, move and remap a window. Assert real notifications and no visibility transition for transient reparenting. | Display connection and event subscriptions must close correctly. Xwayland and compositor behavior differ. |
 
 ---
 
@@ -1083,7 +1083,7 @@ HashLink and hxcpp.
 
 | Patch | Problem | Upstream ask |
 | --- | --- | --- |
-| [WGPU naga IR](../host/native/flight/desktop-filters/wgpu-glsl.patch) · `flight-ffi` | Reduced at d1878d01 to one Cargo line, because upstream's lockfile now carries the GLSL front end's crates. The ShaderFilter, display and Stage3D overlays pass naga IR (`ShaderSource::Naga`), which needs wgpu `naga-ir` and `glsl`. Writing that IR as WGSL through `glsl-to-wgsl` was tried and rejected: GLSL uniform `vec2` arrays get an 8-byte stride, which WGSL cannot express in uniform address space (`PublicDesktopStageProbe` on Winit failed shader validation). | Enable wgpu `naga-ir` in flight-ffi, or have `glsl-to-wgsl` emit std140 uniform layouts. |
+| [WGPU naga IR](../lime/native/flight/desktop-filters/wgpu-glsl.patch) · `flight-ffi` | Reduced at d1878d01 to one Cargo line, because upstream's lockfile now carries the GLSL front end's crates. The ShaderFilter, display and Stage3D overlays pass naga IR (`ShaderSource::Naga`), which needs wgpu `naga-ir` and `glsl`. Writing that IR as WGSL through `glsl-to-wgsl` was tried and rejected: GLSL uniform `vec2` arrays get an 8-byte stride, which WGSL cannot express in uniform address space (`PublicDesktopStageProbe` on Winit failed shader validation). | Enable wgpu `naga-ir` in flight-ffi, or have `glsl-to-wgsl` emit std140 uniform layouts. |
 
 ## Desktop patches replaced in Flight 27d25647
 
@@ -1109,7 +1109,7 @@ the probes for each replacement.
 **retired** at Flight 4c413c7d, which takes the background events in an event watch. The patch is removed;
 `app.ApplicationBackgroundTest` holds on HashLink.
 
-- **Patch.** `host/native/flight/desktop-window/sdl-background-watch.patch` (`flight-host-sdl`). The SDL host adds an SDL event
+- **Patch.** `lime/native/flight/desktop-window/sdl-background-watch.patch` (`flight-host-sdl`). The SDL host adds an SDL event
   watch for `SDL_EVENT_WILL_ENTER_BACKGROUND` and `SDL_EVENT_DID_ENTER_BACKGROUND`, as SDL documents for suspension,
   and its lifecycle state reads `Background` from the moment either is sent, before the queue is read.
   `DID_ENTER_FOREGROUND` clears it when the queue is pumped. Listeners still hear the change at the pump, as before.
@@ -1125,7 +1125,7 @@ the probes for each replacement.
 **retired** at Flight 4c413c7d, which passes over a device SDL no longer lists. The patch is removed;
 `ui.GamepadTest` passes 5/5 on HashLink.
 
-- **Patch.** `host/native/flight/desktop-gamepad/sdl-gamepad-vanished.patch` (`flight-host-sdl`). Before it opens a device
+- **Patch.** `lime/native/flight/desktop-gamepad/sdl-gamepad-vanished.patch` (`flight-host-sdl`). Before it opens a device
   named by `SDL_EVENT_GAMEPAD_ADDED` or `SDL_EVENT_JOYSTICK_ADDED`, the SDL window host and the gamepad service ask
   SDL whether it still lists the joystick (`SDL_GetJoysticks`), and pass over one it doesn't. Its removal follows in
   the same queue. No OpenFL or Lime names.
@@ -1156,9 +1156,9 @@ the [Lime harness README](../test/harness/lime/README.md) says.
   SDL hxcpp. The mouse lock itself works.
 - **Ask.** SDL: write `WM_NAME` with `XStdICCTextStyle`, which gives `STRING` where the title allows it and
   `COMPOUND_TEXT` otherwise, as SDL2 did in effect.
-- **Patch.** `host/native/flight/desktop-window/sdl3-src-wm-name.patch` makes that one-line change in `sdl3-src` 3.4.22
+- **Patch.** `lime/native/flight/desktop-window/sdl3-src-wm-name.patch` makes that one-line change in `sdl3-src` 3.4.22
   (review's ruling, 2026-12-21). The desktop build gives Cargo the patched crate through `[patch.crates-io]`, and
-  `host/native/flight/desktop-window/sdl3-src-lock.patch` drops the crate's registry source from Flight's `Cargo.lock` so
+  `lime/native/flight/desktop-window/sdl3-src-lock.patch` drops the crate's registry source from Flight's `Cargo.lock` so
   `--locked` accepts it. Both go once SDL takes the change and Flight moves to an `sdl3-src` that has it.
 
 ## SDL host: transparent windows (2026-12-21)
@@ -1168,7 +1168,7 @@ the [Lime harness README](../test/harness/lime/README.md) says.
 `transparent` attribute now reaches Winit windows too), and reads it back with `is_sdl_host_transparent` /
 `is_winit_host_transparent`.
 
-- **Patch.** `host/native/flight/desktop-window/sdl-transparent-window.patch` (`flight-host-sdl`) adds `SdlHostOptions.transparent`.
+- **Patch.** `lime/native/flight/desktop-window/sdl-transparent-window.patch` (`flight-host-sdl`) adds `SdlHostOptions.transparent`.
   The window is made with `SDL_WINDOW_TRANSPARENT`, and `SDL_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR` is `0` while it is
   made and restored after, as a window that needs the compositor must not ask it to step aside, and the hint would
   otherwise hold for later windows. A GL window also needs an alpha channel, which its context attributes already
@@ -1180,7 +1180,7 @@ the [Lime harness README](../test/harness/lime/README.md) says.
 
 ## SDL host: drop events (2026-12-21)
 
-- **Patch.** `host/native/flight/desktop-window/sdl-drop-events.patch` (`flight-host-sdl`) adds `SdlHost::on_drop`, with a
+- **Patch.** `lime/native/flight/desktop-window/sdl-drop-events.patch` (`flight-host-sdl`) adds `SdlHost::on_drop`, with a
   `SdlHostDropKind` of `Begin`, `File`, `Text` or `Complete` and the path or text. Each part of a drop is reported in
   the order SDL sends it, and a drop that names no window (as on the application's icon) reaches every window, as the
   event router already does for other windowless events. It is a method, as Flight's FFI inventory requires every
@@ -1298,7 +1298,7 @@ Flight-hx 5cc4ac98 pins Flight develop bb3653c7, 36 commits after 211bba2d. Flig
 - **Need.** Lime 8.4's `Window.dropTarget`, `onDragEnter`/`Over`/`Leave`/`onDrop` with a chosen `dropAction`, and
   `doDragDrop`. Neither host lets a window answer a drag with an action, read its data in several types while it
   hovers, or start a drag out.
-- **Workaround.** `host/native/dragdrop` speaks XDND itself on X11 (carried from native-desktop), beside the host,
+- **Workaround.** `lime/native/dragdrop` speaks XDND itself on X11 (carried from native-desktop), beside the host,
   through `XdndProxy`.
 - **Ask.** A drag capability in `flight-input`: enter, over, leave and drop with the source's actions and offered
   MIME types, a synchronous answer with the action, data read by type while the event runs, and a drag-out call
@@ -1581,11 +1581,11 @@ for the remaining patches and their probe coverage.
     keeps every other window capability;
 
   Patched here for both hosts (review-6fe89b5e), with no Lime names in Flight:
-  `host/native/flight/desktop-window/window-without-renderer.patch` adds `SdlHostRenderBackend::None`, owned by the FFI as a WGPU
+  `lime/native/flight/desktop-window/window-without-renderer.patch` adds `SdlHostRenderBackend::None`, owned by the FFI as a WGPU
   window is, and `WinitHostOptions::presentation_surface`. On SDL it doesn't add `SDL_WINDOW_VULKAN`: the window takes
   its surface from its platform handles, so the flag isn't needed here. lime-flight's use is recorded in
   `agents/flight-gaps.md` (Lime 8.4 Vulkan).
-- **Ask: a window's platform handles.** `openfl_desktop_window_native_handles` (`host/native/flight/desktop-window`) gives an
+- **Ask: a window's platform handles.** `openfl_desktop_window_native_handles` (`lime/native/flight/desktop-window`) gives an
   SDL or Winit window's display and window handles, as raw-window-handle reports them (Xlib, XCB or Wayland), for a
   Vulkan surface. `flight_get_native_window_descriptor` takes Flight's own native window handle, not an SDL GL host
   or Winit host, so the overlay reads them from `flight_host_sdl`'s and `flight_host_winit`'s handle accessors. A
@@ -1603,9 +1603,9 @@ for the remaining patches and their probe coverage.
   - a wake handle that ends that wait from any thread.
 
   SDL 3 already gives both (`SDL_WaitEventTimeout` with no event, and `SDL_PushEvent` of a registered user event
-  from any thread), so `host/native/flight/desktop-window` calls them directly (`openfl_desktop_wait_events`,
+  from any thread), so `lime/native/flight/desktop-window` calls them directly (`openfl_desktop_wait_events`,
   `openfl_desktop_wake_events`). Winit is patched here, with no Lime or OpenFL names in Flight
-  (review-fbb79da7): `host/native/flight/desktop-window/winit-event-wait.patch` adds `wait_for_winit_host_events`, which pumps the
+  (review-fbb79da7): `lime/native/flight/desktop-window/winit-event-wait.patch` adds `wait_for_winit_host_events`, which pumps the
   shared loop with a timeout under `ControlFlow::Wait` and restores `ControlFlow::Poll`, and `create_winit_host_wake`,
   a `WinitHostWake` over the loop's `EventLoopProxy`. The overlay's `openfl_desktop_wait_winit_host` calls them.
   lime-flight's use is recorded in `agents/flight-gaps.md` (Lime 8.4 frame loop waits).
@@ -1617,7 +1617,7 @@ for the remaining patches and their probe coverage.
   Lime's SDL backend shares each new window's context with the current one (`SDL_GL_SHARE_WITH_CURRENT_CONTEXT`),
   falling back to an unshared context where sharing is refused, and Lime 8.4's `OpenGLTest`
   (`testWindowsShareTextures`) checks that a texture made for one window is one in another's context.
-  `host/native/flight/desktop-window/sdl-gl-context-sharing.patch` sets the attribute when a GL context is current as the window
+  `lime/native/flight/desktop-window/sdl-gl-context-sharing.patch` sets the attribute when a GL context is current as the window
   is made, retries without it if creation fails, and clears it after. It has no Lime or OpenFL names. lime-flight's
   use is recorded in `agents/flight-gaps.md` (Lime 8.4 OpenGL calls).
 
@@ -1630,12 +1630,12 @@ that covers it:
 | Patch | Outcome | Covered by |
 | --- | --- | --- |
 | `host/patches/web-pointer-exact-position.patch` | Dropped | 9c83d7063 multiplies before dividing in the drawn-canvas step, as the patch did, and in the layout step too. |
-| `host/native/flight/desktop-window/bindgen-generic-pointer.patch` | Dropped | bf0fb799d gives each host scalar pointer its own typed carrier, so the functions the patch left to the raw generator are generated directly (with eb22bf8e7, 36af90aae and 54adcc666). |
-| `host/native/flight/desktop-window/sdl-drop-events.patch` | Dropped; overlay moved | 5d169e522 and 28f7da0dd: `DesktopWindow::set_drop_listener` gives every drop part (begin, file, text, complete) in SDL's order, and windowless drops to every window. The overlay sets the window's listener through a mutable borrow of the host. |
-| `host/native/flight/desktop-window/window-without-renderer.patch` | Dropped; overlay moved | 9f45f2180 and 870692efb: `SdlHostRenderBackend::None` and `WinitHostRenderBackend::None`, with `flight_create_winit_native_window_from_options`. On Winit the window now has no WGPU device either (the patch kept one), which a Vulkan window does not need. |
-| `host/native/flight/desktop-window/winit-event-wait.patch` | Dropped; overlay moved | 78bd3f086, 2d82fc3ec and e70646b98: `pump_winit_host_timeout` and `WinitHost::wake_handle`. Flight's timed pump waits and then pumps, where the patch's wait only queued events for the next pump; an exit seen in the wait is reported again by the next pump. |
-| `host/native/flight/desktop-text-canvas/flight-canvas.patch` | Kept, rebased | 84b628fed links the canvas and text hosts for Winit, but `flight-ffi` still has no direct `tiny-skia` dependency and `draw_rich_text_to_canvas` and `layout_rich_text` are still private. The patch now adds `dep:tiny-skia` to the new `host-winit` feature line. |
-| `host/native/flight/desktop-window/sdl-gl-context-sharing.patch` | Kept | Not upstream (asked above, "Windows' GL contexts sharing objects"). |
+| `lime/native/flight/desktop-window/bindgen-generic-pointer.patch` | Dropped | bf0fb799d gives each host scalar pointer its own typed carrier, so the functions the patch left to the raw generator are generated directly (with eb22bf8e7, 36af90aae and 54adcc666). |
+| `lime/native/flight/desktop-window/sdl-drop-events.patch` | Dropped; overlay moved | 5d169e522 and 28f7da0dd: `DesktopWindow::set_drop_listener` gives every drop part (begin, file, text, complete) in SDL's order, and windowless drops to every window. The overlay sets the window's listener through a mutable borrow of the host. |
+| `lime/native/flight/desktop-window/window-without-renderer.patch` | Dropped; overlay moved | 9f45f2180 and 870692efb: `SdlHostRenderBackend::None` and `WinitHostRenderBackend::None`, with `flight_create_winit_native_window_from_options`. On Winit the window now has no WGPU device either (the patch kept one), which a Vulkan window does not need. |
+| `lime/native/flight/desktop-window/winit-event-wait.patch` | Dropped; overlay moved | 78bd3f086, 2d82fc3ec and e70646b98: `pump_winit_host_timeout` and `WinitHost::wake_handle`. Flight's timed pump waits and then pumps, where the patch's wait only queued events for the next pump; an exit seen in the wait is reported again by the next pump. |
+| `lime/native/flight/desktop-text-canvas/flight-canvas.patch` | Kept, rebased | 84b628fed links the canvas and text hosts for Winit, but `flight-ffi` still has no direct `tiny-skia` dependency and `draw_rich_text_to_canvas` and `layout_rich_text` are still private. The patch now adds `dep:tiny-skia` to the new `host-winit` feature line. |
+| `lime/native/flight/desktop-window/sdl-gl-context-sharing.patch` | Kept | Not upstream (asked above, "Windows' GL contexts sharing objects"). |
 
 The SDL frame-loop wait stays on SDL's own calls (`SDL_WaitEventTimeout`, and `SDL_PushEvent` of a registered event to
 wake it). It is not a Flight patch: it waits once for every SDL window without dispatching, which a per-host
@@ -1652,13 +1652,13 @@ wake it). It is not a Flight patch: it waits once for every SDL window without d
   declares `source:cpp.Star<cpp.Void>`. hxcpp emits the call with a `void *` argument, which C++ does not convert to
   `const float *`, so any hxcpp call through the facade fails to compile. 134 facade functions have such a parameter,
   among them the bitmap pixel writes, effect uniforms and compression. Ask: give the facade the typed carrier the
-  raw extern has. Until then `host/scripts/flight-typed-calls.mjs` (run by `build-flight-desktop.mjs`) routes those 134
+  raw extern has. Until then `lime/tools/flight/flight-typed-calls.mjs` (run by `build-flight-desktop.mjs`) routes those 134
   through a forwarder that casts each argument to the C parameter type, as do the five of this repo's own externs
   that bind such a function (`FlightC` and the custom shader effect binding). On HashLink the facade's `hl.Bytes` still
   fits. `EmbeddedFonts` follows the HashLink and hxcpp rename of `TextHostPointer` to
   `TextHostUint8Pointer`.
 - **Build: the Winit host links the canvas host (84b628fed).** The desktop header now has a `FLIGHT_HOST_CANVAS`
-  section, so `host/scripts/build-flight-desktop.mjs` adds it to the profile's expected sections beside its own.
+  section, so `lime/tools/flight/build-flight-desktop.mjs` adds it to the profile's expected sections beside its own.
 - **Finding: SDL windows on other video drivers panic when asked for their handle (sdl3 0.22.1, 2026-12-24).**
   `get_sdl_host_window_handle` passes through to the `sdl3` crate's `HasWindowHandle`, which on Linux matches the
   current video driver and calls `panic!` for anything but `x11` and `wayland` ("video driver is not supported");

@@ -5,7 +5,7 @@ import haxe.io.Bytes;
 import lime.media.openal._internal.CaptureBackend;
 
 /**
-	ALC's capture over OpenAL Soft (flighthost.AudioCaptures). Nothing names it: ALC finds it by name, and
+	ALC's capture over OpenAL Soft (lime._internal.flight.AudioCaptures). Nothing names it: ALC finds it by name, and
 	lime._internal.macros.CaptureMacro adds it only to an application that captures.
 **/
 @:noCompletion
@@ -16,17 +16,17 @@ class NativeCapture implements CaptureBackend
 
 	public function strings(param:Int):Array<String>
 	{
-		return flighthost.AudioCaptures.getStrings(param);
+		return lime._internal.flight.AudioCaptures.getStrings(param);
 	}
 
 	public function isExtensionPresent(name:String):Bool
 	{
-		return flighthost.AudioCaptures.isExtensionPresent(null, name);
+		return lime._internal.flight.AudioCaptures.isExtensionPresent(null, name);
 	}
 
 	public function open(name:String, frequency:Int, format:Int, bufferSize:Int):CaptureDevice
 	{
-		final device = flighthost.AudioCaptures.open(name, frequency, format, bufferSize);
+		final device = lime._internal.flight.AudioCaptures.open(name, frequency, format, bufferSize);
 		return device == null ? null : new NativeCaptureDevice(device);
 	}
 }
@@ -34,9 +34,9 @@ class NativeCapture implements CaptureBackend
 @:noCompletion
 private class NativeCaptureDevice implements CaptureDevice
 {
-	private final device:flighthost.AudioCaptures;
+	private final device:lime._internal.flight.AudioCaptures;
 
-	public function new(device:flighthost.AudioCaptures)
+	public function new(device:lime._internal.flight.AudioCaptures)
 	{
 		this.device = device;
 	}
@@ -78,7 +78,7 @@ private class NativeCaptureDevice implements CaptureDevice
 
 	public function isExtensionPresent(name:String):Bool
 	{
-		return flighthost.AudioCaptures.isExtensionPresent(device, name);
+		return lime._internal.flight.AudioCaptures.isExtensionPresent(device, name);
 	}
 }
 #end

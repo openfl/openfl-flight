@@ -45,19 +45,26 @@ are deliberate.
   Flight, or replacing it with newer Flight components, is future work and not in
   scope.
 
-- **No Lime required.** openfl-flight must build and run without Lime on every
-  target: native through the Flight desktop host and the browser through Flight's
-  web host. The npm bundle is Lime-free, so it tree-shakes. Lime support may stay
-  where it already works cheaply, but it is optional. New work targets the
-  no-Lime path first, and no feature may exist only behind `#if lime`. Do not
-  build parallel Lime and non-Lime implementations when one shared implementation
-  will do. (User decision, 2026-12-02.)
+- **openfl depends on lime, as stock OpenFL does (user decision, 2026-12-26).**
+  This reverses the 2026-12-02 "No Lime required" rule. openfl-flight's
+  haxelib declares lime (lime-flight) and flight as dependencies; lime-flight
+  declares flight. The Flight host layer, which was the separate `flighthost`
+  library, is sorted into lime (`lime._internal.flight`, `lime/native`,
+  `lime/tools/flight`) and openfl (`openfl._internal.flight`, `openfl/native`);
+  see `agents/host-sort.md`. Lime-shaped types take their real `lime.*` names
+  (`lime.app.Event`, `lime.app.Future`, `lime.ui.KeyCode`), and openfl uses them
+  through its lime dependency. Thin, neutral wrappers over Flight's C API are
+  proposed to flight-hx as patches in `agents/flight-hx-proposals/`; whatever
+  the user takes upstream is deleted from lime at the next pin. A Lime-free
+  openfl (with `#if lime` / `#else` branches) is a possible later option, not a
+  current requirement. The install is three dev lines: openfl, lime, flight.
 
-- **Desktop hosts: SDL and Winit, one OpenFL-side host layer.** Flight is meant
+- **Desktop hosts: SDL and Winit, one host layer.** Flight is meant
   to support both windowing backends. SDL with GL is the default for now, because
   Stage3D needs GL. Winit stays supported because its dependencies are lighter.
-  Keep a single OpenFL-side host layer over Flight's host APIs, not two parallel
-  implementations. The long-term renderer is WGPU on either backend. Where Flight
+  Keep a single host layer over Flight's host APIs (in lime-flight, which
+  openfl-flight uses), not two parallel implementations. The long-term
+  renderer is WGPU on either backend. Where Flight
   cannot yet give a backend a capability (for example raw GL commands, gamepads
   or input on SDL), implement it here against that backend; do not build a
   second 2D renderer. (User decisions, 2026-12-02 and 2026-12-03.)
@@ -183,20 +190,15 @@ into its own repo once it is mature.
   `-lib lime` or `<haxelib name="lime"/>` resolve to it. Real Lime must never
   share a classpath with it; reference capture uses the real 8.3.2 release
   only, and the capture guard rejects lime-flight.
-- **Loose coupling.** openfl-flight and lime-flight are sibling facades over
-  one Flight host. Each works alone, and they work in tandem in one process.
-  - Neither imports the other's packages.
-  - The Flight host and the native bindings are shared below both: gamepad,
-    audio, cursors, dialogs, processes. Code in this repo that both need moves
-    into a shared internal layer, never duplicated.
+- **Coupling (user decision, 2026-12-26).** openfl-flight depends on
+  lime-flight, as stock OpenFL depends on Lime; lime-flight works alone.
+  - lime-flight never imports openfl packages.
+  - The Flight host and the native bindings live in lime-flight: gamepad,
+    audio, cursors, dialogs, processes. Code openfl-flight alone needs stays in
+    openfl; nothing is duplicated between them.
   - Input and lifecycle events reach both without either library consuming
     them.
-  - Where frameworks assume an OpenFL↔Lime relationship (for example
-    `openfl.display.Window` being a `lime.ui.Window`), support it only when a
-    measured acceptance target needs it, via a shared base type. Never via
-    `#if lime` branches throughout openfl-flight.
-  - No new `#if lime` code in openfl-flight. Existing `#if lime` paths are
-    frozen; they are replaced or removed as the shared layer lands.
+  - `openfl.display.Window` extends `lime.ui.Window`, as in stock OpenFL.
 - **Acceptance.** Pinned HaxeFlixel and other Haxe frameworks that use OpenFL
   build and run with the `lime` tools from lime-flight, comparing against
   real Lime 8.3.2 + OpenFL 9.5.2 the same way the AS3 gate does.

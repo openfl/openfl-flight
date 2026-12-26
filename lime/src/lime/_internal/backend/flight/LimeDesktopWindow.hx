@@ -1,16 +1,16 @@
 package lime._internal.backend.flight;
 
 #if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-import flighthost.DesktopServices;
-import flighthost.DesktopWindow;
-import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
-import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
-import flighthost.RenderContext;
-import flighthost.RenderContextType;
-import flighthost.SystemPaths;
-import flighthost.WindowHost;
-import flighthost.WindowHost.WindowPlacement;
-import flighthost.WindowHost.WindowPosition;
+import lime._internal.flight.DesktopServices;
+import lime._internal.flight.DesktopWindow;
+import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
+import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import lime._internal.flight.HostRenderContext as RenderContext;
+import lime.graphics.RenderContextType;
+import lime._internal.flight.SystemPaths;
+import lime._internal.flight.WindowHost;
+import lime._internal.flight.WindowHost.WindowPlacement;
+import lime._internal.flight.WindowHost.WindowPosition;
 import lime._internal.backend.native.NativeCFFI;
 import lime.ui.WindowAttributes;
 
@@ -71,7 +71,7 @@ class LimeDesktopWindow
 		final storage = SystemPaths.applicationStorageDirectory(meta);
 		services = DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
 		#if openfl_flight_desktop_screen_timeout
-		flighthost.DesktopScreenTimeout.attach(services);
+		lime._internal.flight.DesktopScreenTimeout.attach(services);
 		#end
 		try
 		{
@@ -505,7 +505,7 @@ class LimeDesktopWindow
 		#if openfl_flight_desktop_window_native_handles
 		final handles = desktop.nativeHandles();
 		if (handles == null) return null;
-		flighthost.VulkanNatives.link();
+		lime._internal.flight.VulkanNatives.link();
 		return @:privateAccess NativeCFFI.lime_flight_vulkan_window_create(handles, transparent);
 		#else
 		return null;
@@ -529,7 +529,7 @@ class LimeDesktopWindow
 	**/
 	private function placeOnDisplay(index:Int, x:Null<Int>, y:Null<Int>):Void
 	{
-		final display = flighthost.FlightDesktopWindowGeometry.systemDisplay(index) ?? flighthost.FlightDesktopWindowGeometry.systemDisplay(0);
+		final display = lime._internal.flight.FlightDesktopWindowGeometry.systemDisplay(index) ?? lime._internal.flight.FlightDesktopWindowGeometry.systemDisplay(0);
 		if (display == null || display.bounds == null)
 		{
 			if (x != null || y != null) move(x ?? bounds.x, y ?? bounds.y);

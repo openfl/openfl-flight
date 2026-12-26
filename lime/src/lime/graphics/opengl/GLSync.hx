@@ -1,7 +1,7 @@
 package lime.graphics.opengl;
 
 #if (openfl_flight_native_host && (hl || cpp))
-import flighthost.NativeGLSync;
+import lime._internal.flight.NativeGLSync;
 import lime.system.CFFIPointer;
 import lime.system.CFFIPointer.ManagedHandle;
 

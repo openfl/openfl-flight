@@ -1,4 +1,6 @@
---macro include("flighthost", true)
+--macro include("lime._internal.flight", true)
+--macro include("openfl._internal.flight", true)
 --macro include("openfl.display._internal.FlightRaw")
---macro keep("flighthost")
+--macro keep("lime._internal.flight")
+--macro keep("openfl._internal.flight")
 --macro keep("openfl.display._internal.FlightRaw")

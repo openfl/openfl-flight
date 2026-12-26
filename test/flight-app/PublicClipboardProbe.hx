@@ -3,7 +3,7 @@ import openfl.desktop.ClipboardFormats;
 import openfl.display.Application;
 
 #if sys
-import flighthost.ClipboardText;
+import lime._internal.flight.ClipboardText;
 #else
 import js.Browser;
 import js.html.ClipboardEvent;

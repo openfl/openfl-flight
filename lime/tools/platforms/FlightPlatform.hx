@@ -43,7 +43,7 @@ class FlightPlatform extends PlatformTarget
 		runtime = project.target == Platform.HTML5 ? "web" : flags.exists("hl") ? "hl" : "cpp";
 		// As Lime's LinuxPlatform: Haxe's default HashLink version may be newer than the HashLink the build ships, so
 		// without HL_PATH the application targets that one's version (HashlinkHelper.BUNDLED_HL_VER, which
-		// host/native/hashlink is)
+		// lime/native/hashlink is)
 		if (runtime == "hl" && project.haxedefs.get("hl-ver") == null && project.defines.get("HL_PATH") == null)
 			project.haxedefs.set("hl-ver", HashlinkHelper.BUNDLED_HL_VER);
 		applyWindowDefaults(runtime == "web");
@@ -217,8 +217,8 @@ class FlightPlatform extends PlatformTarget
 
 	/**
 		The Flight package the application compiles against. The browser takes the registered flight haxelib, the
-		flight-hx clone itself. A native build takes Flight's desktop package from flighthost
-		(host/scripts/flight-native.mjs), which builds it once from that clone and caches it: -Dflight_native=<dir>
+		flight-hx clone itself. A native build takes Flight's desktop package from lime-flight's tools
+		(lime/tools/flight/flight-native.mjs), which builds it once from that clone and caches it: -Dflight_native=<dir>
 		names a prebuilt package instead, as does a flight haxelib registered to a desktop package.
 	**/
 	function sdk():String
@@ -228,7 +228,7 @@ class FlightPlatform extends PlatformTarget
 		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
 		if (runtime == "web") return resolvedSdk = flight;
 		final prebuilt = project.haxedefs.get("flight_native") ?? project.defines.get("flight_native");
-		final arguments = [Path.combine(hostRoot(), "scripts/flight-native.mjs")];
+		final arguments = [flightScript("flight-native.mjs")];
 		if (runtime == "hl") arguments.push("--hashlink");
 		if (prebuilt != null && prebuilt != "" && prebuilt != "1") { arguments.push("--prebuilt"); arguments.push(FileSystem.absolutePath(prebuilt)); }
 		else if (isDesktopPackage(flight)) { arguments.push("--prebuilt"); arguments.push(flight); }
@@ -239,14 +239,14 @@ class FlightPlatform extends PlatformTarget
 		System.mkdir(targetDirectory);
 		arguments.push("--answer"); arguments.push(answer);
 		if (Sys.command("node", arguments) != 0 || !FileSystem.exists(answer))
-			Log.error("Flight's desktop package is not available (host/scripts/flight-native.mjs)");
+			Log.error("Flight's desktop package is not available (lime/tools/flight/flight-native.mjs)");
 		final directory = StringTools.trim(File.getContent(answer));
 		FileSystem.deleteFile(answer);
 		return resolvedSdk = directory;
 	}
 
 	/**
-		Before a native Linux project is read: resolves Flight's desktop package through flighthost (building it the first
+		Before a native Linux project is read: resolves Flight's desktop package through lime-flight's tools (building it the first
 		time) and overrides the flight haxelib's path with it, so the libraries' include.xml files and the build see the
 		package with its binaries. -Dflight_native=<dir> names a prebuilt package. Commands that build nothing (display,
 		clean) use the package only when one is already built.
@@ -258,7 +258,7 @@ class FlightPlatform extends PlatformTarget
 		if (library == null || library == "") return;
 		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
 		if (isDesktopPackage(flight)) return;
-		final arguments = [Path.combine(flighthostRoot(), "scripts/flight-native.mjs")];
+		final arguments = [flightScript("flight-native.mjs")];
 		final prebuilt:Null<String> = defines.exists("flight_native") ? Std.string(defines.get("flight_native")) : null;
 		if (prebuilt != null && prebuilt != "" && prebuilt != "1")
 		{
@@ -280,7 +280,7 @@ class FlightPlatform extends PlatformTarget
 		if (FileSystem.exists(answer)) FileSystem.deleteFile(answer);
 		if (directory != "") Haxelib.pathOverrides.set("flight", directory);
 		else if (code != 0 && command != "display" && command != "clean")
-			Log.error("Flight's desktop package is not available (host/scripts/flight-native.mjs)");
+			Log.error("Flight's desktop package is not available (lime/tools/flight/flight-native.mjs)");
 	}
 
 	/**
@@ -297,37 +297,27 @@ class FlightPlatform extends PlatformTarget
 			Log.info("The registered flight is a prebuilt Flight desktop package; there is nothing to rebuild.");
 			return;
 		}
-		final arguments = [Path.combine(flighthostRoot(), "scripts/flight-native.mjs"), "--rebuild", "--flight", flight];
+		final arguments = [flightScript("flight-native.mjs"), "--rebuild", "--flight", flight];
 		if (hashLink) arguments.push("--hashlink");
 		final answer = Path.combine(Sys.getEnv("TMPDIR") ?? "/tmp", "lime-flight-native-" + Std.random(0x3FFFFFFF) + ".txt");
 		arguments.push("--answer");
 		arguments.push(answer);
 		final code = Sys.command("node", arguments);
 		if (FileSystem.exists(answer)) FileSystem.deleteFile(answer);
-		if (code != 0) Log.error("Rebuilding Flight's desktop package failed (host/scripts/flight-native.mjs)");
+		if (code != 0) Log.error("Rebuilding Flight's desktop package failed (lime/tools/flight/flight-native.mjs)");
 	}
 
-	// flighthost: the host/ library beside lime/ in the openfl-flight repository, otherwise the flighthost haxelib
-	static function flighthostRoot():String
+	// A script of lime-flight's tools for Flight's package, HashLink and app builds (lime/tools/flight)
+	static function flightScript(name:String):String
 	{
 		final limeRoot = Sys.getEnv("LIME_FLIGHT_ROOT") ?? Haxelib.getPath(new Haxelib("lime"), true);
-		final sibling = Path.combine(Path.directory(limeRoot), "host");
-		return FileSystem.exists(Path.combine(sibling, "haxelib.json")) ? sibling : Haxelib.getPath(new Haxelib("flighthost"), true);
+		return Path.combine(Path.combine(limeRoot, "tools/flight"), name);
 	}
 
 	static function isDesktopPackage(directory:String):Bool
 	{
 		final provenance = Path.combine(directory, "generated/externs/provenance.json");
 		return FileSystem.exists(provenance) && File.getContent(provenance).indexOf("FLIGHT_HOST_WINIT") >= 0;
-	}
-
-	// The flighthost library holds the app build tooling: the host/ library beside lime/ in the
-	// openfl-flight repository, otherwise the installed flighthost haxelib.
-	function hostRoot():String
-	{
-		final sibling = Path.combine(Path.directory(root), "host");
-		if (FileSystem.exists(Path.combine(sibling, "haxelib.json"))) return sibling;
-		return Haxelib.getPath(new Haxelib("flighthost"), true);
 	}
 
 	override function display():Void
@@ -337,7 +327,7 @@ class FlightPlatform extends PlatformTarget
 
 	override function build():Void
 	{
-		final script = Path.combine(hostRoot(), "scripts/build-flight-app.mjs");
+		final script = flightScript("build-flight-app.mjs");
 		final hxml = Path.combine(haxeDirectory, buildType + ".hxml");
 		final output = runtime == "web" ? bin : Path.combine(targetDirectory, "obj");
 		// Stock OpenFL builds through the lime frontend on every runtime; Lime alone does on the web, and natively still
@@ -357,7 +347,7 @@ class FlightPlatform extends PlatformTarget
 		}
 
 		stageRuntimeFile(Path.combine(output, nativeLibrary), Path.combine(bin, nativeLibrary));
-		// StageWebView's engine, which flighthost.WebViewEngine puts beside the output when web views are compiled in,
+		// StageWebView's engine, which lime._internal.flight.WebViewEngine puts beside the output when web views are compiled in,
 		// goes beside the application, as Lime 8.4's include.xml ships it; the client opens it from there
 		final webViewEngine = Path.combine(output, "stagewebview-gtk.so");
 		if (FileSystem.exists(webViewEngine)) File.copy(webViewEngine, Path.combine(bin, "stagewebview-gtk.so"));
@@ -387,8 +377,8 @@ class FlightPlatform extends PlatformTarget
 	}
 
 	/**
-		HashLink's runtime: Lime's config value HL_PATH, a HashLink build, as in stock Lime, otherwise the one flighthost
-		builds from host/native/hashlink once and caches (host/scripts/hashlink-runtime.mjs), as stock Lime ships the one
+		HashLink's runtime: Lime's config value HL_PATH, a HashLink build, as in stock Lime, otherwise the one lime-flight's tools
+		builds from lime/native/hashlink once and caches (lime/tools/flight/hashlink-runtime.mjs), as stock Lime ships the one
 		it builds from its hashlink submodule
 	**/
 	function copyHashLinkRuntime():Void
@@ -397,8 +387,8 @@ class FlightPlatform extends PlatformTarget
 		if (runtimeDirectory == null)
 		{
 			final answer = Path.combine(targetDirectory, "hashlink-runtime.txt");
-			final result = Sys.command("node", [Path.combine(hostRoot(), "scripts/hashlink-runtime.mjs"), "--answer", answer]);
-			if (result != 0 || !FileSystem.exists(answer)) Log.error("HashLink's runtime is not available (host/scripts/hashlink-runtime.mjs)");
+			final result = Sys.command("node", [flightScript("hashlink-runtime.mjs"), "--answer", answer]);
+			if (result != 0 || !FileSystem.exists(answer)) Log.error("HashLink's runtime is not available (lime/tools/flight/hashlink-runtime.mjs)");
 			runtimeDirectory = StringTools.trim(File.getContent(answer));
 			FileSystem.deleteFile(answer);
 		}
@@ -411,7 +401,7 @@ class FlightPlatform extends PlatformTarget
 
 	function stageRuntimeFile(source:String, destination:String):Void
 	{
-		final staging = Path.combine(hostRoot(), "scripts/stage-flight-runtime-file.mjs");
+		final staging = flightScript("stage-flight-runtime-file.mjs");
 		final result = Sys.command("node", [staging, source, destination]);
 		if (result != 0) Sys.exit(result);
 	}
@@ -440,25 +430,25 @@ class FlightPlatform extends PlatformTarget
 		// CFFI-guarded paths from Flight. FlightPlatform builds only Linux and HTML5 (CommandLineTools), so a
 		// native build here is always a desktop one; mobile and wasm would take lime-opengles, as FlightDefines does. A native
 		// C-library define is turned on in the change that vendors its library, and only then (review ruling, 2026-12-19):
-		// lime-curl (curl, Mbed TLS and zlib-ng in host/native/thirdparty), and lime-cairo and lime-harfbuzz (Cairo,
+		// lime-curl (curl, Mbed TLS and zlib-ng in lime/native/thirdparty), and lime-cairo and lime-harfbuzz (Cairo,
 		// pixman, FreeType and HarfBuzz there, linked as Lime links them with LIME_FREETYPE), and lime-vorbis (libvorbis
-		// and libogg at Lime's pins in host/native/vorbis, behind lime.media.vorbis.VorbisFile) where the Flight package
+		// and libogg at Lime's pins in lime/native/vorbis, behind lime.media.vorbis.VorbisFile) where the Flight package
 		// builds desktop audio, which that binding is part of. lime-openal stays out (review ruling, 2026-12-22).
 		final kept = runtime == "web" ? ["lime-html5", "lime-threads"]
 			: ["native", "lime-native", "lime-threads", "lime-threads-deque", "lime-cffi", "lime-opengl", "lime-curl", "lime-cairo",
 				"lime-harfbuzz"];
 		// lime-webview, as Lime 8.4's include.xml defines it for native builds unless no-webview or lime-no-webview is
-		// set: StageWebView's client is vendored in host/native/thirdparty/stagewebview, with its pinned engine
+		// set: StageWebView's client is vendored in lime/native/thirdparty/stagewebview, with its pinned engine
 		if (runtime != "web" && !project.defines.exists("no-webview") && !project.defines.exists("lime-no-webview")
 			&& !project.haxedefs.exists("no-webview") && !project.haxedefs.exists("lime-no-webview"))
 			kept.push("lime-webview");
 		// lime-vulkan, as Lime 8.4's include.xml defines it: for hxcpp on Linux, and for any native build with the
-		// vulkan define, unless no-vulkan or lime-no-vulkan is set. Lime's Vulkan code is carried in host/native/vulkan
-		// (flighthost.VulkanNatives), over the Vulkan loader the system has, which it opens at run time as SDL does
+		// vulkan define, unless no-vulkan or lime-no-vulkan is set. Lime's Vulkan code is carried in lime/native/vulkan
+		// (lime._internal.flight.VulkanNatives), over the Vulkan loader the system has, which it opens at run time as SDL does
 		final defined = name -> project.defines.exists(name) || project.haxedefs.exists(name);
 		if (runtime != "web" && (runtime == "cpp" || defined("vulkan")) && !defined("no-vulkan") && !defined("lime-no-vulkan"))
 			kept.push("lime-vulkan");
-		// Every Flight desktop package flighthost builds carries the Vorbis binding (openfl_desktop_audio)
+		// Every Flight desktop package lime-flight's tools build carries the Vorbis binding (openfl_desktop_audio)
 		if (runtime != "web") kept.push("lime-vorbis");
 		if (stockOpenFL)
 		{

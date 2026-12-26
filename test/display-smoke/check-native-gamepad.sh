@@ -4,7 +4,7 @@ set -eu
 fixture=
 bridge=false
 symbols=
-# --symbols <file>: read the SDL internals' addresses from that debug-symbols file (flighthost keeps one beside its
+# --symbols <file>: read the SDL internals' addresses from that debug-symbols file (lime-flight's tools keep one beside its
 # cached, stripped package: <package>.symbols/<library path>.debug) instead of the library itself
 if [ "${1:-}" = --symbols ]; then
   symbols=$(realpath "$2")
@@ -41,7 +41,7 @@ if [ "$bridge" = true ]; then
     printf '#define %s (*(__typeof__(&%s))(sdl_base + %s))\n' "$name" "$name" "$address"
   done > "$work/flight-sdl-bridge-symbols.h"
   include=$(realpath "$(dirname "$lib")/../../include")
-  cc -Wall -Wextra -Werror -DFLIGHT_HOST_SDL_SERVICES -I "$sdl_include" -I "$include" -I "$work" -I "$root/host/native/flight/desktop-gamepad" \
+  cc -Wall -Wextra -Werror -DFLIGHT_HOST_SDL_SERVICES -I "$sdl_include" -I "$include" -I "$work" -I "$root/lime/native/flight/desktop-gamepad" \
     "$root/test/display-smoke/src/NativeDesktopGamepadBridgeSmoke.c" "$lib" -ldl -lm -o "$work/bridge"
   LD_LIBRARY_PATH="$(dirname "$lib")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$work/bridge" "$work/storage"
   exit 0
@@ -55,7 +55,7 @@ hat=$(get_symbol SDL_SetJoystickVirtualHat)
 update=$(get_symbol SDL_UpdateJoysticks)
 close=$(get_symbol SDL_CloseJoystick)
 detach=$(get_symbol SDL_DetachVirtualJoystick)
-cc -fPIC -shared -Wall -Wextra -Werror -I "$sdl_include" -I "$root/host/native/flight/desktop-gamepad" \
+cc -fPIC -shared -Wall -Wextra -Werror -I "$sdl_include" -I "$root/lime/native/flight/desktop-gamepad" \
   "-DSDL_FIXTURE_ATTACH=$attach" "-DSDL_FIXTURE_OPEN=$open" "-DSDL_FIXTURE_AXIS=$axis" \
   "-DSDL_FIXTURE_BUTTON=$button" "-DSDL_FIXTURE_HAT=$hat" "-DSDL_FIXTURE_UPDATE=$update" \
   "-DSDL_FIXTURE_CLOSE=$close" "-DSDL_FIXTURE_DETACH=$detach" \

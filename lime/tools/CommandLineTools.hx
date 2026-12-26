@@ -336,7 +336,7 @@ class CommandLineTools
 					}
 					else if (haxelib != null && haxelib.name == "lime")
 					{
-						// lime-flight's native library is Flight's desktop package, which flighthost builds; the browser
+						// lime-flight's native library is Flight's desktop package, which lime-flight's tools build; the browser
 						// build has none
 						if (target == Platform.LINUX && System.hostPlatform == LINUX) FlightPlatform.rebuildNativeFlight(targetFlags.exists("hl"));
 						else if (target == Platform.HTML5) Log.info("lime-flight has no native library for " + targetName + ": nothing to rebuild.");
@@ -1775,7 +1775,7 @@ class CommandLineTools
 
 		if (project == null)
 		{
-			// lime-flight: a native Flight build links the Flight desktop package flighthost provides, so the flight
+			// lime-flight: a native Flight build links the Flight desktop package lime-flight's tools build, so the flight
 			// haxelib (the flight-hx clone, whose include.xml names binaries the clone does not build) is pointed at it
 			// before the project and its libraries are read
 			FlightPlatform.prepareNativeFlight(command, target, targetFlags, userDefines);

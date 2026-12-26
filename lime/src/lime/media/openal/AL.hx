@@ -19,7 +19,7 @@ import lime.media.openal._internal.SourceObjects.Source;
 import lime.media.openal._internal.Filter;
 #end
 #if openfl_flight_desktop_audio_aux_echo
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 import lime.media.openal._internal.AuxiliaryEffects.Effect;
 #end

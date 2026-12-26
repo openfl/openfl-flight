@@ -1,6 +1,6 @@
 test/harness/common-base.hxml
 -cp openfl/src
--cp host/src
+-cp lime/src
 -lib flight
 --macro openfl.utils._internal.ExtraParamsMacro.include()
 -D openfl

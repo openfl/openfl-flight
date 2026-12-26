@@ -190,5 +190,5 @@ class Promise<T>
 	}
 }
 #else
-typedef Promise<T> = #if lime_flight flighthost.Promise<T> #else lime.app.Promise<T> #end;
+typedef Promise<T> = #if lime_flight lime.app.Promise<T> #else lime.app.Promise<T> #end;
 #end

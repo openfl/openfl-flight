@@ -1,6 +1,6 @@
 package lime.system;
 
-import flighthost.ClipboardText;
+import lime._internal.flight.ClipboardText;
 import lime.app.Event;
 #if (lime >= "8.4.0-rc.1")
 import haxe.io.Bytes;

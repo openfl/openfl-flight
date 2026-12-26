@@ -1,4 +1,4 @@
-import flighthost.RenderContext;
+import lime._internal.flight.HostRenderContext as RenderContext;
 import openfl.display.Application;
 import openfl.display.BitmapData;
 import openfl.display3D.Context3D;
@@ -58,7 +58,7 @@ class NativeStage3DLossSmoke
 			context.present();
 			order.push("create");
 		});
-		(cast window.onRenderContextLost : flighthost.Event<Void->Void>).add(() -> {
+		(cast window.onRenderContextLost : lime.app.Event<Void->Void>).add(() -> {
 			if (window.context != null || layer.context3D != null) throw "The lost notification preceded disposal.";
 			if (gl)
 			{
@@ -75,7 +75,7 @@ class NativeStage3DLossSmoke
 			layer.requestContext3D();
 			stage.invalidate();
 		});
-		(cast window.onRenderContextRestored : flighthost.Event<RenderContext->Void>).add(context -> {
+		(cast window.onRenderContextRestored : lime.app.Event<RenderContext->Void>).add(context -> {
 			if (!gl || order.join(",") != "create,lost,create" || context != window.context || layer.context3D == null)
 				throw "The restored notification preceded Stage3D creation.";
 			order.push("restored");

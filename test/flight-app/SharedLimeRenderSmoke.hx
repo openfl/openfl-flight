@@ -51,7 +51,7 @@ class SharedLimeRenderSmoke
 			case CUSTOM: "custom";
 			default: throw "Unexpected shared render context type.";
 		};
-		if (window.context.version != context.version || window.context.attributes != (cast context.attributes : flighthost.RenderContextAttributes))
+		if (window.context.version != context.version || window.context.attributes != (cast context.attributes : lime.graphics.RenderContextAttributes))
 			throw "The shared window context did not expose the version and creation attributes.";
 		#if html5
 		if (contextKind != "browser GL") throw "The web window did not expose a WebGL context.";

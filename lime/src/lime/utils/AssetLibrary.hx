@@ -972,7 +972,7 @@ class AssetLibrary
 	@:noCompletion private static inline function __underBasePath(basePath:String, path:String):String
 	{
 		#if (lime >= "8.4.0-rc.1")
-		if (@:privateAccess flighthost.AssetManifestCodec.absolutePath(path)) return path;
+		if (@:privateAccess lime._internal.flight.AssetManifestCodec.absolutePath(path)) return path;
 		#end
 		return basePath + path;
 	}

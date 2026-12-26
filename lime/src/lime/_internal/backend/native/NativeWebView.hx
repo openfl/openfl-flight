@@ -46,7 +46,7 @@ class NativeWebView
 	public var x(default, null):Int;
 	public var y(default, null):Int;
 
-	private var handle:#if (!macro && lime_cffi) flighthost.WebViews #else Dynamic #end;
+	private var handle:#if (!macro && lime_cffi) lime._internal.flight.WebViews #else Dynamic #end;
 	private var id:Int;
 	private var nextToken:Int;
 	private var parent:WebView;
@@ -90,7 +90,7 @@ class NativeWebView
 
 			if (windowHandle != null)
 			{
-				handle = flighthost.WebViews.create(windowHandle, Std.int(x * scale), Std.int(y * scale), Std.int(width * scale),
+				handle = lime._internal.flight.WebViews.create(windowHandle, Std.int(x * scale), Std.int(y * scale), Std.int(width * scale),
 					Std.int(height * scale), flags, attributes.userAgent);
 			}
 
@@ -248,7 +248,7 @@ class NativeWebView
 	public static function isSupported():Bool
 	{
 		#if (!macro && lime_cffi && lime_webview)
-		return flighthost.WebViews.isSupported();
+		return lime._internal.flight.WebViews.isSupported();
 		#else
 		return false;
 		#end
@@ -459,14 +459,14 @@ class NativeWebView
 		NativeApplication.__webViewsPollDelay = function() return views.iterator().hasNext() ? GTK_POLL_MS : Math.POSITIVE_INFINITY;
 		#end
 
-		flighthost.WebViews.setNavigationHandler(onNavigate);
+		lime._internal.flight.WebViews.setNavigationHandler(onNavigate);
 		#end
 	}
 
 	private static function onNavigate():Void
 	{
 		#if (!macro && lime_cffi)
-		var navigation:String = flighthost.WebViews.getNavigation();
+		var navigation:String = lime._internal.flight.WebViews.getNavigation();
 		var separator = navigation.indexOf(FIELD_SEPARATOR);
 		var view = views.get(Std.parseInt(navigation.substring(0, separator)));
 
@@ -486,7 +486,7 @@ class NativeWebView
 				return;
 			}
 
-			if (event.canceled) flighthost.WebViews.cancelNavigation();
+			if (event.canceled) lime._internal.flight.WebViews.cancelNavigation();
 		}
 		#end
 	}
@@ -496,12 +496,12 @@ class NativeWebView
 		#if (!macro && lime_cffi)
 		#if linux
 		// GTK's work has no part in the application's own event loop
-		flighthost.WebViews.processEvents();
+		lime._internal.flight.WebViews.processEvents();
 		#end
 
 		var record:String;
 
-		while ((record = flighthost.WebViews.pollEvent()) != null)
+		while ((record = lime._internal.flight.WebViews.pollEvent()) != null)
 		{
 			var first = record.indexOf(FIELD_SEPARATOR);
 			var second = first >= 0 ? record.indexOf(FIELD_SEPARATOR, first + 1) : -1;

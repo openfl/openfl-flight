@@ -1,7 +1,7 @@
 package openfl.display._internal;
 
 #if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 import haxe.io.Bytes;
 import lime.graphics.cairo.CairoFormat;
 import lime.graphics.cairo.CairoImageSurface;

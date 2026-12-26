@@ -12,7 +12,7 @@ import flight.esm.types.net.Types.NetProgress;
 import js.html.AbortController;
 import js.html.TextDecoder;
 #elseif (hl || cpp)
-import flighthost.NativeURLRequest;
+import lime._internal.flight.NativeURLRequest;
 #end
 
 #if !macro

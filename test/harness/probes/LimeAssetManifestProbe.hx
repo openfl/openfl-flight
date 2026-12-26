@@ -23,7 +23,7 @@ class LimeAssetManifestProbe
 		encoded.assets = manifest.assets;
 		check(AssetManifest.parse(haxe.Json.stringify(encoded), "outer"), "outer/inner");
 		#if lime_flight
-		final location = flighthost.AssetManifestCodec.resolveFile("assets/demo.bundle/?revision=1", null);
+		final location = lime._internal.flight.AssetManifestCodec.resolveFile("assets/demo.bundle/?revision=1", null);
 		if (location.path != "assets/demo.bundle/library.json?revision=1" || location.rootPath != "assets/demo.bundle")
 			throw "The manifest path lost its bundle name or query.";
 		#end

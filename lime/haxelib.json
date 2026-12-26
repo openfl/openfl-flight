@@ -7,6 +7,6 @@
   "classPath": "src",
   "releasenote": "Initial Flight-backed Lime package scaffold",
   "dependencies": {
-    "flighthost": ""
+    "flight": ""
   }
 }

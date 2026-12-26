@@ -1,9 +1,9 @@
 .quimby
 build/
 # OpenAL Soft's configured headers, carried from Lime 8.4 (lib/custom/openal/build)
-!host/native/thirdparty/custom/openal/build/
+!lime/native/thirdparty/custom/openal/build/
 test/openfl-samples/
 # lime-flight caches its compiled tools here (lime/tools/FlightRunScript.hx)
 lime/.cache/
-# flighthost's cached Flight library builds (host/scripts/flight-native.mjs)
-host/.native/
+# lime-flight's cached Flight library builds (lime/tools/flight/flight-native.mjs)
+lime/.native/

@@ -1,7 +1,7 @@
 package lime.graphics;
 
 #if (openfl_flight_native_host && (hl || cpp))
-import flighthost.NativeGLCommands;
+import lime._internal.flight.NativeGLCommands;
 import lime._internal.backend.native.NativeOpenGLRenderContext;
 import lime.graphics.opengl.GL;
 

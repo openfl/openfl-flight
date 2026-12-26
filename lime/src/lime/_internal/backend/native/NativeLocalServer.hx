@@ -33,7 +33,7 @@ class NativeLocalServer
 		if (handle != null)
 		{
 			#if (!macro && lime_cffi)
-			flighthost.LocalSockets.close(handle);
+			lime._internal.flight.LocalSockets.close(handle);
 			#end
 
 			serversByID.remove(id);
@@ -49,7 +49,7 @@ class NativeLocalServer
 	public function handleAccept():Void
 	{
 		#if (!macro && lime_cffi)
-		var accepted = flighthost.LocalSockets.takeAccepted();
+		var accepted = lime._internal.flight.LocalSockets.takeAccepted();
 
 		if (accepted != 0)
 		{
@@ -68,11 +68,11 @@ class NativeLocalServer
 	public function listen(name:String):LocalSocketError
 	{
 		#if (!macro && lime_cffi)
-		var listened = flighthost.LocalSockets.listen(name);
+		var listened = lime._internal.flight.LocalSockets.listen(name);
 
 		if (listened == 0)
 		{
-			return flighthost.LocalSockets.lastError();
+			return lime._internal.flight.LocalSockets.lastError();
 		}
 
 		handle = listened;

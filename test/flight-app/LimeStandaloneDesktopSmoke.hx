@@ -15,7 +15,7 @@ class LimeStandaloneDesktopSmoke
 		var moved = false;
 		var timerFired = false;
 		#if !lime_window_reference
-		var nativeGl:flighthost.NativeGLCommands = null;
+		var nativeGl:lime._internal.flight.NativeGLCommands = null;
 		var bufferName = 0;
 		#end
 		app.meta.set("file", "LimeStandaloneDesktopSmoke");

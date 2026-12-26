@@ -1,4 +1,4 @@
-// A user build (lime build/test/rebuild, haxelib run flighthost, the macros and scripts they run, the launchers they
+// A user build (lime build/test/rebuild, the macros and scripts they run, the launchers they
 // write) takes its settings from the project, -D defines and Lime's config, as stock Lime does, not from environment
 // variables of openfl-flight's own. This fails when a file on that path names one of the variables that were removed
 // (review, 2026-12-25). Test and dev scripts keep theirs; they are not on this path.
@@ -9,14 +9,14 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const removed = [
-  'FLIGHTHOST_ROOT', // the flighthost haxelib, or host/ beside lime/
-  'FLIGHTHOST_NATIVE_CACHE', 'FLIGHTHOST_NATIVE_JOBS', // -D flighthost_native_cache/_jobs, or Lime config values
+  'FLIGHTHOST_ROOT', // the former flighthost haxelib, now part of lime
+  'FLIGHTHOST_NATIVE_CACHE', 'FLIGHTHOST_NATIVE_JOBS', 'FLIGHT_NATIVE_CACHE', 'FLIGHT_NATIVE_JOBS', // -D flight_native_cache/_jobs, or Lime config values
   'HAXEFLIXEL_LINK_NATIVE_RUNTIME', 'HAXEFLIXEL_NATIVE_RUNTIME_ROOT', // the HaxeFlixel gate's old staging hook
-  'HASHLINK_INCLUDE', 'FLIGHT_HL_RUNTIME', // HashLink built from host/native/hashlink, or Lime's config value HL_PATH
+  'HASHLINK_INCLUDE', 'FLIGHT_HL_RUNTIME', // HashLink built from lime/native/hashlink, or Lime's config value HL_PATH
 ];
 // The variable a name appears as in code: Sys.getEnv("X"), process.env.X or process.env['X'], $X or ${X} in a script
 const reads = name => new RegExp(`getEnv\\(\\s*["']${name}["']|process\\.env(\\.${name}\\b|\\[\\s*["']${name}["'])|\\$\\{?${name}\\b|environment\\.get\\(\\s*["']${name}["']`);
-const userBuildPaths = ['lime/src', 'lime/tools', 'openfl/src', 'host/src', 'host/scripts', 'host/run'];
+const userBuildPaths = ['lime/src', 'lime/tools', 'openfl/src'];
 const extensions = new Set(['.hx', '.mjs', '.js', '.sh', '.hxml', '.xml']);
 
 function files(directory) {

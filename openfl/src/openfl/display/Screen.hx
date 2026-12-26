@@ -2,7 +2,7 @@ package openfl.display;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
 #if openfl_flight_native_host
-import flighthost.FlightDesktopWindowGeometry.FlightDesktopScreen as FlightScreenInfo;
+import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopScreen as FlightScreenInfo;
 import openfl.display._internal.FlightDesktopHost;
 #else
 import flight.Screen as FlightScreen;

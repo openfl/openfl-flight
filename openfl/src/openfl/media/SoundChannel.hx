@@ -2,7 +2,7 @@ package openfl.media;
 
 #if !flash
 #if (openfl_flight_desktop_audio || (js && flight_esm))
-import flighthost.AudioVoice;
+import lime._internal.flight.AudioVoice;
 #end
 #if (js && flight_esm)
 import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
@@ -24,7 +24,7 @@ import haxe.io.Float32Array;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.errors.Error;
 import openfl.events.SampleDataEvent;
-import flighthost.FlightDesktopAudioSamples;
+import lime._internal.flight.FlightDesktopAudioSamples;
 #end
 
 /** Controls one sound playback instance. **/

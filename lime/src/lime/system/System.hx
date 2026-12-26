@@ -1,6 +1,6 @@
 package lime.system;
 
-import flighthost.DisplayInfo;
+import lime._internal.flight.DisplayInfo;
 import haxe.io.Path;
 import lime.app.Application;
 import lime.graphics.PixelFormat;
@@ -171,7 +171,7 @@ class System
 	public static function getFreeSpace(path:String):Float
 	{
 		#if ((hl || cpp) && !macro)
-		return flighthost.SystemFiles.freeSpace(path);
+		return lime._internal.flight.SystemFiles.freeSpace(path);
 		#else
 		return -1;
 		#end
@@ -189,7 +189,7 @@ class System
 	public static function isHidden(path:String):Bool
 	{
 		#if ((hl || cpp) && !macro)
-		return flighthost.SystemFiles.isHidden(path);
+		return lime._internal.flight.SystemFiles.isHidden(path);
 		#else
 		return false;
 		#end
@@ -205,7 +205,7 @@ class System
 	public static function isSymbolicLink(path:String):Bool
 	{
 		#if ((hl || cpp) && !macro)
-		return flighthost.SystemFiles.isSymbolicLink(path);
+		return lime._internal.flight.SystemFiles.isSymbolicLink(path);
 		#else
 		return false;
 		#end
@@ -226,7 +226,7 @@ class System
 	public static function moveToTrash(path:String):Bool
 	{
 		#if ((hl || cpp) && !macro)
-		return flighthost.SystemFiles.moveToTrash(path);
+		return lime._internal.flight.SystemFiles.moveToTrash(path);
 		#else
 		return false;
 		#end
@@ -262,7 +262,7 @@ class System
 	{
 		#if sys
 		// With a separator at the end, as Lime's directories have
-		final path = flighthost.SystemPaths.cacheDirectory(lime.app.Application.current?.meta);
+		final path = lime._internal.flight.SystemPaths.cacheDirectory(lime.app.Application.current?.meta);
 		return path == null ? null : haxe.io.Path.addTrailingSlash(path);
 		#else
 		return null;
@@ -272,7 +272,7 @@ class System
 	private static function get_privateMemory():Float
 	{
 		#if ((hl || cpp) && !macro)
-		final memory = flighthost.SystemFiles.privateMemory();
+		final memory = lime._internal.flight.SystemFiles.privateMemory();
 		return memory > 0 ? memory : 0;
 		#else
 		return 0;
@@ -285,7 +285,7 @@ class System
 		#if ((hl || cpp) && !macro && linux)
 		// While the screen saver is kept off, X11's idle time is reset every 30 seconds, so only this
 		// application's input counts then
-		if (allowScreenTimeout) idleTime = flighthost.SystemFiles.x11IdleTime();
+		if (allowScreenTimeout) idleTime = lime._internal.flight.SystemFiles.x11IdleTime();
 		#end
 		if (idleTime < 0)
 		{
@@ -324,13 +324,13 @@ class System
 			case PORTRAIT_SECONDARY: PORTRAIT_FLIPPED;
 			default: UNKNOWN;
 		};
-		final mode:flighthost.DisplayInfo.DisplayModeInfo = {
+		final mode:lime._internal.flight.DisplayInfo.DisplayModeInfo = {
 			width: screen.width,
 			height: screen.height,
 			refreshRate: 60,
 			pixelFormat: cast PixelFormat.ARGB32
 		};
-		final bounds:flighthost.DisplayInfo.DisplayBounds = {x: 0, y: 0, width: mode.width, height: mode.height};
+		final bounds:lime._internal.flight.DisplayInfo.DisplayBounds = {x: 0, y: 0, width: mode.width, height: mode.height};
 		return makeDisplay({
 			id: 0,
 			name: "Generic Display",
@@ -343,8 +343,8 @@ class System
 		});
 		#elseif (openfl_flight_desktop_display_modes && (hl || cpp) && !macro)
 		if (id < 0 || Application.current == null) return null;
-		final displays = flighthost.DesktopInput.current?.window?.operations.displays;
-		return makeDisplay(displays == null ? flighthost.FlightDesktopWindowGeometry.systemDisplay(id) : displays.get(id));
+		final displays = lime._internal.flight.DesktopInput.current?.window?.operations.displays;
+		return makeDisplay(displays == null ? lime._internal.flight.FlightDesktopWindowGeometry.systemDisplay(id) : displays.get(id));
 		#else
 		return null;
 		#end
@@ -379,8 +379,8 @@ class System
 	{
 		#if (openfl_flight_desktop_display_modes && (hl || cpp) && !macro)
 		if (Application.current == null) return 0;
-		final displays = flighthost.DesktopInput.current?.window?.operations.displays;
-		return displays == null ? flighthost.FlightDesktopWindowGeometry.systemDisplayCount() : displays.count();
+		final displays = lime._internal.flight.DesktopInput.current?.window?.operations.displays;
+		return displays == null ? lime._internal.flight.FlightDesktopWindowGeometry.systemDisplayCount() : displays.count();
 		#else
 		return 1;
 		#end
@@ -397,7 +397,7 @@ class System
 		#if (js && html5)
 		js.Browser.window.open(url, target);
 		#elseif (openfl_flight_desktop_window && (hl || cpp))
-		flighthost.FlightDesktopWindowGeometry.openURL(url);
+		lime._internal.flight.FlightDesktopWindowGeometry.openURL(url);
 		#elseif (sys && linux)
 		Sys.command("/usr/bin/xdg-open", [url]);
 		#elseif (sys && mac)
@@ -411,7 +411,7 @@ class System
 	{
 		#if (openfl_flight_desktop_screen_timeout && (hl || cpp) && !macro)
 		Application.current?.__retainScreenTimeoutVideo();
-		return flighthost.DesktopScreenTimeout.getAllowed();
+		return lime._internal.flight.DesktopScreenTimeout.getAllowed();
 		#else
 		return true;
 		#end
@@ -421,7 +421,7 @@ class System
 	{
 		#if (openfl_flight_desktop_screen_timeout && (hl || cpp) && !macro)
 		Application.current?.__retainScreenTimeoutVideo();
-		flighthost.DesktopScreenTimeout.setAllowed(value);
+		lime._internal.flight.DesktopScreenTimeout.setAllowed(value);
 		return value;
 		#else
 		return true;
@@ -438,10 +438,10 @@ class System
 		return getDirectory(DESKTOP);
 
 	private static function get_deviceModel():String
-		return #if (sys && !(android || ios || tvos)) flighthost.SystemIdentity.deviceModel() #else null #end;
+		return #if (sys && !(android || ios || tvos)) lime._internal.flight.SystemIdentity.deviceModel() #else null #end;
 
 	private static function get_deviceVendor():String
-		return #if (ios || tvos) "Apple" #elseif (sys && !android) flighthost.SystemIdentity.deviceVendor() #else null #end;
+		return #if (ios || tvos) "Apple" #elseif (sys && !android) lime._internal.flight.SystemIdentity.deviceVendor() #else null #end;
 
 	private static function get_documentsDirectory():String
 		return getDirectory(DOCUMENTS);
@@ -470,7 +470,7 @@ class System
 	private static function get_platformLabel():String
 	{
 		#if (sys && !(android || ios || tvos))
-		return flighthost.SystemIdentity.platformLabel();
+		return lime._internal.flight.SystemIdentity.platformLabel();
 		#else
 		final name = platformName;
 		final version = platformVersion;
@@ -481,11 +481,11 @@ class System
 	private static function get_platformName():String
 	{
 		return #if android "Android" #elseif ios "iOS" #elseif tvos "tvOS" #elseif air "AIR" #elseif flash "Flash Player"
-			#elseif nodejs "Node.js" #elseif js "HTML5" #elseif sys flighthost.SystemIdentity.platformName() #else null #end;
+			#elseif nodejs "Node.js" #elseif js "HTML5" #elseif sys lime._internal.flight.SystemIdentity.platformName() #else null #end;
 	}
 
 	private static function get_platformVersion():String
-		return #if flash flash.system.Capabilities.version #elseif (sys && !(android || ios || tvos)) flighthost.SystemIdentity.platformVersion()
+		return #if flash flash.system.Capabilities.version #elseif (sys && !(android || ios || tvos)) lime._internal.flight.SystemIdentity.platformVersion()
 			#else null #end;
 
 	private static function get_userDirectory():String
@@ -504,11 +504,11 @@ class System
 				switch (directory)
 				{
 					case APPLICATION: applicationBasePath();
-					case APPLICATION_STORAGE: flighthost.SystemPaths.applicationStorageDirectory(Application.current?.meta);
-					case DESKTOP: flighthost.SystemPaths.specialDirectory("Desktop");
-					case DOCUMENTS: flighthost.SystemPaths.specialDirectory("Documents");
-					case FONTS: flighthost.SystemPaths.fontsDirectory();
-					case USER: flighthost.SystemPaths.specialDirectory();
+					case APPLICATION_STORAGE: lime._internal.flight.SystemPaths.applicationStorageDirectory(Application.current?.meta);
+					case DESKTOP: lime._internal.flight.SystemPaths.specialDirectory("Desktop");
+					case DOCUMENTS: lime._internal.flight.SystemPaths.specialDirectory("Documents");
+					case FONTS: lime._internal.flight.SystemPaths.fontsDirectory();
+					case USER: lime._internal.flight.SystemPaths.specialDirectory();
 					default: null;
 				}
 			}

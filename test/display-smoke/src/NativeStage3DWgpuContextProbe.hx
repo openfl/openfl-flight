@@ -1,5 +1,5 @@
-import flighthost.FlightDesktopPointerInput.FlightDesktopPointerAction;
-import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerAction;
+import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 import haxe.io.Bytes;
 import openfl.display.Application;
 import openfl.display.BitmapData;

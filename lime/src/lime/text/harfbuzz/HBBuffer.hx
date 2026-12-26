@@ -4,7 +4,7 @@ package lime.text.harfbuzz;
 import lime.system.CFFIPointer;
 import lime.utils.DataPointer;
 #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
-import flighthost.CairoImageContext.NativeHarfBuzzFont;
+import lime._internal.flight.CairoImageContext.NativeHarfBuzzFont;
 import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.system.Endian;

@@ -10,8 +10,8 @@ each file declares its own state.
 - [Intentions](intentions.md) — why this project exists and what success looks like
 - [Architecture](architecture.md) — the adapter pattern, the three adaptation layers, package structure
 - [Roadmap](roadmap.md) — phased implementation plan from leaf packages to display core
-- [Repository layout](repo-layout.md) — openfl/, lime/ and host/ as separate haxelibs in one repository, and the move plan
-- [Host pieces for flight-hx](flight-hx-host-proposal.md) — which parts of host/ flight-hx could adopt, and what stays
+- [Repository layout](repo-layout.md) — openfl/ and lime/ as separate haxelibs in one repository; openfl depends on lime
+- [Host pieces for flight-hx](flight-hx-host-proposal.md) — the 2026-12-18 inventory of host/ for flight-hx (superseded by host-sort.md)
 
 ## Flight upstream
 

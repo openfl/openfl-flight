@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 # The registry sits directly above the project, so haxelib finds it before any .haxelib in a parent
 # directory (haxelib prefers the nearest local repository to HAXELIB_PATH).
 mkdir "$work/.haxelib"
-for entry in "lime=$repo/lime" "flighthost=$repo/host" "flight=$sdk" "hxcpp=$hxcpp"; do
+for entry in "lime=$repo/lime" "flight=$sdk" "hxcpp=$hxcpp"; do
 	mkdir "$work/.haxelib/${entry%%=*}"
 	echo "${entry#*=}" > "$work/.haxelib/${entry%%=*}/.dev"
 done

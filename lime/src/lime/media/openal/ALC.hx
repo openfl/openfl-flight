@@ -4,7 +4,7 @@ package lime.media.openal;
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.media.openal._internal.Listener;
 #if openfl_flight_desktop_audio_aux_echo
-import flighthost.FlightDesktopAudioAuxiliarySlot;
+import lime._internal.flight.FlightDesktopAudioAuxiliarySlot;
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 #end
 #if openfl_flight_desktop_audio_filtered_sends
@@ -15,7 +15,7 @@ import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.Source;
 #end
 #if openfl_flight_desktop_audio
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 #end
 #if (lime >= "8.4.0-rc.1")
 import haxe.io.Bytes;

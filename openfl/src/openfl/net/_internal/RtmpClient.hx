@@ -1,7 +1,7 @@
 package openfl.net._internal;
 
 #if (hl || cpp)
-import flighthost.NativeWorkerLoop;
+import lime._internal.flight.NativeWorkerLoop;
 import haxe.Timer;
 import haxe.ds.IntMap;
 import openfl.events.Event;

@@ -124,7 +124,7 @@ class HTML5Clipboard
 			{
 				// Clipboard.text reads what was last pasted too, announced once below with the other formats
 				pasted.set(TEXT, transfer.getData("text/plain"));
-				flighthost.ClipboardText.rememberPasted(transfer.getData("text/plain"));
+				lime._internal.flight.ClipboardText.rememberPasted(transfer.getData("text/plain"));
 			}
 			if (types.indexOf("text/html") > -1) pasted.set(HTML, fragment(transfer.getData("text/html")));
 			if (types.indexOf("text/rtf") > -1) pasted.set(RICH_TEXT, transfer.getData("text/rtf"));

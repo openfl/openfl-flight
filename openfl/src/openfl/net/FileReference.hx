@@ -38,7 +38,7 @@ import openfl.utils.ByteArray;
 import openfl.utils.ByteArray.ByteArrayData;
 #if (js && html5)
 import js.Browser;
-import flighthost.WebFileDownload;
+import lime._internal.flight.WebFileDownload;
 #if !flight_esm
 import flight.HostWeb as FlightHostWeb;
 #end

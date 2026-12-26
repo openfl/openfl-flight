@@ -3,7 +3,7 @@ package openfl.display._internal;
 #if (js && flight_esm)
 import flight.esm.signals.Contract as Signals;
 import flight.esm.types.input.Types.InputKeyboardData;
-import flighthost.WebInput;
+import lime._internal.flight.WebInput;
 import flight.esm.types.signals_contract.Types.SlotId;
 import haxe.iterators.StringIteratorUnicode;
 import openfl.ui.Keyboard;

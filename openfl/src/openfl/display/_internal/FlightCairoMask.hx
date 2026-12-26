@@ -1,7 +1,7 @@
 package openfl.display._internal;
 
 #if (openfl_flight_native_host && (hl || cpp))
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 import openfl.display.Bitmap;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;

@@ -14,8 +14,8 @@ import js.lib.Uint8Array as FlightUInt8Array;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import flight.AudioResource as FlightAudioResource;
 import haxe.io.Float32Array as FlightFloat32Array;
-import flighthost.NativeAudioPCM;
-import flighthost.NativeAudioCodecs;
+import lime._internal.flight.NativeAudioPCM;
+import lime._internal.flight.NativeAudioCodecs;
 import openfl.events.SecurityErrorEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLLoaderDataFormat;
@@ -57,7 +57,7 @@ import openfl.utils.Promise;
 import lime.media.AudioBuffer;
 #end
 #if openfl_flight_desktop_audio_samples
-import flighthost.NativeVorbisStream;
+import openfl._internal.flight.NativeVorbisStream;
 #end
 
 /** Loads audio and creates playback channels. **/

@@ -1,7 +1,7 @@
 package lime._internal.backend.native;
 
 #if ((hl || cpp) && !macro)
-import flighthost.WindowHost;
+import lime._internal.flight.WindowHost;
 import lime.app.Application;
 import lime.app.FrameOptions;
 import lime.app.FrameProfile;
@@ -467,7 +467,7 @@ class NativeApplication
 	{
 		// Through the gamepad host's signal, which Flight's controllers reach Lime's Gamepad and OpenFL's GameInput by
 		final info = gamepadEventInfo;
-		final events = flighthost.GamepadHost.events;
+		final events = lime._internal.flight.GamepadHost.events;
 		switch (info.type)
 		{
 			case AXIS_MOVE: events.dispatch(Axis(info.id, info.axis, info.axisValue));

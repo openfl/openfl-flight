@@ -23,14 +23,14 @@ class FlightRunScript
 			return;
 		}
 
-		// The tools compile against lime-flight's own sources (lime/src and flighthost's src, with CFFI off), the hxp and
+		// The tools compile against lime-flight's own sources (lime/src, with CFFI off), the hxp and
 		// format modules they use, carried in tools/support, and the CrossByte and emitter modules that serve lime test
 		// html5, carried in tools/vendor, so no other haxelib is needed: Lime 8.4's release ships tools.n with the same
 		// CrossByte built in. They are compiled once to Neko, as Lime ships its run.n, and rebuilt when a source or Haxe
 		// changes. CrossByte's own classpaths come after Lime's, so Lime's haxe.Timer is the one compiled, as in Lime's.
 		final tools = Path.join([root, "tools"]);
 		final classPaths = [
-			Path.join([root, "src"]), flighthostSource(root), tools, Path.join([tools, "platforms"]), Path.join([tools, "classpath"]),
+			Path.join([root, "src"]), tools, Path.join([tools, "platforms"]), Path.join([tools, "classpath"]),
 			Path.join([tools, "support"]), Path.join([tools, "vendor", "crossbyte"]), Path.join([tools, "vendor", "emitter"])
 		];
 		// The defines -lib crossbyte and -lib emitter set, with the macro of CrossByte's extraParams.hxml that the Neko
@@ -45,20 +45,6 @@ class FlightRunScript
 		Sys.putEnv("LIME_FLIGHT_ROOT", root);
 		Sys.setCwd(caller);
 		Sys.exit(Sys.command("neko", [compiled].concat(args).concat([caller])));
-	}
-
-	/** flighthost's src: the host/ library beside lime/ in openfl-flight, or the flighthost haxelib **/
-	static function flighthostSource(root:String):String
-	{
-		final sibling = Path.join([root, "..", "host"]);
-		final host = FileSystem.exists(Path.join([sibling, "haxelib.json"])) ? sibling : StringTools.trim(output("haxelib", ["libpath", "flighthost"]) ?? "");
-		final source = Path.join([host, "src"]);
-		if (host == "" || !FileSystem.exists(Path.join([source, "flighthost"])))
-		{
-			Sys.stderr().writeString("Cannot find flighthost: run haxelib dev flighthost <openfl-flight>/host.\n");
-			Sys.exit(1);
-		}
-		return FileSystem.fullPath(source);
 	}
 
 	/**

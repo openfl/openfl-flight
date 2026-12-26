@@ -46,7 +46,7 @@ class LimeFileWatcher84Probe
 		FileSystem.deleteFile(dir + "/b.txt");
 		pump(0.5);
 		Sys.println("events " + log.join(", "));
-		Sys.println("delivery requested " + flighthost.FileWatchers.deliveryRequested());
+		Sys.println("delivery requested " + lime._internal.flight.FileWatchers.deliveryRequested());
 		Sys.println("remove " + w.removeDirectory(dir) + " again " + w.removeDirectory(dir));
 		final heard = log.length;
 		File.saveContent(dir + "/c.txt", "x");

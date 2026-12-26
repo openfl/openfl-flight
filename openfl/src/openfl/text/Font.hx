@@ -15,8 +15,8 @@ import flight.Font as FlightFont;
 import flight.types.FontResource as FlightFontData;
 #end
 #if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
-import flighthost.EmbeddedFonts;
-import flighthost.FontFamily;
+import lime._internal.flight.EmbeddedFonts;
+import lime._internal.flight.FontFamily;
 import haxe.io.Bytes;
 #end
 import openfl.utils.ByteArray;

@@ -5,7 +5,7 @@ package openfl.net;
 import flight.esm.Preferences as FlightStorage;
 import flight.esm.types.preferences_contract.Types.HostPreferencesCapability as FlightStorageHost;
 #elseif (flight >= "0.6.0" && (hl || cpp))
-import flighthost.DesktopPreferences as FlightStorage;
+import openfl._internal.flight.DesktopPreferences as FlightStorage;
 import flight.HostPreferencesCapability as FlightStorageHost;
 #else
 import flight.Storage as FlightStorage;
@@ -222,7 +222,7 @@ class SharedObject extends EventDispatcher
 	@:noCompletion private static function __getStorageHost():FlightStorageHost
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		return #if openfl_flight_native_host flighthost.DesktopServices.getPreferences() #else null #end;
+		return #if openfl_flight_native_host lime._internal.flight.DesktopServices.getPreferences() #else null #end;
 		#else
 		if (__storageHost != null || __storageHostResolved) return __storageHost;
 
@@ -267,7 +267,7 @@ class SharedObject extends EventDispatcher
 		#if (!lime_flight && lime)
 		final root = lime.system.System.applicationStorageDirectory;
 		#elseif (lime_flight || openfl_flight_native_host)
-		final root = flighthost.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
+		final root = lime._internal.flight.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
 		#else
 		return name + ".sol";
 		#end

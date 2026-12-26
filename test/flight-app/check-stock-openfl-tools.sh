@@ -9,7 +9,7 @@ flight=$(haxelib libpath flight)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/.haxelib"
-for entry in "openfl=$openfl" "lime=$repo/lime" "flighthost=$repo/host" "flight=$flight" ${hxcpp:+"hxcpp=$hxcpp"}; do
+for entry in "openfl=$openfl" "lime=$repo/lime" "flight=$flight" ${hxcpp:+"hxcpp=$hxcpp"}; do
 	mkdir "$work/.haxelib/${entry%%=*}"
 	echo "${entry#*=}" > "$work/.haxelib/${entry%%=*}/.dev"
 done

@@ -1,8 +1,8 @@
 package lime.media;
 
-import flighthost.AudioClip;
+import lime._internal.flight.AudioClip;
 #if openfl_flight_desktop_audio_samples
-import flighthost.AudioVoice.AudioSampleSource;
+import lime._internal.flight.AudioVoice.AudioSampleSource;
 #end
 #if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
 import lime._internal.format.ShortenDecoder;

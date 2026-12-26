@@ -7,7 +7,7 @@ import flight.esm.MediaWeb as FlightMediaWeb;
 import flight.esm.types.audio.Types.HostAudioDecodeCapabilities as FlightAudioDecoder;
 import flight.esm.types.host_contract.Types.AudioDeviceHandle as FlightAudioDevice;
 import flight.esm.types.media_contract.Types.HostAudioDeviceCapability as FlightAudioDeviceBackend;
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 #elseif !(flight >= "0.6.0" && (hl || cpp))
 import flight.types.AudioDeviceBackend as FlightAudioDeviceBackend;
 import flight.types.AudioDeviceHandle as FlightAudioDevice;

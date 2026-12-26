@@ -1,7 +1,7 @@
 package openfl.net;
 
 #if !flash
-import flighthost.LocalConnectionTransport;
+import openfl._internal.flight.LocalConnectionTransport;
 import haxe.Json;
 import haxe.crypto.Base64;
 import haxe.crypto.Sha256;

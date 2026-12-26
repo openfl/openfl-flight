@@ -67,7 +67,7 @@ package openfl.globalization;
 			#elseif (!lime_flight && lime)
 			requestedLocaleIDName = lime.system.Locale.currentLocale;
 			#elseif openfl_flight_desktop_locale
-			requestedLocaleIDName = flighthost.NativeDesktopLocale.get() ?? openfl.system.Capabilities.language;
+			requestedLocaleIDName = lime._internal.flight.NativeDesktopLocale.get() ?? openfl.system.Capabilities.language;
 			#else
 			requestedLocaleIDName = openfl.system.Capabilities.language;
 			#end

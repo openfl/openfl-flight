@@ -9,7 +9,7 @@ import lime.graphics.cairo.CairoOperator;
 import lime.graphics.Image;
 import lime.system.System;
 #else
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 #end
 
 @:access(openfl.display.CairoRenderer)

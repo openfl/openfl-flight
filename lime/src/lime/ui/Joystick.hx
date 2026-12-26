@@ -1,10 +1,10 @@
 package lime.ui;
 
-import flighthost.JoystickHost;
-import flighthost.JoystickHost.JoystickInputEvent;
+import lime._internal.flight.JoystickHost;
+import lime._internal.flight.JoystickHost.JoystickInputEvent;
 import lime.app.Event;
 #if (js && html5)
-import flighthost.BrowserGamepadInput;
+import lime._internal.flight.BrowserGamepadInput;
 #end
 
 #if !lime_debug

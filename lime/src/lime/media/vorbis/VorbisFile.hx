@@ -6,9 +6,9 @@ import haxe.io.Bytes;
 import haxe.io.Float32Array;
 #end
 #if openfl_flight_desktop_audio
-import flighthost.NativeVorbisAbi as VorbisAbi;
-import flighthost.NativeVorbisAbi.VorbisBytePointer as BytePointer;
-import flighthost.NativeVorbisAbi.VorbisHandle;
+import lime._internal.flight.NativeVorbisAbi as VorbisAbi;
+import lime._internal.flight.NativeVorbisAbi.VorbisBytePointer as BytePointer;
+import lime._internal.flight.NativeVorbisAbi.VorbisHandle;
 #end
 
 // Operation numbers match the dispatch in openfl_vorbis.c.

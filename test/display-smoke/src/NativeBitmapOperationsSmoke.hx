@@ -3,7 +3,7 @@ import openfl.display.BitmapData;
 import openfl.display.BlendMode;
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.NativeBitmapOperations as Operations;
-import flighthost.NativeImageCodecs;
+import lime._internal.flight.NativeImageCodecs;
 import openfl.filters.BevelFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BlurFilter;

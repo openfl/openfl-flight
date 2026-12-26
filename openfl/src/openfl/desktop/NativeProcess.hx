@@ -20,7 +20,7 @@ import sys.thread.Lock;
 import sys.thread.Mutex;
 import sys.thread.Thread;
 #if (hl || cpp)
-import flighthost.ChildProcess;
+import openfl._internal.flight.ChildProcess;
 import openfl.utils._internal.NativeWorkerLoop;
 #else
 import sys.io.Process as ChildProcess;

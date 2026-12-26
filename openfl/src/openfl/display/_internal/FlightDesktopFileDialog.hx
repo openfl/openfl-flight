@@ -1,8 +1,8 @@
 package openfl.display._internal;
 
 #if openfl_flight_desktop_dialog
-import flighthost.DesktopFileDialog;
-import flighthost.DesktopFileDialog.DesktopFileDialogMode;
+import lime._internal.flight.DesktopFileDialog;
+import lime._internal.flight.DesktopFileDialog.DesktopFileDialogMode;
 import openfl.net.FileFilter;
 
 typedef FlightDesktopFileDialogMode = DesktopFileDialogMode;

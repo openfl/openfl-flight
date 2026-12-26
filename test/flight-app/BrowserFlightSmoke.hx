@@ -3,7 +3,7 @@ import flight.esm.Node;
 import flight.esm.Scene2D;
 import flight.esm.Shape;
 import flight.esm.signals.Contract as Signals;
-import flighthost.WebInput;
+import lime._internal.flight.WebInput;
 import flight.esm.Texture;
 import js.Browser;
 import js.html.KeyboardEvent;

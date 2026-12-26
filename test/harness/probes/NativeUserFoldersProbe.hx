@@ -1,5 +1,5 @@
 import haxe.io.Path;
-import flighthost.NativeDesktopLocale;
+import lime._internal.flight.NativeDesktopLocale;
 import openfl.display.Application;
 import openfl.filesystem.File;
 

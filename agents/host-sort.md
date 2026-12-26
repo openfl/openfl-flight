@@ -158,7 +158,7 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | bitmap | lime/native/bitmap | Flight C API | Flight's image decoders, used by both; flight-hx proposal |
 | process | openfl/native/process | Flight C API | NativeProcess (only OpenFL); flight-hx proposal for the C side |
 | local-connection | openfl/native/local-connection | C-only | Flash's LocalConnection |
-| stage3d | openfl/native/stage3d | C-only (GL by dlopen) | Stage3D native GL (Flash-exact) |
+| stage3d | lime/native/stage3d | C-only (GL by dlopen) | raw GL commands; lime's NativeGLCommands (lime.graphics.opengl) binds it, openfl's Stage3D uses it through lime |
 | flight (21 overlays) | lime/native/flight | Flight-typed | compiled into the one Flight package lime builds; see below |
 
 The overlays are part of the Flight package's Rust build, so they go with that build into lime, though several are
@@ -190,5 +190,5 @@ Flight's internals).
 - Haxe: 95 files (+ FlightHostRun, removed). lime 88 (10 renamed: 9 to Lime's own `lime.*` names, EventMacro to
   `lime._internal.macros`), openfl 7. flight-hx proposals: 40. Four files first marked openfl (NativeAudioCodecs,
   NativeAudioPCM, NativeCookieJar, PublicSuffixList) go to lime because lime files use them; lime cannot import openfl.
-- Native: 26 folders. lime 22 plus the overlay folder, openfl 3. C-only 22, Flight C API 3 (audio, bitmap, process),
+- Native: 26 folders. lime 23 plus the overlay folder, openfl 2 (local-connection, process). C-only 22, Flight C API 3 (audio, bitmap, process),
   Flight-typed 1 (21 overlays).

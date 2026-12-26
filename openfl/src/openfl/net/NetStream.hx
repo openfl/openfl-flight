@@ -16,12 +16,12 @@ import openfl.net._internal.RtmpPcm;
 import openfl.net._internal.RtmpScreenVideo;
 #end
 #if openfl_flight_desktop_video
-import flighthost.DesktopVideoSurface.DesktopVideoPlayback;
+import openfl._internal.flight.DesktopVideoSurface.DesktopVideoPlayback;
 #end
 #if openfl_flight_desktop_video_info
-import flighthost.DesktopVideoSurface.DesktopVideoLoadState;
-import flighthost.DesktopWindow.FlightDesktopBackend;
-import flighthost.NativeWorkerLoop;
+import openfl._internal.flight.DesktopVideoSurface.DesktopVideoLoadState;
+import lime._internal.flight.DesktopWindow.FlightDesktopBackend;
+import lime._internal.flight.NativeWorkerLoop;
 import openfl.display.Application;
 import sys.thread.EventLoop;
 import sys.thread.EventLoop.EventHandler;

@@ -8,7 +8,7 @@ import js.html.PointerEvent;
 import js.html.Touch as DomTouch;
 import js.html.TouchEvent as DomTouchEvent;
 #else
-import flighthost.FlightDesktopPointerInput.FlightDesktopPointerAction;
+import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerAction;
 #end
 
 class SharedLimeTouchSmoke

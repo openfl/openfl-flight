@@ -1,7 +1,7 @@
 package lime.system;
 
 #if (lime >= "8.4.0-rc.1")
-// Lime 8.4.0-rc.1's FileWatcher (MIT), over flighthost.FileWatchers: Lime's native watcher and efsw
+// Lime 8.4.0-rc.1's FileWatcher (MIT), over lime._internal.flight.FileWatchers: Lime's native watcher and efsw
 #if (!lime_doc_gen || lime_cffi)
 import lime.app.Application;
 import lime.app.Event;
@@ -27,7 +27,7 @@ class FileWatcher
 	public var onModify = new Event<String->Void>();
 	public var onMove = new Event<String->String->Void>();
 
-	// lime-flight: the watcher's id in flighthost.FileWatchers, whose native watcher exists only while it watches
+	// lime-flight: the watcher's id in lime._internal.flight.FileWatchers, whose native watcher exists only while it watches
 	@:noCompletion private var handle:Dynamic;
 	@:noCompletion private var __hasUpdate:Bool;
 	@:noCompletion private var __ids:Map<String, Int>;
@@ -37,7 +37,7 @@ class FileWatcher
 	public function new()
 	{
 		#if (lime_cffi && !macro)
-		handle = flighthost.FileWatchers.create();
+		handle = lime._internal.flight.FileWatchers.create();
 		__ids = new Map();
 		__onChange = this_onChange;
 		#end
@@ -52,7 +52,7 @@ class FileWatcher
 		#if (lime_cffi && !macro)
 		if (handle == null || path == null) return false;
 
-		var id:Int = flighthost.FileWatchers.add(handle, path, recursive);
+		var id:Int = lime._internal.flight.FileWatchers.add(handle, path, recursive);
 
 		if (id >= 0)
 		{
@@ -98,7 +98,7 @@ class FileWatcher
 			removeDirectory(path);
 		}
 
-		flighthost.FileWatchers.dispose(handle);
+		lime._internal.flight.FileWatchers.dispose(handle);
 		handle = null;
 		#end
 	}
@@ -134,7 +134,7 @@ class FileWatcher
 		#if (lime_cffi && !macro)
 		if (handle != null && __ids.exists(path))
 		{
-			flighthost.FileWatchers.remove(handle, __ids[path]);
+			lime._internal.flight.FileWatchers.remove(handle, __ids[path]);
 			__ids.remove(path);
 
 			if (!__ids.keys().hasNext() && __hasUpdate)
@@ -177,7 +177,7 @@ class FileWatcher
 		#if (lime_cffi && !macro)
 		if (handle != null)
 		{
-			var events = flighthost.FileWatchers.take(handle);
+			var events = lime._internal.flight.FileWatchers.take(handle);
 
 			if (events != null)
 			{
@@ -193,7 +193,7 @@ class FileWatcher
 	#if (lime_cffi && !macro)
 	@:noCompletion private static function pollDelivery():Void
 	{
-		if (flighthost.FileWatchers.deliveryRequested() && Application.current != null) Application.current.__backend.requestDelivery();
+		if (lime._internal.flight.FileWatchers.deliveryRequested() && Application.current != null) Application.current.__backend.requestDelivery();
 	}
 	#end
 

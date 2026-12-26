@@ -1,6 +1,6 @@
 package lime.graphics;
 
-import flighthost.ImageEncoding;
+import lime._internal.flight.ImageEncoding;
 import haxe.crypto.Base64;
 import haxe.io.Bytes;
 import lime._internal.format.BMP;
@@ -19,7 +19,7 @@ import lime.system.Endian;
 import lime.utils.BytePointer;
 import lime.utils.UInt8Array;
 #if (js && html5)
-import flighthost.WebImageCodecs;
+import lime._internal.flight.WebImageCodecs;
 import js.html.CanvasElement;
 import js.html.ImageElement;
 #elseif flash
@@ -35,8 +35,8 @@ import flash.system.LoaderContext;
 import flash.utils.ByteArray;
 #end
 #if (flight >= "0.6.0" && (hl || cpp))
-import flighthost.DecodedImagePixels;
-import flighthost.NativeImageCodecs;
+import lime._internal.flight.DecodedImagePixels;
+import lime._internal.flight.NativeImageCodecs;
 #end
 
 /**
@@ -523,7 +523,7 @@ class Image
 		final pixels = getPixels(rect, RGBA32);
 		#if (flight >= "0.6.0" && (hl || cpp))
 		// libpng and libjpeg-turbo with Lime's settings, as Lime 8.4 writes PNG and JPEG
-		return flighthost.NativeImageCodec.encode(pixels, 0, width, height, width * 4, format == JPEG, quality);
+		return lime._internal.flight.NativeImageCodec.encode(pixels, 0, width, height, width * 4, format == JPEG, quality);
 		#else
 		return ImageEncoding.encodeRGBA(width, height, pixels, format == JPEG ? "jpeg" : "png", quality / 100);
 		#end
@@ -1622,20 +1622,20 @@ class Image
 
 	/**
 		PNG and JPEG are decoded with libpng and libjpeg-turbo at the commits Lime 8.4 pins, with Lime's settings, so
-		their pixels are Lime's (flighthost.NativeImageCodec); other formats with Flight's decoders.
+		their pixels are Lime's (lime._internal.flight.NativeImageCodec); other formats with Flight's decoders.
 	**/
 	@:noCompletion private static function __decodeNative(bytes:Bytes):DecodedImagePixels
 	{
 		final png = lime._internal.format.ImageCodecs.isPNG(bytes);
 		if (png || lime._internal.format.ImageCodecs.isJPEG(bytes))
 		{
-			final decoded = flighthost.NativeImageCodec.decode(bytes, !png, true);
+			final decoded = lime._internal.flight.NativeImageCodec.decode(bytes, !png, true);
 			return decoded == null ? null : {width: decoded.width, height: decoded.height, pixels: decoded.pixels};
 		}
 		// GIF's first frame, with Lime 8.4's own decoder, as Lime decodes it natively
 		if (__isGIF(bytes))
 		{
-			final decoded = flighthost.NativeImageCodec.decodeGIF(bytes, true);
+			final decoded = lime._internal.flight.NativeImageCodec.decodeGIF(bytes, true);
 			return decoded == null ? null : {width: decoded.width, height: decoded.height, pixels: decoded.pixels};
 		}
 		return NativeImageCodecs.decode(bytes);

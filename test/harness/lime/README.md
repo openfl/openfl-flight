@@ -148,7 +148,7 @@ transparent window gets a 32-bit visual and no `_NET_WM_BYPASS_COMPOSITOR`, and 
 can't be seen there; that needs a compositing window manager. The compositor cases need `xprop`, and pass saying why
 without it.
 
-Drops need a desktop SDK built with `host/native/flight/desktop-window/sdl-drop-events.patch` for `onDropStart`, `onDropText`
+Drops need a desktop SDK built with `lime/native/flight/desktop-window/sdl-drop-events.patch` for `onDropStart`, `onDropText`
 and `onDropEnd`; an older SDK still gives `onDropFile`. On SDL a drop comes as SDL sends it: on X11 dropped text is
 split at its line breaks into one `onDropText` per line, as stock Lime's SDL does. Winit takes only files (it refuses
 text) and only paths that exist; the files it reports together come between one start and end.
@@ -738,10 +738,10 @@ python3 test/harness/lime/check-behavior.py compare eval -- \
   -lib flight -main LimeBehaviorProbe --interp
 
 for target in hl cpp; do
-  node host/scripts/build-flight-app.mjs "$target" "$FLIGHT_SDK" test/harness/lime \
+  node lime/tools/flight/build-flight-app.mjs "$target" "$FLIGHT_SDK" test/harness/lime \
     LimeBehaviorProbe "build/lime-behavior/$target" "" test/harness/lime/candidate-native.hxml
 done
-node host/scripts/build-flight-app.mjs web "$FLIGHT_SDK" test/harness/lime \
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_SDK" test/harness/lime \
   LimeBehaviorProbe build/lime-behavior/web "" test/harness/lime/candidate-web.hxml
 
 export OPENFL_FLIGHT_TEST_BACKEND=sdl SDL_AUDIO_DRIVER=dummy

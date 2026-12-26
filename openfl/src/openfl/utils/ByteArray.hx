@@ -1,7 +1,7 @@
 package openfl.utils;
 
 #if (flight >= "0.6.0")
-import flighthost.CompressionBuffers;
+import lime._internal.flight.CompressionBuffers;
 import flight.Compression.compressDeflate as flightCompressDeflate;
 import flight.Compression.compressDeflateZlib as flightCompressDeflateZlib;
 import flight.Compression.compressLzma as flightCompressLzma;

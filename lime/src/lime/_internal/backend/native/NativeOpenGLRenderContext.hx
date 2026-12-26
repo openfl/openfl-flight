@@ -2,9 +2,9 @@ package lime._internal.backend.native;
 
 #if (openfl_flight_native_host && (hl || cpp))
 import haxe.Int64;
-import flighthost.NativeGLCommands;
-import flighthost.NativeGLCommands.NativeGLUniformKind;
-import flighthost.NativeGLObject.NativeGLObjectType;
+import lime._internal.flight.NativeGLCommands;
+import lime._internal.flight.NativeGLCommands.NativeGLUniformKind;
+import lime._internal.flight.NativeGLObject.NativeGLObjectType;
 import lime.graphics.OpenGLRenderContext;
 import lime.graphics.RenderContextType;
 import lime.graphics.opengl.GL;
@@ -2337,7 +2337,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	// An object is named and deleted in the context that made it, whichever is current, as Lime defers a delete from
 	// another context to the object's own
-	private inline function ownerOf(object:flighthost.NativeGLObject):NativeGLCommands
+	private inline function ownerOf(object:lime._internal.flight.NativeGLObject):NativeGLCommands
 	{
 		return object != null ? @:privateAccess object.owner : commands();
 	}

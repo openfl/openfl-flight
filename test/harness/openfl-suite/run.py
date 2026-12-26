@@ -134,9 +134,6 @@ def prepare(options, work):
     libraries = [("utest", utest)]
     if not npm:
         libraries.extend((("openfl", root), ("lime", lime)))
-    if not stock and not npm:
-        # openfl-flight and lime-flight both depend on the shared flighthost library.
-        libraries.append(("flighthost", REPO / "host"))
     for name, library in libraries:
         register(registry, name, library)
     for spec in options.library:

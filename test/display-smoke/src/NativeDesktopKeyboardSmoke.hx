@@ -1,4 +1,4 @@
-import flighthost.DesktopInput;
+import lime._internal.flight.DesktopInput;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 

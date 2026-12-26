@@ -3,11 +3,11 @@ package lime._internal.backend.flight;
 #if (js && html5 && flight_esm)
 import flight.esm.Signals;
 import flight.esm.types.input.Types.InputKeyboardData;
-import flighthost.RenderContext;
-import flighthost.RenderContextAttributes;
-import flighthost.WebWindowHost;
-import flighthost.WindowHost;
-import flighthost.WindowHost.WindowMetrics;
+import lime._internal.flight.HostRenderContext as RenderContext;
+import lime.graphics.RenderContextAttributes;
+import lime._internal.flight.WebWindowHost;
+import lime._internal.flight.WindowHost;
+import lime._internal.flight.WindowHost.WindowMetrics;
 import js.Browser;
 import js.html.CanvasElement;
 import lime.ui.Window;

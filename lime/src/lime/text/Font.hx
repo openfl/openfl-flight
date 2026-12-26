@@ -1,8 +1,8 @@
 package lime.text;
 
-import flighthost.EmbeddedFonts;
-import flighthost.FontCmap;
-import flighthost.FontFamily;
+import lime._internal.flight.EmbeddedFonts;
+import lime._internal.flight.FontCmap;
+import lime._internal.flight.FontFamily;
 import haxe.io.Bytes;
 import lime.app.Future;
 import lime.app.Promise;
@@ -10,8 +10,8 @@ import lime.graphics.Image;
 import lime.math.Vector2;
 import lime.utils.Bytes as LimeBytes;
 #if (hl || cpp)
-import flighthost.CairoImageContext.NativeFreeTypeFont;
-import flighthost.CairoImageContext.NativeSystemFonts;
+import lime._internal.flight.CairoImageContext.NativeFreeTypeFont;
+import lime._internal.flight.CairoImageContext.NativeSystemFonts;
 import haxe.io.BytesInput;
 import lime.graphics.ImageBuffer;
 import lime.utils.UInt8Array;

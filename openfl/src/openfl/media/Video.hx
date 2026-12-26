@@ -19,8 +19,8 @@ import flight.types.Texture2D as FlightTextureData;
 import flight.types.VideoResource as FlightVideoResource;
 #end
 #if openfl_flight_desktop_video
-import flighthost.DesktopVideoSurface;
-import flighthost.DesktopWindow.FlightDesktopBackend;
+import openfl._internal.flight.DesktopVideoSurface;
+import lime._internal.flight.DesktopWindow.FlightDesktopBackend;
 import openfl.display._internal.BitmapSpriteTexture;
 import openfl.display._internal.FlightDesktopDisplayNodes;
 import openfl.display._internal.FlightDesktopNodeOwner;

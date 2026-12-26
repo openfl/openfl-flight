@@ -84,7 +84,7 @@ class NativeBitmapOpsBench
 				if (na == 0) r = g = bl = 0;
 				else if (na != 255)
 				{
-					final k = flighthost.PixelAlpha.multiplier16(na);
+					final k = lime._internal.flight.PixelAlpha.multiplier16(na);
 					r = (r * k) >> 16;
 					g = (g * k) >> 16;
 					bl = (bl * k) >> 16;
@@ -141,7 +141,7 @@ class NativeBitmapOpsBench
 		final straightRows = Bytes.alloc(65536);
 		for (alpha in 0...256) for (value in 0...256)
 			straightRows.set((alpha << 8) | value, alpha == 0 || alpha == 255 ? value : BitmapData.__unpremultiplyComponent(value, alpha));
-		final premultiplyScale = [for (alpha in 0...256) flighthost.PixelAlpha.multiplier16(alpha)];
+		final premultiplyScale = [for (alpha in 0...256) lime._internal.flight.PixelAlpha.multiplier16(alpha)];
 		final straightA = BitmapStorage.create(SIZE, SIZE, 0), straightB = BitmapStorage.create(SIZE, SIZE, 0);
 		time("transfer straight", "overlay", () -> {
 			final s = NativeBitmapOperations.createBitmapRegion(source.__bitmap, 0, 0, SIZE, SIZE);

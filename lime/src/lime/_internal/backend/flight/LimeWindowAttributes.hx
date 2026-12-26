@@ -1,6 +1,6 @@
 package lime._internal.backend.flight;
 
-import flighthost.WindowHost.WindowHostAttributes;
+import lime._internal.flight.WindowHost.WindowHostAttributes;
 import lime.ui.WindowAttributes;
 
 /**

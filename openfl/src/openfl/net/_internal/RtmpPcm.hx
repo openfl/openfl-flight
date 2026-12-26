@@ -1,8 +1,8 @@
 package openfl.net._internal;
 
 #if openfl_flight_desktop_audio_samples
-import flighthost.AudioVoice;
-import flighthost.AudioVoice.AudioSampleSource;
+import lime._internal.flight.AudioVoice;
+import lime._internal.flight.AudioVoice.AudioSampleSource;
 import haxe.io.Float32Array;
 import openfl.utils.ByteArray;
 

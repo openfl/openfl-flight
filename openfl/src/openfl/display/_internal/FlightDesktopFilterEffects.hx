@@ -334,7 +334,7 @@ private class EffectAbi
 
 #if cpp
 @:include("flight_ffi.h")
-// FLIGHT_TYPED_CALL casts to the C parameter types (host/scripts/flight-typed-calls.mjs)
+// FLIGHT_TYPED_CALL casts to the C parameter types (lime/tools/flight/flight-typed-calls.mjs)
 @:include("flight_typed_call.h")
 #end
 private extern class EffectNative

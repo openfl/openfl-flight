@@ -1,11 +1,11 @@
 package openfl.display;
 
 #if !flash
-import flighthost.PixelAlpha;
+import lime._internal.flight.PixelAlpha;
 #if (js && flight_esm && flight >= "0.6.0")
 import flight.esm.Bitmap as FlightBitmap;
 import flight.esm.HostWeb;
-import flighthost.WebImageCodecs;
+import lime._internal.flight.WebImageCodecs;
 import js.lib.Uint8Array as FlightUInt8ClampedArray;
 import js.lib.Uint8Array as FlightUInt8Array;
 import openfl.utils.Promise;
@@ -21,8 +21,8 @@ import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle
 import openfl.display._internal.BitmapBufferGeometry;
 import openfl.display._internal.BitmapFilterBlur;
 #if (flight >= "0.6.0" && (hl || cpp))
-import flighthost.NativeImageCodecs;
-import flighthost.DecodedImagePixels;
+import lime._internal.flight.NativeImageCodecs;
+import lime._internal.flight.DecodedImagePixels;
 #end
 #if openfl_flight_web
 import flight.esm.Node as FlightNode;
@@ -760,7 +760,7 @@ class BitmapData implements IBitmapDrawable
 			if (na == 0) r = g = b = 0;
 			else if (na != 255)
 			{
-				final k = flighthost.PixelAlpha.multiplier16(na);
+				final k = lime._internal.flight.PixelAlpha.multiplier16(na);
 				r = (r * k) >> 16;
 				g = (g * k) >> 16;
 				b = (b * k) >> 16;

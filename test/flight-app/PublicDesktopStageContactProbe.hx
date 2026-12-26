@@ -12,7 +12,7 @@ import openfl.ui.MultitouchInputMode;
 #if harness_capture
 import lime.ui.Touch;
 #else
-import flighthost.FlightDesktopPointerInput.FlightDesktopPointerAction;
+import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerAction;
 #end
 
 class PublicDesktopStageContactProbe

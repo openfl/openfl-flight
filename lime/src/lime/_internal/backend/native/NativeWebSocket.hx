@@ -312,7 +312,7 @@ class NativeWebSocket
 			// masks and key
 			if (Connection.random == null)
 			{
-				Connection.random = function(bytes, offset, length) return flighthost.SystemFiles.secureRandom(bytes, offset, length);
+				Connection.random = function(bytes, offset, length) return lime._internal.flight.SystemFiles.secureRandom(bytes, offset, length);
 			}
 			#end
 		}
@@ -332,7 +332,7 @@ class NativeWebSocket
 
 			try
 			{
-				var pem = flighthost.CurlNative.certificates();
+				var pem = lime._internal.flight.CurlNative.certificates();
 				if (pem != null && pem != "") trustedCertificates = sys.ssl.Certificate.fromString(pem);
 			}
 			catch (_:Dynamic) {}

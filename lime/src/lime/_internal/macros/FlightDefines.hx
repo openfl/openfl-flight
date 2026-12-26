@@ -18,10 +18,6 @@ class FlightDefines
 				Context.fatalError('Real Lime shares the classpath with lime-flight: $directory', Context.currentPos());
 		}
 
-		// The shared host layer is the flighthost haxelib, a dependency in haxelib.json.
-		if (!Context.defined("tools") && !Context.defined("flash")
-			&& !Lambda.exists(Context.getClassPath(), directory -> FileSystem.exists(Path.join([directory, "flighthost", "NativeBindingBuild.hx"]))))
-			Context.fatalError("lime-flight needs the flighthost library: haxelib dev flighthost <checkout>/host", Context.currentPos());
 		Compiler.define("lime-flight");
 		// OpenAL Soft's capture, only for an application that captures. Lime's tools define tools for the
 		// application's build too, so this comes first
@@ -40,7 +36,7 @@ class FlightDefines
 
 		Compiler.define("native");
 		// HashLink's fmt library, which stock Lime ships beside its bundled HashLink
-		if (Context.defined("hl")) flighthost.HashLinkFormat.configure();
+		if (Context.defined("hl")) lime._internal.flight.HashLinkFormat.configure();
 		if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp")))
 		{
 			for (directory in Context.getClassPath())

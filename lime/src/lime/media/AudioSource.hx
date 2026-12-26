@@ -1,6 +1,6 @@
 package lime.media;
 
-import flighthost.AudioVoice;
+import lime._internal.flight.AudioVoice;
 import lime.app.Event;
 import lime.math.Vector4;
 #if openfl_flight_desktop_audio

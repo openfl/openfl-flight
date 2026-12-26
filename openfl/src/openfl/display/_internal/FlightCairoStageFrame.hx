@@ -3,10 +3,10 @@ package openfl.display._internal;
 #if (openfl_flight_native_host && (hl || cpp))
 import flight.BitmapRegion;
 import flight.FlightNode;
-import flighthost.CairoImageContext;
-import flighthost.RenderContext;
-import flighthost.RenderContextAttributes;
-import flighthost.RenderContextType;
+import lime._internal.flight.CairoImageContext;
+import lime._internal.flight.HostRenderContext as RenderContext;
+import lime.graphics.RenderContextAttributes;
+import lime.graphics.RenderContextType;
 import haxe.io.Bytes;
 import openfl.display.CairoRenderer;
 import openfl.display.Stage;
@@ -14,7 +14,7 @@ import openfl.display._internal.FlightCairoBitmapDraw.FlightCairoInputs;
 
 /** Presents the Cairo display list as one Flight bitmap. **/
 @:noCompletion
-@:access(flighthost.RenderContext)
+@:access(lime._internal.flight.HostRenderContext)
 @:access(openfl.display.CairoRenderer)
 class FlightCairoStageFrame
 {

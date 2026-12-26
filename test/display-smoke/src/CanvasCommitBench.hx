@@ -7,7 +7,7 @@ import openfl.text.TextFormat;
 
 /**
 	Frame cost of animated content on the openfl-flight web stage, for weighing the canvas-upload commit
-	(flighthost.WebGlCanvasCommit). `?mode=shapes&n=N` clears and redraws N Shapes every frame;
+	(openfl._internal.flight.WebGlCanvasCommit). `?mode=shapes&n=N` clears and redraws N Shapes every frame;
 	`?mode=text&n=N` changes N TextFields' text every frame. After 60 warm-up frames it times 240 frames and
 	writes {median, p95} (ms between frames) to document.title; build with -D openfl_flight_no_canvas_commit
 	for the variant without the commit.

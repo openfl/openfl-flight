@@ -63,7 +63,7 @@ import flight.Textlayout.freeTextLineMetrics;
 import flight.Textlayout.getRichTextCharBoundaries;
 import flight.Textlayout.getRichTextLineIndexOfChar;
 import flight.Textlayout.getRichTextLineOffset;
-import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
+import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.display._internal.FlightDesktopNodeOwner;
 import openfl.display.Stage;
 import openfl.events.MouseEvent;
@@ -217,7 +217,7 @@ class TextField extends InteractiveObject
 		final fonts:Int;
 		final ratio:Float;
 		final monochrome:Bool;
-		final image:flighthost.CairoImageContext;
+		final image:lime._internal.flight.CairoImageContext;
 	};
 	#end
 	#end
@@ -824,7 +824,7 @@ class TextField extends InteractiveObject
 			switch (key.key.toLowerCase())
 			{
 				case "c", "x":
-					if (!__displayAsPassword && begin != end && flighthost.ClipboardText.write(__text.substring(begin, end)) && key.key.toLowerCase() == "x")
+					if (!__displayAsPassword && begin != end && lime._internal.flight.ClipboardText.write(__text.substring(begin, end)) && key.key.toLowerCase() == "x")
 					{
 						FlightDesktopText.insert(__flightText, "");
 						__flightFormatsSent = null;
@@ -832,7 +832,7 @@ class TextField extends InteractiveObject
 					}
 					return true;
 				case "v":
-					final value = flighthost.ClipboardText.read();
+					final value = lime._internal.flight.ClipboardText.read();
 					if (value != null && __dispatchTextInput(value)) __insertDesktopText(value);
 					return true;
 				default:

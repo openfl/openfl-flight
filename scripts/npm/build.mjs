@@ -4,8 +4,8 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { withHaxeRuntime } from '../../host/scripts/flight-esm-runtime.mjs';
-import { createOpenflFlightBundler } from '../../host/scripts/flight-web-bundle.mjs';
+import { withHaxeRuntime } from '../../lime/tools/flight/flight-esm-runtime.mjs';
+import { createOpenflFlightBundler } from '../../lime/tools/flight/flight-web-bundle.mjs';
 import { flightHxCommit, flightPackageVersion } from '../flight-source-patches.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
 import { byteArrayModule, completeExterns, constantNames, constantProbeSource, dictionaryModule, vectorModule } from './haxe-externs.mjs';

@@ -15,14 +15,14 @@ class ExtraParamsMacro
 		configureFlightWeb();
 		if (Context.defined("hl") || Context.defined("cpp")) includeSharedHost();
 		// HashLink's fmt library, which stock Lime ships beside its bundled HashLink
-		if (Context.defined("hl")) flighthost.HashLinkFormat.configure();
+		if (Context.defined("hl")) lime._internal.flight.HashLinkFormat.configure();
 		#if (flight >= "0.6.0")
 		#if (html5 && flight_esm)
 		if (Context.defined("openfl_flight_web"))
 		{
 			Compiler.define("openfl", "9.5.2");
 			Compiler.define("js-enums-as-arrays");
-			// openfl._internal.Html5EsmConsumer configures the generator from the flighthost library.
+			// openfl._internal.Html5EsmConsumer configures the generator (openfl._internal.flight.FlightEsmGenerator).
 		}
 		#end
 		if (Context.defined("desktop") && (Context.defined("hl") || Context.defined("cpp")))
@@ -68,27 +68,27 @@ class ExtraParamsMacro
 
 	/**
 		Defines openfl-flight's desktop build: OpenFL's version, and every desktop capability the extracted Flight
-		package provides through the one detector, `flighthost.DesktopDefines`. The haxelib (`include()`) and
-		`host/scripts/build-flight-app.mjs` both call it.
+		package provides through the one detector, `lime._internal.flight.DesktopDefines`. The haxelib (`include()`) and
+		`lime/tools/flight/build-flight-app.mjs` both call it.
 	**/
 	public static function configureFlightDesktop():Void
 	{
 		Compiler.define("openfl", "9.5.2");
 		FlixelBitmapTextMacro.configure();
-		flighthost.DesktopDefines.configure();
+		lime._internal.flight.DesktopDefines.configure();
 	}
 
 	public static function configureFlightDesktopStage3D(root:String):Void
 	{
-		flighthost.DesktopDefines.configureStage3D(root);
+		lime._internal.flight.DesktopDefines.configureStage3D(root);
 	}
 
 	private static function includeSharedHost():Void
 	{
-		// The shared host layer is the flighthost haxelib, a dependency in haxelib.json.
+		// openfl depends on lime, as stock OpenFL does: lime-flight holds the host layer (lime._internal.flight)
 		for (directory in Context.getClassPath())
-			if (FileSystem.exists(Path.join([directory, "flighthost", "NativeBindingBuild.hx"]))) return;
-		Context.fatalError("openfl-flight needs the flighthost library: haxelib dev flighthost <checkout>/host", Context.currentPos());
+			if (FileSystem.exists(Path.join([directory, "lime", "_internal", "flight", "NativeBindingBuild.hx"]))) return;
+		Context.fatalError("openfl-flight needs lime-flight, its lime dependency: haxelib dev lime <checkout>/lime", Context.currentPos());
 	}
 
 	private static function restoreLegacyFlightVersion():Void

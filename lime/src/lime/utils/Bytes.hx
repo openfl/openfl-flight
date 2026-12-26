@@ -2,9 +2,9 @@ package lime.utils;
 
 import haxe.io.Bytes as HaxeBytes;
 import haxe.io.BytesData;
-import flighthost.Gzip;
+import lime._internal.flight.Gzip;
 #if (flight >= "0.6.0" && (js || hl || cpp))
-import flighthost.CompressionBuffers;
+import lime._internal.flight.CompressionBuffers;
 import flight.Compression.compressDeflate;
 import flight.Compression.compressDeflateZlib;
 import flight.Compression.compressLzma;
@@ -59,7 +59,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 			case LZMA:
 				#if (lime >= "8.4.0-rc.1" && openfl_flight_native_host && (hl || cpp))
 				// The LZMA SDK at Lime's preset, as Lime compresses, where Flight's encoder has no presets
-				flighthost.LzmaCompress.compress(this, level < -1 ? 0 : (level > 9 ? 9 : level));
+				lime._internal.flight.LzmaCompress.compress(this, level < -1 ? 0 : (level > 9 ? 9 : level));
 				#elseif (flight >= "0.6.0" && (js || hl || cpp))
 				final input = CompressionBuffers.input(this);
 				CompressionBuffers.consume(#if js compressLzma(input) #else compressLzma(input, this.length) #end);
@@ -163,7 +163,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		return lime._internal.format.BrowserDeflate.encode(bytes, raw, level);
 		#elseif (lime >= "8.4.0-rc.1" && openfl_flight_native_host && (hl || cpp))
 		// zlib-ng, as Lime compresses, where HashLink's haxe.zip.Compress would need its fmt library
-		return flighthost.ZlibDeflate.deflate(bytes, level, raw);
+		return lime._internal.flight.ZlibDeflate.deflate(bytes, level, raw);
 		#elseif (lime >= "8.4.0-rc.1" && sys)
 		final compressed = haxe.zip.Compress.run(bytes, level);
 		return raw ? compressed.sub(2, compressed.length - 6) : compressed;
@@ -248,7 +248,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		final separator = path.indexOf("?");
 		var localPath = separator < 0 ? path : path.substring(0, separator);
 		#if !windows
-		if (StringTools.startsWith(localPath, "~/")) localPath = haxe.io.Path.join([flighthost.SystemPaths.specialDirectory(), localPath.substr(2)]);
+		if (StringTools.startsWith(localPath, "~/")) localPath = haxe.io.Path.join([lime._internal.flight.SystemPaths.specialDirectory(), localPath.substr(2)]);
 		#end
 		final promise = new Promise<Bytes>();
 		new Future(() -> fromFile(localPath), true).onComplete(bytes -> {

@@ -1,7 +1,7 @@
 package lime.media.openal._internal;
 
 #if openfl_flight_desktop_audio_samples
-import flighthost.AudioVoice;
+import lime._internal.flight.AudioVoice;
 import haxe.io.Bytes;
 import haxe.io.Float32Array;
 import lime.math.Vector4;
@@ -14,7 +14,7 @@ import lime.system.CFFIPointer.ManagedHandle;
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 #end
 #if openfl_flight_desktop_audio_filtered_sends
-import flighthost.FlightDesktopAudioSamples.AudioSampleSend;
+import lime._internal.flight.FlightDesktopAudioSamples.AudioSampleSend;
 
 private typedef AuxiliarySendSnapshot =
 {

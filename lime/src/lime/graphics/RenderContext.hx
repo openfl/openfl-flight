@@ -1,6 +1,6 @@
 package lime.graphics;
 
-import flighthost.RenderContext as HostRenderContext;
+import lime._internal.flight.HostRenderContext as HostRenderContext;
 import lime.ui.Window;
 
 /** Provides access to the rendering APIs available for a Lime window. **/

@@ -30,7 +30,7 @@ class NativeURLLoaderLoopback
 		{
 			sys.ssl.Socket.DEFAULT_CA = sys.ssl.Certificate.loadFile(certificate);
 			// URLLoader's native requests go through curl, which trusts this file in place of the platform's roots
-			flighthost.NativeURLRequest.NativeCurl.certificateFile = certificate;
+			lime._internal.flight.NativeURLRequest.NativeCurl.certificateFile = certificate;
 		}
 		#end
 		#if openfl_flight_native_host

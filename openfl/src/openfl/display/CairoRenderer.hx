@@ -8,7 +8,7 @@ import lime.graphics.cairo.CairoOperator;
 import lime.graphics.CairoRenderContext;
 import lime.math.Matrix3;
 #elseif (openfl_flight_native_host && (hl || cpp))
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 #end
 
 #if !openfl_debug

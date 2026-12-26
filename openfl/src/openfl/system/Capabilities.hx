@@ -621,7 +621,7 @@ import sys.io.Process;
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		#if openfl_flight_desktop_locale
-		var locale = flighthost.NativeDesktopLocale.get();
+		var locale = lime._internal.flight.NativeDesktopLocale.get();
 		#else
 		var locale:String = null;
 		#end

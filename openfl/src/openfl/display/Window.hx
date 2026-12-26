@@ -18,15 +18,15 @@ import openfl.ui.MouseCursor;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
-import flighthost.FlightDesktopPointerInput.FlightDesktopPointerEvent;
-import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
-import flighthost.WindowHost.WindowPlacement;
+import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerEvent;
+import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import lime._internal.flight.WindowHost.WindowPlacement;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
 import openfl.ui.MouseCursor;
 #if openfl_flight_desktop_keyboard
-import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
-import flighthost.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
+import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKey;
+import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
 import openfl.events.KeyboardEvent;
 #end
 #else
@@ -85,9 +85,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#if (!(!lime_flight && lime) || openfl_flight_native_host)
 	public var application(default, null):Application;
 	#if (openfl_flight_web || openfl_flight_native_host)
-	public var context(get, never):flighthost.RenderContext.WindowRenderContext;
-	private var __renderContext:flighthost.RenderContext;
-	private inline function get_context():flighthost.RenderContext.WindowRenderContext return __renderContext?.publicView();
+	public var context(get, never):lime._internal.flight.HostRenderContext.WindowRenderContext;
+	private var __renderContext:lime._internal.flight.HostRenderContext;
+	private inline function get_context():lime._internal.flight.HostRenderContext.WindowRenderContext return __renderContext?.publicView();
 	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var context:Dynamic;
 	#end
@@ -124,8 +124,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	@SuppressWarnings("checkstyle:Dynamic") public var onExpose:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onFullscreen:Dynamic;
 	#if (openfl_flight_web || openfl_flight_native_host)
-	public var onKeyDown:flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>;
-	public var onKeyUp:flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>;
+	public var onKeyDown:lime.app.Event<lime.ui.KeyCode->lime.ui.KeyModifier->Void>;
+	public var onKeyUp:lime.app.Event<lime.ui.KeyCode->lime.ui.KeyModifier->Void>;
 	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var onKeyDown:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onKeyUp:Dynamic;
@@ -139,7 +139,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	@SuppressWarnings("checkstyle:Dynamic") public var onRender:Dynamic;
 	@SuppressWarnings("checkstyle:Dynamic") public var onTextEdit:Dynamic;
 	#if (openfl_flight_web && lime_flight)
-	public var onTextInput(default, null) = new flighthost.Event<String->Void>();
+	public var onTextInput(default, null) = new lime.app.Event<String->Void>();
 	#else
 	@SuppressWarnings("checkstyle:Dynamic") public var onTextInput:Dynamic;
 	#end
@@ -161,7 +161,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	#if !flash
 	#if (openfl_flight_web || openfl_flight_native_host)
-	private var __sharedWindow:flighthost.WindowHost;
+	private var __sharedWindow:lime._internal.flight.WindowHost;
 	private var __closing = false;
 	private var __drawingStage = false;
 	private final __pointerClicks:Map<Int, {x:Float, y:Float, timeStamp:Float, count:Int}> = [];
@@ -169,9 +169,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#if openfl_flight_web
 	private var __webWindow:FlightWebWindow;
 	#if lime_flight
-	@:noCompletion private var __backend(get, never):flighthost.WindowHost.WindowOperations;
+	@:noCompletion private var __backend(get, never):lime._internal.flight.WindowHost.WindowOperations;
 
-	private inline function get___backend():flighthost.WindowHost.WindowOperations
+	private inline function get___backend():lime._internal.flight.WindowHost.WindowOperations
 		return __sharedWindow.operations;
 	#end
 	private var __webTextInput:FlightWebTextInput;
@@ -181,10 +181,10 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
 	#if openfl_flight_desktop_context_loss
-	private var __desktopContextLost:flighthost.Event<Void->Void>;
-	private var __desktopContextRestored:flighthost.Event<flighthost.RenderContext->Void>;
+	private var __desktopContextLost:lime.app.Event<Void->Void>;
+	private var __desktopContextRestored:lime.app.Event<lime._internal.flight.HostRenderContext->Void>;
 	private var __desktopRestoreAfter:Null<Float>;
-	private var __desktopContextAttributes:flighthost.RenderContextAttributes;
+	private var __desktopContextAttributes:lime.graphics.RenderContextAttributes;
 	#end
 	#if openfl_flight_desktop_render_events
 	private final __desktopRenderEvents = new haxe.ds.IntMap<DisplayObject>();
@@ -397,9 +397,9 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		stage = null;
 		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
-		final mouseMove = new flighthost.Event<Float->Float->Void>();
-		final mouseDown = new flighthost.Event<Float->Float->Int->Void>();
-		final mouseUp = new flighthost.Event<Float->Float->Int->Void>();
+		final mouseMove = new lime.app.Event<Float->Float->Void>();
+		final mouseDown = new lime.app.Event<Float->Float->Int->Void>();
+		final mouseUp = new lime.app.Event<Float->Float->Int->Void>();
 		mouseMove.add((x, y) -> {
 			if (!__publishingWindowMouse) stage?.__queueMouseMove(x * scale, y * scale);
 		});
@@ -429,7 +429,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		if (width <= 0) width = element == null ? Browser.window.innerWidth : element.clientWidth;
 		if (height <= 0) height = element == null ? Browser.window.innerHeight : element.clientHeight;
 		var pixelRatio = Reflect.field(attributes, "allowHighDPI") == true ? Browser.window.devicePixelRatio : 1.0;
-		final contextAttributes:flighthost.RenderContextAttributes = Reflect.field(attributes, "context");
+		final contextAttributes:lime.graphics.RenderContextAttributes = Reflect.field(attributes, "context");
 		var mode:String = Reflect.field(attributes, "renderer");
 		if (mode == null && contextAttributes != null) mode = contextAttributes.type;
 		var domElement:js.html.Element = null;
@@ -714,7 +714,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__drawingStage = true;
 		try
 		{
-			final preserveForCairo = #if openfl_flight_native_host __renderContext.type == flighthost.RenderContextType.CAIRO #else false #end;
+			final preserveForCairo = #if openfl_flight_native_host __renderContext.type == lime.graphics.RenderContextType.CAIRO #else false #end;
 			#if ((cpp || neko) && hxtelemetry && !macro && openfl_flight_native_host)
 			current.__renderWithTelemetry(dirty -> {
 				if (!__closeAfterDesktopDraw) __presentStage(current, dirty);
@@ -767,12 +767,12 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		{
 			if (button == null)
 			{
-				final signal:flighthost.Event<Float->Float->Void> = onMouseMove;
+				final signal:lime.app.Event<Float->Float->Void> = onMouseMove;
 				signal.dispatch(x, y);
 			}
 			else
 			{
-				final signal:flighthost.Event<Float->Float->Int->Void> = pressed ? onMouseDown : onMouseUp;
+				final signal:lime.app.Event<Float->Float->Int->Void> = pressed ? onMouseDown : onMouseUp;
 				signal.dispatch(x, y, button);
 			}
 		}
@@ -820,8 +820,8 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 		__renderContext = __desktopHost.renderContext;
 		#if openfl_flight_desktop_context_loss
 		__desktopContextAttributes = __renderContext.attributes;
-		onRenderContextLost = __desktopContextLost = new flighthost.Event<Void->Void>();
-		onRenderContextRestored = __desktopContextRestored = new flighthost.Event<flighthost.RenderContext->Void>();
+		onRenderContextLost = __desktopContextLost = new lime.app.Event<Void->Void>();
+		onRenderContextRestored = __desktopContextRestored = new lime.app.Event<lime._internal.flight.HostRenderContext->Void>();
 		#end
 		if (Reflect.hasField(attributes, "resizable"))
 			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);
@@ -1163,7 +1163,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	#if (openfl_flight_web || openfl_flight_native_host)
 	private function __setSystemCursor(value:MouseCursor):Void
 	{
-		final cursor:flighthost.WindowCursor = switch (value)
+		final cursor:lime._internal.flight.WindowCursor = switch (value)
 		{
 			case null: Hidden;
 			case MouseCursor.BUTTON: Pointer;
@@ -1195,16 +1195,16 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 
 	private function __publishSharedWindow(meta:Map<String, String>):Void __sharedWindow.publish(meta);
 
-	private inline function __windowMetrics():flighthost.WindowHost.WindowMetrics
+	private inline function __windowMetrics():lime._internal.flight.WindowHost.WindowMetrics
 		return {width: width, height: height, scale: scale};
 
-	private function __makeSharedWindow(events:flighthost.WindowEvents):flighthost.WindowHost
+	private function __makeSharedWindow(events:lime._internal.flight.WindowEvents):lime._internal.flight.WindowHost
 	{
-		final keyDown = new flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>();
-		final keyUp = new flighthost.Event<flighthost.KeyCode->flighthost.KeyModifier->Void>();
+		final keyDown = new lime.app.Event<lime.ui.KeyCode->lime.ui.KeyModifier->Void>();
+		final keyUp = new lime.app.Event<lime.ui.KeyCode->lime.ui.KeyModifier->Void>();
 		onKeyDown = keyDown;
 		onKeyUp = keyUp;
-		final host = new flighthost.WindowHost(events, {
+		final host = new lime._internal.flight.WindowHost(events, {
 			measure: __windowMetrics,
 			context: () -> __renderContext,
 			getFrameRate: () -> frameRate,
@@ -1830,7 +1830,7 @@ class Window #if ((!lime_flight && lime) && !openfl_flight_native_host) extends 
 	}
 
 	#if (openfl_flight_web || openfl_flight_desktop_window_controls)
-	public function setTextInputRect<T:flighthost.TextInputRectangle>(value:T):T
+	public function setTextInputRect<T:lime._internal.flight.TextInputRectangle>(value:T):T
 	{
 		final setRect = __sharedWindow?.operations.setTextInputRect;
 		if (setRect != null && !__closing) setRect(value);

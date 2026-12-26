@@ -90,7 +90,6 @@ function checkLime() {
       ? ['-D', 'openfl_flight_native_host'] : [];
     const compilerFlags = ['-D', `lime=${limeVersion}`, ...flags, ...flightHost];
     const surface = collect(source, compilerFlags);
-    if (limeRoute === '--lime-api') addSharedLimeAliasMembers(surface, root, compilerFlags);
     return [profile, surface];
   }));
   if (mode === '--write-snapshot') {
@@ -104,43 +103,8 @@ function checkLime() {
       '',
       ...limeCoverage('JavaScript', reference.profiles.javascript, actual.javascript),
     ];
-    if (limeRoute === '--lime-api') summary.push('', 'Coverage resolves shared alias types and members to their target declarations.');
   }
   writeReport(`PASS Lime ${limeVersion} public Haxe declarations`, summary);
-}
-
-function addSharedLimeAliasMembers(surface, root, flags) {
-  const sharedDirectory = path.join(path.dirname(root), 'host', 'src', 'flighthost');
-  if (!existsSync(sharedDirectory)) return;
-  const sharedRoot = realpathSync(sharedDirectory);
-  const aliases = [];
-  for (const [name, signatures] of Object.entries(surface.declarations)) {
-    if (signatures.length !== 1) continue;
-    const [signature] = signatures;
-    const alias = /^typedef (\w+)( < [\w ,]+ >)? = flighthost \. \1( < [\w ,]+ >)?$/.exec(signature);
-    let targetName;
-    if (alias && alias[2] === alias[3] && name.split('.').at(-1) === alias[1]) {
-      targetName = alias[1];
-    } else if (name === 'lime.app.Event' && signature === 'class Event < T > [@:genericBuild ( flighthost . EventMacro . alias ( ) )]') {
-      // This macro resolves the public Event specialization from the shared template.
-      targetName = 'Event';
-    }
-    if (!targetName) continue;
-    const file = path.join(sharedRoot, targetName + '.hx');
-    if (existsSync(file)) aliases.push({ name, file, target: `flighthost.${targetName}` });
-  }
-  if (aliases.length === 0) return;
-
-  const files = [...new Set(aliases.map(alias => alias.file))];
-  const shared = collect(sharedRoot, flags, files).declarations;
-  surface.aliasDeclarations = {};
-  for (const { name, target } of aliases) {
-    if (shared[target]) surface.aliasDeclarations[name] = shared[target];
-    const prefix = `${target}.`;
-    for (const [member, signatures] of Object.entries(shared)) {
-      if (member.startsWith(prefix)) surface.declarations[name + member.slice(target.length)] = signatures;
-    }
-  }
 }
 
 function limeCoverage(profile, reference, candidate) {
@@ -157,7 +121,7 @@ function limeCoverage(profile, reference, candidate) {
       : namespace === 'graphics' || namespace === 'math' ? 'builder'
         : namespace === 'ui' || namespace === 'app' && !asyncTypes.test(type) ? 'builder2' : 'builder3';
     const count = owners[owner];
-    const actual = comparable([...(candidate.declarations[name] ?? []), ...(candidate.aliasDeclarations?.[name] ?? [])]);
+    const actual = comparable([...(candidate.declarations[name] ?? [])]);
     const expected = comparable(signatures);
     const present = expected.filter(signature => actual.includes(signature)).length;
     count[0] += present;

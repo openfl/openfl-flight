@@ -60,7 +60,7 @@ class AudioContext
 	private static function shared():AudioContext
 	{
 		#if (js && html5 && flight_esm)
-		final web = flighthost.AudioDevice.getWebContext();
+		final web = lime._internal.flight.AudioDevice.getWebContext();
 		if (web != null)
 		{
 			final context = new AudioContext(CUSTOM);

@@ -1,7 +1,7 @@
 package openfl.display._internal;
 
 #if (openfl_flight_native_host && (hl || cpp))
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 import haxe.ds.ObjectMap;
 import haxe.io.Bytes;
 import haxe.io.FPHelper;

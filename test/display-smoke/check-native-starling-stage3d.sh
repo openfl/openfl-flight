@@ -14,7 +14,7 @@ unset WAYLAND_DISPLAY WAYLAND_SOCKET
 
 for runtime in hl cpp; do
 	build="$output/$runtime"
-	node host/scripts/build-flight-app.mjs "$runtime" "$sdk" test/display-smoke/src "$probe" "$build" '' "$output/preview.hxml"
+	node lime/tools/flight/build-flight-app.mjs "$runtime" "$sdk" test/display-smoke/src "$probe" "$build" '' "$output/preview.hxml"
 	if test "$runtime" = hl; then set -- "${FLIGHT_HL_RUNTIME:-hl}" "$build/app.hl"; else set -- "$build/$probe"; fi
 	for profile in sdl-glx sdl-egl winit; do
 		backend=sdl

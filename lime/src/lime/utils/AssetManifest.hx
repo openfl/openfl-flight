@@ -1,8 +1,8 @@
 package lime.utils;
 
-import flighthost.AssetManifestCodec.parse as parseManifest;
-import flighthost.AssetManifestCodec.resolveFile as resolveManifestFile;
-import flighthost.AssetManifestCodec.serialize as serializeManifest;
+import lime._internal.flight.AssetManifestCodec.parse as parseManifest;
+import lime._internal.flight.AssetManifestCodec.resolveFile as resolveManifestFile;
+import lime._internal.flight.AssetManifestCodec.serialize as serializeManifest;
 import lime.app.Future;
 
 #if !lime_debug

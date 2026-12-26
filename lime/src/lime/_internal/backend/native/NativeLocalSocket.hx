@@ -43,7 +43,7 @@ class NativeLocalSocket
 		if (handle != null)
 		{
 			#if (!macro && lime_cffi)
-			flighthost.LocalSockets.close(handle);
+			lime._internal.flight.LocalSockets.close(handle);
 			#end
 
 			socketsByID.remove(id);
@@ -58,7 +58,7 @@ class NativeLocalSocket
 		close();
 
 		#if (!macro && lime_cffi)
-		setHandle(nullIfNone(flighthost.LocalSockets.connect(name, timeout > 0 ? timeout : 0)));
+		setHandle(nullIfNone(lime._internal.flight.LocalSockets.connect(name, timeout > 0 ? timeout : 0)));
 		#end
 
 		// Where local sockets are not built in, as on mobile, or the connection cannot even be started
@@ -72,7 +72,7 @@ class NativeLocalSocket
 	public function getBytesPending():Int
 	{
 		#if (!macro && lime_cffi)
-		if (handle != null) return flighthost.LocalSockets.bytesPending(handle);
+		if (handle != null) return lime._internal.flight.LocalSockets.bytesPending(handle);
 		#end
 
 		return 0;
@@ -100,7 +100,7 @@ class NativeLocalSocket
 		var data = Bytes.alloc(length);
 
 		#if (!macro && lime_cffi)
-		if (length > 0) flighthost.LocalSockets.read(data);
+		if (length > 0) lime._internal.flight.LocalSockets.read(data);
 		#end
 
 		parent.onData.dispatch(data);
@@ -114,7 +114,7 @@ class NativeLocalSocket
 	public static function isSupported():Bool
 	{
 		#if (!macro && lime_cffi)
-		return flighthost.LocalSockets.isSupported();
+		return lime._internal.flight.LocalSockets.isSupported();
 		#else
 		return false;
 		#end
@@ -123,7 +123,7 @@ class NativeLocalSocket
 	public function send(data:Bytes, offset:Int, length:Int):Bool
 	{
 		#if (!macro && lime_cffi)
-		if (handle != null) return flighthost.LocalSockets.send(handle, data, offset, length);
+		if (handle != null) return lime._internal.flight.LocalSockets.send(handle, data, offset, length);
 		#end
 
 		return false;
@@ -134,7 +134,7 @@ class NativeLocalSocket
 		maxQueuedBytes = value;
 
 		#if (!macro && lime_cffi)
-		if (handle != null) flighthost.LocalSockets.setMaxQueued(handle, value);
+		if (handle != null) lime._internal.flight.LocalSockets.setMaxQueued(handle, value);
 		#end
 	}
 
@@ -157,13 +157,13 @@ class NativeLocalSocket
 			socketsByID.set(id, this);
 			listenForEvents();
 
-			if (maxQueuedBytes != DEFAULT_MAX_QUEUED) flighthost.LocalSockets.setMaxQueued(handle, maxQueuedBytes);
+			if (maxQueuedBytes != DEFAULT_MAX_QUEUED) lime._internal.flight.LocalSockets.setMaxQueued(handle, maxQueuedBytes);
 		}
 		#end
 	}
 	// lime-flight: Lime's native library dispatches each event it polls by calling the handler registered with
 	// lime_local_socket_event_manager_register, with the event filled into the record registered with it. These do
-	// the same over flighthost.LocalSockets. The application's handler is registered, and the desktop loop polls,
+	// the same over lime._internal.flight.LocalSockets. The application's handler is registered, and the desktop loop polls,
 	// once there is a server or a connection, so an application without one registers and polls nothing
 	#if (!macro && lime_cffi)
 	private static var eventCallback:Void->Void;
@@ -199,12 +199,12 @@ class NativeLocalSocket
 
 		try
 		{
-			while (flighthost.LocalSockets.poll())
+			while (lime._internal.flight.LocalSockets.poll())
 			{
-				eventInfo.type = cast flighthost.LocalSockets.eventType();
-				eventInfo.id = flighthost.LocalSockets.eventID();
-				eventInfo.length = flighthost.LocalSockets.eventLength();
-				eventInfo.error = flighthost.LocalSockets.eventError();
+				eventInfo.type = cast lime._internal.flight.LocalSockets.eventType();
+				eventInfo.id = lime._internal.flight.LocalSockets.eventID();
+				eventInfo.length = lime._internal.flight.LocalSockets.eventLength();
+				eventInfo.error = lime._internal.flight.LocalSockets.eventError();
 				eventCallback();
 			}
 		}

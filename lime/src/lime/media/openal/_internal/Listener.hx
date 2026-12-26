@@ -1,7 +1,7 @@
 package lime.media.openal._internal;
 
-import flighthost.AudioVoice;
-import flighthost.HostSignal;
+import lime._internal.flight.AudioVoice;
+import lime._internal.flight.HostSignal;
 import lime.math.Vector4;
 import lime.media.openal.AL;
 

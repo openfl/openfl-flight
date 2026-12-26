@@ -6,7 +6,7 @@ import flight.TextHost;
 import flight.TextLayoutResult;
 import haxe.Json;
 import haxe.io.Bytes;
-import flighthost.FlightDesktopKeyboardInput.FlightDesktopKey;
+import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.text.Font;
 #if openfl_flight_desktop_font_vertical_metrics
 import openfl.text.TextLineMetrics;

@@ -1,7 +1,7 @@
 package lime.graphics.cairo;
 
 #if (hl || cpp)
-import flighthost.CairoImageContext.NativeCairoPattern;
+import lime._internal.flight.CairoImageContext.NativeCairoPattern;
 import lime.math.Matrix3;
 import lime.system.CFFIPointer;
 

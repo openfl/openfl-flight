@@ -1,7 +1,7 @@
-import flighthost.DesktopInput;
+import lime._internal.flight.DesktopInput;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
-import flighthost.FlightDesktopPointerInput.FlightDesktopPointerAction;
+import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerAction;
 import openfl.display._internal.FlightDesktopScene;
 
 class NativeDesktopPointerSmoke

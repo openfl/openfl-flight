@@ -15,6 +15,7 @@
     "flighthq"
   ],
   "dependencies": {
-    "flighthost": ""
+    "lime": "",
+    "flight": ""
   }
 }

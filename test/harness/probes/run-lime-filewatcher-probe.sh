@@ -18,7 +18,7 @@ run() # probe target
   watched="$out/$1/$2-watched"
   rm -rf "$watched"
   mkdir -p "$dir" "$watched"
-  node host/scripts/build-flight-app.mjs "$2" "$FLIGHT_DESKTOP_PACKAGE" "$probes" "$1" "$dir" "" "$probes/lime-84.hxml"
+  node lime/tools/flight/build-flight-app.mjs "$2" "$FLIGHT_DESKTOP_PACKAGE" "$probes" "$1" "$dir" "" "$probes/lime-84.hxml"
   if [ "$2" = hl ]; then
     (cd "$dir" && LD_LIBRARY_PATH="$PWD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "${FLIGHT_HL_RUNTIME:-hl}" app.hl "$watched") > "$dir.txt" 2>&1 || true
   else

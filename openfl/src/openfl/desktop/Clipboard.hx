@@ -3,7 +3,7 @@ package openfl.desktop;
 #if !flash
 import openfl.utils.Object;
 #if (openfl_flight_desktop_text || openfl_flight_web)
-import flighthost.ClipboardText;
+import lime._internal.flight.ClipboardText;
 #if openfl_flight_desktop_text
 import openfl.display._internal.FlightDesktopHost;
 #end

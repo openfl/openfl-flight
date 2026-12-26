@@ -1,6 +1,6 @@
 package lime.app;
 
-import flighthost.WindowHost;
+import lime._internal.flight.WindowHost;
 import lime.graphics.RenderContext;
 import lime.media.AudioManager;
 import lime.system.Orientation;
@@ -9,7 +9,7 @@ import lime.system.System;
 import lime.system.Sensor;
 import lime.system.SensorType;
 #if (flight || flight_esm)
-import flighthost.BrowserAccelerometer;
+import lime._internal.flight.BrowserAccelerometer;
 #end
 #end
 import lime.ui.Gamepad;
@@ -31,7 +31,7 @@ import lime._internal.backend.flight.FramePacing;
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
 #elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-import flighthost.DesktopWindowCreationError;
+import lime._internal.flight.DesktopWindowCreationError;
 import lime._internal.backend.flight.LimeDesktopWindow;
 #end
 
@@ -169,12 +169,12 @@ class Application extends Module
 	private var desktopFrameRate = 60.0;
 	#end
 	#if (openfl_flight_desktop_display_orientation && (hl || cpp))
-	private var displayOrientation:flighthost.DesktopDisplayOrientation;
+	private var displayOrientation:lime._internal.flight.DesktopDisplayOrientation;
 	#end
 	#if (openfl_flight_native_host && (hl || cpp))
 	// The desktop services held for what the application uses before or without a window, such as the clipboard and
 	// the screen timeout, as Lime starts SDL as the application is made
-	private var retainedServices:flighthost.DesktopServices;
+	private var retainedServices:lime._internal.flight.DesktopServices;
 	private var retainedServicesClosed = false;
 	#end
 	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
@@ -391,7 +391,7 @@ class Application extends Module
 				FramePacing.waitForEvents = milliseconds -> {
 					if (desktopWindows.length > 0) desktopWindows[0].waitForEvents(milliseconds);
 				};
-				FramePacing.wake = () -> flighthost.DesktopWindow.wakeEvents();
+				FramePacing.wake = () -> lime._internal.flight.DesktopWindow.wakeEvents();
 			}
 			while (desktopWindows.length > 0)
 			{
@@ -505,14 +505,14 @@ class Application extends Module
 	{
 		FramePacing.takeEventsAdded();
 		// The loop is run only when something is due: running it blocks the thread an instant, even with nothing due
-		var next = flighthost.NativeWorkerLoop.hasDueEvents(events) ? events.progress() : flighthost.NativeWorkerLoop.nextEventTime(events);
+		var next = lime._internal.flight.NativeWorkerLoop.hasDueEvents(events) ? events.progress() : lime._internal.flight.NativeWorkerLoop.nextEventTime(events);
 		// What the events added as they ran is run now, as the event loop's answer missed it. A timer that is always
 		// due still runs once a turn
 		if (FramePacing.takeEventsAdded() && !next.match(Now)) next = events.progress();
 		final now = __pacing.now();
 		// The event loop reports an event due now once it has run one; when the next is really due is read from its
 		// timers, so the loop doesn't turn again only to find nothing due
-		if (next.match(Now)) next = flighthost.NativeWorkerLoop.nextEventTime(events);
+		if (next.match(Now)) next = lime._internal.flight.NativeWorkerLoop.nextEventTime(events);
 		return switch (next)
 		{
 			case Now: now;
@@ -750,13 +750,13 @@ class Application extends Module
 	#if (openfl_flight_native_host && (hl || cpp))
 	/** The desktop services, held until the application exits, or null once it is exiting **/
 	@:allow(lime.system)
-	private function __retainDesktopServices():flighthost.DesktopServices
+	private function __retainDesktopServices():lime._internal.flight.DesktopServices
 	{
 		if (retainedServicesClosed) return null;
 		if (retainedServices == null)
 		{
-			final storage = flighthost.SystemPaths.applicationStorageDirectory(meta);
-			retainedServices = flighthost.DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
+			final storage = lime._internal.flight.SystemPaths.applicationStorageDirectory(meta);
+			retainedServices = lime._internal.flight.DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
 		}
 		return retainedServices;
 	}
@@ -770,7 +770,7 @@ class Application extends Module
 		final services = __retainDesktopServices();
 		if (services == null) return;
 		screenTimeoutAttached = true;
-		flighthost.DesktopScreenTimeout.attach(services);
+		lime._internal.flight.DesktopScreenTimeout.attach(services);
 	}
 	#end
 
@@ -796,7 +796,7 @@ class Application extends Module
 			if (__window == window) onWindowClose();
 		}, false, -10000);
 		#if (openfl_flight_desktop_display_orientation && (hl || cpp))
-		if (displayOrientation == null) displayOrientation = flighthost.DesktopDisplayOrientation.watch();
+		if (displayOrientation == null) displayOrientation = lime._internal.flight.DesktopDisplayOrientation.watch();
 		#end
 		host.update.subscribe(deltaTime -> {
 			#if (openfl_flight_desktop_display_orientation && (hl || cpp))

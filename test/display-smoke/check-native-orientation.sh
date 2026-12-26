@@ -20,7 +20,7 @@ get_symbol() {
 displays=$(get_symbol SDL_GetDisplays)
 push=$(get_symbol SDL_PushEvent)
 free=$(get_symbol SDL_free)
-cc -fPIC -shared -Wall -Wextra -Werror -I "$sdl_include" -I "$root/host/native/flight/desktop-window" -I "$root/host/native/flight/desktop-display" \
+cc -fPIC -shared -Wall -Wextra -Werror -I "$sdl_include" -I "$root/lime/native/flight/desktop-window" -I "$root/lime/native/flight/desktop-display" \
   "-DSDL_FIXTURE_DISPLAYS=$displays" "-DSDL_FIXTURE_PUSH=$push" "-DSDL_FIXTURE_FREE=$free" \
   "$root/test/display-smoke/src/NativeDesktopOrientationFixture.c" -ldl -o "$work/fixture.so"
 

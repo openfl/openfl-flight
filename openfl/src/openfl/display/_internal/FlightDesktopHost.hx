@@ -1,34 +1,34 @@
 package openfl.display._internal;
 
 #if (openfl_flight_native_host && (hl || cpp))
-import flighthost.DesktopWindow;
-import flighthost.DesktopInput;
-import flighthost.DesktopServices;
-import flighthost.RenderContext;
-import flighthost.RenderContextAttributes;
-import flighthost.RenderContextType;
+import lime._internal.flight.DesktopWindow;
+import lime._internal.flight.DesktopInput;
+import lime._internal.flight.DesktopServices;
+import lime._internal.flight.HostRenderContext as RenderContext;
+import lime.graphics.RenderContextAttributes;
+import lime.graphics.RenderContextType;
 #if openfl_flight_desktop_gamepad
-import flighthost.GamepadHost;
+import lime._internal.flight.GamepadHost;
 import openfl.ui.GameInput;
 #end
 #if openfl_flight_desktop_audio
 import flight.AudioChannel;
 import flight.AudioResource;
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 import openfl.media.SoundMixer;
 #end
 #if openfl_flight_desktop_audio_samples
 #if !openfl_flight_desktop_audio
-import flighthost.AudioDevice;
+import lime._internal.flight.AudioDevice;
 #end
-import flighthost.FlightDesktopAudioSamples;
+import lime._internal.flight.FlightDesktopAudioSamples;
 #end
 #if openfl_flight_desktop_window
-import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
-import flighthost.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
+import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
+import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
 #end
 
-typedef FlightDesktopBackend = flighthost.DesktopWindow.FlightDesktopBackend;
+typedef FlightDesktopBackend = lime._internal.flight.DesktopWindow.FlightDesktopBackend;
 
 /**
 	Owns the selected Flight window, frame resources and shared SDL services.
@@ -55,7 +55,7 @@ class FlightDesktopHost
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
 	#if openfl_flight_desktop_dialog
-	private var dialogs:Array<flighthost.DesktopFileDialog> = [];
+	private var dialogs:Array<lime._internal.flight.DesktopFileDialog> = [];
 	#end
 	#if openfl_flight_desktop_gamepad
 	private static var releaseGamepads:Void->Void;
@@ -95,8 +95,8 @@ class FlightDesktopHost
 			input = window.input;
 			if (contextAttributes != null && (contextAttributes.hardware == false || contextAttributes.type == RenderContextType.CAIRO))
 			{
-				var context:flighthost.CairoImageContext = null;
-				try context = new flighthost.CairoImageContext(width, height) catch (_:haxe.Exception) {}
+				var context:lime._internal.flight.CairoImageContext = null;
+				try context = new lime._internal.flight.CairoImageContext(width, height) catch (_:haxe.Exception) {}
 				if (context != null) cairoFrame = new FlightCairoStageFrame(context, contextAttributes);
 			}
 			renderContext = createRenderContext(contextAttributes);
@@ -210,12 +210,12 @@ class FlightDesktopHost
 	public inline function resize(width:Int, height:Int):Void window.resize(width, height);
 
 	#if openfl_flight_desktop_screens
-	public inline function getScreens():Array<flighthost.FlightDesktopWindowGeometry.FlightDesktopScreen> return window.getScreens();
+	public inline function getScreens():Array<lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopScreen> return window.getScreens();
 	#end
 	public inline function isActive():Bool return window != null && window.isActive();
 	public inline function isFullscreen():Bool return window != null && window.isFullscreen();
 	#if openfl_flight_desktop_display_modes
-	public inline function displayOperations():flighthost.DisplayInfo.DisplayOperations return window?.displayOperations();
+	public inline function displayOperations():lime._internal.flight.DisplayInfo.DisplayOperations return window?.displayOperations();
 	#end
 	public inline function setTitle(title:String):Bool return window != null && window.setTitle(title);
 	public inline function windowCommand(command:FlightDesktopWindowCommand, first:Int = 0, second:Int = 0):Bool
@@ -224,7 +224,7 @@ class FlightDesktopHost
 	public inline function setIcon(pixels:haxe.io.Bytes, width:Int, height:Int):Void window?.setIcon(pixels, width, height);
 	#end
 	#if openfl_flight_desktop_window_capture
-	public inline function captureOperations():flighthost.WindowHost.WindowFrameCapture return window?.captureOperations();
+	public inline function captureOperations():lime._internal.flight.WindowHost.WindowFrameCapture return window?.captureOperations();
 	#end
 
 	#if openfl_flight_desktop_window_mouse_lock
@@ -235,7 +235,7 @@ class FlightDesktopHost
 	public inline function alert(message:String, title:String):Void window?.alert(message, title);
 	public inline function getOpacity():Float return window == null ? 1.0 : window.getOpacity();
 	public inline function setOpacity(value:Float):Void window?.setOpacity(value);
-	public inline function setTextInputRect(bounds:flighthost.TextInputRectangle):Void window?.setTextInputRect(bounds);
+	public inline function setTextInputRect(bounds:lime._internal.flight.TextInputRectangle):Void window?.setTextInputRect(bounds);
 	#end
 	public inline function listenForCloseRequests(canClose:Void->Bool):Void window.listenForCloseRequests(canClose);
 	#end

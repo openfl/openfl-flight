@@ -40,7 +40,7 @@ class NativeStage3DWgpuBenchProbe
 		// The bare cost of one HashLink call into a Flight C function that returns at once (freeing NULL).
 		final calls = 1000000;
 		final start = haxe.Timer.stamp();
-		for (_ in 0...calls) flighthost.FlightC.freeWgpuBuffer(null);
+		for (_ in 0...calls) lime._internal.flight.FlightC.freeWgpuBuffer(null);
 		Sys.println('extern_call_ns ${round3((haxe.Timer.stamp() - start) * 1e9 / calls)}');
 		#end
 		final window = app.createWindow({width: SIZE, height: SIZE, title: "Stage3D WGPU bench", storageRoot: args[0], flightBackend: backend});

@@ -30,7 +30,7 @@ class LimeHTML5AudioContextProbe
 		check(AudioManager.context.type == WEB && AudioManager.context.web.sampleRate > 0, "initializing the default context");
 		final web = AudioManager.context.web;
 		#if (flight_esm && !harness_capture)
-		check(web == flighthost.AudioDevice.getWebContext(), "sharing Flight’s Web Audio output");
+		check(web == lime._internal.flight.AudioDevice.getWebContext(), "sharing Flight’s Web Audio output");
 		#end
 		AudioManager.shutdown();
 		check(web.state != CLOSED && AudioManager.context == null, "releasing the manager's reference");

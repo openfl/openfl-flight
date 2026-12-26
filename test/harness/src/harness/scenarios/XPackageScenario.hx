@@ -10,7 +10,7 @@ import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 #if (flight >= "0.6.0" && (hl || cpp))
-import flighthost.FlightC as NativeScene;
+import lime._internal.flight.FlightC as NativeScene;
 #end
 
 @:access(openfl.display.Bitmap)

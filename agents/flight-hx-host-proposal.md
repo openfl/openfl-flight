@@ -1,5 +1,10 @@
 # Host layer pieces for flight-hx
 
+> Superseded (2026-12-26): openfl now depends on lime, and `host/` was sorted
+> into lime and openfl ([host-sort.md](host-sort.md)). The flight-hx candidates
+> are patches in [flight-hx-proposals/](flight-hx-proposals/). This record keeps
+> the 2026-12-18 inventory.
+
 User direction, 2026-12-18: the `host/` library (`flighthost`) has three parts.
 Parts A and B are general Flight-for-Haxe work and are offered to flight-hx.
 They stay in `host/` until flight-hx adopts them, then are refactored out of
@@ -12,12 +17,12 @@ Line counts are Haxe lines at `b7c06167`. "Users" counts files in
 ## A. Native features Flight lacks (about 7,300 Haxe lines plus all host C)
 
 Today each is Haxe plus C compiled at app build time by
-`flighthost.NativeBindingBuild` into a separate HashLink library or hxcpp
+`lime._internal.flight.NativeBindingBuild` into a separate HashLink library or hxcpp
 objects. In flight-hx, the C would join flight-hx's own native build. That
 also moves toward one Flight binary per process. Each item is also a Flight
 gap in [flight-gaps.md](flight-gaps.md), so Flight itself may take some of them later.
 
-| Group | Haxe (lines) | C (`host/native/`) | Users O/L | What it provides |
+| Group | Haxe (lines) | C (`lime/native/`) | Users O/L | What it provides |
 | --- | --- | --- | --- | --- |
 | Raw GL commands | `NativeGLCommands` (2,976), `NativeGLObject`, `NativeGLSync` | `stage3d/` | 1/4 | GL calls on Flight's current SDL GL context, with context-owned names. Used by Stage3D's GL path and Lime's GL API. |
 | Cairo and HarfBuzz | `CairoImageContext` (1,145) | `cairo/` | 7/11 | A Cairo image surface and context, with HarfBuzz shaping, for the Lime Cairo API and OpenFL software paths. |
@@ -33,10 +38,10 @@ gap in [flight-gaps.md](flight-gaps.md), so Flight itself may take some of them 
 
 | Piece | Where | What it provides |
 | --- | --- | --- |
-| `FlightC` | `host/src/flighthost/FlightC.hx` + `scripts/generate-flight-c-externs.py` | Untyped Flight C functions bound by symbol, so call sites survive flight-hx's raw class regrouping. flight-hx could generate this directly. |
-| `NativeBindingBuild` | `host/src/flighthost/NativeBindingBuild.hx` | Compiles a directory of C into a HashLink library or hxcpp objects at app build time. Unneeded for anything that moves into flight-hx's native build. |
-| `FlightEsmGenerator`, ESM bundling | `host/src/flighthost/FlightEsmGenerator.hx`, `host/scripts/{bundle-flight-html5,flight-web-bundle,flight-esm-runtime}.mjs` | Emits Haxe JS as an ES module against Flight's ESM sources and bundles them with esbuild. |
-| App build driver | `host/scripts/build-flight-app.mjs`, `stage-flight-runtime-file.mjs` | Builds a Haxe app for web, HashLink or hxcpp against a Flight package, and stages the native runtime. The `openfl`/`lime` frontend switch would stay here. |
+| `FlightC` | `lime/src/lime/_internal/flight/FlightC.hx` + `scripts/generate-flight-c-externs.py` | Untyped Flight C functions bound by symbol, so call sites survive flight-hx's raw class regrouping. flight-hx could generate this directly. |
+| `NativeBindingBuild` | `lime/src/lime/_internal/flight/NativeBindingBuild.hx` | Compiles a directory of C into a HashLink library or hxcpp objects at app build time. Unneeded for anything that moves into flight-hx's native build. |
+| `FlightEsmGenerator`, ESM bundling | `openfl/src/openfl/_internal/flight/FlightEsmGenerator.hx`, `lime/tools/flight/{bundle-flight-html5,flight-web-bundle,flight-esm-runtime}.mjs` | Emits Haxe JS as an ES module against Flight's ESM sources and bundles them with esbuild. |
+| App build driver | `lime/tools/flight/build-flight-app.mjs`, `stage-flight-runtime-file.mjs` | Builds a Haxe app for web, HashLink or hxcpp against a Flight package, and stages the native runtime. The `openfl`/`lime` frontend switch would stay here. |
 | `NativeWorkerLoop`, `HostSignal` | `host/src/flighthost/` | Runs worker results back on the caller's loop; a small signal type. |
 | `Promise`, `Future` | `host/src/flighthost/` | Async values used across both facades. |
 

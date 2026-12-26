@@ -50,7 +50,7 @@ class WindowDragDrop
 		#if (js && html5)
 		return true;
 		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
-		return flighthost.DesktopDragDrop.isSupported();
+		return lime._internal.flight.DesktopDragDrop.isSupported();
 		#else
 		return false;
 		#end
@@ -65,7 +65,7 @@ class WindowDragDrop
 	{
 		final backend = application.__backend;
 		if (backend == null) return;
-		var event = flighthost.DesktopDragDrop.next();
+		var event = lime._internal.flight.DesktopDragDrop.next();
 		while (event != null)
 		{
 			final info = backend.dragEventInfo;
@@ -84,12 +84,12 @@ class WindowDragDrop
 			catch (error:Dynamic)
 			{
 				backend.dragSource = null;
-				if (answered) flighthost.DesktopDragDrop.respond(0);
+				if (answered) lime._internal.flight.DesktopDragDrop.respond(0);
 				throw error;
 			}
 			backend.dragSource = null;
-			if (answered) flighthost.DesktopDragDrop.respond(info.action);
-			event = flighthost.DesktopDragDrop.next();
+			if (answered) lime._internal.flight.DesktopDragDrop.respond(info.action);
+			event = lime._internal.flight.DesktopDragDrop.next();
 		}
 	}
 
@@ -134,7 +134,7 @@ class WindowDragDrop
 		dragDepth = 0;
 		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
 		final handle = x11Handle();
-		if (handle != null && value != dropTarget && flighthost.DesktopDragDrop.setTarget(handle.window, parent.id, value))
+		if (handle != null && value != dropTarget && lime._internal.flight.DesktopDragDrop.setTarget(handle.window, parent.id, value))
 		{
 			dropTarget = value;
 			if (value && !closeListened)
@@ -167,7 +167,7 @@ class WindowDragDrop
 			final promise = new Promise<DropAction>();
 			NativeWindow.dragPromises.set(id, promise);
 
-			final result = flighthost.DesktopDragDrop.start(handle.window, handle.display, X11DragSource.encode(data.__items), actions, id);
+			final result = lime._internal.flight.DesktopDragDrop.start(handle.window, handle.display, X11DragSource.encode(data.__items), actions, id);
 
 			// -1 when the drag ends later, with a complete event carrying id
 			if (result >= 0)
@@ -468,7 +468,7 @@ private class X11DragSource implements DragSource
 	// The lines of the drag's text/uri-list, without its comments, or null
 	private static function uriList():Array<String>
 	{
-		final data = flighthost.DesktopDragDrop.get("text/uri-list");
+		final data = lime._internal.flight.DesktopDragDrop.get("text/uri-list");
 		if (data == null) return null;
 		final lines = [];
 		for (line in data.toString().split("\n"))
@@ -483,14 +483,14 @@ private class X11DragSource implements DragSource
 	{
 		if (format == URL || format == FILE_LIST)
 		{
-			if (!flighthost.DesktopDragDrop.offers("text/uri-list")) return false;
+			if (!lime._internal.flight.DesktopDragDrop.offers("text/uri-list")) return false;
 			final lines = uriList();
 			if (lines == null || lines.length == 0) return false;
 			final files = StringTools.startsWith(lines[0], "file://");
 			return format == FILE_LIST ? files : !files;
 		}
 		for (type in typesOf(format))
-			if (flighthost.DesktopDragDrop.offers(type)) return true;
+			if (lime._internal.flight.DesktopDragDrop.offers(type)) return true;
 		return false;
 	}
 
@@ -503,18 +503,18 @@ private class X11DragSource implements DragSource
 				if (lines == null || lines.length == 0 || StringTools.startsWith(lines[0], "file://")) return null;
 				return lines[0];
 			case FILE_LIST:
-				final data = flighthost.DesktopDragDrop.get("text/uri-list");
+				final data = lime._internal.flight.DesktopDragDrop.get("text/uri-list");
 				if (data == null) return null;
 				final files = Clipboard.__readFileList("text/uri-list", data);
 				return files.length == 0 ? null : files;
 			case IMAGE:
-				final data = flighthost.DesktopDragDrop.get("image/png");
+				final data = lime._internal.flight.DesktopDragDrop.get("image/png");
 				return data == null || data.length == 0 ? null : Clipboard.__readImage(data);
 			default:
 				for (type in typesOf(format))
 				{
-					if (!flighthost.DesktopDragDrop.offers(type)) continue;
-					final data = flighthost.DesktopDragDrop.get(type);
+					if (!lime._internal.flight.DesktopDragDrop.offers(type)) continue;
+					final data = lime._internal.flight.DesktopDragDrop.get(type);
 					if (data != null) return data.toString();
 				}
 				return null;

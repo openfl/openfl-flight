@@ -1,11 +1,11 @@
 package lime.ui;
 
-import flighthost.WindowHost;
-import flighthost.WindowCursor;
-import flighthost.WindowHost.WindowMouse;
-import flighthost.WindowHost.WindowPlacement;
-import flighthost.WindowHost.WindowTouch;
-import flighthost.WindowHost.WindowWheelMode;
+import lime._internal.flight.WindowHost;
+import lime._internal.flight.WindowCursor;
+import lime._internal.flight.WindowHost.WindowMouse;
+import lime._internal.flight.WindowHost.WindowPlacement;
+import lime._internal.flight.WindowHost.WindowTouch;
+import lime._internal.flight.WindowHost.WindowWheelMode;
 import lime.app.Application;
 import lime.app.Event;
 #if (lime >= "8.4.0-rc.1")
@@ -628,7 +628,7 @@ class Window
 		#end
 	}
 
-	private function wrapContext(value:flighthost.RenderContext):RenderContext
+	private function wrapContext(value:lime._internal.flight.HostRenderContext):RenderContext
 	{
 		return RenderContext.fromHost(value, this);
 	}
@@ -1024,7 +1024,7 @@ class Window
 		return new Image(buffer);
 	}
 
-	private static function readGL(gl:flighthost.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
+	private static function readGL(gl:lime._internal.flight.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
 	{
 		// As Lime 8.4 (#2649): the window's own context, and its own frame, whichever context is current and whatever
 		// framebuffer its context has bound
@@ -1045,7 +1045,7 @@ class Window
 		return read;
 	}
 
-	private static function readGLFrame(gl:flighthost.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
+	private static function readGLFrame(gl:lime._internal.flight.NativeGLCommands, x:Int, y:Int, columns:Int, rows:Int, output:Bytes):Bool
 	{
 		final pixelBytes = columns * 4;
 		final alignment = gl.getInteger(0x0D05); // GL_PACK_ALIGNMENT
@@ -1397,7 +1397,7 @@ class Window
 	}
 
 	#if (openfl_flight_native_host && (hl || cpp))
-	private function updateDisplayMode(target:DisplayMode, mode:flighthost.DisplayInfo.DisplayModeInfo):Void
+	private function updateDisplayMode(target:DisplayMode, mode:lime._internal.flight.DisplayInfo.DisplayModeInfo):Void
 	{
 		if (mode == null) return;
 		target.width = mode.width;

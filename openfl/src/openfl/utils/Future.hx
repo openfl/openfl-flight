@@ -107,5 +107,5 @@ class Future<T>
 	}
 }
 #else
-typedef Future<T> = #if lime_flight flighthost.Future<T> #else lime.app.Future<T> #end;
+typedef Future<T> = #if lime_flight lime.app.Future<T> #else lime.app.Future<T> #end;
 #end

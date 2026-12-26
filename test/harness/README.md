@@ -226,7 +226,7 @@ for exact setup, the harness-only Node I/O shim and HTML5 build scope.
 ## Zlib failure probe
 
 Build `ZlibFailureProbe` from `test/harness/probes` with
-`host/scripts/build-flight-app.mjs` and pass `test/harness/zlib-failure.hxml` as the
+`lime/tools/flight/build-flight-app.mjs` and pass `test/harness/zlib-failure.hxml` as the
 final build argument. Run the resulting HTML5 app in Chromium or the desktop
 app under HashLink or hxcpp. The probe checks Flash's ByteArray exception and
 preserved buffer alongside Lime's captured return or exception on that target.
@@ -301,7 +301,7 @@ fixture checks enums, paths, and scalar or array-backed graphics data.
 still load those adapters even when their constructor arguments are null.
 ### Native HTTP loopback without Lime
 
-Build `NativeURLLoaderLoopback` with `host/scripts/build-flight-app.mjs`, using
+Build `NativeURLLoaderLoopback` with `lime/tools/flight/build-flight-app.mjs`, using
 `test/harness/probes` as its source directory and the pinned Flight desktop
 package. Start it through the local HTTP test runner:
 
@@ -335,7 +335,7 @@ after a rejected handshake. The runner can also use Node's WebSocket client.
 ### HTTP AMF remoting
 
 Build `NetConnectionAmfProbe` from `test/harness/probes` with
-`host/scripts/build-flight-app.mjs`. The loopback checks both request encodings
+`lime/tools/flight/build-flight-app.mjs`. The loopback checks both request encodings
 byte for byte, including UTF-8 arguments, and checks the result and fault
 callbacks.
 
@@ -347,7 +347,7 @@ node test/harness/net-connection-amf-loopback.mjs browser chromium build/amf/web
 
 ### Native RTMP
 
-Build `NativeRtmpProbe` with `host/scripts/build-flight-app.mjs` and pass the
+Build `NativeRtmpProbe` with `lime/tools/flight/build-flight-app.mjs` and pass the
 probe command to `python3 test/harness/rtmp-loopback.py`. It verifies
 fragmented handshakes, publish and play, metadata, AMF callbacks, and a
 large data message. Add `--tls` for the same exchange over TLS and checks
@@ -434,7 +434,7 @@ libraries with `-cp test/harness/src -D harness_capture`. Use
 `dependencies/howler.min.js` before the compiled script. For the Linux
 HashLink reference use `-D desktop -D linux -D lime_cffi -D lime_openal`
 with the stock `lime.hdll`. Compile the Flight candidate with
-`host/scripts/build-flight-app.mjs` and include `-cp lime/src` in the
+`lime/tools/flight/build-flight-app.mjs` and include `-cp lime/src` in the
 project HXML.
 
 Use a two-second, mono, 16-bit, 44.1 kHz PCM WAV of a 441 Hz sine wave. Put

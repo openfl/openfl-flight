@@ -2,7 +2,7 @@ import openfl.display.BitmapData;
 import haxe.crypto.Base64;
 import haxe.io.Bytes;
 import openfl.display._internal.BitmapStorage;
-import flighthost.NativeImageCodecs;
+import lime._internal.flight.NativeImageCodecs;
 import openfl.utils.ByteArray;
 
 class NativeImageCodecSmoke

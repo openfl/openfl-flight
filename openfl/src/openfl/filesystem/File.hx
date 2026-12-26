@@ -2471,13 +2471,13 @@ class File extends FileReference
 	private static var __nativeApplicationStoragePath:String;
 
 	private static inline function __nativeSpecialDirectory(kind:String):String
-		return flighthost.SystemPaths.specialDirectory(kind);
+		return lime._internal.flight.SystemPaths.specialDirectory(kind);
 
 	private static function __getNativeApplicationStorageDirectory():String
 	{
 		if (__nativeApplicationStoragePath == null)
 		{
-			__nativeApplicationStoragePath = flighthost.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
+			__nativeApplicationStoragePath = lime._internal.flight.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
 		}
 		return __nativeApplicationStoragePath;
 	}

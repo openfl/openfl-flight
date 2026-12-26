@@ -1,6 +1,6 @@
 test/harness/common.hxml
 -cp openfl/src
--cp host/src
+-cp lime/src
 -lib flight
 -D openfl
 -D harness_compare

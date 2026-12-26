@@ -1,6 +1,6 @@
 package lime.math;
 
-import flighthost.PixelAlpha;
+import lime._internal.flight.PixelAlpha;
 
 import lime.graphics.PixelFormat;
 import lime.utils.UInt32Array;

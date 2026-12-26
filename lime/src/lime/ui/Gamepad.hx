@@ -1,14 +1,14 @@
 package lime.ui;
 
-import flighthost.GamepadHost;
-import flighthost.GamepadHost.GamepadDevice;
-import flighthost.GamepadHost.GamepadInputEvent;
+import lime._internal.flight.GamepadHost;
+import lime._internal.flight.GamepadHost.GamepadDevice;
+import lime._internal.flight.GamepadHost.GamepadInputEvent;
 import lime.app.Event;
 #if openfl_flight_desktop_gamepad
-import flighthost.DesktopGamepadInput;
+import lime._internal.flight.DesktopGamepadInput;
 #end
 #if (js && html5)
-import flighthost.BrowserGamepadInput;
+import lime._internal.flight.BrowserGamepadInput;
 #end
 
 #if !lime_debug
@@ -196,7 +196,7 @@ class Gamepad
 		return control(CONTROL_SET_SENSOR_ENABLED, sensor, enabled ? 1 : 0) == 1;
 	}
 
-	// The operations of openfl_desktop_gamepad_control (flighthost.DesktopGamepadInput.GamepadControl)
+	// The operations of openfl_desktop_gamepad_control (lime._internal.flight.DesktopGamepadInput.GamepadControl)
 	private static inline var CONTROL_TYPE = 0;
 	private static inline var CONTROL_HAS_LED = 1;
 	private static inline var CONTROL_SET_LED = 2;

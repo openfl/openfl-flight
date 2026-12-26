@@ -1,4 +1,4 @@
-import flighthost.RenderContext;
+import lime._internal.flight.HostRenderContext as RenderContext;
 import haxe.Timer;
 import openfl.Vector;
 import openfl.display.Application;
@@ -71,7 +71,7 @@ class NativeStage3DWgpuLossProbe
 			cube.uploadCompressedTextureFromByteArray(NativeStage3DWgpuResourcesProbe.cubeAtf(), 1, true);
 			if (!@:privateAccess window.__desktopHost.forceContextLoss()) throw "Could not destroy the Winit GPU device.";
 		});
-		(cast window.onRenderContextLost : flighthost.Event<Void->Void>).add(() -> {
+		(cast window.onRenderContextLost : lime.app.Event<Void->Void>).add(() -> {
 			if (order.join(",") != "create" || window.context != null || layer.context3D != null)
 				throw "The Winit loss event was duplicated or dispatched before disposal.";
 			if (!StringTools.endsWith(context.driverInfo, " (Disposed)") || @:privateAccess context.__wgpu != null
@@ -89,7 +89,7 @@ class NativeStage3DWgpuLossProbe
 			layer.requestContext3D();
 			stage.invalidate();
 		});
-		(cast window.onRenderContextRestored : flighthost.Event<RenderContext->Void>).add(_ -> throw "Winit reported a replacement without a new device.");
+		(cast window.onRenderContextRestored : lime.app.Event<RenderContext->Void>).add(_ -> throw "Winit reported a replacement without a new device.");
 		windowSignals.renderContextChanged.subscribe(value -> {
 			if (value != null || order.join(",") != "create,lost") throw "Unexpected shared window context notification.";
 			order.push("retired");

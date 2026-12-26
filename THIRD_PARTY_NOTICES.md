@@ -215,118 +215,118 @@ The archived StageWebView package also includes a NOTICE file.
 ## Native libraries built from source
 
 The host's native bindings link these libraries statically. Their sources are
-vendored in [host/native/thirdparty](host/native/thirdparty) at the commits
-Lime 8.4.0-rc.1 pins ([pins.json](host/native/thirdparty/pins.json)), and each
+vendored in [lime/native/thirdparty](lime/native/thirdparty) at the commits
+Lime 8.4.0-rc.1 pins ([pins.json](lime/native/thirdparty/pins.json)), and each
 keeps its upstream license file:
 
 - curl (`3163ec06`), under the curl license (MIT/X derivative).
-  [License](host/native/thirdparty/curl/COPYING)
+  [License](lime/native/thirdparty/curl/COPYING)
 - Mbed TLS (`82e69999`), under the Apache License 2.0 (dual-licensed
   with GPL-2.0-or-later; used here under Apache 2.0).
-  [License](host/native/thirdparty/mbedtls/LICENSE)
+  [License](lime/native/thirdparty/mbedtls/LICENSE)
 - zlib-ng (`12731092`), under the zlib license.
-  [License](host/native/thirdparty/zlib-ng/LICENSE.md)
+  [License](lime/native/thirdparty/zlib-ng/LICENSE.md)
 - The LZMA SDK, as Lime builds it (`openfl/liblzma` `5748ce6a`), by Igor Pavlov, in the public domain as each
-  file's header states. Lime's `LZMA.cpp` encoder settings, carried to `host/native/lzma`, are Lime's (MIT).
+  file's header states. Lime's `LZMA.cpp` encoder settings, carried to `lime/native/lzma`, are Lime's (MIT).
 - libpng (`cd952f49`), under the PNG Reference Library License version 2.
-  [License](host/native/thirdparty/png/LICENSE)
+  [License](lime/native/thirdparty/png/LICENSE)
 - libjpeg-turbo (`8ecba364`), under the IJG License and the Modified (3-clause) BSD License; it is based in part
   on the work of the Independent JPEG Group.
-  [License](host/native/thirdparty/jpeg/LICENSE.md) · [IJG README](host/native/thirdparty/jpeg/README.ijg)
+  [License](lime/native/thirdparty/jpeg/LICENSE.md) · [IJG README](lime/native/thirdparty/jpeg/README.ijg)
 - Cairo (`018b3424`), under the Mozilla Public License version 1.1 (dual-licensed with LGPL-2.1; used here
   under MPL 1.1, since it is linked statically).
-  [License](host/native/thirdparty/cairo/COPYING) · [LGPL 2.1](host/native/thirdparty/cairo/COPYING-LGPL-2.1) ·
-  [MPL 1.1](host/native/thirdparty/cairo/COPYING-MPL-1.1)
+  [License](lime/native/thirdparty/cairo/COPYING) · [LGPL 2.1](lime/native/thirdparty/cairo/COPYING-LGPL-2.1) ·
+  [MPL 1.1](lime/native/thirdparty/cairo/COPYING-MPL-1.1)
 - pixman (`9cc163c9`), under the MIT license.
-  [License](host/native/thirdparty/pixman/COPYING)
+  [License](lime/native/thirdparty/pixman/COPYING)
 - FreeType (`0a0221a1`), under the FreeType License (FTL) (dual-licensed with GPL-2.0; used here under the
   FTL). Portions of this software are copyright © The FreeType Project
   (www.freetype.org). All rights reserved.
-  [License](host/native/thirdparty/freetype/LICENSE.TXT) · [FTL](host/native/thirdparty/freetype/docs/FTL.TXT)
+  [License](lime/native/thirdparty/freetype/LICENSE.TXT) · [FTL](lime/native/thirdparty/freetype/docs/FTL.TXT)
 - HarfBuzz (`c7a7457b`), under the Old MIT license.
-  [License](host/native/thirdparty/harfbuzz/COPYING)
+  [License](lime/native/thirdparty/harfbuzz/COPYING)
 - OpenAL Soft 1.25.2 (`7f9c6de1`), under the GNU Library General Public License version 2 or (at your
   option) any later version. OpenAL Soft offers no other license. Like stock Lime, which links it the same way,
   lime-flight links it statically, into the host binding that `lime.media.AudioInput` and ALC's capture calls use
-  (`host/native/audio-capture`); applications that use neither do not link it. The LGPL then asks whoever
+  (`lime/native/audio-capture`); applications that use neither do not link it. The LGPL then asks whoever
   distributes such an application to give its recipients OpenAL Soft's source and a way to relink the
   application with a modified OpenAL Soft, for example the application's object files or its own source. Portions
   are under the BSD 3-clause license, and its modified PFFFT under its own BSD-style license; it bundles
   {fmt} 11.2.0 and Microsoft's GSL (MIT) and Steffen Schümann's ghc::filesystem (`common/ghc_filesystem.h`, MIT).
-  [License](host/native/thirdparty/openal/COPYING) · [BSD 3-clause portions](host/native/thirdparty/openal/BSD-3Clause) ·
-  [PFFFT](host/native/thirdparty/openal/LICENSE-pffft) · [fmt](host/native/thirdparty/openal/fmt-11.2.0/LICENSE) ·
-  [GSL](host/native/thirdparty/openal/gsl/LICENSE)
+  [License](lime/native/thirdparty/openal/COPYING) · [BSD 3-clause portions](lime/native/thirdparty/openal/BSD-3Clause) ·
+  [PFFFT](lime/native/thirdparty/openal/LICENSE-pffft) · [fmt](lime/native/thirdparty/openal/fmt-11.2.0/LICENSE) ·
+  [GSL](lime/native/thirdparty/openal/gsl/LICENSE)
 - PulseAudio 17.0 client headers (`1f020889`) and alsa-lib 1.2.14 headers (`81d70a27`), under the GNU Lesser
   General Public License version 2.1 or later. They are headers only: OpenAL Soft's PulseAudio and ALSA backends
   compile against them and load `libpulse` and `libasound` at run time, so no PulseAudio or ALSA code is built or
-  linked. They are vendored in [host/native/thirdparty/audio-headers](host/native/thirdparty/audio-headers), with
+  linked. They are vendored in [lime/native/thirdparty/audio-headers](lime/native/thirdparty/audio-headers), with
   the three headers each project's build generates (`pulse/version.h`, `alsa/asoundlib.h`, `alsa/version.h`)
   written out for those releases.
-  [PulseAudio license](host/native/thirdparty/audio-headers/pulse/LICENSE) ·
-  [LGPL](host/native/thirdparty/audio-headers/pulse/LGPL) · [alsa-lib license](host/native/thirdparty/audio-headers/alsa/COPYING)
+  [PulseAudio license](lime/native/thirdparty/audio-headers/pulse/LICENSE) ·
+  [LGPL](lime/native/thirdparty/audio-headers/pulse/LGPL) · [alsa-lib license](lime/native/thirdparty/audio-headers/alsa/COPYING)
 - libogg 1.3.6 and libvorbis 1.3.7 from Xiph.Org, at the commits Lime 8.4 pins (`xiph/ogg` `be05b13e`,
   `xiph/vorbis` `0657aee6`), under the BSD 3-clause license, with libvorbis' later bounds fix in `psy.c` kept.
-  They are vendored in [host/native/vorbis](host/native/vorbis).
-  [libogg license](host/native/vorbis/ogg/COPYING) · [libvorbis license](host/native/vorbis/vorbis/COPYING)
+  They are vendored in [lime/native/vorbis](lime/native/vorbis).
+  [libogg license](lime/native/vorbis/ogg/COPYING) · [libvorbis license](lime/native/vorbis/vorbis/COPYING)
 
 The build lists (`*-files.xml`, `mbedtls-flags.xml`), the configuration
 headers under `custom/` (for OpenAL Soft also its almalloc.cpp and SIMD mixer wrappers), and the cURL certificate handling
 (`lime/net/curl/CURLCertificates.cpp`) come from Lime 8.4.0-rc.1 (MIT), as do the
-PNG and JPEG settings in `host/native/imagecodec`, carried from Lime's `PNG.cpp`
+PNG and JPEG settings in `lime/native/imagecodec`, carried from Lime's `PNG.cpp`
 and `JPEG.cpp`, and its GIF decoder there, carried to C from Lime's `GIF.cpp`. The
 bundled certificate authorities in `custom/curl/ca_certificates.h` are
 Mozilla's, from curl's `cacert.pem`, under the Mozilla Public License 2.0.
 
-`host/native/fmt` carries HashLink's `libs/fmt`, `include/mikktspace` and `include/minimp3` at
-`c3f2a156`, the commit Lime 8.4.0-rc.1 pins (MIT, [License](host/native/fmt/LICENSE); mikktspace under
+`lime/native/fmt` carries HashLink's `libs/fmt`, `include/mikktspace` and `include/minimp3` at
+`c3f2a156`, the commit Lime 8.4.0-rc.1 pins (MIT, [License](lime/native/fmt/LICENSE); mikktspace under
 Morten S. Mikkelsen's zlib-style license in its header; minimp3 under CC0,
-[License](host/native/fmt/minimp3.LICENSE)), and the TurboJPEG API and its BMP and PPM image I/O from
+[License](lime/native/fmt/minimp3.LICENSE)), and the TurboJPEG API and its BMP and PPM image I/O from
 libjpeg-turbo `8ecba364` (license above).
 
-`host/native/hashlink` carries the HashLink runtime flighthost builds and copies beside HashLink applications, as
+`lime/native/hashlink` carries the HashLink runtime lime-flight's tools build and copies beside HashLink applications, as
 stock Lime builds and ships it: HashLink `c3f2a156`'s VM (`src`), its PCRE2 10.x copy (`include/pcre`) and its
-`ssl`, `uv`, `ui` and `mysql` libraries, under the MIT license ([License](host/native/hashlink/LICENSE); PCRE2
-under the BSD 3-clause license with the PCRE2 exception, [License](host/native/hashlink/pcre/LICENCE)), with Lime
+`ssl`, `uv`, `ui` and `mysql` libraries, under the MIT license ([License](lime/native/hashlink/LICENSE); PCRE2
+under the BSD 3-clause license with the PCRE2 exception, [License](lime/native/hashlink/pcre/LICENCE)), with Lime
 8.4.0-rc.1's own `jit.c` and `std/sys.c` (MIT) in `custom/`, and libuv 1.52.0's common and Linux sources, which
 HashLink's `uv` library is built against (MIT, with parts under the licenses in
-[LICENSE-extra](host/native/hashlink/libuv/LICENSE-extra); [License](host/native/hashlink/libuv/LICENSE)).
+[LICENSE-extra](lime/native/hashlink/libuv/LICENSE-extra); [License](lime/native/hashlink/libuv/LICENSE)).
 
-`host/native/dragdrop` carries native-desktop 1.2.2's X11 drag and drop
-(`project/src/DragDropLinux.cpp`, MIT), and `host/native/system` its Linux
+`lime/native/dragdrop` carries native-desktop 1.2.2's X11 drag and drop
+(`project/src/DragDropLinux.cpp`, MIT), and `lime/native/system` its Linux
 trash (`project/src/Trash.cpp`, MIT) and mounted volumes
 (`project/src/StorageVolumes.cpp`, MIT).
 [License](test/harness/lime/vendor/notices/native-desktop-1.2.2)
 
-`host/native/secure-storage` ports Lime 8.4.0-rc.1's Linux Secret Service store
-(`project/src/system/SecureStorage.cpp`), and `host/native/network` its POSIX
+`lime/native/secure-storage` ports Lime 8.4.0-rc.1's Linux Secret Service store
+(`project/src/system/SecureStorage.cpp`), and `lime/native/network` its POSIX
 network interface listing (`project/src/net/NetworkInterfaceBindings.cpp`), to C
 (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
 
-`host/native/thirdparty/native-ipc` vendors native-ipc 1.0.0's listeners,
+`lime/native/thirdparty/native-ipc` vendors native-ipc 1.0.0's listeners,
 connections and threaded Channel layer (`project/include/native_ipc`,
 `project/src/Common.cpp`, `PipePosix.cpp`, `PipeWindows.cpp`, `Channel.cpp`
 and `Internal.h`, unchanged) and its `PROTOCOL.md`, under the Apache License
-2.0 ([License](host/native/thirdparty/native-ipc/LICENSE)).
-`host/native/thirdparty/native-ipc-files.xml` adapts its `project/Files.xml`.
-`host/native/local-socket` ports Lime 8.4.0-rc.1's `project/src/net/LocalSocket.cpp`
+2.0 ([License](lime/native/thirdparty/native-ipc/LICENSE)).
+`lime/native/thirdparty/native-ipc-files.xml` adapts its `project/Files.xml`.
+`lime/native/local-socket` ports Lime 8.4.0-rc.1's `project/src/net/LocalSocket.cpp`
 to C (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
 
 `lime/src/wsproto` vendors wsproto 1.1.2's `src/wsproto`, unchanged, under the
 Apache License 2.0 ([License](test/harness/lime/vendor/notices/wsproto-1.1.2)).
 Lime 8.4.0-rc.1 depends on it as a haxelib for `lime.net.WebSocket` and
-`WebSocketServer`. `host/native/system` ports Lime 8.4.0-rc.1's
+`WebSocketServer`. `lime/native/system` ports Lime 8.4.0-rc.1's
 `project/src/system/SecureRandom.cpp` to C (MIT,
 [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
 
-`host/native/thirdparty/efsw` vendors efsw at `62f785c5`, the commit Lime
+`lime/native/thirdparty/efsw` vendors efsw at `62f785c5`, the commit Lime
 8.4.0-rc.1 pins (`include` and `src`, unchanged, without its test program),
-under the MIT License ([License](host/native/thirdparty/efsw/LICENSE)), built
+under the MIT License ([License](lime/native/thirdparty/efsw/LICENSE)), built
 with Lime's `project/lib/efsw-files.xml` (MIT).
-`host/native/thirdparty/lime/system/FileWatcher.cpp` carries Lime 8.4.0-rc.1's
+`lime/native/thirdparty/lime/system/FileWatcher.cpp` carries Lime 8.4.0-rc.1's
 `project/src/system/FileWatcher.cpp` and `include/system/FileWatcher.h` (MIT,
 [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
 
-`host/native/thirdparty/lime/media/video` carries Lime 8.4.0-rc.1's
+`lime/native/thirdparty/lime/media/video` carries Lime 8.4.0-rc.1's
 `project/include/media/VideoDecoder.h`, `project/src/media/video/VideoDecoder.cpp` and
 `project/src/media/video/GStreamerVideoBackend.cpp`, with `project/include/media/CameraCapture.h`,
 `project/src/media/CameraCapture.cpp` and `project/src/media/CameraCaptureGStreamer.cpp` (MIT,
@@ -334,25 +334,25 @@ with Lime's `project/lib/efsw-files.xml` (MIT).
 GStreamer itself (LGPL-2.1-or-later) is not distributed or linked: the backend loads the system's GStreamer at run
 time, where it is installed.
 
-`host/native/thirdparty/stagewebview` carries StageWebView 1.1.2's Linux client, `project/src/EngineClient.cpp`,
+`lime/native/thirdparty/stagewebview` carries StageWebView 1.1.2's Linux client, `project/src/EngineClient.cpp`,
 `project/src/WebViewBackendPlatform.cpp`, `project/src/PlatformWebView.h` and `project/include/stagewebview/Engine.h`,
 `WebViewBackend.h` and `WindowBackend.h`, and the release's prebuilt engine, `ndll/Linux64/stagewebview-gtk.so` and
 `ndll/LinuxArm64/stagewebview-gtk.so`, unchanged (Copyright Dimensionscape, Apache License 2.0,
-[License](host/native/thirdparty/stagewebview/LICENSE), [Notice](host/native/thirdparty/stagewebview/NOTICE)). The
+[License](lime/native/thirdparty/stagewebview/LICENSE), [Notice](lime/native/thirdparty/stagewebview/NOTICE)). The
 engine links GTK 3 and WebKitGTK 4.1 (LGPL-2.1-or-later and others), which are not distributed: it loads the system's
-where they are installed. `host/native/thirdparty/lime/ui` carries Lime 8.4.0-rc.1's `project/include/ui/WebView.h` and
+where they are installed. `lime/native/thirdparty/lime/ui` carries Lime 8.4.0-rc.1's `project/include/ui/WebView.h` and
 `project/src/backend/sdl/SDLWebView.cpp`, as `FlightWebView.cpp`, with its parent window and event delivery changed
 for lime-flight's host (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
 
-`host/native/vulkan` carries Lime 8.4.0-rc.1's Vulkan bindings: the Vulkan regions of `project/src/ExternalInterface.cpp`
+`lime/native/vulkan` carries Lime 8.4.0-rc.1's Vulkan bindings: the Vulkan regions of `project/src/ExternalInterface.cpp`
 (its shared Vulkan helpers and every `lime_vk_*`, `lime_vulkan_renderer_*` and window Vulkan call, with their HashLink
 versions), `project/src/graphics/vulkan/VKRenderer.cpp` and `project/include/graphics/vulkan/VKRenderer.h`, with the
 parts of `project/src/system/CFFIPointer.cpp` and `project/src/utils/Bytes.cpp` they use (MIT,
 [License](test/harness/lime/vendor/lime-8.4.0-rc.1)). Each call is built for the one target it serves, the Vulkan
-loader is opened where Lime asks SDL for it, and the window they take is lime-flight's. `host/native/vulkan/include/vulkan`
+loader is opened where Lime asks SDL for it, and the window they take is lime-flight's. `lime/native/vulkan/include/vulkan`
 and `include/vk_video` vendor the Khronos Vulkan headers (`vulkan.h`, `vulkan_core.h`, `vk_platform.h` and the video
 codec headers, VK_HEADER_VERSION 275, unchanged), as SDL bundles them at `5d249570`, the SDL commit Lime 8.4.0-rc.1
-pins, under the Apache License 2.0 (Copyright The Khronos Group Inc., [License](host/native/vulkan/include/vulkan/LICENSE)).
+pins, under the Apache License 2.0 (Copyright The Khronos Group Inc., [License](lime/native/vulkan/include/vulkan/LICENSE)).
 The Vulkan loader itself is not distributed or
 linked: it is opened at run time, where it is installed.
 

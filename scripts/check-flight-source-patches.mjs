@@ -26,14 +26,14 @@ try {
   git(checkout, 'checkout', '--quiet', '--detach', commit);
 
   // The web bundler uses the clean source, while native starts with Flight-hx's producer manifest.
-  // Web patch paths are relative to host/, where the bundler that applies them lives.
+  // Web patch paths are relative to lime/, whose tools hold the bundler that applies them.
   for (const [, patch] of webSourcePatches) {
-    apply(path.join(openfl, 'host'), patch, true);
+    apply(path.join(openfl, 'lime'), patch, true);
     git(checkout, 'apply', '--reverse', path.join(openfl, 'host', patch));
   }
   for (const patch of manifest.patches) apply(flightHx, patch, false);
   for (const patch of [...nativeManifestPatches.map(([filename]) => filename), ...nativeOverlayPatches]) {
-    apply(path.join(openfl, 'host'), patch, true);
+    apply(path.join(openfl, 'lime'), patch, true);
   }
 
 } finally {

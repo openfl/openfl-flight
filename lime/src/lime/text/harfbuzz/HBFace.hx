@@ -3,7 +3,7 @@ package lime.text.harfbuzz;
 #if (!lime_doc_gen || lime_harfbuzz)
 import lime.system.CFFIPointer;
 #if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
-import flighthost.FontFamily;
+import lime._internal.flight.FontFamily;
 import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.utils.Bytes as LimeBytes;

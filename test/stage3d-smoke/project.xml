@@ -3,7 +3,6 @@
 	<meta title="OpenFL Flight Stage3D smoke" package="openfl.flight.stage3dsmoke" version="1.0.0" />
 	<app main="Stage3DTriangleProbe" path="../../build/stage3d-smoke" file="Stage3DTriangleProbe" />
 	<source path="../../openfl/src" />
-	<source path="../../host/src" />
 	<source path="../harness/probes" />
 	<haxelib name="lime" />
 	<haxelib name="flight" />

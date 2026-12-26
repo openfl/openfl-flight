@@ -1,7 +1,7 @@
 package lime.graphics.cairo;
 
 #if (hl || cpp)
-import flighthost.CairoImageContext;
+import lime._internal.flight.CairoImageContext;
 import lime.system.CFFIPointer;
 import lime.utils.DataPointer;
 
