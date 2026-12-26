@@ -164,7 +164,7 @@ class BitmapStorage
 		#if hl
 		flight.Bitmap.writeBitmapPixels(bounds, data.bytes, pixels.length);
 		#else
-		final pointer:cpp.Star<cpp.Void> = cast cpp.Pointer.arrayElem(data, 0).ptr;
+		final pointer:cpp.Star<cpp.UInt8> = cast cpp.Pointer.arrayElem(data, 0).ptr;
 		flight._cpp._fn.Bitmap.writeBitmapPixels(bounds, pointer, pixels.length);
 		#end
 		flight.Bitmap.freeBitmapRegion(bounds);

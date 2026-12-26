@@ -37,7 +37,7 @@ typedef DecodedPCM =
 		for (channel in 0...channels.length)
 		{
 			final data = channels[channel].getData().bytes.getData();
-			final pointer = #if hl data.bytes #else (cast cpp.Pointer.ofArray(data).raw : cpp.Star<cpp.Void>) #end;
+			final pointer = #if hl data.bytes #else (cast cpp.Pointer.ofArray(data).raw : cpp.Star<cpp.Float32>) #end;
 			AudioAbi.copyToAudioBufferChannel(buffer, pointer, frames, channel);
 		}
 		final resource:AudioResource = cast AudioAbi.createAudioResource(buffer);

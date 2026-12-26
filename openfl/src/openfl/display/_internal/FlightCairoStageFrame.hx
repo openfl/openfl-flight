@@ -65,7 +65,7 @@ class FlightCairoStageFrame
 		flight.Bitmap.writeBitmapPixels(region, data.bytes, pixels.length);
 		#else
 		// Keep the native pointer typed across the FFI call.
-		final pointer:cpp.Star<cpp.Void> = cast cpp.Pointer.arrayElem(data, 0).ptr;
+		final pointer:cpp.Star<cpp.UInt8> = cast cpp.Pointer.arrayElem(data, 0).ptr;
 		flight._cpp._fn.Bitmap.writeBitmapPixels(region, pointer, pixels.length);
 		#end
 		inputs = drawnInputs;
