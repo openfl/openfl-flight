@@ -26,6 +26,9 @@ api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt" || api_status=$?
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
 node scripts/check-user-build-env.mjs
+# The npm package's Haxe entry with the package build's own class paths and defines: it needs no npm reference, Royale
+# or AS3 setup, so the npm route's Haxe side runs on every machine (the full build below needs the reference)
+node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
 # Stock OpenFL 9.5.2 over lime-flight through the lime tools: the generated entry code must compile against stock
 # OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
 # on HashLink and hxcpp

@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../../lime/tools/flight/flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../../lime/tools/flight/flight-web-bundle.mjs';
-import { flightHxCommit, flightPackageVersion } from '../flight-source-patches.mjs';
+import { flightHxCommit } from '../flight-source-patches.mjs';
+import { npmHaxeArgs } from './haxe-args.mjs';
 import { haxePublicModules, publishedModules, publicRuntimeModules } from './public-modules.mjs';
 import { byteArrayModule, completeExterns, constantNames, constantProbeSource, dictionaryModule, vectorModule } from './haxe-externs.mjs';
 import { createRequire } from 'node:module';
@@ -389,14 +390,11 @@ try {
     if (owner) keptTypes = [...new Set([...keptTypes, ...ownedClasses(owner).map(({ type }) => type)])];
     const timerMethods = define === 'npm_esm_display' ? ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] : [];
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'lime/src'), '-cp', path.join(root, 'scripts/npm'), '-cp', temporary,
-      '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
+      ...npmHaxeArgs(flight, [path.join(root, 'scripts/npm'), temporary]),
       ...keptTypes.flatMap(type => ['--macro', `keep("${type}")`]),
       ...timerMethods.flatMap(method => ['--macro', `haxe.macro.Compiler.addMetadata("@:keep", "openfl.Lib", "${method}", true)`]),
-      '-D', `flight=${flightPackageVersion}`, '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'openfl_big_endian',
       // The npm runtime exposes native JavaScript property descriptors.
-      '-D', 'html5', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
-      '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
+      '-D', 'openfl_big_endian', '-D', 'no-inline', '-dce', 'full', '--macro', 'EsmGenerator.use()',
       ...Object.entries(externs).flatMap(([type, binding]) => [
         '--macro', `haxe.macro.Compiler.exclude("${type}", false)`,
         '--macro', `haxe.macro.Compiler.addMetadata('@:native("${binding}")', "${type}")`,
@@ -770,10 +768,7 @@ function probeConstants(names) {
     writeFileSync(path.join(directory, 'names.json'), JSON.stringify(names));
     const values = path.join(directory, 'values.json');
     run(process.env.HAXE_COMMAND ?? 'haxe', [
-      '-cp', path.join(root, 'openfl/src'), '-cp', path.join(root, 'lime/src'), '-cp', directory,
-      '-cp', path.join(flight, 'lib'), '--macro', 'flight_hx.Package.configure()',
-      '-D', `flight=${flightPackageVersion}`, '-D', 'flight_esm', '-D', 'openfl=9.5.2', '-D', 'openfljs', '-D', 'html5',
-      '--macro', 'openfl.utils._internal.ExtraParamsMacro.configureFlightWeb()',
+      ...npmHaxeArgs(flight, [directory]),
       '-D', `const_probe_names=${path.join(directory, 'names.json')}`, '-D', `const_probe_out=${values}`,
       '-main', 'ConstProbe', '-js', path.join(directory, 'probe.js'), '--no-output',
     ], directory);
