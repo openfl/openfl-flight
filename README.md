@@ -27,7 +27,7 @@ Clone openfl-flight, and flight-hx at the commit in [lime/tools/flight/flight-pi
 ```sh
 git clone https://github.com/flighthq/openfl-flight
 git clone https://github.com/flighthq/flight-hx
-git -C flight-hx checkout 211d540c28db787a3e7c520ce5694de3e9199104
+git -C flight-hx checkout 9c79f1b1b3b92fa1e8b5325ff4e27898ade3fd66
 (cd flight-hx && npm ci && npm run rehydrate)
 ```
 

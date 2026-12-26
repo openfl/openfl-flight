@@ -248,7 +248,7 @@ class FlightPlatform extends PlatformTarget
 	/**
 		Before a native Linux project is read: resolves Flight's desktop package through lime-flight's tools (building it the first
 		time) and passes it as -Dflight_native=<dir>, which flight-hx's include.xml reads for the binaries while the registered
-		flight haxelib keeps supplying the externs and header (identical to the package's own from flight-hx 9260bd3d).
+		flight haxelib keeps supplying the externs and header (identical to the package's own from flight-hx 0.8.0).
 		A -Dflight_native=<dir> the user passes names a prebuilt package. Commands that build nothing (display, clean) use the
 		package only when one is already built.
 	**/
@@ -318,7 +318,7 @@ class FlightPlatform extends PlatformTarget
 	static function isDesktopPackage(directory:String):Bool
 	{
 		final provenance = Path.combine(directory, "generated/externs/provenance.json");
-		// From flight-hx 9260bd3d the clone's own provenance lists the full desktop feature set too; only lime-flight's
+		// From flight-hx 0.8.0 the clone's own provenance lists the full desktop feature set too; only lime-flight's
 		// composed package records the openfl-desktop patch it is built with.
 		return FileSystem.exists(provenance) && File.getContent(provenance).indexOf("patches/flight/openfl-desktop.patch") >= 0;
 	}

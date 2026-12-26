@@ -10,7 +10,7 @@ Flight pin: 97fe0b0f (flight-hx 1c06696f).
 - **Dev define:** `-D openfl_flight_stage3d_wgpu_stock`, HashLink only, beside
   `-D openfl_flight_stage3d_wgpu_preview`. Without the define nothing changes:
   the overlay lane builds and passes as before.
-- **SDK:** from flight-hx 9260bd3d, Flight's default `full` desktop profile
+- **SDK:** from flight-hx 0.8.0 (9c79f1b), Flight's default `full` desktop profile
   includes `glsl-to-wgsl`, so every lime-flight desktop package has it and the
   `OPENFL_FLIGHT_STAGE3D_STOCK` build switch is gone. When this lane was measured
   it added two things:

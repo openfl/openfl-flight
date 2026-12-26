@@ -18,7 +18,7 @@ class DesktopDefines
 		Compiler.define("openfl_flight_native_host");
 		final packageFile = Context.resolvePath("flight_hx/Package.hx");
 		final flightRoot = Path.directory(Path.directory(Path.directory(packageFile)));
-		// From flight-hx 9260bd3d the registered flight haxelib (the flight-hx clone) supplies the externs and
+		// From flight-hx 0.8.0 the registered flight haxelib (the flight-hx clone) supplies the externs and
 		// flight_ffi.h, and -Dflight_native=<dir> names lime-flight's composed package with the binaries, the
 		// overlay headers and the provenance that records its patches. A flight haxelib registered to the package
 		// itself still works: then both are the same directory.
