@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, s
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { nativeCache, limeConfig, preflight } from './flight-toolchain.mjs';
+import { limeConfig, markCacheUsed, nativeCache, preflight, pruneUnusedCache } from './flight-toolchain.mjs';
 
 const host = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const source = path.join(host, 'native/hashlink');
@@ -140,7 +140,10 @@ export async function hashLinkRuntime({ rebuild = false } = {}) {
   const targets = libraries();
   const cache = nativeCache();
   const directory = path.join(cache, `hashlink-${sourceKey(targets)}`);
-  if (!rebuild && runtimeFiles.every(name => existsSync(path.join(directory, name)))) return directory;
+  if (!rebuild && runtimeFiles.every(name => existsSync(path.join(directory, name)))) {
+    markCacheUsed(directory);
+    return directory;
+  }
   preflight();
   process.stderr.write('Building HashLink from source (lime/native/hashlink)...\n');
   const building = `${directory}.building-${process.pid}`;
@@ -154,9 +157,9 @@ export async function hashLinkRuntime({ rebuild = false } = {}) {
   } finally {
     rmSync(building, { recursive: true, force: true });
   }
-  for (const name of readdirSync(cache))
-    if (name.startsWith('hashlink-') && path.join(cache, name) !== directory && !name.includes('.building-'))
-      rmSync(path.join(cache, name), { recursive: true, force: true });
+  markCacheUsed(directory);
+  // Another checkout may be running an older runtime: only runtimes unused for two weeks go
+  pruneUnusedCache(cache, name => name.startsWith('hashlink-'), directory);
   return directory;
 }
 

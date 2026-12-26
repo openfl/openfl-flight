@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { flightHxCommit, flightPackageVersion, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
-import { ensureCMake, preflight } from './flight-toolchain.mjs';
+import { ensureCMake, markCacheUsed, preflight, pruneUnusedCache } from './flight-toolchain.mjs';
 import { hashLinkInclude, hashLinkRuntime } from './hashlink-runtime.mjs';
 
 const host = path.resolve(import.meta.dirname, '../..');
@@ -62,6 +62,7 @@ async function ensure() {
     const changed = changedArtifact(directory);
     if (changed == null) {
       protect(directory);
+      markCacheUsed(directory);
       return directory;
     }
     if (args.includes('--cached-only')) throw new Error(`The cached Flight desktop package at ${directory} has changed (${changed}); the next Linux build makes it again.`);
@@ -93,8 +94,10 @@ async function ensure() {
   if (existsSync(`${building}.symbols`)) renameSync(`${building}.symbols`, `${directory}.symbols`);
   protect(directory);
   if (existsSync(`${directory}.symbols`)) protect(`${directory}.symbols`);
-  // Keep only this build: an earlier key's package is a stale pin or patch set.
-  for (const name of readdirSync(cache)) if (name !== key && name !== `${key}.symbols` && !name.includes('.building-')) rmSync(path.join(cache, name), { recursive: true, force: true });
+  markCacheUsed(directory);
+  // An earlier key's package is a stale pin or patch set, but a build still running may be using it: only packages
+  // unused for two weeks go
+  pruneUnusedCache(cache, name => /^[0-9a-f]{16}$/u.test(name), directory);
   process.stderr.write(`Built Flight's library in ${Math.round((Date.now() - started) / 1000)} s: ${directory}\n`);
   return directory;
 }

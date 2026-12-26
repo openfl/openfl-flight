@@ -5,7 +5,7 @@
 // stops before a compile can fail halfway.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -18,6 +18,39 @@ const cmakeReleases = {
   'darwin-arm64': { file: 'cmake-3.31.6-macos-universal.tar.gz', sha256: '330b9514f5112e5ed4fb08b8b05803b776fd9b539a6ae12927d14dcc0ee2ba8d', bin: 'CMake.app/Contents/bin/cmake' },
   'win32-x64': { file: 'cmake-3.31.6-windows-x86_64.zip', sha256: 'd163cd3ab4959b0a53fa8988f2ddbd2e6c501658201e6a154386bad9dbe4f836', bin: 'bin/cmake.exe' },
 };
+
+// A cached build another checkout or project may still be using is kept: an entry goes only when nothing has used it for
+// this long (review ruling, 2026-12-26). Two checkouts with different sources share the per-user cache.
+const unusedDays = 14;
+
+/** Records that the cached entry at directory was just used, in a stamp beside it (the entry's own files are read-only) */
+export function markCacheUsed(directory) {
+  const stamp = `${directory}.used`;
+  const now = new Date();
+  try {
+    utimesSync(stamp, now, now);
+  } catch {
+    closeSync(openSync(stamp, 'a'));
+  }
+}
+
+/**
+  Removes the cache entries chosen by belongs(name) that nothing has used for unusedDays, never keep (the entry just
+  built or used) nor one still being built. Call it only after building a new entry: a build that only reused one
+  prunes nothing. An entry with no stamp counts from its own last change.
+**/
+export function pruneUnusedCache(cache, belongs, keep) {
+  const cutoff = Date.now() - unusedDays * 24 * 60 * 60 * 1000;
+  const entries = readdirSync(cache).filter(name => belongs(name) && !name.includes('.building-') && !name.endsWith('.used')
+    && !name.endsWith('.symbols') && path.join(cache, name) !== keep);
+  for (const name of entries) {
+    const entry = path.join(cache, name);
+    const stamp = `${entry}.used`;
+    const lastUse = statSync(existsSync(stamp) ? stamp : entry).mtimeMs;
+    if (lastUse >= cutoff) continue;
+    for (const target of [entry, `${entry}.symbols`, stamp]) rmSync(target, { recursive: true, force: true });
+  }
+}
 
 /** lime-flight's per-user cache: Lime's config value FLIGHT_NATIVE_CACHE, else lime-flight/native in the OS cache */
 export function nativeCache() {
