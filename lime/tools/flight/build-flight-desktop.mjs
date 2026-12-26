@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { applyTypedCalls } from './flight-typed-calls.mjs';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
+import { writeTypedCallHeader } from './flight-typed-calls.mjs';
 
 const [flightPath, hashLinkPath, packagePath, ...options] = process.argv.slice(2);
 // --release builds Flight's release profile (lime-flight's cached library); the default is the tuned dev profile the
@@ -19,8 +19,6 @@ const headers = hashLinkPath === '-' ? null : path.resolve(hashLinkPath);
 const output = path.resolve(packagePath);
 // lime-flight's root (lime/): the overlays and patches are relative to it
 const root = path.resolve(import.meta.dirname, '../..');
-// OPENFL_FLIGHT_STAGE3D_STOCK=1 adds Flight's GLSL-to-WGSL translation for the dev Stage3D lane (openfl_flight_stage3d_wgpu_stock).
-const stockStage3D = process.env.OPENFL_FLIGHT_STAGE3D_STOCK === '1';
 const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desktop-bitmap', 'desktop-dialog', 'desktop-display', 'desktop-filters', 'desktop-input', 'desktop-gamepad', 'desktop-graphics', 'desktop-keyboard', 'desktop-scene', 'desktop-shape-rasterizer', 'desktop-stage3d-wgpu', 'desktop-text', 'desktop-text-canvas', 'desktop-tiles', 'desktop-video', 'desktop-wgpu-display', 'desktop-wgpu-filter', 'desktop-window',
 ].map(directory => ({
   directory: path.resolve(import.meta.dirname, '../../native/flight', directory),
@@ -28,6 +26,8 @@ const overlays = ['compression', 'desktop-audio', 'desktop-audio-samples', 'desk
   hasBindings: !['desktop-shape-rasterizer', 'desktop-wgpu-display', 'desktop-wgpu-filter'].includes(directory),
 }));
 const nativeBindings = overlays.filter(overlay => overlay.hasBindings);
+// The flight-ffi feature the overlay patch adds for what the overlays need beyond Flight's full profile.
+const overlayFeature = 'openfl-desktop-overlays';
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-desktop-'));
 // Cargo reads .cargo/config.toml from parent directories, so the dev profile tuning reaches the
 // checkout below without patching Flight's Cargo.toml.
@@ -45,24 +45,6 @@ try {
     symlinkSync(originalProducer, path.join(checkout, '.dependencies/flight'), 'junction');
   }
 
-  const profilePath = path.join(checkout, 'tools/native/host-profile.mjs');
-  const profile = readFileSync(profilePath, 'utf8');
-  // Stage3D translates authored GLSL and loads naga IR modules, so flight-ffi's wgpu dependency
-  // needs its glsl and naga-ir features. Cargo enables them from the command line.
-  const extraFeatures = "'host-text', 'host-winit'";
-  const extraDefines = "'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_WINIT'";
-  if (!profile.includes(extraFeatures) || !profile.includes(extraDefines))
-    throw new Error('The pinned Flight-hx desktop host profile changed');
-  // Flight's Winit host links the canvas host (84b628fed), so the header has its section too.
-  const canvasDefines = "'FLIGHT_HOST_AUDIO_CODECS', 'FLIGHT_HOST_IMAGE_CODECS'";
-  if (!profile.includes("'FLIGHT_HOST_CANVAS'") && !profile.includes(canvasDefines))
-    throw new Error('The pinned Flight-hx desktop host profile changed');
-  writeFileSync(profilePath, profile
-    .replace(canvasDefines, "'FLIGHT_HOST_AUDIO_CODECS', 'FLIGHT_HOST_CANVAS', 'FLIGHT_HOST_IMAGE_CODECS'")
-    .replace(extraFeatures, "'host-shell', 'host-text', 'host-video-gl', 'host-video-wgpu', 'host-winit', 'wgpu/glsl', 'wgpu/naga-ir'"
-      + (stockStage3D ? ", 'glsl-to-wgsl'" : ''))
-    .replace(extraDefines, "'FLIGHT_HOST_SHELL', 'FLIGHT_HOST_TEXT', 'FLIGHT_HOST_VIDEO_GL', 'FLIGHT_HOST_VIDEO_WGPU', 'FLIGHT_HOST_WINIT'"));
-
   const patchName = 'patches/flight/openfl-desktop.patch';
   const library = 'crates/flight-ffi/src/lib.rs';
   const patch = [
@@ -77,8 +59,18 @@ try {
     bridgeFiles.push(`diff --git a/${bridge} b/${bridge}`, 'new file mode 100644', '--- /dev/null', `+++ b/${bridge}`,
       `@@ -0,0 +1,${source.length} @@`, ...source.map(line => '+' + line));
   }
+  // Flight's default full host profile carries every host section the overlays use. Stage3D on WGPU also
+  // loads naga IR modules, so the overlays add one flight-ffi feature that enables wgpu's naga-ir (and, for
+  // the dev Stage3D lane, nothing more: glsl-to-wgsl is already in Flight's native feature).
+  const cargoPath = 'crates/flight-ffi/Cargo.toml';
+  // The patch applies to Flight's own source, which flight-hx keeps under .dependencies/flight.
+  const cargo = readFileSync(path.join(checkout, '.dependencies/flight', cargoPath), 'utf8').split('\n');
+  const featuresAt = cargo.indexOf('[features]');
+  if (featuresAt < 0) throw new Error('The pinned flight-ffi Cargo.toml has no [features] table');
+  const featurePatch = [`diff --git a/${cargoPath} b/${cargoPath}`, `--- a/${cargoPath}`, `+++ b/${cargoPath}`,
+    `@@ -${featuresAt + 1},2 +${featuresAt + 1},3 @@`, ' [features]', `+${overlayFeature} = ["wgpu/naga-ir"]`, ' ' + cargo[featuresAt + 1]];
   const patches = nativeOverlayPatches.map(filename => readFileSync(path.join(root, filename), 'utf8').replace(/\r?\n$/, ''));
-  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, ...patches, ''].join('\n'));
+  writeFileSync(path.join(checkout, patchName), [...patch, ...bridgeFiles, ...featurePatch, ...patches, ''].join('\n'));
   const manifestPath = path.join(checkout, 'patches/flight/manifest.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   if (manifest.sourceCommit !== flightSourceCommit) throw new Error('Flight native patch base does not match the OpenFL source pin');
@@ -111,7 +103,7 @@ if (hlInclude) {
   writeFileSync(adapter, [readFileSync(adapter, 'utf8'), ...overlays].join('\\n'));
   if (!existsSync(path.join(hlInclude,`));
 
-  const host = ['--host-profile', 'desktop'];
+  const host = ['--features', overlayFeature];
   const networkArgs = network ? [network] : [];
   const cargoEnvironment = { ...process.env, CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL ?? '0' };
   // Cargo runs in a temporary checkout and Flight strips staged Unix libraries.
@@ -128,7 +120,7 @@ if (hlInclude) {
   for (const {directory, name} of nativeBindings) {
     copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
   }
-  console.log(`Typed Flight calls: ${applyTypedCalls(output)} hxcpp facade functions`);
+  writeTypedCallHeader(output);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

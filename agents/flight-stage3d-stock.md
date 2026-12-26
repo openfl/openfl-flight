@@ -10,8 +10,10 @@ Flight pin: 97fe0b0f (flight-hx 1c06696f).
 - **Dev define:** `-D openfl_flight_stage3d_wgpu_stock`, HashLink only, beside
   `-D openfl_flight_stage3d_wgpu_preview`. Without the define nothing changes:
   the overlay lane builds and passes as before.
-- **SDK:** build with `OPENFL_FLIGHT_STAGE3D_STOCK=1 node lime/tools/flight/build-flight-desktop.mjs …`.
-  It adds two things:
+- **SDK:** from flight-hx 9260bd3d, Flight's default `full` desktop profile
+  includes `glsl-to-wgsl`, so every lime-flight desktop package has it and the
+  `OPENFL_FLIGHT_STAGE3D_STOCK` build switch is gone. When this lane was measured
+  it added two things:
   - Flight's stock `glsl-to-wgsl` cargo feature. flight-hx then generates
     `flight.GlslToWgsl` itself, so translation needs no glue.
   - `lime/native/flight/desktop-stage3d-stock`: 89 lines of Rust and 22 lines of HL glue.
