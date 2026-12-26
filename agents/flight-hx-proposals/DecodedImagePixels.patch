@@ -1,0 +1,15 @@
+diff --git a/lib/flight/host/DecodedImagePixels.hx b/lib/flight/host/DecodedImagePixels.hx
+new file mode 100644
+--- /dev/null
++++ b/lib/flight/host/DecodedImagePixels.hx
+@@ -0,0 +1,10 @@
++package flight.host;
++
++/** Owned, straight RGBA pixels from an image decoder. **/
++@:noCompletion
++typedef DecodedImagePixels =
++{
++	final width:Int;
++	final height:Int;
++	final pixels:haxe.io.Bytes;
++}

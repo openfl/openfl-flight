@@ -11,6 +11,7 @@ each file declares its own state.
 - [Architecture](architecture.md) — the adapter pattern, the three adaptation layers, package structure
 - [Roadmap](roadmap.md) — phased implementation plan from leaf packages to display core
 - [Repository layout](repo-layout.md) — openfl/ and lime/ as separate haxelibs in one repository; openfl depends on lime
+- [flight-hx proposals](flight-hx-proposals/README.md) — the 40 host files offered to flight-hx as patches at the current pin
 - [Host pieces for flight-hx](flight-hx-host-proposal.md) — the 2026-12-18 inventory of host/ for flight-hx (superseded by host-sort.md)
 
 ## Flight upstream
