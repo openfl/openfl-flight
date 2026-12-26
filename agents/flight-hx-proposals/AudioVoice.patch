@@ -2,8 +2,10 @@ diff --git a/lib/flight/host/AudioVoice.hx b/lib/flight/host/AudioVoice.hx
 new file mode 100644
 --- /dev/null
 +++ b/lib/flight/host/AudioVoice.hx
-@@ -0,0 +1,671 @@
+@@ -0,0 +1,673 @@
 +package flight.host;
++
++import lime._internal.flight.AudioClip;
 +
 +#if flight_host_desktop_audio_samples
 +import haxe.io.Float32Array;

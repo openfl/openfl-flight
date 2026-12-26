@@ -8,7 +8,7 @@ new file mode 100644
 +import lime._internal.flight.FlightDesktopAudioAuxiliarySlot;
 +import lime._internal.flight.FlightDesktopAudioSamples;
 +
-+import flight.host.AudioClip.AudioClipResource;
++import lime._internal.flight.AudioClip.AudioClipResource;
 +#if (js && flight_esm)
 +import flight.esm.Audio;
 +import flight.esm.MediaWeb;

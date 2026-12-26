@@ -2,10 +2,8 @@ diff --git a/lib/flight/host/WebImageCodecs.hx b/lib/flight/host/WebImageCodecs.
 new file mode 100644
 --- /dev/null
 +++ b/lib/flight/host/WebImageCodecs.hx
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,51 @@
 +package flight.host;
-+
-+import lime.app.Promise;
 +
 +#if (js && (html5 || flight_esm))
 +#if (flight_esm && flight >= "0.6.0")

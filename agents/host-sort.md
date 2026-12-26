@@ -34,7 +34,7 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 |---|---|---|---|---|
 | AssetManifestCodec | lime | no | Lime's asset manifest format (Lime-exact), read by both | none; lime 2, openfl 1 |
 | AudioCaptures | lime | no | wraps OpenAL Soft capture (third-party), for lime.media.AudioInput and ALC | native/audio-capture; lime 1 |
-| AudioClip | lime | yes | decoded audio shared by voices, over Flight's audio | Flight audio, WavePCM; lime 1 |
+| AudioClip | lime | no (Lime-shaped; see flight-hx-proposals) | decoded audio shared by voices, over Flight's audio | Flight audio, WavePCM; lime 1 |
 | AudioDevice | lime | yes | shared output over Flight's audio device | Flight audio, overlay desktop-audio, HostSignal; lime 4, openfl 2 |
 | AudioVoice | lime | yes | voice over Flight's audio mixer | Flight audio; lime 4, openfl 2 |
 | BrowserAccelerometer | lime | yes | browser accelerometer over Flight's web input | Flight web; lime 1, openfl 1 |
@@ -119,10 +119,10 @@ functions; **Flight-typed** is compiled into Flight's Rust build and uses its in
 | WebFileDownload | lime | yes | browser file download | browser API; lime 1, openfl 1 |
 | WebGlCanvasCommit | openfl | no | Chromium canvas-upload workaround in openfl's web renderer (only OpenFL) | browser API; openfl 1 |
 | WebImageCodecs | lime | yes | Flight's web PNG/JPEG codecs | Flight bitmap; lime 1, openfl 1 |
-| WebInput | lime | yes | attaches Flight's web input once per canvas | Flight web; lime 1, openfl 1 |
+| WebInput | lime | no (Lime-shaped; see flight-hx-proposals) | attaches Flight's web input once per canvas | Flight web; lime 1, openfl 1 |
 | WebViewEngine | lime | no | ships StageWebView's engine beside the app (third-party, Lime 8.4's include.xml) | tools 1 |
 | WebViews | lime | no | Lime 8.4's web views over StageWebView (third-party) | native/webview; lime 2 |
-| WebWindowHost | lime | yes | browser window, frame loop and input over Flight's web host | Flight web; lime 1, openfl 1 |
+| WebWindowHost | lime | no (Lime-shaped; see flight-hx-proposals) | browser window, frame loop and input over Flight's web host | Flight web; lime 1, openfl 1 |
 | WindowCursor | lime | yes | system cursor choices | none; lime 1, openfl 1 |
 | WindowEvents | lime | yes | focus and close transitions | HostSignal; openfl 1, 3 host files |
 | WindowHost | lime | no | the window host (Lime-shaped, per the decision) | HostSignal, RenderContext; lime 7, openfl 2 |
@@ -188,7 +188,7 @@ Flight's internals).
 ## Counts
 
 - Haxe: 95 files (+ FlightHostRun, removed). lime 88 (10 renamed: 9 to Lime's own `lime.*` names, EventMacro to
-  `lime._internal.macros`), openfl 7. flight-hx proposals: 40. Four files first marked openfl (NativeAudioCodecs,
+  `lime._internal.macros`), openfl 7. flight-hx proposals: 40 at the sort; 37 after review's grouping (AudioClip, WebInput and WebWindowHost are Lime-shaped and stay in lime). Four files first marked openfl (NativeAudioCodecs,
   NativeAudioPCM, NativeCookieJar, PublicSuffixList) go to lime because lime files use them; lime cannot import openfl.
 - Native: 26 folders. lime 23 plus the overlay folder, openfl 2 (local-connection, process). C-only 22, Flight C API 3 (audio, bitmap, process),
   Flight-typed 1 (21 overlays).

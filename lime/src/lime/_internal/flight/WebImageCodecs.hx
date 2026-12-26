@@ -1,7 +1,5 @@
 package lime._internal.flight;
 
-import lime.app.Promise;
-
 #if (js && (html5 || flight_esm))
 #if (flight_esm && flight >= "0.6.0")
 import flight.esm.HostWeb;
