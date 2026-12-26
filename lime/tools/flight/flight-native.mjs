@@ -115,7 +115,7 @@ function checkPackage(directory, hashLink, what) {
   if (provenance?.source?.commit !== flightSourceCommit) {
     throw new Error(`${what} at ${directory} was built from Flight ${provenance?.source?.commit ?? 'unknown'}; openfl-flight needs ${flightSourceCommit}`);
   }
-  // From flight-hx 9260bd3d the clone's own provenance lists the desktop features too; only lime-flight's composed
+  // From flight-hx 0.8.0 the clone's own provenance lists the desktop features too; only lime-flight's composed
   // package records the openfl-desktop patch it is built with.
   if (!provenance.source?.patches?.some(patch => patch.path === 'patches/flight/openfl-desktop.patch')) {
     throw new Error(`${what} at ${directory} is not lime-flight's desktop package`);
@@ -124,7 +124,7 @@ function checkPackage(directory, hashLink, what) {
   return directory;
 }
 
-// Flight strips debug sections from the staged library (strip -S); the symbol table goes as well, as a release
+// Flight strips the staged library (strip --strip-unneeded from flight-hx e03e3d5); this strip is then a no-op, as a release
 // library ships, and the artifact manifest records the new sizes and checksums Flight-hx's native macro checks
 // The package's libraries are stripped, as a release is. Their symbols are kept first, outside the package, in
 // <package>.symbols/<library path>.debug (objcopy --only-keep-debug), for tools that need internal addresses, such as
@@ -140,7 +140,9 @@ function stripLibraries(directory, symbols) {
     for (const entry of manifest.files) {
       if (!/\.(so|hdll)$/u.test(entry.path)) continue;
       const file = path.join(directory, entry.path);
-      if (keepSymbols) {
+      // build-flight-desktop.mjs keeps the symbols before Flight strips the library (flight-hx e03e3d5); only a
+      // library it left unstripped is kept here.
+      if (keepSymbols && !existsSync(path.join(symbols, `${entry.path}.debug`))) {
         const debug = path.join(symbols, `${entry.path}.debug`);
         mkdirSync(path.dirname(debug), { recursive: true });
         if (!run('objcopy', ['--only-keep-debug', file, debug])) throw new Error(`Could not keep the symbols of ${file}`);

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
@@ -102,6 +102,19 @@ if (hlInclude) {
   writeFileSync(adapter, [readFileSync(adapter, 'utf8'), ...overlays].join('\\n'));
   if (!existsSync(path.join(hlInclude,`));
 
+  // From flight-hx e03e3d5 Flight strips the staged libraries with --strip-unneeded, which drops the symbol table the
+  // gamepad fixture reads SDL's internal addresses from. Keep each library's symbols first (objcopy --only-keep-debug)
+  // and put them beside the package as <package>.symbols/<library path>.debug, as lime-flight's release cache does.
+  const stripPosition = 'function stripShared(filename) {\n';
+  const builderWithSymbols = readFileSync(buildPath, 'utf8');
+  if (!builderWithSymbols.includes(stripPosition)) throw new Error('The pinned Flight-hx strip step changed');
+  writeFileSync(buildPath, builderWithSymbols.replace(stripPosition, `${stripPosition}  if (process.platform === 'linux') {
+    const kept = path.join(root, '.openfl-symbols', path.relative(outputRoot, filename) + '.debug');
+    mkdirSync(path.dirname(kept), { recursive: true });
+    const keep = spawnSync('objcopy', ['--only-keep-debug', filename, kept], { encoding: 'utf8' });
+    if (keep.status !== 0) throw new Error(\`Could not keep the symbols of \${path.basename(filename)}: \${keep.stderr}\`);
+  }
+`));
   const host = ['--features', overlayFeature];
   const networkArgs = network ? [network] : [];
   const cargoEnvironment = { ...process.env, CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL ?? '0' };
@@ -112,6 +125,11 @@ if (hlInclude) {
   run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', cargoProfile, ...hashLink, ...networkArgs], checkout, cargoEnvironment);
   const archive = path.join(temporary, 'flight-desktop.zip');
   run(process.execPath, ['tools/package-haxelib.mjs', ...host, '--out', archive], checkout);
+  const keptSymbols = path.join(checkout, '.openfl-symbols');
+  if (existsSync(keptSymbols)) {
+    rmSync(`${output}.symbols`, { recursive: true, force: true });
+    cpSync(keptSymbols, `${output}.symbols`, { recursive: true });
+  }
   // The staged archive is self-contained. Release the Cargo build tree first.
   rmSync(checkout, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
