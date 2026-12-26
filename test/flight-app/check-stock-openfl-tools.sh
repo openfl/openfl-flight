@@ -1,7 +1,9 @@
 #!/bin/sh
 # Stock OpenFL 9.5.2 built by lime-flight's tools, as a stock OpenFL user over lime-flight builds it: the generated
 # entry code must compile against stock OpenFL (no openfl-flight internals) on HTML5 and native, and the document must
-# reach the stage, and lime test html5 serves the page with no other haxelib installed. Usage: check-stock-openfl-tools.sh <stock openfl 9.5.2 haxelib directory> <html5|hl|cpp> [hxcpp]
+# reach the stage, and lime test html5 serves the page with no other haxelib installed. Given openfl-flight's own
+# openfl directory instead, it builds openfl-flight the same way, through its include.xml.
+# Usage: check-stock-openfl-tools.sh <openfl 9.5.2 haxelib directory: stock, or this repo's openfl> <html5|hl|cpp> [hxcpp]
 set -eu
 openfl=$1 target=$2 hxcpp=${3:-}
 repo=$(cd "$(dirname "$0")/../.." && pwd)
