@@ -8,6 +8,10 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.app.Types.HostAppLocaleCapability as FlightAppLocaleHost;
 #end
 #end
+import openfl.utils._internal.Lib;
+#if lime
+import lime.system.System;
+#end
 #if (linux && sys)
 import sys.io.Process;
 #end
@@ -655,33 +659,39 @@ import sys.io.Process;
 		return "OpenFL Macintosh";
 		#elseif linux
 		return "OpenFL Linux";
-		#elseif html5
-		return "OpenFL HTML5";
+		#elseif lime
+		var name = System.platformName;
+		return "OpenFL" + (name != null ? " " + name : "");
 		#else
-		return "OpenFL";
+		return null;
 		#end
 	}
 
 	@:noCompletion private static inline function get_os():String
 	{
-		#if (linux && sys)
+		#if lime
+		#if (ios || tvos)
+		return System.deviceModel;
+		#elseif mac
+		return "Mac OS " + System.platformVersion;
+		#elseif linux
 		var kernelVersion = "";
 		try
 		{
-			final process = new Process("uname", ["-r"]);
-			try
-			{
-				kernelVersion = StringTools.trim(process.stdout.readLine());
-			}
-			catch (_:Dynamic) {}
+			var process = new Process("uname", ["-r"]);
+			kernelVersion = StringTools.trim(process.stdout.readLine().toString());
 			process.close();
 		}
-		catch (_:Dynamic) {}
-		return kernelVersion == "" ? "Linux" : "Linux " + kernelVersion;
-		#elseif html5
-		return "HTML5";
+		catch (e:Dynamic) {}
+		if (kernelVersion != "") return "Linux " + kernelVersion;
+		else
+			return "Linux";
 		#else
-		return "";
+		var label = System.platformLabel;
+		return label != null ? label : "";
+		#end
+		#else
+		return null;
 		#end
 	}
 
@@ -692,17 +702,110 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_screenDPI():Float
 	{
+		#if lime
+		var window = Lib.application != null ? Lib.application.window : null;
+		var screenDPI:Float;
+
+		#if (desktop || web)
+		screenDPI = 72;
+
+		if (window != null)
+		{
+			screenDPI *= window.scale;
+		}
+		#else
+		screenDPI = __standardDensities[0];
+
+		if (window != null)
+		{
+			var display = window.display;
+
+			if (display != null)
+			{
+				var actual = display.dpi;
+
+				var closestValue = screenDPI;
+				var closestDifference = Math.abs(actual - screenDPI);
+				var difference:Float;
+
+				for (density in __standardDensities)
+				{
+					difference = Math.abs(actual - density);
+
+					if (difference < closestDifference)
+					{
+						closestDifference = difference;
+						closestValue = density;
+					}
+				}
+
+				screenDPI = closestValue;
+			}
+		}
+		#end
+
+		return screenDPI;
+		#else
 		return 72;
+		#end
 	}
 
 	@:noCompletion private static function get_screenResolutionX():Float
 	{
+		#if lime
+		var stage = Lib.current.stage;
+		var resolutionX = 0;
+
+		if (stage == null) return 0;
+
+		if (stage.window != null)
+		{
+			var display = stage.window.display;
+
+			if (display != null)
+			{
+				resolutionX = Math.ceil(display.currentMode.width * stage.window.scale);
+			}
+		}
+
+		if (resolutionX > 0)
+		{
+			return resolutionX;
+		}
+
+		return stage.stageWidth;
+		#else
 		return 0;
+		#end
 	}
 
 	@:noCompletion private static function get_screenResolutionY():Float
 	{
+		#if lime
+		var stage = Lib.current.stage;
+		var resolutionY = 0;
+
+		if (stage == null) return 0;
+
+		if (stage.window != null)
+		{
+			var display = stage.window.display;
+
+			if (display != null)
+			{
+				resolutionY = Math.ceil(display.currentMode.height * stage.window.scale);
+			}
+		}
+
+		if (resolutionY > 0)
+		{
+			return resolutionY;
+		}
+
+		return stage.stageHeight;
+		#else
 		return 0;
+		#end
 	}
 
 	#if !(flight >= "0.6.0" && (hl || cpp))
