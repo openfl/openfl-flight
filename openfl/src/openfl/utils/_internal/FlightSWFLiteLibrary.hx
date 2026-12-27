@@ -1,6 +1,6 @@
 package openfl.utils._internal;
 
-#if (js && flight_esm && !(!lime_flight && lime))
+#if (js && flight_esm)
 import haxe.Unserializer;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;

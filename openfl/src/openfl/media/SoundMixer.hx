@@ -227,13 +227,7 @@ import lime._internal.flight.AudioDevice;
 		{
 			__flightAudioContextInitialized = true;
 			__initializeFlightAudioHost();
-			#if (!lime_flight && lime)
-			try
-			{
-				__flightAudioContext = LimeAudio.createLimeAudioContext();
-			}
-			catch (_) {}
-			#elseif (js && html5)
+			#if (js && html5)
 			try
 			{
 				__flightAudioContext = new js.html.audio.AudioContext();

@@ -2,7 +2,7 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils._internal.ArrayBufferView;
-#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+#if ((js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLBuffer;
 import openfl.display3D._internal.Stage3DGL.Float32Array;
@@ -25,7 +25,7 @@ class VertexBuffer3D
 	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpuBuffer:Stage3DWgpuBuffer;
 	#end
-	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+	#if ((js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __id:GLBuffer;
 	@:noCompletion private var __usage:Int;
 	private var __vectorValues:Float32Array;
@@ -46,7 +46,7 @@ class VertexBuffer3D
 			return;
 		}
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		var gl = __context.__activeGL();
 		if (gl != null)
 		{
@@ -63,7 +63,7 @@ class VertexBuffer3D
 		__wgpuBuffer?.close();
 		__wgpuBuffer = null;
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		final buffer = __id;
 		__id = null;
 		__vectorValues = null;
@@ -74,7 +74,7 @@ class VertexBuffer3D
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startVertex:Int, numVertices:Int):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__id == null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end) return;
 		final offset = byteArrayOffset + startVertex * 4.0 * __vertexSize;
 		final count = numVertices * (__vertexSize : Float);
@@ -92,7 +92,7 @@ class VertexBuffer3D
 			return;
 		}
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		var gl = __context.__activeGL();
 		if (__id == null || gl == null || data == null) return;
 		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, __id, data, __usage);
@@ -101,7 +101,7 @@ class VertexBuffer3D
 
 	public function uploadFromVector(data:Vector<Float>, startVertex:Int, numVertices:Int):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (data == null || (__id == null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end))
 			return;
 		var first = startVertex * __vertexSize;

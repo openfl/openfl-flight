@@ -2,7 +2,7 @@ package openfl.display3D;
 
 #if !flash
 import openfl.utils.ByteArray;
-#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+#if ((js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLProgram;
 import openfl.display3D._internal.Stage3DGL.GLUniformLocation;
@@ -29,7 +29,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpuProgram:Stage3DWgpuLinkedProgram;
 	#end
-	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+	#if ((js && html5) || openfl_flight_native_host)
 	@:noCompletion private var __glProgram:GLProgram;
 	private var __bindings:AGALProgramBindings;
 	private var __samplerStates:Array<SamplerState> = [];
@@ -52,7 +52,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		__wgpuProgram?.close();
 		__wgpuProgram = null;
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__glProgram != null && __context.gl != null) __context.__activeGL().deleteProgram(__glProgram);
 		__glProgram = null;
 		__context.__forgetResource(this);
@@ -75,7 +75,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		#if (openfl_flight_desktop_stage3d_wgpu_glsl && openfl_flight_stage3d_wgpu_preview)
 		if (__format == GLSL && __wgpuProgram != null) return __wgpuProgram.attributeIndex(name);
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__format == GLSL && __glslAttributes.exists(name)) return __glslAttributes[name];
 		#end
 		return -1;
@@ -90,7 +90,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		#if (openfl_flight_desktop_stage3d_wgpu_glsl && openfl_flight_stage3d_wgpu_preview)
 		if (__format == GLSL && __wgpuProgram != null) return __wgpuProgram.constantIndex(name);
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__format == GLSL && __glslConstants.exists(name)) return cast __glslConstants[name];
 		#end
 		return -1;
@@ -109,7 +109,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 			return;
 		}
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__format != AGAL || __context.gl == null) return;
 		@:privateAccess AGALConverter.limitedProfile = __context.__limitedGLProfile;
 		var samplerStates = [];
@@ -134,7 +134,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 			return;
 		}
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__format != GLSL || __context.gl == null) return;
 		if (__glProgram != null && __glslVertexSource == vertexSource && __glslFragmentSource == fragmentSource) return;
 		__link(__glslWithPrecision(vertexSource), __glslWithPrecision(fragmentSource));
@@ -143,7 +143,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 		__collectGLSLBindings();
 		#end
 	}
-	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+	#if ((js && html5) || openfl_flight_native_host)
 	private static function __glslWithPrecision(source:String):String
 	{
 		var precision = "#ifdef GL_ES\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n#endif\n";

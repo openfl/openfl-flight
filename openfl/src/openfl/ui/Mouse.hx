@@ -1,10 +1,6 @@
 package openfl.ui;
 
 #if !flash
-#if ((!lime_flight && lime) && !openfl_flight_native_host)
-import lime.app.Application;
-import lime.ui.MouseCursor as LimeMouseCursor;
-#end
 
 /**
 	The methods of the Mouse class are used to hide and show the mouse pointer,
@@ -96,12 +92,7 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 	{
 		__hidden = true;
 
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
-		for (window in Application.current.windows)
-		{
-			window.cursor = null;
-		}
-		#elseif (openfl_flight_web || openfl_flight_native_host)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		var stage = openfl.Lib.current.stage;
 		if (stage != null) stage.__refreshMouseCursor();
 		#end
@@ -154,46 +145,6 @@ import lime.ui.MouseCursor as LimeMouseCursor;
 	{
 		if (value == null) value = AUTO;
 
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
-		var setCursor:LimeMouseCursor = null;
-
-		switch (value)
-		{
-			case MouseCursor.ARROW:
-				setCursor = ARROW;
-			case MouseCursor.BUTTON:
-				setCursor = POINTER;
-			case MouseCursor.HAND:
-				setCursor = MOVE;
-			case MouseCursor.IBEAM:
-				setCursor = TEXT;
-			case MouseCursor.__CROSSHAIR:
-				setCursor = CROSSHAIR;
-			case MouseCursor.__CUSTOM:
-				setCursor = CUSTOM;
-			case MouseCursor.__RESIZE_NESW:
-				setCursor = RESIZE_NESW;
-			case MouseCursor.__RESIZE_NS:
-				setCursor = RESIZE_NS;
-			case MouseCursor.__RESIZE_NWSE:
-				setCursor = RESIZE_NWSE;
-			case MouseCursor.__RESIZE_WE:
-				setCursor = RESIZE_WE;
-			case MouseCursor.__WAIT:
-				setCursor = WAIT;
-			case MouseCursor.__WAIT_ARROW:
-				setCursor = WAIT_ARROW;
-			default:
-		}
-
-		if (setCursor != null && !__hidden)
-		{
-			for (window in Application.current.windows)
-			{
-				window.cursor = setCursor;
-			}
-		}
-		#end
 
 		__cursor = value;
 		#if (openfl_flight_web || openfl_flight_native_host)

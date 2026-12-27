@@ -1,9 +1,6 @@
 package openfl.system;
 
 #if !flash
-#if (!lime_flight && lime)
-import openfl.Lib;
-#end
 #if !(flight >= "0.6.0" && (hl || cpp))
 #if (js && flight_esm)
 import flight.esm.App as FlightApp;
@@ -658,9 +655,6 @@ import sys.io.Process;
 		return "OpenFL Macintosh";
 		#elseif linux
 		return "OpenFL Linux";
-		#elseif (!lime_flight && lime)
-		var name = lime.system.System.platformName;
-		return "OpenFL" + (name != null ? " " + name : "");
 		#elseif html5
 		return "OpenFL HTML5";
 		#else
@@ -684,15 +678,6 @@ import sys.io.Process;
 		}
 		catch (_:Dynamic) {}
 		return kernelVersion == "" ? "Linux" : "Linux " + kernelVersion;
-		#elseif (!lime_flight && lime)
-		#if (ios || tvos)
-		return lime.system.System.deviceModel;
-		#elseif mac
-		return "Mac OS " + lime.system.System.platformVersion;
-		#else
-		var label = lime.system.System.platformLabel;
-		return label != null ? label : "";
-		#end
 		#elseif html5
 		return "HTML5";
 		#else
@@ -707,110 +692,17 @@ import sys.io.Process;
 
 	@:noCompletion private static function get_screenDPI():Float
 	{
-		#if (!lime_flight && lime)
-		var window = Lib.application != null ? Lib.application.window : null;
-		var screenDPI:Float;
-
-		#if (desktop || web)
-		screenDPI = 72;
-
-		if (window != null)
-		{
-			screenDPI *= window.scale;
-		}
-		#else
-		screenDPI = __standardDensities[0];
-
-		if (window != null)
-		{
-			var display = window.display;
-
-			if (display != null)
-			{
-				var actual = display.dpi;
-
-				var closestValue = screenDPI;
-				var closestDifference = Math.abs(actual - screenDPI);
-				var difference:Float;
-
-				for (density in __standardDensities)
-				{
-					difference = Math.abs(actual - density);
-
-					if (difference < closestDifference)
-					{
-						closestDifference = difference;
-						closestValue = density;
-					}
-				}
-
-				screenDPI = closestValue;
-			}
-		}
-		#end
-
-		return screenDPI;
-		#else
 		return 72;
-		#end
 	}
 
 	@:noCompletion private static function get_screenResolutionX():Float
 	{
-		#if (!lime_flight && lime)
-		var stage = Lib.current != null ? Lib.current.stage : null;
-		var resolutionX = 0;
-
-		if (stage == null) return 0;
-
-		if (stage.window != null)
-		{
-			var display = stage.window.display;
-
-			if (display != null)
-			{
-				resolutionX = Math.ceil(display.currentMode.width * stage.window.scale);
-			}
-		}
-
-		if (resolutionX > 0)
-		{
-			return resolutionX;
-		}
-
-		return stage.stageWidth;
-		#else
 		return 0;
-		#end
 	}
 
 	@:noCompletion private static function get_screenResolutionY():Float
 	{
-		#if (!lime_flight && lime)
-		var stage = Lib.current != null ? Lib.current.stage : null;
-		var resolutionY = 0;
-
-		if (stage == null) return 0;
-
-		if (stage.window != null)
-		{
-			var display = stage.window.display;
-
-			if (display != null)
-			{
-				resolutionY = Math.ceil(display.currentMode.height * stage.window.scale);
-			}
-		}
-
-		if (resolutionY > 0)
-		{
-			return resolutionY;
-		}
-
-		return stage.stageHeight;
-		#else
 		return 0;
-		#end
 	}
 
 	#if !(flight >= "0.6.0" && (hl || cpp))
@@ -826,9 +718,6 @@ import sys.io.Process;
 		var host = FlightHostClay.createClayHost();
 		host.app.locale = __createFallbackLocaleHost().app.locale;
 		__flightLocaleHost = cast host;
-		#elseif ((!lime_flight && lime) && sys && !clay)
-		if (LimeApplication.current == null) return __createFallbackLocaleHost();
-		__flightLocaleHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
 		#else
 		__flightLocaleHost = __createFallbackLocaleHost();
 		#end

@@ -11,10 +11,6 @@ import sys.thread.Thread;
 #end
 import haxe.io.Bytes;
 import haxe.io.Path;
-#if (!lime_flight && lime)
-import lime.system.BackgroundWorker;
-import lime.system.System;
-#end
 import openfl.desktop.Icon;
 import openfl.errors.IllegalOperationError;
 import openfl.errors.ArgumentError;
@@ -1299,40 +1295,6 @@ class File extends FileReference
 			final entries = __systemDirectoryEntries(source.__path);
 			return new FileListEvent(FileListEvent.DIRECTORY_LISTING, [for (entry in entries) source.__fileFromEntry(entry)]);
 		});
-		#elseif (!lime_flight && lime)
-		__fileWorker = new BackgroundWorker();
-		__fileWorker.onError.add(function(e:Dynamic):Void
-		{
-			__fileWorker = null;
-			throw e;
-		});
-		__fileWorker.onComplete.add(function(event:FileListEvent):Void
-		{
-			__fileWorker = null;
-			dispatchEvent(event);
-		});
-		__fileWorker.doWork.add(function(m:Dynamic)
-		{
-			var fileNames:Array<String> = null;
-			try
-			{
-				fileNames = SysFileSystem.readDirectory(__path);
-			}
-			catch (e)
-			{
-				var ioErrorEvent = __createIoErrorEvent(e);
-				if (ioErrorEvent != null) __fileWorker.sendComplete(ioErrorEvent);
-				else __fileWorker.sendError(e);
-				return;
-			}
-			var files:Array<File> = [];
-			for (fileName in fileNames)
-			{
-				files.push(new File(__path == separator ? separator + fileName : __path + separator + fileName));
-			}
-			__fileWorker.sendComplete(new FileListEvent(FileListEvent.DIRECTORY_LISTING, files));
-		});
-		__fileWorker.run();
 		#else
 		var generation = ++__fileOperationGeneration;
 		FlightFileSystem.readDirectory(__getFlightFileSystemHost(), __path).then(function(entries:Array<FlightFileEntry>):Array<FlightFileEntry>
@@ -1591,9 +1553,7 @@ class File extends FileReference
 	**/
 	public function openWithDefaultApplication():Void
 	{
-		#if (!lime_flight && lime)
-		System.openFile(__path);
-		#elseif !(android || ios)
+		#if (!(android || ios))
 		if (__path == null) return;
 		final path = SysFileSystem.absolutePath(__path);
 		switch (Sys.systemName())
@@ -1859,9 +1819,6 @@ class File extends FileReference
 		var host = __getFlightHost();
 		if (host != null) return cast host;
 		if (__flightFileSystemHost != null) return __flightFileSystemHost;
-		#if (!lime_flight && lime)
-		__flightFileSystemHost = cast {storage: {fileSystem: FlightLimeFileSystem.createLimeFileSystemBackend()}};
-		#end
 		if (__flightFileSystemHost == null)
 		{
 			// Headless and interpreter builds have no Lime/Clay application from
@@ -2038,8 +1995,6 @@ class File extends FileReference
 		if (__flightHost != null) return __flightHost;
 		#if clay
 		__flightHost = FlightHostClay.createClayHost();
-		#elseif (!lime_flight && lime)
-		if (LimeApplication.current != null) __flightHost = FlightHostLime.createLimeHost(LimeApplication.current);
 		#end
 		return __flightHost;
 	}
@@ -2141,34 +2096,6 @@ class File extends FileReference
 			operation(source);
 			return new Event(Event.COMPLETE);
 		});
-		#elseif (!lime_flight && lime)
-		__fileWorker = new BackgroundWorker();
-		__fileWorker.onError.add(function(e:Dynamic):Void
-		{
-			__fileWorker = null;
-			throw e;
-		});
-		__fileWorker.onComplete.add(function(event:Event):Void
-		{
-			__fileWorker = null;
-			dispatchEvent(event);
-		});
-		__fileWorker.doWork.add(function(m:Dynamic)
-		{
-			try
-			{
-				operation(this);
-			}
-			catch (e)
-			{
-				var ioErrorEvent = __createIoErrorEvent(e);
-				if (ioErrorEvent != null) __fileWorker.sendComplete(ioErrorEvent);
-				else __fileWorker.sendError(e);
-				return;
-			}
-			__fileWorker.sendComplete(new Event(Event.COMPLETE));
-		});
-		__fileWorker.run();
 		#else
 		var generation = ++__fileOperationGeneration;
 		try
@@ -2370,7 +2297,7 @@ class File extends FileReference
 	{
 		var path = "";
 
-		if (#if (!lime_flight && lime) System.platformName == "Windows" #else Sys.systemName() == "Windows" #end)
+		if (Sys.systemName() == "Windows")
 		{
 			path = Sys.getEnv("TEMP");
 		}
@@ -2467,61 +2394,41 @@ class File extends FileReference
 		var appHost:FlightAppPathHost = cast host;
 		var path = host == null ? "" : FlightApp.getAppPath(appHost);
 		#end
-		#if (!lime_flight && lime)
-		if (path == null || path == "") path = System.applicationDirectory;
-		#else
 		if (path == null || path == "") path = Sys.programPath();
-		#end
 		return new File(Path.removeTrailingSlashes(path));
 	}
 
 	@:noCompletion private static function get_applicationStorageDirectory():File
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		var path = #if (!lime_flight && lime) System.applicationStorageDirectory #else __getNativeApplicationStorageDirectory() #end;
+		var path = __getNativeApplicationStorageDirectory();
 		#else
 		var host = __getFlightHost();
 		var appHost:FlightAppPathHost = cast host;
 		var path = host == null ? "" : FlightApp.getAppDirectoryPath(appHost, "userData");
 		#end
-		#if (!lime_flight && lime)
-		if (path == null || path == "") path = System.applicationStorageDirectory;
-		#else
 		if (path == null || path == "") path = Sys.getCwd();
-		#end
 		return new File(Path.removeTrailingSlashes(path));
 	}
 
 	@:noCompletion private static function get_documentsDirectory():File
 	{
 		var path = #if (flight >= "0.6.0" && (hl || cpp)) __nativeSpecialDirectory("Documents") #else FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "documents") #end;
-		#if (!lime_flight && lime)
-		if (path == null || path == "") path = System.documentsDirectory;
-		#else
 		if (path == null || path == "") path = Sys.getEnv("HOME") != null ? Sys.getEnv("HOME") : Sys.getCwd();
-		#end
 		return new File(Path.removeTrailingSlashes(path));
 	}
 
 	@:noCompletion private static function get_desktopDirectory():File
 	{
 		var path = #if (flight >= "0.6.0" && (hl || cpp)) __nativeSpecialDirectory("Desktop") #else FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "desktop") #end;
-		#if (!lime_flight && lime)
-		if (path == null || path == "") path = System.desktopDirectory;
-		#else
 		if (path == null || path == "") path = Sys.getEnv("HOME") != null ? Sys.getEnv("HOME") : Sys.getCwd();
-		#end
 		return new File(Path.removeTrailingSlashes(path));
 	}
 
 	@:noCompletion private static function get_userDirectory():File
 	{
 		var path = #if (flight >= "0.6.0" && (hl || cpp)) __nativeSpecialDirectory(null) #else FlightFileSystem.getFileSystemPath(__getFlightFileSystemHost(), "home") #end;
-		#if (!lime_flight && lime)
-		if (path == null || path == "") path = System.userDirectory;
-		#else
 		if (path == null || path == "") path = Sys.getEnv("HOME") != null ? Sys.getEnv("HOME") : Sys.getCwd();
-		#end
 		return new File(Path.removeTrailingSlashes(path));
 	}
 

@@ -96,7 +96,7 @@ import flight.Effects as FlightEffects;
 	{
 		if (value <= 0) return 0;
 		var passes = __quality > 0 ? __quality : 1;
-		#if ((!lime_flight && lime) || harness_compare || openfl_flight_native_host || openfl_flight_web)
+		#if (harness_compare || openfl_flight_native_host || openfl_flight_web)
 		var reach = value * passes * 3.0;
 		#else
 		var reach = value;

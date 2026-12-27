@@ -11,7 +11,7 @@ import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+#if ((js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 #end
 
@@ -33,7 +33,7 @@ import openfl.display3D._internal.Stage3DGL;
 		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__initWgpuTexture(false, false)) return;
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__initGLTexture(false, false)) return;
 		#end
 		#if !openfl_flight_native_host
@@ -51,7 +51,7 @@ import openfl.display3D._internal.Stage3DGL;
 			return;
 		}
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__glTexture != null)
 		{
 			__uploadGLBitmap(source, __width, __height, 0);
@@ -65,7 +65,7 @@ import openfl.display3D._internal.Stage3DGL;
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__glTexture != null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) || __wgpuTexture != null #end)
 			uploadFromTypedArray(Stage3DGL.textureBytes(data, byteArrayOffset));
 		#end
@@ -73,7 +73,7 @@ import openfl.display3D._internal.Stage3DGL;
 
 	public function uploadFromTypedArray(data:ArrayBufferView):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpuTexture != null)
 		{

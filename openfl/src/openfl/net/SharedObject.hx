@@ -227,12 +227,6 @@ class SharedObject extends EventDispatcher
 		#elseif (clay && sys)
 		__storageHost = cast FlightHostClay.createClayHost();
 		__storageHostResolved = true;
-		#elseif ((!lime_flight && lime) && sys)
-		if (LimeApplication.current != null)
-		{
-			__storageHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
-			__storageHostResolved = true;
-		}
 		#else
 		__storageHostResolved = true;
 		#end
@@ -256,9 +250,7 @@ class SharedObject extends EventDispatcher
 	// FlxSave uses the OpenFL 9.5.2 path to discover and migrate older saves.
 	@:noCompletion private static function __getPath(localPath:String, name:String):String
 	{
-		#if (!lime_flight && lime)
-		final root = lime.system.System.applicationStorageDirectory;
-		#elseif (lime_flight || openfl_flight_native_host)
+		#if (lime_flight || openfl_flight_native_host)
 		final root = lime._internal.flight.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
 		#else
 		return name + ".sol";

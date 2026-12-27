@@ -11,9 +11,6 @@ import openfl.net._internal.ClassAliases;
 #if !flash
 import openfl.xml._internal.IE4XObject;
 #end
-#if (!lime_flight && lime)
-import lime.system.System;
-#end
 #if (js && html5)
 import js.Browser;
 #end
@@ -259,8 +256,6 @@ class Lib
 	{
 		#if flash
 		return flash.Lib.getTimer();
-		#elseif (!lime_flight && lime)
-		return System.getTimer();
 		#else
 		#if js
 		final performance:Dynamic = js.Syntax.code("globalThis.performance");
@@ -334,13 +329,6 @@ class Lib
 	{
 		#if (js && openfljs)
 		return openfl.utils._internal.JsClassReflection.describe(value, getQualifiedClassName(value));
-		#elseif (!lime_flight && lime)
-		#if flash
-		return Xml.parse(flash.Lib.describeType(value).toString());
-		#else
-		notImplemented();
-		return null;
-		#end
 		#else
 		notImplemented();
 		return null;
@@ -510,7 +498,7 @@ class Lib
 
 		#if flash
 		return flash.Lib.getURL(request, window);
-		#elseif ((!lime_flight && lime) || openfl_flight_native_host)
+		#elseif openfl_flight_native_host
 		var uri = request.url;
 
 		if (Type.typeof(request.data) == Type.ValueType.TObject)
@@ -534,11 +522,7 @@ class Lib
 			}
 		}
 
-		#if (!lime_flight && lime)
-		System.openURL(uri, window);
-		#else
 		lime._internal.flight.FlightDesktopWindowGeometry.openURL(uri);
-		#end
 		#end
 	}
 

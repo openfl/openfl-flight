@@ -1,9 +1,6 @@
 package openfl.ui;
 
 #if !flash
-#if (!lime_flight && lime)
-import lime.ui.KeyCode;
-#end
 
 /**
 	The Keyboard class is used to build an interface that can be controlled by
@@ -569,12 +566,6 @@ import lime.ui.KeyCode;
 		return false;
 	}
 
-	#if (!lime_flight && lime)
-	@:noCompletion private static inline function __convertKeyCode(key:KeyCode):Int
-	{
-		return openfl.ui._internal.FlightKeyCodes.toOpenFL(key);
-	}
-	#end
 
 	@:noCompletion private static function __getCharCode(key:Int, shift:Bool = false, capsLock:Bool = false):Int
 	{
@@ -715,21 +706,6 @@ import lime.ui.KeyCode;
 		return 0;
 	}
 
-	#if (!lime_flight && lime)
-	@:noCompletion private static inline function __getKeyLocation(key:KeyCode):KeyLocation
-	{
-		return switch (key)
-		{
-			case KeyCode.LEFT_CTRL, KeyCode.LEFT_SHIFT, KeyCode.LEFT_ALT, KeyCode.LEFT_META: KeyLocation.LEFT;
-			case KeyCode.RIGHT_CTRL, KeyCode.RIGHT_SHIFT, KeyCode.RIGHT_ALT, KeyCode.RIGHT_META: KeyLocation.RIGHT;
-			case KeyCode.NUMPAD_DIVIDE, KeyCode.NUMPAD_MULTIPLY, KeyCode.NUMPAD_MINUS, KeyCode.NUMPAD_PLUS, KeyCode.NUMPAD_ENTER, KeyCode.NUMPAD_1,
-				KeyCode.NUMPAD_2, KeyCode.NUMPAD_3, KeyCode.NUMPAD_4, KeyCode.NUMPAD_5, KeyCode.NUMPAD_6, KeyCode.NUMPAD_7, KeyCode.NUMPAD_8,
-				KeyCode.NUMPAD_9, KeyCode.NUMPAD_0, KeyCode.NUMPAD_PERIOD, KeyCode.NUMPAD_DECIMAL:
-				KeyLocation.NUM_PAD;
-			default: KeyLocation.STANDARD;
-		}
-	}
-	#end
 }
 #else
 typedef Keyboard = flash.ui.Keyboard;

@@ -59,7 +59,7 @@ class Stage3DWgpuTexture
 	public function uploadBitmap(pixels:UInt8Array, side:Int = 0, level:Int = 0):Void
 	{
 		if (handle == null || pixels.length == 0) return;
-		final view:NativeArrayBufferView = #if (!lime_flight && lime) pixels #else pixels.view #end;
+		final view:NativeArrayBufferView = pixels.view;
 		uploadLevel(view, side, level, false);
 	}
 

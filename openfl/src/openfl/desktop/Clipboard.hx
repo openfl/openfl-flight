@@ -596,12 +596,6 @@ class Clipboard
 		#elseif (clay && sys)
 		__host = cast FlightHostClay.createClayHost();
 		__hostResolved = true;
-		#elseif ((!lime_flight && lime) && sys)
-		if (LimeApplication.current != null)
-		{
-			__host = cast FlightHostLime.createLimeHost(LimeApplication.current);
-			__hostResolved = true;
-		}
 		#else
 		__hostResolved = true;
 		#end

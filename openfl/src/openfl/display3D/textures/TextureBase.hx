@@ -9,7 +9,7 @@ import openfl.events.EventDispatcher;
 #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuTexture;
 #end
-#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+#if ((js && html5) || openfl_flight_native_host)
 import haxe.Timer;
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLFramebuffer;
@@ -62,7 +62,7 @@ class TextureBase extends EventDispatcher
 	@:noCompletion private var __optimizeForRenderToTexture:Bool;
 	@:noCompletion private var __streamingLevels:Int;
 	@:noCompletion private var __width:Int;
-	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+	#if ((js && html5) || openfl_flight_native_host)
 	private var __glTexture:GLTexture;
 	private var __alphaTexture:TextureBase;
 	private var __framebuffer:GLFramebuffer;
@@ -91,7 +91,7 @@ class TextureBase extends EventDispatcher
 		__wgpuTexture?.close();
 		__wgpuTexture = null;
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		__context?.__forgetResource(this);
 		if (__alphaTexture != null)
 		{
@@ -118,7 +118,7 @@ class TextureBase extends EventDispatcher
 		__context = null;
 	}
 
-	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+	#if ((js && html5) || openfl_flight_native_host)
 	@:noCompletion private function __getTexture():GLTexture
 	{
 		return __glTexture;
@@ -427,7 +427,7 @@ class TextureBase extends EventDispatcher
 	}
 	#end
 }
-#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+#if ((js && html5) || openfl_flight_native_host)
 private typedef CompressedATFBlock =
 {
 	var side:Int;

@@ -189,8 +189,6 @@ class Application #if !flash extends LimeApplication #end
 		var host = FlightHostClay.createClayHost();
 		host.window = __createFallbackWindowBackend();
 		__flightHost = cast host;
-		#elseif ((!lime_flight && lime) && sys)
-		__flightHost = cast FlightHostLime.createLimeHost(application);
 		#else
 		__flightHost = cast {window: __createFallbackWindowBackend()};
 		#end
@@ -201,7 +199,7 @@ class Application #if !flash extends LimeApplication #end
 	#if !openfl_flight_web
 	@:noCompletion private static inline function __hasFlightWindowHost():Bool
 	{
-		#if ((js && html5) || ((!lime_flight && lime) && sys))
+		#if (js && html5)
 		return true;
 		#else
 		return false;
@@ -296,15 +294,4 @@ class Application #if !flash extends LimeApplication #end
 	}
 	#end
 
-	#if (!lime_flight && lime >= "8.1.0" && !openfl_flight_native_host)
-	@:noCompletion override private function __onModuleExit(code:Int):Void
-	{
-		if (onExit.canceled)
-		{
-			return;
-		}
-		// TODO (Flight): clear the Flight application singleton.
-		super.__onModuleExit(code);
-	}
-	#end
 }

@@ -11,7 +11,7 @@ import openfl.display3D.Context3D;
 import openfl.display3D.Context3DTextureFormat;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+#if ((js && html5) || openfl_flight_native_host)
 import openfl.display3D._internal.Stage3DGL;
 #end
 
@@ -35,7 +35,7 @@ import openfl.display3D._internal.Stage3DGL;
 		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__initWgpuTexture()) return;
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__initGLTexture(false)) return;
 		#end
 		#if !openfl_flight_native_host
@@ -47,7 +47,7 @@ import openfl.display3D._internal.Stage3DGL;
 
 	public function uploadCompressedTextureFromByteArray(data:ByteArray, byteArrayOffset:UInt, async:Bool = false):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		__uploadATF(data, byteArrayOffset, async);
 		#end
 	}
@@ -73,7 +73,7 @@ import openfl.display3D._internal.Stage3DGL;
 			return;
 		}
 		#end
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__glTexture != null)
 		{
 			__uploadGLBitmap(source, width, height, miplevel);
@@ -87,7 +87,7 @@ import openfl.display3D._internal.Stage3DGL;
 
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, miplevel:UInt = 0):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (__glTexture != null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) || __wgpuTexture != null #end)
 			uploadFromTypedArray(Stage3DGL.textureBytes(data, byteArrayOffset), miplevel);
 		#end
@@ -95,7 +95,7 @@ import openfl.display3D._internal.Stage3DGL;
 
 	public function uploadFromTypedArray(data:ArrayBufferView, miplevel:UInt = 0):Void
 	{
-		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
+		#if ((js && html5) || openfl_flight_native_host)
 		if (data == null || miplevel >= 32) return;
 		var width = __width >> miplevel;
 		var height = __height >> miplevel;

@@ -426,8 +426,6 @@ class NativeApplication extends EventDispatcher
 	{
 		#if openfl_flight_native_host
 		if (Application.__current() != null) Application.__current().__requestDesktopExit(code);
-		#elseif (!lime_flight && lime)
-		lime.system.System.exit(code);
 		#else
 		if (__hasFlightAppQuitHost()) FlightApp.quitApp(cast __flightHost);
 		#end
@@ -435,7 +433,7 @@ class NativeApplication extends EventDispatcher
 
 	@:noCompletion private static inline function __hasFlightAppFocusHost():Bool
 	{
-		#if ((js && html5) || ((!lime_flight && lime) && sys && !clay))
+		#if (js && html5)
 		return true;
 		#else
 		return false;
@@ -444,7 +442,7 @@ class NativeApplication extends EventDispatcher
 
 	@:noCompletion private static inline function __hasFlightAppQuitHost():Bool
 	{
-		#if ((js && html5) || (clay && sys) || ((!lime_flight && lime) && sys))
+		#if ((js && html5) || (clay && sys))
 		return true;
 		#else
 		return false;

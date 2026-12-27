@@ -34,10 +34,6 @@ import lime.app.Application;
 import lime.ui.Window as LimeWindow;
 import lime.ui.WindowAttributes;
 #end
-#if (!lime_flight && lime && !openfl_flight_native_host)
-import lime.graphics.RenderContext;
-import lime.graphics.RenderContextType;
-#end
 
 /**
 	The Window class is a Lime Window instance that automatically
@@ -112,9 +108,6 @@ class Window #if !flash extends LimeWindow #end
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
 	@:noCompletion private var __flightRenderState:Dynamic;
-	#if (!lime_flight && lime && !openfl_flight_native_host)
-	private var __stage3DRendered:Bool;
-	#end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
 	@:noCompletion private var __flightGlTexturePool:Dynamic;
 	#if !openfl_flight_native_host
@@ -1149,7 +1142,7 @@ class Window #if !flash extends LimeWindow #end
 	#end
 
 
-	#if (openfl_flight_web || openfl_flight_native_host || (!lime_flight && lime && !flash))
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private function __renderStage3D():Void
 	{
 		for (layer in stage.stage3Ds)
@@ -1173,9 +1166,7 @@ class Window #if !flash extends LimeWindow #end
 	// The host's focus, which lime.ui.Window's focus calls
 	private function __hostFocus():Void
 	{
-		#if (!lime_flight && lime && !openfl_flight_native_host)
-		super.focus();
-		#elseif openfl_flight_web
+		#if openfl_flight_web
 		if (stage != null) __webWindow.canvas.focus();
 		#elseif openfl_flight_native_host
 		if (__desktopHost != null) __desktopHost.windowCommand(FlightDesktopWindowCommand.FOCUS);
@@ -1187,9 +1178,7 @@ class Window #if !flash extends LimeWindow #end
 	// The host's move, which lime.ui.Window's move calls
 	private function __hostMove(x:Int, y:Int):Void
 	{
-		#if (!lime_flight && lime && !openfl_flight_native_host)
-		super.move(x, y);
-		#elseif openfl_flight_web
+		#if openfl_flight_web
 		if (stage != null) FlightApplication.setWindowPosition(FlightHostWeb.webHostWindowGeometry, __flightWindow, x, y);
 		#elseif openfl_flight_native_host
 		if (__desktopHost != null && __desktopHost.windowCommand(FlightDesktopWindowCommand.MOVE, x, y))
@@ -1200,7 +1189,7 @@ class Window #if !flash extends LimeWindow #end
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowPosition(cast __flightHost, __flightWindow, x, y);
 		#end
-		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
+		#if !openfl_flight_native_host
 		__x = x;
 		__y = y;
 		#end
@@ -1209,9 +1198,7 @@ class Window #if !flash extends LimeWindow #end
 	// The host's resize, which lime.ui.Window's resize calls
 	private function __hostResize(width:Int, height:Int):Void
 	{
-		#if (!lime_flight && lime && !openfl_flight_native_host)
-		super.resize(width, height);
-		#elseif openfl_flight_web
+		#if openfl_flight_web
 		if (stage != null && (this.width != width || this.height != height))
 		{
 			__webWindow.resize(width, height);
@@ -1231,7 +1218,7 @@ class Window #if !flash extends LimeWindow #end
 		#elseif !flash
 		if (__flightWindow != null) FlightApplication.setWindowSize(cast __flightHost, __flightWindow, width, height);
 		#end
-		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
+		#if !openfl_flight_native_host
 		__width = width;
 		__height = height;
 		#end
@@ -1261,13 +1248,6 @@ class Window #if !flash extends LimeWindow #end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		if (__closing) return;
 		#end
-		#if (!lime_flight && lime && !openfl_flight_native_host)
-		super.close();
-		if (onClose.canceled)
-		{
-			return;
-		}
-		#end
 		if (stage == null)
 		{
 			return;
@@ -1284,9 +1264,6 @@ class Window #if !flash extends LimeWindow #end
 			FlightApplication.closeWindow(cast __flightHost, __flightWindow);
 			FlightApplication.disposeApplicationWindow(__flightWindow);
 		}
-		#end
-		#if (!flash && !lime_flight && lime && !openfl_flight_native_host)
-		application.removeModule(stage);
 		#end
 		stage = null;
 	}
@@ -1390,7 +1367,7 @@ class Window #if !flash extends LimeWindow #end
 		}
 		return __maximized;
 	}
-	#elseif !(!lime_flight && lime)
+	#else
 	@:noCompletion private function __get_frameRate():Float return __flightWindow == null ? __frameRate : __frameRate;
 	@:noCompletion private function __set_frameRate(value:Float):Float
 	{

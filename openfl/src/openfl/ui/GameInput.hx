@@ -103,7 +103,7 @@ import openfl.events.GameInputEvent;
 		super();
 
 		__instances.push(this);
-		#if ((js && flight_esm) || (((!lime_flight && lime) || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
+		#if ((js && flight_esm) || (harness_compare && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 	}
@@ -112,7 +112,7 @@ import openfl.events.GameInputEvent;
 	public override function addEventListener<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false, priority:Int = 0,
 			useWeakReference:Bool = false):Void
 	{
-		#if ((js && flight_esm) || (((!lime_flight && lime) || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
+		#if ((js && flight_esm) || (harness_compare && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 		super.addEventListener(type, listener, useCapture, priority, useWeakReference);
@@ -141,7 +141,7 @@ import openfl.events.GameInputEvent;
 	**/
 	public static function getDeviceAt(index:Int):GameInputDevice
 	{
-		#if ((js && flight_esm) || (((!lime_flight && lime) || harness_compare) && !(flight >= "0.6.0" && (hl || cpp))))
+		#if ((js && flight_esm) || (harness_compare && !(flight >= "0.6.0" && (hl || cpp))))
 		__initializeFlightInput();
 		#end
 		if (index >= 0 && index < __deviceList.length)
@@ -201,8 +201,6 @@ import openfl.events.GameInputEvent;
 		BrowserGamepadInput.events.subscribe(__onHostGamepad);
 		BrowserGamepadInput.start();
 		for (device in BrowserGamepadInput.snapshot()) __onGamepadConnect(device.id, device.name);
-		#elseif ((!lime_flight && lime) && !(js && html5))
-		__flightInputRelease = FlightLimeInput.attachLimeGamepadInput(manager);
 		#else
 		var source = __getFlightInputSource();
 		if (source != null) FlightInput.attachGamepadInput(manager, source);
@@ -224,13 +222,6 @@ import openfl.events.GameInputEvent;
 		FlightHostClay.createClayHost();
 		__flightInputSource = cast Clay.app;
 		__flightInputSourceResolved = true;
-		#elseif (!lime_flight && lime)
-		if (LimeApplication.current != null && LimeApplication.current.window != null)
-		{
-			FlightHostLime.createLimeHost(LimeApplication.current);
-			__flightInputSource = cast LimeApplication.current.window;
-			__flightInputSourceResolved = true;
-		}
 		#else
 		__flightInputSourceResolved = true;
 		#end

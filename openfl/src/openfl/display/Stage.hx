@@ -40,13 +40,6 @@ import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 import openfl.Vector;
 import lime.app.IModule;
-#if (!lime_flight && lime && !openfl_flight_native_host)
-import lime.app.Application;
-import lime.ui.KeyCode;
-import lime.ui.KeyModifier;
-import lime.ui.MouseWheelMode;
-import lime.ui.Window;
-#end
 #if (js && html5)
 import js.html.Element;
 #elseif js
@@ -838,7 +831,7 @@ class Stage extends DisplayObjectContainer implements IModule
 		{
 			addChild(openfl.Lib.current);
 		}
-		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
+		#if !openfl_flight_native_host
 		// lime's onFullscreen, like stock Lime's, fires only on entry; the host signal also reports the exit
 		if (window != null && @:privateAccess window.host != null)
 		{
@@ -978,12 +971,10 @@ class Stage extends DisplayObjectContainer implements IModule
 		__dispatchEvent(new FullScreenEvent(FullScreenEvent.FULL_SCREEN, false, false, fullscreen, true));
 	}
 
-	#if !(!lime_flight && lime)
 	@:noCompletion private function __onFlightWindowFullscreen():Void
 	{
 		__syncWindowFullscreen();
 	}
-	#end
 
 	@:noCompletion private function __windowFocusIn():Void
 	{
@@ -1739,7 +1730,7 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	private function __refreshMouseCursor(?stack:Array<DisplayObject>):Void
 	{
-		#if ((!lime_flight && lime) || openfl_flight_web || openfl_flight_native_host)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		if (window == null) return;
 		if (Mouse.__hidden || Mouse.__cursor != MouseCursor.AUTO)
 		{
@@ -1761,11 +1752,7 @@ class Stage extends DisplayObjectContainer implements IModule
 				if (cursor != null) break;
 			}
 		}
-		#if (!lime_flight && lime && !openfl_flight_native_host)
-		window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
-		#else
 		@:privateAccess window.__setSystemCursor(cursor == null ? MouseCursor.ARROW : cursor);
-		#end
 		#end
 	}
 
@@ -1860,131 +1847,6 @@ class Stage extends DisplayObjectContainer implements IModule
 		#end
 	}
 
-	#if (!lime_flight && lime && !openfl_flight_native_host)
-	@:noCompletion private function __registerLegacyLimeModule(application:Application):Void
-	{
-		this.application = application;
-		application.onUpdate.add(__onLimeUpdate);
-		if (window != null)
-		{
-			window.onClose.add(__onLimeWindowClose);
-			window.onFocusIn.add(__onLimeWindowFocusIn);
-			window.onFocusOut.add(__onLimeWindowFocusOut);
-			window.onFullscreen.add(__onLimeWindowFullscreen);
-			window.onKeyDown.add(__onLimeKeyDown);
-			window.onKeyUp.add(__onLimeKeyUp);
-			window.onLeave.add(__onLimeWindowLeave);
-			window.onMouseDown.add(__onLimeMouseDown);
-			window.onMouseMove.add(__onLimeMouseMove);
-			window.onMouseMoveRelative.add(__onLimeMouseMoveRelative);
-			window.onMouseUp.add(__onLimeMouseUp);
-			window.onMouseWheel.add(__onLimeMouseWheel);
-			window.onResize.add(__onLimeWindowResize);
-		}
-	}
-
-	@:noCompletion private function __unregisterLegacyLimeModule(application:Application):Void
-	{
-		application.onUpdate.remove(__onLimeUpdate);
-		if (window != null)
-		{
-			window.onClose.remove(__onLimeWindowClose);
-			window.onFocusIn.remove(__onLimeWindowFocusIn);
-			window.onFocusOut.remove(__onLimeWindowFocusOut);
-			window.onFullscreen.remove(__onLimeWindowFullscreen);
-			window.onKeyDown.remove(__onLimeKeyDown);
-			window.onKeyUp.remove(__onLimeKeyUp);
-			window.onLeave.remove(__onLimeWindowLeave);
-			window.onMouseDown.remove(__onLimeMouseDown);
-			window.onMouseMove.remove(__onLimeMouseMove);
-			window.onMouseMoveRelative.remove(__onLimeMouseMoveRelative);
-			window.onMouseUp.remove(__onLimeMouseUp);
-			window.onMouseWheel.remove(__onLimeMouseWheel);
-			window.onResize.remove(__onLimeWindowResize);
-		}
-	}
-
-	@:noCompletion private function __onLimeUpdate(deltaTime:Int):Void
-	{
-		__deltaTime = deltaTime;
-		__dispatchPendingMouseEvent();
-	}
-
-	@:noCompletion private function __onLimeWindowClose():Void
-	{
-		__broadcastEvent(new Event(Event.DEACTIVATE));
-	}
-
-	@:noCompletion private function __onLimeWindowFocusIn():Void
-	{
-		__windowFocusIn();
-	}
-
-	@:noCompletion private function __onLimeWindowFocusOut():Void
-	{
-		__windowFocusOut();
-	}
-
-	@:noCompletion private function __onLimeWindowFullscreen():Void
-	{
-		__syncWindowFullscreen();
-	}
-
-	@:noCompletion private function __dispatchKeyboardEvent(type:String, key:KeyCode, modifier:KeyModifier):KeyboardEvent
-	{
-		var keyCode = Keyboard.__convertKeyCode(key);
-		return __dispatchKey(type, Keyboard.__getCharCode(keyCode, modifier.shiftKey, modifier.capsLock), keyCode, Keyboard.__getKeyLocation(key),
-			modifier.ctrlKey, modifier.altKey, modifier.shiftKey, modifier.metaKey);
-	}
-
-	@:noCompletion private function __onLimeKeyDown(key:KeyCode, modifier:KeyModifier):Void
-	{
-		if (__dispatchKeyboardEvent(KeyboardEvent.KEY_DOWN, key, modifier).isDefaultPrevented() || __cancelKeySignal) window.onKeyDown.cancel();
-	}
-
-	@:noCompletion private function __onLimeKeyUp(key:KeyCode, modifier:KeyModifier):Void
-	{
-		if (__dispatchKeyboardEvent(KeyboardEvent.KEY_UP, key, modifier).isDefaultPrevented() || __cancelKeySignal) window.onKeyUp.cancel();
-	}
-
-	@:noCompletion private function __onLimeMouseDown(x:Float, y:Float, button:Int):Void
-	{
-		__dispatchPendingMouseEvent();
-		__onMouseButton(Std.int(x * window.scale), Std.int(y * window.scale), button, true, window.clickCount);
-		if (!showDefaultContextMenu && button == 2) window.onMouseDown.cancel();
-	}
-
-	@:noCompletion private function __onLimeMouseMove(x:Float, y:Float):Void
-	{
-		__queueMouseMove(Std.int(x * window.scale), Std.int(y * window.scale));
-	}
-
-	@:noCompletion private function __onLimeMouseMoveRelative(x:Float, y:Float):Void {}
-
-	@:noCompletion private function __onLimeMouseUp(x:Float, y:Float, button:Int):Void
-	{
-		__dispatchPendingMouseEvent();
-		__onMouseButton(Std.int(x * window.scale), Std.int(y * window.scale), button, false, window.clickCount);
-		if (!showDefaultContextMenu && button == 2) window.onMouseUp.cancel();
-	}
-
-	@:noCompletion private function __onLimeMouseWheel(deltaX:Float, deltaY:Float, deltaMode:MouseWheelMode):Void
-	{
-		__dispatchPendingMouseEvent();
-		var delta = deltaMode == MouseWheelMode.PIXELS ? deltaY * window.scale : deltaY;
-		if (__onMouseWheel(delta).isDefaultPrevented()) window.onMouseWheel.cancel();
-	}
-
-	@:noCompletion private function __onLimeWindowLeave():Void
-	{
-		__onWindowLeave();
-	}
-
-	@:noCompletion private function __onLimeWindowResize(width:Int, height:Int):Void
-	{
-		__resize();
-	}
-	#end
 
 	@:noCompletion private static function get_supportsOrientationChange():Bool return false;
 	@:noCompletion private function get_autoOrients():Bool return __autoOrients;

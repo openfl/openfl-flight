@@ -218,8 +218,6 @@ class Screen extends EventDispatcher
 		__flightHost = cast FlightHostWeb.webScreenHost;
 		#elseif (clay && sys)
 		__flightHost = cast FlightHostClay.createClayHost();
-		#elseif ((!lime_flight && lime) && sys)
-		if (LimeApplication.current != null) __flightHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
 		#end
 
 		if (__flightHost == null)
