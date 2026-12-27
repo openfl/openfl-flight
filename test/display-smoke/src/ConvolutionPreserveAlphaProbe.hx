@@ -12,9 +12,7 @@ class ConvolutionPreserveAlphaProbe
 		#if harness_capture
 		trace(harness.CaptureProvenance.requireReference());
 		#end
-		#if (sys && !harness_capture)
-		final limeApp = new lime.app.Application();
-		#elseif js
+		#if js
 		final element = js.Browser.document.createDivElement();
 		element.style.width = "60px";
 		element.style.height = "24px";
@@ -38,7 +36,8 @@ class ConvolutionPreserveAlphaProbe
 		final stage = window.stage;
 		stage.color = background;
 		#if sys
-		final captureWindow = #if harness_capture window #else limeApp.window #end;
+		// openfl.display.Window is a lime.ui.Window, as in stock OpenFL, so it reads its own pixels
+		final captureWindow = window;
 		#end
 		final source = new BitmapData(8, 8, true, 0x804080C0);
 		source.fillRect(new Rectangle(4, 0, 4, 8), 0x40E08040);

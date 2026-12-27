@@ -33,9 +33,7 @@ class FilterPixelCapture
 		#if harness_capture
 		trace(harness.CaptureProvenance.requireReference());
 		#end
-		#if (sys && !harness_capture)
-		final limeApp = new lime.app.Application();
-		#elseif js
+		#if js
 		final element = js.Browser.document.createDivElement();
 		element.style.width = WIDTH + "px";
 		element.style.height = HEIGHT + "px";
@@ -59,7 +57,8 @@ class FilterPixelCapture
 		final stage = window.stage;
 		stage.color = BACKGROUND;
 		#if sys
-		final captureWindow = #if harness_capture window #else limeApp.window #end;
+		// openfl.display.Window is a lime.ui.Window, as in stock OpenFL, so it reads its own pixels
+		final captureWindow = window;
 		#end
 
 		final source = new BitmapData(14, 12, true, 0);

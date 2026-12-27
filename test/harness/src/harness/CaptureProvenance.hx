@@ -13,11 +13,11 @@ using Lambda;
 #end
 
 class CaptureProvenance {
-	public static macro function requireReference(limeVersion:String = "8.3.2"):ExprOf<String> {
+	public static macro function requireReference(limeVersion:String = "8.4.0"):ExprOf<String> {
 		final position = Context.currentPos();
 		final repo = repositoryRoot();
 		requireLime(repo, limeVersion, position);
-		final resolved = requireLibrary(repo, "openfl", "9.5.2", "openfl/Lib.hx", position);
+		final resolved = requireLibrary(repo, "openfl", "9.5.3", "openfl/Lib.hx", position);
 		return macro $v{resolved};
 	}
 
