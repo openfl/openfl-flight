@@ -2618,8 +2618,8 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	private static function vertexBufferOffset(pointer:DataPointer):Int
 	{
-		if (pointer?.bytes != null) throw new haxe.Exception("The active OpenGL context requires a bound buffer and a byte offset.");
-		return pointer?.offset ?? 0;
+		if (DataPointer.__hasBuffer(pointer)) throw new haxe.Exception("The active OpenGL context requires a bound buffer and a byte offset.");
+		return DataPointer.__numberOf(pointer);
 	}
 
 	public inline function enableVertexAttribArray(index:Int):Void
@@ -2714,17 +2714,17 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 			case GL.ALIASED_LINE_WIDTH_RANGE, GL.ALIASED_POINT_SIZE_RANGE, GL.COLOR_CLEAR_VALUE:
 				final result = new Float32Array(pname == GL.COLOR_CLEAR_VALUE ? 4 : 2);
 				final output:DataPointer = result;
-				gl.getFloatv(pname, output.bytes, output.offset);
+				gl.getFloatv(pname, DataPointer.__bytesOf(output), DataPointer.__offsetOf(output));
 				result;
 			case GL.SCISSOR_BOX:
 				final result = new Int32Array(4);
 				final output:DataPointer = result;
-				gl.getIntegerv(pname, output.bytes, output.offset);
+				gl.getIntegerv(pname, DataPointer.__bytesOf(output), DataPointer.__offsetOf(output));
 				result;
 			case GL.COMPRESSED_TEXTURE_FORMATS:
 				final result = new UInt32Array(gl.getInteger(GL.NUM_COMPRESSED_TEXTURE_FORMATS));
 				final output:DataPointer = result;
-				gl.getIntegerv(pname, output.bytes, output.offset);
+				gl.getIntegerv(pname, DataPointer.__bytesOf(output), DataPointer.__offsetOf(output));
 				result;
 			case GL.MAX_VIEWPORT_DIMS, GL.VIEWPORT:
 				new Int32Array((gl.getParameter(pname) : Array<Int>));
@@ -2742,18 +2742,18 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public function bufferData(target:Int, size:Int, srcData:DataPointer, usage:Int):Void
 	{
-		commands().bufferDataRange(target, srcData?.bytes, usage, srcData?.offset ?? 0, size);
+		commands().bufferDataRange(target, DataPointer.__bytesOf(srcData, size), usage, DataPointer.__offsetOf(srcData), size);
 	}
 
 	public function bufferSubData(target:Int, dstByteOffset:Int, size:Int, srcData:DataPointer):Void
 	{
-		commands().bufferSubDataRange(target, dstByteOffset, srcData?.bytes, srcData?.offset ?? 0, size);
+		commands().bufferSubDataRange(target, dstByteOffset, DataPointer.__bytesOf(srcData, size), DataPointer.__offsetOf(srcData), size);
 	}
 
 	public function getBufferSubData(target:Int, offset:DataPointer, size:Int, data:DataPointer):Void
 	{
-		if (offset?.bytes != null) throw new haxe.Exception("OpenGL buffer readback requires a byte offset.");
-		commands().getBufferSubData(target, offset?.offset ?? 0, data?.bytes, data?.offset ?? 0, size);
+		if (DataPointer.__hasBuffer(offset)) throw new haxe.Exception("OpenGL buffer readback requires a byte offset.");
+		commands().getBufferSubData(target, DataPointer.__numberOf(offset), DataPointer.__bytesOf(data, size), DataPointer.__offsetOf(data), size);
 	}
 
 	public function getBufferParameter(target:Int, pname:Int):Dynamic
@@ -2789,17 +2789,17 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function clearBufferfv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
 	{
-		commands().clearBufferfv(buffer, drawbuffer, value?.bytes, value?.offset ?? 0);
+		commands().clearBufferfv(buffer, drawbuffer, DataPointer.__bytesOf(value), DataPointer.__offsetOf(value));
 	}
 
 	public inline function clearBufferiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
 	{
-		commands().clearBufferiv(buffer, drawbuffer, value?.bytes, value?.offset ?? 0);
+		commands().clearBufferiv(buffer, drawbuffer, DataPointer.__bytesOf(value), DataPointer.__offsetOf(value));
 	}
 
 	public inline function clearBufferuiv(buffer:Int, drawbuffer:Int, value:DataPointer):Void
 	{
-		commands().clearBufferuiv(buffer, drawbuffer, value?.bytes, value?.offset ?? 0);
+		commands().clearBufferuiv(buffer, drawbuffer, DataPointer.__bytesOf(value), DataPointer.__offsetOf(value));
 	}
 
 	public function bindFramebuffer(target:Int, framebuffer:GLFramebuffer):Void
@@ -2835,7 +2835,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	@:allow(lime.graphics.WebGL2RenderContext)
 	private inline function readPixelsView(x:Int, y:Int, width:Int, height:Int, format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().readPixelsRange(x, y, width, height, format, type, data?.bytes, data?.offset ?? 0, available);
+		commands().readPixelsRange(x, y, width, height, format, type, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function texImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int, format:Int,
@@ -2849,7 +2849,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, border:Int,
 			format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().texImage2DRange(target, level, internalformat, width, height, border, format, type, data?.bytes, data?.offset ?? 0, available);
+		commands().texImage2DRange(target, level, internalformat, width, height, border, format, type, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function texImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int, border:Int,
@@ -2863,7 +2863,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
 			border:Int, format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().texImage3DRange(target, level, internalformat, width, height, depth, border, format, type, data?.bytes, data?.offset ?? 0, available);
+		commands().texImage3DRange(target, level, internalformat, width, height, depth, border, format, type, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function texSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int, format:Int,
@@ -2877,7 +2877,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
 			format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().texSubImage2DRange(target, level, xoffset, yoffset, width, height, format, type, data?.bytes, data?.offset ?? 0, available);
+		commands().texSubImage2DRange(target, level, xoffset, yoffset, width, height, format, type, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function texSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int, height:Int,
@@ -2891,7 +2891,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
 			height:Int, depth:Int, format:Int, type:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().texSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, data?.bytes, data?.offset ?? 0, available);
+		commands().texSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function texStorage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int):Void
@@ -2947,7 +2947,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getFramebufferAttachmentParameteriv(target:Int, attachment:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getFramebufferAttachmentParameteriv(target, attachment, pname, params?.bytes, params?.offset ?? 0);
+		commands().getFramebufferAttachmentParameteriv(target, attachment, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public function getRenderbufferParameter(target:Int, pname:Int):Dynamic
@@ -2962,7 +2962,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getRenderbufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getRenderbufferParameteriv(target, pname, params?.bytes, params?.offset ?? 0);
+		commands().getRenderbufferParameteriv(target, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public function framebufferTexture2D(target:Int, attachment:Int, textarget:Int, texture:GLTexture, level:Int):Void
@@ -2997,8 +2997,8 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	private static function bufferOffset(value:DataPointer):Int
 	{
-		if (value?.bytes != null) throw new haxe.Exception("An OpenGL buffer offset must be numeric.");
-		return value?.offset ?? 0;
+		if (DataPointer.__hasBuffer(value)) throw new haxe.Exception("An OpenGL buffer offset must be numeric.");
+		return DataPointer.__numberOf(value);
 	}
 
 	public inline function beginTransformFeedback(primitiveNode:Int):Void
@@ -3068,7 +3068,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function vertexAttrib1fv(index:Int, v:DataPointer):Void
 	{
-		commands().vertexAttrib1fv(index, v?.bytes, v?.offset ?? 0);
+		commands().vertexAttrib1fv(index, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function vertexAttrib2f(index:Int, v0:Float, v1:Float):Void
@@ -3078,7 +3078,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function vertexAttrib2fv(index:Int, v:DataPointer):Void
 	{
-		commands().vertexAttrib2fv(index, v?.bytes, v?.offset ?? 0);
+		commands().vertexAttrib2fv(index, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function vertexAttrib3f(index:Int, v0:Float, v1:Float, v2:Float):Void
@@ -3088,7 +3088,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function vertexAttrib3fv(index:Int, v:DataPointer):Void
 	{
-		commands().vertexAttrib3fv(index, v?.bytes, v?.offset ?? 0);
+		commands().vertexAttrib3fv(index, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function vertexAttrib4f(index:Int, v0:Float, v1:Float, v2:Float, v3:Float):Void
@@ -3098,7 +3098,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function vertexAttrib4fv(index:Int, v:DataPointer):Void
 	{
-		commands().vertexAttrib4fv(index, v?.bytes, v?.offset ?? 0);
+		commands().vertexAttrib4fv(index, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function vertexAttribI4i(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
@@ -3108,7 +3108,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function vertexAttribI4iv(index:Int, v:DataPointer):Void
 	{
-		commands().vertexAttribI4iv(index, v?.bytes, v?.offset ?? 0);
+		commands().vertexAttribI4iv(index, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function vertexAttribI4ui(index:Int, v0:Int, v1:Int, v2:Int, v3:Int):Void
@@ -3118,7 +3118,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function vertexAttribI4uiv(index:Int, v:DataPointer):Void
 	{
-		commands().vertexAttribI4uiv(index, v?.bytes, v?.offset ?? 0);
+		commands().vertexAttribI4uiv(index, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function getVertexAttribf(index:Int, pname:Int):Float
@@ -3128,7 +3128,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getVertexAttribfv(index:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getVertexAttribfv(index, pname, params?.bytes, params?.offset ?? 0);
+		commands().getVertexAttribfv(index, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getVertexAttribi(index:Int, pname:Int):Int
@@ -3138,7 +3138,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getVertexAttribiv(index:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getVertexAttribiv(index, pname, params?.bytes, params?.offset ?? 0);
+		commands().getVertexAttribiv(index, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getVertexAttribIi(index:Int, pname:Int):Int
@@ -3148,7 +3148,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getVertexAttribIiv(index:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getVertexAttribIiv(index, pname, params?.bytes, params?.offset ?? 0);
+		commands().getVertexAttribIiv(index, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getVertexAttribIui(index:Int, pname:Int):Int
@@ -3158,7 +3158,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getVertexAttribIuiv(index:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getVertexAttribIuiv(index, pname, params?.bytes, params?.offset ?? 0);
+		commands().getVertexAttribIuiv(index, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getVertexAttrib(index:Int, pname:Int):Dynamic
@@ -3173,12 +3173,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getTexParameterfv(target:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getTexParameterVector(target, pname, true, params?.bytes, params?.offset ?? 0);
+		commands().getTexParameterVector(target, pname, true, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getTexParameteriv(target:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getTexParameterVector(target, pname, false, params?.bytes, params?.offset ?? 0);
+		commands().getTexParameterVector(target, pname, false, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function invalidateFramebuffer(target:Int, attachments:Array<Int>):Void
@@ -3201,7 +3201,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadCompressedTexImage2D(target:Int, level:Int, internalformat:Int, width:Int, height:Int,
 			border:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().compressedTexImage2DRange(target, level, internalformat, width, height, border, imageSize, data?.bytes, data?.offset ?? 0, available);
+		commands().compressedTexImage2DRange(target, level, internalformat, width, height, border, imageSize, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function compressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int, depth:Int,
@@ -3214,7 +3214,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadCompressedTexImage3D(target:Int, level:Int, internalformat:Int, width:Int, height:Int,
 			depth:Int, border:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().compressedTexImage3DRange(target, level, internalformat, width, height, depth, border, imageSize, data?.bytes, data?.offset ?? 0, available);
+		commands().compressedTexImage3DRange(target, level, internalformat, width, height, depth, border, imageSize, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function compressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
@@ -3227,7 +3227,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadCompressedTexSubImage2D(target:Int, level:Int, xoffset:Int, yoffset:Int, width:Int, height:Int,
 			format:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().compressedTexSubImage2DRange(target, level, xoffset, yoffset, width, height, format, imageSize, data?.bytes, data?.offset ?? 0, available);
+		commands().compressedTexSubImage2DRange(target, level, xoffset, yoffset, width, height, format, imageSize, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function compressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
@@ -3240,7 +3240,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	private inline function uploadCompressedTexSubImage3D(target:Int, level:Int, xoffset:Int, yoffset:Int, zoffset:Int, width:Int,
 			height:Int, depth:Int, format:Int, imageSize:Int, data:DataPointer, available:Null<Int>):Void
 	{
-		commands().compressedTexSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, data?.bytes, data?.offset ?? 0, available);
+		commands().compressedTexSubImage3DRange(target, level, xoffset, yoffset, zoffset, width, height, depth, format, imageSize, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data), available);
 	}
 
 	public inline function mapBufferRange(target:Int, offset:DataPointer, length:Int, access:Int):DataPointer
@@ -3274,12 +3274,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getBufferParameteriv(target:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getBufferParameteriv(target, pname, params?.bytes, params?.offset ?? 0);
+		commands().getBufferParameteriv(target, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getBufferParameteri64v(target:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getBufferParameteri64v(target, pname, params?.bytes, params?.offset ?? 0);
+		commands().getBufferParameteri64v(target, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getProgramBinary(program:GLProgram, binaryFormat:Int):Bytes
@@ -3289,7 +3289,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function programBinary(program:GLProgram, binaryFormat:Int, binary:DataPointer, length:Int):Void
 	{
-		commands().programBinary(objectName(NativeGLObjectType.PROGRAM, program), binaryFormat, binary?.bytes, binary?.offset ?? 0, length);
+		commands().programBinary(objectName(NativeGLObjectType.PROGRAM, program), binaryFormat, DataPointer.__bytesOf(binary), DataPointer.__offsetOf(binary), length);
 	}
 
 	public inline function programParameteri(program:GLProgram, pname:Int, value:Int):Void
@@ -3299,7 +3299,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function shaderBinary(shaders:Array<GLShader>, binaryformat:Int, binary:DataPointer, length:Int):Void
 	{
-		commands().shaderBinary([for (shader in shaders) objectName(NativeGLObjectType.SHADER, shader)], binaryformat, binary?.bytes, binary?.offset ?? 0, length);
+		commands().shaderBinary([for (shader in shaders) objectName(NativeGLObjectType.SHADER, shader)], binaryformat, DataPointer.__bytesOf(binary), DataPointer.__offsetOf(binary), length);
 	}
 
 	public inline function getUniformf(program:GLProgram, location:GLUniformLocation):Float
@@ -3309,7 +3309,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getUniformfv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
 	{
-		commands().getUniformfv(objectName(NativeGLObjectType.PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+		commands().getUniformfv(objectName(NativeGLObjectType.PROGRAM, program), location, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getUniformi(program:GLProgram, location:GLUniformLocation):Int
@@ -3319,7 +3319,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getUniformiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
 	{
-		commands().getUniformiv(objectName(NativeGLObjectType.PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+		commands().getUniformiv(objectName(NativeGLObjectType.PROGRAM, program), location, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getUniformui(program:GLProgram, location:GLUniformLocation):Int
@@ -3329,7 +3329,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getUniformuiv(program:GLProgram, location:GLUniformLocation, params:DataPointer):Void
 	{
-		commands().getUniformuiv(objectName(NativeGLObjectType.PROGRAM, program), location, params?.bytes, params?.offset ?? 0);
+		commands().getUniformuiv(objectName(NativeGLObjectType.PROGRAM, program), location, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public function getUniform(program:GLProgram, location:GLUniformLocation):Dynamic
@@ -3367,12 +3367,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getActiveUniformBlockiv(program:GLProgram, uniformBlockIndex:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getActiveUniformBlockiv(objectName(NativeGLObjectType.PROGRAM, program), uniformBlockIndex, pname, params?.bytes, params?.offset ?? 0);
+		commands().getActiveUniformBlockiv(objectName(NativeGLObjectType.PROGRAM, program), uniformBlockIndex, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getActiveUniformsiv(program:GLProgram, uniformIndices:Array<Int>, pname:Int, params:DataPointer):Void
 	{
-		commands().getActiveUniformsiv(objectName(NativeGLObjectType.PROGRAM, program), uniformIndices, pname, params?.bytes, params?.offset ?? 0);
+		commands().getActiveUniformsiv(objectName(NativeGLObjectType.PROGRAM, program), uniformIndices, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public function getActiveUniforms(program:GLProgram, uniformIndices:Array<Int>, pname:Int):Dynamic
@@ -3390,7 +3390,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 		{
 			final values = new UInt32Array(backend.getActiveUniformBlocki(id, uniformBlockIndex, GL.UNIFORM_BLOCK_ACTIVE_UNIFORMS));
 			final data:DataPointer = values;
-			backend.getActiveUniformBlockiv(id, uniformBlockIndex, pname, data.bytes, data.offset);
+			backend.getActiveUniformBlockiv(id, uniformBlockIndex, pname, DataPointer.__bytesOf(data), DataPointer.__offsetOf(data));
 			return values;
 		}
 		final value = backend.getActiveUniformBlocki(id, uniformBlockIndex, pname);
@@ -3423,7 +3423,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getBooleanv(pname:Int, params:DataPointer):Void
 	{
-		commands().getBooleanv(pname, params?.bytes, params?.offset ?? 0);
+		commands().getBooleanv(pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getFloat(pname:Int):Float
@@ -3433,7 +3433,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getFloatv(pname:Int, params:DataPointer):Void
 	{
-		commands().getFloatv(pname, params?.bytes, params?.offset ?? 0);
+		commands().getFloatv(pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getInteger64(pname:Int):Int64
@@ -3448,22 +3448,22 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getIntegerv(pname:Int, params:DataPointer):Void
 	{
-		commands().getIntegerv(pname, params?.bytes, params?.offset ?? 0);
+		commands().getIntegerv(pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getInteger64v(pname:Int, params:DataPointer):Void
 	{
-		commands().getInteger64v(pname, params?.bytes, params?.offset ?? 0);
+		commands().getInteger64v(pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getIntegeri_v(pname:Int, index:Int, params:DataPointer):Void
 	{
-		commands().getIntegeri_v(pname, index, params?.bytes, params?.offset ?? 0);
+		commands().getIntegeri_v(pname, index, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getInteger64i_v(pname:Int, index:Int, params:DataPointer):Void
 	{
-		commands().getInteger64i_v(pname, index, params?.bytes, params?.offset ?? 0);
+		commands().getInteger64i_v(pname, index, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public function getIndexedParameter(target:Int, index:Int):Dynamic
@@ -3502,7 +3502,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getInternalformativ(target:Int, internalformat:Int, pname:Int, bufSize:Int, params:DataPointer):Void
 	{
-		commands().getInternalformativ(target, internalformat, pname, bufSize, params?.bytes, params?.offset ?? 0);
+		commands().getInternalformativ(target, internalformat, pname, bufSize, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public function getInternalformatParameter(target:Int, internalformat:Int, pname:Int):Dynamic
@@ -3512,7 +3512,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 		final count = backend.getInternalformati(target, internalformat, 0x9380); // NUM_SAMPLE_COUNTS
 		final samples = new Int32Array(count);
 		final pointer:DataPointer = samples;
-		backend.getInternalformativ(target, internalformat, pname, count, pointer.bytes, pointer.offset);
+		backend.getInternalformativ(target, internalformat, pname, count, DataPointer.__bytesOf(pointer), DataPointer.__offsetOf(pointer));
 		return samples;
 	}
 
@@ -3558,7 +3558,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getSyncParameteriv(sync:GLSync, pname:Int, params:DataPointer):Void
 	{
-		commands().getSyncParameteriv(sync.unwrap(), pname, params?.bytes, params?.offset ?? 0);
+		commands().getSyncParameteriv(sync.unwrap(), pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getShaderSource(shader:GLShader):String
@@ -3573,12 +3573,12 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getShaderiv(shader:GLShader, pname:Int, params:DataPointer):Void
 	{
-		commands().getShaderiv(objectName(NativeGLObjectType.SHADER, shader), pname, params?.bytes, params?.offset ?? 0);
+		commands().getShaderiv(objectName(NativeGLObjectType.SHADER, shader), pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getProgramiv(program:GLProgram, pname:Int, params:DataPointer):Void
 	{
-		commands().getProgramiv(objectName(NativeGLObjectType.PROGRAM, program), pname, params?.bytes, params?.offset ?? 0);
+		commands().getProgramiv(objectName(NativeGLObjectType.PROGRAM, program), pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function validateProgram(program:GLProgram):Void
@@ -3743,107 +3743,107 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function uniform1fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform1fv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform1fv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform1iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform1iv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform1iv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform1uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform1uiv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform1uiv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform2fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform2fv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform2fv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform2iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform2iv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform2iv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform2uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform2uiv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform2uiv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform3fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform3fv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform3fv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform3iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform3iv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform3iv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform3uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform3uiv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform3uiv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform4fv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform4fvRange(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform4fvRange(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform4iv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform4iv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform4iv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniform4uiv(location:GLUniformLocation, count:Int, v:DataPointer):Void
 	{
-		commands().uniform4uiv(location, count, v?.bytes, v?.offset ?? 0);
+		commands().uniform4uiv(location, count, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix2fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix2fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix2x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix2x3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix2x3fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix2x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix2x4fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix2x4fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix3fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix3x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix3x2fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix3x2fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix3x4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix3x4fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix3x4fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix4fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix4fvRange(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix4fvRange(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix4x2fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix4x2fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix4x2fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public inline function uniformMatrix4x3fv(location:GLUniformLocation, count:Int, transpose:Bool, v:DataPointer):Void
 	{
-		commands().uniformMatrix4x3fv(location, count, transpose, v?.bytes, v?.offset ?? 0);
+		commands().uniformMatrix4x3fv(location, count, transpose, DataPointer.__bytesOf(v), DataPointer.__offsetOf(v));
 	}
 
 	public function getContextAttributes():GLContextAttributes
@@ -4012,7 +4012,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getQueryiv(target:Int, pname:Int, params:DataPointer):Void
 	{
-		commands().getQueryiv(target, pname, params?.bytes, params?.offset ?? 0);
+		commands().getQueryiv(target, pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function getQueryObjectui(query:GLQuery, pname:Int):Int
@@ -4022,7 +4022,7 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 
 	public inline function getQueryObjectuiv(query:GLQuery, pname:Int, params:DataPointer):Void
 	{
-		commands().getQueryObjectuiv(GLObject.unwrap(query), pname, params?.bytes, params?.offset ?? 0);
+		commands().getQueryObjectuiv(GLObject.unwrap(query), pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params));
 	}
 
 	public inline function createSampler():GLSampler
@@ -4079,13 +4079,13 @@ abstract NativeOpenGLRenderContext(NativeGLCommands) from NativeGLCommands to Na
 	public inline function getSamplerParameterfv(sampler:GLSampler, pname:Int, params:DataPointer):Void
 	{
 		final gl = commands();
-		gl.getSamplerParameterVector(gl.objectName(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler)), pname, params?.bytes, params?.offset ?? 0, true);
+		gl.getSamplerParameterVector(gl.objectName(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler)), pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params), true);
 	}
 
 	public inline function getSamplerParameteriv(sampler:GLSampler, pname:Int, params:DataPointer):Void
 	{
 		final gl = commands();
-		gl.getSamplerParameterVector(gl.objectName(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler)), pname, params?.bytes, params?.offset ?? 0, false);
+		gl.getSamplerParameterVector(gl.objectName(NativeGLObjectType.SAMPLER, GLObject.unwrap(sampler)), pname, DataPointer.__bytesOf(params), DataPointer.__offsetOf(params), false);
 	}
 
 	public function getExtension(name:String):Dynamic

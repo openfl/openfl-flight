@@ -5892,3 +5892,23 @@ to (50, 10) is stroked and the fill starts there (Adobe ActionScript 3.0 referen
 path at `beginFill`, so the segment has no start point and is not drawn (`00000000`); the fill does start at the pen
 on both. openfl-flight draws the segment (`FF00FF00`). Covered by `GraphicsCommandOrderCapture`'s `FLASH_OVER_STOCK`
 case "line carried across beginFill"; its "fill begun at the pen" case matches stock.
+
+## lime.utils.DataPointer keeps its buffer (review ruling, 2026-12-27)
+
+Lime 8.4.0's native `DataPointer` is `abstract DataPointer(Float)`: a raw address. lime-flight's holds the Haxe
+`Bytes` and an offset (or, for a `CFFIPointer` or a number cast to `DataPointer`, a native address), because its
+GL, Cairo and HarfBuzz layers hand Flight a buffer and an offset rather than an address.
+
+- **Divergence:** a lime-flight `DataPointer` keeps its `Bytes` alive; Lime's address does not (Lime relies on the
+  caller holding them). The underlying type differs, so the public API check carries one allow-list entry
+  (`lime.utils.DataPointer`, CHANGED on hashlink, hxcpp and mobile). The `@:forward(bytes, offset)` lime-flight
+  used to expose is gone; internal code reads the pointer through `DataPointer.__bytesOf`, `__offsetOf`,
+  `__hasBuffer` and `__numberOf`.
+- **Behaviour as Lime:** every conversion Lime declares (Int, Bytes, BytesData, ArrayBuffer, ArrayBufferView,
+  BytePointer, CFFIPointer, cpp Pointer), conversion to Float, `+` and `-` with an Int or a DataPointer, and the
+  comparisons. A number cast to `DataPointer` is an address: calls that take data read from it (viewed in place,
+  not copied), and calls that take an offset into a bound buffer use the number. Stock `AL` takes
+  `ArrayBufferView`, never `DataPointer`, so only GL and Cairo calls take one. Covered by
+  `LimePackageBehavior.dataPointer` in the Lime behaviour probe, matched against Lime 8.4.0 on HashLink and hxcpp.
+- **Revisit** making it a Float address (review's option A: every consumer turns an address back into memory) if
+  real code depends on the representation.

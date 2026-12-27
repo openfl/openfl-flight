@@ -7,6 +7,7 @@ import lime._internal.flight.FontFamily;
 import haxe.io.Bytes;
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.utils.Bytes as LimeBytes;
+import lime.utils.DataPointer;
 #end
 
 abstract HBFace(CFFIPointer) from CFFIPointer to CFFIPointer
@@ -167,8 +168,9 @@ private class FaceState extends ManagedHandle
 	{
 		if (blob.length == 0) return fallback;
 		final data = blob.data;
-		final bytes = data.bytes ?? copyBytes();
-		final start = data.bytes == null ? 0 : data.offset;
+		final buffer = DataPointer.__hasBuffer(data);
+		final bytes = buffer ? DataPointer.__bytesOf(data) : copyBytes();
+		final start = buffer ? DataPointer.__offsetOf(data) : 0;
 		final table = FontFamily.table(bytes, blob.length, tag, tableIndex, start);
 		if (table == null || table.length < field + 2) return fallback;
 		final offset = table.offset + field;

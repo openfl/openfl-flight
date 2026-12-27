@@ -1,4 +1,19 @@
 {
+  "lime.utils.DataPointer": {
+    "kinds": [
+      "CHANGED"
+    ],
+    "profiles": [
+      "hashlink",
+      "hxcpp",
+      "mobile"
+    ],
+    "signatures": {
+      "openfl": "abstract DataPointer ( DataPointerType ) to DataPointerType [@:transitive]",
+      "flight": "abstract DataPointer ( Dynamic ) [@:transitive]"
+    },
+    "reason": "Lime's native DataPointer is a raw address (a Float). lime-flight's holds its Haxe buffer and an offset, or an address, so a DataPointer keeps its Bytes alive while Lime's does not. Every conversion and operator Lime declares behaves as Lime's, a number cast to DataPointer works as an address in GL calls, and converting to Float still gives the address (test/harness/lime LimePackageBehavior.dataPointer, matched against Lime 8.4.0 on HashLink and hxcpp). Review ruling 2026-12-27; agents/flight-gaps.md."
+  },
   "openfl.display.Application": {
     "kinds": [
       "CHANGED"

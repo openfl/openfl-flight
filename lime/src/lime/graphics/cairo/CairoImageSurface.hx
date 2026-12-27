@@ -29,8 +29,9 @@ abstract CairoImageSurface(CairoSurface) from CairoSurface to CairoSurface from 
 
 	public static function create(data:DataPointer, format:CairoFormat, width:Int, height:Int, stride:Int):CairoSurface
 	{
-		if (data == null || data.bytes == null) throw new haxe.Exception("A Cairo image surface requires a pixel buffer.");
-		final context = new CairoImageContext(width, height, data.bytes, format, data.offset, stride);
+		final pixels = DataPointer.__bytesOf(data, stride * height);
+		if (pixels == null) throw new haxe.Exception("A Cairo image surface requires a pixel buffer.");
+		final context = new CairoImageContext(width, height, pixels, format, DataPointer.__offsetOf(data), stride);
 		return new CairoSurface({context: context, data: data, format: format, stride: stride});
 	}
 
