@@ -8,6 +8,7 @@ import lime.media.openal.ALContext;
 import lime.media.openal.ALDevice;
 import lime.media.openal.ALSource;
 import lime.utils.ArrayBufferView;
+import haxe.io.Bytes;
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -90,113 +91,58 @@ class OpenALAudioContext
 	public var ENUMERATE_ALL_EXT:Int = 1;
 	public var DEFAULT_ALL_DEVICES_SPECIFIER:Int = 0x1012;
 	public var ALL_DEVICES_SPECIFIER:Int = 0x1013;
+	/**
+		The name to read with `getStringList` for the names of the capture
+		devices, when `device` is `null`, or with `getString` for an open capture
+		device's name.
+	**/
+	public var CAPTURE_DEVICE_SPECIFIER:Int = 0x310;
+	/**
+		The name to read with `getString` for the name of the default capture
+		device, when `device` is `null`.
+	**/
+	public var CAPTURE_DEFAULT_DEVICE_SPECIFIER:Int = 0x311;
+	/**
+		The name to read with `getIntegerv` for the number of sample frames a
+		capture device holds, which is how many `captureSamples` can take.
+	**/
+	public var CAPTURE_SAMPLES:Int = 0x312;
+	/**
+		The device type of playback devices, for `eventIsSupported`, from the
+		`ALC_SOFT_system_events` extension of OpenAL Soft.
+	**/
+	public var PLAYBACK_DEVICE_SOFT:Int = 0x19D4;
+	/**
+		The device type of capture devices, for `eventIsSupported`, from the
+		`ALC_SOFT_system_events` extension of OpenAL Soft.
+	**/
+	public var CAPTURE_DEVICE_SOFT:Int = 0x19D5;
+	/**
+		The event type of the system's default device changing, for
+		`eventIsSupported`.
+	**/
+	public var EVENT_TYPE_DEFAULT_DEVICE_CHANGED_SOFT:Int = 0x19D6;
+	/**
+		The event type of a device being added to the system, for
+		`eventIsSupported`.
+	**/
+	public var EVENT_TYPE_DEVICE_ADDED_SOFT:Int = 0x19D7;
+	/**
+		The event type of a device being removed from the system, for
+		`eventIsSupported`.
+	**/
+	public var EVENT_TYPE_DEVICE_REMOVED_SOFT:Int = 0x19D8;
+	/**
+		What `eventIsSupported` returns when OpenAL can report the event.
+	**/
+	public var EVENT_SUPPORTED_SOFT:Int = 0x19D9;
+	/**
+		What `eventIsSupported` returns when OpenAL can't report the event, or
+		doesn't have the `ALC_SOFT_system_events` extension.
+	**/
+	public var EVENT_NOT_SUPPORTED_SOFT:Int = 0x19DA;
 
 	@:noCompletion private function new() {}
-
-	public function closeDevice(device:ALDevice):Bool
-	{
-		return ALC.closeDevice(device);
-	}
-
-	public function createContext(device:ALDevice, attrlist:Array<Int> = null):ALContext
-	{
-		return ALC.createContext(device, attrlist);
-	}
-
-	public function destroyContext(context:ALContext):Void
-	{
-		if (context == null) return;
-		ALC.destroyContext(context);
-	}
-
-	public function getContextsDevice(context:ALContext):ALDevice
-	{
-		if (context == null) return null;
-		return ALC.getContextsDevice(context);
-	}
-
-	public function getCurrentContext():ALContext
-	{
-		return ALC.getCurrentContext();
-	}
-
-	public function getError(device:ALDevice = null):Int
-	{
-		if (device == null)
-		{
-			return AL.getError();
-		}
-		else
-		{
-			return ALC.getError(device);
-		}
-	}
-
-	public function getErrorString(device:ALDevice = null):String
-	{
-		if (device == null)
-		{
-			return AL.getErrorString();
-		}
-		else
-		{
-			return ALC.getErrorString(device);
-		}
-	}
-
-	public function getIntegerv(param:Int, count:Int = 1, device:ALDevice = null):Array<Int>
-	{
-		if (device == null)
-		{
-			return AL.getIntegerv(param, count);
-		}
-		else
-		{
-			return ALC.getIntegerv(device, param, count);
-		}
-	}
-
-	public function getString(param:Int, device:ALDevice = null):String
-	{
-		if (device == null)
-		{
-			return AL.getString(param);
-		}
-		else
-		{
-			return ALC.getString(device, param);
-		}
-	}
-
-	public function makeContextCurrent(context:ALContext):Bool
-	{
-		return ALC.makeContextCurrent(context);
-	}
-
-	public function openDevice(deviceName:String = null):ALDevice
-	{
-		return ALC.openDevice(deviceName);
-	}
-
-	public function pauseDevice(device:ALDevice):Void
-	{
-		ALC.pauseDevice(device);
-	}
-
-	public function processContext(context:ALContext):Void
-	{
-		ALC.processContext(context);
-	}
-
-	public function resumeDevice(device:ALDevice):Void
-	{
-		ALC.resumeDevice(device);
-	}
-
-	public function suspendContext(context:ALContext):Void
-	{
-		ALC.suspendContext(context);
-	}
 
 	public function bufferData(buffer:ALBuffer, format:Int, data:ArrayBufferView, size:Int, freq:Int):Void
 	{
@@ -233,6 +179,16 @@ class OpenALAudioContext
 		AL.bufferiv(buffer, param, values);
 	}
 
+	public function closeDevice(device:ALDevice):Bool
+	{
+		return ALC.closeDevice(device);
+	}
+
+	public function createContext(device:ALDevice, attrlist:Array<Int> = null):ALContext
+	{
+		return ALC.createContext(device, attrlist);
+	}
+
 	public function createBuffer():ALBuffer
 	{
 		return AL.createBuffer();
@@ -263,14 +219,51 @@ class OpenALAudioContext
 		AL.deleteSources(sources);
 	}
 
-	@:deprecated public function genSource():ALSource
+	public function destroyContext(context:ALContext):Void
 	{
-		return AL.createSource();
+		if (context == null) return;
+		ALC.destroyContext(context);
 	}
 
-	@:deprecated public function genBuffer():ALBuffer
+	public function disable(capability:Int):Void
 	{
-		return AL.createBuffer();
+		AL.disable(capability);
+	}
+
+	public function distanceModel(distanceModel:Int):Void
+	{
+		AL.distanceModel(distanceModel);
+	}
+
+	public function dopplerFactor(value:Float):Void
+	{
+		AL.dopplerFactor(value);
+	}
+
+	public function dopplerVelocity(value:Float):Void
+	{
+		AL.dopplerVelocity(value);
+	}
+
+	public function enable(capability:Int):Void
+	{
+		AL.enable(capability);
+	}
+
+	/**
+		Returns `EVENT_SUPPORTED_SOFT` if OpenAL can report `eventType`, one of the
+		`EVENT_TYPE_*_SOFT` values, for `deviceType`, which is `PLAYBACK_DEVICE_SOFT`
+		or `CAPTURE_DEVICE_SOFT`, on this system. Returns `EVENT_NOT_SUPPORTED_SOFT`
+		otherwise, and without the `ALC_SOFT_system_events` extension of OpenAL Soft.
+	**/
+	public function eventIsSupported(eventType:Int, deviceType:Int):Int
+	{
+		return ALC.eventIsSupported(eventType, deviceType);
+	}
+
+	@:deprecated public function genSource():ALSource
+	{
+		return createSource();
 	}
 
 	public function genSources(n:Int):Array<ALSource>
@@ -278,9 +271,24 @@ class OpenALAudioContext
 		return AL.genSources(n);
 	}
 
+	@:deprecated public function genBuffer():ALBuffer
+	{
+		return createBuffer();
+	}
+
 	public function genBuffers(n:Int):Array<ALBuffer>
 	{
 		return AL.genBuffers(n);
+	}
+
+	public function getBoolean(param:Int):Bool
+	{
+		return AL.getBoolean(param);
+	}
+
+	public function getBooleanv(param:Int, count:Int = 1):Array<Bool>
+	{
+		return AL.getBooleanv(param, count);
 	}
 
 	public function getBuffer3f(buffer:ALBuffer, param:Int):Array<Float>
@@ -313,19 +321,116 @@ class OpenALAudioContext
 		return AL.getBufferiv(buffer, param, count);
 	}
 
+	public function getContextsDevice(context:ALContext):ALDevice
+	{
+		if (context == null) return null;
+		return ALC.getContextsDevice(context);
+	}
+
+	public function getCurrentContext():ALContext
+	{
+		return ALC.getCurrentContext();
+	}
+
+	public function getDouble(param:Int):Float
+	{
+		return AL.getDouble(param);
+	}
+
+	public function getDoublev(param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getDoublev(param, count);
+	}
+
 	public function getEnumValue(ename:String):Int
 	{
 		return AL.getEnumValue(ename);
 	}
 
+	public function getError(device:ALDevice = null):Int
+	{
+		if (device == null)
+		{
+			return AL.getError();
+		}
+		else
+		{
+			return ALC.getError(device);
+		}
+	}
+
+	public function getErrorString(device:ALDevice = null):String
+	{
+		if (device == null)
+		{
+			return AL.getErrorString();
+		}
+		else
+		{
+			return ALC.getErrorString(device);
+		}
+	}
+
+	public function getFloat(param:Int):Float
+	{
+		return AL.getFloat(param);
+	}
+
+	public function getFloatv(param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getFloatv(param, count);
+	}
+
+	public function getInteger(param:Int):Int
+	{
+		return AL.getInteger(param);
+	}
+
+	public function getIntegerv(param:Int, count:Int = 1, device:ALDevice = null):Array<Int>
+	{
+		if (device == null)
+		{
+			return AL.getIntegerv(param, count);
+		}
+		else
+		{
+			return ALC.getIntegerv(device, param, count);
+		}
+	}
+
+	public function getListener3f(param:Int):Array<Float>
+	{
+		return AL.getListener3f(param);
+	}
+
+	public function getListener3i(param:Int):Array<Int>
+	{
+		return AL.getListener3i(param);
+	}
+
+	public function getListenerf(param:Int):Float
+	{
+		return AL.getListenerf(param);
+	}
+
+	public function getListenerfv(param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getListenerfv(param, count);
+	}
+
+	public function getListeneri(param:Int):Int
+	{
+		return AL.getListeneri(param);
+	}
+
+	public function getListeneriv(param:Int, count:Int = 1):Array<Int>
+	{
+		return AL.getListeneriv(param, count);
+	}
+
 	public function getProcAddress(fname:String):Dynamic
 	{
 		return AL.getProcAddress(fname);
-	}
-
-	public function isExtensionPresent(extname:String):Bool
-	{
-		return AL.isExtensionPresent(extname);
 	}
 
 	public function getSource3f(source:ALSource, param:Int):Array<Float>
@@ -338,14 +443,14 @@ class OpenALAudioContext
 		return AL.getSourcef(source, param);
 	}
 
-	public function getSourcefv(source:ALSource, param:Int, count:Int = 1):Array<Float>
-	{
-		return AL.getSourcefv(source, param, count);
-	}
-
 	public function getSource3i(source:ALSource, param:Int):Array<Int>
 	{
 		return AL.getSource3i(source, param);
+	}
+
+	public function getSourcefv(source:ALSource, param:Int, count:Int = 1):Array<Float>
+	{
+		return AL.getSourcefv(source, param, count);
 	}
 
 	public function getSourcei(source:ALSource, param:Int):Dynamic
@@ -358,14 +463,127 @@ class OpenALAudioContext
 		return AL.getSourceiv(source, param, count);
 	}
 
+	public function getString(param:Int, device:ALDevice = null):String
+	{
+		if (device != null)
+		{
+			return ALC.getString(device, param);
+		}
+
+		if (param == DEFAULT_DEVICE_SPECIFIER
+			|| param == DEVICE_SPECIFIER
+			|| param == ALC.EXTENSIONS
+			|| param == DEFAULT_ALL_DEVICES_SPECIFIER
+			|| param == ALL_DEVICES_SPECIFIER
+			|| param == CAPTURE_DEVICE_SPECIFIER
+			|| param == CAPTURE_DEFAULT_DEVICE_SPECIFIER)
+		{
+			return ALC.getString(cast null, param);
+		}
+
+		return AL.getString(param);
+	}
+
+	/**
+		Returns the strings OpenAL gives for `param`, one for each device when `device`
+		is `null` and `param` is `DEVICE_SPECIFIER`, `CAPTURE_DEVICE_SPECIFIER` or
+		`ALL_DEVICES_SPECIFIER`. `getString()` returns only the first of those.
+	**/
+	public function getStringList(param:Int, device:ALDevice = null):Array<String>
+	{
+		return ALC.getStringList(device, param);
+	}
+
 	public function isBuffer(buffer:ALBuffer):Bool
 	{
 		return AL.isBuffer(buffer);
 	}
 
+	public function isEnabled(capability:Int):Bool
+	{
+		return AL.isEnabled(capability);
+	}
+
+	public function isExtensionPresent(extname:String, device:ALDevice = null):Bool
+	{
+		if (extname == null)
+		{
+			return false;
+		}
+
+		return device != null ? ALC.isExtensionPresent(device, extname) : AL.isExtensionPresent(extname);
+	}
+
 	public function isSource(source:ALSource):Bool
 	{
 		return AL.isSource(source);
+	}
+
+	public function listener3f(param:Int, value1:Float, value2:Float, value3:Float):Void
+	{
+		AL.listener3f(param, value1, value2, value3);
+	}
+
+	public function listener3i(param:Int, value1:Int, value2:Int, value3:Int):Void
+	{
+		AL.listener3i(param, value1, value2, value3);
+	}
+
+	public function listenerf(param:Int, value:Float):Void
+	{
+		AL.listenerf(param, value);
+	}
+
+	public function listenerfv(param:Int, values:Array<Float>):Void
+	{
+		AL.listenerfv(param, values);
+	}
+
+	public function listeneri(param:Int, value:Int):Void
+	{
+		AL.listeneri(param, value);
+	}
+
+	public function listeneriv(param:Int, values:Array<Int>):Void
+	{
+		AL.listeneriv(param, values);
+	}
+
+	public function makeContextCurrent(context:ALContext):Bool
+	{
+		return ALC.makeContextCurrent(context);
+	}
+
+	public function openDevice(deviceName:String = null):ALDevice
+	{
+		return ALC.openDevice(deviceName);
+	}
+
+	public function pauseDevice(device:ALDevice):Void
+	{
+		ALC.pauseDevice(device);
+	}
+
+	public function processContext(context:ALContext):Void
+	{
+		ALC.processContext(context);
+	}
+
+	/**
+		Moves the playback `device` to the output named `deviceName`, or to the
+		default output when `deviceName` is `null`, keeping its contexts, sources and
+		buffers. Needs the `ALC_SOFT_reopen_device` extension of OpenAL Soft. Returns
+		`false` if the output could not be opened, and the device then keeps the
+		output it had.
+	**/
+	public function reopenDevice(device:ALDevice, deviceName:String = null, attributes:Array<Int> = null):Bool
+	{
+		return ALC.reopenDevice(device, deviceName, attributes);
+	}
+
+	public function resumeDevice(device:ALDevice):Void
+	{
+		ALC.resumeDevice(device);
 	}
 
 	public function source3f(source:ALSource, param:Int, value1:Float, value2:Float, value3:Float):Void
@@ -458,134 +676,69 @@ class OpenALAudioContext
 		return AL.sourceUnqueueBuffers(source, nb);
 	}
 
-	public function distanceModel(distanceModel:Int):Void
-	{
-		AL.distanceModel(distanceModel);
-	}
-
-	public function enable(capability:Int):Void
-	{
-		AL.enable(capability);
-	}
-
-	public function disable(capability:Int):Void
-	{
-		AL.disable(capability);
-	}
-
-	public function isEnabled(capability:Int):Bool
-	{
-		return AL.isEnabled(capability);
-	}
-
-	public function dopplerFactor(value:Float):Void
-	{
-		AL.dopplerFactor(value);
-	}
-
-	public function dopplerVelocity(value:Float):Void
-	{
-		AL.dopplerVelocity(value);
-	}
-
-	public function getBoolean(param:Int):Bool
-	{
-		return AL.getBoolean(param);
-	}
-
-	public function getBooleanv(param:Int, count:Int = 1):Array<Bool>
-	{
-		return AL.getBooleanv(param, count);
-	}
-
-	public function getDouble(param:Int):Float
-	{
-		return AL.getDouble(param);
-	}
-
-	public function getDoublev(param:Int, count:Int = 1):Array<Float>
-	{
-		return AL.getDoublev(param, count);
-	}
-
-	public function getFloat(param:Int):Float
-	{
-		return AL.getFloat(param);
-	}
-
-	public function getFloatv(param:Int, count:Int = 1):Array<Float>
-	{
-		return AL.getFloatv(param, count);
-	}
-
-	public function getInteger(param:Int):Int
-	{
-		return AL.getInteger(param);
-	}
-
-	public function getListener3f(param:Int):Array<Float>
-	{
-		return AL.getListener3f(param);
-	}
-
-	public function getListener3i(param:Int):Array<Int>
-	{
-		return AL.getListener3i(param);
-	}
-
-	public function getListenerf(param:Int):Float
-	{
-		return AL.getListenerf(param);
-	}
-
-	public function getListenerfv(param:Int, count:Int = 1):Array<Float>
-	{
-		return AL.getListenerfv(param, count);
-	}
-
-	public function getListeneri(param:Int):Int
-	{
-		return AL.getListeneri(param);
-	}
-
-	public function getListeneriv(param:Int, count:Int = 1):Array<Int>
-	{
-		return AL.getListeneriv(param, count);
-	}
-
-	public function listener3f(param:Int, value1:Float, value2:Float, value3:Float):Void
-	{
-		AL.listener3f(param, value1, value2, value3);
-	}
-
-	public function listener3i(param:Int, value1:Int, value2:Int, value3:Int):Void
-	{
-		AL.listener3i(param, value1, value2, value3);
-	}
-
-	public function listenerf(param:Int, value:Float):Void
-	{
-		AL.listenerf(param, value);
-	}
-
-	public function listenerfv(param:Int, values:Array<Float>):Void
-	{
-		AL.listenerfv(param, values);
-	}
-
-	public function listeneri(param:Int, value:Int):Void
-	{
-		AL.listeneri(param, value);
-	}
-
-	public function listeneriv(param:Int, values:Array<Int>):Void
-	{
-		AL.listeneriv(param, values);
-	}
-
 	public function speedOfSound(value:Float):Void
 	{
 		AL.speedOfSound(value);
+	}
+
+	public function suspendContext(context:ALContext):Void
+	{
+		ALC.suspendContext(context);
+	}
+
+	/**
+		Opens a capture device, such as a microphone, to record from. `AudioInput`
+		records from one without these calls.
+
+		@param deviceName The device's name, from `getStringList` with
+		`CAPTURE_DEVICE_SPECIFIER`, or `null` for the default device.
+		@param frequency The sample rate to record at, in Hz.
+		@param format The sample format, such as `AL.FORMAT_MONO16`.
+		@param bufferSize How many sample frames the device can hold until
+		`captureSamples` takes them.
+		@return The device, or `null` if it can't be opened or there is no OpenAL.
+	**/
+	public function captureOpenDevice(deviceName:String = null, frequency:Int, format:Int, bufferSize:Int):ALDevice
+	{
+		return ALC.captureOpenDevice(deviceName, frequency, format, bufferSize);
+	}
+
+	/**
+		Closes a capture device that `captureOpenDevice` opened, and returns
+		whether it was closed. It returns `false` where there is no OpenAL.
+	**/
+	public function captureCloseDevice(device:ALDevice):Bool
+	{
+		return ALC.captureCloseDevice(device);
+	}
+
+	/**
+		Starts recording into the capture device's buffer.
+	**/
+	public function captureStart(device:ALDevice):Void
+	{
+		ALC.captureStart(device);
+	}
+
+	/**
+		Stops recording. The sample frames already recorded stay for
+		`captureSamples` to take.
+	**/
+	public function captureStop(device:ALDevice):Void
+	{
+		ALC.captureStop(device);
+	}
+
+	/**
+		Moves `samples` sample frames that the capture device has recorded into
+		`buffer`, the oldest first. Read `CAPTURE_SAMPLES` with `getIntegerv` to
+		know how many there are: asking for more copies nothing. `buffer` must be
+		large enough for them in the device's format, since its size isn't
+		checked.
+	**/
+	public function captureSamples(device:ALDevice, buffer:Bytes, samples:Int):Void
+	{
+		ALC.captureSamples(device, buffer, samples);
 	}
 }
 #end

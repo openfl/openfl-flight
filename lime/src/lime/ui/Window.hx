@@ -1,5 +1,6 @@
 package lime.ui;
 
+import lime.app.VSyncMode;
 import lime._internal.flight.WindowHost;
 import lime._internal.flight.WindowCursor;
 import lime._internal.flight.WindowHost.WindowMouse;
@@ -193,7 +194,7 @@ class Window
 		The requested vertical-sync behavior for this window. On native targets, this is a convenience alias for the
 		shared application vertical-sync setting.
 	**/
-	public var vsyncMode(get, set):lime.app.VSyncMode;
+	public var vsyncMode(get, set):VSyncMode;
 	public var width(get, set):Int;
 	public var height(get, set):Int;
 	public var x(get, set):Int;
@@ -1508,12 +1509,12 @@ class Window
 	private inline function set_title(value:String):String return host.operations.setTitle(value);
 	private inline function get_visible():Bool return host.operations.getVisible();
 	private inline function set_visible(value:Bool):Bool return host.operations.setVisible(value);
-	@:noCompletion private function get_vsyncMode():lime.app.VSyncMode
+	@:noCompletion private function get_vsyncMode():VSyncMode
 	{
-		return (application != null) ? application.vsyncMode : lime.app.VSyncMode.OFF;
+		return (application != null) ? application.vsyncMode : VSyncMode.OFF;
 	}
 
-	@:noCompletion private function set_vsyncMode(value:lime.app.VSyncMode):lime.app.VSyncMode
+	@:noCompletion private function set_vsyncMode(value:VSyncMode):VSyncMode
 	{
 		if (application != null)
 		{

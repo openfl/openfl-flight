@@ -1,5 +1,8 @@
 package lime.ui;
 
+import lime.system.DisplayMode;
+import lime.app.FrameProfile;
+import lime.app.FrameOptions;
 import lime.graphics.RenderContextAttributes;
 
 typedef WindowAttributes =
@@ -23,21 +26,21 @@ typedef WindowAttributes =
 		mode the window uses when it goes fullscreen, as setting `Window.displayMode` does. Desktop
 		native targets only.
 	**/
-	@:optional public var displayMode:lime.system.DisplayMode;
+	@:optional public var displayMode:DisplayMode;
 	@:optional public var element:#if (js && html5 && !doc_gen) js.html.Element #else Dynamic #end;
 	@:optional public var frameRate:Float;
 	/**
 		Advanced frame pacing overrides for the application loop created
 		alongside this window.
 	**/
-	@:optional public var frameOptions:lime.app.FrameOptions;
+	@:optional public var frameOptions:FrameOptions;
 
 	/**
 		The frame pacing profile to use when this window is created.
 		On native targets, the first window created will seed the
 		shared application frame profile.
 	**/
-	@:optional public var frameProfile:lime.app.FrameProfile;
+	@:optional public var frameProfile:FrameProfile;
 	@:optional public var fullscreen:Bool;
 	@:optional public var height:Int;
 	@:optional public var hidden:Bool;

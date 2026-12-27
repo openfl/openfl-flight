@@ -593,6 +593,12 @@ class Source extends ManagedHandle
 		updateSpatial();
 	}
 
+	public function sendsTo(slot:AuxiliarySlot):Bool
+	{
+		for (send in auxiliarySends) if (send != null && send.slot == slot) return true;
+		return false;
+	}
+
 	public function setAuxiliarySend(index:Int, slot:AuxiliarySlot, filter:Filter):Void
 	{
 		if (slot != null)

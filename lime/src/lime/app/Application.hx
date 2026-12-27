@@ -1,5 +1,6 @@
 package lime.app;
 
+import lime.ui.Menu;
 import lime._internal.flight.WindowHost;
 import lime.graphics.RenderContext;
 import lime.media.AudioManager;
@@ -70,9 +71,9 @@ class Application extends Module
 
 		Has no visible effect where `Application.supportsMenu` is `false`.
 	**/
-	public var menu(get, set):lime.ui.Menu;
+	public var menu(get, set):Menu;
 
-	@:noCompletion private var __menu:lime.ui.Menu;
+	@:noCompletion private var __menu:Menu;
 
 	/** The device's orientation. **/
 	public var deviceOrientation(get, never):Orientation;
@@ -1204,7 +1205,7 @@ class Application extends Module
 
 	// No native host here has an application menu bar (macOS is not carried), so it is kept as a model only there;
 	// the browser shows it in the windows without a menu of their own, as Lime's HTML5 application does
-	@:noCompletion private function get_menu():lime.ui.Menu
+	@:noCompletion private function get_menu():Menu
 	{
 		return __menu;
 	}

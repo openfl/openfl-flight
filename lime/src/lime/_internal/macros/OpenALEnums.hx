@@ -3,34 +3,40 @@ package lime._internal.macros;
 #if macro
 import haxe.macro.Context;
 import haxe.macro.Expr;
+import haxe.macro.Type;
+#end
 
-/** Builds a lookup from the adapter's declared AL enumerants. **/
+/** Looks up one of the calling class's AL enumerants by its `AL_` name. **/
 class OpenALEnums
 {
-	public static function build():Array<Field>
+	/**
+		Expands to a switch over the calling class's public static inline Int constants, and the private ones marked
+		`@:alEnum`, keyed by `"AL_" + name`, with 0 for a name it does not have. It is an expression macro rather than
+		a `@:build` on the class, so `AL` carries the same metadata as Lime's.
+	**/
+	public static macro function lookup(name:Expr):Expr
 	{
-		final fields = Context.getBuildFields();
+		final owner = Context.getLocalClass().get();
 		final cases:Array<Case> = [];
-		for (field in fields)
+		for (field in owner.statics.get())
 		{
-			if (field.access == null || !field.access.contains(AStatic) || !field.access.contains(AInline)) continue;
-			if (!field.access.contains(APublic) && (field.meta == null || !Lambda.exists(field.meta, entry -> entry.name == ":alEnum"))) continue;
 			switch (field.kind)
 			{
-				case FVar(TPath(type), value) if (type.name == "Int" && value != null):
-					cases.push({values: [macro $v{"AL_" + field.name}], expr: value});
+				case FVar(AccInline, _):
 				default:
+					continue;
 			}
+			if (!field.isPublic && !field.meta.has(":alEnum")) continue;
+			switch (Context.followWithAbstracts(field.type))
+			{
+				case TAbstract(_.get() => {name: "Int", pack: []}, _):
+				default:
+					continue;
+			}
+			final value = field.expr();
+			if (value == null) continue;
+			cases.push({values: [macro $v{"AL_" + field.name}], expr: Context.getTypedExpr(value)});
 		}
-		final position = Context.currentPos();
-		final lookup = {expr: ESwitch(macro name, cases, macro 0), pos: position};
-		fields.push({
-			name: "enumValue",
-			access: [APrivate, AStatic],
-			kind: FFun({args: [{name: "name", type: macro:String}], ret: macro:Int, expr: macro return $e{lookup}}),
-			pos: position
-		});
-		return fields;
+		return {expr: ESwitch(name, cases, macro 0), pos: Context.currentPos()};
 	}
 }
-#end

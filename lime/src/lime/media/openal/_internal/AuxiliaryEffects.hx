@@ -10,6 +10,7 @@ class Effect extends ManagedHandle
 {
 	public final owner:ManagedHandle;
 	public var echo(default, null):Array<Float>;
+	public var deleted = false;
 
 	public function new(owner:ManagedHandle)
 	{

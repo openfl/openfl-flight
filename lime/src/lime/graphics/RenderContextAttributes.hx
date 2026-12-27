@@ -1,5 +1,7 @@
 package lime.graphics;
 
+import lime.app.VSyncMode;
+
 /**
 	Additional options possible for a render context
 **/
@@ -60,5 +62,5 @@ typedef RenderContextAttributes =
 		The requested vertical-sync behavior for this context.
 		This supersedes the legacy `vsync` boolean when both are set.
 	**/
-	@:optional var vsyncMode:lime.app.VSyncMode;
+	@:optional var vsyncMode:VSyncMode;
 }

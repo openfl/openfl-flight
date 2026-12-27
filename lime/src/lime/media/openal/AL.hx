@@ -28,9 +28,6 @@ import lime.media.openal._internal.AuxiliaryEffects.Effect;
 @:noDebug
 #end
 @:access(lime._internal.backend.native.NativeCFFI)
-#if openfl_flight_native_host
-@:build(lime._internal.macros.OpenALEnums.build())
-#end
 class AL
 {
 	public static inline var NONE:Int = 0;
@@ -60,6 +57,22 @@ class AL
 	public static inline var ROLLOFF_FACTOR:Int = 0x1021;
 	public static inline var CONE_OUTER_GAIN:Int = 0x1022;
 	public static inline var MAX_DISTANCE:Int = 0x1023;
+	/**
+		The name of a source's playback offset in sample frames, with the output's
+		latency in nanoseconds, from the `AL_SOFT_source_latency` extension of
+		OpenAL Soft. OpenAL Soft gives these only as 64-bit integers, which no Lime
+		call reads, so `getSourcedvSOFT` gives 0 for it. Use
+		`SEC_OFFSET_LATENCY_SOFT` instead.
+	**/
+	public static inline var SAMPLE_OFFSET_LATENCY_SOFT:Int = 0x1200;
+
+	/**
+		The name to read with `getSourcedvSOFT` for a source's playback offset and
+		the output's latency, both in seconds, from the `AL_SOFT_source_latency`
+		extension of OpenAL Soft.
+	**/
+	public static inline var SEC_OFFSET_LATENCY_SOFT:Int = 0x1201;
+
 	public static inline var SEC_OFFSET:Int = 0x1024;
 	public static inline var SAMPLE_OFFSET:Int = 0x1025;
 	public static inline var BYTE_OFFSET:Int = 0x1026;
@@ -910,7 +923,7 @@ class AL
 	private static function findEffect(effect:CFFIPointer):Effect
 	{
 		final handle = Std.downcast((effect : Dynamic), Effect);
-		return handle != null && handle.owner == ALC.current?.device.effectOwner ? handle : null;
+		return handle != null && !handle.deleted && handle.owner == ALC.current?.device.effectOwner ? handle : null;
 	}
 
 	private static function findAux(aux:CFFIPointer):AuxiliarySlot
@@ -929,9 +942,6 @@ class AL
 		if (filter != null) return new ALFilter(filter);
 		setError(OUT_OF_MEMORY);
 		return null;
-		#elseif openfl_flight_native_host
-		final owner = ALC.current?.device.filterOwner;
-		return owner == null ? null : new ALFilter(new Filter(owner));
 		#else
 		return null;
 		#end
@@ -1009,7 +1019,8 @@ class AL
 	private static function findFilter(filter:ALFilter):Filter
 	{
 		final handle = Std.downcast((filter : Dynamic), Filter);
-		return handle != null && handle.owner == ALC.current?.device.filterOwner ? handle : null;
+		final device = ALC.current?.device;
+		return handle != null && device != null && handle.owner == device.filterOwner && device.filters.get(handle.name) == handle ? handle : null;
 	}
 
 	private static function requireFilter(filter:ALFilter):Filter
@@ -1049,6 +1060,36 @@ class AL
 		return [for (_ in 0...n) createBuffer()];
 		#else
 		return null;
+		#end
+	}
+
+	/**
+		Deletes an auxiliary effect slot that `createAux` made. Without this, Lime
+		deletes it once it is garbage collected. It does nothing where there is no
+		OpenAL.
+	**/
+	public static function deleteAux(aux:ALAuxiliaryEffectSlot):Void
+	{
+		#if openfl_flight_native_host
+		if (isNullHandle(aux)) return;
+		final slot = findAux(aux);
+		if (slot == null)
+		{
+			setError(INVALID_NAME);
+			return;
+		}
+		// As OpenAL, a slot a source still sends to stays
+		final context = ALC.current;
+		for (source in context.sources.keys())
+		{
+			if (source.sendsTo(slot))
+			{
+				setError(INVALID_OPERATION);
+				return;
+			}
+		}
+		context.auxiliarySlots.remove(slot.name);
+		slot.nativeSlot.close();
 		#end
 	}
 
@@ -1197,7 +1238,7 @@ class AL
 	public static function getEnumValue(ename:String):Int
 	{
 		#if openfl_flight_native_host
-		if (ALC.current != null && ename != null) return enumValue(ename);
+		if (ALC.current != null && ename != null) return lime._internal.macros.OpenALEnums.lookup(ename);
 		#end
 		return 0;
 	}
@@ -1414,6 +1455,36 @@ class AL
 		return [for (_ in 0...n) createSource()];
 		#else
 		return null;
+		#end
+	}
+
+	/**
+		Deletes an effect that `createEffect` made. Without this, Lime deletes it
+		once it is garbage collected. It does nothing where there is no OpenAL.
+	**/
+	public static function deleteEffect(effect:ALEffect):Void
+	{
+		#if openfl_flight_native_host
+		if (isNullHandle(effect)) return;
+		final handle = findEffect(effect);
+		// Slots copy an effect's parameters when it is attached, so the slots that use it keep them
+		if (handle == null) setError(INVALID_NAME);
+		else handle.deleted = true;
+		#end
+	}
+
+	/**
+		Deletes a filter that `createFilter` made. Without this, Lime deletes it
+		once it is garbage collected. It does nothing where there is no OpenAL.
+	**/
+	public static function deleteFilter(filter:ALFilter):Void
+	{
+		#if openfl_flight_native_host
+		if (isNullHandle(filter)) return;
+		final handle = findFilter(filter);
+		// Sources copy a filter's parameters when it is attached, so the sources that use it keep them
+		if (handle == null) setError(INVALID_NAME);
+		else ALC.current.device.filters.remove(handle.name);
 		#end
 	}
 
@@ -1714,6 +1785,25 @@ class AL
 		#else
 		return 0;
 		#end
+	}
+
+	/**
+		Reads double precision values of a source, from the `AL_SOFT_source_latency`
+		extension of OpenAL Soft. `SEC_OFFSET_LATENCY_SOFT` gives the playback
+		offset and the output's latency, in seconds. Without the extension, the
+		values are 0.
+
+		@param count	The number of values to read. By default, as many as
+		`param` gives: 2 for `SEC_OFFSET_LATENCY_SOFT`, otherwise 1.
+	**/
+	public static function getSourcedvSOFT(source:ALSource, param:Int, ?count:Int):Array<Float>
+	{
+		if (count == null) count = (param == SEC_OFFSET_LATENCY_SOFT) ? 2 : 1;
+		#if openfl_flight_native_host
+		// lime-flight's OpenAL does not have AL_SOFT_source_latency, so, as Lime without it, the values are 0
+		if (requireSource(source) == null) return [];
+		#end
+		return [for (i in 0...count) 0.0];
 	}
 
 	public static function getSourcef(source:ALSource, param:Int):Float
