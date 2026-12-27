@@ -70,5 +70,281 @@
   {
     "case": "net.WebSocketTest.testSecureWebSocketsAreGivenHTTPRequestsAuthorities",
     "reason": "compares NativeCFFI.lime_curl_get_certificates with NativeWebSocket.getTrustedCertificates, private bindings of Lime's cURL and WebSocket backends, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioBufferDecodeTest.testAStreamReadsTheSameSamplesAsTheWholeSound",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioBufferDecodeTest.testTheCollectorRunsWhileAStreamReadsAhead",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioBufferReadSamplesTest.testAStreamThatCannotSeekIsReadBackFromItsStart",
+    "reason": "reads AudioBuffer.__srcSDLSoundCanSeek, the SDL_sound stream state of Lime's audio backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioBufferReadSamplesTest.testReadingBackPast48SecondsSeeksTheStream",
+    "reason": "uses AudioBuffer.__getReader and __putReader, the stream readers of Lime's SDL_sound backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioBufferTest.testAStreamNeverAsksForPartOfASampleFrame",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioBufferTest.testAStreamReadsOnAfterItsBufferIsDisposed",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioBufferTest.testDisposeAfterAudioIsStartedAgainLeavesTheBuffersMadeSince",
+    "reason": "reads AudioBuffer.__srcBuffer, the OpenAL buffer Lime's backend caches on an AudioBuffer, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioBufferTest.testDisposeDeletesTheOpenALBuffer",
+    "reason": "reads AudioBuffer.__srcBuffer, the OpenAL buffer Lime's backend caches on an AudioBuffer, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioManagerTest.testRestartingAudioLeavesNoTimerOfTheLastStartRunning",
+    "reason": "reads AudioManager.outputDeviceTimer and NativeTimers, the private timers of Lime's OpenAL device handling, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testALengthSetToATimeASourceHasPassedStopsAndCompletesIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testALengthSetToATimeASourceThatLoopsHasPassedPlaysItsNextLoop",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testALengthSetToATimeAStreamHasPassedStopsAndCompletesIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testALengthSetWhileASourcePlaysStopsAndCompletesItThere",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAPitchSetOnceASoundHasEndedCompletesIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAPositionReadsBackAsItWasSet",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASoundMovedOnceItHasCompletedPlaysFromThere",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASoundPausedAndMovedPastItsEndCompletesOnceItPlays",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASoundStillPlayingWhenItsTimerRunsCompletesOnceOpenALHasStoppedIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASoundWithNoLengthCompletesOnceOpenALHasStoppedIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceFromBeforeAudioWasStartedAgainLeavesThoseMadeSinceAlone",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceMadeWhenOpenALHasNoneLeftDoesNotThrow",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceNotPlayingWhenTheOutputIsRecoveredLeavesTheNewContextsSourcesAlone",
+    "reason": "drives AudioManager.outputDeviceCanReopen, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceSoughtPastItsLengthPlaysOnceItIsGivenALongerOne",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceWithALengthStopsAndCompletesAtItsLength",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceWithAnOffsetAndALengthStopsAndCompletesAtItsLength",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testASourceWithAnOffsetPastItsSoundCompletesWithoutPlaying",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAStreamMadeToLoopWhilePlayingDropsItsTimer",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAStreamMovedOnceItHasCompletedPlaysFromThere",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAStreamPausedAndMovedPastItsEndCompletesOnceItPlays",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAStreamStillPlayingWhenItsTimerRunsCompletesOnceOpenALHasStoppedIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAStreamThatLoopsKeepsNoTimerWhenItsPitchChanges",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testAStreamWithAnOffsetPastItsSoundCompletesWithoutPlaying",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testDisposingASourceLeavesNoOpenALError",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testPlayTogetherStartsTheSourcesInTheSameMixerUpdate",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testRecoveringTheOutputWhileASoundPlaysLeavesAContextCurrent",
+    "reason": "drives AudioManager.outputDeviceCanReopen, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSeekingASourcePastTheLengthSetStopsAndCompletesIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSeekingASourceThatLoopsToItsEndPlaysItsNextLoop",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSeekingASourceToItsEndStopsAndCompletesIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSeekingAStreamPastItsEndStopsAndCompletesIt",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSeekingAStreamThatLoopsToItsEndPlaysItsNextLoop",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSoundRecoveredOnANewContextWhileSuspendedStaysPaused",
+    "reason": "drives AudioManager.outputDeviceCanReopen, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testSoundRecoveredWhileSuspendedStaysPaused",
+    "reason": "drives AudioManager.recoverOutputDevice, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioSourceTest.testUndisposedSourcesAreCollectedWithTheirOpenALSources",
+    "reason": "reads AudioSource.__backend, Lime's NativeAudioSource (its OpenAL source handle, timers and stream state), which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.OpenALTest.testABufferDroppedWhileInUseWaitsForItsSource",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testBuffersDroppedWhileQueuedComeBackWhenUnqueued",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testCollectingWhileObjectsAreMadeOnAnotherThread",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDeletedEffectIsNoLongerAnEffect",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDeletedEffectSlotIsNoLongerAnEffectSlot",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDeletedFilterIsNoLongerAFilter",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDeletedFilterNoLongerHasAType",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDeletingAgainLeavesTheNextObjectsAlone",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDroppedEffectsLeaveNoError",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDroppedObjectsOfAClosedDeviceLeaveItsReplacementAlone",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testDroppingASourceAndItsBuffersLeavesNoError",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testEffectSlotASourceSendsToIsNotDeleted",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testEffectsAndFiltersInUseCanBeDeleted",
+    "reason": "calls NativeCFFI.lime_al_cleanup, the private binding Lime's OpenAL finalizers use, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testLimesOutputHasNoHRTF",
+    "reason": "drives AudioManager.recoverOutputDevice, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.OpenALTest.testRecoveringTheOutputKeepsTheOpenALObjects",
+    "reason": "drives AudioManager.__contextGeneration, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.VideoSourceTest.testVideoPlaysOnWhenTheAudioDeviceIsReplaced",
+    "reason": "drives AudioManager.recoverOutputDevice, the private output-device recovery of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "system.FinalizerTest.testClearedSoundStreamsAreNotClosedAgain",
+    "reason": "calls NativeCFFI.lime_sdl_sound_stream_clear, a private binding of Lime's SDL_sound backend, which lime-flight does not have"
+  },
+  {
+    "case": "system.FinalizerTest.testDroppedSoundStreamsCloseTheirFiles",
+    "reason": "calls NativeCFFI.lime_sdl_sound_stream_clear, a private binding of Lime's SDL_sound backend, which lime-flight does not have"
+  },
+  {
+    "case": "system.NativeStringTest.testASoundStreamsFromAPathBeyondASCII",
+    "reason": "reads AudioBuffer.__srcSDLSoundPath, the SDL_sound stream state of Lime's audio backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioStreamDownloadTest",
+    "reason": "its setup and teardown install NativeAudioSource.onTestQueue (and NativeAudioDownload's thresholds), test hooks in Lime's own OpenAL streaming backend through which every case observes what is queued, which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioStreamQueueTest",
+    "reason": "its setup and teardown install NativeAudioSource.onTestQueue (and NativeAudioDownload's thresholds), test hooks in Lime's own OpenAL streaming backend through which every case observes what is queued, which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioStreamVorbisFileTest",
+    "reason": "its setup and teardown install NativeAudioSource.onTestQueue (and NativeAudioDownload's thresholds), test hooks in Lime's own OpenAL streaming backend through which every case observes what is queued, which lime-flight's audio does not have"
+  },
+  {
+    "case": "media.AudioManagerTest.testWithNoOutputAtStartupAudioKeepsLookingForOne",
+    "reason": "its child copy of the application reports through runChildCheck, which reads AudioManager.outputDeviceTimer and outputDeviceEvents, the private device polling of Lime's OpenAL backend, which lime-flight does not have"
+  },
+  {
+    "case": "media.AudioManagerTest.runChildCheck",
+    "reason": "the child-copy check of testWithNoOutputAtStartupAudioKeepsLookingForOne (not applicable): it reads AudioManager.outputDeviceTimer and outputDeviceEvents, private to Lime's OpenAL backend"
+  },
+  {
+    "case": "media.OpenALTest.testAnOpenALSoftConfigThatChoosesHRTFDecides",
+    "reason": "calls AudioManager.openALSoftConfigSetsHRTF, the private reading of OpenAL Soft's configuration in Lime's OpenAL backend, which lime-flight does not have (compiled only under lime_openalsoft)"
   }
 ]

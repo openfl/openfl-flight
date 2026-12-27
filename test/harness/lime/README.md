@@ -108,12 +108,28 @@ python3 test/harness/lime/check-unit.py prepare build/lime-unit/stock --referenc
 # In the generated stock project and its isolated haxelib registry:
 xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
 # Capture stdout in the stock log and repeat per target. Then, from the repository root:
-python3 test/harness/lime/check-unit.py prepare build/lime-unit/flight --stock-log "$STOCK_LOG"
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/flight --stock-log "$STOCK_LOG" --native-audio
 # In the generated Flight project and its isolated haxelib registry:
 xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
 # After recording the Flight log, from the repository root:
 python3 test/harness/lime/check-unit.py compare "$STOCK_LOG" "$FLIGHT_LOG"
 ```
+
+`--native-audio` (native candidates only) defines `lime_sdl_sound` and `lime_openal` in the candidate test build, as
+Lime's native builds do. The suite compiles its audio classes only under them, and lime-flight's library reads
+neither define, so this is a test-build setting that changes which cases compile, not how lime-flight behaves
+(review ruling, 2026-12-27). Without it those cases report nothing.
+
+`not-applicable.json` takes three kinds of entry, each with its reason, all for cases that need Lime's own backend
+(its private `NativeCFFI` bindings, `__backend` objects, test hooks and private fields):
+- a case (`media.OpenALTest.testDroppingASourceAndItsBuffersLeavesNoError`): the case is removed from the candidate
+  project, in every copied class, as a selected class may call into another's helpers;
+- a whole class (`media.AudioStreamQueueTest`), when its setup needs Lime's backend: the class is not registered;
+- a helper a child copy of the application runs (`media.AudioManagerTest.runChildCheck`): it is removed with the
+  TestMain hook that calls it.
+
+Helpers that nothing left calls are removed with them, so a helper only removed cases used does not keep Lime's
+backend in the build.
 
 Use `linux` without `-hl` for hxcpp. For Chromium, build or test `html5`
 with `-Dtravis`, then pass the URL of the served output to

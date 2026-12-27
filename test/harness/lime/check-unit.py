@@ -31,6 +31,8 @@ PREFIX = "LIME_UNIT "
 # Cases that test Lime's internals, not its behaviour, and are not applicable on lime-flight (as the OpenFL
 # suite's internal-tests.json). The candidate project leaves them out, and compare reports them as n/a.
 NOT_APPLICABLE = {entry["case"]: entry["reason"] for entry in json.loads((HERE / "not-applicable.json").read_text())}
+# Entries naming a test class rather than one of its cases
+NOT_APPLICABLE_CLASSES = {case for case in NOT_APPLICABLE if case.rpartition(".")[2][:1].isupper()}
 ENVIRONMENT_SKIP = re.compile(
     r"^.*?\.hx:\d+: ((?!(?:This OpenAL |The two windows' framebuffers )).+, so .+"
     r" (?:were|was) not (?:tested|measured)|No network to check .+)\s*$"
@@ -103,6 +105,11 @@ def prepare(args):
     if not selected:
         raise SystemExit("No classes match the requested pattern.")
 
+    # A class whose every case needs Lime's own backend (a not-applicable entry naming the class) is left out of the
+    # candidate run, as its setup would not compile against lime-flight
+    if not args.reference:
+        selected -= NOT_APPLICABLE_CLASSES
+
     def case_entry(match):
         case = match[1]
         if case not in selected:
@@ -139,24 +146,58 @@ def prepare(args):
     if args.reference:
         xml = add_before(xml, "\t<source path=\"src\" />", f'\t<source path="{harness}" />\n\t<haxedef name="harness_lime_unit_reference" />\n')
     else:
-        xml = add_before(xml, "\t<source path=\"src\" />", '\t<haxedef name="lime" value="8.4.0" />\n')
+        # Lime's native builds define lime_sdl_sound and lime_openal, and the suite's audio cases are compiled only
+        # under them. lime-flight's library never reads either define, so the candidate test build sets both
+        # (test build only) to compile those cases against lime-flight's audio.
+        xml = add_before(xml, "\t<source path=\"src\" />", '\t<haxedef name="lime" value="8.4.0" />\n'
+            + ('\t<haxedef name="lime_sdl_sound" />\n\t<haxedef name="lime_openal" />\n' if args.native_audio else ""))
     manifest.write_text(xml, encoding="utf-8")
     print(f"Prepared {len(selected)} classes and {sum(len(cases[cls]) for cls in selected)} distinct test declarations in {args.project}")
 
 
 def strip_not_applicable(project, selected):
-    """Removes each not-applicable case of a selected class from the candidate project, with the metadata and
-    balanced conditional lines above it, as the OpenFL suite does. A listed case that no longer exists stops."""
+    """Removes each not-applicable case from the candidate project, with the metadata and balanced conditional lines
+    above it, as the OpenFL suite does. A listed case that no longer exists stops."""
     for case in sorted(NOT_APPLICABLE):
         owner, method = case.rsplit(".", 1)
-        if owner not in selected:
-            continue
         path = project / "src" / (owner.replace(".", "/") + ".hx")
+        # Every copied class is stripped, not only the selected ones: a selected class may call into another's helpers,
+        # which compiles that class too. An entry naming a whole class has no method to strip.
+        if case in NOT_APPLICABLE_CLASSES or not path.exists():
+            continue
         text = path.read_text(encoding="utf-8")
         span = SUITE.method_span(text, method)
         if span is None:
             raise SystemExit(f"Stale not-applicable entry: {case} no longer exists in {path.relative_to(project)}")
-        path.write_text(unused_internals(text[:span[0]] + text[span[1]:].lstrip("\n")), encoding="utf-8")
+        main = (project / "src/TestMain.hx").read_text(encoding="utf-8")
+        if not method.startswith(("test", "spec")):
+            # A listed helper is one a child copy of the application runs: its TestMain hook goes with it
+            main = CHILD_HOOK.sub(lambda match: "" if f"{owner}.{method}(" in match[0] else match[0], main)
+            (project / "src/TestMain.hx").write_text(main, encoding="utf-8")
+        path.write_text(unused_helpers(unused_internals(text[:span[0]] + text[span[1]:].lstrip("\n")), main), encoding="utf-8")
+
+
+HELPER = re.compile(r"(?m)^\t(?:(?:public|private|static|inline|override)\s+)*function (\w+)\s*[<(]")
+LIFECYCLE = {"new", "setup", "teardown", "setupClass", "teardownClass"}
+
+
+def unused_helpers(text, main=""):
+    """Drops a helper method (not a case or a utest lifecycle method) that nothing left in the file or TestMain
+    calls, so a helper only the removed cases used, which may reach Lime's own backend, is not compiled."""
+    while True:
+        for match in HELPER.finditer(text):
+            name = match[1]
+            if name.startswith("test") or name in LIFECYCLE:
+                continue
+            span = SUITE.method_span(text, name)
+            if span is None:
+                continue
+            rest = text[:span[0]] + text[span[1]:]
+            if not re.search(r"\b" + re.escape(name) + r"\b", rest + main):
+                text = rest
+                break
+        else:
+            return text
 
 
 INTERNAL_REFERENCE = re.compile(r"(?m)^(?:import (lime\._internal\.[\w.]+);|@:access\((lime\._internal\.[\w.]+)\))[ \t]*\n")
@@ -180,7 +221,7 @@ def compare(args):
     failures = []
     for name, row in stock.items():
         count = counts[name.rpartition(".")[0]]
-        if row["state"] == "pass" and name in NOT_APPLICABLE:
+        if row["state"] == "pass" and (name in NOT_APPLICABLE or name.rpartition(".")[0] in NOT_APPLICABLE_CLASSES):
             count["n/a"] += 1
         elif row["state"] == "pass":
             count["gate"] += 1
@@ -218,6 +259,7 @@ def main():
     setup.add_argument("--classes", default=".", help="regular expression over registered test classes")
     setup.add_argument("--exclude", action="append", default=[], help="one named case omitted during recovery from a recorded crash")
     setup.add_argument("--stock-log", type=Path, help="register stock-passing test IDs only")
+    setup.add_argument("--native-audio", action="store_true", help="define lime_sdl_sound and lime_openal for a native candidate, as Lime's native builds do")
     setup.set_defaults(action=prepare)
     gate = commands.add_parser("compare")
     gate.add_argument("stock_log", type=Path)
