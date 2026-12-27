@@ -700,16 +700,16 @@
           "public function call ( functionName : String , p1 : Dynamic = null , p2 : Dynamic = null , p3 : Dynamic = null , p4 : Dynamic = null , p5 : Dynamic = null ) : Dynamic [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.display.Application": [
-          "class Application"
+          "class Application extends LimeApplication"
         ],
-        "openfl.display.Application.current": [
-          "public static var current : Application"
+        "openfl.display.Application.createWindow": [
+          "public override function createWindow ( attributes : WindowAttributes ) : Window"
+        ],
+        "openfl.display.Application.exec": [
+          "override public function exec ( ) : Int [@:noCompletion]"
         ],
         "openfl.display.Application.new": [
           "public function new ( )"
-        ],
-        "openfl.display.Application.window": [
-          "public var window : Window"
         ],
         "openfl.display.Bitmap": [
           "class Bitmap extends DisplayObject [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Graphics ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle )]"
@@ -780,6 +780,9 @@
         "openfl.display.BitmapData.fromFile": [
           "public static function fromFile ( path : String ) : BitmapData"
         ],
+        "openfl.display.BitmapData.fromImage": [
+          "public static function fromImage ( image : Image , transparent : Bool = true ) : BitmapData"
+        ],
         "openfl.display.BitmapData.fromTexture": [
           "public static function fromTexture ( texture : TextureBase ) : BitmapData"
         ],
@@ -802,7 +805,7 @@
           "public function getPixels ( rect : Rectangle ) : ByteArray"
         ],
         "openfl.display.BitmapData.getSurface": [
-          "public function getSurface ( ) : Dynamic [@:dox ( hide )]"
+          "public function getSurface ( ) : CairoImageSurface [@:dox ( hide )]"
         ],
         "openfl.display.BitmapData.getTexture": [
           "public function getTexture ( context : Context3D ) : TextureBase [@:dox ( hide )]"
@@ -823,7 +826,7 @@
           "public function hitTest ( firstPoint : Point , firstAlphaThreshold : Int , secondObject : Object , secondBitmapDataPoint : Point = null , secondAlphaThreshold : Int = 1 ) : Bool"
         ],
         "openfl.display.BitmapData.image": [
-          "public var image ( default , null ) : Dynamic"
+          "public var image ( default , null ) : Image"
         ],
         "openfl.display.BitmapData.loadFromBase64": [
           "public static function loadFromBase64 ( base64 : String , type : String ) : Future < BitmapData >"
@@ -952,22 +955,22 @@
           "class CairoRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display )]"
         ],
         "openfl.display.CairoRenderer.applyMatrix": [
-          "public function applyMatrix ( transform : Matrix , cairo : Dynamic = null ) : Void"
+          "public function applyMatrix ( transform : Matrix , cairo : Cairo = null ) : Void"
         ],
         "openfl.display.CairoRenderer.cairo": [
-          "public var cairo : Dynamic"
+          "public var cairo : CairoRenderContext"
         ],
         "openfl.display.CanvasRenderer": [
           "class CanvasRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display ) @:allow ( openfl . text )]"
         ],
         "openfl.display.CanvasRenderer.applySmoothing": [
-          "public function applySmoothing ( context : Dynamic , value : Bool ) : Void"
+          "public function applySmoothing ( context : Canvas2DRenderContext , value : Bool ) : Void"
         ],
         "openfl.display.CanvasRenderer.context": [
-          "public var context : Dynamic"
+          "public var context : Canvas2DRenderContext"
         ],
         "openfl.display.CanvasRenderer.setTransform": [
-          "public function setTransform ( transform : Matrix , context : Dynamic = null ) : Void"
+          "public function setTransform ( transform : Matrix , context : Canvas2DRenderContext = null ) : Void"
         ],
         "openfl.display.CapsStyle": [
           "abstract CapsStyle ( Null < Int > )"
@@ -1507,7 +1510,7 @@
           "public function clearStyle ( childElement : Element ) : Void"
         ],
         "openfl.display.DOMRenderer.element": [
-          "public var element : Dynamic"
+          "public var element : DOMRenderContext"
         ],
         "openfl.display.DisplayObject": [
           "class DisplayObject extends EventDispatcher implements IBitmapDrawable [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . graphics . Image ) @:access ( lime . graphics . ImageBuffer ) @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display . _internal . Context3DGraphics ) @:access ( openfl . events . Event ) @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . DisplayObjectContainer ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . filters . BitmapFilter ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle ) @:access ( openfl . geom . Transform )]"
@@ -2362,10 +2365,10 @@
           "public function applyMatrix ( matrix : Array < Float > ) : Void"
         ],
         "openfl.display.OpenGLRenderer.getMatrix": [
-          "public function getMatrix ( transform : Matrix ) : Dynamic"
+          "public function getMatrix ( transform : Matrix ) : Matrix4"
         ],
         "openfl.display.OpenGLRenderer.gl": [
-          "public var gl : Dynamic"
+          "public var gl : WebGLRenderContext"
         ],
         "openfl.display.OpenGLRenderer.setShader": [
           "public function setShader ( shader : Shader ) : Void"
@@ -2434,7 +2437,7 @@
           "public function new ( display : Sprite = null )"
         ],
         "openfl.display.Preloader.onComplete": [
-          "public var onComplete : Dynamic"
+          "public var onComplete : lime . app . Event < Void -> Void >"
         ],
         "openfl.display.Scene": [
           "class Scene [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:final]"
@@ -2719,7 +2722,7 @@
           "public var useHandCursor : Bool"
         ],
         "openfl.display.Stage": [
-          "class Stage extends DisplayObjectContainer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
+          "class Stage extends DisplayObjectContainer implements IModule [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
         ],
         "openfl.display.Stage.align": [
           "public var align : StageAlign"
@@ -3220,43 +3223,10 @@
           "public var POSITIVE"
         ],
         "openfl.display.Window": [
-          "class Window"
-        ],
-        "openfl.display.Window.application": [
-          "public var application : Application"
+          "class Window extends LimeWindow"
         ],
         "openfl.display.Window.close": [
           "override public function close ( ) : Void"
-        ],
-        "openfl.display.Window.context": [
-          "public var context : Dynamic"
-        ],
-        "openfl.display.Window.cursor": [
-          "public var cursor : Dynamic"
-        ],
-        "openfl.display.Window.display": [
-          "public var display : Dynamic"
-        ],
-        "openfl.display.Window.frameRate": [
-          "public var frameRate : Float"
-        ],
-        "openfl.display.Window.fullscreen": [
-          "public var fullscreen : Bool"
-        ],
-        "openfl.display.Window.height": [
-          "public var height : Int"
-        ],
-        "openfl.display.Window.scale": [
-          "public var scale : Float"
-        ],
-        "openfl.display.Window.stage": [
-          "public var stage : Stage"
-        ],
-        "openfl.display.Window.textInputEnabled": [
-          "public var textInputEnabled : Bool"
-        ],
-        "openfl.display.Window.width": [
-          "public var width : Int"
         ],
         "openfl.display3D.Context3D": [
           "class Context3D extends EventDispatcher [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display3D . textures . CubeTexture ) @:access ( openfl . display3D . textures . RectangleTexture ) @:access ( openfl . display3D . textures . TextureBase ) @:access ( openfl . display3D . textures . Texture ) @:access ( openfl . display3D . textures . VideoTexture ) @:access ( openfl . display3D . IndexBuffer3D ) @:access ( openfl . display3D . Program3D ) @:access ( openfl . display3D . VertexBuffer3D ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:access ( openfl . geom . Point ) @:access ( openfl . geom . Rectangle ) @:final]"
@@ -3680,6 +3650,9 @@
         ],
         "openfl.display3D.Program3D.Uniform.regData": [
           "public var regData : Float32Array"
+        ],
+        "openfl.display3D.Program3D.Uniform.regDataPointer": [
+          "public var regDataPointer : BytePointer"
         ],
         "openfl.display3D.Program3D.Uniform.regIndex": [
           "public var regIndex : Int"
@@ -6195,6 +6168,9 @@
         "openfl.media.Sound.close": [
           "public function close ( ) : Void"
         ],
+        "openfl.media.Sound.fromAudioBuffer": [
+          "public static function fromAudioBuffer ( buffer : AudioBuffer ) : Sound"
+        ],
         "openfl.media.Sound.fromFile": [
           "public static function fromFile ( path : String ) : Sound"
         ],
@@ -7396,7 +7372,7 @@
           "public var NORMAL"
         ],
         "openfl.text.Font": [
-          "class Font [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class Font extends LimeFont [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.text.Font.enumerateFonts": [
           "public static function enumerateFonts ( enumerateDeviceFonts : Bool = false ) : Array < Font >"
@@ -8347,7 +8323,7 @@
           "public var verbose : Bool"
         ],
         "openfl.utils.AssetBundle": [
-          "typedef AssetBundle = Dynamic"
+          "typedef AssetBundle = lime . utils . AssetBundle"
         ],
         "openfl.utils.AssetCache": [
           "class AssetCache implements IAssetCache [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -8407,10 +8383,13 @@
           "public var sound : Map < String , Sound > [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.utils.AssetLibrary": [
-          "class AssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetLibrary extends LimeAssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetLibrary.bind": [
           "public function bind ( className : String , instance : Dynamic = null ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.exists": [
+          "public override function exists ( id : String , type : String ) : Bool"
         ],
         "openfl.utils.AssetLibrary.fromBundle": [
           "public static function fromBundle ( bundle : AssetBundle ) : AssetLibrary"
@@ -8424,8 +8403,50 @@
         "openfl.utils.AssetLibrary.fromManifest": [
           "public static function fromManifest ( manifest : AssetManifest ) : AssetLibrary"
         ],
+        "openfl.utils.AssetLibrary.getAsset": [
+          "public override function getAsset ( id : String , type : String ) : Dynamic"
+        ],
+        "openfl.utils.AssetLibrary.getAudioBuffer": [
+          "public override function getAudioBuffer ( id : String ) : AudioBuffer"
+        ],
+        "openfl.utils.AssetLibrary.getBytes": [
+          "public override function getBytes ( id : String ) : Bytes"
+        ],
+        "openfl.utils.AssetLibrary.getFont": [
+          "public override function getFont ( id : String ) : Font"
+        ],
+        "openfl.utils.AssetLibrary.getImage": [
+          "public override function getImage ( id : String ) : Image"
+        ],
         "openfl.utils.AssetLibrary.getMovieClip": [
           "public function getMovieClip ( id : String ) : MovieClip"
+        ],
+        "openfl.utils.AssetLibrary.getPath": [
+          "public override function getPath ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.getText": [
+          "public override function getText ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.isLocal": [
+          "public override function isLocal ( id : String , type : String ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.list": [
+          "public override function list ( type : String ) : Array < String >"
+        ],
+        "openfl.utils.AssetLibrary.load": [
+          "public override function load ( ) : Future < LimeAssetLibrary >"
+        ],
+        "openfl.utils.AssetLibrary.loadAsset": [
+          "public override function loadAsset ( id : String , type : String ) : Future < Dynamic >"
+        ],
+        "openfl.utils.AssetLibrary.loadAudioBuffer": [
+          "public override function loadAudioBuffer ( id : String ) : Future < AudioBuffer >"
+        ],
+        "openfl.utils.AssetLibrary.loadBytes": [
+          "public override function loadBytes ( id : String ) : Future < Bytes >"
+        ],
+        "openfl.utils.AssetLibrary.loadFont": [
+          "public override function loadFont ( id : String ) : Future < Font >"
         ],
         "openfl.utils.AssetLibrary.loadFromBytes": [
           "public static function loadFromBytes ( bytes : ByteArray , rootPath : String = null ) : Future < AssetLibrary >"
@@ -8436,14 +8457,23 @@
         "openfl.utils.AssetLibrary.loadFromManifest": [
           "public static function loadFromManifest ( manifest : AssetManifest ) : Future < AssetLibrary >"
         ],
+        "openfl.utils.AssetLibrary.loadImage": [
+          "public override function loadImage ( id : String ) : Future < Image >"
+        ],
         "openfl.utils.AssetLibrary.loadMovieClip": [
           "public function loadMovieClip ( id : String ) : Future < MovieClip >"
+        ],
+        "openfl.utils.AssetLibrary.loadText": [
+          "public override function loadText ( id : String ) : Future < String >"
         ],
         "openfl.utils.AssetLibrary.new": [
           "public function new ( )"
         ],
+        "openfl.utils.AssetLibrary.unload": [
+          "public override function unload ( ) : Void"
+        ],
         "openfl.utils.AssetManifest": [
-          "class AssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetManifest extends LimeAssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetManifest.addBitmapData": [
           "public function addBitmapData ( path : String , id : String = null ) : Void"
@@ -8530,7 +8560,7 @@
           "public static function getFont ( id : String , useCache : Bool = true ) : Font"
         ],
         "openfl.utils.Assets.getLibrary": [
-          "public static function getLibrary ( name : String ) : AssetLibrary"
+          "public static function getLibrary ( name : String ) : LimeAssetLibrary"
         ],
         "openfl.utils.Assets.getMovieClip": [
           "public static function getMovieClip ( id : String ) : MovieClip"
@@ -8622,6 +8652,9 @@
         "openfl.utils.ByteArray.deflate": [
           "public inline function deflate ( ) : Void"
         ],
+        "openfl.utils.ByteArray.fromArrayBuffer": [
+          "public static function fromArrayBuffer ( buffer : ArrayBuffer ) : ByteArray [@:from]"
+        ],
         "openfl.utils.ByteArray.fromBytes": [
           "public static function fromBytes ( bytes : Bytes ) : ByteArray [@:from]"
         ],
@@ -8630,6 +8663,9 @@
         ],
         "openfl.utils.ByteArray.fromFile": [
           "public static function fromFile ( path : String ) : ByteArray"
+        ],
+        "openfl.utils.ByteArray.fromLimeBytes": [
+          "public static function fromLimeBytes ( bytes : LimeBytes ) : ByteArray [@:from @:noCompletion]"
         ],
         "openfl.utils.ByteArray.inflate": [
           "public inline function inflate ( ) : Void"
@@ -8693,6 +8729,9 @@
         ],
         "openfl.utils.ByteArray.readUnsignedShort": [
           "public inline function readUnsignedShort ( ) : UInt"
+        ],
+        "openfl.utils.ByteArray.toArrayBuffer": [
+          "public static function toArrayBuffer ( byteArray : ByteArray ) : ArrayBuffer [@:to @:noCompletion]"
         ],
         "openfl.utils.ByteArray.toString": [
           "public inline function toString ( ) : String"
@@ -8899,43 +8938,7 @@
           "typedef Function = haxe . Constraints . Function"
         ],
         "openfl.utils.Future": [
-          "class Future < T >"
-        ],
-        "openfl.utils.Future.error": [
-          "public var error ( default , null ) : Dynamic"
-        ],
-        "openfl.utils.Future.isComplete": [
-          "public var isComplete ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.isError": [
-          "public var isError ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.onComplete": [
-          "public function onComplete ( listener : T -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onError": [
-          "public function onError ( listener : Dynamic -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onProgress": [
-          "public function onProgress ( listener : Int -> Int -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.ready": [
-          "public function ready ( waitTime : Int = - 1 ) : Future < T >"
-        ],
-        "openfl.utils.Future.result": [
-          "public function result ( waitTime : Int = - 1 ) : Null < T >"
-        ],
-        "openfl.utils.Future.then": [
-          "public function then < U > ( next : T -> Future < U > ) : Future < U >"
-        ],
-        "openfl.utils.Future.value": [
-          "public var value ( default , null ) : T"
-        ],
-        "openfl.utils.Future.withError": [
-          "public static function withError ( error : Dynamic ) : Future < Dynamic >"
-        ],
-        "openfl.utils.Future.withValue": [
-          "public static function withValue < T > ( value : T ) : Future < T >"
+          "typedef Future < T > = lime . app . Future < T >"
         ],
         "openfl.utils.IAssetCache": [
           "interface IAssetCache"
@@ -9160,40 +9163,7 @@
           "public inline function valueOf ( ) : Object"
         ],
         "openfl.utils.ObjectPool": [
-          "class ObjectPool < T >"
-        ],
-        "openfl.utils.ObjectPool.activeObjects": [
-          "public var activeObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.add": [
-          "public function add ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clean": [
-          "public dynamic function clean ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clear": [
-          "public function clear ( ) : Void"
-        ],
-        "openfl.utils.ObjectPool.create": [
-          "public dynamic function create ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.get": [
-          "public function get ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.inactiveObjects": [
-          "public var inactiveObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.new": [
-          "public function new ( create : Void -> T = null , clean : T -> Void = null , size : Null < Int > = null )"
-        ],
-        "openfl.utils.ObjectPool.release": [
-          "public function release ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.remove": [
-          "public function remove ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.size": [
-          "public var size ( get , set ) : Null < Int >"
+          "typedef ObjectPool < T > = lime . utils . ObjectPool < T >"
         ],
         "openfl.utils.PerspectiveMatrix3D": [
           "class PerspectiveMatrix3D extends Matrix3D"
@@ -9238,31 +9208,7 @@
           "public function perspectiveRH ( width : Float , height : Float , zNear : Float , zFar : Float ) : Void"
         ],
         "openfl.utils.Promise": [
-          "class Promise < T > [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:allow ( lime . app . Future )]"
-        ],
-        "openfl.utils.Promise.complete": [
-          "public function complete ( data : T ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.completeWith": [
-          "public function completeWith ( future : Future < T > ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.error": [
-          "public function error ( msg : Dynamic ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.future": [
-          "public var future ( default , null ) : Future < T >"
-        ],
-        "openfl.utils.Promise.isComplete": [
-          "public var isComplete ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.isError": [
-          "public var isError ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.new": [
-          "public function new ( )"
-        ],
-        "openfl.utils.Promise.progress": [
-          "public function progress ( progress : Int , total : Int ) : Promise < T >"
+          "typedef Promise < T > = lime . app . Promise < T >"
         ],
         "openfl.utils.QName": [
           "class QName [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -10341,16 +10287,16 @@
           "public function call ( functionName : String , p1 : Dynamic = null , p2 : Dynamic = null , p3 : Dynamic = null , p4 : Dynamic = null , p5 : Dynamic = null ) : Dynamic [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.display.Application": [
-          "class Application"
+          "class Application extends LimeApplication"
         ],
-        "openfl.display.Application.current": [
-          "public static var current : Application"
+        "openfl.display.Application.createWindow": [
+          "public override function createWindow ( attributes : WindowAttributes ) : Window"
+        ],
+        "openfl.display.Application.exec": [
+          "override public function exec ( ) : Int [@:noCompletion]"
         ],
         "openfl.display.Application.new": [
           "public function new ( )"
-        ],
-        "openfl.display.Application.window": [
-          "public var window : Window"
         ],
         "openfl.display.Bitmap": [
           "class Bitmap extends DisplayObject [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Graphics ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle )]"
@@ -10418,6 +10364,9 @@
         "openfl.display.BitmapData.fromFile": [
           "public static function fromFile ( path : String ) : BitmapData"
         ],
+        "openfl.display.BitmapData.fromImage": [
+          "public static function fromImage ( image : Image , transparent : Bool = true ) : BitmapData"
+        ],
         "openfl.display.BitmapData.fromTexture": [
           "public static function fromTexture ( texture : TextureBase ) : BitmapData"
         ],
@@ -10440,7 +10389,7 @@
           "public function getPixels ( rect : Rectangle ) : ByteArray"
         ],
         "openfl.display.BitmapData.getSurface": [
-          "public function getSurface ( ) : Dynamic [@:dox ( hide )]"
+          "public function getSurface ( ) : CairoImageSurface [@:dox ( hide )]"
         ],
         "openfl.display.BitmapData.getTexture": [
           "public function getTexture ( context : Context3D ) : TextureBase [@:dox ( hide )]"
@@ -10461,7 +10410,7 @@
           "public function hitTest ( firstPoint : Point , firstAlphaThreshold : Int , secondObject : Object , secondBitmapDataPoint : Point = null , secondAlphaThreshold : Int = 1 ) : Bool"
         ],
         "openfl.display.BitmapData.image": [
-          "public var image ( default , null ) : Dynamic"
+          "public var image ( default , null ) : Image"
         ],
         "openfl.display.BitmapData.loadFromBase64": [
           "public static function loadFromBase64 ( base64 : String , type : String ) : Future < BitmapData >"
@@ -10590,22 +10539,22 @@
           "class CairoRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display )]"
         ],
         "openfl.display.CairoRenderer.applyMatrix": [
-          "public function applyMatrix ( transform : Matrix , cairo : Dynamic = null ) : Void"
+          "public function applyMatrix ( transform : Matrix , cairo : Cairo = null ) : Void"
         ],
         "openfl.display.CairoRenderer.cairo": [
-          "public var cairo : Dynamic"
+          "public var cairo : CairoRenderContext"
         ],
         "openfl.display.CanvasRenderer": [
           "class CanvasRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display ) @:allow ( openfl . text )]"
         ],
         "openfl.display.CanvasRenderer.applySmoothing": [
-          "public function applySmoothing ( context : Dynamic , value : Bool ) : Void"
+          "public function applySmoothing ( context : Canvas2DRenderContext , value : Bool ) : Void"
         ],
         "openfl.display.CanvasRenderer.context": [
-          "public var context : Dynamic"
+          "public var context : Canvas2DRenderContext"
         ],
         "openfl.display.CanvasRenderer.setTransform": [
-          "public function setTransform ( transform : Matrix , context : Dynamic = null ) : Void"
+          "public function setTransform ( transform : Matrix , context : Canvas2DRenderContext = null ) : Void"
         ],
         "openfl.display.CapsStyle": [
           "abstract CapsStyle ( Null < Int > )"
@@ -11145,7 +11094,7 @@
           "public function clearStyle ( childElement : Dynamic ) : Void"
         ],
         "openfl.display.DOMRenderer.element": [
-          "public var element : Dynamic"
+          "public var element : DOMRenderContext"
         ],
         "openfl.display.DisplayObject": [
           "class DisplayObject extends EventDispatcher implements IBitmapDrawable [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . graphics . Image ) @:access ( lime . graphics . ImageBuffer ) @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display . _internal . Context3DGraphics ) @:access ( openfl . events . Event ) @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . DisplayObjectContainer ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . filters . BitmapFilter ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle ) @:access ( openfl . geom . Transform )]"
@@ -12168,10 +12117,10 @@
           "public function applyMatrix ( matrix : Array < Float > ) : Void"
         ],
         "openfl.display.OpenGLRenderer.getMatrix": [
-          "public function getMatrix ( transform : Matrix ) : Dynamic"
+          "public function getMatrix ( transform : Matrix ) : Matrix4"
         ],
         "openfl.display.OpenGLRenderer.gl": [
-          "public var gl : Dynamic"
+          "public var gl : WebGLRenderContext"
         ],
         "openfl.display.OpenGLRenderer.setShader": [
           "public function setShader ( shader : Shader ) : Void"
@@ -12240,7 +12189,7 @@
           "public function new ( display : Sprite = null )"
         ],
         "openfl.display.Preloader.onComplete": [
-          "public var onComplete : Dynamic"
+          "public var onComplete : lime . app . Event < Void -> Void >"
         ],
         "openfl.display.Scene": [
           "class Scene [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:final]"
@@ -12564,7 +12513,7 @@
           "public var useHandCursor : Bool"
         ],
         "openfl.display.Stage": [
-          "class Stage extends DisplayObjectContainer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
+          "class Stage extends DisplayObjectContainer implements IModule [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
         ],
         "openfl.display.Stage.align": [
           "public var align : StageAlign"
@@ -13068,43 +13017,10 @@
           "public var POSITIVE"
         ],
         "openfl.display.Window": [
-          "class Window"
-        ],
-        "openfl.display.Window.application": [
-          "public var application : Application"
+          "class Window extends LimeWindow"
         ],
         "openfl.display.Window.close": [
           "override public function close ( ) : Void"
-        ],
-        "openfl.display.Window.context": [
-          "public var context : Dynamic"
-        ],
-        "openfl.display.Window.cursor": [
-          "public var cursor : Dynamic"
-        ],
-        "openfl.display.Window.display": [
-          "public var display : Dynamic"
-        ],
-        "openfl.display.Window.frameRate": [
-          "public var frameRate : Float"
-        ],
-        "openfl.display.Window.fullscreen": [
-          "public var fullscreen : Bool"
-        ],
-        "openfl.display.Window.height": [
-          "public var height : Int"
-        ],
-        "openfl.display.Window.scale": [
-          "public var scale : Float"
-        ],
-        "openfl.display.Window.stage": [
-          "public var stage : Stage"
-        ],
-        "openfl.display.Window.textInputEnabled": [
-          "public var textInputEnabled : Bool"
-        ],
-        "openfl.display.Window.width": [
-          "public var width : Int"
         ],
         "openfl.display3D.Context3D": [
           "class Context3D extends EventDispatcher [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display3D . textures . CubeTexture ) @:access ( openfl . display3D . textures . RectangleTexture ) @:access ( openfl . display3D . textures . TextureBase ) @:access ( openfl . display3D . textures . Texture ) @:access ( openfl . display3D . textures . VideoTexture ) @:access ( openfl . display3D . IndexBuffer3D ) @:access ( openfl . display3D . Program3D ) @:access ( openfl . display3D . VertexBuffer3D ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:access ( openfl . geom . Point ) @:access ( openfl . geom . Rectangle ) @:final]"
@@ -13528,6 +13444,9 @@
         ],
         "openfl.display3D.Program3D.Uniform.regData": [
           "public var regData : Float32Array"
+        ],
+        "openfl.display3D.Program3D.Uniform.regDataPointer": [
+          "public var regDataPointer : BytePointer"
         ],
         "openfl.display3D.Program3D.Uniform.regIndex": [
           "public var regIndex : Int"
@@ -16583,6 +16502,9 @@
         "openfl.media.Sound.close": [
           "public function close ( ) : Void"
         ],
+        "openfl.media.Sound.fromAudioBuffer": [
+          "public static function fromAudioBuffer ( buffer : AudioBuffer ) : Sound"
+        ],
         "openfl.media.Sound.fromFile": [
           "public static function fromFile ( path : String ) : Sound"
         ],
@@ -18051,7 +17973,7 @@
           "public var WORD"
         ],
         "openfl.text.Font": [
-          "class Font [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class Font extends LimeFont [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.text.Font.enumerateFonts": [
           "public static function enumerateFonts ( enumerateDeviceFonts : Bool = false ) : Array < Font >"
@@ -19176,7 +19098,7 @@
           "public var verbose : Bool"
         ],
         "openfl.utils.AssetBundle": [
-          "typedef AssetBundle = Dynamic"
+          "typedef AssetBundle = lime . utils . AssetBundle"
         ],
         "openfl.utils.AssetCache": [
           "class AssetCache implements IAssetCache [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -19236,10 +19158,13 @@
           "public var sound : Map < String , Sound > [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.utils.AssetLibrary": [
-          "class AssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetLibrary extends LimeAssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetLibrary.bind": [
           "public function bind ( className : String , instance : Dynamic = null ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.exists": [
+          "public override function exists ( id : String , type : String ) : Bool"
         ],
         "openfl.utils.AssetLibrary.fromBundle": [
           "public static function fromBundle ( bundle : AssetBundle ) : AssetLibrary"
@@ -19253,8 +19178,50 @@
         "openfl.utils.AssetLibrary.fromManifest": [
           "public static function fromManifest ( manifest : AssetManifest ) : AssetLibrary"
         ],
+        "openfl.utils.AssetLibrary.getAsset": [
+          "public override function getAsset ( id : String , type : String ) : Dynamic"
+        ],
+        "openfl.utils.AssetLibrary.getAudioBuffer": [
+          "public override function getAudioBuffer ( id : String ) : AudioBuffer"
+        ],
+        "openfl.utils.AssetLibrary.getBytes": [
+          "public override function getBytes ( id : String ) : Bytes"
+        ],
+        "openfl.utils.AssetLibrary.getFont": [
+          "public override function getFont ( id : String ) : Font"
+        ],
+        "openfl.utils.AssetLibrary.getImage": [
+          "public override function getImage ( id : String ) : Image"
+        ],
         "openfl.utils.AssetLibrary.getMovieClip": [
           "public function getMovieClip ( id : String ) : MovieClip"
+        ],
+        "openfl.utils.AssetLibrary.getPath": [
+          "public override function getPath ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.getText": [
+          "public override function getText ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.isLocal": [
+          "public override function isLocal ( id : String , type : String ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.list": [
+          "public override function list ( type : String ) : Array < String >"
+        ],
+        "openfl.utils.AssetLibrary.load": [
+          "public override function load ( ) : Future < LimeAssetLibrary >"
+        ],
+        "openfl.utils.AssetLibrary.loadAsset": [
+          "public override function loadAsset ( id : String , type : String ) : Future < Dynamic >"
+        ],
+        "openfl.utils.AssetLibrary.loadAudioBuffer": [
+          "public override function loadAudioBuffer ( id : String ) : Future < AudioBuffer >"
+        ],
+        "openfl.utils.AssetLibrary.loadBytes": [
+          "public override function loadBytes ( id : String ) : Future < Bytes >"
+        ],
+        "openfl.utils.AssetLibrary.loadFont": [
+          "public override function loadFont ( id : String ) : Future < Font >"
         ],
         "openfl.utils.AssetLibrary.loadFromBytes": [
           "public static function loadFromBytes ( bytes : ByteArray , rootPath : String = null ) : Future < AssetLibrary >"
@@ -19265,14 +19232,23 @@
         "openfl.utils.AssetLibrary.loadFromManifest": [
           "public static function loadFromManifest ( manifest : AssetManifest ) : Future < AssetLibrary >"
         ],
+        "openfl.utils.AssetLibrary.loadImage": [
+          "public override function loadImage ( id : String ) : Future < Image >"
+        ],
         "openfl.utils.AssetLibrary.loadMovieClip": [
           "public function loadMovieClip ( id : String ) : Future < MovieClip >"
+        ],
+        "openfl.utils.AssetLibrary.loadText": [
+          "public override function loadText ( id : String ) : Future < String >"
         ],
         "openfl.utils.AssetLibrary.new": [
           "public function new ( )"
         ],
+        "openfl.utils.AssetLibrary.unload": [
+          "public override function unload ( ) : Void"
+        ],
         "openfl.utils.AssetManifest": [
-          "class AssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetManifest extends LimeAssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetManifest.addBitmapData": [
           "public function addBitmapData ( path : String , id : String = null ) : Void"
@@ -19359,7 +19335,7 @@
           "public static function getFont ( id : String , useCache : Bool = true ) : Font"
         ],
         "openfl.utils.Assets.getLibrary": [
-          "public static function getLibrary ( name : String ) : AssetLibrary"
+          "public static function getLibrary ( name : String ) : LimeAssetLibrary"
         ],
         "openfl.utils.Assets.getMovieClip": [
           "public static function getMovieClip ( id : String ) : MovieClip"
@@ -19451,6 +19427,9 @@
         "openfl.utils.ByteArray.deflate": [
           "public inline function deflate ( ) : Void"
         ],
+        "openfl.utils.ByteArray.fromArrayBuffer": [
+          "public static function fromArrayBuffer ( buffer : ArrayBuffer ) : ByteArray [@:from]"
+        ],
         "openfl.utils.ByteArray.fromBytes": [
           "public static function fromBytes ( bytes : Bytes ) : ByteArray [@:from]"
         ],
@@ -19459,6 +19438,9 @@
         ],
         "openfl.utils.ByteArray.fromFile": [
           "public static function fromFile ( path : String ) : ByteArray"
+        ],
+        "openfl.utils.ByteArray.fromLimeBytes": [
+          "public static function fromLimeBytes ( bytes : LimeBytes ) : ByteArray [@:from @:noCompletion]"
         ],
         "openfl.utils.ByteArray.inflate": [
           "public inline function inflate ( ) : Void"
@@ -19522,6 +19504,9 @@
         ],
         "openfl.utils.ByteArray.readUnsignedShort": [
           "public inline function readUnsignedShort ( ) : UInt"
+        ],
+        "openfl.utils.ByteArray.toArrayBuffer": [
+          "public static function toArrayBuffer ( byteArray : ByteArray ) : ArrayBuffer [@:to @:noCompletion]"
         ],
         "openfl.utils.ByteArray.toString": [
           "public inline function toString ( ) : String"
@@ -19728,43 +19713,7 @@
           "typedef Function = haxe . Constraints . Function"
         ],
         "openfl.utils.Future": [
-          "class Future < T >"
-        ],
-        "openfl.utils.Future.error": [
-          "public var error ( default , null ) : Dynamic"
-        ],
-        "openfl.utils.Future.isComplete": [
-          "public var isComplete ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.isError": [
-          "public var isError ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.onComplete": [
-          "public function onComplete ( listener : T -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onError": [
-          "public function onError ( listener : Dynamic -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onProgress": [
-          "public function onProgress ( listener : Int -> Int -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.ready": [
-          "public function ready ( waitTime : Int = - 1 ) : Future < T >"
-        ],
-        "openfl.utils.Future.result": [
-          "public function result ( waitTime : Int = - 1 ) : Null < T >"
-        ],
-        "openfl.utils.Future.then": [
-          "public function then < U > ( next : T -> Future < U > ) : Future < U >"
-        ],
-        "openfl.utils.Future.value": [
-          "public var value ( default , null ) : T"
-        ],
-        "openfl.utils.Future.withError": [
-          "public static function withError ( error : Dynamic ) : Future < Dynamic >"
-        ],
-        "openfl.utils.Future.withValue": [
-          "public static function withValue < T > ( value : T ) : Future < T >"
+          "typedef Future < T > = lime . app . Future < T >"
         ],
         "openfl.utils.IAssetCache": [
           "interface IAssetCache"
@@ -19989,40 +19938,7 @@
           "public inline function valueOf ( ) : Object"
         ],
         "openfl.utils.ObjectPool": [
-          "class ObjectPool < T >"
-        ],
-        "openfl.utils.ObjectPool.activeObjects": [
-          "public var activeObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.add": [
-          "public function add ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clean": [
-          "public dynamic function clean ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clear": [
-          "public function clear ( ) : Void"
-        ],
-        "openfl.utils.ObjectPool.create": [
-          "public dynamic function create ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.get": [
-          "public function get ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.inactiveObjects": [
-          "public var inactiveObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.new": [
-          "public function new ( create : Void -> T = null , clean : T -> Void = null , size : Null < Int > = null )"
-        ],
-        "openfl.utils.ObjectPool.release": [
-          "public function release ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.remove": [
-          "public function remove ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.size": [
-          "public var size ( get , set ) : Null < Int >"
+          "typedef ObjectPool < T > = lime . utils . ObjectPool < T >"
         ],
         "openfl.utils.PerspectiveMatrix3D": [
           "class PerspectiveMatrix3D extends Matrix3D"
@@ -20067,31 +19983,7 @@
           "public function perspectiveRH ( width : Float , height : Float , zNear : Float , zFar : Float ) : Void"
         ],
         "openfl.utils.Promise": [
-          "class Promise < T > [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:allow ( lime . app . Future )]"
-        ],
-        "openfl.utils.Promise.complete": [
-          "public function complete ( data : T ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.completeWith": [
-          "public function completeWith ( future : Future < T > ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.error": [
-          "public function error ( msg : Dynamic ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.future": [
-          "public var future ( default , null ) : Future < T >"
-        ],
-        "openfl.utils.Promise.isComplete": [
-          "public var isComplete ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.isError": [
-          "public var isError ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.new": [
-          "public function new ( )"
-        ],
-        "openfl.utils.Promise.progress": [
-          "public function progress ( progress : Int , total : Int ) : Promise < T >"
+          "typedef Promise < T > = lime . app . Promise < T >"
         ],
         "openfl.utils.QName": [
           "class QName [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -21174,16 +21066,16 @@
           "public function call ( functionName : String , p1 : Dynamic = null , p2 : Dynamic = null , p3 : Dynamic = null , p4 : Dynamic = null , p5 : Dynamic = null ) : Dynamic [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.display.Application": [
-          "class Application"
+          "class Application extends LimeApplication"
         ],
-        "openfl.display.Application.current": [
-          "public static var current : Application"
+        "openfl.display.Application.createWindow": [
+          "public override function createWindow ( attributes : WindowAttributes ) : Window"
+        ],
+        "openfl.display.Application.exec": [
+          "override public function exec ( ) : Int [@:noCompletion]"
         ],
         "openfl.display.Application.new": [
           "public function new ( )"
-        ],
-        "openfl.display.Application.window": [
-          "public var window : Window"
         ],
         "openfl.display.Bitmap": [
           "class Bitmap extends DisplayObject [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Graphics ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle )]"
@@ -21251,6 +21143,9 @@
         "openfl.display.BitmapData.fromFile": [
           "public static function fromFile ( path : String ) : BitmapData"
         ],
+        "openfl.display.BitmapData.fromImage": [
+          "public static function fromImage ( image : Image , transparent : Bool = true ) : BitmapData"
+        ],
         "openfl.display.BitmapData.fromTexture": [
           "public static function fromTexture ( texture : TextureBase ) : BitmapData"
         ],
@@ -21273,7 +21168,7 @@
           "public function getPixels ( rect : Rectangle ) : ByteArray"
         ],
         "openfl.display.BitmapData.getSurface": [
-          "public function getSurface ( ) : Dynamic [@:dox ( hide )]"
+          "public function getSurface ( ) : CairoImageSurface [@:dox ( hide )]"
         ],
         "openfl.display.BitmapData.getTexture": [
           "public function getTexture ( context : Context3D ) : TextureBase [@:dox ( hide )]"
@@ -21294,7 +21189,7 @@
           "public function hitTest ( firstPoint : Point , firstAlphaThreshold : Int , secondObject : Object , secondBitmapDataPoint : Point = null , secondAlphaThreshold : Int = 1 ) : Bool"
         ],
         "openfl.display.BitmapData.image": [
-          "public var image ( default , null ) : Dynamic"
+          "public var image ( default , null ) : Image"
         ],
         "openfl.display.BitmapData.loadFromBase64": [
           "public static function loadFromBase64 ( base64 : String , type : String ) : Future < BitmapData >"
@@ -21423,22 +21318,22 @@
           "class CairoRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display )]"
         ],
         "openfl.display.CairoRenderer.applyMatrix": [
-          "public function applyMatrix ( transform : Matrix , cairo : Dynamic = null ) : Void"
+          "public function applyMatrix ( transform : Matrix , cairo : Cairo = null ) : Void"
         ],
         "openfl.display.CairoRenderer.cairo": [
-          "public var cairo : Dynamic"
+          "public var cairo : CairoRenderContext"
         ],
         "openfl.display.CanvasRenderer": [
           "class CanvasRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display ) @:allow ( openfl . text )]"
         ],
         "openfl.display.CanvasRenderer.applySmoothing": [
-          "public function applySmoothing ( context : Dynamic , value : Bool ) : Void"
+          "public function applySmoothing ( context : Canvas2DRenderContext , value : Bool ) : Void"
         ],
         "openfl.display.CanvasRenderer.context": [
-          "public var context : Dynamic"
+          "public var context : Canvas2DRenderContext"
         ],
         "openfl.display.CanvasRenderer.setTransform": [
-          "public function setTransform ( transform : Matrix , context : Dynamic = null ) : Void"
+          "public function setTransform ( transform : Matrix , context : Canvas2DRenderContext = null ) : Void"
         ],
         "openfl.display.CapsStyle": [
           "abstract CapsStyle ( Null < Int > )"
@@ -21978,7 +21873,7 @@
           "public function clearStyle ( childElement : Dynamic ) : Void"
         ],
         "openfl.display.DOMRenderer.element": [
-          "public var element : Dynamic"
+          "public var element : DOMRenderContext"
         ],
         "openfl.display.DisplayObject": [
           "class DisplayObject extends EventDispatcher implements IBitmapDrawable [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . graphics . Image ) @:access ( lime . graphics . ImageBuffer ) @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display . _internal . Context3DGraphics ) @:access ( openfl . events . Event ) @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . DisplayObjectContainer ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . filters . BitmapFilter ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle ) @:access ( openfl . geom . Transform )]"
@@ -23001,10 +22896,10 @@
           "public function applyMatrix ( matrix : Array < Float > ) : Void"
         ],
         "openfl.display.OpenGLRenderer.getMatrix": [
-          "public function getMatrix ( transform : Matrix ) : Dynamic"
+          "public function getMatrix ( transform : Matrix ) : Matrix4"
         ],
         "openfl.display.OpenGLRenderer.gl": [
-          "public var gl : Dynamic"
+          "public var gl : WebGLRenderContext"
         ],
         "openfl.display.OpenGLRenderer.setShader": [
           "public function setShader ( shader : Shader ) : Void"
@@ -23073,7 +22968,7 @@
           "public function new ( display : Sprite = null )"
         ],
         "openfl.display.Preloader.onComplete": [
-          "public var onComplete : Dynamic"
+          "public var onComplete : lime . app . Event < Void -> Void >"
         ],
         "openfl.display.Scene": [
           "class Scene [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:final]"
@@ -23397,7 +23292,7 @@
           "public var useHandCursor : Bool"
         ],
         "openfl.display.Stage": [
-          "class Stage extends DisplayObjectContainer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
+          "class Stage extends DisplayObjectContainer implements IModule [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
         ],
         "openfl.display.Stage.align": [
           "public var align : StageAlign"
@@ -23901,43 +23796,10 @@
           "public var POSITIVE"
         ],
         "openfl.display.Window": [
-          "class Window"
-        ],
-        "openfl.display.Window.application": [
-          "public var application : Application"
+          "class Window extends LimeWindow"
         ],
         "openfl.display.Window.close": [
           "override public function close ( ) : Void"
-        ],
-        "openfl.display.Window.context": [
-          "public var context : Dynamic"
-        ],
-        "openfl.display.Window.cursor": [
-          "public var cursor : Dynamic"
-        ],
-        "openfl.display.Window.display": [
-          "public var display : Dynamic"
-        ],
-        "openfl.display.Window.frameRate": [
-          "public var frameRate : Float"
-        ],
-        "openfl.display.Window.fullscreen": [
-          "public var fullscreen : Bool"
-        ],
-        "openfl.display.Window.height": [
-          "public var height : Int"
-        ],
-        "openfl.display.Window.scale": [
-          "public var scale : Float"
-        ],
-        "openfl.display.Window.stage": [
-          "public var stage : Stage"
-        ],
-        "openfl.display.Window.textInputEnabled": [
-          "public var textInputEnabled : Bool"
-        ],
-        "openfl.display.Window.width": [
-          "public var width : Int"
         ],
         "openfl.display3D.Context3D": [
           "class Context3D extends EventDispatcher [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display3D . textures . CubeTexture ) @:access ( openfl . display3D . textures . RectangleTexture ) @:access ( openfl . display3D . textures . TextureBase ) @:access ( openfl . display3D . textures . Texture ) @:access ( openfl . display3D . textures . VideoTexture ) @:access ( openfl . display3D . IndexBuffer3D ) @:access ( openfl . display3D . Program3D ) @:access ( openfl . display3D . VertexBuffer3D ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:access ( openfl . geom . Point ) @:access ( openfl . geom . Rectangle ) @:final]"
@@ -24361,6 +24223,9 @@
         ],
         "openfl.display3D.Program3D.Uniform.regData": [
           "public var regData : Float32Array"
+        ],
+        "openfl.display3D.Program3D.Uniform.regDataPointer": [
+          "public var regDataPointer : BytePointer"
         ],
         "openfl.display3D.Program3D.Uniform.regIndex": [
           "public var regIndex : Int"
@@ -27416,6 +27281,9 @@
         "openfl.media.Sound.close": [
           "public function close ( ) : Void"
         ],
+        "openfl.media.Sound.fromAudioBuffer": [
+          "public static function fromAudioBuffer ( buffer : AudioBuffer ) : Sound"
+        ],
         "openfl.media.Sound.fromFile": [
           "public static function fromFile ( path : String ) : Sound"
         ],
@@ -28884,7 +28752,7 @@
           "public var WORD"
         ],
         "openfl.text.Font": [
-          "class Font [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class Font extends LimeFont [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.text.Font.enumerateFonts": [
           "public static function enumerateFonts ( enumerateDeviceFonts : Bool = false ) : Array < Font >"
@@ -30009,7 +29877,7 @@
           "public var verbose : Bool"
         ],
         "openfl.utils.AssetBundle": [
-          "typedef AssetBundle = Dynamic"
+          "typedef AssetBundle = lime . utils . AssetBundle"
         ],
         "openfl.utils.AssetCache": [
           "class AssetCache implements IAssetCache [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -30069,10 +29937,13 @@
           "public var sound : Map < String , Sound > [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.utils.AssetLibrary": [
-          "class AssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetLibrary extends LimeAssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetLibrary.bind": [
           "public function bind ( className : String , instance : Dynamic = null ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.exists": [
+          "public override function exists ( id : String , type : String ) : Bool"
         ],
         "openfl.utils.AssetLibrary.fromBundle": [
           "public static function fromBundle ( bundle : AssetBundle ) : AssetLibrary"
@@ -30086,8 +29957,50 @@
         "openfl.utils.AssetLibrary.fromManifest": [
           "public static function fromManifest ( manifest : AssetManifest ) : AssetLibrary"
         ],
+        "openfl.utils.AssetLibrary.getAsset": [
+          "public override function getAsset ( id : String , type : String ) : Dynamic"
+        ],
+        "openfl.utils.AssetLibrary.getAudioBuffer": [
+          "public override function getAudioBuffer ( id : String ) : AudioBuffer"
+        ],
+        "openfl.utils.AssetLibrary.getBytes": [
+          "public override function getBytes ( id : String ) : Bytes"
+        ],
+        "openfl.utils.AssetLibrary.getFont": [
+          "public override function getFont ( id : String ) : Font"
+        ],
+        "openfl.utils.AssetLibrary.getImage": [
+          "public override function getImage ( id : String ) : Image"
+        ],
         "openfl.utils.AssetLibrary.getMovieClip": [
           "public function getMovieClip ( id : String ) : MovieClip"
+        ],
+        "openfl.utils.AssetLibrary.getPath": [
+          "public override function getPath ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.getText": [
+          "public override function getText ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.isLocal": [
+          "public override function isLocal ( id : String , type : String ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.list": [
+          "public override function list ( type : String ) : Array < String >"
+        ],
+        "openfl.utils.AssetLibrary.load": [
+          "public override function load ( ) : Future < LimeAssetLibrary >"
+        ],
+        "openfl.utils.AssetLibrary.loadAsset": [
+          "public override function loadAsset ( id : String , type : String ) : Future < Dynamic >"
+        ],
+        "openfl.utils.AssetLibrary.loadAudioBuffer": [
+          "public override function loadAudioBuffer ( id : String ) : Future < AudioBuffer >"
+        ],
+        "openfl.utils.AssetLibrary.loadBytes": [
+          "public override function loadBytes ( id : String ) : Future < Bytes >"
+        ],
+        "openfl.utils.AssetLibrary.loadFont": [
+          "public override function loadFont ( id : String ) : Future < Font >"
         ],
         "openfl.utils.AssetLibrary.loadFromBytes": [
           "public static function loadFromBytes ( bytes : ByteArray , rootPath : String = null ) : Future < AssetLibrary >"
@@ -30098,14 +30011,23 @@
         "openfl.utils.AssetLibrary.loadFromManifest": [
           "public static function loadFromManifest ( manifest : AssetManifest ) : Future < AssetLibrary >"
         ],
+        "openfl.utils.AssetLibrary.loadImage": [
+          "public override function loadImage ( id : String ) : Future < Image >"
+        ],
         "openfl.utils.AssetLibrary.loadMovieClip": [
           "public function loadMovieClip ( id : String ) : Future < MovieClip >"
+        ],
+        "openfl.utils.AssetLibrary.loadText": [
+          "public override function loadText ( id : String ) : Future < String >"
         ],
         "openfl.utils.AssetLibrary.new": [
           "public function new ( )"
         ],
+        "openfl.utils.AssetLibrary.unload": [
+          "public override function unload ( ) : Void"
+        ],
         "openfl.utils.AssetManifest": [
-          "class AssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetManifest extends LimeAssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetManifest.addBitmapData": [
           "public function addBitmapData ( path : String , id : String = null ) : Void"
@@ -30192,7 +30114,7 @@
           "public static function getFont ( id : String , useCache : Bool = true ) : Font"
         ],
         "openfl.utils.Assets.getLibrary": [
-          "public static function getLibrary ( name : String ) : AssetLibrary"
+          "public static function getLibrary ( name : String ) : LimeAssetLibrary"
         ],
         "openfl.utils.Assets.getMovieClip": [
           "public static function getMovieClip ( id : String ) : MovieClip"
@@ -30284,6 +30206,9 @@
         "openfl.utils.ByteArray.deflate": [
           "public inline function deflate ( ) : Void"
         ],
+        "openfl.utils.ByteArray.fromArrayBuffer": [
+          "public static function fromArrayBuffer ( buffer : ArrayBuffer ) : ByteArray [@:from]"
+        ],
         "openfl.utils.ByteArray.fromBytes": [
           "public static function fromBytes ( bytes : Bytes ) : ByteArray [@:from]"
         ],
@@ -30292,6 +30217,9 @@
         ],
         "openfl.utils.ByteArray.fromFile": [
           "public static function fromFile ( path : String ) : ByteArray"
+        ],
+        "openfl.utils.ByteArray.fromLimeBytes": [
+          "public static function fromLimeBytes ( bytes : LimeBytes ) : ByteArray [@:from @:noCompletion]"
         ],
         "openfl.utils.ByteArray.inflate": [
           "public inline function inflate ( ) : Void"
@@ -30355,6 +30283,9 @@
         ],
         "openfl.utils.ByteArray.readUnsignedShort": [
           "public inline function readUnsignedShort ( ) : UInt"
+        ],
+        "openfl.utils.ByteArray.toArrayBuffer": [
+          "public static function toArrayBuffer ( byteArray : ByteArray ) : ArrayBuffer [@:to @:noCompletion]"
         ],
         "openfl.utils.ByteArray.toString": [
           "public inline function toString ( ) : String"
@@ -30561,43 +30492,7 @@
           "typedef Function = haxe . Constraints . Function"
         ],
         "openfl.utils.Future": [
-          "class Future < T >"
-        ],
-        "openfl.utils.Future.error": [
-          "public var error ( default , null ) : Dynamic"
-        ],
-        "openfl.utils.Future.isComplete": [
-          "public var isComplete ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.isError": [
-          "public var isError ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.onComplete": [
-          "public function onComplete ( listener : T -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onError": [
-          "public function onError ( listener : Dynamic -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onProgress": [
-          "public function onProgress ( listener : Int -> Int -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.ready": [
-          "public function ready ( waitTime : Int = - 1 ) : Future < T >"
-        ],
-        "openfl.utils.Future.result": [
-          "public function result ( waitTime : Int = - 1 ) : Null < T >"
-        ],
-        "openfl.utils.Future.then": [
-          "public function then < U > ( next : T -> Future < U > ) : Future < U >"
-        ],
-        "openfl.utils.Future.value": [
-          "public var value ( default , null ) : T"
-        ],
-        "openfl.utils.Future.withError": [
-          "public static function withError ( error : Dynamic ) : Future < Dynamic >"
-        ],
-        "openfl.utils.Future.withValue": [
-          "public static function withValue < T > ( value : T ) : Future < T >"
+          "typedef Future < T > = lime . app . Future < T >"
         ],
         "openfl.utils.IAssetCache": [
           "interface IAssetCache"
@@ -30822,40 +30717,7 @@
           "public inline function valueOf ( ) : Object"
         ],
         "openfl.utils.ObjectPool": [
-          "class ObjectPool < T >"
-        ],
-        "openfl.utils.ObjectPool.activeObjects": [
-          "public var activeObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.add": [
-          "public function add ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clean": [
-          "public dynamic function clean ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clear": [
-          "public function clear ( ) : Void"
-        ],
-        "openfl.utils.ObjectPool.create": [
-          "public dynamic function create ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.get": [
-          "public function get ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.inactiveObjects": [
-          "public var inactiveObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.new": [
-          "public function new ( create : Void -> T = null , clean : T -> Void = null , size : Null < Int > = null )"
-        ],
-        "openfl.utils.ObjectPool.release": [
-          "public function release ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.remove": [
-          "public function remove ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.size": [
-          "public var size ( get , set ) : Null < Int >"
+          "typedef ObjectPool < T > = lime . utils . ObjectPool < T >"
         ],
         "openfl.utils.PerspectiveMatrix3D": [
           "class PerspectiveMatrix3D extends Matrix3D"
@@ -30900,31 +30762,7 @@
           "public function perspectiveRH ( width : Float , height : Float , zNear : Float , zFar : Float ) : Void"
         ],
         "openfl.utils.Promise": [
-          "class Promise < T > [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:allow ( lime . app . Future ) @:generic]"
-        ],
-        "openfl.utils.Promise.complete": [
-          "public function complete ( data : T ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.completeWith": [
-          "public function completeWith ( future : Future < T > ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.error": [
-          "public function error ( msg : Dynamic ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.future": [
-          "public var future ( default , null ) : Future < T >"
-        ],
-        "openfl.utils.Promise.isComplete": [
-          "public var isComplete ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.isError": [
-          "public var isError ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.new": [
-          "public function new ( )"
-        ],
-        "openfl.utils.Promise.progress": [
-          "public function progress ( progress : Int , total : Int ) : Promise < T >"
+          "typedef Promise < T > = lime . app . Promise < T >"
         ],
         "openfl.utils.QName": [
           "class QName [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -31114,16 +30952,16 @@
           "typedef AVM1Movie = flash . display . AVM1Movie"
         ],
         "openfl.display.Application": [
-          "class Application"
+          "class Application extends LimeApplication"
         ],
-        "openfl.display.Application.current": [
-          "public static var current : Application"
+        "openfl.display.Application.createWindow": [
+          "public override function createWindow ( attributes : WindowAttributes ) : Window"
+        ],
+        "openfl.display.Application.exec": [
+          "override public function exec ( ) : Int [@:noCompletion]"
         ],
         "openfl.display.Application.new": [
           "public function new ( )"
-        ],
-        "openfl.display.Application.window": [
-          "public var window : Window"
         ],
         "openfl.display.Bitmap": [
           "typedef Bitmap = flash . display . Bitmap"
@@ -31897,7 +31735,7 @@
           "public function new ( display : Sprite = null )"
         ],
         "openfl.display.Preloader.onComplete": [
-          "public var onComplete : Dynamic"
+          "public var onComplete : lime . app . Event < Void -> Void >"
         ],
         "openfl.display.Scene": [
           "typedef Scene = flash . display . Scene"
@@ -32242,43 +32080,10 @@
           "typedef TriangleCulling = flash . display . TriangleCulling"
         ],
         "openfl.display.Window": [
-          "class Window"
-        ],
-        "openfl.display.Window.application": [
-          "public var application : Application"
+          "class Window extends LimeWindow"
         ],
         "openfl.display.Window.close": [
           "override public function close ( ) : Void"
-        ],
-        "openfl.display.Window.context": [
-          "public var context : Dynamic"
-        ],
-        "openfl.display.Window.cursor": [
-          "public var cursor : Dynamic"
-        ],
-        "openfl.display.Window.display": [
-          "public var display : Dynamic"
-        ],
-        "openfl.display.Window.frameRate": [
-          "public var frameRate : Float"
-        ],
-        "openfl.display.Window.fullscreen": [
-          "public var fullscreen : Bool"
-        ],
-        "openfl.display.Window.height": [
-          "public var height : Int"
-        ],
-        "openfl.display.Window.scale": [
-          "public var scale : Float"
-        ],
-        "openfl.display.Window.stage": [
-          "public var stage : Stage"
-        ],
-        "openfl.display.Window.textInputEnabled": [
-          "public var textInputEnabled : Bool"
-        ],
-        "openfl.display.Window.width": [
-          "public var width : Int"
         ],
         "openfl.display3D.Context3D": [
           "typedef Context3D = flash . display3D . Context3D"
@@ -32884,7 +32689,7 @@
           "public var verbose : Bool"
         ],
         "openfl.utils.AssetBundle": [
-          "typedef AssetBundle = Dynamic"
+          "typedef AssetBundle = lime . utils . AssetBundle"
         ],
         "openfl.utils.AssetCache": [
           "class AssetCache implements IAssetCache [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -32944,10 +32749,13 @@
           "public var sound : Map < String , Sound > [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.utils.AssetLibrary": [
-          "class AssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetLibrary extends LimeAssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetLibrary.bind": [
           "public function bind ( className : String , instance : Dynamic = null ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.exists": [
+          "public override function exists ( id : String , type : String ) : Bool"
         ],
         "openfl.utils.AssetLibrary.fromBundle": [
           "public static function fromBundle ( bundle : AssetBundle ) : AssetLibrary"
@@ -32961,8 +32769,50 @@
         "openfl.utils.AssetLibrary.fromManifest": [
           "public static function fromManifest ( manifest : AssetManifest ) : AssetLibrary"
         ],
+        "openfl.utils.AssetLibrary.getAsset": [
+          "public override function getAsset ( id : String , type : String ) : Dynamic"
+        ],
+        "openfl.utils.AssetLibrary.getAudioBuffer": [
+          "public override function getAudioBuffer ( id : String ) : AudioBuffer"
+        ],
+        "openfl.utils.AssetLibrary.getBytes": [
+          "public override function getBytes ( id : String ) : Bytes"
+        ],
+        "openfl.utils.AssetLibrary.getFont": [
+          "public override function getFont ( id : String ) : Font"
+        ],
+        "openfl.utils.AssetLibrary.getImage": [
+          "public override function getImage ( id : String ) : Image"
+        ],
         "openfl.utils.AssetLibrary.getMovieClip": [
           "public function getMovieClip ( id : String ) : MovieClip"
+        ],
+        "openfl.utils.AssetLibrary.getPath": [
+          "public override function getPath ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.getText": [
+          "public override function getText ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.isLocal": [
+          "public override function isLocal ( id : String , type : String ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.list": [
+          "public override function list ( type : String ) : Array < String >"
+        ],
+        "openfl.utils.AssetLibrary.load": [
+          "public override function load ( ) : Future < LimeAssetLibrary >"
+        ],
+        "openfl.utils.AssetLibrary.loadAsset": [
+          "public override function loadAsset ( id : String , type : String ) : Future < Dynamic >"
+        ],
+        "openfl.utils.AssetLibrary.loadAudioBuffer": [
+          "public override function loadAudioBuffer ( id : String ) : Future < AudioBuffer >"
+        ],
+        "openfl.utils.AssetLibrary.loadBytes": [
+          "public override function loadBytes ( id : String ) : Future < Bytes >"
+        ],
+        "openfl.utils.AssetLibrary.loadFont": [
+          "public override function loadFont ( id : String ) : Future < Font >"
         ],
         "openfl.utils.AssetLibrary.loadFromBytes": [
           "public static function loadFromBytes ( bytes : ByteArray , rootPath : String = null ) : Future < AssetLibrary >"
@@ -32973,14 +32823,23 @@
         "openfl.utils.AssetLibrary.loadFromManifest": [
           "public static function loadFromManifest ( manifest : AssetManifest ) : Future < AssetLibrary >"
         ],
+        "openfl.utils.AssetLibrary.loadImage": [
+          "public override function loadImage ( id : String ) : Future < Image >"
+        ],
         "openfl.utils.AssetLibrary.loadMovieClip": [
           "public function loadMovieClip ( id : String ) : Future < MovieClip >"
+        ],
+        "openfl.utils.AssetLibrary.loadText": [
+          "public override function loadText ( id : String ) : Future < String >"
         ],
         "openfl.utils.AssetLibrary.new": [
           "public function new ( )"
         ],
+        "openfl.utils.AssetLibrary.unload": [
+          "public override function unload ( ) : Void"
+        ],
         "openfl.utils.AssetManifest": [
-          "class AssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetManifest extends LimeAssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetManifest.addBitmapData": [
           "public function addBitmapData ( path : String , id : String = null ) : Void"
@@ -33067,7 +32926,7 @@
           "public static function getFont ( id : String , useCache : Bool = true ) : Font"
         ],
         "openfl.utils.Assets.getLibrary": [
-          "public static function getLibrary ( name : String ) : AssetLibrary"
+          "public static function getLibrary ( name : String ) : LimeAssetLibrary"
         ],
         "openfl.utils.Assets.getMovieClip": [
           "public static function getMovieClip ( id : String ) : MovieClip"
@@ -33282,6 +33141,9 @@
         "openfl.utils.ByteArray.deflate": [
           "public inline function deflate ( ) : Void"
         ],
+        "openfl.utils.ByteArray.fromArrayBuffer": [
+          "public static function fromArrayBuffer ( buffer : ArrayBuffer ) : ByteArray [@:from]"
+        ],
         "openfl.utils.ByteArray.fromBytes": [
           "public static function fromBytes ( bytes : Bytes ) : ByteArray [@:from]"
         ],
@@ -33290,6 +33152,9 @@
         ],
         "openfl.utils.ByteArray.fromFile": [
           "public static function fromFile ( path : String ) : ByteArray"
+        ],
+        "openfl.utils.ByteArray.fromLimeBytes": [
+          "public static function fromLimeBytes ( bytes : LimeBytes ) : ByteArray [@:from @:noCompletion]"
         ],
         "openfl.utils.ByteArray.inflate": [
           "public inline function inflate ( ) : Void"
@@ -33354,6 +33219,9 @@
         "openfl.utils.ByteArray.readUnsignedShort": [
           "public inline function readUnsignedShort ( ) : UInt"
         ],
+        "openfl.utils.ByteArray.toArrayBuffer": [
+          "public static function toArrayBuffer ( byteArray : ByteArray ) : ArrayBuffer [@:to @:noCompletion]"
+        ],
         "openfl.utils.ByteArray.toString": [
           "public inline function toString ( ) : String"
         ],
@@ -33409,43 +33277,7 @@
           "typedef Function = Dynamic"
         ],
         "openfl.utils.Future": [
-          "class Future < T >"
-        ],
-        "openfl.utils.Future.error": [
-          "public var error ( default , null ) : Dynamic"
-        ],
-        "openfl.utils.Future.isComplete": [
-          "public var isComplete ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.isError": [
-          "public var isError ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.onComplete": [
-          "public function onComplete ( listener : T -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onError": [
-          "public function onError ( listener : Dynamic -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onProgress": [
-          "public function onProgress ( listener : Int -> Int -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.ready": [
-          "public function ready ( waitTime : Int = - 1 ) : Future < T >"
-        ],
-        "openfl.utils.Future.result": [
-          "public function result ( waitTime : Int = - 1 ) : Null < T >"
-        ],
-        "openfl.utils.Future.then": [
-          "public function then < U > ( next : T -> Future < U > ) : Future < U >"
-        ],
-        "openfl.utils.Future.value": [
-          "public var value ( default , null ) : T"
-        ],
-        "openfl.utils.Future.withError": [
-          "public static function withError ( error : Dynamic ) : Future < Dynamic >"
-        ],
-        "openfl.utils.Future.withValue": [
-          "public static function withValue < T > ( value : T ) : Future < T >"
+          "typedef Future < T > = lime . app . Future < T >"
         ],
         "openfl.utils.IAssetCache": [
           "interface IAssetCache"
@@ -33562,40 +33394,7 @@
           "public inline function valueOf ( ) : Object"
         ],
         "openfl.utils.ObjectPool": [
-          "class ObjectPool < T >"
-        ],
-        "openfl.utils.ObjectPool.activeObjects": [
-          "public var activeObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.add": [
-          "public function add ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clean": [
-          "public dynamic function clean ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clear": [
-          "public function clear ( ) : Void"
-        ],
-        "openfl.utils.ObjectPool.create": [
-          "public dynamic function create ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.get": [
-          "public function get ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.inactiveObjects": [
-          "public var inactiveObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.new": [
-          "public function new ( create : Void -> T = null , clean : T -> Void = null , size : Null < Int > = null )"
-        ],
-        "openfl.utils.ObjectPool.release": [
-          "public function release ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.remove": [
-          "public function remove ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.size": [
-          "public var size ( get , set ) : Null < Int >"
+          "typedef ObjectPool < T > = lime . utils . ObjectPool < T >"
         ],
         "openfl.utils.PerspectiveMatrix3D": [
           "class PerspectiveMatrix3D extends Matrix3D"
@@ -33640,31 +33439,7 @@
           "public function perspectiveRH ( width : Float , height : Float , zNear : Float , zFar : Float ) : Void"
         ],
         "openfl.utils.Promise": [
-          "class Promise < T > [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:allow ( lime . app . Future ) @:generic]"
-        ],
-        "openfl.utils.Promise.complete": [
-          "public function complete ( data : T ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.completeWith": [
-          "public function completeWith ( future : Future < T > ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.error": [
-          "public function error ( msg : Dynamic ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.future": [
-          "public var future ( default , null ) : Future < T >"
-        ],
-        "openfl.utils.Promise.isComplete": [
-          "public var isComplete ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.isError": [
-          "public var isError ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.new": [
-          "public function new ( )"
-        ],
-        "openfl.utils.Promise.progress": [
-          "public function progress ( progress : Int , total : Int ) : Promise < T >"
+          "typedef Promise < T > = lime . app . Promise < T >"
         ],
         "openfl.utils.QName": [
           "typedef QName = flash . utils . QName"
@@ -33826,16 +33601,16 @@
           "typedef AVM1Movie = flash . display . AVM1Movie"
         ],
         "openfl.display.Application": [
-          "class Application"
+          "class Application extends LimeApplication"
         ],
-        "openfl.display.Application.current": [
-          "public static var current : Application"
+        "openfl.display.Application.createWindow": [
+          "public override function createWindow ( attributes : WindowAttributes ) : Window"
+        ],
+        "openfl.display.Application.exec": [
+          "override public function exec ( ) : Int [@:noCompletion]"
         ],
         "openfl.display.Application.new": [
           "public function new ( )"
-        ],
-        "openfl.display.Application.window": [
-          "public var window : Window"
         ],
         "openfl.display.Bitmap": [
           "typedef Bitmap = flash . display . Bitmap"
@@ -34627,7 +34402,7 @@
           "public function new ( display : Sprite = null )"
         ],
         "openfl.display.Preloader.onComplete": [
-          "public var onComplete : Dynamic"
+          "public var onComplete : lime . app . Event < Void -> Void >"
         ],
         "openfl.display.Scene": [
           "typedef Scene = flash . display . Scene"
@@ -34981,43 +34756,10 @@
           "typedef TriangleCulling = flash . display . TriangleCulling"
         ],
         "openfl.display.Window": [
-          "class Window"
-        ],
-        "openfl.display.Window.application": [
-          "public var application : Application"
+          "class Window extends LimeWindow"
         ],
         "openfl.display.Window.close": [
           "override public function close ( ) : Void"
-        ],
-        "openfl.display.Window.context": [
-          "public var context : Dynamic"
-        ],
-        "openfl.display.Window.cursor": [
-          "public var cursor : Dynamic"
-        ],
-        "openfl.display.Window.display": [
-          "public var display : Dynamic"
-        ],
-        "openfl.display.Window.frameRate": [
-          "public var frameRate : Float"
-        ],
-        "openfl.display.Window.fullscreen": [
-          "public var fullscreen : Bool"
-        ],
-        "openfl.display.Window.height": [
-          "public var height : Int"
-        ],
-        "openfl.display.Window.scale": [
-          "public var scale : Float"
-        ],
-        "openfl.display.Window.stage": [
-          "public var stage : Stage"
-        ],
-        "openfl.display.Window.textInputEnabled": [
-          "public var textInputEnabled : Bool"
-        ],
-        "openfl.display.Window.width": [
-          "public var width : Int"
         ],
         "openfl.display3D.Context3D": [
           "typedef Context3D = flash . display3D . Context3D"
@@ -35746,7 +35488,7 @@
           "public var verbose : Bool"
         ],
         "openfl.utils.AssetBundle": [
-          "typedef AssetBundle = Dynamic"
+          "typedef AssetBundle = lime . utils . AssetBundle"
         ],
         "openfl.utils.AssetCache": [
           "class AssetCache implements IAssetCache [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -35806,10 +35548,13 @@
           "public var sound : Map < String , Sound > [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.utils.AssetLibrary": [
-          "class AssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetLibrary extends LimeAssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetLibrary.bind": [
           "public function bind ( className : String , instance : Dynamic = null ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.exists": [
+          "public override function exists ( id : String , type : String ) : Bool"
         ],
         "openfl.utils.AssetLibrary.fromBundle": [
           "public static function fromBundle ( bundle : AssetBundle ) : AssetLibrary"
@@ -35823,8 +35568,50 @@
         "openfl.utils.AssetLibrary.fromManifest": [
           "public static function fromManifest ( manifest : AssetManifest ) : AssetLibrary"
         ],
+        "openfl.utils.AssetLibrary.getAsset": [
+          "public override function getAsset ( id : String , type : String ) : Dynamic"
+        ],
+        "openfl.utils.AssetLibrary.getAudioBuffer": [
+          "public override function getAudioBuffer ( id : String ) : AudioBuffer"
+        ],
+        "openfl.utils.AssetLibrary.getBytes": [
+          "public override function getBytes ( id : String ) : Bytes"
+        ],
+        "openfl.utils.AssetLibrary.getFont": [
+          "public override function getFont ( id : String ) : Font"
+        ],
+        "openfl.utils.AssetLibrary.getImage": [
+          "public override function getImage ( id : String ) : Image"
+        ],
         "openfl.utils.AssetLibrary.getMovieClip": [
           "public function getMovieClip ( id : String ) : MovieClip"
+        ],
+        "openfl.utils.AssetLibrary.getPath": [
+          "public override function getPath ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.getText": [
+          "public override function getText ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.isLocal": [
+          "public override function isLocal ( id : String , type : String ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.list": [
+          "public override function list ( type : String ) : Array < String >"
+        ],
+        "openfl.utils.AssetLibrary.load": [
+          "public override function load ( ) : Future < LimeAssetLibrary >"
+        ],
+        "openfl.utils.AssetLibrary.loadAsset": [
+          "public override function loadAsset ( id : String , type : String ) : Future < Dynamic >"
+        ],
+        "openfl.utils.AssetLibrary.loadAudioBuffer": [
+          "public override function loadAudioBuffer ( id : String ) : Future < AudioBuffer >"
+        ],
+        "openfl.utils.AssetLibrary.loadBytes": [
+          "public override function loadBytes ( id : String ) : Future < Bytes >"
+        ],
+        "openfl.utils.AssetLibrary.loadFont": [
+          "public override function loadFont ( id : String ) : Future < Font >"
         ],
         "openfl.utils.AssetLibrary.loadFromBytes": [
           "public static function loadFromBytes ( bytes : ByteArray , rootPath : String = null ) : Future < AssetLibrary >"
@@ -35835,14 +35622,23 @@
         "openfl.utils.AssetLibrary.loadFromManifest": [
           "public static function loadFromManifest ( manifest : AssetManifest ) : Future < AssetLibrary >"
         ],
+        "openfl.utils.AssetLibrary.loadImage": [
+          "public override function loadImage ( id : String ) : Future < Image >"
+        ],
         "openfl.utils.AssetLibrary.loadMovieClip": [
           "public function loadMovieClip ( id : String ) : Future < MovieClip >"
+        ],
+        "openfl.utils.AssetLibrary.loadText": [
+          "public override function loadText ( id : String ) : Future < String >"
         ],
         "openfl.utils.AssetLibrary.new": [
           "public function new ( )"
         ],
+        "openfl.utils.AssetLibrary.unload": [
+          "public override function unload ( ) : Void"
+        ],
         "openfl.utils.AssetManifest": [
-          "class AssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetManifest extends LimeAssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetManifest.addBitmapData": [
           "public function addBitmapData ( path : String , id : String = null ) : Void"
@@ -35929,7 +35725,7 @@
           "public static function getFont ( id : String , useCache : Bool = true ) : Font"
         ],
         "openfl.utils.Assets.getLibrary": [
-          "public static function getLibrary ( name : String ) : AssetLibrary"
+          "public static function getLibrary ( name : String ) : LimeAssetLibrary"
         ],
         "openfl.utils.Assets.getMovieClip": [
           "public static function getMovieClip ( id : String ) : MovieClip"
@@ -36144,6 +35940,9 @@
         "openfl.utils.ByteArray.deflate": [
           "public inline function deflate ( ) : Void"
         ],
+        "openfl.utils.ByteArray.fromArrayBuffer": [
+          "public static function fromArrayBuffer ( buffer : ArrayBuffer ) : ByteArray [@:from]"
+        ],
         "openfl.utils.ByteArray.fromBytes": [
           "public static function fromBytes ( bytes : Bytes ) : ByteArray [@:from]"
         ],
@@ -36152,6 +35951,9 @@
         ],
         "openfl.utils.ByteArray.fromFile": [
           "public static function fromFile ( path : String ) : ByteArray"
+        ],
+        "openfl.utils.ByteArray.fromLimeBytes": [
+          "public static function fromLimeBytes ( bytes : LimeBytes ) : ByteArray [@:from @:noCompletion]"
         ],
         "openfl.utils.ByteArray.inflate": [
           "public inline function inflate ( ) : Void"
@@ -36216,6 +36018,9 @@
         "openfl.utils.ByteArray.readUnsignedShort": [
           "public inline function readUnsignedShort ( ) : UInt"
         ],
+        "openfl.utils.ByteArray.toArrayBuffer": [
+          "public static function toArrayBuffer ( byteArray : ByteArray ) : ArrayBuffer [@:to @:noCompletion]"
+        ],
         "openfl.utils.ByteArray.toString": [
           "public inline function toString ( ) : String"
         ],
@@ -36271,43 +36076,7 @@
           "typedef Function = Dynamic"
         ],
         "openfl.utils.Future": [
-          "class Future < T >"
-        ],
-        "openfl.utils.Future.error": [
-          "public var error ( default , null ) : Dynamic"
-        ],
-        "openfl.utils.Future.isComplete": [
-          "public var isComplete ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.isError": [
-          "public var isError ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.onComplete": [
-          "public function onComplete ( listener : T -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onError": [
-          "public function onError ( listener : Dynamic -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onProgress": [
-          "public function onProgress ( listener : Int -> Int -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.ready": [
-          "public function ready ( waitTime : Int = - 1 ) : Future < T >"
-        ],
-        "openfl.utils.Future.result": [
-          "public function result ( waitTime : Int = - 1 ) : Null < T >"
-        ],
-        "openfl.utils.Future.then": [
-          "public function then < U > ( next : T -> Future < U > ) : Future < U >"
-        ],
-        "openfl.utils.Future.value": [
-          "public var value ( default , null ) : T"
-        ],
-        "openfl.utils.Future.withError": [
-          "public static function withError ( error : Dynamic ) : Future < Dynamic >"
-        ],
-        "openfl.utils.Future.withValue": [
-          "public static function withValue < T > ( value : T ) : Future < T >"
+          "typedef Future < T > = lime . app . Future < T >"
         ],
         "openfl.utils.IAssetCache": [
           "interface IAssetCache"
@@ -36424,40 +36193,7 @@
           "public inline function valueOf ( ) : Object"
         ],
         "openfl.utils.ObjectPool": [
-          "class ObjectPool < T >"
-        ],
-        "openfl.utils.ObjectPool.activeObjects": [
-          "public var activeObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.add": [
-          "public function add ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clean": [
-          "public dynamic function clean ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clear": [
-          "public function clear ( ) : Void"
-        ],
-        "openfl.utils.ObjectPool.create": [
-          "public dynamic function create ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.get": [
-          "public function get ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.inactiveObjects": [
-          "public var inactiveObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.new": [
-          "public function new ( create : Void -> T = null , clean : T -> Void = null , size : Null < Int > = null )"
-        ],
-        "openfl.utils.ObjectPool.release": [
-          "public function release ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.remove": [
-          "public function remove ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.size": [
-          "public var size ( get , set ) : Null < Int >"
+          "typedef ObjectPool < T > = lime . utils . ObjectPool < T >"
         ],
         "openfl.utils.PerspectiveMatrix3D": [
           "class PerspectiveMatrix3D extends Matrix3D"
@@ -36502,31 +36238,7 @@
           "public function perspectiveRH ( width : Float , height : Float , zNear : Float , zFar : Float ) : Void"
         ],
         "openfl.utils.Promise": [
-          "class Promise < T > [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:allow ( lime . app . Future ) @:generic]"
-        ],
-        "openfl.utils.Promise.complete": [
-          "public function complete ( data : T ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.completeWith": [
-          "public function completeWith ( future : Future < T > ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.error": [
-          "public function error ( msg : Dynamic ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.future": [
-          "public var future ( default , null ) : Future < T >"
-        ],
-        "openfl.utils.Promise.isComplete": [
-          "public var isComplete ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.isError": [
-          "public var isError ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.new": [
-          "public function new ( )"
-        ],
-        "openfl.utils.Promise.progress": [
-          "public function progress ( progress : Int , total : Int ) : Promise < T >"
+          "typedef Promise < T > = lime . app . Promise < T >"
         ],
         "openfl.utils.QName": [
           "typedef QName = flash . utils . QName"
@@ -48315,16 +48027,16 @@
           "public function call ( functionName : String , p1 : Dynamic = null , p2 : Dynamic = null , p3 : Dynamic = null , p4 : Dynamic = null , p5 : Dynamic = null ) : Dynamic [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.display.Application": [
-          "class Application"
+          "class Application extends LimeApplication"
         ],
-        "openfl.display.Application.current": [
-          "public static var current : Application"
+        "openfl.display.Application.createWindow": [
+          "public override function createWindow ( attributes : WindowAttributes ) : Window"
+        ],
+        "openfl.display.Application.exec": [
+          "override public function exec ( ) : Int [@:noCompletion]"
         ],
         "openfl.display.Application.new": [
           "public function new ( )"
-        ],
-        "openfl.display.Application.window": [
-          "public var window : Window"
         ],
         "openfl.display.Bitmap": [
           "class Bitmap extends DisplayObject [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Graphics ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle )]"
@@ -48392,6 +48104,9 @@
         "openfl.display.BitmapData.fromFile": [
           "public static function fromFile ( path : String ) : BitmapData"
         ],
+        "openfl.display.BitmapData.fromImage": [
+          "public static function fromImage ( image : Image , transparent : Bool = true ) : BitmapData"
+        ],
         "openfl.display.BitmapData.fromTexture": [
           "public static function fromTexture ( texture : TextureBase ) : BitmapData"
         ],
@@ -48414,7 +48129,7 @@
           "public function getPixels ( rect : Rectangle ) : ByteArray"
         ],
         "openfl.display.BitmapData.getSurface": [
-          "public function getSurface ( ) : Dynamic [@:dox ( hide )]"
+          "public function getSurface ( ) : CairoImageSurface [@:dox ( hide )]"
         ],
         "openfl.display.BitmapData.getTexture": [
           "public function getTexture ( context : Context3D ) : TextureBase [@:dox ( hide )]"
@@ -48435,7 +48150,7 @@
           "public function hitTest ( firstPoint : Point , firstAlphaThreshold : Int , secondObject : Object , secondBitmapDataPoint : Point = null , secondAlphaThreshold : Int = 1 ) : Bool"
         ],
         "openfl.display.BitmapData.image": [
-          "public var image ( default , null ) : Dynamic"
+          "public var image ( default , null ) : Image"
         ],
         "openfl.display.BitmapData.loadFromBase64": [
           "public static function loadFromBase64 ( base64 : String , type : String ) : Future < BitmapData >"
@@ -48564,22 +48279,22 @@
           "class CairoRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display )]"
         ],
         "openfl.display.CairoRenderer.applyMatrix": [
-          "public function applyMatrix ( transform : Matrix , cairo : Dynamic = null ) : Void"
+          "public function applyMatrix ( transform : Matrix , cairo : Cairo = null ) : Void"
         ],
         "openfl.display.CairoRenderer.cairo": [
-          "public var cairo : Dynamic"
+          "public var cairo : CairoRenderContext"
         ],
         "openfl.display.CanvasRenderer": [
           "class CanvasRenderer extends DisplayObjectRenderer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display . DisplayObject ) @:access ( openfl . display . IBitmapDrawable ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:allow ( openfl . display . _internal ) @:allow ( openfl . display ) @:allow ( openfl . text )]"
         ],
         "openfl.display.CanvasRenderer.applySmoothing": [
-          "public function applySmoothing ( context : Dynamic , value : Bool ) : Void"
+          "public function applySmoothing ( context : Canvas2DRenderContext , value : Bool ) : Void"
         ],
         "openfl.display.CanvasRenderer.context": [
-          "public var context : Dynamic"
+          "public var context : Canvas2DRenderContext"
         ],
         "openfl.display.CanvasRenderer.setTransform": [
-          "public function setTransform ( transform : Matrix , context : Dynamic = null ) : Void"
+          "public function setTransform ( transform : Matrix , context : Canvas2DRenderContext = null ) : Void"
         ],
         "openfl.display.CapsStyle": [
           "abstract CapsStyle ( Null < Int > )"
@@ -49119,7 +48834,7 @@
           "public function clearStyle ( childElement : Dynamic ) : Void"
         ],
         "openfl.display.DOMRenderer.element": [
-          "public var element : Dynamic"
+          "public var element : DOMRenderContext"
         ],
         "openfl.display.DisplayObject": [
           "class DisplayObject extends EventDispatcher implements IBitmapDrawable [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . graphics . Image ) @:access ( lime . graphics . ImageBuffer ) @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display . _internal . Context3DGraphics ) @:access ( openfl . events . Event ) @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . DisplayObjectContainer ) @:access ( openfl . display . Graphics ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . filters . BitmapFilter ) @:access ( openfl . geom . ColorTransform ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Rectangle ) @:access ( openfl . geom . Transform )]"
@@ -50142,10 +49857,10 @@
           "public function applyMatrix ( matrix : Array < Float > ) : Void"
         ],
         "openfl.display.OpenGLRenderer.getMatrix": [
-          "public function getMatrix ( transform : Matrix ) : Dynamic"
+          "public function getMatrix ( transform : Matrix ) : Matrix4"
         ],
         "openfl.display.OpenGLRenderer.gl": [
-          "public var gl : Dynamic"
+          "public var gl : WebGLRenderContext"
         ],
         "openfl.display.OpenGLRenderer.setShader": [
           "public function setShader ( shader : Shader ) : Void"
@@ -50214,7 +49929,7 @@
           "public function new ( display : Sprite = null )"
         ],
         "openfl.display.Preloader.onComplete": [
-          "public var onComplete : Dynamic"
+          "public var onComplete : lime . app . Event < Void -> Void >"
         ],
         "openfl.display.Scene": [
           "class Scene [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:final]"
@@ -50538,7 +50253,7 @@
           "public var useHandCursor : Bool"
         ],
         "openfl.display.Stage": [
-          "class Stage extends DisplayObjectContainer [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
+          "class Stage extends DisplayObjectContainer implements IModule [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . Context3D ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . LoaderInfo ) @:access ( openfl . display . Sprite ) @:access ( openfl . display . Stage3D ) @:access ( openfl . events . Event ) @:access ( openfl . events . UncaughtErrorEvents ) @:access ( openfl . geom . Matrix ) @:access ( openfl . geom . Point ) @:access ( openfl . ui . GameInput ) @:access ( openfl . ui . Keyboard ) @:access ( openfl . ui . Mouse ) @:access ( lime . ui . Window )]"
         ],
         "openfl.display.Stage.align": [
           "public var align : StageAlign"
@@ -51042,43 +50757,10 @@
           "public var POSITIVE"
         ],
         "openfl.display.Window": [
-          "class Window"
-        ],
-        "openfl.display.Window.application": [
-          "public var application : Application"
+          "class Window extends LimeWindow"
         ],
         "openfl.display.Window.close": [
           "override public function close ( ) : Void"
-        ],
-        "openfl.display.Window.context": [
-          "public var context : Dynamic"
-        ],
-        "openfl.display.Window.cursor": [
-          "public var cursor : Dynamic"
-        ],
-        "openfl.display.Window.display": [
-          "public var display : Dynamic"
-        ],
-        "openfl.display.Window.frameRate": [
-          "public var frameRate : Float"
-        ],
-        "openfl.display.Window.fullscreen": [
-          "public var fullscreen : Bool"
-        ],
-        "openfl.display.Window.height": [
-          "public var height : Int"
-        ],
-        "openfl.display.Window.scale": [
-          "public var scale : Float"
-        ],
-        "openfl.display.Window.stage": [
-          "public var stage : Stage"
-        ],
-        "openfl.display.Window.textInputEnabled": [
-          "public var textInputEnabled : Bool"
-        ],
-        "openfl.display.Window.width": [
-          "public var width : Int"
         ],
         "openfl.display3D.Context3D": [
           "class Context3D extends EventDispatcher [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( openfl . display3D . _internal . Context3DState ) @:access ( openfl . display3D . textures . CubeTexture ) @:access ( openfl . display3D . textures . RectangleTexture ) @:access ( openfl . display3D . textures . TextureBase ) @:access ( openfl . display3D . textures . Texture ) @:access ( openfl . display3D . textures . VideoTexture ) @:access ( openfl . display3D . IndexBuffer3D ) @:access ( openfl . display3D . Program3D ) @:access ( openfl . display3D . VertexBuffer3D ) @:access ( openfl . display . BitmapData ) @:access ( openfl . display . Bitmap ) @:access ( openfl . display . DisplayObjectRenderer ) @:access ( openfl . display . Shader ) @:access ( openfl . display . Stage ) @:access ( openfl . display . Stage3D ) @:access ( openfl . geom . Point ) @:access ( openfl . geom . Rectangle ) @:final]"
@@ -51502,6 +51184,9 @@
         ],
         "openfl.display3D.Program3D.Uniform.regData": [
           "public var regData : Float32Array"
+        ],
+        "openfl.display3D.Program3D.Uniform.regDataPointer": [
+          "public var regDataPointer : BytePointer"
         ],
         "openfl.display3D.Program3D.Uniform.regIndex": [
           "public var regIndex : Int"
@@ -54557,6 +54242,9 @@
         "openfl.media.Sound.close": [
           "public function close ( ) : Void"
         ],
+        "openfl.media.Sound.fromAudioBuffer": [
+          "public static function fromAudioBuffer ( buffer : AudioBuffer ) : Sound"
+        ],
         "openfl.media.Sound.fromFile": [
           "public static function fromFile ( path : String ) : Sound"
         ],
@@ -56013,7 +55701,7 @@
           "public var WORD"
         ],
         "openfl.text.Font": [
-          "class Font [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class Font extends LimeFont [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.text.Font.enumerateFonts": [
           "public static function enumerateFonts ( enumerateDeviceFonts : Bool = false ) : Array < Font >"
@@ -57138,7 +56826,7 @@
           "public var verbose : Bool"
         ],
         "openfl.utils.AssetBundle": [
-          "typedef AssetBundle = Dynamic"
+          "typedef AssetBundle = lime . utils . AssetBundle"
         ],
         "openfl.utils.AssetCache": [
           "class AssetCache implements IAssetCache [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -57198,10 +56886,13 @@
           "public var sound : Map < String , Sound > [@:noCompletion @:dox ( hide )]"
         ],
         "openfl.utils.AssetLibrary": [
-          "class AssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetLibrary extends LimeAssetLibrary [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetLibrary.bind": [
           "public function bind ( className : String , instance : Dynamic = null ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.exists": [
+          "public override function exists ( id : String , type : String ) : Bool"
         ],
         "openfl.utils.AssetLibrary.fromBundle": [
           "public static function fromBundle ( bundle : AssetBundle ) : AssetLibrary"
@@ -57215,8 +56906,50 @@
         "openfl.utils.AssetLibrary.fromManifest": [
           "public static function fromManifest ( manifest : AssetManifest ) : AssetLibrary"
         ],
+        "openfl.utils.AssetLibrary.getAsset": [
+          "public override function getAsset ( id : String , type : String ) : Dynamic"
+        ],
+        "openfl.utils.AssetLibrary.getAudioBuffer": [
+          "public override function getAudioBuffer ( id : String ) : AudioBuffer"
+        ],
+        "openfl.utils.AssetLibrary.getBytes": [
+          "public override function getBytes ( id : String ) : Bytes"
+        ],
+        "openfl.utils.AssetLibrary.getFont": [
+          "public override function getFont ( id : String ) : Font"
+        ],
+        "openfl.utils.AssetLibrary.getImage": [
+          "public override function getImage ( id : String ) : Image"
+        ],
         "openfl.utils.AssetLibrary.getMovieClip": [
           "public function getMovieClip ( id : String ) : MovieClip"
+        ],
+        "openfl.utils.AssetLibrary.getPath": [
+          "public override function getPath ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.getText": [
+          "public override function getText ( id : String ) : String"
+        ],
+        "openfl.utils.AssetLibrary.isLocal": [
+          "public override function isLocal ( id : String , type : String ) : Bool"
+        ],
+        "openfl.utils.AssetLibrary.list": [
+          "public override function list ( type : String ) : Array < String >"
+        ],
+        "openfl.utils.AssetLibrary.load": [
+          "public override function load ( ) : Future < LimeAssetLibrary >"
+        ],
+        "openfl.utils.AssetLibrary.loadAsset": [
+          "public override function loadAsset ( id : String , type : String ) : Future < Dynamic >"
+        ],
+        "openfl.utils.AssetLibrary.loadAudioBuffer": [
+          "public override function loadAudioBuffer ( id : String ) : Future < AudioBuffer >"
+        ],
+        "openfl.utils.AssetLibrary.loadBytes": [
+          "public override function loadBytes ( id : String ) : Future < Bytes >"
+        ],
+        "openfl.utils.AssetLibrary.loadFont": [
+          "public override function loadFont ( id : String ) : Future < Font >"
         ],
         "openfl.utils.AssetLibrary.loadFromBytes": [
           "public static function loadFromBytes ( bytes : ByteArray , rootPath : String = null ) : Future < AssetLibrary >"
@@ -57227,14 +56960,23 @@
         "openfl.utils.AssetLibrary.loadFromManifest": [
           "public static function loadFromManifest ( manifest : AssetManifest ) : Future < AssetLibrary >"
         ],
+        "openfl.utils.AssetLibrary.loadImage": [
+          "public override function loadImage ( id : String ) : Future < Image >"
+        ],
         "openfl.utils.AssetLibrary.loadMovieClip": [
           "public function loadMovieClip ( id : String ) : Future < MovieClip >"
+        ],
+        "openfl.utils.AssetLibrary.loadText": [
+          "public override function loadText ( id : String ) : Future < String >"
         ],
         "openfl.utils.AssetLibrary.new": [
           "public function new ( )"
         ],
+        "openfl.utils.AssetLibrary.unload": [
+          "public override function unload ( ) : Void"
+        ],
         "openfl.utils.AssetManifest": [
-          "class AssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
+          "class AssetManifest extends LimeAssetManifest [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
         ],
         "openfl.utils.AssetManifest.addBitmapData": [
           "public function addBitmapData ( path : String , id : String = null ) : Void"
@@ -57321,7 +57063,7 @@
           "public static function getFont ( id : String , useCache : Bool = true ) : Font"
         ],
         "openfl.utils.Assets.getLibrary": [
-          "public static function getLibrary ( name : String ) : AssetLibrary"
+          "public static function getLibrary ( name : String ) : LimeAssetLibrary"
         ],
         "openfl.utils.Assets.getMovieClip": [
           "public static function getMovieClip ( id : String ) : MovieClip"
@@ -57413,6 +57155,9 @@
         "openfl.utils.ByteArray.deflate": [
           "public inline function deflate ( ) : Void"
         ],
+        "openfl.utils.ByteArray.fromArrayBuffer": [
+          "public static function fromArrayBuffer ( buffer : ArrayBuffer ) : ByteArray [@:from]"
+        ],
         "openfl.utils.ByteArray.fromBytes": [
           "public static function fromBytes ( bytes : Bytes ) : ByteArray [@:from]"
         ],
@@ -57421,6 +57166,9 @@
         ],
         "openfl.utils.ByteArray.fromFile": [
           "public static function fromFile ( path : String ) : ByteArray"
+        ],
+        "openfl.utils.ByteArray.fromLimeBytes": [
+          "public static function fromLimeBytes ( bytes : LimeBytes ) : ByteArray [@:from @:noCompletion]"
         ],
         "openfl.utils.ByteArray.inflate": [
           "public inline function inflate ( ) : Void"
@@ -57484,6 +57232,9 @@
         ],
         "openfl.utils.ByteArray.readUnsignedShort": [
           "public inline function readUnsignedShort ( ) : UInt"
+        ],
+        "openfl.utils.ByteArray.toArrayBuffer": [
+          "public static function toArrayBuffer ( byteArray : ByteArray ) : ArrayBuffer [@:to @:noCompletion]"
         ],
         "openfl.utils.ByteArray.toString": [
           "public inline function toString ( ) : String"
@@ -57690,43 +57441,7 @@
           "typedef Function = haxe . Constraints . Function"
         ],
         "openfl.utils.Future": [
-          "class Future < T >"
-        ],
-        "openfl.utils.Future.error": [
-          "public var error ( default , null ) : Dynamic"
-        ],
-        "openfl.utils.Future.isComplete": [
-          "public var isComplete ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.isError": [
-          "public var isError ( default , null ) : Bool"
-        ],
-        "openfl.utils.Future.onComplete": [
-          "public function onComplete ( listener : T -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onError": [
-          "public function onError ( listener : Dynamic -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.onProgress": [
-          "public function onProgress ( listener : Int -> Int -> Void ) : Future < T >"
-        ],
-        "openfl.utils.Future.ready": [
-          "public function ready ( waitTime : Int = - 1 ) : Future < T >"
-        ],
-        "openfl.utils.Future.result": [
-          "public function result ( waitTime : Int = - 1 ) : Null < T >"
-        ],
-        "openfl.utils.Future.then": [
-          "public function then < U > ( next : T -> Future < U > ) : Future < U >"
-        ],
-        "openfl.utils.Future.value": [
-          "public var value ( default , null ) : T"
-        ],
-        "openfl.utils.Future.withError": [
-          "public static function withError ( error : Dynamic ) : Future < Dynamic >"
-        ],
-        "openfl.utils.Future.withValue": [
-          "public static function withValue < T > ( value : T ) : Future < T >"
+          "typedef Future < T > = lime . app . Future < T >"
         ],
         "openfl.utils.IAssetCache": [
           "interface IAssetCache"
@@ -57951,40 +57666,7 @@
           "public inline function valueOf ( ) : Object"
         ],
         "openfl.utils.ObjectPool": [
-          "class ObjectPool < T >"
-        ],
-        "openfl.utils.ObjectPool.activeObjects": [
-          "public var activeObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.add": [
-          "public function add ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clean": [
-          "public dynamic function clean ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.clear": [
-          "public function clear ( ) : Void"
-        ],
-        "openfl.utils.ObjectPool.create": [
-          "public dynamic function create ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.get": [
-          "public function get ( ) : T"
-        ],
-        "openfl.utils.ObjectPool.inactiveObjects": [
-          "public var inactiveObjects ( default , null ) : Int"
-        ],
-        "openfl.utils.ObjectPool.new": [
-          "public function new ( create : Void -> T = null , clean : T -> Void = null , size : Null < Int > = null )"
-        ],
-        "openfl.utils.ObjectPool.release": [
-          "public function release ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.remove": [
-          "public function remove ( object : T ) : Void"
-        ],
-        "openfl.utils.ObjectPool.size": [
-          "public var size ( get , set ) : Null < Int >"
+          "typedef ObjectPool < T > = lime . utils . ObjectPool < T >"
         ],
         "openfl.utils.PerspectiveMatrix3D": [
           "class PerspectiveMatrix3D extends Matrix3D"
@@ -58029,31 +57711,7 @@
           "public function perspectiveRH ( width : Float , height : Float , zNear : Float , zFar : Float ) : Void"
         ],
         "openfl.utils.Promise": [
-          "class Promise < T > [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:allow ( lime . app . Future ) @:generic]"
-        ],
-        "openfl.utils.Promise.complete": [
-          "public function complete ( data : T ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.completeWith": [
-          "public function completeWith ( future : Future < T > ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.error": [
-          "public function error ( msg : Dynamic ) : Promise < T >"
-        ],
-        "openfl.utils.Promise.future": [
-          "public var future ( default , null ) : Future < T >"
-        ],
-        "openfl.utils.Promise.isComplete": [
-          "public var isComplete ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.isError": [
-          "public var isError ( get , null ) : Bool"
-        ],
-        "openfl.utils.Promise.new": [
-          "public function new ( )"
-        ],
-        "openfl.utils.Promise.progress": [
-          "public function progress ( progress : Int , total : Int ) : Promise < T >"
+          "typedef Promise < T > = lime . app . Promise < T >"
         ],
         "openfl.utils.QName": [
           "class QName [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"

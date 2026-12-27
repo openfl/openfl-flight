@@ -97,6 +97,9 @@ implementation packages and private types are outside the public surface.
 Set `OPENFL_952_HAXELIB` to an unmodified OpenFL 9.5.2 haxelib checkout if
 the exact package is unavailable through `haxelib libpath openfl:9.5.2`.
 Use that source to produce the portable snapshot from the OpenFL adapter root.
+With the source available, the check also captures it and fails if the
+committed snapshot differs, so the snapshot and source modes check the same
+surface (parsed with Lime defined, as OpenFL is used over Lime).
 
 ```sh
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" build/public-api-diff.txt --write-snapshot

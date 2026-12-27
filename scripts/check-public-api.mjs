@@ -202,6 +202,16 @@ function checkHaxe(npmRoot) {
     const sourceSha256 = sourceDigest(rootSource);
     verifyDigest(sourceSha256);
     reference = { version: '9.5.2', sourceSha256, profiles: collectProfiles(profiles, rootSource, 'reference') };
+    // The committed snapshot must be what this capture produces, so the default (snapshot) mode and the source
+    // mode check the same surface
+    if (mode !== '--write-snapshot' && existsSync(snapshot)) {
+      const saved = JSON.parse(readFileSync(snapshot, 'utf8'));
+      const stale = Object.keys(profiles).filter(profile =>
+        JSON.stringify(saved.profiles?.[profile]) !== JSON.stringify(reference.profiles[profile]));
+      if (saved.sourceSha256 !== sourceSha256 || stale.length)
+        differences.push(`STALE SNAPSHOT: ${path.relative(repo, snapshot)} differs from the capture of the reference source`
+          + (stale.length ? ` in ${stale.join(', ')}` : '') + '; regenerate it with --write-snapshot.');
+    }
   } else if (existsSync(snapshot)) {
     reference = JSON.parse(readFileSync(snapshot, 'utf8'));
     if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => {
