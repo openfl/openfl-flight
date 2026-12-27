@@ -48,7 +48,9 @@ class ManifestResources
 	private static function register(name:String):Void
 	{
 		final source = Resource.getString("flight-manifest-" + name);
-		final manifest = AssetManifest.parse(source);
+		// As Lime's ManifestResources: a native application's assets are found from its own directory (the bundle's
+		// Contents/Resources on macOS), wherever it is started from
+		final manifest = AssetManifest.parse(source, #if sys lime.system.System.applicationDirectory #else null #end);
 		::if coupled::
 		#if sys
 		// Lime's native manifest preloads only explicitly marked assets.

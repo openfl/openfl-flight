@@ -23,8 +23,8 @@ headers in `src/`.
 - `libuv/`: libuv 1.52.0 (the version HashLink's `include/libuv` holds, whose copy has only the Windows sources; Lime
   links the system's libuv on Linux), from https://github.com/libuv/libuv/archive/refs/tags/v1.52.0.tar.gz (SHA-256
   eee139c05f7c868f5ae7a54b1e155fd5b6ed13a22329958d2ba711faad016353), unchanged: `include/` without the other
-  platforms' headers, the common sources of `src/` and the sources libuv's CMake build lists for Linux in
-  `src/unix/`. MIT with the parts in `LICENSE-extra`.
+  platforms' headers, the common sources of `src/` and the sources libuv's CMake build lists for Linux and for macOS
+  (`APPLE`) in `src/unix/`. MIT with the parts in `LICENSE-extra`.
 
 lime-flight leaves HashLink's `fmt` out of the runtime; `lime._internal.flight.HashLinkFormat` builds it (`../fmt`) beside an
 application that binds it.

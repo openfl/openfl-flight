@@ -41,8 +41,12 @@ try {
 async function ensure() {
   const flight = path.resolve(option('--flight') ?? libraryPath('flight'));
   checkFlightHx(flight);
-  const platform = { linux: 'Linux64', darwin: 'Mac64', win32: 'Windows64' }[process.platform];
-  if (!platform || process.arch !== 'x64') throw new Error(`lime-flight's tools build Flight's library on x64 Linux, macOS and Windows; this is ${process.platform} ${process.arch}`);
+  // flight-hx's platform names (tools/native/host-profile.mjs): Flight's library builds for the machine the tools run on
+  const platform = { linux: { x64: 'Linux64', arm64: 'LinuxArm64' }, darwin: { x64: 'Mac64', arm64: 'MacArm64' }, win32: { x64: 'Windows64' } }[process.platform]?.[process.arch];
+  if (!platform) throw new Error(`lime-flight's tools build Flight's library on Linux (x64, arm64), macOS (x64, arm64) and Windows (x64); this is ${process.platform} ${process.arch}`);
+  // HashLink's JIT (lime/native/hashlink/custom/jit.c, as Lime 8.4's) generates x86-64 only, and flight-hx builds no HashLink
+  // adapter for arm64; on arm64 the application builds with hxcpp
+  if (needHashLink && process.arch !== 'x64') throw new Error(`HashLink runs on x64 only (its JIT generates x86-64 code); on ${process.platform} ${process.arch}, build with hxcpp (lime build ${process.platform === 'darwin' ? 'mac' : 'linux'} without -hl)`);
   const hash = createHash('sha256');
   hash.update(JSON.stringify({ flightHxCommit, flightSourceCommit, flightPackageVersion, platform, nativeManifestPatches, nativeOverlayPatches }));
   // Flight's HashLink adapter compiles against HashLink's headers from lime/native/hashlink, so they key it too

@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const cmakeVersion = '3.31.6';
 // Kitware's cmake-3.31.6-SHA-256.txt
@@ -153,5 +154,17 @@ function installCommands() {
     case 'suse': case 'opensuse': return { rust, compiler: 'sudo zypper install gcc gcc-c++ make', tar: 'sudo zypper install tar', binutils: 'sudo zypper install binutils' };
     case 'alpine': return { rust, compiler: 'sudo apk add build-base', tar: 'sudo apk add tar', binutils: 'sudo apk add binutils' };
     default: return { rust, compiler: 'install gcc, g++ and make with your package manager', tar: 'install tar with your package manager', binutils: 'install binutils with your package manager' };
+  }
+}
+
+// node lime/tools/flight/flight-toolchain.mjs --preflight [--hashlink]: lists what a native build still needs on this
+// machine, with the command that installs each, or says nothing is missing
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv.includes('--preflight')) {
+  try {
+    preflight({ hashLink: process.argv.includes('--hashlink') });
+    process.stdout.write(`Nothing missing: this machine (${process.platform} ${process.arch}) can build Flight's native library.\n`);
+  } catch (error) {
+    process.stderr.write(`${error.message}\n`);
+    process.exit(1);
   }
 }

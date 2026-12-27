@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { flightPackageVersion } from './flight-pin.mjs';
-import { hashLinkRuntime } from './hashlink-runtime.mjs';
+import { hashLinkRuntime, runtimeFiles } from './hashlink-runtime.mjs';
 import { prepareFlightRuntimeMacro } from './stage-flight-runtime-file.mjs';
 
 const [target, packagePath, sourcePath, main, outputPath, assetsPath, projectHxml, frontend = 'openfl'] = process.argv.slice(2);
@@ -79,7 +79,7 @@ try {
     // so ./hl app.hl runs it with no HashLink installed
     if (target === 'hl') {
       const runtime = await hashLinkRuntime();
-      for (const name of readdirSync(runtime).filter(name => name === 'hl' || name === 'libhl.so' || name.endsWith('.hdll')))
+      for (const name of readdirSync(runtime).filter(name => runtimeFiles.includes(name) || name.endsWith('.hdll')))
         if (!existsSync(path.join(output, name))) cpSync(path.join(runtime, name), path.join(output, name));
     }
   }

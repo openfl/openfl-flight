@@ -18,8 +18,14 @@ const host = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const source = path.join(host, 'native/hashlink');
 const thirdparty = path.join(host, 'native/thirdparty');
 
+// libhl under the name HashLink's own builds give it on each system
+const libhl = { darwin: 'libhl.dylib', win32: 'libhl.dll' }[process.platform] ?? 'libhl.so';
+const hl = process.platform === 'win32' ? 'hl.exe' : 'hl';
+// A library finds libhl beside it: $ORIGIN on Linux, @loader_path on macOS
+const origin = process.platform === 'darwin' ? '@loader_path' : '$ORIGIN';
+
 /** The files the runtime directory holds; hl and libhl are what HL_PATH must provide */
-export const runtimeFiles = ['hl', 'libhl.so', 'ssl.hdll', 'uv.hdll', 'ui.hdll', 'mysql.hdll'];
+export const runtimeFiles = [hl, libhl, 'ssl.hdll', 'uv.hdll', 'ui.hdll', 'mysql.hdll'];
 
 /** HashLink's headers (hl.h and those it includes), for libraries built against the runtime */
 export const hashLinkInclude = path.join(source, 'src');
@@ -41,22 +47,29 @@ function libraries() {
   const pcre = list(path.join(source, 'pcre'), name => name.endsWith('.c') && !/^pcre2_jit_(match|misc)\.c$/u.test(name));
   const libuv = path.join(source, 'libuv');
   const common = ['-O2', '-fPIC', '-I' + src];
+  const mac = process.platform === 'darwin';
+  // libuv's sources for the system, as its CMake build lists them (the vendored copy holds Linux's and macOS's)
+  const uvSystem = mac ? ['bsd-ifaddrs.c', 'darwin.c', 'darwin-proctitle.c', 'fsevents.c', 'kqueue.c', 'proctitle.c', 'random-getentropy.c']
+    : ['linux.c', 'procfs-exepath.c', 'proctitle.c', 'random-getrandom.c', 'random-sysctl-linux.c'];
+  const uvUnix = ['async.c', 'core.c', 'dl.c', 'fs.c', 'getaddrinfo.c', 'getnameinfo.c', 'loop-watcher.c', 'loop.c', 'pipe.c', 'poll.c',
+    'process.c', 'random-devurandom.c', 'signal.c', 'stream.c', 'tcp.c', 'thread.c', 'tty.c', 'udp.c', ...uvSystem];
   return [
     // gc.c includes allocator.c; Lime replaces HashLink's std/sys.c and jit.c with its own
-    { name: 'libhl.so', shared: true, sources: [path.join(src, 'gc.c'), ...std, path.join(source, 'custom/std/sys.c'), ...pcre],
+    { name: libhl, shared: true, sources: [path.join(src, 'gc.c'), ...std, path.join(source, 'custom/std/sys.c'), ...pcre],
       flags: [...common, '-std=c11', '-DLIBHL_EXPORTS', '-DHAVE_CONFIG_H', '-DPCRE2_CODE_UNIT_WIDTH=16', '-I' + path.join(source, 'pcre')],
-      link: ['-pthread', '-lm', '-ldl'] },
-    { name: 'hl', shared: false, sources: ['code.c', 'debugger.c', 'main.c', 'module.c', 'profile.c'].map(name => path.join(src, name))
+      link: ['-pthread', '-lm', '-ldl', ...(mac ? ['-install_name', '@rpath/' + libhl] : [])] },
+    { name: hl, shared: false, sources: ['code.c', 'debugger.c', 'main.c', 'module.c', 'profile.c'].map(name => path.join(src, name))
         .concat(path.join(source, 'custom/jit.c')),
-      flags: common, link: ['-lhl', '-lm', '-ldl', '-pthread', "-Wl,-rpath,$ORIGIN"] },
+      flags: common, link: ['-lhl', '-lm', '-ldl', '-pthread', `-Wl,-rpath,${origin}`] },
     { name: 'ssl.hdll', shared: true, sources: [path.join(source, 'libs/ssl/ssl.c'), ...mbedtlsFiles()],
       flags: [...common, '-std=c11', '-I' + path.join(thirdparty, 'mbedtls/include'), '-I' + path.join(thirdparty, 'custom/mbedtls'),
         '-DMBEDTLS_USER_CONFIG_FILE=<lime_mbedtls_config.h>'],
       link: ['-lhl', '-pthread'] },
-    { name: 'uv.hdll', shared: true, sources: [path.join(source, 'libs/uv/uv.c'), ...list(path.join(libuv, 'src')), ...list(path.join(libuv, 'src/unix'))],
-      flags: [...common, '-I' + path.join(libuv, 'include'), '-I' + path.join(libuv, 'src'), '-D_GNU_SOURCE', '-D_FILE_OFFSET_BITS=64',
-        '-D_LARGEFILE_SOURCE'],
-      link: ['-lhl', '-pthread', '-ldl'] },
+    { name: 'uv.hdll', shared: true, sources: [path.join(source, 'libs/uv/uv.c'), ...list(path.join(libuv, 'src')),
+        ...uvUnix.map(name => path.join(libuv, 'src/unix', name))],
+      flags: [...common, '-I' + path.join(libuv, 'include'), '-I' + path.join(libuv, 'src'), '-D_FILE_OFFSET_BITS=64', '-D_LARGEFILE_SOURCE',
+        ...(mac ? ['-D_DARWIN_UNLIMITED_SELECT=1', '-D_DARWIN_USE_64_BIT_INODE=1'] : ['-D_GNU_SOURCE'])],
+      link: ['-lhl', '-pthread', '-ldl', ...(mac ? ['-framework', 'CoreFoundation', '-framework', 'CoreServices'] : [])] },
     { name: 'ui.hdll', shared: true, sources: [path.join(source, 'libs/ui/ui_stub.c')], flags: common, link: ['-lhl'] },
     { name: 'mysql.hdll', shared: true, sources: list(path.join(source, 'libs/mysql')), flags: [...common, '-std=gnu17'], link: ['-lhl'] },
   ];
@@ -122,8 +135,9 @@ async function build(directory) {
   for (const target of targets) {
     const output = path.join(directory, target.name);
     // Every library finds libhl beside it, as hl does
-    await run(cc, [...(target.shared ? ['-shared'] : []), ...target.objects, '-o', output, '-L' + directory, ...target.link,
-      ...(target.name === 'hl' ? [] : ['-Wl,-rpath,$ORIGIN'])]);
+    // macOS links a library's unresolved names (hdlls call libhl) at load time, as Linux does
+    await run(cc, [...(target.shared ? ['-shared'] : []), ...(target.shared && process.platform === 'darwin' ? ['-undefined', 'dynamic_lookup'] : []),
+      ...target.objects, '-o', output, '-L' + directory, ...target.link, ...(target.name === hl ? [] : [`-Wl,-rpath,${origin}`])]);
   }
   rmSync(objects, { recursive: true, force: true });
 }
@@ -132,11 +146,14 @@ async function build(directory) {
 export async function hashLinkRuntime({ rebuild = false } = {}) {
   const configured = limeConfig('HL_PATH');
   if (configured) {
-    for (const name of ['hl', 'libhl.so'])
+    for (const name of [hl, libhl])
       if (!existsSync(path.join(configured, name))) throw new Error(`HL_PATH (${configured}) has no ${name}`);
     return configured;
   }
-  if (process.platform !== 'linux') throw new Error('lime-flight\'s tools build HashLink from source on Linux; set HL_PATH to a HashLink build elsewhere.');
+  // HashLink's JIT (custom/jit.c, as Lime 8.4's) generates x86-64 code, as stock Lime's HashLink build allows on x64 only
+  if (process.arch !== 'x64') throw new Error(`HashLink runs on x64 only (its JIT generates x86-64 code); this is ${process.platform} ${process.arch}. Build with hxcpp instead.`);
+  // Windows builds HashLink with MSVC and libuv's Windows sources, which lime/native/hashlink does not carry yet
+  if (process.platform === 'win32') throw new Error('lime-flight\'s tools build HashLink from source on Linux and macOS; on Windows, set HL_PATH (lime config HL_PATH <dir>) to a HashLink 1.15 build holding hl.exe and libhl.dll, such as a release from https://github.com/HaxeFoundation/hashlink/releases.');
   const targets = libraries();
   const cache = nativeCache();
   const directory = path.join(cache, `hashlink-${sourceKey(targets)}`);

@@ -528,7 +528,11 @@ class System
 			if (executable != null) return Path.directory(executable);
 		}
 		#end
-		return Path.directory(Sys.programPath());
+		final directory = Path.directory(Sys.programPath());
+		// As SDL_GetBasePath, which stock Lime reports: an application bundle's resources directory on macOS
+		if (Sys.systemName() == "Mac" && StringTools.endsWith(Path.removeTrailingSlashes(directory), ".app/Contents/MacOS"))
+			return Path.join([Path.directory(Path.removeTrailingSlashes(directory)), "Resources"]);
+		return directory;
 	}
 	#end
 }

@@ -346,9 +346,12 @@ class CommandLineTools
 					{
 						// lime-flight's native library is Flight's desktop package, which lime-flight's tools build; the browser
 						// build has none
-						if (target == Platform.LINUX && System.hostPlatform == LINUX) FlightPlatform.rebuildNativeFlight(targetFlags.exists("hl"));
+						// Flight's desktop package is built for the machine the tools run on
+						final desktop = target == Platform.LINUX || target == Platform.WINDOWS || target == Platform.MAC;
+						if (desktop && target == System.hostPlatform) FlightPlatform.rebuildNativeFlight(targetFlags.exists("hl"));
 						else if (target == Platform.HTML5) Log.info("lime-flight has no native library for " + targetName + ": nothing to rebuild.");
-						else Log.error("lime-flight builds its native library (Flight's desktop package) on Linux; " + targetName + " is not supported yet.");
+						else if (desktop) Log.error("lime-flight builds its native library (Flight's desktop package) for the machine the tools run on; rebuild " + targetName + " on a " + targetName + " machine.");
+						else Log.error("lime-flight builds its native library (Flight's desktop package) for Linux, Windows and macOS; " + targetName + " is not supported yet.");
 					}
 					else
 					{
@@ -643,10 +646,18 @@ class CommandLineTools
 					// platform = new WebOSPlatform (command, project, targetFlags);
 
 				case WINDOWS:
+					#if lime_flight_tools
+					platform = new FlightPlatform(command, project, targetFlags);
+					#else
 					platform = new WindowsPlatform(command, project, targetFlags);
+					#end
 
 				case MAC:
+					#if lime_flight_tools
+					platform = new FlightPlatform(command, project, targetFlags);
+					#else
 					platform = new MacPlatform(command, project, targetFlags);
+					#end
 
 				case LINUX:
 					#if lime_flight_tools

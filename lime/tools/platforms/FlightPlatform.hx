@@ -17,7 +17,6 @@ import sys.io.File;
 
 class FlightPlatform extends PlatformTarget
 {
-	static inline final nativeLibrary = "libflight_ffi.so";
 	static final replacedDefines = [
 		"lime-canvas", "lime-dom", "lime-webgl", "lime-howlerjs", "howlerjs", "lime-cffi", "lime-opengl",
 		"lime-openal", "lime-openalsoft", "lime-vorbis", "lime-curl", "lime-cairo", "lime-harfbuzz", "lime-webview",
@@ -26,7 +25,13 @@ class FlightPlatform extends PlatformTarget
 
 	final root:String;
 	final haxeDirectory:String;
+	// Where assets go (contentDirectory) and where the executable and its libraries go (executableDirectory): the same
+	// folder on Linux and Windows, and a bundle's Contents/Resources and Contents/MacOS on macOS, as Lime's MacPlatform
 	final bin:String;
+	final contentDirectory:String;
+	final executableDirectory:String;
+	// Flight's library under the name flight-hx gives it on the target (its include.xml)
+	final nativeLibrary:String;
 	var resolvedSdk:Null<String>;
 	final runtime:String;
 	final executable:String;
@@ -47,11 +52,37 @@ class FlightPlatform extends PlatformTarget
 		if (runtime == "hl" && project.haxedefs.get("hl-ver") == null && project.defines.get("HL_PATH") == null)
 			project.haxedefs.set("hl-ver", HashlinkHelper.BUNDLED_HL_VER);
 		applyWindowDefaults(runtime == "web");
-		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : "linux";
+		// Flight's desktop package is built for the machine the tools run on, so a native build targets that machine
+		if (runtime != "web" && project.target != System.hostPlatform)
+			Log.error('lime-flight builds ${Std.string(project.target).toLowerCase()} applications on a ${Std.string(project.target).toLowerCase()} machine: Flight\'s library is built for the machine the tools run on');
+		// The output folders Lime's LinuxPlatform, WindowsPlatform and MacPlatform use
+		final outputTarget = runtime == "web" ? "html5" : runtime == "hl" ? "hl" : switch (project.target)
+		{
+			case WINDOWS: "windows";
+			case MAC: "macos";
+			default: "linux";
+		};
 		targetDirectory = Path.combine(FileSystem.absolutePath(project.app.path ?? "bin"), outputTarget);
 		haxeDirectory = Path.combine(targetDirectory, "haxe");
 		bin = Path.combine(targetDirectory, "bin");
-		executable = outputPath(bin, project.app.file);
+		if (runtime != "web" && project.target == MAC)
+		{
+			final bundle = Path.combine(bin, project.app.file + ".app");
+			contentDirectory = Path.combine(bundle, "Contents/Resources");
+			executableDirectory = Path.combine(bundle, "Contents/MacOS");
+		}
+		else
+		{
+			contentDirectory = bin;
+			executableDirectory = bin;
+		}
+		nativeLibrary = switch (project.target)
+		{
+			case WINDOWS: "flight_ffi.dll";
+			case MAC: "libflight_ffi.dylib";
+			default: "libflight_ffi.so";
+		};
+		executable = outputPath(executableDirectory, project.app.file + (runtime != "web" && project.target == WINDOWS ? ".exe" : ""));
 		usesOpenFL = Lambda.exists(project.haxelibs, library -> library.name == "openfl");
 		stockOpenFL = usesOpenFL && {
 			final library = Haxelib.getPath(new Haxelib("openfl"), true);
@@ -90,6 +121,9 @@ class FlightPlatform extends PlatformTarget
 	{
 		System.mkdir(haxeDirectory);
 		System.mkdir(bin);
+		System.mkdir(contentDirectory);
+		System.mkdir(executableDirectory);
+		if (runtime != "web" && project.target == MAC) writeInfoPlist();
 		final assetPaths:Map<String, Map<String, String>> = new Map();
 		// Assets embedded on a native build, as Lime's ManifestResources embeds them: a class each, compiled into the
 		// application, and no file beside it (Lime's desktop and cpp targets)
@@ -103,9 +137,10 @@ class FlightPlatform extends PlatformTarget
 				embedded.push({flatName: asset.flatName, sourcePath: StringTools.replace(source, '"', '\\"'), type: Std.string(asset.type).toLowerCase()});
 				continue;
 			}
-			final target = outputPath(bin, asset.targetPath);
+			// Within the output folder: flight-hx places Flight's dylib from a macOS bundle's Resources into ../MacOS
+			final target = outputPath(contentDirectory, asset.targetPath, bin);
 			System.mkdir(Path.directory(target));
-			if (runtime != "web" && target == Path.combine(bin, nativeLibrary))
+			if (runtime != "web" && target == Path.combine(executableDirectory, nativeLibrary))
 			{
 				// The SDK runtime may already share an inode with this output.
 				if (asset.sourcePath != "") stageRuntimeFile(asset.sourcePath, target);
@@ -254,7 +289,7 @@ class FlightPlatform extends PlatformTarget
 	**/
 	public static function prepareNativeFlight(command:String, target:Platform, targetFlags:Map<String, String>, defines:Map<String, Dynamic>):Void
 	{
-		if (target != Platform.LINUX || targetFlags.exists("neko")) return;
+		if (!(target == Platform.LINUX || target == Platform.WINDOWS || target == Platform.MAC) || targetFlags.exists("neko")) return;
 		final library = Haxelib.getPath(new Haxelib("flight"), false);
 		if (library == null || library == "") return;
 		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
@@ -349,22 +384,27 @@ class FlightPlatform extends PlatformTarget
 			return;
 		}
 
-		stageRuntimeFile(Path.combine(output, nativeLibrary), Path.combine(bin, nativeLibrary));
+		stageRuntimeFile(Path.combine(output, nativeLibrary), Path.combine(executableDirectory, nativeLibrary));
 		// StageWebView's engine, which lime._internal.flight.WebViewEngine puts beside the output when web views are compiled in,
 		// goes beside the application, as Lime 8.4's include.xml ships it; the client opens it from there
 		final webViewEngine = Path.combine(output, "stagewebview-gtk.so");
-		if (FileSystem.exists(webViewEngine)) File.copy(webViewEngine, Path.combine(bin, "stagewebview-gtk.so"));
+		if (FileSystem.exists(webViewEngine)) File.copy(webViewEngine, Path.combine(executableDirectory, "stagewebview-gtk.so"));
 		if (runtime == "hl")
 		{
 			for (name in FileSystem.readDirectory(output))
 			{
-				if (name == "flight.hdll") stageRuntimeFile(Path.combine(output, name), Path.combine(bin, name));
-				else if (StringTools.endsWith(name, ".hdll")) File.copy(Path.combine(output, name), Path.combine(bin, name));
+				if (name == "flight.hdll") stageRuntimeFile(Path.combine(output, name), Path.combine(executableDirectory, name));
+				else if (StringTools.endsWith(name, ".hdll")) File.copy(Path.combine(output, name), Path.combine(executableDirectory, name));
 			}
 			// As Lime's HashlinkHelper.copyHashlink: HashLink's runtime beside the application, its hl as the
 			// executable, which runs hlboot.dat from the folder it starts in, and its libraries but sdl and openal
 			copyHashLinkRuntime();
-			File.copy(Path.combine(output, "app.hl"), Path.combine(bin, "hlboot.dat"));
+			File.copy(Path.combine(output, "app.hl"), Path.combine(executableDirectory, "hlboot.dat"));
+		}
+		else if (project.target == WINDOWS)
+		{
+			// Windows finds Flight's DLL beside the executable, so hxcpp's executable is the application itself
+			File.copy(Path.combine(output, "ApplicationMain" + (project.debug ? "-debug" : "") + ".exe"), executable);
 		}
 		else
 		{
@@ -373,10 +413,34 @@ class FlightPlatform extends PlatformTarget
 			File.copy(Path.combine(output, "ApplicationMain" + (project.debug ? "-debug" : "")), binary);
 			final chmod = Sys.command("chmod", ["+x", binary]);
 			if (chmod != 0) Sys.exit(chmod);
-			File.copy(Path.combine(root, "tools/templates/launch-hxcpp.sh"), executable);
+			// The launcher puts the executable's folder on the library path (LD_LIBRARY_PATH, or DYLD_LIBRARY_PATH in a
+			// macOS bundle's Contents/MacOS), where Flight's library is
+			File.copy(Path.combine(root, "tools/templates/" + (project.target == MAC ? "launch-hxcpp-mac.sh" : "launch-hxcpp.sh")), executable);
 		}
-		final chmod = Sys.command("chmod", ["+x", executable]);
-		if (chmod != 0) Sys.exit(chmod);
+		if (project.target != WINDOWS)
+		{
+			final chmod = Sys.command("chmod", ["+x", executable]);
+			if (chmod != 0) Sys.exit(chmod);
+		}
+	}
+
+	// A macOS bundle's Info.plist with the fields Lime's MacPlatform template fills from the project
+	function writeInfoPlist():Void
+	{
+		final escape = (value:String) -> StringTools.htmlEscape(value ?? "", true);
+		final identifier = project.meta.packageName != null && project.meta.packageName != "" ? project.meta.packageName : "com.example." + project.app.file;
+		final plist = '<?xml version="1.0" encoding="UTF-8"?>\n'
+			+ '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+			+ '<plist version="1.0">\n<dict>\n'
+			+ '\t<key>CFBundleExecutable</key>\n\t<string>${escape(project.app.file)}</string>\n'
+			+ '\t<key>CFBundleIdentifier</key>\n\t<string>${escape(identifier)}</string>\n'
+			+ '\t<key>CFBundleName</key>\n\t<string>${escape(project.meta.title ?? project.app.file)}</string>\n'
+			+ '\t<key>CFBundlePackageType</key>\n\t<string>APPL</string>\n'
+			+ '\t<key>CFBundleShortVersionString</key>\n\t<string>${escape(project.meta.version ?? "1.0.0")}</string>\n'
+			+ '\t<key>CFBundleVersion</key>\n\t<string>${escape(project.meta.buildNumber ?? "1")}</string>\n'
+			+ '\t<key>NSHighResolutionCapable</key>\n\t<${project.window.allowHighDPI != false ? "true" : "false"}/>\n'
+			+ '</dict>\n</plist>\n';
+		File.saveContent(Path.combine(Path.directory(contentDirectory), "Info.plist"), plist);
 	}
 
 	/**
@@ -395,11 +459,14 @@ class FlightPlatform extends PlatformTarget
 			runtimeDirectory = StringTools.trim(File.getContent(answer));
 			FileSystem.deleteFile(answer);
 		}
-		System.copyFile(Path.combine(runtimeDirectory, "hl"), executable);
-		System.copyFile(Path.combine(runtimeDirectory, "libhl.so"), Path.combine(bin, "libhl.so"));
+		// hl and libhl under the target's names, as HashLink's own builds name them
+		final windows = project.target == WINDOWS;
+		final libhl = windows ? "libhl.dll" : project.target == MAC ? "libhl.dylib" : "libhl.so";
+		System.copyFile(Path.combine(runtimeDirectory, windows ? "hl.exe" : "hl"), executable);
+		System.copyFile(Path.combine(runtimeDirectory, libhl), Path.combine(executableDirectory, libhl));
 		for (name in FileSystem.readDirectory(runtimeDirectory))
 			if (Path.extension(name) == "hdll" && name != "sdl.hdll" && name != "openal.hdll")
-				System.copyFile(Path.combine(runtimeDirectory, name), Path.combine(bin, name));
+				System.copyFile(Path.combine(runtimeDirectory, name), Path.combine(executableDirectory, name));
 	}
 
 	function stageRuntimeFile(source:String, destination:String):Void
@@ -419,7 +486,8 @@ class FlightPlatform extends PlatformTarget
 			// -livereload, through System.runCommand, which logs the command, keeps to -dryrun and fails on an error
 			final arguments = additionalArguments.copy();
 			if (Log.verbose) arguments.push("-verbose");
-			System.runCommand(bin, "./" + Path.withoutDirectory(executable), arguments.concat(["-livereload"]));
+			System.runCommand(executableDirectory, (project.target == WINDOWS ? "" : "./") + Path.withoutDirectory(executable),
+				arguments.concat(["-livereload"]));
 		}
 	}
 
@@ -430,7 +498,7 @@ class FlightPlatform extends PlatformTarget
 		final compileCpp = build && runtime == "cpp";
 		// As real Lime's include.xml, native builds define native (which stock OpenFL's native paths test), lime-cffi
 		// and lime-opengl; lime-flight serves the
-		// CFFI-guarded paths from Flight. FlightPlatform builds only Linux and HTML5 (CommandLineTools), so a
+		// CFFI-guarded paths from Flight. FlightPlatform builds Linux, Windows, macOS and HTML5 (CommandLineTools), so a
 		// native build here is always a desktop one; mobile and wasm would take lime-opengles, as FlightDefines does. A native
 		// C-library define is turned on in the change that vendors its library, and only then (review ruling, 2026-12-19):
 		// lime-curl (curl, Mbed TLS and zlib-ng in lime/native/thirdparty), and lime-cairo and lime-harfbuzz (Cairo,
@@ -449,7 +517,7 @@ class FlightPlatform extends PlatformTarget
 		// vulkan define, unless no-vulkan or lime-no-vulkan is set. Lime's Vulkan code is carried in lime/native/vulkan
 		// (lime._internal.flight.VulkanNatives), over the Vulkan loader the system has, which it opens at run time as SDL does
 		final defined = name -> project.defines.exists(name) || project.haxedefs.exists(name);
-		if (runtime != "web" && (runtime == "cpp" || defined("vulkan")) && !defined("no-vulkan") && !defined("lime-no-vulkan"))
+		if (runtime != "web" && ((runtime == "cpp" && project.target == LINUX) || defined("vulkan")) && !defined("no-vulkan") && !defined("lime-no-vulkan"))
 			kept.push("lime-vulkan");
 		// Every Flight desktop package lime-flight's tools build carries the Vorbis binding (openfl_desktop_audio)
 		if (runtime != "web") kept.push("lime-vorbis");
@@ -478,10 +546,11 @@ class FlightPlatform extends PlatformTarget
 		return result.join("\n");
 	}
 
-	static function outputPath(directory:String, relative:String):String
+	static function outputPath(directory:String, relative:String, ?within:String):String
 	{
 		final target = Path.normalize(Path.combine(directory, relative));
-		if (!StringTools.startsWith(target, directory + "/"))
+		final root = Path.normalize(within ?? directory);
+		if (!StringTools.startsWith(target, root + "/"))
 			throw 'Output path escapes project directory: ${relative}';
 		return target;
 	}
