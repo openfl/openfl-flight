@@ -20,7 +20,7 @@ class System
 
 	public static var applicationDirectory(get, never):String;
 	public static var applicationStorageDirectory(get, never):String;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The path to the directory where this application keeps files that can be
 		made again, such as downloads and decoded assets, which the system may
@@ -46,7 +46,7 @@ class System
 	public static var endianness(get, never):Endian;
 	public static var fontsDirectory(get, never):String;
 	public static var numDisplays(get, never):Int;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The memory of this process that belongs to it alone and is held in
 		physical memory, in bytes. Unlike the garbage collector's figures, it
@@ -67,7 +67,7 @@ class System
 	public static var platformName(get, never):String;
 	public static var platformVersion(get, never):String;
 	public static var userDirectory(get, never):String;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The time in milliseconds since the user last used the keyboard, the
 		mouse, a touch screen or a game controller.
@@ -158,7 +158,7 @@ class System
 	}
 	#end
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The space left for this user on the volume that holds `path`, in bytes,
 		or `-1` when it cannot be found. `path` can be a folder or a file, and

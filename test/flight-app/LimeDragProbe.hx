@@ -8,7 +8,7 @@ import lime.ui.Window;
 	Lime 8.4 drag and drop on the desktop host's window system: "Lime Drag Probe" is a drop target that takes copies
 	and prints each drag event as "REAL <event>", and pressing the mouse in "Lime Drag Probe Source" drags text out
 	of it, printing "REAL out <action>" as the drag ends. Driven by test/display-smoke/check-native-lime-drag.sh.
-	Build with `-cp lime/src -D lime_flight -D lime=8.4.0-rc.1 -D lime_cffi`.
+	Build with `-cp lime/src -D lime_flight -D lime=8.4.0 -D lime_cffi`.
 **/
 class LimeDragProbe
 {

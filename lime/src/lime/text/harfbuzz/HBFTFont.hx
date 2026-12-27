@@ -37,7 +37,7 @@ abstract HBFTFont(HBFont) to HBFont from CFFIPointer to CFFIPointer
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Tells HarfBuzz the size of the font's FreeType face has changed, as
 		`hb_ft_font_changed()` does, so the font takes up its new scale.

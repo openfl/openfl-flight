@@ -1,7 +1,7 @@
 package lime.text;
 
 // Lime 8.4's UTF8String for targets where String is indexed by code point; Lime 8.3 gave UnicodeString itself
-#if ((lime >= "8.4.0-rc.1") && target.unicode)
+#if ((lime >= "8.4.0") && target.unicode)
 import haxe.io.Bytes;
 import haxe.io.Encoding;
 import lime.system.Locale;

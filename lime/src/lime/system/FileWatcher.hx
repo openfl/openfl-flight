@@ -1,6 +1,6 @@
 package lime.system;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 // Lime 8.4.0-rc.1's FileWatcher (MIT), over lime._internal.flight.FileWatchers: Lime's native watcher and efsw
 #if (!lime_doc_gen || lime_cffi)
 import lime.app.Application;

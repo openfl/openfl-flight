@@ -1,6 +1,6 @@
 package lime.ui;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 /**
 	How `WebView.printToPDF` lays the page out. Sizes are in inches, and

@@ -14,6 +14,12 @@ class ProjectHelper
 	// private static var doubleVarMatch = new EReg ("\\$\\${(.*?)}", "");
 	private static var varMatch = new EReg("{{(.*?)}}", "");
 
+	/**
+		If set, `recursiveSmartCopyTemplate()` adds each file it writes, so a `PlatformTarget` knows
+		which files its update wrote.
+	**/
+	@:noCompletion public static var copiedTemplates:Array<String> = null;
+
 	public static function copyLibrary(project:HXProject, ndll:NDLL, directoryName:String, namePrefix:String, nameSuffix:String, targetDirectory:String,
 			allowDebug:Bool = false, targetSuffix:String = null)
 	{
@@ -65,7 +71,7 @@ class ProjectHelper
 		arguments, for `-watch` to run again. Unlike `getCurrentCommand`, an
 		argument with spaces in it, such as the project's path, stays one argument.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function getCurrentCommandArgs(args:Array<String> = null):Array<String>
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function getCurrentCommandArgs(args:Array<String> = null):Array<String>
 	{
 		args = (args != null ? args : Sys.args()).copy();
 		args.remove("-watch");
@@ -118,6 +124,7 @@ class ProjectHelper
 			{
 				itemDestination = Path.combine(destination, ProjectHelper.substitutePath(project, destinations[i]));
 				System.copyFile(paths[i], itemDestination, context, process);
+				if (copiedTemplates != null) copiedTemplates.push(itemDestination);
 			}
 		}
 	}
@@ -218,7 +225,7 @@ class ProjectHelper
 		so a window that followed a change of the display's scale would be drawn at the old
 		one. A project can define `lime_window_scale_change` to follow it anyway.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function keepWindowScaleForOlderOpenFL(project:HXProject):Void
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function keepWindowScaleForOlderOpenFL(project:HXProject):Void
 	{
 		for (define in project.haxedefs.keys())
 		{
@@ -254,7 +261,7 @@ class ProjectHelper
 		A version may have a pre-release and build metadata, as in semver: 10.0.0-alpha.1
 		comes after 9.5.0 and before 10.0.0, and what follows a + doesn't order versions.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function compareValues(a:String, b:String):Int
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function compareValues(a:String, b:String):Int
 	{
 		var version = ~/^([0-9]+(\.[0-9]+)*)(-([0-9A-Za-z.-]+))?(\+[0-9A-Za-z.-]*)?$/;
 

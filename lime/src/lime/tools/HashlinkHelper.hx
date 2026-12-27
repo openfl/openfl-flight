@@ -52,9 +52,9 @@ class HashlinkHelper
 		}
 	}
 
-	public static function copyHashlink(project:HXProject, targetDirectory:String, applicationDirectory:String, executablePath:String, ?is64 = true #if (lime >= "8.4.0-rc.1"), ?isArm = false #end)
+	public static function copyHashlink(project:HXProject, targetDirectory:String, applicationDirectory:String, executablePath:String, ?is64 = true #if (lime >= "8.4.0"), ?isArm = false #end)
 	{
-		#if !(lime >= "8.4.0-rc.1")
+		#if !(lime >= "8.4.0")
 		var isArm = false;
 		#end
 		var platform = project.target;
@@ -98,6 +98,9 @@ class HashlinkHelper
 		{
 			if (!project.targetFlags.exists("hlc"))
 			{
+				// The last build may have made its launcher a GUI application, which this one may not want,
+				// and a newer file isn't copied over
+				System.deleteFile(executablePath);
 				System.copyFile(Path.combine(hlPath, "hl" + (platform == WINDOWS ? ".exe" : "")), executablePath);
 			}
 			if (platform == WINDOWS)

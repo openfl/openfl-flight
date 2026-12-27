@@ -1,6 +1,6 @@
 package lime.ui;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import lime._internal.backend.flight.DragSource;
 import lime.system.Clipboard;
 import lime.system.ClipboardFormat;

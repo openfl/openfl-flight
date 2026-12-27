@@ -70,7 +70,7 @@ import flash.media.Sound;
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Gets the sound `id` for streaming, from its bytes in the pack, and an
 		`AudioSource` decodes them as it plays rather than all at once. A
@@ -173,7 +173,7 @@ import flash.media.Sound;
 		}
 		else
 		{
-			#if !(lime >= "8.4.0-rc.1")
+			#if !(lime >= "8.4.0")
 			if (type != "gzip" && type != "zip" && type != "deflate")
 				return packedData.getString(positions[id], lengths[id]);
 			#end
@@ -184,7 +184,7 @@ import flash.media.Sound;
 
 	public override function isLocal(id:String, type:String):Bool
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		// What the pack holds is read at once, but only while the pack is loaded
 		if (positions.exists(id))
 		{
@@ -305,10 +305,21 @@ import flash.media.Sound;
 				var libPath = getPath(id);
 				if (libPath == null) libPath = id;
 
-				var path = Path.join([basePath, libPath]);
-				path = __cacheBreak(path);
+				var path = __cacheBreak(__resolvePath(basePath + libPath));
 
 				var packedData_onProgress = __ifLoadingProgress(loading, load_onProgress.bind(this.id));
+
+				#if lime_asset_access
+				// The pack is the one file this library reads: refused, the load ends as it does when the pack fails to load
+				var refusal = @:privateAccess AssetLibrary.__pathRefusal(path);
+
+				if (refusal != null)
+				{
+					__packLoaded(refusal);
+					promise.error(refusal);
+					return promise.future;
+				}
+				#end
 
 				Bytes.loadFromFile(path)
 					.onProgress(packedData_onProgress)
@@ -437,7 +448,7 @@ import flash.media.Sound;
 		}
 		else
 		{
-			#if !(lime >= "8.4.0-rc.1")
+			#if !(lime >= "8.4.0")
 			if (type != "gzip" && type != "deflate")
 				return Future.withValue(packedData.getString(positions[id], lengths[id]));
 			#end
@@ -448,7 +459,7 @@ import flash.media.Sound;
 
 	public override function unload():Void
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		super.unload();
 		packedData = null;
 		__packLoaded("The library was unloaded");
@@ -476,7 +487,7 @@ import flash.media.Sound;
 	// manifest gives, or that doesn't decompress
 	@:noCompletion private function __unpack(id:String):Bytes
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		if (packedData == null || !positions.exists(id) || !lengths.exists(id)) return null;
 
 		var position:Int = positions[id];
@@ -497,7 +508,7 @@ import flash.media.Sound;
 		}
 		catch (e:Dynamic)
 		{
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			return null;
 			#else
 			throw e;
@@ -525,7 +536,7 @@ import flash.media.Sound;
 	// as it does for an id the pack doesn't hold.
 	@:noCompletion private function __whenPacked<T>(id:String, read:Bytes->Future<T>):Future<T>
 	{
-		#if !(lime >= "8.4.0-rc.1")
+		#if !(lime >= "8.4.0")
 		return read(__unpack(id));
 		#else
 		if (!positions.exists(id) || !lengths.exists(id))

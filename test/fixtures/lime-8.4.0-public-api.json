@@ -1,6 +1,6 @@
 {
-  "version": "8.4.0-rc.1",
-  "sourceSha256": "59bfb393ef011069c85a524f460f2ce0e717296cccd48e483134691f1a0266e6",
+  "version": "8.4.0",
+  "sourceSha256": "6a5f6b66fbc2f4990bdd3239785aec5efa8b88865370262a66492c1328b9c7c7",
   "profiles": {
     "javascript": {
       "declarations": {
@@ -3951,6 +3951,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "typedef GLBuffer = js . html . webgl . Buffer"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = js . html . webgl . ContextAttributes"
@@ -11734,6 +11737,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -11742,6 +11748,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -14446,6 +14455,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -15043,6 +15055,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -15207,6 +15222,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -15717,6 +15798,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -16278,6 +16365,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -17278,6 +17371,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",
@@ -22243,7 +22339,7 @@
           "public inline function blitFramebuffer ( srcX0 : Int , srcY0 : Int , srcX1 : Int , srcY1 : Int , dstX0 : Int , dstY0 : Int , dstX1 : Int , dstY1 : Int , mask : Int , filter : Int ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView , srcOffset : Int = 0 , ? length : Int ) : Void"
@@ -22858,7 +22954,7 @@
           "abstract WebGLRenderContext ( WebGL2RenderContext ) [@:forward ( DEPTH_BUFFER_BIT , STENCIL_BUFFER_BIT , COLOR_BUFFER_BIT , POINTS , LINES , LINE_LOOP , LINE_STRIP , TRIANGLES , TRIANGLE_STRIP , TRIANGLE_FAN , ZERO , ONE , SRC_COLOR , ONE_MINUS_SRC_COLOR , SRC_ALPHA , ONE_MINUS_SRC_ALPHA , DST_ALPHA , ONE_MINUS_DST_ALPHA , DST_COLOR , ONE_MINUS_DST_COLOR , SRC_ALPHA_SATURATE , FUNC_ADD , BLEND_EQUATION , BLEND_EQUATION_RGB , BLEND_EQUATION_ALPHA , FUNC_SUBTRACT , FUNC_REVERSE_SUBTRACT , BLEND_DST_RGB , BLEND_SRC_RGB , BLEND_DST_ALPHA , BLEND_SRC_ALPHA , CONSTANT_COLOR , ONE_MINUS_CONSTANT_COLOR , CONSTANT_ALPHA , ONE_MINUS_CONSTANT_ALPHA , BLEND_COLOR , ARRAY_BUFFER , ELEMENT_ARRAY_BUFFER , ARRAY_BUFFER_BINDING , ELEMENT_ARRAY_BUFFER_BINDING , STREAM_DRAW , STATIC_DRAW , DYNAMIC_DRAW , BUFFER_SIZE , BUFFER_USAGE , CURRENT_VERTEX_ATTRIB , FRONT , BACK , FRONT_AND_BACK , CULL_FACE , BLEND , DITHER , STENCIL_TEST , DEPTH_TEST , SCISSOR_TEST , POLYGON_OFFSET_FILL , SAMPLE_ALPHA_TO_COVERAGE , SAMPLE_COVERAGE , NO_ERROR , INVALID_ENUM , INVALID_VALUE , INVALID_OPERATION , OUT_OF_MEMORY , CW , CCW , LINE_WIDTH , ALIASED_POINT_SIZE_RANGE , ALIASED_LINE_WIDTH_RANGE , CULL_FACE_MODE , FRONT_FACE , DEPTH_RANGE , DEPTH_WRITEMASK , DEPTH_CLEAR_VALUE , DEPTH_FUNC , STENCIL_CLEAR_VALUE , STENCIL_FUNC , STENCIL_FAIL , STENCIL_PASS_DEPTH_FAIL , STENCIL_PASS_DEPTH_PASS , STENCIL_REF , STENCIL_VALUE_MASK , STENCIL_WRITEMASK , STENCIL_BACK_FUNC , STENCIL_BACK_FAIL , STENCIL_BACK_PASS_DEPTH_FAIL , STENCIL_BACK_PASS_DEPTH_PASS , STENCIL_BACK_REF , STENCIL_BACK_VALUE_MASK , STENCIL_BACK_WRITEMASK , VIEWPORT , SCISSOR_BOX , COLOR_CLEAR_VALUE , COLOR_WRITEMASK , UNPACK_ALIGNMENT , PACK_ALIGNMENT , MAX_TEXTURE_SIZE , MAX_VIEWPORT_DIMS , SUBPIXEL_BITS , RED_BITS , GREEN_BITS , BLUE_BITS , ALPHA_BITS , DEPTH_BITS , STENCIL_BITS , POLYGON_OFFSET_UNITS , POLYGON_OFFSET_FACTOR , TEXTURE_BINDING_2D , SAMPLE_BUFFERS , SAMPLES , SAMPLE_COVERAGE_VALUE , SAMPLE_COVERAGE_INVERT , COMPRESSED_TEXTURE_FORMATS , DONT_CARE , FASTEST , NICEST , GENERATE_MIPMAP_HINT , BYTE , UNSIGNED_BYTE , SHORT , UNSIGNED_SHORT , INT , UNSIGNED_INT , FLOAT , DEPTH_COMPONENT , ALPHA , RGB , RGBA , LUMINANCE , LUMINANCE_ALPHA , UNSIGNED_SHORT_4_4_4_4 , UNSIGNED_SHORT_5_5_5_1 , UNSIGNED_SHORT_5_6_5 , FRAGMENT_SHADER , VERTEX_SHADER , MAX_VERTEX_ATTRIBS , MAX_VERTEX_UNIFORM_VECTORS , MAX_VARYING_VECTORS , MAX_COMBINED_TEXTURE_IMAGE_UNITS , MAX_VERTEX_TEXTURE_IMAGE_UNITS , MAX_TEXTURE_IMAGE_UNITS , MAX_FRAGMENT_UNIFORM_VECTORS , SHADER_TYPE , DELETE_STATUS , LINK_STATUS , VALIDATE_STATUS , ATTACHED_SHADERS , ACTIVE_UNIFORMS , ACTIVE_ATTRIBUTES , SHADING_LANGUAGE_VERSION , CURRENT_PROGRAM , NEVER , LESS , EQUAL , LEQUAL , GREATER , NOTEQUAL , GEQUAL , ALWAYS , KEEP , REPLACE , INCR , DECR , INVERT , INCR_WRAP , DECR_WRAP , VENDOR , RENDERER , VERSION , NEAREST , LINEAR , NEAREST_MIPMAP_NEAREST , LINEAR_MIPMAP_NEAREST , NEAREST_MIPMAP_LINEAR , LINEAR_MIPMAP_LINEAR , TEXTURE_MAG_FILTER , TEXTURE_MIN_FILTER , TEXTURE_WRAP_S , TEXTURE_WRAP_T , TEXTURE_2D , TEXTURE , TEXTURE_CUBE_MAP , TEXTURE_BINDING_CUBE_MAP , TEXTURE_CUBE_MAP_POSITIVE_X , TEXTURE_CUBE_MAP_NEGATIVE_X , TEXTURE_CUBE_MAP_POSITIVE_Y , TEXTURE_CUBE_MAP_NEGATIVE_Y , TEXTURE_CUBE_MAP_POSITIVE_Z , TEXTURE_CUBE_MAP_NEGATIVE_Z , MAX_CUBE_MAP_TEXTURE_SIZE , TEXTURE0 , TEXTURE1 , TEXTURE2 , TEXTURE3 , TEXTURE4 , TEXTURE5 , TEXTURE6 , TEXTURE7 , TEXTURE8 , TEXTURE9 , TEXTURE10 , TEXTURE11 , TEXTURE12 , TEXTURE13 , TEXTURE14 , TEXTURE15 , TEXTURE16 , TEXTURE17 , TEXTURE18 , TEXTURE19 , TEXTURE20 , TEXTURE21 , TEXTURE22 , TEXTURE23 , TEXTURE24 , TEXTURE25 , TEXTURE26 , TEXTURE27 , TEXTURE28 , TEXTURE29 , TEXTURE30 , TEXTURE31 , ACTIVE_TEXTURE , REPEAT , CLAMP_TO_EDGE , MIRRORED_REPEAT , FLOAT_VEC2 , FLOAT_VEC3 , FLOAT_VEC4 , INT_VEC2 , INT_VEC3 , INT_VEC4 , BOOL , BOOL_VEC2 , BOOL_VEC3 , BOOL_VEC4 , FLOAT_MAT2 , FLOAT_MAT3 , FLOAT_MAT4 , SAMPLER_2D , SAMPLER_CUBE , VERTEX_ATTRIB_ARRAY_ENABLED , VERTEX_ATTRIB_ARRAY_SIZE , VERTEX_ATTRIB_ARRAY_STRIDE , VERTEX_ATTRIB_ARRAY_TYPE , VERTEX_ATTRIB_ARRAY_NORMALIZED , VERTEX_ATTRIB_ARRAY_POINTER , VERTEX_ATTRIB_ARRAY_BUFFER_BINDING , COMPILE_STATUS , LOW_FLOAT , MEDIUM_FLOAT , HIGH_FLOAT , LOW_INT , MEDIUM_INT , HIGH_INT , FRAMEBUFFER , RENDERBUFFER , RGBA4 , RGB5_A1 , RGB565 , DEPTH_COMPONENT16 , STENCIL_INDEX , STENCIL_INDEX8 , DEPTH_STENCIL , RENDERBUFFER_WIDTH , RENDERBUFFER_HEIGHT , RENDERBUFFER_INTERNAL_FORMAT , RENDERBUFFER_RED_SIZE , RENDERBUFFER_GREEN_SIZE , RENDERBUFFER_BLUE_SIZE , RENDERBUFFER_ALPHA_SIZE , RENDERBUFFER_DEPTH_SIZE , RENDERBUFFER_STENCIL_SIZE , FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE , FRAMEBUFFER_ATTACHMENT_OBJECT_NAME , FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL , FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE , COLOR_ATTACHMENT0 , DEPTH_ATTACHMENT , STENCIL_ATTACHMENT , DEPTH_STENCIL_ATTACHMENT , NONE , FRAMEBUFFER_COMPLETE , FRAMEBUFFER_INCOMPLETE_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_DIMENSIONS , FRAMEBUFFER_UNSUPPORTED , FRAMEBUFFER_BINDING , RENDERBUFFER_BINDING , MAX_RENDERBUFFER_SIZE , INVALID_FRAMEBUFFER_OPERATION , UNPACK_FLIP_Y_WEBGL , UNPACK_PREMULTIPLY_ALPHA_WEBGL , CONTEXT_LOST_WEBGL , UNPACK_COLORSPACE_CONVERSION_WEBGL , BROWSER_DEFAULT_WEBGL , type , version , activeTexture , attachShader , bindAttribLocation , bindBuffer , bindFramebuffer , bindRenderbuffer , bindTexture , blendColor , blendEquation , blendEquationSeparate , blendFunc , blendFuncSeparate , checkFramebufferStatus , clear , clearColor , clearDepth , clearStencil , colorMask , compileShader , copyTexImage2D , copyTexSubImage2D , createBuffer , createFramebuffer , createProgram , createRenderbuffer , createShader , createTexture , cullFace , cullFace , deleteBuffer , deleteFramebuffer , deleteProgram , deleteRenderbuffer , deleteShader , deleteTexture , depthFunc , depthMask , depthRange , detachShader , disable , disableVertexAttribArray , drawArrays , drawElements , enable , enableVertexAttribArray , finish , flush , framebufferRenderbuffer , framebufferTexture2D , frontFace , generateMipmap , getActiveAttrib , getActiveUniform , getAttachedShaders , getAttribLocation , getBufferParameter , getContextAttributes , getError , getExtension , getFramebufferAttachmentParameter , getParameter , getProgramInfoLog , getProgramParameter , getRenderbufferParameter , getShaderInfoLog , getShaderParameter , getShaderPrecisionFormat , getShaderSource , getSupportedExtensions , getTexParameter , getUniform , getUniformLocation , getVertexAttrib , getVertexAttribOffset , hint , isBuffer , isContextLost , isEnabled , isFramebuffer , isProgram , isRenderbuffer , isShader , isTexture , lineWidth , linkProgram , pixelStorei , polygonOffset , renderbufferStorage , sampleCoverage , scissor , shaderSource , stencilFunc , stencilFuncSeparate , stencilMask , stencilMaskSeparate , stencilOp , stencilOpSeparate , texParameterf , texParameteri , uniform1f , uniform1fv , uniform1i , uniform1iv , uniform2f , uniform2fv , uniform2i , uniform2iv , uniform3f , uniform3fv , uniform3i , uniform3iv , uniform4f , uniform4fv , uniform4i , uniform4iv , useProgram , validateProgram , vertexAttrib1f , vertexAttrib1fv , vertexAttrib2f , vertexAttrib2fv , vertexAttrib3f , vertexAttrib3fv , vertexAttrib4f , vertexAttrib4fv , vertexAttribPointer , viewport ) @:transitive]"
         ],
         "lime.graphics.WebGLRenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int ) : Void"
         ],
         "lime.graphics.WebGLRenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView ) : Void"
@@ -26249,6 +26345,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "abstract GLBuffer ( GLObject ) from GLObject to GLObject [@:forward ( id )]"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = { alpha : Bool , depth : Bool , stencil : Bool , antialias : Bool , premultipliedAlpha : Bool , preserveDrawingBuffer : Bool } [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -33951,6 +34050,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -33959,6 +34061,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -36681,6 +36786,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -37278,6 +37386,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -37442,6 +37553,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -37952,6 +38129,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -38513,6 +38696,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -39756,6 +39945,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",
@@ -44722,7 +44914,7 @@
           "public inline function blitFramebuffer ( srcX0 : Int , srcY0 : Int , srcX1 : Int , srcY1 : Int , dstX0 : Int , dstY0 : Int , dstX1 : Int , dstY1 : Int , mask : Int , filter : Int ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView , srcOffset : Int = 0 , ? length : Int ) : Void"
@@ -45337,7 +45529,7 @@
           "abstract WebGLRenderContext ( WebGL2RenderContext ) [@:forward ( DEPTH_BUFFER_BIT , STENCIL_BUFFER_BIT , COLOR_BUFFER_BIT , POINTS , LINES , LINE_LOOP , LINE_STRIP , TRIANGLES , TRIANGLE_STRIP , TRIANGLE_FAN , ZERO , ONE , SRC_COLOR , ONE_MINUS_SRC_COLOR , SRC_ALPHA , ONE_MINUS_SRC_ALPHA , DST_ALPHA , ONE_MINUS_DST_ALPHA , DST_COLOR , ONE_MINUS_DST_COLOR , SRC_ALPHA_SATURATE , FUNC_ADD , BLEND_EQUATION , BLEND_EQUATION_RGB , BLEND_EQUATION_ALPHA , FUNC_SUBTRACT , FUNC_REVERSE_SUBTRACT , BLEND_DST_RGB , BLEND_SRC_RGB , BLEND_DST_ALPHA , BLEND_SRC_ALPHA , CONSTANT_COLOR , ONE_MINUS_CONSTANT_COLOR , CONSTANT_ALPHA , ONE_MINUS_CONSTANT_ALPHA , BLEND_COLOR , ARRAY_BUFFER , ELEMENT_ARRAY_BUFFER , ARRAY_BUFFER_BINDING , ELEMENT_ARRAY_BUFFER_BINDING , STREAM_DRAW , STATIC_DRAW , DYNAMIC_DRAW , BUFFER_SIZE , BUFFER_USAGE , CURRENT_VERTEX_ATTRIB , FRONT , BACK , FRONT_AND_BACK , CULL_FACE , BLEND , DITHER , STENCIL_TEST , DEPTH_TEST , SCISSOR_TEST , POLYGON_OFFSET_FILL , SAMPLE_ALPHA_TO_COVERAGE , SAMPLE_COVERAGE , NO_ERROR , INVALID_ENUM , INVALID_VALUE , INVALID_OPERATION , OUT_OF_MEMORY , CW , CCW , LINE_WIDTH , ALIASED_POINT_SIZE_RANGE , ALIASED_LINE_WIDTH_RANGE , CULL_FACE_MODE , FRONT_FACE , DEPTH_RANGE , DEPTH_WRITEMASK , DEPTH_CLEAR_VALUE , DEPTH_FUNC , STENCIL_CLEAR_VALUE , STENCIL_FUNC , STENCIL_FAIL , STENCIL_PASS_DEPTH_FAIL , STENCIL_PASS_DEPTH_PASS , STENCIL_REF , STENCIL_VALUE_MASK , STENCIL_WRITEMASK , STENCIL_BACK_FUNC , STENCIL_BACK_FAIL , STENCIL_BACK_PASS_DEPTH_FAIL , STENCIL_BACK_PASS_DEPTH_PASS , STENCIL_BACK_REF , STENCIL_BACK_VALUE_MASK , STENCIL_BACK_WRITEMASK , VIEWPORT , SCISSOR_BOX , COLOR_CLEAR_VALUE , COLOR_WRITEMASK , UNPACK_ALIGNMENT , PACK_ALIGNMENT , MAX_TEXTURE_SIZE , MAX_VIEWPORT_DIMS , SUBPIXEL_BITS , RED_BITS , GREEN_BITS , BLUE_BITS , ALPHA_BITS , DEPTH_BITS , STENCIL_BITS , POLYGON_OFFSET_UNITS , POLYGON_OFFSET_FACTOR , TEXTURE_BINDING_2D , SAMPLE_BUFFERS , SAMPLES , SAMPLE_COVERAGE_VALUE , SAMPLE_COVERAGE_INVERT , COMPRESSED_TEXTURE_FORMATS , DONT_CARE , FASTEST , NICEST , GENERATE_MIPMAP_HINT , BYTE , UNSIGNED_BYTE , SHORT , UNSIGNED_SHORT , INT , UNSIGNED_INT , FLOAT , DEPTH_COMPONENT , ALPHA , RGB , RGBA , LUMINANCE , LUMINANCE_ALPHA , UNSIGNED_SHORT_4_4_4_4 , UNSIGNED_SHORT_5_5_5_1 , UNSIGNED_SHORT_5_6_5 , FRAGMENT_SHADER , VERTEX_SHADER , MAX_VERTEX_ATTRIBS , MAX_VERTEX_UNIFORM_VECTORS , MAX_VARYING_VECTORS , MAX_COMBINED_TEXTURE_IMAGE_UNITS , MAX_VERTEX_TEXTURE_IMAGE_UNITS , MAX_TEXTURE_IMAGE_UNITS , MAX_FRAGMENT_UNIFORM_VECTORS , SHADER_TYPE , DELETE_STATUS , LINK_STATUS , VALIDATE_STATUS , ATTACHED_SHADERS , ACTIVE_UNIFORMS , ACTIVE_ATTRIBUTES , SHADING_LANGUAGE_VERSION , CURRENT_PROGRAM , NEVER , LESS , EQUAL , LEQUAL , GREATER , NOTEQUAL , GEQUAL , ALWAYS , KEEP , REPLACE , INCR , DECR , INVERT , INCR_WRAP , DECR_WRAP , VENDOR , RENDERER , VERSION , NEAREST , LINEAR , NEAREST_MIPMAP_NEAREST , LINEAR_MIPMAP_NEAREST , NEAREST_MIPMAP_LINEAR , LINEAR_MIPMAP_LINEAR , TEXTURE_MAG_FILTER , TEXTURE_MIN_FILTER , TEXTURE_WRAP_S , TEXTURE_WRAP_T , TEXTURE_2D , TEXTURE , TEXTURE_CUBE_MAP , TEXTURE_BINDING_CUBE_MAP , TEXTURE_CUBE_MAP_POSITIVE_X , TEXTURE_CUBE_MAP_NEGATIVE_X , TEXTURE_CUBE_MAP_POSITIVE_Y , TEXTURE_CUBE_MAP_NEGATIVE_Y , TEXTURE_CUBE_MAP_POSITIVE_Z , TEXTURE_CUBE_MAP_NEGATIVE_Z , MAX_CUBE_MAP_TEXTURE_SIZE , TEXTURE0 , TEXTURE1 , TEXTURE2 , TEXTURE3 , TEXTURE4 , TEXTURE5 , TEXTURE6 , TEXTURE7 , TEXTURE8 , TEXTURE9 , TEXTURE10 , TEXTURE11 , TEXTURE12 , TEXTURE13 , TEXTURE14 , TEXTURE15 , TEXTURE16 , TEXTURE17 , TEXTURE18 , TEXTURE19 , TEXTURE20 , TEXTURE21 , TEXTURE22 , TEXTURE23 , TEXTURE24 , TEXTURE25 , TEXTURE26 , TEXTURE27 , TEXTURE28 , TEXTURE29 , TEXTURE30 , TEXTURE31 , ACTIVE_TEXTURE , REPEAT , CLAMP_TO_EDGE , MIRRORED_REPEAT , FLOAT_VEC2 , FLOAT_VEC3 , FLOAT_VEC4 , INT_VEC2 , INT_VEC3 , INT_VEC4 , BOOL , BOOL_VEC2 , BOOL_VEC3 , BOOL_VEC4 , FLOAT_MAT2 , FLOAT_MAT3 , FLOAT_MAT4 , SAMPLER_2D , SAMPLER_CUBE , VERTEX_ATTRIB_ARRAY_ENABLED , VERTEX_ATTRIB_ARRAY_SIZE , VERTEX_ATTRIB_ARRAY_STRIDE , VERTEX_ATTRIB_ARRAY_TYPE , VERTEX_ATTRIB_ARRAY_NORMALIZED , VERTEX_ATTRIB_ARRAY_POINTER , VERTEX_ATTRIB_ARRAY_BUFFER_BINDING , COMPILE_STATUS , LOW_FLOAT , MEDIUM_FLOAT , HIGH_FLOAT , LOW_INT , MEDIUM_INT , HIGH_INT , FRAMEBUFFER , RENDERBUFFER , RGBA4 , RGB5_A1 , RGB565 , DEPTH_COMPONENT16 , STENCIL_INDEX , STENCIL_INDEX8 , DEPTH_STENCIL , RENDERBUFFER_WIDTH , RENDERBUFFER_HEIGHT , RENDERBUFFER_INTERNAL_FORMAT , RENDERBUFFER_RED_SIZE , RENDERBUFFER_GREEN_SIZE , RENDERBUFFER_BLUE_SIZE , RENDERBUFFER_ALPHA_SIZE , RENDERBUFFER_DEPTH_SIZE , RENDERBUFFER_STENCIL_SIZE , FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE , FRAMEBUFFER_ATTACHMENT_OBJECT_NAME , FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL , FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE , COLOR_ATTACHMENT0 , DEPTH_ATTACHMENT , STENCIL_ATTACHMENT , DEPTH_STENCIL_ATTACHMENT , NONE , FRAMEBUFFER_COMPLETE , FRAMEBUFFER_INCOMPLETE_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_DIMENSIONS , FRAMEBUFFER_UNSUPPORTED , FRAMEBUFFER_BINDING , RENDERBUFFER_BINDING , MAX_RENDERBUFFER_SIZE , INVALID_FRAMEBUFFER_OPERATION , UNPACK_FLIP_Y_WEBGL , UNPACK_PREMULTIPLY_ALPHA_WEBGL , CONTEXT_LOST_WEBGL , UNPACK_COLORSPACE_CONVERSION_WEBGL , BROWSER_DEFAULT_WEBGL , type , version , activeTexture , attachShader , bindAttribLocation , bindBuffer , bindFramebuffer , bindRenderbuffer , bindTexture , blendColor , blendEquation , blendEquationSeparate , blendFunc , blendFuncSeparate , checkFramebufferStatus , clear , clearColor , clearDepth , clearStencil , colorMask , compileShader , copyTexImage2D , copyTexSubImage2D , createBuffer , createFramebuffer , createProgram , createRenderbuffer , createShader , createTexture , cullFace , cullFace , deleteBuffer , deleteFramebuffer , deleteProgram , deleteRenderbuffer , deleteShader , deleteTexture , depthFunc , depthMask , depthRange , detachShader , disable , disableVertexAttribArray , drawArrays , drawElements , enable , enableVertexAttribArray , finish , flush , framebufferRenderbuffer , framebufferTexture2D , frontFace , generateMipmap , getActiveAttrib , getActiveUniform , getAttachedShaders , getAttribLocation , getBufferParameter , getContextAttributes , getError , getExtension , getFramebufferAttachmentParameter , getParameter , getProgramInfoLog , getProgramParameter , getRenderbufferParameter , getShaderInfoLog , getShaderParameter , getShaderPrecisionFormat , getShaderSource , getSupportedExtensions , getTexParameter , getUniform , getUniformLocation , getVertexAttrib , getVertexAttribOffset , hint , isBuffer , isContextLost , isEnabled , isFramebuffer , isProgram , isRenderbuffer , isShader , isTexture , lineWidth , linkProgram , pixelStorei , polygonOffset , renderbufferStorage , sampleCoverage , scissor , shaderSource , stencilFunc , stencilFuncSeparate , stencilMask , stencilMaskSeparate , stencilOp , stencilOpSeparate , texParameterf , texParameteri , uniform1f , uniform1fv , uniform1i , uniform1iv , uniform2f , uniform2fv , uniform2i , uniform2iv , uniform3f , uniform3fv , uniform3i , uniform3iv , uniform4f , uniform4fv , uniform4i , uniform4iv , useProgram , validateProgram , vertexAttrib1f , vertexAttrib1fv , vertexAttrib2f , vertexAttrib2fv , vertexAttrib3f , vertexAttrib3fv , vertexAttrib4f , vertexAttrib4fv , vertexAttribPointer , viewport ) @:transitive]"
         ],
         "lime.graphics.WebGLRenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int ) : Void"
         ],
         "lime.graphics.WebGLRenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView ) : Void"
@@ -48728,6 +48920,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "abstract GLBuffer ( GLObject ) from GLObject to GLObject [@:forward ( id )]"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = { alpha : Bool , depth : Bool , stencil : Bool , antialias : Bool , premultipliedAlpha : Bool , preserveDrawingBuffer : Bool } [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -56430,6 +56625,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -56438,6 +56636,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -59160,6 +59361,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -59757,6 +59961,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -59921,6 +60128,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -60431,6 +60704,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -60992,6 +61271,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -62238,6 +62523,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",
@@ -64693,7 +64981,7 @@
           "public inline function blitFramebuffer ( srcX0 : Int , srcY0 : Int , srcX1 : Int , srcY1 : Int , dstX0 : Int , dstY0 : Int , dstX1 : Int , dstY1 : Int , mask : Int , filter : Int ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView , srcOffset : Int = 0 , ? length : Int ) : Void"
@@ -65308,7 +65596,7 @@
           "abstract WebGLRenderContext ( WebGL2RenderContext ) [@:forward ( DEPTH_BUFFER_BIT , STENCIL_BUFFER_BIT , COLOR_BUFFER_BIT , POINTS , LINES , LINE_LOOP , LINE_STRIP , TRIANGLES , TRIANGLE_STRIP , TRIANGLE_FAN , ZERO , ONE , SRC_COLOR , ONE_MINUS_SRC_COLOR , SRC_ALPHA , ONE_MINUS_SRC_ALPHA , DST_ALPHA , ONE_MINUS_DST_ALPHA , DST_COLOR , ONE_MINUS_DST_COLOR , SRC_ALPHA_SATURATE , FUNC_ADD , BLEND_EQUATION , BLEND_EQUATION_RGB , BLEND_EQUATION_ALPHA , FUNC_SUBTRACT , FUNC_REVERSE_SUBTRACT , BLEND_DST_RGB , BLEND_SRC_RGB , BLEND_DST_ALPHA , BLEND_SRC_ALPHA , CONSTANT_COLOR , ONE_MINUS_CONSTANT_COLOR , CONSTANT_ALPHA , ONE_MINUS_CONSTANT_ALPHA , BLEND_COLOR , ARRAY_BUFFER , ELEMENT_ARRAY_BUFFER , ARRAY_BUFFER_BINDING , ELEMENT_ARRAY_BUFFER_BINDING , STREAM_DRAW , STATIC_DRAW , DYNAMIC_DRAW , BUFFER_SIZE , BUFFER_USAGE , CURRENT_VERTEX_ATTRIB , FRONT , BACK , FRONT_AND_BACK , CULL_FACE , BLEND , DITHER , STENCIL_TEST , DEPTH_TEST , SCISSOR_TEST , POLYGON_OFFSET_FILL , SAMPLE_ALPHA_TO_COVERAGE , SAMPLE_COVERAGE , NO_ERROR , INVALID_ENUM , INVALID_VALUE , INVALID_OPERATION , OUT_OF_MEMORY , CW , CCW , LINE_WIDTH , ALIASED_POINT_SIZE_RANGE , ALIASED_LINE_WIDTH_RANGE , CULL_FACE_MODE , FRONT_FACE , DEPTH_RANGE , DEPTH_WRITEMASK , DEPTH_CLEAR_VALUE , DEPTH_FUNC , STENCIL_CLEAR_VALUE , STENCIL_FUNC , STENCIL_FAIL , STENCIL_PASS_DEPTH_FAIL , STENCIL_PASS_DEPTH_PASS , STENCIL_REF , STENCIL_VALUE_MASK , STENCIL_WRITEMASK , STENCIL_BACK_FUNC , STENCIL_BACK_FAIL , STENCIL_BACK_PASS_DEPTH_FAIL , STENCIL_BACK_PASS_DEPTH_PASS , STENCIL_BACK_REF , STENCIL_BACK_VALUE_MASK , STENCIL_BACK_WRITEMASK , VIEWPORT , SCISSOR_BOX , COLOR_CLEAR_VALUE , COLOR_WRITEMASK , UNPACK_ALIGNMENT , PACK_ALIGNMENT , MAX_TEXTURE_SIZE , MAX_VIEWPORT_DIMS , SUBPIXEL_BITS , RED_BITS , GREEN_BITS , BLUE_BITS , ALPHA_BITS , DEPTH_BITS , STENCIL_BITS , POLYGON_OFFSET_UNITS , POLYGON_OFFSET_FACTOR , TEXTURE_BINDING_2D , SAMPLE_BUFFERS , SAMPLES , SAMPLE_COVERAGE_VALUE , SAMPLE_COVERAGE_INVERT , COMPRESSED_TEXTURE_FORMATS , DONT_CARE , FASTEST , NICEST , GENERATE_MIPMAP_HINT , BYTE , UNSIGNED_BYTE , SHORT , UNSIGNED_SHORT , INT , UNSIGNED_INT , FLOAT , DEPTH_COMPONENT , ALPHA , RGB , RGBA , LUMINANCE , LUMINANCE_ALPHA , UNSIGNED_SHORT_4_4_4_4 , UNSIGNED_SHORT_5_5_5_1 , UNSIGNED_SHORT_5_6_5 , FRAGMENT_SHADER , VERTEX_SHADER , MAX_VERTEX_ATTRIBS , MAX_VERTEX_UNIFORM_VECTORS , MAX_VARYING_VECTORS , MAX_COMBINED_TEXTURE_IMAGE_UNITS , MAX_VERTEX_TEXTURE_IMAGE_UNITS , MAX_TEXTURE_IMAGE_UNITS , MAX_FRAGMENT_UNIFORM_VECTORS , SHADER_TYPE , DELETE_STATUS , LINK_STATUS , VALIDATE_STATUS , ATTACHED_SHADERS , ACTIVE_UNIFORMS , ACTIVE_ATTRIBUTES , SHADING_LANGUAGE_VERSION , CURRENT_PROGRAM , NEVER , LESS , EQUAL , LEQUAL , GREATER , NOTEQUAL , GEQUAL , ALWAYS , KEEP , REPLACE , INCR , DECR , INVERT , INCR_WRAP , DECR_WRAP , VENDOR , RENDERER , VERSION , NEAREST , LINEAR , NEAREST_MIPMAP_NEAREST , LINEAR_MIPMAP_NEAREST , NEAREST_MIPMAP_LINEAR , LINEAR_MIPMAP_LINEAR , TEXTURE_MAG_FILTER , TEXTURE_MIN_FILTER , TEXTURE_WRAP_S , TEXTURE_WRAP_T , TEXTURE_2D , TEXTURE , TEXTURE_CUBE_MAP , TEXTURE_BINDING_CUBE_MAP , TEXTURE_CUBE_MAP_POSITIVE_X , TEXTURE_CUBE_MAP_NEGATIVE_X , TEXTURE_CUBE_MAP_POSITIVE_Y , TEXTURE_CUBE_MAP_NEGATIVE_Y , TEXTURE_CUBE_MAP_POSITIVE_Z , TEXTURE_CUBE_MAP_NEGATIVE_Z , MAX_CUBE_MAP_TEXTURE_SIZE , TEXTURE0 , TEXTURE1 , TEXTURE2 , TEXTURE3 , TEXTURE4 , TEXTURE5 , TEXTURE6 , TEXTURE7 , TEXTURE8 , TEXTURE9 , TEXTURE10 , TEXTURE11 , TEXTURE12 , TEXTURE13 , TEXTURE14 , TEXTURE15 , TEXTURE16 , TEXTURE17 , TEXTURE18 , TEXTURE19 , TEXTURE20 , TEXTURE21 , TEXTURE22 , TEXTURE23 , TEXTURE24 , TEXTURE25 , TEXTURE26 , TEXTURE27 , TEXTURE28 , TEXTURE29 , TEXTURE30 , TEXTURE31 , ACTIVE_TEXTURE , REPEAT , CLAMP_TO_EDGE , MIRRORED_REPEAT , FLOAT_VEC2 , FLOAT_VEC3 , FLOAT_VEC4 , INT_VEC2 , INT_VEC3 , INT_VEC4 , BOOL , BOOL_VEC2 , BOOL_VEC3 , BOOL_VEC4 , FLOAT_MAT2 , FLOAT_MAT3 , FLOAT_MAT4 , SAMPLER_2D , SAMPLER_CUBE , VERTEX_ATTRIB_ARRAY_ENABLED , VERTEX_ATTRIB_ARRAY_SIZE , VERTEX_ATTRIB_ARRAY_STRIDE , VERTEX_ATTRIB_ARRAY_TYPE , VERTEX_ATTRIB_ARRAY_NORMALIZED , VERTEX_ATTRIB_ARRAY_POINTER , VERTEX_ATTRIB_ARRAY_BUFFER_BINDING , COMPILE_STATUS , LOW_FLOAT , MEDIUM_FLOAT , HIGH_FLOAT , LOW_INT , MEDIUM_INT , HIGH_INT , FRAMEBUFFER , RENDERBUFFER , RGBA4 , RGB5_A1 , RGB565 , DEPTH_COMPONENT16 , STENCIL_INDEX , STENCIL_INDEX8 , DEPTH_STENCIL , RENDERBUFFER_WIDTH , RENDERBUFFER_HEIGHT , RENDERBUFFER_INTERNAL_FORMAT , RENDERBUFFER_RED_SIZE , RENDERBUFFER_GREEN_SIZE , RENDERBUFFER_BLUE_SIZE , RENDERBUFFER_ALPHA_SIZE , RENDERBUFFER_DEPTH_SIZE , RENDERBUFFER_STENCIL_SIZE , FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE , FRAMEBUFFER_ATTACHMENT_OBJECT_NAME , FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL , FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE , COLOR_ATTACHMENT0 , DEPTH_ATTACHMENT , STENCIL_ATTACHMENT , DEPTH_STENCIL_ATTACHMENT , NONE , FRAMEBUFFER_COMPLETE , FRAMEBUFFER_INCOMPLETE_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_DIMENSIONS , FRAMEBUFFER_UNSUPPORTED , FRAMEBUFFER_BINDING , RENDERBUFFER_BINDING , MAX_RENDERBUFFER_SIZE , INVALID_FRAMEBUFFER_OPERATION , UNPACK_FLIP_Y_WEBGL , UNPACK_PREMULTIPLY_ALPHA_WEBGL , CONTEXT_LOST_WEBGL , UNPACK_COLORSPACE_CONVERSION_WEBGL , BROWSER_DEFAULT_WEBGL , type , version , activeTexture , attachShader , bindAttribLocation , bindBuffer , bindFramebuffer , bindRenderbuffer , bindTexture , blendColor , blendEquation , blendEquationSeparate , blendFunc , blendFuncSeparate , checkFramebufferStatus , clear , clearColor , clearDepth , clearStencil , colorMask , compileShader , copyTexImage2D , copyTexSubImage2D , createBuffer , createFramebuffer , createProgram , createRenderbuffer , createShader , createTexture , cullFace , cullFace , deleteBuffer , deleteFramebuffer , deleteProgram , deleteRenderbuffer , deleteShader , deleteTexture , depthFunc , depthMask , depthRange , detachShader , disable , disableVertexAttribArray , drawArrays , drawElements , enable , enableVertexAttribArray , finish , flush , framebufferRenderbuffer , framebufferTexture2D , frontFace , generateMipmap , getActiveAttrib , getActiveUniform , getAttachedShaders , getAttribLocation , getBufferParameter , getContextAttributes , getError , getExtension , getFramebufferAttachmentParameter , getParameter , getProgramInfoLog , getProgramParameter , getRenderbufferParameter , getShaderInfoLog , getShaderParameter , getShaderPrecisionFormat , getShaderSource , getSupportedExtensions , getTexParameter , getUniform , getUniformLocation , getVertexAttrib , getVertexAttribOffset , hint , isBuffer , isContextLost , isEnabled , isFramebuffer , isProgram , isRenderbuffer , isShader , isTexture , lineWidth , linkProgram , pixelStorei , polygonOffset , renderbufferStorage , sampleCoverage , scissor , shaderSource , stencilFunc , stencilFuncSeparate , stencilMask , stencilMaskSeparate , stencilOp , stencilOpSeparate , texParameterf , texParameteri , uniform1f , uniform1fv , uniform1i , uniform1iv , uniform2f , uniform2fv , uniform2i , uniform2iv , uniform3f , uniform3fv , uniform3i , uniform3iv , uniform4f , uniform4fv , uniform4i , uniform4iv , useProgram , validateProgram , vertexAttrib1f , vertexAttrib1fv , vertexAttrib2f , vertexAttrib2fv , vertexAttrib3f , vertexAttrib3fv , vertexAttrib4f , vertexAttrib4fv , vertexAttribPointer , viewport ) @:transitive]"
         ],
         "lime.graphics.WebGLRenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int ) : Void"
         ],
         "lime.graphics.WebGLRenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView ) : Void"
@@ -68363,6 +68651,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "typedef GLBuffer = Dynamic"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = { alpha : Bool , depth : Bool , stencil : Bool , antialias : Bool , premultipliedAlpha : Bool , preserveDrawingBuffer : Bool } [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -76065,6 +76356,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -76073,6 +76367,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -78777,6 +79074,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -79374,6 +79674,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -79538,6 +79841,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -80048,6 +80417,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -80606,6 +80981,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -81846,6 +82227,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",
@@ -84300,7 +84684,7 @@
           "public inline function blitFramebuffer ( srcX0 : Int , srcY0 : Int , srcX1 : Int , srcY1 : Int , dstX0 : Int , dstY0 : Int , dstX1 : Int , dstY1 : Int , mask : Int , filter : Int ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView , srcOffset : Int = 0 , ? length : Int ) : Void"
@@ -84915,7 +85299,7 @@
           "abstract WebGLRenderContext ( WebGL2RenderContext ) [@:forward ( DEPTH_BUFFER_BIT , STENCIL_BUFFER_BIT , COLOR_BUFFER_BIT , POINTS , LINES , LINE_LOOP , LINE_STRIP , TRIANGLES , TRIANGLE_STRIP , TRIANGLE_FAN , ZERO , ONE , SRC_COLOR , ONE_MINUS_SRC_COLOR , SRC_ALPHA , ONE_MINUS_SRC_ALPHA , DST_ALPHA , ONE_MINUS_DST_ALPHA , DST_COLOR , ONE_MINUS_DST_COLOR , SRC_ALPHA_SATURATE , FUNC_ADD , BLEND_EQUATION , BLEND_EQUATION_RGB , BLEND_EQUATION_ALPHA , FUNC_SUBTRACT , FUNC_REVERSE_SUBTRACT , BLEND_DST_RGB , BLEND_SRC_RGB , BLEND_DST_ALPHA , BLEND_SRC_ALPHA , CONSTANT_COLOR , ONE_MINUS_CONSTANT_COLOR , CONSTANT_ALPHA , ONE_MINUS_CONSTANT_ALPHA , BLEND_COLOR , ARRAY_BUFFER , ELEMENT_ARRAY_BUFFER , ARRAY_BUFFER_BINDING , ELEMENT_ARRAY_BUFFER_BINDING , STREAM_DRAW , STATIC_DRAW , DYNAMIC_DRAW , BUFFER_SIZE , BUFFER_USAGE , CURRENT_VERTEX_ATTRIB , FRONT , BACK , FRONT_AND_BACK , CULL_FACE , BLEND , DITHER , STENCIL_TEST , DEPTH_TEST , SCISSOR_TEST , POLYGON_OFFSET_FILL , SAMPLE_ALPHA_TO_COVERAGE , SAMPLE_COVERAGE , NO_ERROR , INVALID_ENUM , INVALID_VALUE , INVALID_OPERATION , OUT_OF_MEMORY , CW , CCW , LINE_WIDTH , ALIASED_POINT_SIZE_RANGE , ALIASED_LINE_WIDTH_RANGE , CULL_FACE_MODE , FRONT_FACE , DEPTH_RANGE , DEPTH_WRITEMASK , DEPTH_CLEAR_VALUE , DEPTH_FUNC , STENCIL_CLEAR_VALUE , STENCIL_FUNC , STENCIL_FAIL , STENCIL_PASS_DEPTH_FAIL , STENCIL_PASS_DEPTH_PASS , STENCIL_REF , STENCIL_VALUE_MASK , STENCIL_WRITEMASK , STENCIL_BACK_FUNC , STENCIL_BACK_FAIL , STENCIL_BACK_PASS_DEPTH_FAIL , STENCIL_BACK_PASS_DEPTH_PASS , STENCIL_BACK_REF , STENCIL_BACK_VALUE_MASK , STENCIL_BACK_WRITEMASK , VIEWPORT , SCISSOR_BOX , COLOR_CLEAR_VALUE , COLOR_WRITEMASK , UNPACK_ALIGNMENT , PACK_ALIGNMENT , MAX_TEXTURE_SIZE , MAX_VIEWPORT_DIMS , SUBPIXEL_BITS , RED_BITS , GREEN_BITS , BLUE_BITS , ALPHA_BITS , DEPTH_BITS , STENCIL_BITS , POLYGON_OFFSET_UNITS , POLYGON_OFFSET_FACTOR , TEXTURE_BINDING_2D , SAMPLE_BUFFERS , SAMPLES , SAMPLE_COVERAGE_VALUE , SAMPLE_COVERAGE_INVERT , COMPRESSED_TEXTURE_FORMATS , DONT_CARE , FASTEST , NICEST , GENERATE_MIPMAP_HINT , BYTE , UNSIGNED_BYTE , SHORT , UNSIGNED_SHORT , INT , UNSIGNED_INT , FLOAT , DEPTH_COMPONENT , ALPHA , RGB , RGBA , LUMINANCE , LUMINANCE_ALPHA , UNSIGNED_SHORT_4_4_4_4 , UNSIGNED_SHORT_5_5_5_1 , UNSIGNED_SHORT_5_6_5 , FRAGMENT_SHADER , VERTEX_SHADER , MAX_VERTEX_ATTRIBS , MAX_VERTEX_UNIFORM_VECTORS , MAX_VARYING_VECTORS , MAX_COMBINED_TEXTURE_IMAGE_UNITS , MAX_VERTEX_TEXTURE_IMAGE_UNITS , MAX_TEXTURE_IMAGE_UNITS , MAX_FRAGMENT_UNIFORM_VECTORS , SHADER_TYPE , DELETE_STATUS , LINK_STATUS , VALIDATE_STATUS , ATTACHED_SHADERS , ACTIVE_UNIFORMS , ACTIVE_ATTRIBUTES , SHADING_LANGUAGE_VERSION , CURRENT_PROGRAM , NEVER , LESS , EQUAL , LEQUAL , GREATER , NOTEQUAL , GEQUAL , ALWAYS , KEEP , REPLACE , INCR , DECR , INVERT , INCR_WRAP , DECR_WRAP , VENDOR , RENDERER , VERSION , NEAREST , LINEAR , NEAREST_MIPMAP_NEAREST , LINEAR_MIPMAP_NEAREST , NEAREST_MIPMAP_LINEAR , LINEAR_MIPMAP_LINEAR , TEXTURE_MAG_FILTER , TEXTURE_MIN_FILTER , TEXTURE_WRAP_S , TEXTURE_WRAP_T , TEXTURE_2D , TEXTURE , TEXTURE_CUBE_MAP , TEXTURE_BINDING_CUBE_MAP , TEXTURE_CUBE_MAP_POSITIVE_X , TEXTURE_CUBE_MAP_NEGATIVE_X , TEXTURE_CUBE_MAP_POSITIVE_Y , TEXTURE_CUBE_MAP_NEGATIVE_Y , TEXTURE_CUBE_MAP_POSITIVE_Z , TEXTURE_CUBE_MAP_NEGATIVE_Z , MAX_CUBE_MAP_TEXTURE_SIZE , TEXTURE0 , TEXTURE1 , TEXTURE2 , TEXTURE3 , TEXTURE4 , TEXTURE5 , TEXTURE6 , TEXTURE7 , TEXTURE8 , TEXTURE9 , TEXTURE10 , TEXTURE11 , TEXTURE12 , TEXTURE13 , TEXTURE14 , TEXTURE15 , TEXTURE16 , TEXTURE17 , TEXTURE18 , TEXTURE19 , TEXTURE20 , TEXTURE21 , TEXTURE22 , TEXTURE23 , TEXTURE24 , TEXTURE25 , TEXTURE26 , TEXTURE27 , TEXTURE28 , TEXTURE29 , TEXTURE30 , TEXTURE31 , ACTIVE_TEXTURE , REPEAT , CLAMP_TO_EDGE , MIRRORED_REPEAT , FLOAT_VEC2 , FLOAT_VEC3 , FLOAT_VEC4 , INT_VEC2 , INT_VEC3 , INT_VEC4 , BOOL , BOOL_VEC2 , BOOL_VEC3 , BOOL_VEC4 , FLOAT_MAT2 , FLOAT_MAT3 , FLOAT_MAT4 , SAMPLER_2D , SAMPLER_CUBE , VERTEX_ATTRIB_ARRAY_ENABLED , VERTEX_ATTRIB_ARRAY_SIZE , VERTEX_ATTRIB_ARRAY_STRIDE , VERTEX_ATTRIB_ARRAY_TYPE , VERTEX_ATTRIB_ARRAY_NORMALIZED , VERTEX_ATTRIB_ARRAY_POINTER , VERTEX_ATTRIB_ARRAY_BUFFER_BINDING , COMPILE_STATUS , LOW_FLOAT , MEDIUM_FLOAT , HIGH_FLOAT , LOW_INT , MEDIUM_INT , HIGH_INT , FRAMEBUFFER , RENDERBUFFER , RGBA4 , RGB5_A1 , RGB565 , DEPTH_COMPONENT16 , STENCIL_INDEX , STENCIL_INDEX8 , DEPTH_STENCIL , RENDERBUFFER_WIDTH , RENDERBUFFER_HEIGHT , RENDERBUFFER_INTERNAL_FORMAT , RENDERBUFFER_RED_SIZE , RENDERBUFFER_GREEN_SIZE , RENDERBUFFER_BLUE_SIZE , RENDERBUFFER_ALPHA_SIZE , RENDERBUFFER_DEPTH_SIZE , RENDERBUFFER_STENCIL_SIZE , FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE , FRAMEBUFFER_ATTACHMENT_OBJECT_NAME , FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL , FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE , COLOR_ATTACHMENT0 , DEPTH_ATTACHMENT , STENCIL_ATTACHMENT , DEPTH_STENCIL_ATTACHMENT , NONE , FRAMEBUFFER_COMPLETE , FRAMEBUFFER_INCOMPLETE_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_DIMENSIONS , FRAMEBUFFER_UNSUPPORTED , FRAMEBUFFER_BINDING , RENDERBUFFER_BINDING , MAX_RENDERBUFFER_SIZE , INVALID_FRAMEBUFFER_OPERATION , UNPACK_FLIP_Y_WEBGL , UNPACK_PREMULTIPLY_ALPHA_WEBGL , CONTEXT_LOST_WEBGL , UNPACK_COLORSPACE_CONVERSION_WEBGL , BROWSER_DEFAULT_WEBGL , type , version , activeTexture , attachShader , bindAttribLocation , bindBuffer , bindFramebuffer , bindRenderbuffer , bindTexture , blendColor , blendEquation , blendEquationSeparate , blendFunc , blendFuncSeparate , checkFramebufferStatus , clear , clearColor , clearDepth , clearStencil , colorMask , compileShader , copyTexImage2D , copyTexSubImage2D , createBuffer , createFramebuffer , createProgram , createRenderbuffer , createShader , createTexture , cullFace , cullFace , deleteBuffer , deleteFramebuffer , deleteProgram , deleteRenderbuffer , deleteShader , deleteTexture , depthFunc , depthMask , depthRange , detachShader , disable , disableVertexAttribArray , drawArrays , drawElements , enable , enableVertexAttribArray , finish , flush , framebufferRenderbuffer , framebufferTexture2D , frontFace , generateMipmap , getActiveAttrib , getActiveUniform , getAttachedShaders , getAttribLocation , getBufferParameter , getContextAttributes , getError , getExtension , getFramebufferAttachmentParameter , getParameter , getProgramInfoLog , getProgramParameter , getRenderbufferParameter , getShaderInfoLog , getShaderParameter , getShaderPrecisionFormat , getShaderSource , getSupportedExtensions , getTexParameter , getUniform , getUniformLocation , getVertexAttrib , getVertexAttribOffset , hint , isBuffer , isContextLost , isEnabled , isFramebuffer , isProgram , isRenderbuffer , isShader , isTexture , lineWidth , linkProgram , pixelStorei , polygonOffset , renderbufferStorage , sampleCoverage , scissor , shaderSource , stencilFunc , stencilFuncSeparate , stencilMask , stencilMaskSeparate , stencilOp , stencilOpSeparate , texParameterf , texParameteri , uniform1f , uniform1fv , uniform1i , uniform1iv , uniform2f , uniform2fv , uniform2i , uniform2iv , uniform3f , uniform3fv , uniform3i , uniform3iv , uniform4f , uniform4fv , uniform4i , uniform4iv , useProgram , validateProgram , vertexAttrib1f , vertexAttrib1fv , vertexAttrib2f , vertexAttrib2fv , vertexAttrib3f , vertexAttrib3fv , vertexAttrib4f , vertexAttrib4fv , vertexAttribPointer , viewport ) @:transitive]"
         ],
         "lime.graphics.WebGLRenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int ) : Void"
         ],
         "lime.graphics.WebGLRenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView ) : Void"
@@ -87970,6 +88354,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "typedef GLBuffer = Dynamic"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = { alpha : Bool , depth : Bool , stencil : Bool , antialias : Bool , premultipliedAlpha : Bool , preserveDrawingBuffer : Bool } [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -95672,6 +96059,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -95680,6 +96070,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -98384,6 +98777,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -98981,6 +99377,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -99145,6 +99544,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -99655,6 +100120,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -100213,6 +100684,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -101453,6 +101930,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",
@@ -106418,7 +106898,7 @@
           "public inline function blitFramebuffer ( srcX0 : Int , srcY0 : Int , srcX1 : Int , srcY1 : Int , dstX0 : Int , dstY0 : Int , dstX1 : Int , dstY1 : Int , mask : Int , filter : Int ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView , srcOffset : Int = 0 , ? length : Int ) : Void"
@@ -107033,7 +107513,7 @@
           "abstract WebGLRenderContext ( WebGL2RenderContext ) [@:forward ( DEPTH_BUFFER_BIT , STENCIL_BUFFER_BIT , COLOR_BUFFER_BIT , POINTS , LINES , LINE_LOOP , LINE_STRIP , TRIANGLES , TRIANGLE_STRIP , TRIANGLE_FAN , ZERO , ONE , SRC_COLOR , ONE_MINUS_SRC_COLOR , SRC_ALPHA , ONE_MINUS_SRC_ALPHA , DST_ALPHA , ONE_MINUS_DST_ALPHA , DST_COLOR , ONE_MINUS_DST_COLOR , SRC_ALPHA_SATURATE , FUNC_ADD , BLEND_EQUATION , BLEND_EQUATION_RGB , BLEND_EQUATION_ALPHA , FUNC_SUBTRACT , FUNC_REVERSE_SUBTRACT , BLEND_DST_RGB , BLEND_SRC_RGB , BLEND_DST_ALPHA , BLEND_SRC_ALPHA , CONSTANT_COLOR , ONE_MINUS_CONSTANT_COLOR , CONSTANT_ALPHA , ONE_MINUS_CONSTANT_ALPHA , BLEND_COLOR , ARRAY_BUFFER , ELEMENT_ARRAY_BUFFER , ARRAY_BUFFER_BINDING , ELEMENT_ARRAY_BUFFER_BINDING , STREAM_DRAW , STATIC_DRAW , DYNAMIC_DRAW , BUFFER_SIZE , BUFFER_USAGE , CURRENT_VERTEX_ATTRIB , FRONT , BACK , FRONT_AND_BACK , CULL_FACE , BLEND , DITHER , STENCIL_TEST , DEPTH_TEST , SCISSOR_TEST , POLYGON_OFFSET_FILL , SAMPLE_ALPHA_TO_COVERAGE , SAMPLE_COVERAGE , NO_ERROR , INVALID_ENUM , INVALID_VALUE , INVALID_OPERATION , OUT_OF_MEMORY , CW , CCW , LINE_WIDTH , ALIASED_POINT_SIZE_RANGE , ALIASED_LINE_WIDTH_RANGE , CULL_FACE_MODE , FRONT_FACE , DEPTH_RANGE , DEPTH_WRITEMASK , DEPTH_CLEAR_VALUE , DEPTH_FUNC , STENCIL_CLEAR_VALUE , STENCIL_FUNC , STENCIL_FAIL , STENCIL_PASS_DEPTH_FAIL , STENCIL_PASS_DEPTH_PASS , STENCIL_REF , STENCIL_VALUE_MASK , STENCIL_WRITEMASK , STENCIL_BACK_FUNC , STENCIL_BACK_FAIL , STENCIL_BACK_PASS_DEPTH_FAIL , STENCIL_BACK_PASS_DEPTH_PASS , STENCIL_BACK_REF , STENCIL_BACK_VALUE_MASK , STENCIL_BACK_WRITEMASK , VIEWPORT , SCISSOR_BOX , COLOR_CLEAR_VALUE , COLOR_WRITEMASK , UNPACK_ALIGNMENT , PACK_ALIGNMENT , MAX_TEXTURE_SIZE , MAX_VIEWPORT_DIMS , SUBPIXEL_BITS , RED_BITS , GREEN_BITS , BLUE_BITS , ALPHA_BITS , DEPTH_BITS , STENCIL_BITS , POLYGON_OFFSET_UNITS , POLYGON_OFFSET_FACTOR , TEXTURE_BINDING_2D , SAMPLE_BUFFERS , SAMPLES , SAMPLE_COVERAGE_VALUE , SAMPLE_COVERAGE_INVERT , COMPRESSED_TEXTURE_FORMATS , DONT_CARE , FASTEST , NICEST , GENERATE_MIPMAP_HINT , BYTE , UNSIGNED_BYTE , SHORT , UNSIGNED_SHORT , INT , UNSIGNED_INT , FLOAT , DEPTH_COMPONENT , ALPHA , RGB , RGBA , LUMINANCE , LUMINANCE_ALPHA , UNSIGNED_SHORT_4_4_4_4 , UNSIGNED_SHORT_5_5_5_1 , UNSIGNED_SHORT_5_6_5 , FRAGMENT_SHADER , VERTEX_SHADER , MAX_VERTEX_ATTRIBS , MAX_VERTEX_UNIFORM_VECTORS , MAX_VARYING_VECTORS , MAX_COMBINED_TEXTURE_IMAGE_UNITS , MAX_VERTEX_TEXTURE_IMAGE_UNITS , MAX_TEXTURE_IMAGE_UNITS , MAX_FRAGMENT_UNIFORM_VECTORS , SHADER_TYPE , DELETE_STATUS , LINK_STATUS , VALIDATE_STATUS , ATTACHED_SHADERS , ACTIVE_UNIFORMS , ACTIVE_ATTRIBUTES , SHADING_LANGUAGE_VERSION , CURRENT_PROGRAM , NEVER , LESS , EQUAL , LEQUAL , GREATER , NOTEQUAL , GEQUAL , ALWAYS , KEEP , REPLACE , INCR , DECR , INVERT , INCR_WRAP , DECR_WRAP , VENDOR , RENDERER , VERSION , NEAREST , LINEAR , NEAREST_MIPMAP_NEAREST , LINEAR_MIPMAP_NEAREST , NEAREST_MIPMAP_LINEAR , LINEAR_MIPMAP_LINEAR , TEXTURE_MAG_FILTER , TEXTURE_MIN_FILTER , TEXTURE_WRAP_S , TEXTURE_WRAP_T , TEXTURE_2D , TEXTURE , TEXTURE_CUBE_MAP , TEXTURE_BINDING_CUBE_MAP , TEXTURE_CUBE_MAP_POSITIVE_X , TEXTURE_CUBE_MAP_NEGATIVE_X , TEXTURE_CUBE_MAP_POSITIVE_Y , TEXTURE_CUBE_MAP_NEGATIVE_Y , TEXTURE_CUBE_MAP_POSITIVE_Z , TEXTURE_CUBE_MAP_NEGATIVE_Z , MAX_CUBE_MAP_TEXTURE_SIZE , TEXTURE0 , TEXTURE1 , TEXTURE2 , TEXTURE3 , TEXTURE4 , TEXTURE5 , TEXTURE6 , TEXTURE7 , TEXTURE8 , TEXTURE9 , TEXTURE10 , TEXTURE11 , TEXTURE12 , TEXTURE13 , TEXTURE14 , TEXTURE15 , TEXTURE16 , TEXTURE17 , TEXTURE18 , TEXTURE19 , TEXTURE20 , TEXTURE21 , TEXTURE22 , TEXTURE23 , TEXTURE24 , TEXTURE25 , TEXTURE26 , TEXTURE27 , TEXTURE28 , TEXTURE29 , TEXTURE30 , TEXTURE31 , ACTIVE_TEXTURE , REPEAT , CLAMP_TO_EDGE , MIRRORED_REPEAT , FLOAT_VEC2 , FLOAT_VEC3 , FLOAT_VEC4 , INT_VEC2 , INT_VEC3 , INT_VEC4 , BOOL , BOOL_VEC2 , BOOL_VEC3 , BOOL_VEC4 , FLOAT_MAT2 , FLOAT_MAT3 , FLOAT_MAT4 , SAMPLER_2D , SAMPLER_CUBE , VERTEX_ATTRIB_ARRAY_ENABLED , VERTEX_ATTRIB_ARRAY_SIZE , VERTEX_ATTRIB_ARRAY_STRIDE , VERTEX_ATTRIB_ARRAY_TYPE , VERTEX_ATTRIB_ARRAY_NORMALIZED , VERTEX_ATTRIB_ARRAY_POINTER , VERTEX_ATTRIB_ARRAY_BUFFER_BINDING , COMPILE_STATUS , LOW_FLOAT , MEDIUM_FLOAT , HIGH_FLOAT , LOW_INT , MEDIUM_INT , HIGH_INT , FRAMEBUFFER , RENDERBUFFER , RGBA4 , RGB5_A1 , RGB565 , DEPTH_COMPONENT16 , STENCIL_INDEX , STENCIL_INDEX8 , DEPTH_STENCIL , RENDERBUFFER_WIDTH , RENDERBUFFER_HEIGHT , RENDERBUFFER_INTERNAL_FORMAT , RENDERBUFFER_RED_SIZE , RENDERBUFFER_GREEN_SIZE , RENDERBUFFER_BLUE_SIZE , RENDERBUFFER_ALPHA_SIZE , RENDERBUFFER_DEPTH_SIZE , RENDERBUFFER_STENCIL_SIZE , FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE , FRAMEBUFFER_ATTACHMENT_OBJECT_NAME , FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL , FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE , COLOR_ATTACHMENT0 , DEPTH_ATTACHMENT , STENCIL_ATTACHMENT , DEPTH_STENCIL_ATTACHMENT , NONE , FRAMEBUFFER_COMPLETE , FRAMEBUFFER_INCOMPLETE_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_DIMENSIONS , FRAMEBUFFER_UNSUPPORTED , FRAMEBUFFER_BINDING , RENDERBUFFER_BINDING , MAX_RENDERBUFFER_SIZE , INVALID_FRAMEBUFFER_OPERATION , UNPACK_FLIP_Y_WEBGL , UNPACK_PREMULTIPLY_ALPHA_WEBGL , CONTEXT_LOST_WEBGL , UNPACK_COLORSPACE_CONVERSION_WEBGL , BROWSER_DEFAULT_WEBGL , type , version , activeTexture , attachShader , bindAttribLocation , bindBuffer , bindFramebuffer , bindRenderbuffer , bindTexture , blendColor , blendEquation , blendEquationSeparate , blendFunc , blendFuncSeparate , checkFramebufferStatus , clear , clearColor , clearDepth , clearStencil , colorMask , compileShader , copyTexImage2D , copyTexSubImage2D , createBuffer , createFramebuffer , createProgram , createRenderbuffer , createShader , createTexture , cullFace , cullFace , deleteBuffer , deleteFramebuffer , deleteProgram , deleteRenderbuffer , deleteShader , deleteTexture , depthFunc , depthMask , depthRange , detachShader , disable , disableVertexAttribArray , drawArrays , drawElements , enable , enableVertexAttribArray , finish , flush , framebufferRenderbuffer , framebufferTexture2D , frontFace , generateMipmap , getActiveAttrib , getActiveUniform , getAttachedShaders , getAttribLocation , getBufferParameter , getContextAttributes , getError , getExtension , getFramebufferAttachmentParameter , getParameter , getProgramInfoLog , getProgramParameter , getRenderbufferParameter , getShaderInfoLog , getShaderParameter , getShaderPrecisionFormat , getShaderSource , getSupportedExtensions , getTexParameter , getUniform , getUniformLocation , getVertexAttrib , getVertexAttribOffset , hint , isBuffer , isContextLost , isEnabled , isFramebuffer , isProgram , isRenderbuffer , isShader , isTexture , lineWidth , linkProgram , pixelStorei , polygonOffset , renderbufferStorage , sampleCoverage , scissor , shaderSource , stencilFunc , stencilFuncSeparate , stencilMask , stencilMaskSeparate , stencilOp , stencilOpSeparate , texParameterf , texParameteri , uniform1f , uniform1fv , uniform1i , uniform1iv , uniform2f , uniform2fv , uniform2i , uniform2iv , uniform3f , uniform3fv , uniform3i , uniform3iv , uniform4f , uniform4fv , uniform4i , uniform4iv , useProgram , validateProgram , vertexAttrib1f , vertexAttrib1fv , vertexAttrib2f , vertexAttrib2fv , vertexAttrib3f , vertexAttrib3fv , vertexAttrib4f , vertexAttrib4fv , vertexAttribPointer , viewport ) @:transitive]"
         ],
         "lime.graphics.WebGLRenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int ) : Void"
         ],
         "lime.graphics.WebGLRenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView ) : Void"
@@ -110424,6 +110904,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "abstract GLBuffer ( GLObject ) from GLObject to GLObject [@:forward ( id )]"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = { alpha : Bool , depth : Bool , stencil : Bool , antialias : Bool , premultipliedAlpha : Bool , preserveDrawingBuffer : Bool } [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -118126,6 +118609,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -118134,6 +118620,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -120856,6 +121345,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -121453,6 +121945,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -121617,6 +122112,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -122127,6 +122688,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -122688,6 +123255,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -123934,6 +124507,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",
@@ -126389,7 +126965,7 @@
           "public inline function blitFramebuffer ( srcX0 : Int , srcY0 : Int , srcX1 : Int , srcY1 : Int , dstX0 : Int , dstY0 : Int , dstX1 : Int , dstY1 : Int , mask : Int , filter : Int ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int , srcOffset : Int = 0 , length : Int = 0 ) : Void"
         ],
         "lime.graphics.WebGL2RenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView , srcOffset : Int = 0 , ? length : Int ) : Void"
@@ -127004,7 +127580,7 @@
           "abstract WebGLRenderContext ( WebGL2RenderContext ) [@:forward ( DEPTH_BUFFER_BIT , STENCIL_BUFFER_BIT , COLOR_BUFFER_BIT , POINTS , LINES , LINE_LOOP , LINE_STRIP , TRIANGLES , TRIANGLE_STRIP , TRIANGLE_FAN , ZERO , ONE , SRC_COLOR , ONE_MINUS_SRC_COLOR , SRC_ALPHA , ONE_MINUS_SRC_ALPHA , DST_ALPHA , ONE_MINUS_DST_ALPHA , DST_COLOR , ONE_MINUS_DST_COLOR , SRC_ALPHA_SATURATE , FUNC_ADD , BLEND_EQUATION , BLEND_EQUATION_RGB , BLEND_EQUATION_ALPHA , FUNC_SUBTRACT , FUNC_REVERSE_SUBTRACT , BLEND_DST_RGB , BLEND_SRC_RGB , BLEND_DST_ALPHA , BLEND_SRC_ALPHA , CONSTANT_COLOR , ONE_MINUS_CONSTANT_COLOR , CONSTANT_ALPHA , ONE_MINUS_CONSTANT_ALPHA , BLEND_COLOR , ARRAY_BUFFER , ELEMENT_ARRAY_BUFFER , ARRAY_BUFFER_BINDING , ELEMENT_ARRAY_BUFFER_BINDING , STREAM_DRAW , STATIC_DRAW , DYNAMIC_DRAW , BUFFER_SIZE , BUFFER_USAGE , CURRENT_VERTEX_ATTRIB , FRONT , BACK , FRONT_AND_BACK , CULL_FACE , BLEND , DITHER , STENCIL_TEST , DEPTH_TEST , SCISSOR_TEST , POLYGON_OFFSET_FILL , SAMPLE_ALPHA_TO_COVERAGE , SAMPLE_COVERAGE , NO_ERROR , INVALID_ENUM , INVALID_VALUE , INVALID_OPERATION , OUT_OF_MEMORY , CW , CCW , LINE_WIDTH , ALIASED_POINT_SIZE_RANGE , ALIASED_LINE_WIDTH_RANGE , CULL_FACE_MODE , FRONT_FACE , DEPTH_RANGE , DEPTH_WRITEMASK , DEPTH_CLEAR_VALUE , DEPTH_FUNC , STENCIL_CLEAR_VALUE , STENCIL_FUNC , STENCIL_FAIL , STENCIL_PASS_DEPTH_FAIL , STENCIL_PASS_DEPTH_PASS , STENCIL_REF , STENCIL_VALUE_MASK , STENCIL_WRITEMASK , STENCIL_BACK_FUNC , STENCIL_BACK_FAIL , STENCIL_BACK_PASS_DEPTH_FAIL , STENCIL_BACK_PASS_DEPTH_PASS , STENCIL_BACK_REF , STENCIL_BACK_VALUE_MASK , STENCIL_BACK_WRITEMASK , VIEWPORT , SCISSOR_BOX , COLOR_CLEAR_VALUE , COLOR_WRITEMASK , UNPACK_ALIGNMENT , PACK_ALIGNMENT , MAX_TEXTURE_SIZE , MAX_VIEWPORT_DIMS , SUBPIXEL_BITS , RED_BITS , GREEN_BITS , BLUE_BITS , ALPHA_BITS , DEPTH_BITS , STENCIL_BITS , POLYGON_OFFSET_UNITS , POLYGON_OFFSET_FACTOR , TEXTURE_BINDING_2D , SAMPLE_BUFFERS , SAMPLES , SAMPLE_COVERAGE_VALUE , SAMPLE_COVERAGE_INVERT , COMPRESSED_TEXTURE_FORMATS , DONT_CARE , FASTEST , NICEST , GENERATE_MIPMAP_HINT , BYTE , UNSIGNED_BYTE , SHORT , UNSIGNED_SHORT , INT , UNSIGNED_INT , FLOAT , DEPTH_COMPONENT , ALPHA , RGB , RGBA , LUMINANCE , LUMINANCE_ALPHA , UNSIGNED_SHORT_4_4_4_4 , UNSIGNED_SHORT_5_5_5_1 , UNSIGNED_SHORT_5_6_5 , FRAGMENT_SHADER , VERTEX_SHADER , MAX_VERTEX_ATTRIBS , MAX_VERTEX_UNIFORM_VECTORS , MAX_VARYING_VECTORS , MAX_COMBINED_TEXTURE_IMAGE_UNITS , MAX_VERTEX_TEXTURE_IMAGE_UNITS , MAX_TEXTURE_IMAGE_UNITS , MAX_FRAGMENT_UNIFORM_VECTORS , SHADER_TYPE , DELETE_STATUS , LINK_STATUS , VALIDATE_STATUS , ATTACHED_SHADERS , ACTIVE_UNIFORMS , ACTIVE_ATTRIBUTES , SHADING_LANGUAGE_VERSION , CURRENT_PROGRAM , NEVER , LESS , EQUAL , LEQUAL , GREATER , NOTEQUAL , GEQUAL , ALWAYS , KEEP , REPLACE , INCR , DECR , INVERT , INCR_WRAP , DECR_WRAP , VENDOR , RENDERER , VERSION , NEAREST , LINEAR , NEAREST_MIPMAP_NEAREST , LINEAR_MIPMAP_NEAREST , NEAREST_MIPMAP_LINEAR , LINEAR_MIPMAP_LINEAR , TEXTURE_MAG_FILTER , TEXTURE_MIN_FILTER , TEXTURE_WRAP_S , TEXTURE_WRAP_T , TEXTURE_2D , TEXTURE , TEXTURE_CUBE_MAP , TEXTURE_BINDING_CUBE_MAP , TEXTURE_CUBE_MAP_POSITIVE_X , TEXTURE_CUBE_MAP_NEGATIVE_X , TEXTURE_CUBE_MAP_POSITIVE_Y , TEXTURE_CUBE_MAP_NEGATIVE_Y , TEXTURE_CUBE_MAP_POSITIVE_Z , TEXTURE_CUBE_MAP_NEGATIVE_Z , MAX_CUBE_MAP_TEXTURE_SIZE , TEXTURE0 , TEXTURE1 , TEXTURE2 , TEXTURE3 , TEXTURE4 , TEXTURE5 , TEXTURE6 , TEXTURE7 , TEXTURE8 , TEXTURE9 , TEXTURE10 , TEXTURE11 , TEXTURE12 , TEXTURE13 , TEXTURE14 , TEXTURE15 , TEXTURE16 , TEXTURE17 , TEXTURE18 , TEXTURE19 , TEXTURE20 , TEXTURE21 , TEXTURE22 , TEXTURE23 , TEXTURE24 , TEXTURE25 , TEXTURE26 , TEXTURE27 , TEXTURE28 , TEXTURE29 , TEXTURE30 , TEXTURE31 , ACTIVE_TEXTURE , REPEAT , CLAMP_TO_EDGE , MIRRORED_REPEAT , FLOAT_VEC2 , FLOAT_VEC3 , FLOAT_VEC4 , INT_VEC2 , INT_VEC3 , INT_VEC4 , BOOL , BOOL_VEC2 , BOOL_VEC3 , BOOL_VEC4 , FLOAT_MAT2 , FLOAT_MAT3 , FLOAT_MAT4 , SAMPLER_2D , SAMPLER_CUBE , VERTEX_ATTRIB_ARRAY_ENABLED , VERTEX_ATTRIB_ARRAY_SIZE , VERTEX_ATTRIB_ARRAY_STRIDE , VERTEX_ATTRIB_ARRAY_TYPE , VERTEX_ATTRIB_ARRAY_NORMALIZED , VERTEX_ATTRIB_ARRAY_POINTER , VERTEX_ATTRIB_ARRAY_BUFFER_BINDING , COMPILE_STATUS , LOW_FLOAT , MEDIUM_FLOAT , HIGH_FLOAT , LOW_INT , MEDIUM_INT , HIGH_INT , FRAMEBUFFER , RENDERBUFFER , RGBA4 , RGB5_A1 , RGB565 , DEPTH_COMPONENT16 , STENCIL_INDEX , STENCIL_INDEX8 , DEPTH_STENCIL , RENDERBUFFER_WIDTH , RENDERBUFFER_HEIGHT , RENDERBUFFER_INTERNAL_FORMAT , RENDERBUFFER_RED_SIZE , RENDERBUFFER_GREEN_SIZE , RENDERBUFFER_BLUE_SIZE , RENDERBUFFER_ALPHA_SIZE , RENDERBUFFER_DEPTH_SIZE , RENDERBUFFER_STENCIL_SIZE , FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE , FRAMEBUFFER_ATTACHMENT_OBJECT_NAME , FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL , FRAMEBUFFER_ATTACHMENT_TEXTURE_CUBE_MAP_FACE , COLOR_ATTACHMENT0 , DEPTH_ATTACHMENT , STENCIL_ATTACHMENT , DEPTH_STENCIL_ATTACHMENT , NONE , FRAMEBUFFER_COMPLETE , FRAMEBUFFER_INCOMPLETE_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT , FRAMEBUFFER_INCOMPLETE_DIMENSIONS , FRAMEBUFFER_UNSUPPORTED , FRAMEBUFFER_BINDING , RENDERBUFFER_BINDING , MAX_RENDERBUFFER_SIZE , INVALID_FRAMEBUFFER_OPERATION , UNPACK_FLIP_Y_WEBGL , UNPACK_PREMULTIPLY_ALPHA_WEBGL , CONTEXT_LOST_WEBGL , UNPACK_COLORSPACE_CONVERSION_WEBGL , BROWSER_DEFAULT_WEBGL , type , version , activeTexture , attachShader , bindAttribLocation , bindBuffer , bindFramebuffer , bindRenderbuffer , bindTexture , blendColor , blendEquation , blendEquationSeparate , blendFunc , blendFuncSeparate , checkFramebufferStatus , clear , clearColor , clearDepth , clearStencil , colorMask , compileShader , copyTexImage2D , copyTexSubImage2D , createBuffer , createFramebuffer , createProgram , createRenderbuffer , createShader , createTexture , cullFace , cullFace , deleteBuffer , deleteFramebuffer , deleteProgram , deleteRenderbuffer , deleteShader , deleteTexture , depthFunc , depthMask , depthRange , detachShader , disable , disableVertexAttribArray , drawArrays , drawElements , enable , enableVertexAttribArray , finish , flush , framebufferRenderbuffer , framebufferTexture2D , frontFace , generateMipmap , getActiveAttrib , getActiveUniform , getAttachedShaders , getAttribLocation , getBufferParameter , getContextAttributes , getError , getExtension , getFramebufferAttachmentParameter , getParameter , getProgramInfoLog , getProgramParameter , getRenderbufferParameter , getShaderInfoLog , getShaderParameter , getShaderPrecisionFormat , getShaderSource , getSupportedExtensions , getTexParameter , getUniform , getUniformLocation , getVertexAttrib , getVertexAttribOffset , hint , isBuffer , isContextLost , isEnabled , isFramebuffer , isProgram , isRenderbuffer , isShader , isTexture , lineWidth , linkProgram , pixelStorei , polygonOffset , renderbufferStorage , sampleCoverage , scissor , shaderSource , stencilFunc , stencilFuncSeparate , stencilMask , stencilMaskSeparate , stencilOp , stencilOpSeparate , texParameterf , texParameteri , uniform1f , uniform1fv , uniform1i , uniform1iv , uniform2f , uniform2fv , uniform2i , uniform2iv , uniform3f , uniform3fv , uniform3i , uniform3iv , uniform4f , uniform4fv , uniform4i , uniform4iv , useProgram , validateProgram , vertexAttrib1f , vertexAttrib1fv , vertexAttrib2f , vertexAttrib2fv , vertexAttrib3f , vertexAttrib3fv , vertexAttrib4f , vertexAttrib4fv , vertexAttribPointer , viewport ) @:transitive]"
         ],
         "lime.graphics.WebGLRenderContext.bufferData": [
-          "public function bufferData ( target : Int , srcData : ArrayBufferView , usage : Int ) : Void"
+          "public function bufferData ( target : Int , srcData : GLBufferDataSource , usage : Int ) : Void"
         ],
         "lime.graphics.WebGLRenderContext.bufferSubData": [
           "public inline function bufferSubData ( target : Int , offset : Int , srcData : ArrayBufferView ) : Void"
@@ -130059,6 +130635,9 @@
         ],
         "lime.graphics.opengl.GLBuffer": [
           "typedef GLBuffer = Dynamic"
+        ],
+        "lime.graphics.opengl.GLBufferDataSource": [
+          "abstract GLBufferDataSource ( Dynamic ) from Int from ArrayBufferView from Float32Array from Float64Array from Int8Array from Int16Array from Int32Array from UInt8Array from UInt8ClampedArray from UInt16Array from UInt32Array"
         ],
         "lime.graphics.opengl.GLContextAttributes": [
           "typedef GLContextAttributes = { alpha : Bool , depth : Bool , stencil : Bool , antialias : Bool , premultipliedAlpha : Bool , preserveDrawingBuffer : Bool } [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -137761,6 +138340,9 @@
         "lime.net.WebSocket.onError": [
           "public var onError ( default , null )"
         ],
+        "lime.net.WebSocket.onPong": [
+          "public var onPong ( default , null )"
+        ],
         "lime.net.WebSocket.onText": [
           "public var onText ( default , null )"
         ],
@@ -137769,6 +138351,9 @@
         ],
         "lime.net.WebSocket.pingInterval": [
           "public var pingInterval ( get , set ) : Int"
+        ],
+        "lime.net.WebSocket.pong": [
+          "public function pong ( data : Bytes = null ) : Void"
         ],
         "lime.net.WebSocket.protocol": [
           "public var protocol ( get , never ) : String"
@@ -140455,6 +141040,9 @@
         "lime.tools.HXProject.getHaxelibIncludeKey": [
           "public static function getHaxelibIncludeKey ( haxelib : Haxelib ) : String [@:noCompletion]"
         ],
+        "lime.tools.HXProject.getSystemEnvironment": [
+          "public static function getSystemEnvironment ( ) : Map < String , String > [@:noCompletion]"
+        ],
         "lime.tools.HXProject.haxedefs": [
           "public var haxedefs : Map < String , Dynamic >"
         ],
@@ -141052,6 +141640,9 @@
         "lime.tools.ProjectHelper.compareValues": [
           "public static function compareValues ( a : String , b : String ) : Int"
         ],
+        "lime.tools.ProjectHelper.copiedTemplates": [
+          "public static var copiedTemplates : Array < String > [@:noCompletion]"
+        ],
         "lime.tools.ProjectHelper.copyLibrary": [
           "public static function copyLibrary ( project : HXProject , ndll : NDLL , directoryName : String , namePrefix : String , nameSuffix : String , targetDirectory : String , allowDebug : Bool = false , targetSuffix : String = null )"
         ],
@@ -141216,6 +141807,72 @@
         ],
         "lime.tools.XCodeHelper.getSimulatorName": [
           "public static function getSimulatorName ( project : HXProject ) : String"
+        ],
+        "lime.tools.ZestHelper": [
+          "class ZestHelper"
+        ],
+        "lime.tools.ZestHelper.ScriptLibrary": [
+          "typedef ScriptLibrary = { var name : String ; var classPath : String ; var arguments : Array < String > ; }"
+        ],
+        "lime.tools.ZestHelper.ZestLayout": [
+          "class ZestLayout"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.command": [
+          "public var command ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.entryType": [
+          "public var entryType ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.new": [
+          "public function new ( project : HXProject )"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.others": [
+          "public function others ( ) : Array < ZestSdk >"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.own": [
+          "public var own ( default , null ) : ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.profile": [
+          "public var profile ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestLayout.warnOtherVersions": [
+          "public function warnOtherVersions ( ) : Void"
+        ],
+        "lime.tools.ZestHelper.ZestSdk": [
+          "class ZestSdk"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.folder": [
+          "public var folder ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.givesFlag": [
+          "public function givesFlag ( flag : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.holds": [
+          "public function holds ( name : String ) : Bool"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.hostNames": [
+          "public function hostNames ( ) : Array < String >"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.name": [
+          "public var name ( default , null ) : String"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.new": [
+          "public function new ( name : String , platform : Platform , folder : String )"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.platform": [
+          "public var platform ( default , null ) : Platform"
+        ],
+        "lime.tools.ZestHelper.ZestSdk.versions": [
+          "public var versions ( default , null ) : Map < String , String >"
+        ],
+        "lime.tools.ZestHelper.build": [
+          "public static function build ( project : HXProject , targetDirectory : String , icons : Array < Icon > , everyPlatform : Bool ) : String"
+        ],
+        "lime.tools.ZestHelper.refuseHxp": [
+          "public static function refuseHxp ( file : String ) : Void"
+        ],
+        "lime.tools.ZestHelper.run": [
+          "public static function run ( project : HXProject , targetDirectory : String , arguments : Array < String > ) : Void"
         ],
         "lime.ui.DockIcon": [
           "class DockIcon [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug @:access ( lime . ui . Menu )]"
@@ -141726,6 +142383,12 @@
         ],
         "lime.ui.ScanCode.fromKeyCode": [
           "public static function fromKeyCode ( keyCode : KeyCode ) : ScanCode [@:from]"
+        ],
+        "lime.ui.TextInputReturnKey": [
+          "abstract TextInputReturnKey ( String ) from String to String"
+        ],
+        "lime.ui.TextInputType": [
+          "abstract TextInputType ( String ) from String to String"
         ],
         "lime.ui.Touch": [
           "class Touch [@:fileXml ( 'tags=\"haxe,release\"' ) @:noDebug]"
@@ -142287,6 +142950,12 @@
         ],
         "lime.ui.Window.textInputEnabled": [
           "public var textInputEnabled ( get , set ) : Bool"
+        ],
+        "lime.ui.Window.textInputReturnKey": [
+          "public var textInputReturnKey ( get , set ) : TextInputReturnKey"
+        ],
+        "lime.ui.Window.textInputType": [
+          "public var textInputType ( get , set ) : TextInputType"
         ],
         "lime.ui.Window.title": [
           "public var title ( get , set ) : String"
@@ -143525,6 +144194,9 @@
         "lime.tools.ProjectXMLParser.AssetsParent",
         "lime.tools.SourceWatcher.SourceWatcherRun",
         "lime.tools.XCodeHelper.SimulatorInfo",
+        "lime.tools.ZestHelper.ScriptLibrary",
+        "lime.tools.ZestHelper.ZestLayout",
+        "lime.tools.ZestHelper.ZestSdk",
         "lime.ui.DockIcon.DockIconBackend",
         "lime.ui.TrayIcon.TrayIconBackend",
         "lime.ui.WebView.WebViewBackend",

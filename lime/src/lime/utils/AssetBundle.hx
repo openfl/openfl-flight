@@ -25,7 +25,7 @@ class AssetBundle
 
 	public static function fromBytes(bytes:Bytes):AssetBundle
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		try
 		{
 			return __extractBundle(new BytesInput(bytes));
@@ -42,7 +42,7 @@ class AssetBundle
 	public static function fromFile(path:String):AssetBundle
 	{
 		#if sys
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		try
 		{
 			return fromBytes(sys.io.File.getBytes(path));
@@ -61,7 +61,7 @@ class AssetBundle
 
 	public static function loadFromBytes(bytes:Bytes):Future<AssetBundle>
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		try
 		{
 			return Future.withValue(__extractBundle(new BytesInput(bytes)));

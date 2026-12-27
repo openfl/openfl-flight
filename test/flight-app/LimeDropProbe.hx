@@ -4,7 +4,7 @@ import lime.ui.Window;
 /**
 	Lime 8.4 drop events on the desktop host: first the drops ui.InputEventTest hands the application (PASS or FAIL
 	lines), then each real drop part as "REAL <window> <part>", for test/display-smoke/check-native-lime-drop.sh.
-	Build with `-cp lime/src -D lime_flight -D lime=8.4.0-rc.1 -D lime_cffi`.
+	Build with `-cp lime/src -D lime_flight -D lime=8.4.0 -D lime_cffi`.
 **/
 class LimeDropProbe
 {

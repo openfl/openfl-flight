@@ -45,6 +45,9 @@ class WebInput
 	private var editor:InputElement;
 	private var editorSource:InputIngressSource;
 	private var textBounds:TextInputRectangle;
+	// Lime 8.4 Window.textInputType and textInputReturnKey, as their string values
+	private var textType:String = "text";
+	private var returnKey:String = "default";
 	private var browserKey:KeyboardEvent;
 
 	public static function forCanvas(canvas:CanvasElement):Null<WebInput> return sources.get(canvas);
@@ -239,8 +242,8 @@ class WebInput
 		if (enabled && editor == null)
 		{
 			editor = canvas.ownerDocument.createInputElement();
-			editor.type = "text";
 			editor.autocomplete = "off";
+			updateEditorType();
 			editor.tabIndex = -1;
 			editor.style.cssText = "position:fixed;opacity:0;pointer-events:none;";
 			positionEditor();
@@ -254,6 +257,31 @@ class WebInput
 		}
 		else if (!enabled) removeEditor(true);
 		return enabled;
+	}
+
+	public function setTextInputType(type:String, returnKey:String):Void
+	{
+		textType = type;
+		this.returnKey = returnKey;
+		if (editor != null)
+		{
+			updateEditorType();
+			editor.select();
+		}
+	}
+
+	// As Lime 8.4's HTML5Window: tells a keyboard on the screen what the text is and what its return key says
+	private function updateEditorType():Void
+	{
+		// Only for a keyboard on the screen. Without one there is nothing to tell, and the browser would offer to
+		// fill a password in, or to save the one it saw
+		final type = textType == "password" && lime._internal.backend.flight.WebScreenKeyboard.supported() ? "password" : "text";
+		if (editor.type != type) editor.type = type;
+		// Not the type "email", as the browser keeps what it thinks isn't an address from its value
+		if (textType == "email") editor.setAttribute("inputmode", "email");
+		else editor.removeAttribute("inputmode");
+		if (returnKey != "default") editor.setAttribute("enterkeyhint", returnKey);
+		else editor.removeAttribute("enterkeyhint");
 	}
 
 	public function setTextInputRect(bounds:TextInputRectangle):Void

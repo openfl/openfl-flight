@@ -1,6 +1,6 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 import js.html.VideoElement;

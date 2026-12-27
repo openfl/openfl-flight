@@ -8,7 +8,7 @@ import lime._internal.flight.WindowHost.WindowTouch;
 import lime._internal.flight.WindowHost.WindowWheelMode;
 import lime.app.Application;
 import lime.app.Event;
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import lime.app.Future;
 #end
 import lime.graphics.Image;
@@ -40,13 +40,13 @@ typedef Stage = Dynamic;
 
 @:allow(lime.app.Application)
 @:access(lime.system.DisplayMode)
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 @:access(lime.ui.DragData)
 @:access(lime.ui.Menu)
 #end
 class Window
 {
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 	 * Whether windows have their own menu bar, set using `menu`.
 	 *
@@ -59,7 +59,7 @@ class Window
 
 	public var application(default, null):Application;
 	public var borderless(get, set):Bool;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether the window stays above other windows. It is kept on desktop
 		native targets and AIR; elsewhere it stays `false`.
@@ -124,7 +124,7 @@ class Window
 	public var cursor(get, set):MouseCursor;
 	public var display(get, null):Display;
 	public var displayMode(get, set):DisplayMode;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether the window takes drags from other windows and applications,
 		dispatching `onDragEnter`, `onDragOver`, `onDragLeave` and `onDrop`.
@@ -156,7 +156,7 @@ class Window
 	public var maxHeight(get, set):Int;
 	public var maximized(get, set):Bool;
 	public var maxWidth(get, set):Int;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 	 * The menu displayed as this window's menu bar, or `null` for none.
 	 *
@@ -174,7 +174,7 @@ class Window
 	public var minHeight(get, set):Int;
 	public var minimized(get, set):Bool;
 	public var minWidth(get, set):Int;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether the window minimizes when it loses focus while it is in exclusive fullscreen, at a
 		display mode set with `displayMode`, which gives the display back its own mode. `true` by
@@ -186,7 +186,7 @@ class Window
 	#end
 	public var mouseLock(get, set):Bool;
 	public var parameters:Dynamic;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether `onMouseWheel` gives the fractions of a step that touchpads and
 		smooth wheels scroll by, for smooth scrolling. Otherwise, on native
@@ -205,7 +205,7 @@ class Window
 	public var resizable(get, set):Bool;
 	public var title(get, set):String;
 	public var visible(get, set):Bool;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The requested vertical-sync behavior for this window. On native targets, this is a convenience alias for the
 		shared application vertical-sync setting.
@@ -217,7 +217,7 @@ class Window
 	public var x(get, set):Int;
 	public var y(get, set):Int;
 	public var scale(get, null):Float;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether the platform shows a keyboard on the screen for text input, as
 		SDL says Android and iOS do and desktops don't. On HTML5, whether the
@@ -264,10 +264,30 @@ class Window
 	public var stage(default, null):Stage;
 	#end
 	public var textInputEnabled(get, set):Bool;
+
+	/**
+		What the return key says on the keyboard on the screen, on Android,
+		iOS and HTML5. Elsewhere it is only kept.
+
+		On Android, a return key that says anything but `DEFAULT` takes the
+		place of the one that begins a new line.
+	**/
+	public var textInputReturnKey(get, set):TextInputReturnKey;
+
+	/**
+		What kind of text the window takes, which the keyboard on the screen
+		is told on Android, iOS and HTML5, so it offers no words for a
+		password, nor learns it. Elsewhere it is only kept.
+
+		Set it before turning on `textInputEnabled`, as the keyboard is then
+		shown for it. Set while text input is on, the keyboard changes as it
+		is shown.
+	**/
+	public var textInputType(get, set):TextInputType;
 	public var onActivate(default, null) = new Event<Void->Void>();
 	public var onClose(default, null) = new Event<Void->Void>();
 	public var onDeactivate(default, null) = new Event<Void->Void>();
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Dispatched as a drag enters the window, with its data and the position
 		in the window, while `dropTarget` is on. Set `dropAction` to accept it.
@@ -296,7 +316,7 @@ class Window
 	public var onDrop(default, null) = new Event<DragData->Float->Float->Void>();
 	#end
 	public var onDropFile(default, null) = new Event<String->Void>();
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 
 	/**
 		Dispatched after everything dropped on the window at once has been
@@ -330,7 +350,7 @@ class Window
 	public var onFullscreen(default, null) = new Event<Void->Void>();
 	public var onHide(default, null) = new Event<Void->Void>();
 	public var onResize(default, null) = new Event<Int->Int->Void>();
-	#if (lime >= "8.4.0-rc.1" && !lime_disable_window_scale_change)
+	#if (lime >= "8.4.0" && !lime_disable_window_scale_change)
 	/**
 		Fired when `scale` changes, as when the window moves to a display with
 		another scale, or the display's scale is changed. It is left out with
@@ -371,7 +391,7 @@ class Window
 	public var onRenderContextLost(default, null) = new Event<Void->Void>();
 	public var onRenderContextRestored(default, null) = new Event<RenderContext->Void>();
 	public var onRestore(default, null) = new Event<Void->Void>();
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Dispatched as the keyboard on the screen over the window is hidden, when
 		`screenKeyboardShown` is `false` and `screenKeyboardRect` is empty again.
@@ -397,10 +417,10 @@ class Window
 	// Lime keeps its platform backend here, and frameworks reach it with @:privateAccess.
 	@:noCompletion private var __backend(get, never):lime._internal.backend.flight.LimeWindowBackend;
 	@:noCompletion private var __backendShim:lime._internal.backend.flight.LimeWindowBackend;
-	#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
+	#if (lime_stock_openfl || lime >= "8.4.0")
 	@:noCompletion private var clickCount:Int = 0;
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	// The frames still to dispatch onExpose in, after the window entered or left fullscreen, and whether it was
 	// fullscreen, as Lime's native window keeps them
 	@:noCompletion private var __exposeFrames = 0;
@@ -408,6 +428,8 @@ class Window
 	// The display scale the window last had, as Lime keeps it: a resize or move to another scale changes it and
 	// dispatches onDisplayScaleChange
 	@:noCompletion private var __scale:Float = 1;
+	@:noCompletion private var __textInputReturnKey:TextInputReturnKey = DEFAULT;
+	@:noCompletion private var __textInputType:TextInputType = TEXT;
 	#end
 	#if (openfl_flight_native_host && (hl || cpp))
 	private final windowDisplayMode = new DisplayMode(0, 0, 0, RGBA32);
@@ -443,7 +465,7 @@ class Window
 		element = host.element;
 		// The Stage is made after this constructor, by OpenFL's Window, as on Lime
 		context = wrapContext(host.operations.context());
-		#if ((lime >= "8.4.0-rc.1") && openfl_flight_native_host && (hl || cpp))
+		#if ((lime >= "8.4.0") && openfl_flight_native_host && (hl || cpp))
 		// As Lime: what SDL made, as transparency can be refused
 		transparent = lime._internal.backend.native.NativeCFFI.lime_window_get_transparent(this);
 		#end
@@ -454,21 +476,21 @@ class Window
 		if (GL.context == null && GL.supports(context)) GL.use(context);
 		#end
 		host.events.subscribeFocus(focused -> {
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			// The window that gains focus sets SDL's hint for whether it minimizes on focus loss
 			if (focused && host.operations.minimizeOnFocusLoss != null) host.operations.minimizeOnFocusLoss(null);
 			#end
-			#if (lime >= "8.4.0-rc.1" && !(js && html5))
+			#if (lime >= "8.4.0" && !(js && html5))
 			if (focused) __keyboardFocus = this; else if (__keyboardFocus == this) __keyboardFocus = null;
 			if (focused && __keyboardGrab && host.operations.setKeyboardGrab != null) host.operations.setKeyboardGrab(true);
 			#end
 			if (focused) onFocusIn.dispatch() else onFocusOut.dispatch();
 		});
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		wasFullscreen = !host.events.closed && host.operations.getFullscreen != null && host.operations.getFullscreen();
 		#end
 		host.notifications.subscribe(notification -> {
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			// As Lime: a fullscreen window that is restored, as one that comes back after it was minimized or left
 			// for another, or one that leaves fullscreen, is exposed in the next frames
 			if (notification == Restore)
@@ -477,7 +499,7 @@ class Window
 				wasFullscreen = !host.events.closed && host.operations.getFullscreen != null && host.operations.getFullscreen();
 			}
 			#end
-			#if (lime >= "8.4.0-rc.1" && !(js && html5))
+			#if (lime >= "8.4.0" && !(js && html5))
 			// As Lime's native application: audio and the timers pause while a window is deactivated
 			switch (notification)
 			{
@@ -504,7 +526,7 @@ class Window
 			};
 			event?.dispatch();
 		});
-		#if (lime >= "8.4.0-rc.1" && !lime_disable_window_scale_change)
+		#if (lime >= "8.4.0" && !lime_disable_window_scale_change)
 		// The scale comes with the window's metrics, which change as it moves to a display with another scale
 		__scale = host.events.closed ? 1.0 : host.operations.measure().scale;
 		function checkScale(current:Float):Void
@@ -529,7 +551,7 @@ class Window
 		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
 		#end
 		host.fullscreenChanged.subscribe(fullscreen -> {
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			// A window that enters or leaves fullscreen is exposed in the next frames
 			if (fullscreen != wasFullscreen) __exposeFrames = 2;
 			wasFullscreen = fullscreen;
@@ -537,13 +559,13 @@ class Window
 			if (fullscreen) onFullscreen.dispatch();
 		});
 		host.keyboard.subscribe(key -> {
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			@:privateAccess System.__noteUserInput();
 			// Key equivalents of the menu bar take priority, like native accelerators
 			if (key.down && __backend.handleMenuKeyEquivalent(key.code, key.modifier)) return;
 			#end
 			final signal = key.down ? onKeyDown : onKeyUp;
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			// With the time the platform took the key, where it says
 			if (key.timestamp != null) signal.__dispatchWithTimestamp(key.timestamp, key.code, key.modifier) else
 			#end
@@ -556,7 +578,7 @@ class Window
 		host.mouse.subscribe(dispatchMouse);
 		host.touch.subscribe(dispatchTouch);
 		host.fileDropped.subscribe(path -> onDropFile.dispatch(path));
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		// The files go to onDropFile from fileDropped, between the start and the end
 		host.drops.subscribe(drop -> switch (drop)
 		{
@@ -571,7 +593,7 @@ class Window
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
 			if (GL.supports(current)) GL.use(current);
 			#end
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			if (__exposeFrames > 0)
 			{
 				__exposeFrames--;
@@ -591,13 +613,13 @@ class Window
 		host.textInput.subscribe(text -> onTextInput.dispatch(text));
 		host.textEdit.subscribe(record -> onTextEdit.dispatch(record.text, record.start, record.length));
 		host.events.subscribeClose(() -> {
-			#if (lime >= "8.4.0-rc.1" && js && html5)
+			#if (lime >= "8.4.0" && js && html5)
 			if (__webScreenKeyboard != null)
 			{
 				__webScreenKeyboard.dispose();
 				__webScreenKeyboard = null;
 			}
-			#elseif (lime >= "8.4.0-rc.1")
+			#elseif (lime >= "8.4.0")
 			if (__keyboardFocus == this) __keyboardFocus = null;
 			#end
 			#if ((js && html5) || (openfl_flight_native_host && (hl || cpp)))
@@ -614,7 +636,7 @@ class Window
 			#end
 			if (!requestingClose) onClose.dispatch();
 		});
-		#if (lime >= "8.4.0-rc.1" && js && html5)
+		#if (lime >= "8.4.0" && js && html5)
 		// The keyboard on the screen, from the browser's VirtualKeyboard API and visual viewport
 		__webScreenKeyboard = new lime._internal.backend.flight.WebScreenKeyboard(this);
 		#end
@@ -686,7 +708,7 @@ class Window
 		touch.y = record.y;
 		touch.pressure = record.pressure;
 
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		@:privateAccess System.__noteUserInput();
 		#end
 		switch (record.action)
@@ -735,7 +757,7 @@ class Window
 
 	private static inline function dispatchTouchEvent(event:Event<Touch->Void>, touch:Touch, timestamp:Null<Int>):Void
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		if (timestamp != null)
 		{
 			event.__dispatchWithTimestamp(timestamp, touch);
@@ -763,10 +785,10 @@ class Window
 
 	private function dispatchHostMouse(mouse:WindowMouse):Void
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		@:privateAccess System.__noteUserInput();
 		#end
-		#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
+		#if (lime_stock_openfl || lime >= "8.4.0")
 		// The count of the press or release being dispatched, as Lime's native application gives it, and 0 otherwise
 		clickCount = switch (mouse.action)
 		{
@@ -774,7 +796,7 @@ class Window
 			default: 0;
 		}
 		#end
-		#if (js && html5 && lime >= "8.4.0-rc.1")
+		#if (js && html5 && lime >= "8.4.0")
 		switch (mouse.action)
 		{
 			case Button(_, _, x, y), Move(x, y): __backend.cacheMouse(x, y);
@@ -788,25 +810,25 @@ class Window
 				signal.dispatch();
 				signal.canceled;
 			case Button(true, button, x, y):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (mouse.timestamp != null) onMouseDown.__dispatchWithTimestamp(mouse.timestamp, x, y, button) else
 				#end
 				onMouseDown.dispatch(x, y, button);
 				onMouseDown.canceled;
 			case Button(false, button, x, y):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (mouse.timestamp != null) onMouseUp.__dispatchWithTimestamp(mouse.timestamp, x, y, button) else
 				#end
 				onMouseUp.dispatch(x, y, button);
 				onMouseUp.canceled;
 			case Move(x, y):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (mouse.timestamp != null) onMouseMove.__dispatchWithTimestamp(mouse.timestamp, x, y) else
 				#end
 				onMouseMove.dispatch(x, y);
 				onMouseMove.canceled;
 			case MoveRelative(x, y):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (mouse.timestamp != null) onMouseMoveRelative.__dispatchWithTimestamp(mouse.timestamp, x, y) else
 				#end
 				onMouseMoveRelative.dispatch(x, y);
@@ -819,7 +841,7 @@ class Window
 					case WindowWheelMode.PAGES: PAGES;
 					default: UNKNOWN;
 				};
-				#if (lime >= "8.4.0-rc.1" && !(js && html5))
+				#if (lime >= "8.4.0" && !(js && html5))
 				// Whole steps, adding the fractions touchpads and smooth wheels give up until they make one, unless the
 				// application takes the fractions
 				if (!preciseMouseWheel && mouse.wheelSteps != null)
@@ -838,13 +860,13 @@ class Window
 					wheelRemainderY -= y;
 				}
 				#end
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (mouse.timestamp != null) onMouseWheel.__dispatchWithTimestamp(mouse.timestamp, x, y, wheelMode) else
 				#end
 				onMouseWheel.dispatch(x, y, wheelMode);
 				onMouseWheel.canceled;
 		}
-		#if (lime_stock_openfl || lime >= "8.4.0-rc.1")
+		#if (lime_stock_openfl || lime >= "8.4.0")
 		clickCount = 0;
 		#end
 		if (canceled && mouse.preventDefault != null) mouse.preventDefault();
@@ -877,7 +899,7 @@ class Window
 		if (!host.events.closed && host.operations.warpMouse != null) host.operations.warpMouse(x, y);
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Shows an image as the mouse cursor. On native targets the cursor is one
 		for the application, shown over each of its windows, whichever window
@@ -965,7 +987,7 @@ class Window
 		copy.getContext2d().drawImage(canvas, -rect.x, -rect.y);
 		return Image.fromCanvas(copy);
 		#elseif (openfl_flight_native_host && (hl || cpp))
-		#if (lime_vulkan && lime >= "8.4.0-rc.1")
+		#if (lime_vulkan && lime >= "8.4.0")
 		if (context.vulkan != null) return readVulkanPixels(rect);
 		#end
 		final cairo = host.operations.context()?.cairo;
@@ -1003,7 +1025,7 @@ class Window
 		#end
 	}
 
-	#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0-rc.1")
+	#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0")
 	/**
 		As Lime reads a Vulkan window: the last frame a VKRenderer presented to it, as RGBA, or, where nothing has been
 		presented, an empty image.
@@ -1149,7 +1171,7 @@ class Window
 		if (!host.events.closed && host.operations.focus != null) host.operations.focus();
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Asks for the user's attention, by flashing the window's taskbar button or
 		bouncing its Dock icon. Where the window is already in front, this does
@@ -1240,7 +1262,7 @@ class Window
 	}
 	#end
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Drags `data` out of the window, to another of its windows or another
 		application. Call it while the left mouse button is down, as from an
@@ -1296,7 +1318,7 @@ class Window
 			case ResizeVertical: RESIZE_NS;
 			case Move: MOVE;
 			case Pointer: POINTER;
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			case NotAllowed: NOT_ALLOWED;
 			#else
 			case NotAllowed: ARROW;
@@ -1322,7 +1344,7 @@ class Window
 			case RESIZE_NS: ResizeVertical;
 			case MOVE: Move;
 			case POINTER: Pointer;
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			case NOT_ALLOWED: NotAllowed;
 			#end
 			case CUSTOM: Custom;
@@ -1452,7 +1474,7 @@ class Window
 		return value;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	private var __appearance:WindowAppearance = null;
 	private var __keyboardGrab = false;
 	private var __mouseRect:Rectangle = null;
@@ -1474,7 +1496,7 @@ class Window
 		__appearance = value;
 		if (!host.events.closed && host.operations.setAppearance != null)
 			host.operations.setAppearance(value == DARK ? 2 : value == LIGHT ? 1 : 0);
-		#if (js && html5 && lime >= "8.4.0-rc.1")
+		#if (js && html5 && lime >= "8.4.0")
 		__backend.setAppearance();
 		#end
 		return value;
@@ -1498,7 +1520,7 @@ class Window
 		// Kept where the window system grabbed the keyboard; elsewhere it stays false
 		if (host.events.closed || host.operations.setKeyboardGrab == null) return __keyboardGrab = false;
 		if (host.operations.setKeyboardGrab(value)) return __keyboardGrab = value;
-		#if (lime >= "8.4.0-rc.1" && !(js && html5))
+		#if (lime >= "8.4.0" && !(js && html5))
 		// SDL 3 keeps a grab asked for while the window hasn't the focus, and takes the keys when it gains it
 		// (SDL_SetWindowKeyboardGrab); Flight's Winit host can only grab for a focused window, so it is asked again then
 		if (value && __keyboardFocus != this) return __keyboardGrab = true;
@@ -1566,7 +1588,7 @@ class Window
 	private inline function set_title(value:String):String return host.operations.setTitle(value);
 	private inline function get_visible():Bool return host.operations.getVisible();
 	private inline function set_visible(value:Bool):Bool return host.operations.setVisible(value);
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private function get_vsyncMode():lime.app.VSyncMode
 	{
 		return (application != null) ? application.vsyncMode : lime.app.VSyncMode.OFF;
@@ -1585,7 +1607,7 @@ class Window
 	private inline function get_width():Int return host.operations.measure().width;
 	private inline function get_height():Int return host.operations.measure().height;
 	private inline function get_scale():Float return host.operations.measure().scale;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private var __menu:Menu;
 
 	@:noCompletion private inline function get_menu():Menu
@@ -1636,6 +1658,42 @@ class Window
 	// it: a key held down repeats its press, and toggles once
 	@:noCompletion private static var __fullscreenShortcutReleased = true;
 
+	@:noCompletion private inline function get_textInputReturnKey():TextInputReturnKey
+	{
+		return __textInputReturnKey;
+	}
+
+	@:noCompletion private function set_textInputReturnKey(value:TextInputReturnKey):TextInputReturnKey
+	{
+		if (value == null) value = DEFAULT;
+
+		if (__textInputReturnKey != value)
+		{
+			__textInputReturnKey = value;
+			if (host != null && host.operations.setTextInputType != null) host.operations.setTextInputType(__textInputType, __textInputReturnKey);
+		}
+
+		return value;
+	}
+
+	@:noCompletion private inline function get_textInputType():TextInputType
+	{
+		return __textInputType;
+	}
+
+	@:noCompletion private function set_textInputType(value:TextInputType):TextInputType
+	{
+		if (value == null) value = TEXT;
+
+		if (__textInputType != value)
+		{
+			__textInputType = value;
+			if (host != null && host.operations.setTextInputType != null) host.operations.setTextInputType(__textInputType, __textInputReturnKey);
+		}
+
+		return value;
+	}
+
 	/**
 		The desktop fullscreen shortcut, as Lime's native application handles it after `onKeyDown`: Alt+Enter on
 		Windows and Linux, Ctrl+Cmd+F on macOS, with either side's modifiers and whatever locks are on, unless the key
@@ -1669,7 +1727,7 @@ class Window
 		return __backendShim;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private static function get_supportsScreenKeyboard():Bool
 	{
 		#if (js && html5)

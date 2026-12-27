@@ -13,7 +13,7 @@ import sys
 
 
 HERE = Path(__file__).resolve().parent
-UPSTREAM = HERE / "vendor/lime-8.4.0-rc.1/tests/unit"
+UPSTREAM = HERE / "vendor/lime-8.4.0/tests/unit"
 # The OpenFL suite runner's method removal, shared rather than copied
 sys.dont_write_bytecode = True
 _suite_spec = importlib.util.spec_from_file_location("openfl_suite_run", HERE.parent / "openfl-suite/run.py")
@@ -123,7 +123,7 @@ def prepare(args):
     main = CHILD_HOOK.sub(child_hook, main)
     main = add_before(main, "\tpublic function new()", "\t#if eval\n\tstatic function main():Void new TestMain();\n\t#end\n\n")
     main = add_before(main, "\t\tvar runner = new Runner();", """\t\t#if harness_lime_unit_reference
-\t\tharness.CaptureProvenance.requireLimeReference("8.4.0-rc.1");
+\t\tharness.CaptureProvenance.requireLimeReference("8.4.0");
 \t\t#end
 \n""")
     main = add_before(main, "\t\tReport.create(runner);", "\t\tLimeUnitReport.attach(runner);\n")
@@ -139,7 +139,7 @@ def prepare(args):
     if args.reference:
         xml = add_before(xml, "\t<source path=\"src\" />", f'\t<source path="{harness}" />\n\t<haxedef name="harness_lime_unit_reference" />\n')
     else:
-        xml = add_before(xml, "\t<source path=\"src\" />", '\t<haxedef name="lime" value="8.4.0-rc.1" />\n')
+        xml = add_before(xml, "\t<source path=\"src\" />", '\t<haxedef name="lime" value="8.4.0" />\n')
     manifest.write_text(xml, encoding="utf-8")
     print(f"Prepared {len(selected)} classes and {sum(len(cases[cls]) for cls in selected)} distinct test declarations in {args.project}")
 

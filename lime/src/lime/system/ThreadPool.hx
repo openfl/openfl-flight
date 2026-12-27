@@ -294,13 +294,16 @@ class ThreadPool extends WorkOutput
 			throw "Call cancel() only from the main thread.";
 		}
 
+		var oldActiveJob:Null<JobData> = activeJob;
+
 		#if lime_threads
 		// Dispatch error events.
 		if (error != null)
 		{
 			for (job in __multiThreadedJobs)
 			{
-				if (job.started)
+				// A job still queued has a start time of 0
+				if (job.startTime > 0)
 				{
 					job.duration = timestamp() - job.startTime;
 				}
@@ -364,7 +367,9 @@ class ThreadPool extends WorkOutput
 		__singleThreadedJobRunning = false;
 
 		__jobComplete.value = false;
-		activeJob = null;
+
+		// The job this was called from, if any, may still send events, which are ignored by its ID
+		activeJob = oldActiveJob;
 	}
 
 	/**
@@ -479,7 +484,7 @@ class ThreadPool extends WorkOutput
 		if (Application.current != null && !Application.current.onUpdate.has(__update))
 		{
 			Application.current.onUpdate.add(__update);
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			Application.current.__onDeliver.add(__deliver);
 			#end
 		}
@@ -487,7 +492,7 @@ class ThreadPool extends WorkOutput
 		// The pool's own work is done in updates: a job on the main thread is run there, and
 		// one for a thread may be handed to it there. With an idle frame rate the next may be
 		// a long way off, so it is asked to be done between frames.
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		if (Application.current != null) Application.current.__requestDelivery();
 		#end
 
@@ -511,7 +516,7 @@ class ThreadPool extends WorkOutput
 		#if lime_threads
 		else if ((activeJob = __multiThreadedJobs.getJob(event.jobID)) != null)
 		{
-			if (activeJob.started)
+			if (activeJob.startTime > 0)
 			{
 				activeJob.duration = timestamp() - activeJob.startTime;
 			}
@@ -864,7 +869,7 @@ class ThreadPool extends WorkOutput
 		#end
 
 		// A job on the main thread is run a part at a time, an update after another
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		if (__singleThreadedJobs.length > 0 && Application.current != null) Application.current.__requestDelivery();
 		#end
 
@@ -873,7 +878,7 @@ class ThreadPool extends WorkOutput
 			<= 0 #if lime_threads && idleThreads <= minThreads #end && Application.current != null)
 		{
 			Application.current.onUpdate.remove(__update);
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			Application.current.__onDeliver.remove(__deliver);
 			#end
 		}
@@ -915,6 +920,13 @@ class ThreadPool extends WorkOutput
 			{
 				job.startTime = jobStartTime;
 				onRun.dispatch(job.state);
+
+				// A listener may cancel the job before any of it runs
+				if (__singleThreadedJobs.first() != job)
+				{
+					activeJob = null;
+					continue;
+				}
 			}
 
 			__jobComplete.value = false;

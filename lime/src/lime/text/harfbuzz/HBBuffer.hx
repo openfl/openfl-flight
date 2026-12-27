@@ -44,7 +44,7 @@ abstract HBBuffer(CFFIPointer) from CFFIPointer to CFFIPointer
 	public function addString(text:String, itemOffset:Int, itemLength:Int):Void
 	{
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
-		state().addString(text, itemOffset, itemLength);
+		if (text != null) state().addString(text, itemOffset, itemLength);
 		#end
 	}
 
@@ -58,7 +58,7 @@ abstract HBBuffer(CFFIPointer) from CFFIPointer to CFFIPointer
 	public function addUTF8(text:String, itemOffset:Int, itemLength:Int):Void
 	{
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
-		state().addUTF8(text, itemOffset, itemLength);
+		if (text != null) state().addUTF8(text, itemOffset, itemLength);
 		#end
 	}
 

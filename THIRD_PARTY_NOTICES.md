@@ -151,7 +151,7 @@ calls in lime-flight's `NativeCFFI` follow its `GeolocationStub.cpp` and the
 event queue of its `Geolocation.cpp`.
 The 8.4 compatibility captures use the source and native libraries in the
 pinned release package.
-[Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0-rc.1)
+[Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0)
 
 The browser compression levels use the pinned release's
 [pako 1.0.2](lime/src/lime/_internal/format/pako.min.js) under MIT.
@@ -193,7 +193,7 @@ Studios.
 The OpenFL suite harness includes the unchanged `tests/` trees of OpenFL
 9.5.2 (`b9df4e8d`) and the OpenFL 9.6 development snapshot (`ca023f9`).
 Each tree retains its upstream MIT license and notice.
-[OpenFL 9.5.2](test/harness/openfl-suite/vendor/openfl-9.5.2/LICENSE.md) ·
+[OpenFL 9.5.3](test/harness/openfl-suite/vendor/openfl-9.5.3/LICENSE.md) ·
 [OpenFL 9.6 development snapshot](test/harness/openfl-suite/vendor/openfl-9.6.0-dev-ca023f9/LICENSE.md)
 
 ## utest
@@ -300,7 +300,7 @@ trash (`project/src/Trash.cpp`, MIT) and mounted volumes
 `lime/native/secure-storage` ports Lime 8.4.0-rc.1's Linux Secret Service store
 (`project/src/system/SecureStorage.cpp`), and `lime/native/network` its POSIX
 network interface listing (`project/src/net/NetworkInterfaceBindings.cpp`), to C
-(MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+(MIT, [License](test/harness/lime/vendor/lime-8.4.0)).
 
 `lime/native/thirdparty/native-ipc` vendors native-ipc 1.0.0's listeners,
 connections and threaded Channel layer (`project/include/native_ipc`,
@@ -309,14 +309,14 @@ and `Internal.h`, unchanged) and its `PROTOCOL.md`, under the Apache License
 2.0 ([License](lime/native/thirdparty/native-ipc/LICENSE)).
 `lime/native/thirdparty/native-ipc-files.xml` adapts its `project/Files.xml`.
 `lime/native/local-socket` ports Lime 8.4.0-rc.1's `project/src/net/LocalSocket.cpp`
-to C (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+to C (MIT, [License](test/harness/lime/vendor/lime-8.4.0)).
 
 `lime/src/wsproto` vendors wsproto 1.1.2's `src/wsproto`, unchanged, under the
 Apache License 2.0 ([License](test/harness/lime/vendor/notices/wsproto-1.1.2)).
 Lime 8.4.0-rc.1 depends on it as a haxelib for `lime.net.WebSocket` and
 `WebSocketServer`. `lime/native/system` ports Lime 8.4.0-rc.1's
 `project/src/system/SecureRandom.cpp` to C (MIT,
-[License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+[License](test/harness/lime/vendor/lime-8.4.0)).
 
 `lime/native/thirdparty/efsw` vendors efsw at `62f785c5`, the commit Lime
 8.4.0-rc.1 pins (`include` and `src`, unchanged, without its test program),
@@ -324,13 +324,13 @@ under the MIT License ([License](lime/native/thirdparty/efsw/LICENSE)), built
 with Lime's `project/lib/efsw-files.xml` (MIT).
 `lime/native/thirdparty/lime/system/FileWatcher.cpp` carries Lime 8.4.0-rc.1's
 `project/src/system/FileWatcher.cpp` and `include/system/FileWatcher.h` (MIT,
-[License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+[License](test/harness/lime/vendor/lime-8.4.0)).
 
 `lime/native/thirdparty/lime/media/video` carries Lime 8.4.0-rc.1's
 `project/include/media/VideoDecoder.h`, `project/src/media/video/VideoDecoder.cpp` and
 `project/src/media/video/GStreamerVideoBackend.cpp`, with `project/include/media/CameraCapture.h`,
 `project/src/media/CameraCapture.cpp` and `project/src/media/CameraCaptureGStreamer.cpp` (MIT,
-[License](test/harness/lime/vendor/lime-8.4.0-rc.1)), with the header's choice of backend narrowed to GStreamer.
+[License](test/harness/lime/vendor/lime-8.4.0)), with the header's choice of backend narrowed to GStreamer.
 GStreamer itself (LGPL-2.1-or-later) is not distributed or linked: the backend loads the system's GStreamer at run
 time, where it is installed.
 
@@ -342,13 +342,13 @@ time, where it is installed.
 engine links GTK 3 and WebKitGTK 4.1 (LGPL-2.1-or-later and others), which are not distributed: it loads the system's
 where they are installed. `lime/native/thirdparty/lime/ui` carries Lime 8.4.0-rc.1's `project/include/ui/WebView.h` and
 `project/src/backend/sdl/SDLWebView.cpp`, as `FlightWebView.cpp`, with its parent window and event delivery changed
-for lime-flight's host (MIT, [License](test/harness/lime/vendor/lime-8.4.0-rc.1)).
+for lime-flight's host (MIT, [License](test/harness/lime/vendor/lime-8.4.0)).
 
 `lime/native/vulkan` carries Lime 8.4.0-rc.1's Vulkan bindings: the Vulkan regions of `project/src/ExternalInterface.cpp`
 (its shared Vulkan helpers and every `lime_vk_*`, `lime_vulkan_renderer_*` and window Vulkan call, with their HashLink
 versions), `project/src/graphics/vulkan/VKRenderer.cpp` and `project/include/graphics/vulkan/VKRenderer.h`, with the
 parts of `project/src/system/CFFIPointer.cpp` and `project/src/utils/Bytes.cpp` they use (MIT,
-[License](test/harness/lime/vendor/lime-8.4.0-rc.1)). Each call is built for the one target it serves, the Vulkan
+[License](test/harness/lime/vendor/lime-8.4.0)). Each call is built for the one target it serves, the Vulkan
 loader is opened where Lime asks SDL for it, and the window they take is lime-flight's. `lime/native/vulkan/include/vulkan`
 and `include/vk_video` vendor the Khronos Vulkan headers (`vulkan.h`, `vulkan_core.h`, `vk_platform.h` and the video
 codec headers, VK_HEADER_VERSION 275, unchanged), as SDL bundles them at `5d249570`, the SDL commit Lime 8.4.0-rc.1

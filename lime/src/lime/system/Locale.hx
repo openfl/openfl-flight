@@ -3,7 +3,7 @@ package lime.system;
 abstract Locale(String) from String to String
 {
 	@:isVar public static var currentLocale(get, set):Locale;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The languages the user prefers, most preferred first, such as `en-US` or
 		`fr`. It is read each time, as the user can change it while the
@@ -81,7 +81,7 @@ abstract Locale(String) from String to String
 		return currentLocale = value;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	private static function get_preferredLocales():Array<Locale>
 	{
 		final locales:Array<Locale> = [];

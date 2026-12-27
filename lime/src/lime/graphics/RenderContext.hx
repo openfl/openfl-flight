@@ -18,7 +18,7 @@ class RenderContext
 	public var version(default, null):String;
 	public var webgl(default, null):WebGLRenderContext;
 	public var webgl2(default, null):WebGL2RenderContext;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/** Access to the current Vulkan render API bootstrap helpers, if available **/
 	public var vulkan(default, null):VulkanRenderContext;
 	#end
@@ -58,7 +58,7 @@ class RenderContext
 			}
 		}
 		#end
-		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0-rc.1")
+		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0")
 		// As Lime's window: a Vulkan context's version is the one its attributes ask for, or empty
 		if (Std.isOfType(host, lime._internal.backend.flight.LimeVulkanContext))
 		{

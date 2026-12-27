@@ -23,7 +23,7 @@ class AudioBuffer
 	public var bitsPerSample:Int = 0;
 	public var channels:Int = 0;
 	public var data:UInt8Array;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/** The length of the sound in milliseconds, or 0 where it is not known **/
 	public var duration(get, never):Float;
 	#end
@@ -77,7 +77,7 @@ class AudioBuffer
 		decoded = null;
 		load = null;
 		source = null;
-		#if (lime >= "8.4.0-rc.1" && lime_cffi)
+		#if (lime >= "8.4.0" && lime_cffi)
 		data = null;
 		#if openfl_flight_desktop_audio
 		exposedPCM = null;
@@ -497,7 +497,7 @@ class AudioBuffer
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/** A streamed buffer from compressed audio bytes: `data` stays null, and sources decode it as they play **/
 	public static function fromBytesStream(bytes:Bytes):AudioBuffer
 	{
@@ -581,6 +581,31 @@ class AudioBuffer
 	/** Reads a VorbisFile buffer's frames and puts the file's position back, as Lime 8.4 does **/
 	private static function readVorbis(file:VorbisFile, position:Int, count:Int, output:Bytes, outputOffset:Int, frameSize:Int):Int
 	{
+		// readSamples may run on several threads at once (Lime 8.4.0); the file's position is shared, so one reads at a time
+		#if target.threaded
+		vorbisReadLock.acquire();
+		try
+		{
+			final read = readVorbisLocked(file, position, count, output, outputOffset, frameSize);
+			vorbisReadLock.release();
+			return read;
+		}
+		catch (e:Dynamic)
+		{
+			vorbisReadLock.release();
+			throw e;
+		}
+		#else
+		return readVorbisLocked(file, position, count, output, outputOffset, frameSize);
+		#end
+	}
+
+	#if target.threaded
+	private static final vorbisReadLock = new sys.thread.Mutex();
+	#end
+
+	private static function readVorbisLocked(file:VorbisFile, position:Int, count:Int, output:Bytes, outputOffset:Int, frameSize:Int):Int
+	{
 		if (!file.seekable()) return 0;
 		final previous = file.pcmTell();
 		if (file.pcmSeek(haxe.Int64.ofInt(position)) != 0) return 0;
@@ -653,7 +678,7 @@ class AudioBuffer
 
 	public static function loadFromFile(path:String):Future<AudioBuffer>
 	{
-		#if ((hl || cpp) && !macro && lime >= "8.4.0-rc.1")
+		#if ((hl || cpp) && !macro && lime >= "8.4.0")
 		// A URL is downloaded, then decoded from its bytes, as Lime 8.4 does
 		if (path != null && ~/^https?:\/\//i.match(path))
 		{

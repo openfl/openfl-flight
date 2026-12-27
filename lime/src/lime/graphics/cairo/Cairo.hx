@@ -63,7 +63,7 @@ class Cairo
 	public function fill():Void context.fill();
 	public function fillExtents(x1:Float, y1:Float, x2:Float, y2:Float):Void context.fillExtents(x1, y1, x2, y2);
 	public function fillPreserve():Void context.fillPreserve();
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The extents of the current clip region, in user space: the smallest rectangle that
 		contains it, as `cairo_clip_extents()` gives it.
@@ -119,7 +119,7 @@ class Cairo
 	public function showText(utf8:String):Void context.showText(utf8);
 	public function status():CairoStatus return context.status();
 	public function stroke():Void context.stroke();
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The extents of the area that `stroke()` would cover with the current path and line
 		settings, in user space, as `cairo_stroke_extents()` gives it, ignoring the clip. An
@@ -292,7 +292,7 @@ class Cairo
 
 	public function fillPreserve():Void {}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	public function getClipExtents():lime.math.Rectangle return null;
 
 	public function getFillExtents():lime.math.Rectangle return null;

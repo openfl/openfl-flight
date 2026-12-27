@@ -78,7 +78,7 @@ class EventMacro
 				args.push({name: argName, type: typeArgs[i].t.toComplexType()});
 			}
 
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			var dispatchListeners = macro
 				{
 					var listeners = __listeners;
@@ -226,7 +226,7 @@ class EventMacro
 			{
 				field = fields[i];
 
-				if (field.name == "__listeners" || field.name == "dispatch" #if (lime >= "8.4.0-rc.1") || field.name == "__dispatchWithTimestamp" #end)
+				if (field.name == "__listeners" || field.name == "dispatch" #if (lime >= "8.4.0") || field.name == "__dispatchWithTimestamp" #end)
 				{
 					fields.remove(field);
 				}
@@ -257,7 +257,7 @@ class EventMacro
 					pos: pos
 				});
 
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			fields.push(
 				{
 					name: "__dispatchWithTimestamp",

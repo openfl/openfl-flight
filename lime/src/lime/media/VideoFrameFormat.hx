@@ -1,6 +1,6 @@
 package lime.media;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 /**
 	The pixel layout of a decoded `VideoFrame`.

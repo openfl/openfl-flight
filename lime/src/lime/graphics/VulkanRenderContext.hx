@@ -1,6 +1,6 @@
 package lime.graphics;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import haxe.Int64;
 import lime.graphics.vulkan.VKRenderer;
 import lime.math.Vector2;

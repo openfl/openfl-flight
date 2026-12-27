@@ -1,6 +1,6 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 /**
 	How many descriptors of one type a descriptor pool holds.
 

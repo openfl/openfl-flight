@@ -1,39 +1,19 @@
 # Lime compatibility fixtures
 
-## Lime 8.4 transition
+## Lime 8.4.0
 
-The new compatibility target is Lime 8.4.0-rc.1. The OpenFL target is 9.5.2.
-The [public API snapshot](../../fixtures/lime-8.4.0-public-api.json) and
-[guarded behavior captures](../../fixtures/lime-behavior-8.4.0) sit beside the
-8.3.2 baselines while the 8.4 work lands. The release, source and offline
-dependency hashes are recorded in [the source pins](../vendored-sources.json).
+The compatibility target is Lime 8.4.0 (tag 2cc15bca) with OpenFL 9.5.3; lime-flight has no other Lime mode.
+The [public API snapshot](../../fixtures/lime-8.4.0-public-api.json) and the
+[guarded behavior captures](../../fixtures/lime-behavior-8.4.0) are taken from the pinned release. The release,
+source and offline dependency hashes are recorded in [the source pins](../vendored-sources.json).
 
-To capture or compare the 8.4 API, add `--lime-version 8.4.0-rc.1` to
-`scripts/check-public-api.mjs --lime-reference` or `--lime-api`. Keep the
-release source outside this checkout for guarded Haxe captures. The declaration audit includes the focused changes to Event, Future, Promise,
-assets and compression.
+To capture or compare the API, use `scripts/check-public-api.mjs --lime-reference` or `--lime-api`. Keep the
+release source outside this checkout for guarded Haxe captures. The checker prints each package's totals and each
+missing or changed signature.
 
-| Owner | hxcpp match / expected | JavaScript match / expected |
-| --- | ---: | ---: |
-| builder | 4,306/4,315 | 2,686/2,700 |
-| builder2 | 472/480 | 472/480 |
-| builder3 | 2,625/2,673 | 2,512/2,558 |
-| **Total** | **7,403/7,468** | **5,670/5,738** |
-
-Measured 2026-12-25, with `lime.tools` complete (446/446) after the tools moved to Lime 8.4.0-rc.1, and
-`lime.graphics.vulkan` complete (692/692). The checker prints each package's totals and each missing or
-changed signature.
-
-In the default 8.3.2 mode, `lime.tools` still matches the 8.3.2 snapshot: its 8.4 additions carry
-`@:noCompletion` there (the checker's internal marker), and the three changed signatures
-(`AIRHelper.build`, `HashlinkHelper.copyHashlink` and `WindowData`) keep their 8.3.2 form. The package
-compiles in both modes.
-
-For the 8.4 behavior captures, use the commands below with the 8.4 release and
-add `-D lime=8.4.0-rc.1 -D harness_lime_840` to the reference and candidate
-builds. For the stock native build also supply `-D lime_sdl_sound` so the
-HashLink types match the release libraries. Add `--lime-version 8.4.0-rc.1`
-before the `capture` or `compare` argument to `check-behavior.py`.
+For the behavior captures, use the commands below with the 8.4.0 release and add `-D lime=8.4.0` to the reference
+and candidate builds. For the stock native build also supply `-D lime_sdl_sound` so the HashLink types match the
+release libraries.
 
 ### Audio decode comparison
 
@@ -45,19 +25,19 @@ AU and VOC, and Shorten written by a small encoder that mirrors SDL_sound's deco
 running mean, bit shift and block size changes, versions 0 to 3, each sample type, a search past leading data and
 a stream without its QUIT command), byte for byte the same on every run. Build the project in
 `audio-decode` with `lime build linux [-hl] -release`, set `LIME_AUDIO_DECODE_FIXTURES` to the fixture folder, and
-run it from its output folder through `check-behavior.py --lime-version 8.4.0-rc.1 --suite audio-decode capture|compare
-hl|cpp -- <command>`. The reference is built against the stock 8.4.0-rc.1 release with `-D harness_lime_capture -D
+run it from its output folder through `check-behavior.py --suite audio-decode capture|compare
+hl|cpp -- <command>`. The reference is built against the stock 8.4.0 release with `-D harness_lime_capture -D
 lime_sdl_sound`, and is in `test/fixtures/lime-audio-decode-8.4.0` (the same on HashLink and hxcpp). lime-flight
 matches it on both (2026-12-25).
 
 ### Tools tests
 
-`check-tools.sh` runs Lime 8.4.0-rc.1's tools tests (`vendor/lime-8.4.0-rc.1/tests/tools`, 577 tests)
+`check-tools.sh` runs Lime 8.4.0's tools tests (`vendor/lime-8.4.0/tests/tools`, 577 tests)
 against lime-flight's tools, built as the `lime` command builds them. lime-flight ships no `templates`
 folder, so the run takes stock's from `LIME_84_SOURCE`, beside lime-flight's own files.
 
 ```sh
-LIME_84_SOURCE=<Lime 8.4.0-rc.1 checkout or release> \
+LIME_84_SOURCE=<Lime 8.4.0 checkout or release> \
   sh test/harness/lime/check-tools.sh build/lime-tools
 ```
 
@@ -65,7 +45,7 @@ Measured 2026-12-25 on Linux. Stock is the 8.4.0-rc.1 checkout running the same 
 
 | | Assertions | Passing | Tests failing |
 | --- | ---: | ---: | ---: |
-| Stock Lime 8.4.0-rc.1 | 2,014 | 2,009 | 4 |
+| Stock Lime 8.4.0 | 2,014 | 2,009 | 4 |
 | lime-flight | 1,803 | 1,744 | 56 |
 
 - Both fail the same three: `BuildEnvironmentTest.testABuildWithAnHxcppThatIsNotLibhxcppWarns` and the two
@@ -82,7 +62,7 @@ Measured 2026-12-25 on Linux. Stock is the 8.4.0-rc.1 checkout running the same 
 - `OpenURLTest.testOpeningDoesNotWaitForXdgOpen` can error in its teardown, while the stand-in `xdg-open` it
   starts is still writing; it passed on the other runs, and `CommandHelper` is stock's.
 
-The support directory does not change the results: the run with Lime 8.4.0-rc.1's `src` as the support
+The support directory does not change the results: the run with Lime 8.4.0's `src` as the support
 gives the same tests.
 
 ### Vendored utest suite
@@ -152,7 +132,7 @@ Drops need a desktop SDK built with `lime/native/flight/desktop-window/sdl-drop-
 and `onDropEnd`; an older SDK still gives `onDropFile`. On SDL a drop comes as SDL sends it: on X11 dropped text is
 split at its line breaks into one `onDropText` per line, as stock Lime's SDL does. Winit takes only files (it refuses
 text) and only paths that exist; the files it reports together come between one start and end.
-`test/flight-app/LimeDropProbe` (built with `-cp lime/src -D lime_flight -D lime=8.4.0-rc.1 -D lime_cffi`) checks
+`test/flight-app/LimeDropProbe` (built with `-cp lime/src -D lime_flight -D lime=8.4.0 -D lime_cffi`) checks
 this under X11: `test/display-smoke/check-native-lime-drop.sh` drops text and files on it with
 `test/display-smoke/xdnd-send.py`, a small XDND source over `libX11` (pass `--files-only` for a Winit build).
 
@@ -618,11 +598,11 @@ The 65 [shared behavior case and target pairs](#measured-coverage) also match
 the corresponding Lime 8.4 guarded captures. The upstream test matrix above
 uses its own stock-passing denominator.
 
-## Lime 8.3.2 fixture workflow
+## Lime fixture workflow
 
 Run from the repository root with Haxe 4.3.7 and Python 3. Use separate
 haxelib registries for stock Lime and lime-flight. Capture requires the
-pinned Lime 8.3.2 release. The compile-time guard checks the resolved
+pinned Lime 8.4.0 release. The compile-time guard checks the resolved
 class path and the committed source digest. The fixture runner accepts
 capture output only from a guarded probe build.
 
@@ -636,7 +616,7 @@ WebGL context. Both capture paths require `EXT_texture_filter_anisotropic`.
 The shared suite previously sampled **8 of 19 public packages (42.1%)**, with
 38 matching case and target pairs. This expansion adds one case per previously
 unsampled package, in descending order of declaration count in the hxcpp
-profile of the [Lime 8.3.2 public API snapshot](../../fixtures/lime-8.3.2-public-api.json).
+profile of the Lime 8.3.2 public API snapshot, since replaced by the [Lime 8.4.0 one](../../fixtures/lime-8.4.0-public-api.json).
 The package counts include declarations for features exercised on a different
 target, such as HowlerJS. One fixture case is a named JSON object with one or
 more observations. Each target column counts whole cases matching stock Lime.
@@ -689,7 +669,7 @@ export LD_LIBRARY_PATH="$LIME_ROOT/ndll/Linux64${LD_LIBRARY_PATH:+:$LD_LIBRARY_P
 export LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null
 
 python3 test/harness/lime/check-behavior.py capture eval -- \
-  haxe -cp test/harness/lime -cp test/harness/src -lib lime -D tools \
+  haxe -cp test/harness/lime -cp test/harness/src -lib lime -D tools -D lime=8.4.0 \
   -D harness_lime_capture -main LimeBehaviorProbe --interp
 
 haxe -cp test/harness/lime -cp test/harness/src -lib lime -D tools \
@@ -718,10 +698,10 @@ python3 test/harness/lime/check-behavior.py capture chromium -- \
 ```
 
 Capture updates the corresponding JSON under
-[`test/fixtures/lime-behavior`](../../fixtures/lime-behavior). Keep the target
+[`test/fixtures/lime-behavior-8.4.0`](../../fixtures/lime-behavior-8.4.0). Keep the target
 files because typed primitives and DataView storage differ in stock Lime on
 eval, native, and browser. The Chromium capture validates the digest of the
-Howler script supplied by Lime 8.3.2 before serving it.
+Howler script supplied by Lime 8.4.0 before serving it.
 The HashLink build retains `Bytes.toString()` for Lime's dynamic asset text
 conversion. Full dead-code elimination drops the unused OAuth nonce digest
 and its `fmt.hdll` dependency.

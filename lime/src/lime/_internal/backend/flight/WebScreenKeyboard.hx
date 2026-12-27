@@ -1,6 +1,6 @@
 package lime._internal.backend.flight;
 
-#if (js && html5 && lime >= "8.4.0-rc.1")
+#if (js && html5 && lime >= "8.4.0")
 import js.Browser;
 import lime.ui.Window;
 

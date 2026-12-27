@@ -29,7 +29,7 @@ class AudioDecodeProbe extends Application
 	public function new()
 	{
 		#if harness_lime_capture
-		harness.CaptureProvenance.requireLimeReference("8.4.0-rc.1");
+		harness.CaptureProvenance.requireLimeReference("8.4.0");
 		#end
 		super();
 	}
@@ -48,7 +48,7 @@ class AudioDecodeProbe extends Application
 		}
 		Sys.println(Json.stringify({
 			reference: #if harness_lime_capture true #else false #end,
-			version: "8.4.0-rc.1",
+			version: "8.4.0",
 			target: #if hl "hl" #else "cpp" #end,
 			observations: observations
 		}));

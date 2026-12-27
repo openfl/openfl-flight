@@ -1,6 +1,6 @@
 package lime.system;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 // lime-flight has NativeCFFI only on native targets, where every call to it is

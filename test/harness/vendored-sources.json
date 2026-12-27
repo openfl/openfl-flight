@@ -81,18 +81,18 @@
     "sha256": "7472bd1f0802429541700dfd342edba6e57098f2f1ded7f5ea7e7768e3fbff68"
   },
   "lime-tests": {
-    "version": "8.4.0-rc.1",
+    "version": "8.4.0",
     "repository": "https://github.com/openfl/lime",
-    "tag": "8.4.0-rc.1",
-    "commit": "982bb212bd559aea48a882fe8eafde7c8407c0a5",
-    "tree": "cbca7517",
-    "archive": "lime-8.4.0-rc.1.tar.gz",
-    "sha256": "778bbc51bba08027ed7e8300056a385f7cd2884f6f948134911d85ecc07fabce",
+    "tag": "8.4.0",
+    "commit": "2cc15bca58f7db2763a1beb47a98d59b52b4130f",
+    "tree": "565bf508",
+    "archive": "lime-8.4.0.tar.gz",
+    "sha256": "28b7f240af5f0e62ef29028fff1481381576602535d6db0e3fac339401b14343",
     "paths": [
       "tests",
       "LICENSE.md"
     ],
-    "destination": "test/harness/lime/vendor/lime-8.4.0-rc.1"
+    "destination": "test/harness/lime/vendor/lime-8.4.0"
   },
   "utest": {
     "version": "1.13.2",
@@ -108,12 +108,12 @@
     "destination": "test/harness/lime/vendor/utest-1.13.2"
   },
   "lime-8.4-release": {
-    "version": "8.4.0-rc.1",
+    "version": "8.4.0",
     "repository": "https://github.com/openfl/lime",
-    "archive": "lime-8.4.0-rc.1-haxelib.zip",
-    "size": 142141291,
-    "sha256": "7a80730ae887b3cc83810d70a8c5ff40d5b52a22f4a09d84df925c2e0d18a60a",
-    "sourceSha256": "59bfb393ef011069c85a524f460f2ce0e717296cccd48e483134691f1a0266e6"
+    "archive": "lime-8.4.0-haxelib.zip",
+    "size": 142395455,
+    "sha256": "2a0e4dc0645b3a97c9c8939ec6553d71a26b1114360c9959a84902088651509b",
+    "sourceSha256": "6a5f6b66fbc2f4990bdd3239785aec5efa8b88865370262a66492c1328b9c7c7"
   },
   "haxeflixel": {
     "version": "6.2.1",
@@ -194,13 +194,20 @@
     "sha256": "ea3a6725ee707d54965550d5331c8b1eab5c548c35b3680622fb0ffa15b509fd",
     "source": "Lime 8.3.2 CI and tools.hxml omit a version; selected this release for the isolated eval CLI."
   },
-  "openfl-9.5.2": {
+  "openfl-9.5.3": {
     "repository": "https://github.com/openfl/openfl",
-    "tag": "9.5.2",
-    "commit": "b9df4e8d38be928135bb3273ea198b2572e76e5c",
-    "archive": "openfl-9.5.2-source.tar.gz",
-    "sha256": "c66d37012213d513ff62321f40359dc8c06431cb4e873e65321dc1b40710763f",
-    "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.5.2/tests"
+    "tag": "9.5.3",
+    "commit": "03bee7fd52c7851b49594f3a840e1352ab72abdb",
+    "archive": "openfl-9.5.3-source.tar.gz",
+    "sha256": "f160c1de51ed30b6cbdd624603c281e8a1b491daa83c969549da2008954681a8",
+    "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.5.3/tests"
+  },
+  "openfl-9.5.3-haxelib": {
+    "version": "9.5.3",
+    "url": "https://lib.haxe.org/files/3.0/openfl-9,5,3.zip",
+    "archive": "openfl-9.5.3.zip",
+    "sha256": "453bc640d84a56b67deacf3d9996b3bb34b731a3999d554541e46286cb76a50d",
+    "sourceSha256": "a34585c30819b4a233e043eafc22b7fa5b44ede44dfa7288fa544ac13a4d8273"
   },
   "openfl-9.6.0-dev-ca023f9": {
     "repository": "https://github.com/openfl/openfl",
@@ -223,10 +230,10 @@
     "sha256": "669f137862fc4137763723a772c4d57e4a391994806e246c19c8cd684e811fb8"
   },
   "OpenFL suite Lime 8.4 release": {
-    "version": "8.4.0-rc.1",
-    "commit": "982bb212bd559aea48a882fe8eafde7c8407c0a5",
-    "archive": "lime-8.4.0-rc.1-haxelib.zip",
-    "sha256": "7a80730ae887b3cc83810d70a8c5ff40d5b52a22f4a09d84df925c2e0d18a60a"
+    "version": "8.4.0",
+    "commit": "2cc15bca58f7db2763a1beb47a98d59b52b4130f",
+    "archive": "lime-8.4.0-haxelib.zip",
+    "sha256": "2a0e4dc0645b3a97c9c8939ec6553d71a26b1114360c9959a84902088651509b"
   },
   "OpenFL suite Lime 8.4 dependencies": {
     "native-desktop": {
@@ -242,8 +249,8 @@
       "sha256": "148e4727c51ceff2caa8b7ef5a0ae37ed15a48c1c62c62ef38519fa1b60c9b5e"
     },
     "wsproto": {
-      "archive": "wsproto-1.1.2.zip",
-      "sha256": "c8b8fd1a462a41b108f0cfa4afaf9bac53245b6aa7d9c2019964c0e329cb2f8a"
+      "archive": "wsproto-1.2.0.zip",
+      "sha256": "19b25c1c0de74e88bdcd4237d005a34d4ae20a97a2250d3348be6ee97e0747fb"
     },
     "crossbyte": {
       "archive": "crossbyte-1.0.1.zip",
@@ -276,10 +283,10 @@
     "license": "Apache"
   },
   "wsproto": {
-    "version": "1.1.2",
-    "url": "https://lib.haxe.org/files/3.0/wsproto-1,1,2.zip",
-    "archive": "wsproto-1.1.2.zip",
-    "sha256": "c8b8fd1a462a41b108f0cfa4afaf9bac53245b6aa7d9c2019964c0e329cb2f8a",
+    "version": "1.2.0",
+    "url": "https://lib.haxe.org/files/3.0/wsproto-1,2,0.zip",
+    "archive": "wsproto-1.2.0.zip",
+    "sha256": "19b25c1c0de74e88bdcd4237d005a34d4ae20a97a2250d3348be6ee97e0747fb",
     "license": "Apache"
   },
   "crossbyte": {

@@ -35,7 +35,7 @@ class FlightRunScript
 		];
 		// The defines -lib crossbyte and -lib emitter set, with the macro of CrossByte's extraParams.hxml that the Neko
 		// tools use (StdOverrides only adds Java classpaths)
-		final defines = ["lime=8.4.0-rc.1", "nocffi", "lime_flight_tools", "crossbyte=1.0.1", "emitter=2.0.0"];
+		final defines = ["lime=8.4.0", "nocffi", "lime_flight_tools", "crossbyte=1.0.1", "emitter=2.0.0"];
 		// lime rebuild tools (or lime rebuild lime tools) compiles the tools again, as Lime's runs its rebuild.hxml
 		final rebuildTools = args[0] == "rebuild" && args.length >= 2 && args[args.length - 1] == "tools"
 			&& (args.length == 2 || (args.length == 3 && args[1] == "lime"));

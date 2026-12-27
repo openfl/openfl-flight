@@ -1,7 +1,7 @@
 package lime.system;
 
 import lime.math.Rectangle;
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import lime.app.Event;
 #end
 
@@ -11,7 +11,7 @@ import lime.app.Event;
 #end
 class Display
 {
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Dispatched when a display is connected, with the display.
 

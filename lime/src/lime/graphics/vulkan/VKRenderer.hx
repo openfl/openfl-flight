@@ -1,6 +1,6 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import lime.graphics.Image;
 #if (!lime_doc_gen || lime_cffi)
 import lime.system.CFFI;

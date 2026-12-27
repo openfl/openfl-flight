@@ -1,6 +1,6 @@
 package lime.system;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 /**
 	Whether the user has allowed the application to use a device that the

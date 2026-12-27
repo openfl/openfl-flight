@@ -30,7 +30,7 @@ class Gamepad
 	public var onButtonUp = new Event<GamepadButton->Void>();
 	public var onDisconnect = new Event<Void->Void>();
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Dispatched with a motion sensor's readings along the x, y and z axes, while
 		it is enabled with `setSensorEnabled()`. Native targets only.
@@ -98,7 +98,7 @@ class Gamepad
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether the gamepad has a light whose color can be set with `setLED()`.
 
@@ -231,24 +231,24 @@ class Gamepad
 			case Connect(device): __connectDevice(device);
 			case Disconnect(id): __disconnect(id);
 			case Axis(id, index, value):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				@:privateAccess lime.system.System.__noteUserInput();
 				#end
 				final gamepad = devices.get(id);
 				if (gamepad != null) gamepad.onAxisMove.dispatch(index, value);
 			case Button(id, index, down):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				@:privateAccess lime.system.System.__noteUserInput();
 				#end
 				final gamepad = devices.get(id);
 				if (gamepad != null) (down ? gamepad.onButtonDown : gamepad.onButtonUp).dispatch(index);
 			case Sensor(id, sensor, x, y, z):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				final gamepad = devices.get(id);
 				if (gamepad != null) gamepad.onSensorUpdate.dispatch(sensor, x, y, z);
 				#end
 			case Touchpad(id, phase, finger, x, y):
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				final gamepad = devices.get(id);
 				if (gamepad != null) (phase == 0 ? gamepad.onTouchpadDown : phase == 1 ? gamepad.onTouchpadMove : gamepad.onTouchpadUp).dispatch(finger, x, y);
 				#end
@@ -284,7 +284,7 @@ class Gamepad
 		return #if (js && html5) __jsGamepad?.id #else GamepadHost.get(id)?.guid #end;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private function get_type():GamepadType
 	{
 		final type = control(CONTROL_TYPE);

@@ -10,12 +10,14 @@ class HB
 	public static function shape(font:HBFont, buffer:HBBuffer, features:Array<HBFeature> = null):Void
 	{
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+		// HBFTFont is null for a Font without data
+		if (font == null || buffer == null) return;
 		final native = font.nativeFont();
-		if (native != null && native.isAvailable()) buffer.shape(native, #if (lime >= "8.4.0-rc.1") __featureValues(features) #else null #end);
+		if (native != null && native.isAvailable()) buffer.shape(native, #if (lime >= "8.4.0") __featureValues(features) #else null #end);
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1" && lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
+	#if (lime >= "8.4.0" && lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 	/**
 		The features as HarfBuzz's feature records, the tag, value, start and end
 		of each as 32-bit integers, as Lime 8.4 gives them, or null for none.

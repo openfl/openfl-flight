@@ -2294,9 +2294,20 @@ abstract WebGL2RenderContext(OpenGLRenderContext) from OpenGLRenderContext to Op
 		this.viewport(x, y, width, height);
 	}
 
-	public function bufferData(target:Int, srcData:ArrayBufferView, usage:Int, srcOffset:Int = 0, length:Int = 0):Void
+	/**
+		Fills the buffer bound to `target` from a typed array, or, given a size in bytes, makes
+		the buffer that size without copying anything, as in WebGL 2. A buffer made from a size
+		has undefined contents until they are written, where WebGL fills it with zeros.
+	**/
+	public function bufferData(target:Int, srcData:GLBufferDataSource, usage:Int, srcOffset:Int = 0, length:Int = 0):Void
 	{
-		this.bufferData(target, viewBytes(srcData, srcOffset, length), viewPointer(srcData, srcOffset), usage);
+		var view:Dynamic = srcData;
+		if (Std.isOfType(view, Int))
+		{
+			this.bufferData(target, view, 0, usage);
+			return;
+		}
+		this.bufferData(target, viewBytes(view, srcOffset, length), viewPointer(view, srcOffset), usage);
 	}
 
 	public inline function bufferSubData(target:Int, offset:Int, srcData:ArrayBufferView, srcOffset:Int = 0, ?length:Int):Void

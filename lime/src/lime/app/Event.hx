@@ -30,7 +30,7 @@ class Event<T>
 	**/
 	public var canceled(default, null):Bool;
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		The timestamp of the most recent dispatch, in milliseconds, on the clock
 		of `System.getTimer()`. On native targets, key, mouse, touch and gamepad
@@ -45,7 +45,7 @@ class Event<T>
 	@:noCompletion @:dox(hide) public var __repeat:Array<Bool>;
 
 	@:noCompletion private var __priorities:Array<Int>;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private var __edits:Int;
 	@:noCompletion private var __timestamp:Int;
 	#end
@@ -60,7 +60,7 @@ class Event<T>
 		__listeners = new Array();
 		__priorities = new Array<Int>();
 		__repeat = new Array<Bool>();
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		__edits = 0;
 		__timestamp = -1;
 		#end
@@ -76,7 +76,7 @@ class Event<T>
 	public function add(listener:T, once:Bool = false, priority:Int = 0):Void
 	{
 		#if !macro
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		__edits++;
 		#end
 		for (i in 0...__priorities.length)
@@ -112,7 +112,7 @@ class Event<T>
 	**/
 	public var dispatch:Dynamic;
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion @:dox(hide) public var __dispatchWithTimestamp:Dynamic;
 	#end
 
@@ -174,7 +174,7 @@ class Event<T>
 		{
 			if (Reflect.compareMethods(__listeners[i], listener))
 			{
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				__removeAt(i);
 				#else
 				__listeners.splice(i, 1);
@@ -197,13 +197,13 @@ class Event<T>
 		__listeners.splice(0, len);
 		__priorities.splice(0, len);
 		__repeat.splice(0, len);
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		__edits++;
 		#end
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	// Finds a listener that was running when listeners were added or removed. Listeners added
 	// ahead of it move it forward, and listeners removed ahead of it move it back.
 	@:noCompletion private function __indexOf(listener:T, start:Int):Int

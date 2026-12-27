@@ -1,6 +1,6 @@
 package lime.net;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 /**
 	An address assigned to a network interface.

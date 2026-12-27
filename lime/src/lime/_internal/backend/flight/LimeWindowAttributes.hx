@@ -18,7 +18,7 @@ import lime.ui.WindowAttributes;
 			borderless: attributes.borderless,
 			resizable: attributes.resizable,
 			alwaysOnTop: attributes.alwaysOnTop,
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			appearance: attributes.appearance
 			#end
 		};

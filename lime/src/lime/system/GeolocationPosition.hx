@@ -1,6 +1,6 @@
 package lime.system;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 /**
 	A location the device reported, from `Geolocation.onUpdate`. A value the

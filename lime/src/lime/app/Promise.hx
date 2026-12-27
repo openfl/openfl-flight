@@ -1,6 +1,6 @@
 package lime.app;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import lime.system.ThreadPool;
 import lime.system.WorkOutput;
 import lime.system.WorkOutput.State;
@@ -76,7 +76,7 @@ class Promise<T>
 		This will be `false` if the `Promise` has not been resolved with a completion or error state.
 	**/
 	public var isError(get, never):Bool;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	private var workID = -1;
 	#end
 
@@ -107,7 +107,7 @@ class Promise<T>
 	**/
 	public function complete(data:T):Promise<T>
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		settle(data, true);
 		#else
 		if (!future.isError)
@@ -130,7 +130,7 @@ class Promise<T>
 		return this;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/** Starts work asynchronously and forwards its progress and result to this promise. **/
 	public function completeAsync(doWork:WorkFunction<State->WorkOutput->Void>, ?state:State, ?mode:ThreadMode = MULTI_THREADED):Void
 	{
@@ -163,7 +163,7 @@ class Promise<T>
 	**/
 	public function error(msg:Dynamic):Promise<T>
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		settle(msg, false);
 		#else
 		if (!future.isComplete)
@@ -194,7 +194,7 @@ class Promise<T>
 	**/
 	public function progress(progress:Int, total:Int):Promise<T>
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		if (!future.isError && !future.isComplete)
 		{
 			if (onMainThread()) notifyProgress(progress, total);
@@ -218,7 +218,7 @@ class Promise<T>
 		return this;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	private inline function onMainThread():Bool
 	{
 		return #if html5 true #else ThreadPool.isMainThread() #end;
@@ -294,7 +294,7 @@ class Promise<T>
 	}
 }
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 @:access(lime.system.ThreadPool)
 @:noCompletion class PromiseWork
 {

@@ -112,7 +112,7 @@ class CURLMulti
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Waits for activity on the transfers' sockets, as `wait()` does, until `timeoutMS` passes or
 		`wakeup()` is called from another thread. Unlike `wait()`, it waits the whole time even

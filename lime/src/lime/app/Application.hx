@@ -25,7 +25,7 @@ import lime.ui.Touch;
 import lime.ui.Window;
 import lime.ui.WindowAttributes;
 import lime.utils.Preloader;
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import lime._internal.backend.flight.FramePacing;
 #end
 #if (js && html5 && flight_esm)
@@ -42,14 +42,14 @@ import lime._internal.flight.DesktopLoopWindow;
 @:noDebug
 #end
 @:access(lime.ui.Window)
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 @:access(lime.ui.Menu)
 #end
 class Application extends Module
 {
 	public static var current(default, null):Application;
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Whether the application has its own menu bar, set using `menu`.
 
@@ -84,7 +84,7 @@ class Application extends Module
 	public var deviceOrientation(get, never):Orientation;
 	public var meta:Map<String, String>;
 	public var modules(default, null):Array<IModule>;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Advanced frame pacing options for the current application.
 		On native targets, these settings apply to the shared
@@ -131,15 +131,19 @@ class Application extends Module
 	public var windows(get, null):Array<Window>;
 
 	private final __preloader:Preloader;
-	#if (lime >= "8.4.0-rc.1" && !(js && html5))
+	#if (lime >= "8.4.0" && !(js && html5))
 	// When the timers were paused, as a window was deactivated, in System.__getTimer() milliseconds; -1 while they run
 	@:noCompletion private var __timersPausedAt:Float = -1;
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private var __frameRate:Float = 60;
 	@:noCompletion private var __frameConfigured = false;
 	@:noCompletion private var __frameOptions:FrameOptions;
 	@:noCompletion private var __frameProfile:FrameProfile = FrameProfile.BALANCED;
+	// What the application set before its first window, which the window's attributes then leave alone (Lime 8.4.0)
+	@:noCompletion private var __frameOptionsSet:FrameOptions;
+	@:noCompletion private var __frameProfileSet = false;
+	@:noCompletion private var __vsyncModeSet = false;
 	@:noCompletion private var __vsyncMode:VSyncMode = VSyncMode.OFF;
 	// What Lime's native backend does with the configuration, for the desktop loop
 	@:noCompletion private final __pacing = new FramePacing();
@@ -147,7 +151,7 @@ class Application extends Module
 	// an idle rate it is handed over between them as well, with no update or render, by this.
 	@:noCompletion private var __onDeliver = new Event<Void->Void>();
 	#end
-	#if ((hl || cpp) && lime >= "8.4.0-rc.1")
+	#if ((hl || cpp) && lime >= "8.4.0")
 	// The shape of Lime's native backend, whose handlers feed the windows' hosts as Flight's events do
 	@:noCompletion private var __backend:lime._internal.backend.native.NativeApplication;
 	#end
@@ -211,7 +215,7 @@ class Application extends Module
 		if (current == null) current = this;
 		meta = new Map();
 		modules = [];
-		#if ((hl || cpp) && lime >= "8.4.0-rc.1")
+		#if ((hl || cpp) && lime >= "8.4.0")
 		__backend = new lime._internal.backend.native.NativeApplication(this);
 		#end
 		AudioManager.init();
@@ -292,11 +296,11 @@ class Application extends Module
 	// Opens a desktop window the loop runs, or gives null with the reason in __windowCreationError
 	private function openDesktopWindow(attributes:WindowAttributes):LimeDesktopWindow
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		__seedFrameConfiguration(attributes);
 		#end
 		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(),
-			value -> #if (lime >= "8.4.0-rc.1") desktopFrameRate = __setFrameRateFromWindow(value) #else desktopFrameRate = value #end)
+			value -> #if (lime >= "8.4.0") desktopFrameRate = __setFrameRateFromWindow(value) #else desktopFrameRate = value #end)
 		catch (error:DesktopWindowCreationError)
 		{
 			var detail = error.detail ?? error.message;
@@ -357,7 +361,7 @@ class Application extends Module
 	@:noCompletion private function __runDesktopFrameNow():Void
 	{
 		if (desktopWindows.length == 0) return;
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		final now = __pacing.now();
 		desktopWindows[0].host.update.dispatch(now - desktopLastFrame);
 		#else
@@ -398,7 +402,7 @@ class Application extends Module
 		#if (js && html5 && (flight || flight_esm))
 		if (releaseAccelerometer == null && Reflect.hasField(js.Browser.window, "Accelerometer"))
 			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> {
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				@:privateAccess accelerometer.__update(x, y, z);
 				#else
 				accelerometer.onUpdate.dispatch(x, y, z);
@@ -425,7 +429,7 @@ class Application extends Module
 		try
 		{
 			final events = sys.thread.Thread.current().events;
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			// Paced as Lime 8.4's native loop is, by the frame profile, options and frame rate (FramePacing)
 			desktopLastFrame = __pacing.now();
 			// The idle callback runs once in each wait for a frame, and again while it asks to
@@ -458,7 +462,7 @@ class Application extends Module
 				}
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
-				#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_clipboard_formats)
+				#if (lime >= "8.4.0" && openfl_flight_desktop_clipboard_formats)
 				// Drags over and out of windows, which X11 gives on a connection of their own
 				lime._internal.backend.flight.WindowDragDrop.pump(this);
 				#end
@@ -540,7 +544,7 @@ class Application extends Module
 				}
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
-				#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_clipboard_formats)
+				#if (lime >= "8.4.0" && openfl_flight_desktop_clipboard_formats)
 				// Drags over and out of windows, which X11 gives on a connection of their own
 				lime._internal.backend.flight.WindowDragDrop.pump(this);
 				#end
@@ -571,7 +575,7 @@ class Application extends Module
 		return __desktopLoopExitCode() ?? 0;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Runs the main thread's event loop, which runs every timer that is due, and returns when the next is due, in
 		the milliseconds of `FramePacing.now`
@@ -738,7 +742,7 @@ class Application extends Module
 			__windows.remove(window);
 			__windowByID.remove(window.id);
 			if (__window == window) __window = null;
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			if (window.__menu != null) window.__menu.__windows.remove(window);
 			#end
 			if (__windows.length == 0)
@@ -767,7 +771,7 @@ class Application extends Module
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1" && !(js && html5))
+	#if (lime >= "8.4.0" && !(js && html5))
 	@:noCompletion private function __pauseTimers():Void
 	{
 		// In whole milliseconds, as Lime's timer counts them
@@ -799,7 +803,7 @@ class Application extends Module
 				onDisplayOrientationChange.dispatch(display, cast orientation);
 			case 1:
 				onDeviceOrientationChange.dispatch(cast orientation);
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			case 2:
 				final connected = lime.system.System.getDisplay(display);
 				if (connected != null) lime.system.Display.onConnect.dispatch(connected);
@@ -1075,14 +1079,14 @@ class Application extends Module
 		window.onTextInput.add(onTextInput);
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Configure the frame pacing profile, optional pacing overrides,
 		and optional vertical-sync mode at runtime.
 	**/
 	public function configureFrameTiming(profile:FrameProfile, ?options:FrameOptions, ?vsyncMode:VSyncMode):Void
 	{
-		__applyFrameConfiguration(profile, options, vsyncMode, true);
+		__setFrameConfiguration(profile, options, vsyncMode);
 	}
 
 	/**
@@ -1123,20 +1127,41 @@ class Application extends Module
 
 	@:noCompletion private function set_frameOptions(value:FrameOptions):FrameOptions
 	{
-		__applyFrameConfiguration(__frameProfile, value, __vsyncMode, true);
+		__setFrameConfiguration(null, value, null);
 		return __copyFrameOptions(__frameOptions);
 	}
 
 	@:noCompletion private function set_frameProfile(value:FrameProfile):FrameProfile
 	{
-		__applyFrameConfiguration(value, __frameOptions, __vsyncMode, true);
+		__setFrameConfiguration(value, null, null);
 		return __frameProfile;
 	}
 
 	@:noCompletion private function set_vsyncMode(value:VSyncMode):VSyncMode
 	{
-		__applyFrameConfiguration(__frameProfile, __frameOptions, value, true);
+		__setFrameConfiguration(null, null, value);
 		return __vsyncMode;
+	}
+
+	// Sets those that aren't null. Before the first window this leaves the frame rate, and what else isn't set, to
+	// the window's attributes
+	@:noCompletion private function __setFrameConfiguration(profile:FrameProfile, options:FrameOptions, vsyncMode:VSyncMode):Void
+	{
+		if (!__frameConfigured)
+		{
+			if (profile != null) __frameProfileSet = true;
+			if (vsyncMode != null) __vsyncModeSet = true;
+			if (options != null)
+			{
+				if (__frameOptionsSet == null) __frameOptionsSet = {};
+				for (field in Reflect.fields(options))
+				{
+					Reflect.setField(__frameOptionsSet, field, Reflect.field(options, field));
+				}
+			}
+		}
+
+		__applyFrameConfiguration(profile, options, vsyncMode, false);
 	}
 
 	@:noCompletion private function __applyFrameConfiguration(profile:FrameProfile, ?options:FrameOptions, ?vsyncMode:VSyncMode, lock:Bool):Void
@@ -1147,7 +1172,7 @@ class Application extends Module
 		if (lock) __frameConfigured = true;
 		__pacing.configure(__frameProfile, __frameRate, __copyFrameOptions(__frameOptions));
 		__pacing.setVSyncMode(__vsyncMode);
-		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0-rc.1")
+		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0")
 		// As Lime's lime_application_set_vsync_mode: every Vulkan window's next swapchain takes it at once
 		@:privateAccess lime._internal.backend.native.NativeCFFI.lime_flight_vulkan_set_vsync_mode(switch (__vsyncMode)
 		{
@@ -1205,7 +1230,10 @@ class Application extends Module
 			if (Reflect.hasField(context, "vsyncMode") && context.vsyncMode != null) vsyncMode = context.vsyncMode;
 			else if (Reflect.hasField(context, "vsync") && context.vsync) vsyncMode = VSyncMode.ON;
 		}
-		__applyFrameConfiguration(attributes.frameProfile, attributes.frameOptions, vsyncMode, true);
+		// What the application set before this window keeps its value; the window's attributes fill in the rest
+		final options = attributes.frameOptions == null ? __frameOptionsSet : __normalizeFrameOptions(__frameOptionsSet,
+			__normalizeFrameOptions(attributes.frameOptions, __frameOptions));
+		__applyFrameConfiguration(__frameProfileSet ? null : attributes.frameProfile, options, __vsyncModeSet ? null : vsyncMode, true);
 	}
 
 	@:noCompletion private function __setFrameRateFromWindow(value:Float):Float
@@ -1224,7 +1252,7 @@ class Application extends Module
 	}
 	#end
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	// No native host here has an application menu bar (macOS is not carried), so it is kept as a model only there;
 	// the browser shows it in the windows without a menu of their own, as Lime's HTML5 application does
 	@:noCompletion private function get_menu():lime.ui.Menu

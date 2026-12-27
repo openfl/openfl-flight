@@ -2,7 +2,7 @@ package lime.system;
 
 import lime._internal.flight.ClipboardText;
 import lime.app.Event;
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 import haxe.io.Bytes;
 import lime.graphics.Image;
 #if (js && html5)
@@ -37,7 +37,7 @@ class Clipboard
 	private static inline function get__text():String return ClipboardText.read();
 	#end
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	// What setData has set since the last clear, which is all written at once, as the systems replace the
 	// whole clipboard when it is set
 	@:noCompletion private static var __items:Map<Int, Dynamic> = new Map();
@@ -68,7 +68,7 @@ class Clipboard
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Empties the clipboard, and forgets what `setData` set.
 	**/
@@ -212,7 +212,8 @@ class Clipboard
 				return true;
 
 			case IMAGE:
-				return Std.isOfType(data, Image);
+				// An image without a buffer has no pixels to write
+				return Std.isOfType(data, Image) && (data : Image).buffer != null;
 
 			default:
 				return true;
@@ -445,7 +446,7 @@ class Clipboard
 	private static function set_text(value:String):String
 	{
 		__attach();
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		// Setting the text replaces the clipboard, and what setData set with it
 		__items = new Map();
 		if (value != null) __items.set(ClipboardFormat.TEXT, value);

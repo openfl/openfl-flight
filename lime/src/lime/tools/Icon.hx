@@ -8,7 +8,7 @@ class Icon
 		keeps a circle 66 dp across in the middle. Such an image is only used for that layer, not as the
 		application's icon, and `null` is an ordinary icon.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public var adaptive:String;
+	#if !(lime >= "8.4.0") @:noCompletion #end public var adaptive:String;
 
 	public var height:Int;
 	public var path:String;

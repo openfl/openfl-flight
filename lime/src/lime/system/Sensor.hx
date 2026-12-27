@@ -10,7 +10,7 @@ import lime.app.Event;
 class Sensor
 {
 	private static final sensors:Array<Sensor> = [];
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	private static var sensorByID = new Map<Int, Sensor>();
 
 	/**
@@ -24,7 +24,7 @@ class Sensor
 	public var id:Int;
 	public var onUpdate = new Event<Float->Float->Float->Void>();
 	public var type:SensorType;
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	@:noCompletion private var __enabled:Bool;
 	#end
 
@@ -32,7 +32,7 @@ class Sensor
 	{
 		this.type = type;
 		this.id = id;
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		__enabled = (type == SensorType.ACCELEROMETER);
 		#end
 	}
@@ -46,13 +46,13 @@ class Sensor
 	{
 		final sensor = new Sensor(type, id);
 		sensors.push(sensor);
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		sensorByID.set(id, sensor);
 		#end
 		return sensor;
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	// A reading, which an enabled sensor reports; the platform's readings and Lime's native handler both come here
 	@:noCompletion private function __update(x:Float, y:Float, z:Float):Void
 	{

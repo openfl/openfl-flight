@@ -1,6 +1,6 @@
 package lime._internal.backend.native;
 
-#if ((hl || cpp) && !macro && (lime >= "8.4.0-rc.1"))
+#if ((hl || cpp) && !macro && (lime >= "8.4.0"))
 import lime.app.Promise;
 import lime.ui.DropAction;
 

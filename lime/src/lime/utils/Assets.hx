@@ -1,6 +1,5 @@
 package lime.utils;
 
-import haxe.io.Path;
 import haxe.CallStack;
 import haxe.Unserializer;
 import lime.app.Application;
@@ -75,7 +74,7 @@ class Assets
 		{
 			switch (type)
 			{
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				case BINARY:
 					var bytes = cache.bytes.get(id);
 					if (bytes != null) return bytes;
@@ -131,7 +130,7 @@ class Assets
 				{
 					var asset = symbol.library.getAsset(symbol.symbolName, type);
 
-					#if (lime >= "8.4.0-rc.1")
+					#if (lime >= "8.4.0")
 					if (asset == null)
 					{
 						Log.error(type + " asset \"" + id + "\" exists, but failed to load");
@@ -176,7 +175,7 @@ class Assets
 		return cast getAsset(id, SOUND, useCache);
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 	 * Gets a sound that is decoded as it plays, rather than all at once
 	 * @usage		var music = Assets.getAudioBufferStream ("music.ogg");
@@ -236,9 +235,9 @@ class Assets
 	 * @param	id		The ID or asset path for the file
 	 * @return		A new Bytes object
 	 */
-	public static function getBytes(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Bytes
+	public static function getBytes(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):Bytes
 	{
-		return cast getAsset(id, BINARY, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
+		return cast getAsset(id, BINARY, #if (lime >= "8.4.0") useCache #else false #end);
 	}
 
 	/**
@@ -327,9 +326,9 @@ class Assets
 	 * @param	id		The ID or asset path for the file
 	 * @return		A new String object
 	 */
-	public static function getText(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):String
+	public static function getText(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):String
 	{
-		return getAsset(id, TEXT, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
+		return getAsset(id, TEXT, #if (lime >= "8.4.0") useCache #else false #end);
 	}
 
 	public static function hasLibrary(name:String):Bool
@@ -379,7 +378,7 @@ class Assets
 
 			if (libraryItems != null)
 			{
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (name != "default") libraryItems = [for (id in libraryItems) name + ":" + id];
 				#end
 				items = items.concat(libraryItems);
@@ -396,7 +395,7 @@ class Assets
 		{
 			switch (type)
 			{
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				case BINARY:
 					var bytes = cache.bytes.get(id);
 					if (bytes != null) return Future.withValue(bytes);
@@ -452,7 +451,7 @@ class Assets
 
 				if (useCache && cache.enabled)
 				{
-					#if (lime >= "8.4.0-rc.1")
+					#if (lime >= "8.4.0")
 					var destination = cache;
 					future.onComplete(function(asset)
 					{
@@ -485,7 +484,7 @@ class Assets
 		return cast loadAsset(id, SOUND, useCache);
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 	 * Loads a sound that is decoded as it plays, rather than all at once
 	 * @param	id		The ID or asset path for the sound
@@ -530,9 +529,9 @@ class Assets
 		#end
 	}	#end
 
-	public static function loadBytes(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Future<Bytes>
+	public static function loadBytes(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):Future<Bytes>
 	{
-		return cast loadAsset(id, BINARY, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
+		return cast loadAsset(id, BINARY, #if (lime >= "8.4.0") useCache #else false #end);
 	}
 
 	public static function loadFont(id:String, useCache:Bool = true):Future<Font>
@@ -570,6 +569,18 @@ class Assets
 					return;
 				}
 
+				#if lime_asset_access
+				// A class the bundle's manifest names is asked about first, so that a refusal fails this load, where
+				// fromBundle() throws it
+				var refusal = @:privateAccess AssetLibrary.__bundleRefusal(bundle);
+
+				if (refusal != null)
+				{
+					promise.error(refusal);
+					return;
+				}
+				#end
+
 				var library = AssetLibrary.fromBundle(bundle);
 
 				if (library == null)
@@ -579,12 +590,12 @@ class Assets
 				else
 				{
 					libraries.set(id, library);
-					library.onChange.add(onChange.dispatch);
+					library.onChange.add(library_onChange);
 					promise.completeWith(library.load());
 				}
 			}).onError(function(error)
 			{
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				promise.error('Unable to load asset library "$id" from bundle "${bundlePaths.get(id)}": ${Std.string(error)}. Verify that the bundle exists and is readable.');
 				#else
 				promise.error("There is no asset library with an ID of \"" + id + "\"");
@@ -596,19 +607,17 @@ class Assets
 			if (libraryPaths.exists(id))
 			{
 				path = libraryPaths[id];
-				rootPath = Path.directory(path);
+				rootPath = @:privateAccess AssetManifest.__resolveRootPath(null, path);
 			}
 			else
 			{
+				rootPath = @:privateAccess AssetManifest.__resolveRootPath(null, path);
+
 				if (StringTools.endsWith(path, ".bundle"))
 				{
-					rootPath = path;
 					path += "/library.json";
 				}
-				else
-				{
-					rootPath = Path.directory(path);
-				}
+
 				path = __cacheBreak(path);
 			}
 
@@ -620,6 +629,17 @@ class Assets
 					return;
 				}
 
+				#if lime_asset_access
+				// As for a bundle above, where fromManifest() throws it
+				var refusal = @:privateAccess AssetLibrary.__manifestRefusal(manifest);
+
+				if (refusal != null)
+				{
+					promise.error(refusal);
+					return;
+				}
+				#end
+
 				var library = AssetLibrary.fromManifest(manifest);
 
 				if (library == null)
@@ -629,12 +649,12 @@ class Assets
 				else
 				{
 					libraries.set(id, library);
-					library.onChange.add(onChange.dispatch);
+					library.onChange.add(library_onChange);
 					promise.completeWith(library.load());
 				}
 			}).onError(function(error)
 			{
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				promise.error('Unable to load asset library "$id" from manifest "$path" (root "$rootPath"): ${Std.string(error)}. Verify that the manifest and its packaged assets exist relative to this path.');
 				#else
 					promise.error("There is no asset library with an ID of \"" + id + "\"");
@@ -646,9 +666,9 @@ class Assets
 		return promise.future;
 	}
 
-	public static function loadText(id:String #if (lime >= "8.4.0-rc.1"), useCache:Bool = false #end):Future<String>
+	public static function loadText(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):Future<String>
 	{
-		return cast loadAsset(id, TEXT, #if (lime >= "8.4.0-rc.1") useCache #else false #end);
+		return cast loadAsset(id, TEXT, #if (lime >= "8.4.0") useCache #else false #end);
 	}
 
 	public static function registerLibrary(name:String, library:AssetLibrary):Void
@@ -696,7 +716,7 @@ class Assets
 		if (library != null)
 		{
 			cache.clear(name + ":");
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			if (name == "default")
 			{
 				for (id in library.list(null))

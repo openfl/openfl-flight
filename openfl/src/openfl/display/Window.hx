@@ -94,7 +94,7 @@ class Window #if !flash extends LimeWindow #end
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __maximized:Bool;
 	@:noCompletion private var __minimized:Bool;
-	#if !(lime >= "8.4.0-rc.1")
+	#if !(lime >= "8.4.0")
 	// lime.ui.Window declares it in the Lime 8.4 mode
 	@:noCompletion private var __scale:Float;
 	#end
@@ -704,7 +704,7 @@ class Window #if !flash extends LimeWindow #end
 		__frameRate = Reflect.field(attributes, "frameRate") ?? 60.0;
 		#if openfl_flight_desktop_window
 		// As Lime's windows: the first window's attributes set the loop's frame rate, profile and vsync
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		@:privateAccess application.__seedFrameConfiguration(attributes);
 		#else
 		@:privateAccess application.desktopFrameRate = __frameRate;
@@ -1731,7 +1731,7 @@ class Window #if !flash extends LimeWindow #end
 	{
 		// As Lime's windows: a window's frame rate paces the application's loop
 		#if openfl_flight_desktop_window
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		@:privateAccess application.__setFrameRateFromWindow(value);
 		#else
 		@:privateAccess application.desktopFrameRate = value;

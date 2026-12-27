@@ -8,7 +8,7 @@ enum SensorType
 	**/
 	ACCELEROMETER;
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Reports how fast the device turns around its x, y and z axes, in
 		radians per second. It starts disabled: set `Sensor.enabled` to start

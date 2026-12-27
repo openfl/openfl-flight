@@ -1,6 +1,6 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 /**
 	Describes one queue family on a Vulkan physical device.
 

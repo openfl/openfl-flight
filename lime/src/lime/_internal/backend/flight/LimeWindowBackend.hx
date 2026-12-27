@@ -1,7 +1,7 @@
 package lime._internal.backend.flight;
 
 import lime.ui.Window;
-#if (lime >= "8.4.0-rc.1" && !(js && html5))
+#if (lime >= "8.4.0" && !(js && html5))
 import lime._internal.backend.native.NativeMenu;
 #end
 
@@ -37,7 +37,7 @@ class LimeWindowBackend
 	}
 	#end
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/** The window's drags, made as the window is first asked to take or start one **/
 	public var drag(get, never):WindowDragDrop;
 

@@ -18,7 +18,7 @@ class IOSHelper
 		an arm64 simulator build. `-x86_64` asks for an x86_64 build. With `tvos`, for
 		the Apple TV simulator.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function useArm64Simulator(project:HXProject, tvos:Bool = false):Bool
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function useArm64Simulator(project:HXProject, tvos:Bool = false):Bool
 	{
 		if (project.targetFlags.exists("x86_64")
 			|| project.targetFlags.exists("i386")
@@ -66,7 +66,7 @@ class IOSHelper
 		as libhxcpp does and hxcpp up to 4.3 does not. With `tvos`, for the Apple TV
 		simulator.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function buildsArm64Simulator(buildLibrary:String = "hxcpp", tvos:Bool = false):Bool
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function buildsArm64Simulator(buildLibrary:String = "hxcpp", tvos:Bool = false):Bool
 	{
 		try
 		{
@@ -89,7 +89,7 @@ class IOSHelper
 		hxcpp up to 4.3 uses it on macOS only. Read from the hxcpp's own TLS build file,
 		so an hxcpp that does not ask for it is built as before.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function linksSecurityFramework(buildLibrary:String = "hxcpp"):Bool
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function linksSecurityFramework(buildLibrary:String = "hxcpp"):Bool
 	{
 		try
 		{
@@ -148,7 +148,7 @@ class IOSHelper
 		file timestamps. An application adds its own with
 		`<config:ios privacy-accessed-api="TYPE REASON..." />`, or `config:tvos`.
 	**/
-	#if !(lime >= "8.4.0-rc.1") @:noCompletion #end public static function privacyAccessedAPITypes(project:HXProject, platform:String = "ios"):Array<{type:String, reasons:Array<String>}>
+	#if !(lime >= "8.4.0") @:noCompletion #end public static function privacyAccessedAPITypes(project:HXProject, platform:String = "ios"):Array<{type:String, reasons:Array<String>}>
 	{
 		var privacyTypes:Array<{type:String, reasons:Array<String>}> = [
 			{type: "NSPrivacyAccessedAPICategorySystemBootTime", reasons: ["35F9.1"]},

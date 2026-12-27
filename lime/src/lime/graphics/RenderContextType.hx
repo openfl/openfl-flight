@@ -40,7 +40,7 @@ package lime.graphics;
 	**/
 	var WEBGL = "webgl";
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Describes a Vulkan render context
 	**/

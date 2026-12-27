@@ -2,8 +2,8 @@
   "name": "lime",
   "url": "https://github.com/flighthq/openfl-flight",
   "license": "MIT",
-  "description": "The Lime 8.3.2 API on Flight",
-  "version": "8.3.2",
+  "description": "The Lime 8.4.0 API on Flight",
+  "version": "8.4.0",
   "classPath": "src",
   "releasenote": "Initial Flight-backed Lime package scaffold",
   "dependencies": {

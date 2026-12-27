@@ -32,7 +32,7 @@ class AssetManifestCodec
 		}
 		else
 		{
-			#if (lime >= "8.4.0-rc.1")
+			#if (lime >= "8.4.0")
 			final source:Dynamic = try Json.parse(data) catch (_:Dynamic) null;
 			if (source == null)
 			{
@@ -48,17 +48,17 @@ class AssetManifestCodec
 				if (Reflect.hasField(source, "libraryType")) manifest.libraryType = source.libraryType;
 				if (Reflect.hasField(source, "rootPath")) manifest.rootPath = source.rootPath;
 				if (Reflect.hasField(source, "libraryArgs")) manifest.libraryArgs = source.libraryArgs;
-				#if (lime >= "8.4.0-rc.1")
+				#if (lime >= "8.4.0")
 				if (Reflect.hasField(source, "version")) manifest.version = source.version;
 				#end
 				if (Reflect.hasField(source, "assets"))
 				{
-					manifest.assets = Reflect.hasField(source, "version") && source.version <= 2 ? Unserializer.run(source.assets) : source.assets;
+					manifest.assets = Reflect.hasField(source, "version") && source.version <= 2 ? unserializeAssets(source.assets) : source.assets;
 				}
 				if (rootPath != null && rootPath != "")
 				{
 					if (manifest.rootPath == null || manifest.rootPath == "") manifest.rootPath = rootPath;
-					#if (lime >= "8.4.0-rc.1")
+					#if (lime >= "8.4.0")
 					else if (!absolutePath(manifest.rootPath)) manifest.rootPath = rootPath + "/" + manifest.rootPath;
 					#else
 					else manifest.rootPath = rootPath + "/" + manifest.rootPath;
@@ -70,7 +70,31 @@ class AssetManifestCodec
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
+	// As Lime 8.4.0: under lime_asset_access a serialized asset list can name classes and enums, which the
+	// unserializer makes by name, so each is asked about as a class a manifest names for its library is
+	private static function unserializeAssets(assets:String):Dynamic
+	{
+		#if (lime_asset_access && !macro)
+		final unserializer = new Unserializer(assets);
+		unserializer.setResolver({
+			resolveClass: name -> {
+				final refusal = @:privateAccess lime.utils.AssetLibrary.__classRefusal(name);
+				if (refusal != null) throw refusal;
+				Type.resolveClass(name);
+			},
+			resolveEnum: name -> {
+				final refusal = @:privateAccess lime.utils.AssetLibrary.__classRefusal(name);
+				if (refusal != null) throw refusal;
+				Type.resolveEnum(name);
+			}
+		});
+		return unserializer.unserialize();
+		#else
+		return Unserializer.run(assets);
+		#end
+	}
+
 	private static inline function absolutePath(path:String):Bool
 	{
 		if (Path.isAbsolute(path)) return true;

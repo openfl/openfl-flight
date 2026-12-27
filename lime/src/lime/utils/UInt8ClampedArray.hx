@@ -158,7 +158,7 @@ abstract UInt8ClampedArray(ArrayBufferView) from ArrayBufferView to ArrayBufferV
 
 	@:noCompletion
 	@:arrayAccess #if (haxe_ver >= 4.0) extern #else @:extern #end
-	public inline function __set(idx:Int, val:#if (lime >= "8.4.0-rc.1") Int #else UInt #end)
+	public inline function __set(idx:Int, val:#if (lime >= "8.4.0") Int #else UInt #end)
 	{
 		// An Int, since a negative UInt reads as a value above 255. Outside the view,
 		// debug builds ignore the write, as ECMAScript does

@@ -3,6 +3,7 @@ package lime.utils;
 #if (js && !doc_gen)
 typedef ArrayBufferView = #if haxe4 js.lib.ArrayBufferView #else js.html.ArrayBufferView #end;
 #else
+import haxe.io.FPHelper;
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -48,7 +49,7 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	function initTypedArray(view:ArrayBufferView)
 	{
 		byteOffset = 0;
@@ -155,7 +156,7 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	public function set<T>(view:ArrayBufferView = null, array:Array<T> = null, offset:Int = 0):Void
 	{
 		if (view != null && array == null)
@@ -220,7 +221,7 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	static function copyOf(view:ArrayBufferView):ArrayBufferView
 	{
 		var copy = new ArrayBufferView(null, view.type);
@@ -247,7 +248,7 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	function subarray<T_subarray>(begin:Int, end:Null<Int> = null):T_subarray
 	{
 		// As in ECMAScript, negative indices count back from the end, and both
@@ -413,7 +414,7 @@ class ArrayBufferView
 	// Non-spec
 	#if !no_typedarray_inline
 	#end
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	function copyFromArray(array:Array< #if hl Dynamic #else Float #end>, offset:Int = 0)
 	{
 		var len = array.length;
@@ -773,7 +774,7 @@ abstract TypedArrayType(Int) from Int to Int
 	#if (haxe_ver >= 4.0) extern #else @:extern #end
 	inline
 	#end
-	public static function setUint8Clamped(buffer:ArrayBuffer, byteOffset:Int, value:#if (lime >= "8.4.0-rc.1") Float #else UInt #end)
+	public static function setUint8Clamped(buffer:ArrayBuffer, byteOffset:Int, value:#if (lime >= "8.4.0") Float #else UInt #end)
 	{
 		setUint8(buffer, byteOffset, _clamp(value));
 	}
@@ -1104,11 +1105,7 @@ abstract TypedArrayType(Int) from Int to Int
 	#end
 	public static function getFloat32_BE(buffer:ArrayBuffer, byteOffset:Int):Float
 	{
-		#if cpp
-		untyped return __global__.__hxcpp_memory_get_float(buffer.getData(), byteOffset);
-		#else
-		return buffer.getFloat(byteOffset);
-		#end
+		return FPHelper.i32ToFloat(getInt32_BE(buffer, byteOffset));
 	}
 
 	#if !no_typedarray_inline
@@ -1133,14 +1130,11 @@ abstract TypedArrayType(Int) from Int to Int
 	#end
 	public static function setFloat32_BE(buffer:ArrayBuffer, byteOffset:Int, value:Float)
 	{
-		#if cpp
-		untyped __global__.__hxcpp_memory_set_float(buffer.getData(), byteOffset, value);
-		#else
 		#if neko
 		if (value == null) value = 0;
 		#end
-		buffer.setFloat(byteOffset, value);
-		#end
+
+		setInt32_BE(buffer, byteOffset, FPHelper.floatToI32(value));
 	}
 
 	#if !no_typedarray_inline
@@ -1162,11 +1156,8 @@ abstract TypedArrayType(Int) from Int to Int
 	#end
 	public static function getFloat64_BE(buffer:ArrayBuffer, byteOffset:Int):Float
 	{
-		#if cpp
-		untyped return __global__.__hxcpp_memory_get_double(buffer.getData(), byteOffset);
-		#else
-		return buffer.getDouble(byteOffset);
-		#end
+		// The high word comes first
+		return FPHelper.i64ToDouble(getInt32_BE(buffer, byteOffset + 4), getInt32_BE(buffer, byteOffset));
 	}
 
 	#if !no_typedarray_inline
@@ -1191,14 +1182,15 @@ abstract TypedArrayType(Int) from Int to Int
 	#end
 	public static function setFloat64_BE(buffer:ArrayBuffer, byteOffset:Int, value:Float)
 	{
-		#if cpp
-		untyped __global__.__hxcpp_memory_set_double(buffer.getData(), byteOffset, value);
-		#else
 		#if neko
 		if (value == null) value = 0;
 		#end
-		buffer.setDouble(byteOffset, value);
-		#end
+
+		var bits = FPHelper.doubleToI64(value);
+
+		// The high word comes first
+		setInt32_BE(buffer, byteOffset, bits.high);
+		setInt32_BE(buffer, byteOffset + 4, bits.low);
 	}
 
 	// Internal
@@ -1209,7 +1201,7 @@ abstract TypedArrayType(Int) from Int to Int
 	// clamp a Int to a 0-255 Uint8 (for Uint8Clamped array)
 	static function _clamp(_in:Float):Int
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		if (!(_in > 0)) return 0;
 		if (_in >= 255) return 255;
 		return Std.int(_in);

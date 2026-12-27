@@ -1,6 +1,6 @@
 package lime.system;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 /**
 	How accurate the locations from `Geolocation` should be, from the finest

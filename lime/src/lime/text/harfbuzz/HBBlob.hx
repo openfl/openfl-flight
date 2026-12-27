@@ -78,9 +78,9 @@ abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
 		#end
 	}
 
-	@:noCompletion private #if (lime < "8.4.0-rc.1") inline #end function get_dataWritable():DataPointer
+	@:noCompletion private #if (lime < "8.4.0") inline #end function get_dataWritable():DataPointer
 	{
-		#if (lime >= "8.4.0-rc.1")
+		#if (lime >= "8.4.0")
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 		// hb_blob_get_data_writable(): none once the blob is immutable, and read-only data is copied first, the
 		// blob then reading the copy

@@ -198,6 +198,8 @@ typedef WindowOperations =
 	final textInputEnabled:Void->Bool;
 	final setTextInputEnabled:Bool->Bool;
 	@:optional final setTextInputRect:TextInputRectangle->Void;
+	/** Tells a keyboard on the screen the kind of text and what its return key says (Lime 8.4); kept only elsewhere **/
+	@:optional final setTextInputType:(String, String)->Void;
 	final exitCode:Void->Int;
 }
 

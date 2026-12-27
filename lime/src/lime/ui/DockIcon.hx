@@ -1,6 +1,6 @@
 package lime.ui;
 
-#if (lime >= "8.4.0-rc.1")
+#if (lime >= "8.4.0")
 
 import lime.graphics.Image;
 

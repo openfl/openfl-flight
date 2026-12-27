@@ -77,7 +77,7 @@ class AudioSource
 		#end
 	}
 
-	#if (lime >= "8.4.0-rc.1")
+	#if (lime >= "8.4.0")
 	/**
 		Plays or resumes each of `sources`, so they begin at the same moment. On native targets they start in one
 		`alSourcePlayv`, in the same mixer update, rather than in whichever one each `play()` happened to reach (a

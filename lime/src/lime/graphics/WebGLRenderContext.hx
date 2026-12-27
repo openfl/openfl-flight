@@ -76,7 +76,7 @@ import lime.utils.Float32Array;
 @:transitive
 abstract WebGLRenderContext(WebGL2RenderContext)
 {
-	public function bufferData(target:Int, srcData:#if (!js || !html5 || display) ArrayBufferView #else Dynamic #end, usage:Int):Void
+	public function bufferData(target:Int, srcData:#if (!js || !html5 || display) GLBufferDataSource #else Dynamic #end, usage:Int):Void
 	{
 		this.bufferData(target, srcData, usage);
 	}
@@ -179,6 +179,7 @@ abstract WebGLRenderContext(WebGL2RenderContext)
 }
 #elseif (openfl_flight_native_host && (hl || cpp))
 import lime.graphics.opengl.GL;
+import lime.graphics.opengl.GLBufferDataSource;
 import lime.graphics.opengl.GLUniformLocation;
 import lime.utils.ArrayBufferView;
 import lime.utils.Float32Array;
@@ -234,7 +235,7 @@ import lime.utils.Float32Array;
 @:transitive
 abstract WebGLRenderContext(WebGL2RenderContext)
 {
-	public function bufferData(target:Int, srcData:ArrayBufferView, usage:Int):Void
+	public function bufferData(target:Int, srcData:GLBufferDataSource, usage:Int):Void
 	{
 		this.bufferData(target, srcData, usage);
 	}
