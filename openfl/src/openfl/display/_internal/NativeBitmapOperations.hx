@@ -149,17 +149,58 @@ class NativeBitmapOperations
 	private static function run(operation:String, source:BitmapRegion, dest:BitmapRegion, args:Array<Dynamic>,
 			?map:BitmapRegion, ?output:Bytes, allowUnavailable:Bool = false):Int
 	{
-		final request = Bytes.ofString(haxe.Json.stringify({
-			operation: operation,
-			source: source.bounds,
-			dest: dest == null ? null : dest.bounds,
-			map: map == null ? null : map.bounds,
-			args: args
-		}));
+		// The JSON haxe.Json writes for these fields, without its reflection: an operation runs per copy, fill and draw
+		final buffer = new StringBuf();
+		buffer.add('{"operation":"');
+		buffer.add(operation);
+		buffer.add('","source":');
+		writeBounds(buffer, source.bounds);
+		buffer.add(',"dest":');
+		writeBounds(buffer, dest == null ? null : dest.bounds);
+		buffer.add(',"map":');
+		writeBounds(buffer, map == null ? null : map.bounds);
+		buffer.add(',"args":[');
+		for (index in 0...args.length)
+		{
+			if (index > 0) buffer.add(",");
+			writeValue(buffer, args[index]);
+		}
+		buffer.add("]}");
+		final request = Bytes.ofString(buffer.toString());
 		final count = BitmapAbi.operation(source.bitmap, dest == null ? null : dest.bitmap, map == null ? null : map.bitmap,
 			pointer(request), request.length, output == null ? null : pointer(output), output == null ? 0 : output.length);
 		if (count < 0 && !allowUnavailable) throw new haxe.Exception('Flight could not perform bitmap $operation.');
 		return count;
+	}
+
+	private static function writeBounds(buffer:StringBuf, bounds:Array<Null<Int>>):Void
+	{
+		if (bounds == null)
+		{
+			buffer.add("null");
+			return;
+		}
+		buffer.add("[");
+		for (index in 0...bounds.length)
+		{
+			if (index > 0) buffer.add(",");
+			final value = bounds[index];
+			buffer.add(value == null ? "null" : Std.string(value));
+		}
+		buffer.add("]");
+	}
+
+	private static function writeValue(buffer:StringBuf, value:Dynamic):Void
+	{
+		if (value == null) buffer.add("null");
+		else if (Std.isOfType(value, Bool)) buffer.add(value ? "true" : "false");
+		else if (Std.isOfType(value, Int)) buffer.add(Std.string(value));
+		else if (Std.isOfType(value, Float))
+		{
+			final number:Float = value;
+			buffer.add(Math.isFinite(number) ? Std.string(number) : "null");
+		}
+		else buffer.add(haxe.Json.stringify(value));
 	}
 
 	private static inline function pointer(bytes:Bytes):BitmapBytes
