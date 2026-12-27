@@ -214,8 +214,6 @@ class Video extends DisplayObject
 		if (__stream?.__desktopVideoRetainFrame != true) return __stream?.__desktopVideoHeight ?? 0;
 		final height = flight.Texture.getTextureHeightTexture(__desktopSurface.texture);
 		return height < 0 ? 0 : height;
-		#elseif openfl_flight_native_host
-		return 0;
 		#else
 		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceHeight(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
 		#end
@@ -228,8 +226,6 @@ class Video extends DisplayObject
 		if (__stream?.__desktopVideoRetainFrame != true) return __stream?.__desktopVideoWidth ?? 0;
 		final width = flight.Texture.getTextureWidthTexture(__desktopSurface.texture);
 		return width < 0 ? 0 : width;
-		#elseif openfl_flight_native_host
-		return 0;
 		#else
 		return __flightResource == null ? 0 : Std.int(FlightVideo.getVideoResourceWidth(#if (js && flight_esm) FlightHostWeb.webHostVideo, #end __flightResource));
 		#end
