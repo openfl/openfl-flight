@@ -1,0 +1,13 @@
+{
+  "list": [
+    "assets/hello.txt",
+    "assets/nested/data.txt",
+    "embedded.txt"
+  ],
+  "manifest": [
+    "assets/hello.txt",
+    "assets/nested/data.txt",
+    "embedded.txt"
+  ],
+  "manifestFile": true
+}
