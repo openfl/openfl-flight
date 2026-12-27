@@ -187,7 +187,8 @@ def unused_helpers(text, main=""):
     while True:
         for match in HELPER.finditer(text):
             name = match[1]
-            if name.startswith("test") or name in LIFECYCLE:
+            # A property's accessor is called through the property, never by its name
+            if name.startswith(("test", "get_", "set_")) or name in LIFECYCLE:
                 continue
             span = SUITE.method_span(text, name)
             if span is None:
