@@ -74,8 +74,126 @@ class FlightDesktopText
 	public static function setFormats(node:FlightNode, base:Dynamic, ranges:Array<Array<Dynamic>>):Void
 		setEncodedFormats(node, encodeFormats(base, ranges));
 
+	// The formats as JSON, written field by field: TextField syncs them on every property change, and Json.stringify
+	// walks each format by reflection
 	public static function encodeFormats(base:Dynamic, ranges:Array<Array<Dynamic>>):String
-		return Json.stringify({base: base, ranges: ranges});
+	{
+		final buffer = new StringBuf();
+		buffer.add('{"base":');
+		writeFormat(buffer, base);
+		buffer.add(',"ranges":[');
+		for (index in 0...ranges.length)
+		{
+			final range = ranges[index];
+			if (index > 0) buffer.add(",");
+			buffer.add("[");
+			writeNumber(buffer, range[0]);
+			buffer.add(",");
+			writeNumber(buffer, range[1]);
+			buffer.add(",");
+			writeFormat(buffer, range[2]);
+			buffer.add("]");
+		}
+		buffer.add("]}");
+		return buffer.toString();
+	}
+
+	static function writeFormat(buffer:StringBuf, format:Dynamic):Void
+	{
+		buffer.add("{");
+		var first = true;
+		inline function key(name:String):Void
+		{
+			if (!first) buffer.add(",");
+			first = false;
+			buffer.add('"');
+			buffer.add(name);
+			buffer.add('":');
+		}
+		inline function text(name:String, value:Null<String>):Void
+			if (value != null)
+			{
+				key(name);
+				writeString(buffer, value);
+			}
+		inline function flag(name:String, value:Null<Bool>):Void
+			if (value != null)
+			{
+				key(name);
+				buffer.add(value ? "true" : "false");
+			}
+		inline function number(name:String, value:Dynamic):Void
+			if (value != null)
+			{
+				key(name);
+				writeNumber(buffer, value);
+			}
+		text("align", format.align);
+		number("blockIndent", format.blockIndent);
+		flag("bold", format.bold);
+		flag("bullet", format.bullet);
+		number("color", format.color);
+		text("font", format.font);
+		number("indent", format.indent);
+		flag("italic", format.italic);
+		flag("kerning", format.kerning);
+		number("leading", format.leading);
+		number("leftMargin", format.leftMargin);
+		number("letterSpacing", format.letterSpacing);
+		number("rightMargin", format.rightMargin);
+		number("size", format.size);
+		flag("strikethrough", format.strikethrough);
+		final tabStops:Array<Float> = format.tabStops;
+		if (tabStops != null)
+		{
+			key("tabStops");
+			buffer.add("[");
+			for (index in 0...tabStops.length)
+			{
+				if (index > 0) buffer.add(",");
+				writeNumber(buffer, tabStops[index]);
+			}
+			buffer.add("]");
+		}
+		text("target", format.target);
+		flag("underline", format.underline);
+		text("url", format.url);
+		buffer.add("}");
+	}
+
+	// As Json.stringify writes a number: non-finite values as null
+	static function writeNumber(buffer:StringBuf, value:Float):Void
+		buffer.add(Math.isFinite(value) ? Std.string(value) : "null");
+
+	// As Json.stringify quotes a string
+	static function writeString(buffer:StringBuf, value:String):Void
+	{
+		buffer.add('"');
+		// Runs of characters that need no escape are copied whole, so text outside the BMP keeps its code units
+		var run = 0;
+		for (index in 0...value.length)
+		{
+			final code = StringTools.fastCodeAt(value, index);
+			if (code >= 0x20 && code != '"'.code && code != '\\'.code) continue;
+			if (index > run) buffer.add(value.substr(run, index - run));
+			run = index + 1;
+			switch (code)
+			{
+				case '"'.code: buffer.add('\\"');
+				case '\\'.code: buffer.add('\\\\');
+				case '\n'.code: buffer.add('\\n');
+				case '\r'.code: buffer.add('\\r');
+				case '\t'.code: buffer.add('\\t');
+				case 8: buffer.add('\\b');
+				case 12: buffer.add('\\f');
+				default:
+					buffer.add('\\u');
+					buffer.add(StringTools.hex(code, 4));
+			}
+		}
+		if (value.length > run) buffer.add(value.substr(run, value.length - run));
+		buffer.add('"');
+	}
 
 	public static function setEncodedFormats(node:FlightNode, formats:String):Void
 	{
