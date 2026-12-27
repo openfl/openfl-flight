@@ -24,6 +24,9 @@ if [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then browser_di
 out="${FLIGHT_GATE_OUT:-$PWD/build/test/flight-app}"
 api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/public-api-diff.txt" || api_status=$?
+# lime-flight's Lime 8.4.0 public API on every profile, against the committed snapshot (no Lime release needed)
+lime_api_status=0
+node scripts/check-public-api.mjs --lime-api lime "$out/lime-public-api-diff.txt" || lime_api_status=$?
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
 node scripts/check-user-build-env.mjs
 # The npm package's Haxe entry with the package build's own class paths and defines: it needs no npm reference, Royale
@@ -383,4 +386,5 @@ $browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$
   features/events/HandlingKeyboardEvents features/events/HandlingMouseEvents \
   features/media/PlayingSound features/media/PlayingVideo features/text/AddingText generator-openfl/as3
 if [ "$api_status" -ne 0 ]; then exit "$api_status"; fi
+if [ "$lime_api_status" -ne 0 ]; then exit "$lime_api_status"; fi
 exit "$npm_api_status"
