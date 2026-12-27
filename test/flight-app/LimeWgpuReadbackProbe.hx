@@ -19,7 +19,7 @@ class LimeWgpuReadbackProbe
 		final app = new openfl.display.Application();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final desktop = app.createWindow(cast {title: "Lime frame readback", width: 48, height: 32, flightBackend: backend});
-		final native = limeApp.window;
+		final native:lime.ui.Window = desktop;
 		if ((native.context.type == RenderContextType.CUSTOM) != (backend == "winit"))
 			throw "The Lime window borrowed another renderer.";
 		desktop.stage.color = 0x344556;
@@ -78,7 +78,11 @@ class LimeWgpuReadbackProbe
 				native.resize(56, 36);
 			}
 		});
+		#if stock_lime_readback
 		limeApp.exec();
+		#else
+		app.exec();
+		#end
 	}
 
 	static function pixel(image:Image, x:Int, y:Int):String

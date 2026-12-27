@@ -7,11 +7,12 @@ class SharedLimeMouseDesktopSmoke
 {
 	static function main():Void
 	{
-		final limeApp = new LimeMouseApplication();
-		final app = new Application();
+		// openfl's Application is the Lime application and its Window the Lime window, as in stock OpenFL
+		final app = new LimeMouseApplication();
+		final limeApp = app;
 		final window = app.createWindow(cast {title: "Shared Lime Mouse Smoke", width: 112, height: 80, storageRoot: Sys.args()[0],
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
-		final shared = limeApp.window;
+		final shared:lime.ui.Window = window;
 		if (lime.app.Application.current != limeApp || limeApp.created != shared)
 			throw "The Lime application did not observe the primary window on creation.";
 		final actions:Array<String> = [];
@@ -63,7 +64,7 @@ class SharedLimeMouseDesktopSmoke
 	}
 }
 
-private class LimeMouseApplication extends lime.app.Application
+private class LimeMouseApplication extends Application
 {
 	public final actions:Array<String> = [];
 	public var created(default, null):lime.ui.Window;

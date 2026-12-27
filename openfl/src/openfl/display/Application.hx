@@ -296,7 +296,16 @@ class Application #if !flash extends LimeApplication #end
 		}
 		#end
 		#if openfl_flight_native_host
-		if (__desktopWindows.length == 0) __requestDesktopExit(0);
+		// Inside exec the loop ends with this code; with no loop running the application exits now, as stock Lime's
+		// does when its last window closes, so its exit handlers (audio and the shared services) run
+		if (__desktopWindows.length == 0)
+		{
+			#if (openfl_flight_desktop_window && (hl || cpp))
+			if (desktopRunning) __requestDesktopExit(0); else __exit(0);
+			#else
+			__requestDesktopExit(0);
+			#end
+		}
 		#else
 		super.__checkForAllWindowsClosed();
 		#end

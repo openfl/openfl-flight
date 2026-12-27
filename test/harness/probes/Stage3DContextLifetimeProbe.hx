@@ -23,7 +23,7 @@ class Stage3DContextLifetimeProbe
 		final lime = new lime.app.Application();
 		final app = new Application();
 		final window = app.createWindow(cast {width: 64, height: 48 #if sys, storageRoot: Sys.args()[0], flightBackend: "sdl" #end});
-		final render = lime.window.context;
+		final render = window.context;
 		final gl:RenderGL = #if (js && html5) cast render.webgl2 #else render #end;
 		check(gl != null, "The window must provide GL for the Stage3D lifetime probe.");
 		final other = @:privateAccess new Context3D(window.stage);
