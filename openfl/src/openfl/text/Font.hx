@@ -18,7 +18,7 @@ import haxe.io.Bytes;
 #end
 import openfl.utils.ByteArray;
 import openfl.utils.Future;
-#if (!lime_flight && lime)
+#if lime
 import lime.text.Font as LimeFont;
 #end
 
@@ -570,12 +570,20 @@ class Font #if (!lime_flight && lime) extends LimeFont #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
+	// As stock OpenFL makes an openfl.text.Font of a lime.text.Font its Assets return. Until this class extends
+	// lime.text.Font as stock's does, it takes the family the Lime font registered with Flight, and its file
 	@:noCompletion private function __fromLimeFont(font:LimeFont):Void
 	{
-		__copyFrom(font);
+		if (font == null) return;
+		// The Lime font registered its face with Flight under its name, which shaping finds it by
+		fontType = FontType.EMBEDDED;
+		__loadedFamily = font.name;
+		__fullName = font.name;
 		#if (flight >= "0.6.0" && (hl || cpp))
 		__fontName = font.name;
+		__loadedPath = @:privateAccess font.__fontPath;
+		if (font.name != null) __desktopFontFamilies.set(font.name.toLowerCase(), true);
 		#else
 		if (__flightFont == null)
 			__flightFont = FlightFont.createFontResource(font.name);

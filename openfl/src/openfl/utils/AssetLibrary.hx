@@ -1,7 +1,7 @@
 package openfl.utils;
 
 import openfl.display.MovieClip;
-#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+#if (!lime && js && flight_esm)
 import openfl.display.BitmapData;
 #if (js && flight_esm)
 import openfl.utils._internal.FlightSWFLiteLibrary;
@@ -9,7 +9,7 @@ import openfl.utils._internal.FlightSWFLiteLibrary;
 import openfl.media.Sound;
 import openfl.text.Font;
 #end
-#if (!lime_flight && lime)
+#if lime
 import lime.graphics.Image;
 import lime.media.AudioBuffer;
 import lime.text.Font;
@@ -22,13 +22,13 @@ import lime.utils.Bytes;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
-class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
+class AssetLibrary #if lime extends LimeAssetLibrary #end
 {
-	#if (!lime_flight && lime)
+	#if lime
 	@:noCompletion private var __proxy:LimeAssetLibrary;
 	#end
 
-	#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+	#if (!lime && js && flight_esm)
 	private var __basePath:String;
 	#if (js && flight_esm)
 	private var __swfDataPath:String;
@@ -43,7 +43,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 
 	public function new()
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		super();
 		#end
 	}
@@ -53,7 +53,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		return false;
 	}
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function exists(id:String, type:String):Bool
 	{
 		if (__proxy != null)
@@ -68,7 +68,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#else
 	public function exists(id:String, type:String):Bool
 	{
-		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!lime && js && flight_esm)
 		if (__hasMovieClip(id, type)) return true;
 		final asset = __assets.get(id);
 		if (asset == null) return false;
@@ -83,7 +83,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 
 	public static function fromBundle(bundle:AssetBundle):AssetLibrary
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		var library = LimeAssetLibrary.fromBundle(bundle);
 
 		if (library != null)
@@ -110,7 +110,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 
 	public static function fromBytes(bytes:ByteArray, rootPath:String = null):AssetLibrary
 	{
-		#if ((!lime_flight && lime) || (js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#if (lime || (js && flight_esm))
 		return cast fromManifest(AssetManifest.fromBytes(bytes, rootPath));
 		#else
 		return null;
@@ -119,16 +119,16 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 
 	public static function fromFile(path:String, rootPath:String = null):AssetLibrary
 	{
-		#if ((!lime_flight && lime) || (js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#if (lime || (js && flight_esm))
 		return cast fromManifest(AssetManifest.fromFile(path, rootPath));
 		#else
 		return null;
 		#end
 	}
 
-	public static function fromManifest(manifest:AssetManifest):#if (java && (!lime_flight && lime)) LimeAssetLibrary #else AssetLibrary #end
+	public static function fromManifest(manifest:AssetManifest):#if (java && lime) LimeAssetLibrary #else AssetLibrary #end
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		var library = LimeAssetLibrary.fromManifest(manifest);
 
 		if (library != null)
@@ -148,14 +148,14 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		{
 			return null;
 		}
-		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#elseif (js && flight_esm)
 		return __fromManifest(manifest);
 		#else
 		return null;
 		#end
 	}
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getAsset(id:String, type:String):Dynamic
 	{
 		if (__proxy != null)
@@ -169,7 +169,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getAudioBuffer(id:String):AudioBuffer
 	{
 		if (__proxy != null)
@@ -183,7 +183,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getBytes(id:String):Bytes
 	{
 		if (__proxy != null)
@@ -197,7 +197,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getFont(id:String):Font
 	{
 		if (__proxy != null)
@@ -211,7 +211,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getImage(id:String):Image
 	{
 		if (__proxy != null)
@@ -227,13 +227,13 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 
 	public function getMovieClip(id:String):MovieClip
 	{
-		#if (js && flight_esm && !(!lime_flight && lime))
+		#if (js && flight_esm && !lime)
 		if (__swf != null) return __swf.getMovieClip(id);
 		#end
 		return null;
 	}
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getPath(id:String):String
 	{
 		if (__proxy != null)
@@ -248,7 +248,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#else
 	public function getPath(id:String):String
 	{
-		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!lime && js && flight_esm)
 		final asset = __assets.get(id);
 		if (asset == null) return null;
 		final paths:Array<String> = asset.pathGroup;
@@ -259,7 +259,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function getText(id:String):String
 	{
 		if (__proxy != null)
@@ -273,7 +273,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function isLocal(id:String, type:String):Bool
 	{
 		if (__proxy != null)
@@ -288,16 +288,16 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#else
 	public function isLocal(id:String, type:String):Bool
 	{
-		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!lime && js && flight_esm)
 		if (!exists(id, type)) return false;
-		return __getLoaded(id) != null || __hasMovieClip(id, type) #if (hl || cpp) || __localPath(id) != null || __embedded(id) != null #end;
+		return __getLoaded(id) != null || __hasMovieClip(id, type);
 		#else
 		return false;
 		#end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function list(type:String):Array<String>
 	{
 		if (__proxy != null)
@@ -312,7 +312,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#else
 	public function list(type:String):Array<String>
 	{
-		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!lime && js && flight_esm)
 		var ids = [for (id in __assets.keys()) if (exists(id, type)) id];
 		#if (js && flight_esm)
 		if (__swf != null && (type == null || type == (cast AssetType.MOVIE_CLIP : String)))
@@ -328,7 +328,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function loadAsset(id:String, type:String):Future<Dynamic>
 	{
 		if (__proxy != null)
@@ -342,7 +342,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function load():Future<LimeAssetLibrary>
 	{
 		if (__proxy != null)
@@ -356,7 +356,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function loadAudioBuffer(id:String):Future<AudioBuffer>
 	{
 		if (__proxy != null)
@@ -370,7 +370,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function loadBytes(id:String):Future<Bytes>
 	{
 		if (__proxy != null)
@@ -384,7 +384,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function loadFont(id:String):Future<Font>
 	{
 		if (__proxy != null)
@@ -398,14 +398,14 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	public static function loadFromBytes(bytes:ByteArray, rootPath:String = null):#if (java && (!lime_flight && lime)) Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
+	public static function loadFromBytes(bytes:ByteArray, rootPath:String = null):#if (java && lime) Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		return AssetManifest.loadFromBytes(bytes, rootPath).then(function(manifest)
 		{
 			return loadFromManifest(manifest);
 		});
-		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#elseif (js && flight_esm)
 		try
 		{
 			return AssetManifest.loadFromBytes(bytes, rootPath).then(loadFromManifest);
@@ -419,14 +419,14 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		#end
 	}
 
-	public static function loadFromFile(path:String, rootPath:String = null):#if (java && (!lime_flight && lime)) Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
+	public static function loadFromFile(path:String, rootPath:String = null):#if (java && lime) Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		return AssetManifest.loadFromFile(path, rootPath).then(function(manifest)
 		{
 			return loadFromManifest(manifest);
 		});
-		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#elseif (js && flight_esm)
 		if (path == null) return cast Future.withError("An asset manifest needs a path");
 		return AssetManifest.loadFromFile(path, rootPath).then(loadFromManifest);
 		#else
@@ -434,9 +434,9 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		#end
 	}
 
-	public static function loadFromManifest(manifest:AssetManifest):#if (java && (!lime_flight && lime)) Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
+	public static function loadFromManifest(manifest:AssetManifest):#if (java && lime) Future<LimeAssetLibrary> #else Future<AssetLibrary> #end
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		var library:AssetLibrary = cast fromManifest(manifest);
 
 		if (library != null)
@@ -450,7 +450,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		{
 			return cast Future.withError("Could not load asset manifest");
 		}
-		#elseif ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
+		#elseif (js && flight_esm)
 		var library = fromManifest(manifest);
 		return library == null ? cast Future.withError("Unsupported asset manifest") : library.load();
 		#else
@@ -458,7 +458,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		#end
 	}
 
-	#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+	#if (!lime && js && flight_esm)
 	public function load():Future<AssetLibrary>
 	{
 		#if (js && flight_esm)
@@ -529,40 +529,6 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		if (!exists(id, type)) return null;
 		final loaded = __getLoaded(id);
 		if (loaded != null) return loaded;
-		#if (hl || cpp)
-		final path = __localPath(id);
-		if (path != null)
-		{
-			try
-			{
-				final value:Dynamic = switch (__assets.get(id).type)
-				{
-					case AssetType.IMAGE: BitmapData.fromFile(path);
-					case AssetType.FONT: Font.fromFile(path);
-					case AssetType.BINARY: ByteArray.fromFile(path);
-					case AssetType.TEXT: sys.io.File.getContent(path);
-					case AssetType.SOUND, AssetType.MUSIC: Sound.fromFile(path);
-					default: null;
-				};
-				if (value != null) __loaded.set(id, value);
-				return value;
-			}
-			catch (_:Dynamic) {}
-		}
-		#if (flight >= "0.6.0")
-		final embedded = __embedded(id);
-		if (embedded != null)
-		{
-			try
-			{
-				final value = __decodeEmbedded(id, __assets.get(id).type, ByteArray.fromBytes(embedded));
-				if (value != null) __loaded.set(id, value);
-				return value;
-			}
-			catch (_:Dynamic) {}
-		}
-		#end
-		#end
 		return null;
 	}
 
@@ -596,41 +562,6 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		#end
 	}
 
-	#if (hl || cpp)
-	/**
-		The bytes of an asset compiled into the application, as Lime's tools embed an `embed="true"` asset on native:
-		its manifest entry names a class and no path, and `resource` names the Haxe resource holding the file's bytes.
-	**/
-	private function __embedded(id:String):haxe.io.Bytes
-	{
-		final asset = __assets.get(id);
-		if (asset == null || asset.path != null) return null;
-		final resource:String = Reflect.field(asset, "resource");
-		return resource == null ? null : haxe.Resource.getBytes(resource);
-	}
-
-	private function __localPath(id:String):String
-	{
-		final asset = __assets.get(id);
-		final path = __path(asset.path);
-		if (__isFile(path)) return path;
-		final paths:Array<String> = asset.pathGroup;
-		if (paths != null)
-		{
-			for (candidate in paths)
-			{
-				final resolved = __path(candidate);
-				if (__isFile(resolved)) return resolved;
-			}
-		}
-		return null;
-	}
-
-	private static function __isFile(path:String):Bool
-	{
-		return path != null && sys.FileSystem.exists(path) && !sys.FileSystem.isDirectory(path);
-	}
-	#end
 
 	private static function __fromManifest(manifest:AssetManifest):AssetLibrary
 	{
@@ -681,23 +612,10 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		var future:Future<Dynamic>;
 		try
 		{
-			#if (flight >= "0.6.0" && (hl || cpp))
-			final embedded = __embedded(id);
-			if (embedded != null) future = __loadEmbedded(id, asset.type, ByteArray.fromBytes(embedded));
-			else
-			#end
 			future = switch (asset.type)
 			{
 				case AssetType.IMAGE:
-					#if (flight >= "0.6.0" && (hl || cpp))
-					ByteArray.loadFromFile(path).then(bytes -> {
-						final bitmap = BitmapData.fromBytes(bytes);
-						if (bitmap.width == 0 || bitmap.height == 0) return Future.withError('Could not decode image asset $id');
-						return Future.withValue(bitmap);
-					});
-					#else
 					cast BitmapData.loadFromFile(path);
-					#end
 				case AssetType.BINARY: cast ByteArray.loadFromFile(path);
 				case AssetType.TEXT: ByteArray.loadFromFile(path).then(bytes -> Future.withValue(bytes.toString()));
 				case AssetType.FONT: cast __loadFont(path, asset.path);
@@ -727,33 +645,6 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		return promise.future;
 	}
 
-	#if (flight >= "0.6.0" && (hl || cpp))
-	private function __loadEmbedded(id:String, type:AssetType, bytes:ByteArray):Future<Dynamic>
-	{
-		final value = __decodeEmbedded(id, type, bytes);
-		return value == null ? Future.withError('Could not decode asset $id') : Future.withValue(value);
-	}
-
-	// Decodes an embedded asset's bytes as its copied file would be read
-	private static function __decodeEmbedded(id:String, type:AssetType, bytes:ByteArray):Dynamic
-	{
-		return switch (type)
-		{
-			case AssetType.IMAGE:
-				final bitmap = BitmapData.fromBytes(bytes);
-				bitmap == null || bitmap.width == 0 || bitmap.height == 0 ? null : bitmap;
-			case AssetType.BINARY: bytes;
-			case AssetType.TEXT: bytes.toString();
-			case AssetType.FONT:
-				// Matched by its id where a file path would be, as a font copied beside the application is
-				final font = Font.fromBytes(bytes);
-				if (font != null) @:privateAccess font.__loadedPath = id;
-				font;
-			case AssetType.SOUND, AssetType.MUSIC: @:privateAccess Sound.__fromNativeBytes(bytes);
-			default: null;
-		};
-	}
-	#end
 
 	private function __loadFont(path:String, name:String):Future<Font>
 	{
@@ -769,13 +660,11 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 			return null;
 		});
 		return promise.future;
-		#else
-		return __isFile(path) ? Font.loadFromFile(path) : Font.loadFromName(name);
 		#end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function loadImage(id:String):Future<Image>
 	{
 		if (__proxy != null)
@@ -794,7 +683,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 		return Future.withValue(getMovieClip(id));
 	}
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function loadText(id:String):Future<String>
 	{
 		if (__proxy != null)
@@ -808,7 +697,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	}
 	#end
 
-	#if (!lime_flight && lime)
+	#if lime
 	public override function unload():Void
 	{
 		if (__proxy != null)
@@ -823,7 +712,7 @@ class AssetLibrary #if (!lime_flight && lime) extends LimeAssetLibrary #end
 	#else
 	public function unload():Void
 	{
-		#if (!(!lime_flight && lime) && ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp))))
+		#if (!lime && js && flight_esm)
 		final loads = [for (pending in __pending) pending];
 		__loadRevision++;
 		__pending.clear();

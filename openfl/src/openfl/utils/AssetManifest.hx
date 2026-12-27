@@ -1,7 +1,7 @@
 package openfl.utils;
 
 import haxe.io.Bytes;
-#if (!lime_flight && lime)
+#if lime
 import lime.utils.AssetManifest as LimeAssetManifest;
 #else
 import lime._internal.flight.AssetManifestCodec.parse as parseManifest;
@@ -13,9 +13,9 @@ import lime._internal.flight.AssetManifestCodec.serialize as serializeManifest;
 @:fileXml('tags="haxe,release"')
 @:noDebug
 #end
-class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
+class AssetManifest #if lime extends LimeAssetManifest #end
 {
-	#if !(!lime_flight && lime)
+	#if !lime
 	public var assets:Array<Dynamic>;
 	public var libraryArgs:Array<String>;
 	public var libraryType:String;
@@ -26,7 +26,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 
 	public function new()
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		super();
 		#else
 		assets = [];
@@ -87,7 +87,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 
 	public static function fromBytes(bytes:Bytes, rootPath:String = null):AssetManifest
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		var manifest = LimeAssetManifest.fromBytes(bytes, rootPath);
 		return __fromLimeManifest(manifest);
 		#else
@@ -97,7 +97,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 
 	public static function fromFile(path:String, rootPath:String = null):AssetManifest
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		var manifest = LimeAssetManifest.fromFile(path, rootPath);
 		return __fromLimeManifest(manifest);
 		#else
@@ -109,7 +109,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 
 	public static function loadFromBytes(bytes:Bytes, rootPath:String = null):Future<AssetManifest>
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		return LimeAssetManifest.loadFromBytes(bytes, rootPath).then(function(manifest)
 		{
 			return Future.withValue(__fromLimeManifest(manifest));
@@ -121,7 +121,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 
 	public static function loadFromFile(path:String, rootPath:String = null):Future<AssetManifest>
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		return LimeAssetManifest.loadFromFile(path, rootPath).then(function(manifest)
 		{
 			return Future.withValue(__fromLimeManifest(manifest));
@@ -145,7 +145,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 
 	public static function parse(data:String, rootPath:String = null):AssetManifest
 	{
-		#if (!lime_flight && lime)
+		#if lime
 		var manifest = LimeAssetManifest.parse(data, rootPath);
 		return __fromLimeManifest(manifest);
 		#else
@@ -153,7 +153,7 @@ class AssetManifest #if (!lime_flight && lime) extends LimeAssetManifest #end
 		#end
 	}
 
-	#if (!lime_flight && lime)
+	#if lime
 	@:noCompletion private static function __fromLimeManifest(limeManifest:LimeAssetManifest):AssetManifest
 	{
 		var manifest:AssetManifest = null;
