@@ -58,10 +58,37 @@ class Application #if !flash extends LimeApplication #end
 	{
 		#if !flash
 		super();
+		#if (openfl_flight_native_host && (hl || cpp))
+		// Last of all exit listeners, so only when none canceled: Flight's windows are torn down before the
+		// process ends, as when the last window closes
+		onExit.add(__tearDownDesktopOnExit, false, -0x7FFFFFFF);
+		#end
 		#else
 		if (current == null) current = this;
 		#end
 	}
+
+	#if (openfl_flight_native_host && (hl || cpp))
+	@:noCompletion private function __tearDownDesktopOnExit(code:Int):Void
+	{
+		if (openfl.display._internal.FlightDesktopHost.current == null) return;
+		try
+		{
+			openfl.display._internal.FlightDesktopHost.closeAll();
+		}
+		catch (error:haxe.Exception)
+		{
+			try
+			{
+				Sys.stderr().writeString("Flight desktop teardown failed: " + error.message + "\n");
+			}
+			catch (_:haxe.Exception)
+			{
+				// Exit even if stderr is unavailable.
+			}
+		}
+	}
+	#end
 
 	#if !flash
 	// The running application as OpenFL's, which `lime.app.Application.current` is in an OpenFL application

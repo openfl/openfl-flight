@@ -424,25 +424,14 @@ class NativeApplication extends EventDispatcher
 	**/
 	public function exit(code:Int = 0):Void
 	{
-		#if openfl_flight_native_host
-		if (Application.__current() != null) Application.__current().__requestDesktopExit(code);
-		#else
-		if (__hasFlightAppQuitHost()) FlightApp.quitApp(cast __flightHost);
+		#if lime
+		lime.system.System.exit(code);
 		#end
 	}
 
 	@:noCompletion private static inline function __hasFlightAppFocusHost():Bool
 	{
 		#if (js && html5)
-		return true;
-		#else
-		return false;
-		#end
-	}
-
-	@:noCompletion private static inline function __hasFlightAppQuitHost():Bool
-	{
-		#if ((js && html5) || (clay && sys))
 		return true;
 		#else
 		return false;

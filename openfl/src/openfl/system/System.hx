@@ -1,9 +1,10 @@
 package openfl.system;
 
 #if !flash
-#if (openfl_flight_native_host && (hl || cpp))
-import openfl.display._internal.FlightDesktopHost;
-#elseif (js && flight_esm)
+#if lime
+import lime.system.System as LimeSystem;
+#end
+#if (js && flight_esm)
 import flight.esm.Clipboard as FlightClipboard;
 import flight.esm.HostWeb as FlightHostWeb;
 #end
@@ -198,26 +199,8 @@ import hl.Gc;
 	**/
 	public static function exit(code:Int):Void
 	{
-		#if (openfl_flight_native_host && (hl || cpp))
-		if (FlightDesktopHost.current != null)
-		{
-			try
-			{
-				FlightDesktopHost.closeAll();
-			}
-			catch (error:haxe.Exception)
-			{
-				try
-				{
-					Sys.stderr().writeString("Flight desktop teardown failed: " + error.message + "\n");
-				}
-				catch (_:haxe.Exception)
-				{
-					// Exit even if stderr is unavailable.
-				}
-			}
-		}
-		Sys.exit(code);
+		#if lime
+		LimeSystem.exit(code);
 		#end
 	}
 
