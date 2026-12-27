@@ -196,6 +196,36 @@ class FlightPlatform extends PlatformTarget
 			File.saveContent(path, manifest.serialize());
 			hxml += '\n-resource "${path}@flight-manifest-${name}"';
 		}
+		// As Lime's AssetHelper.processLibraries on a native target: each library with an asset that is not embedded also
+		// has its manifest beside the application, in manifest/<library>.json, read from the content folder ("../"),
+		// which AssetLibrary.fromFile can load
+		if (runtime != "web")
+		{
+			for (name in names)
+			{
+				final library = [for (library in project.libraries) if (library.name == name) library][0];
+				if (library != null && library.type != null) continue;
+				final manifest = AssetHelper.createManifest(project, name == "default" ? null : name);
+				var embed = manifest.assets.length == 0 || (library != null && library.embed == true);
+				if (!embed)
+				{
+					embed = true;
+					for (entry in manifest.assets)
+					{
+						if (!Reflect.hasField(entry, "className") || entry.className == null)
+						{
+							embed = false;
+							break;
+						}
+					}
+				}
+				if (embed) continue;
+				manifest.rootPath = "../";
+				final target = outputPath(contentDirectory, "manifest/" + name + ".json", bin);
+				System.mkdir(Path.directory(target));
+				File.saveContent(target, manifest.serialize());
+			}
+		}
 		final coupled = usesOpenFL;
 		write("ManifestResources.hx", {libraries: Json.stringify(names), preload: Json.stringify(preload), coupled: coupled,
 			stockOpenFL: stockOpenFL,
