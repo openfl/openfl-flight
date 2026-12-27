@@ -6,4 +6,4 @@ test/openfl-samples/
 # lime-flight caches its compiled tools here (lime/tools/FlightRunScript.hx)
 lime/.cache/
 # lime-flight's cached Flight library builds (lime/tools/flight/flight-native.mjs)
-lime/.native/
+lime/.native
