@@ -5883,3 +5883,12 @@ command stream at the authored fill commands and paints group by group, each new
 still in effect and a move to the pen. Found through Lime's default icon: its outline stroke was painted over the
 white faces drawn after it. Probe: a stroke-only square, then a white rectangle over its right edge
 (`FFFFFFFF` at the overlap on stock OpenFL 9.5.3 Neko; `FF00FF00` before the change).
+
+**Flash over stock: a line carried across `beginFill` (review ruling, 2026-12-27).** A path that goes on without a
+`moveTo` after `beginFill` (`moveTo(10, 10); lineTo(30, 10); beginFill(...); lineTo(50, 10); ...`). Flash keeps the
+pen: `beginFill` does not move it, and drawing after it continues from the current point, so the segment from (30, 10)
+to (50, 10) is stroked and the fill starts there (Adobe ActionScript 3.0 reference, `Graphics.beginFill` and
+`Graphics.lineTo`: "draws a line ... from the current drawing position"). Stock OpenFL 9.5.3 (Cairo) clears its stroke
+path at `beginFill`, so the segment has no start point and is not drawn (`00000000`); the fill does start at the pen
+on both. openfl-flight draws the segment (`FF00FF00`). Covered by `GraphicsCommandOrderCapture`'s `FLASH_OVER_STOCK`
+case "line carried across beginFill"; its "fill begun at the pen" case matches stock.
