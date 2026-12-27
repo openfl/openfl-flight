@@ -156,7 +156,20 @@ def strip_not_applicable(project, selected):
         span = SUITE.method_span(text, method)
         if span is None:
             raise SystemExit(f"Stale not-applicable entry: {case} no longer exists in {path.relative_to(project)}")
-        path.write_text(text[:span[0]] + text[span[1]:].lstrip("\n"), encoding="utf-8")
+        path.write_text(unused_internals(text[:span[0]] + text[span[1]:].lstrip("\n")), encoding="utf-8")
+
+
+INTERNAL_REFERENCE = re.compile(r"(?m)^(?:import (lime\._internal\.[\w.]+);|@:access\((lime\._internal\.[\w.]+)\))[ \t]*\n")
+
+
+def unused_internals(text):
+    """Drops an import of, or class-level access to, one of Lime's internal classes once no case left in the file
+    names it, so a class whose only use of stock's backend was in a not-applicable case still compiles."""
+    def keep(match):
+        name = (match[1] or match[2]).rpartition(".")[2]
+        rest = INTERNAL_REFERENCE.sub("", text)
+        return match[0] if re.search(r"\b" + re.escape(name) + r"\b", rest) else ""
+    return INTERNAL_REFERENCE.sub(keep, text)
 
 
 def compare(args):

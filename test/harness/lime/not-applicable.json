@@ -56,6 +56,10 @@
     "reason": "calls NativeHTTPRequest.origin, a private helper of Lime's cURL backend, which lime-flight does not have"
   },
   {
+    "case": "net.HTTPRequestTransferTest.testNothingIsLeftRunningOnceTransfersEnd",
+    "reason": "reads NativeHTTPRequest.multiThreadPoolRunning, multiProgressTimer, activeInstances and multiInstances, the private transfer thread and pools of Lime's cURL backend, which lime-flight does not have"
+  },
+  {
     "case": "net.HTTPSTest.testHTTPRequestChecksTheHostACertificateIsFor",
     "reason": "drives Lime's cURL backend directly (HTTPRequest.__backend, its curl handle and CURLOPT_CAINFO) to trust a test certificate; lime-flight's HTTPRequest has no cURL handle"
   },
