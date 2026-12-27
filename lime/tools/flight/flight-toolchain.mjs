@@ -123,6 +123,8 @@ export function preflight({ hashLink = false } = {}) {
     if (compilers.length) missing.push(`a C and C++ compiler with make (${compilers.join(', ')} not found): ${install.compiler}`);
   }
   if (!found('tar', ['--version'])) missing.push(`tar, to unpack the pinned CMake: ${install.tar}`);
+  // build-flight-desktop.mjs keeps each Linux library's symbols with objcopy before Flight strips it
+  if (process.platform === 'linux' && !found('objcopy', ['--version'])) missing.push(`objcopy (binutils), to keep the libraries' symbols: ${install.binutils}`);
   if (missing.length) {
     throw new Error(`Building Flight's native library${hashLink ? ' and its HashLink adapter' : ''} needs:\n` +
       missing.map(item => `  - ${item}`).join('\n') +
@@ -139,17 +141,17 @@ function found(command, commandArgs) {
 // The install commands for the detected system (/etc/os-release ID and ID_LIKE)
 function installCommands() {
   const rust = 'curl --proto =https --tlsv1.2 -sSf https://sh.rustup.rs | sh';
-  if (process.platform === 'darwin') return { rust, compiler: 'xcode-select --install', tar: 'xcode-select --install' };
-  if (process.platform === 'win32') return { rust: 'winget install Rustlang.Rustup', compiler: 'install Visual Studio Build Tools with the C++ workload', tar: 'Windows 10 or later includes tar' };
+  if (process.platform === 'darwin') return { rust, compiler: 'xcode-select --install', tar: 'xcode-select --install', binutils: 'xcode-select --install' };
+  if (process.platform === 'win32') return { rust: 'winget install Rustlang.Rustup', compiler: 'install Visual Studio Build Tools with the C++ workload', tar: 'Windows 10 or later includes tar', binutils: '' };
   const release = existsSync('/etc/os-release') ? readFileSync('/etc/os-release', 'utf8') : '';
   const ids = [...release.matchAll(/^(?:ID|ID_LIKE)=["']?([^"'\n]+)/gm)].flatMap(match => match[1].split(/\s+/));
   const family = ['debian', 'ubuntu', 'fedora', 'rhel', 'arch', 'suse', 'opensuse', 'alpine'].find(id => ids.includes(id));
   switch (family) {
-    case 'debian': case 'ubuntu': return { rust, compiler: 'sudo apt-get install build-essential', tar: 'sudo apt-get install tar' };
-    case 'fedora': case 'rhel': return { rust, compiler: 'sudo dnf install gcc gcc-c++ make', tar: 'sudo dnf install tar' };
-    case 'arch': return { rust, compiler: 'sudo pacman -S --needed base-devel', tar: 'sudo pacman -S tar' };
-    case 'suse': case 'opensuse': return { rust, compiler: 'sudo zypper install gcc gcc-c++ make', tar: 'sudo zypper install tar' };
-    case 'alpine': return { rust, compiler: 'sudo apk add build-base', tar: 'sudo apk add tar' };
-    default: return { rust, compiler: 'install gcc, g++ and make with your package manager', tar: 'install tar with your package manager' };
+    case 'debian': case 'ubuntu': return { rust, compiler: 'sudo apt-get install build-essential', tar: 'sudo apt-get install tar', binutils: 'sudo apt-get install binutils' };
+    case 'fedora': case 'rhel': return { rust, compiler: 'sudo dnf install gcc gcc-c++ make', tar: 'sudo dnf install tar', binutils: 'sudo dnf install binutils' };
+    case 'arch': return { rust, compiler: 'sudo pacman -S --needed base-devel', tar: 'sudo pacman -S tar', binutils: 'sudo pacman -S binutils' };
+    case 'suse': case 'opensuse': return { rust, compiler: 'sudo zypper install gcc gcc-c++ make', tar: 'sudo zypper install tar', binutils: 'sudo zypper install binutils' };
+    case 'alpine': return { rust, compiler: 'sudo apk add build-base', tar: 'sudo apk add tar', binutils: 'sudo apk add binutils' };
+    default: return { rust, compiler: 'install gcc, g++ and make with your package manager', tar: 'install tar with your package manager', binutils: 'install binutils with your package manager' };
   }
 }

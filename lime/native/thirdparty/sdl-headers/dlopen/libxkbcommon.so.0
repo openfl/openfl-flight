@@ -1,0 +1,1 @@
+/* SDL loads libxkbcommon.so.0 at run time (dlopen). This empty linker script only lets its configure checks link. */

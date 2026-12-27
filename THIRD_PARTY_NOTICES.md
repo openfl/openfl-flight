@@ -264,6 +264,16 @@ keeps its upstream license file:
   written out for those releases.
   [PulseAudio license](lime/native/thirdparty/audio-headers/pulse/LICENSE) ·
   [LGPL](lime/native/thirdparty/audio-headers/pulse/LGPL) · [alsa-lib license](lime/native/thirdparty/audio-headers/alsa/COPYING)
+- System headers for SDL 3's Linux backends, headers only: libX11 1.8.12, xorgproto 2024.1, libxcb 1.17.0 (with
+  xcb-proto 1.17.0), libXcursor 1.2.3, libXext 1.3.4, libXfixes 6.0.0, libXi 1.8.2, libXrandr 1.5.4,
+  libXrender 0.9.12, libXScrnSaver 1.2.3, libXtst 1.2.5 (MIT/X11 licenses), libglvnd 1.7.0's GL, GLES and KHR
+  headers (MIT), Wayland 1.23.1 (MIT), libxkbcommon 1.7.0 (MIT), D-Bus 1.16.6 (Academic Free License 2.1 or GNU
+  GPL 2.0 or later) and systemd 257.13's `libudev.h` (GNU LGPL 2.1 or later), with the client code wayland-scanner
+  1.23.1 generates from SDL's Wayland protocols. SDL compiles against them and loads each library at run time, so
+  none of their code is built or linked. They are vendored in
+  [lime/native/thirdparty/sdl-headers](lime/native/thirdparty/sdl-headers); its README lists each release archive,
+  the files taken from it and the few generated ones.
+  [Licenses](lime/native/thirdparty/sdl-headers/licenses)
 - libogg 1.3.6 and libvorbis 1.3.7 from Xiph.Org, at the commits Lime 8.4 pins (`xiph/ogg` `be05b13e`,
   `xiph/vorbis` `0657aee6`), under the BSD 3-clause license, with libvorbis' later bounds fix in `psy.c` kept.
   They are vendored in [lime/native/vorbis](lime/native/vorbis).

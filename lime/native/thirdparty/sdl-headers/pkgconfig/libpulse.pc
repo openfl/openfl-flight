@@ -1,0 +1,8 @@
+prefix=${pcfiledir}/..
+includedir=${prefix}/../audio-headers
+
+Name: libpulse
+Description: libpulse headers for SDL's source build (host/native/thirdparty/sdl-headers)
+Version: 17.0
+Cflags: -I${includedir} -D_REENTRANT
+Libs: -lpulse -pthread

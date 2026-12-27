@@ -120,6 +120,10 @@ if (hlInclude) {
   const cargoEnvironment = { ...process.env, CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL ?? '0' };
   // Cargo runs in a temporary checkout and Flight strips staged Unix libraries.
   if (process.platform !== 'win32') cargoEnvironment.CARGO_PROFILE_DEV_DEBUG ??= '0';
+  // SDL's Linux backends (X11, Wayland, GL, D-Bus, udev, PulseAudio, ALSA) build against the headers vendored in
+  // lime/native/thirdparty/sdl-headers, so no -dev package, pkg-config or wayland-scanner is needed. The cmake crate
+  // that builds SDL reads CMAKE_TOOLCHAIN_FILE; one already set is kept.
+  if (process.platform === 'linux') cargoEnvironment.CMAKE_TOOLCHAIN_FILE ??= path.join(root, 'native/thirdparty/sdl-headers/toolchain.cmake');
   run(process.execPath, ['tools/externs/generate.mjs', ...host, ...networkArgs], checkout, cargoEnvironment);
   const hashLink = headers ? ['--hl-include', headers] : ['--without-hl'];
   run(process.execPath, ['tools/native/build.mjs', ...host, '--profile', cargoProfile, ...hashLink, ...networkArgs], checkout, cargoEnvironment);

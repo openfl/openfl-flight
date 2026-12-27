@@ -1,0 +1,8 @@
+prefix=${pcfiledir}/..
+includedir=${prefix}/include
+
+Name: wayland-cursor
+Description: wayland-cursor headers for SDL's source build (host/native/thirdparty/sdl-headers)
+Version: 1.23.1
+Cflags: -I${includedir}
+Libs: -lwayland-cursor

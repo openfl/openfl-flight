@@ -1,0 +1,8 @@
+prefix=${pcfiledir}/..
+includedir=${prefix}/include
+
+Name: dbus-1
+Description: dbus-1 headers for SDL's source build (host/native/thirdparty/sdl-headers)
+Version: 1.16.6
+Cflags: -I${includedir}
+Libs: -ldbus-1
