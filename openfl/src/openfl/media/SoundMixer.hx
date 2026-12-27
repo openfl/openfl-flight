@@ -61,7 +61,7 @@ import lime._internal.flight.AudioDevice;
 
 	@:noCompletion private static var __soundChannels:Array<SoundChannel> = new Array();
 	@:noCompletion private static var __soundTransform:SoundTransform = #if (mute || mute_sound) new SoundTransform(0) #else new SoundTransform() #end;
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	@:allow(openfl.display._internal.FlightDesktopHost)
 	private static function __pollDesktopAudio():Void
 	{

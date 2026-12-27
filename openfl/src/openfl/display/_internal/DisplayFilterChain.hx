@@ -25,7 +25,7 @@ interface DisplayFilterRecorder
 	function recordBevel(filter:BevelFilter, revision:FlightCairoBevel):Void;
 	function recordGlowShadow(filter:BitmapFilter, revision:FlightCairoGlowShadow):Void;
 	function recordAppliedFilter(filter:BitmapFilter):Void;
-	#if (openfl_flight_desktop_bitmap_version && openfl_flight_native_host)
+	#if openfl_flight_native_host
 	function recordDisplacement(filter:DisplacementMapFilter):Void;
 	#end
 }
@@ -91,7 +91,7 @@ class DisplayFilterChain
 				kernel.apply(bitmap, artworkWidth, artworkHeight);
 				continue;
 			}
-			#if (openfl_flight_desktop_bitmap_version && openfl_flight_native_host)
+			#if openfl_flight_native_host
 			final displacement = Std.downcast(filter, DisplacementMapFilter);
 			if (displacement != null)
 			{

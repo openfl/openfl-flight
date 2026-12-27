@@ -296,7 +296,7 @@ import openfl.events.GameInputEvent;
 		}
 	}
 
-	#if (openfl_flight_desktop_gamepad || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	@:noCompletion private static function __onHostGamepad(event:lime._internal.flight.GamepadHost.GamepadInputEvent):Void
 	{
 		switch (event)

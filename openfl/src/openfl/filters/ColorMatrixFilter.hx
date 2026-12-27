@@ -22,7 +22,7 @@ import flight.esm.types.adjustments_contract.Types.ColorMatrixAdjustment;
 	@:noCompletion private var __flightAdjustment:ColorMatrixAdjustment;
 	#end
 	@:noCompletion private var __matrix:Array<Float>;
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __flightMatrixValues:Array<Float>;
 	private var __flightPasses:Array<BitmapFilter>;
 	#end
@@ -49,7 +49,7 @@ import flight.esm.types.adjustments_contract.Types.ColorMatrixAdjustment;
 
 	@:noCompletion private function __hasFlightMatrix():Bool return __matrix.length == 20;
 
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
 	{
 		if (!__hasFlightMatrix()) return [];
@@ -97,7 +97,7 @@ import flight.esm.types.adjustments_contract.Types.ColorMatrixAdjustment;
 	}
 }
 
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 private class OpenFLColorMatrixShader extends BitmapFilterShader
 {
 	@:glFragmentSource("

@@ -2,9 +2,9 @@ package openfl.desktop;
 
 #if !flash
 import openfl.utils.Object;
-#if (openfl_flight_desktop_text || openfl_flight_web)
+#if (openfl_flight_native_host || openfl_flight_web)
 import lime._internal.flight.ClipboardText;
-#if openfl_flight_desktop_text
+#if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopHost;
 #end
 #end
@@ -110,7 +110,7 @@ class Clipboard
 	public static var generalClipboard(get, never):Clipboard;
 
 	@:noCompletion private static var __generalClipboard:Clipboard;
-	#if !(openfl_flight_desktop_text || openfl_flight_web)
+	#if !(openfl_flight_native_host || openfl_flight_web)
 	@:noCompletion private static var __host:FlightHost;
 	@:noCompletion private static var __hostResolved:Bool;
 	#end
@@ -164,7 +164,7 @@ class Clipboard
 	{
 		if (__systemClipboard)
 		{
-			#if (openfl_flight_desktop_text || openfl_flight_web)
+			#if (openfl_flight_native_host || openfl_flight_web)
 			ClipboardText.write(null);
 			#else
 			var host:FlightClipboardTextHost = cast __getHost();
@@ -267,7 +267,7 @@ class Clipboard
 		{
 			transferMode = ORIGINAL_PREFERRED;
 		}
-		#if openfl_flight_desktop_text
+		#if openfl_flight_native_host
 		if (__systemClipboard && FlightDesktopHost.current != null)
 		{
 			if (!__isTextFormat(format)) return null;
@@ -323,7 +323,7 @@ class Clipboard
 	**/
 	public function hasFormat(format:ClipboardFormats):Bool
 	{
-		#if openfl_flight_desktop_text
+		#if openfl_flight_native_host
 		if (__systemClipboard && FlightDesktopHost.current != null) return getData(format) != null;
 		#end
 		return switch (format)
@@ -425,7 +425,7 @@ class Clipboard
 		if (__systemClipboard)
 		{
 			if (!__isTextFormat(format)) return false;
-			#if openfl_flight_desktop_text
+			#if openfl_flight_native_host
 			if (FlightDesktopHost.current != null)
 			{
 				ClipboardText.write(data == null ? null : Std.string(data));
@@ -563,7 +563,7 @@ class Clipboard
 	// Get & Set Methods
 	@:noCompletion private function get_formats():Array<ClipboardFormats>
 	{
-		#if openfl_flight_desktop_text
+		#if openfl_flight_native_host
 		if (__systemClipboard && FlightDesktopHost.current != null)
 			return getData(TEXT_FORMAT) == null ? [] : [HTML_FORMAT, RICH_TEXT_FORMAT, TEXT_FORMAT];
 		#end
@@ -585,7 +585,7 @@ class Clipboard
 		__htmlTextHandler = __richTextHandler = __textHandler = null;
 	}
 
-	#if !(openfl_flight_desktop_text || openfl_flight_web)
+	#if !(openfl_flight_native_host || openfl_flight_web)
 	@:noCompletion private static function __getHost():FlightHost
 	{
 		if (__host != null || __hostResolved) return __host;

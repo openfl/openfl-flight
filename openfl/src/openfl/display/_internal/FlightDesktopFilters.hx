@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_desktop_filters && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 import flight.FlightNode;
 import flight.GlRenderState;
 import flight.WgpuRenderState;
@@ -76,9 +76,7 @@ class FlightDesktopFilters
 		return handle == null || FilterAbi.prepareGl(handle, state, proxies);
 	}
 
-	#if openfl_flight_desktop_cached_render_events
 	public function renderEventCacheHandle():FilterHandle return handle;
-	#end
 
 	public function prepareWgpu(state:WgpuRenderState, proxies:FilterHandle, root:DisplayObject):Bool
 	{
@@ -88,7 +86,6 @@ class FlightDesktopFilters
 		frameWgpu = state;
 		#end
 		collect(root, true);
-		#if openfl_flight_desktop_window_capture
 		// Backdrop blends copy the frame under them, which the Winit swap chain allows only once
 		// screen copies are on. Turn them on the first time a backdrop blend appears.
 		if (backdropSeen && !backdropCopyRequested)
@@ -97,7 +94,6 @@ class FlightDesktopFilters
 			final capture = root.stage?.window?.__desktopHost?.captureOperations();
 			if (capture != null) capture.enableCopy();
 		}
-		#end
 		return handle == null || FilterAbi.prepareWgpu(handle, state, proxies);
 	}
 
@@ -179,9 +175,7 @@ class FlightDesktopFilters
 				ancestor = ancestor.parent;
 			}
 		}
-		#if openfl_flight_desktop_cached_render_events
 		final raster = containsEvents && matrix == null ? source.transform.matrix : null;
-		#end
 		final trailingPixel = passes == null ? 0 : 1;
 		var cacheRevision:Array<Int> = null;
 		if (source.__cacheAsBitmap && source.__filters == null && !containsEvents)
@@ -228,10 +222,8 @@ class FlightDesktopFilters
 				alpha: alpha, width: stage.window.width * stage.window.scale, height: stage.window.height * stage.window.scale, operation: operation,
 				color: [color.redMultiplier, color.greenMultiplier, color.blueMultiplier, color.redOffset, color.greenOffset, color.blueOffset, color.alphaOffset]
 			} : null
-			#if openfl_flight_desktop_cached_render_events
 			, renderRevision: containsEvents ? source.__desktopCacheRevision : null
 			, raster: raster == null ? null : [raster.a, raster.b, raster.c, raster.d]
-			#end
 		});
 		bitmapCount = 0;
 		#if openfl_flight_desktop_filter_effects
@@ -261,14 +253,12 @@ class FlightDesktopFilters
 
 	private static function recordCacheInputs(source:DisplayObject, inputs:CacheInputs):Void
 	{
-		#if openfl_flight_desktop_bitmap_version
 		final bitmap = Std.downcast(source, Bitmap)?.bitmapData;
 		if (bitmap?.__flightBitmap != null)
 		{
 			inputs.revisions.push(bitmap.__nativeBitmapGeneration);
 			inputs.revisions.push(NativeBitmapOperations.getVersion(bitmap.__flightBitmap));
 		}
-		#end
 		if (source.__filters != null)
 		{
 			inputs.hasFilters = true;

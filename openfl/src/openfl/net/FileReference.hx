@@ -11,7 +11,7 @@ import flight.esm.types.filesystem_contract.Types.FileStat as FlightFileStat;
 import js.lib.Uint8Array as FlightUInt8Array;
 import js.lib.Promise as FlightPromise;
 #elseif (flight >= "0.6.0" && (hl || cpp))
-#if openfl_flight_desktop_dialog
+#if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopFileDialog;
 #end
 #end
@@ -85,7 +85,7 @@ class FileReference extends EventDispatcher
 
 		var generation = __beginOperation();
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_dialog
+		#if openfl_flight_native_host
 		return FlightDesktopFileDialog.show(OPEN, false, null, typeFilter, (paths, error) -> {
 			if (generation != __operationGeneration) return;
 			if (error != null) __dispatchIOError(error);
@@ -262,7 +262,7 @@ class FileReference extends EventDispatcher
 	private function __chooseDestination(name:String, generation:Int, selected:FlightFileDialogHandle->Void):Void
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_dialog
+		#if openfl_flight_native_host
 		if (FlightDesktopFileDialog.show(SAVE, false, name, null, (paths, error) -> {
 			if (generation != __operationGeneration) return;
 			if (error != null)
@@ -529,7 +529,7 @@ class FileReference extends EventDispatcher
 		#if (js && flight_esm)
 		return Browser.supported;
 		#elseif (flight >= "0.6.0" && (hl || cpp))
-		return #if openfl_flight_desktop_dialog openfl.display._internal.FlightDesktopHost.current != null #else false #end;
+		return #if openfl_flight_native_host openfl.display._internal.FlightDesktopHost.current != null #else false #end;
 		#else
 		return __getHost() != null;
 		#end

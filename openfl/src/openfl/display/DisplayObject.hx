@@ -13,10 +13,8 @@ import openfl.display._internal.FlightWebRenderEvents;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopDisplayNodes;
 import openfl.display._internal.FlightDesktopNodeOwner;
-	#if openfl_flight_desktop_render_events
 import openfl.display._internal.FlightDesktopRenderEvents;
 import openfl.display._internal.FlightDesktopRenderEvents.DesktopRenderEventMarker;
-	#end
 import openfl.display._internal.TileNodes;
 #end
 import openfl.display._internal.DisplayNode;
@@ -705,7 +703,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	@:noCompletion private var __customRenderEvent:RenderEvent;
 	#if openfl_flight_web
 	private var __flightRenderEventNode:DisplayNode;
-	#elseif openfl_flight_desktop_render_events
+	#elseif openfl_flight_native_host
 	private var __desktopRenderEventMarker:DesktopRenderEventMarker;
 	#end
 	@:noCompletion private var __filters:Array<BitmapFilter>;
@@ -1068,7 +1066,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 					__flightRenderEventNode = null;
 					__setRenderDirty();
 				}
-				#elseif openfl_flight_desktop_render_events
+				#elseif openfl_flight_native_host
 				if (type == RenderEvent.RENDER_OPENGL && !hasEventListener(type)) FlightDesktopRenderEvents.remove(this);
 				#end
 				if (!hasEventListener(RenderEvent.CLEAR_DOM)
@@ -1321,9 +1319,7 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 		{
 			__cairoFrameDirty = false;
 			__cairoCache = null;
-			#if openfl_flight_desktop_render_events
 			FlightDesktopRenderEvents.remove(this);
-			#end
 		}
 		#end
 		stage = value;

@@ -70,12 +70,12 @@ class NativeCairoSimpleButtonProbe
 		stage.color = 0x14283C;
 		final button = populate(stage, calls);
 		var frame = 0;
-		#if openfl_flight_desktop_bitmap_version
+		#if openfl_flight_native_host
 		final expected = ["", "up|button|empty", "", "up|button|empty", "up|button|empty", "replacement|button|empty", ""];
 		#end
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			frame++;
-			#if openfl_flight_desktop_bitmap_version
+			#if openfl_flight_native_host
 			if (frame <= expected.length) checkCalls(frame - 1, calls, expected[frame - 1]);
 			#else
 			calls.resize(0);

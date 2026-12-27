@@ -54,7 +54,7 @@ class NativeCairoTileColorProbe
 			++frame;
 			if (!hardware && !neutral && frame <= 5)
 			{
-				final expected = #if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+				final expected = #if (openfl_flight_native_host && !openfl_always_render)
 					frame == 1 ? 0 : Std.int(Math.max(1, frame - 2))
 					#else
 					frame - 1

@@ -2,14 +2,14 @@ package openfl.filters;
 
 #if !flash
 import openfl.display.BlendMode;
-#if (!(flight >= "0.6.0" && (hl || cpp)) || openfl_flight_desktop_filters)
+#if (!(flight >= "0.6.0" && (hl || cpp)) || openfl_flight_native_host)
 import openfl.display.BitmapData;
 #end
 #if !(flight >= "0.6.0" && (hl || cpp))
 import openfl.display.DisplayObjectRenderer;
 #end
 import openfl.display.Shader;
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 import openfl.display.ShaderInput;
 #end
 
@@ -128,12 +128,12 @@ class ShaderFilter extends BitmapFilter
 		changes.
 	**/
 	public var shader:Shader;
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __flightFragmentSource:String;
 	private var __flightInputs:Array<ShaderInput<BitmapData>>;
 	private var __flightOriginalInput:String;
 	#end
-	#if openfl_flight_desktop_filters
+	#if openfl_flight_native_host
 	private var __desktopUniforms:Dynamic;
 	// Names an OpenFL Stage pass that runs as a Flight custom shader effect (openfl_flight_desktop_filter_effects).
 	private var __flightEffectKey:String;
@@ -190,7 +190,7 @@ class ShaderFilter extends BitmapFilter
 		#if !(flight >= "0.6.0" && (hl || cpp))
 		__flightEffect = shader == null ? null : shader.__getFlightEffect();
 		#end
-		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__flightFragmentSource = shader == null ? null : shader.glFragmentSource;
 		__flightInputs = shader == null ? [] : shader.__inputBitmapData.copy();
 		final sourceInput = shader == null ? null : (shader.__texture ?? shader.__bitmap);
@@ -200,7 +200,7 @@ class ShaderFilter extends BitmapFilter
 			__flightInputs.unshift(sourceInput);
 		}
 		#end
-		#if openfl_flight_desktop_filters
+		#if openfl_flight_native_host
 		__desktopUniforms = shader == null ? null : shader.__getFlightUniforms();
 		#end
 	}

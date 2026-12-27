@@ -9,16 +9,16 @@ import openfl.events.AsyncErrorEvent;
 import openfl.net._internal.RtmpClient.RtmpStream;
 import openfl.net._internal.RtmpChunks.RtmpMessage;
 #end
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import openfl.net._internal.RtmpPcm;
 #end
-#if openfl_flight_desktop_video
+#if openfl_flight_native_host
 import openfl.net._internal.RtmpScreenVideo;
 #end
-#if openfl_flight_desktop_video
+#if openfl_flight_native_host
 import openfl._internal.flight.DesktopVideoSurface.DesktopVideoPlayback;
 #end
-#if openfl_flight_desktop_video_info
+#if openfl_flight_native_host
 import openfl._internal.flight.DesktopVideoSurface.DesktopVideoLoadState;
 import lime._internal.flight.DesktopWindow.FlightDesktopBackend;
 import lime._internal.flight.NativeWorkerLoop;
@@ -1151,10 +1151,10 @@ class NetStream extends EventDispatcher
 	#if (hl || cpp)
 	private var __rtmpStream:RtmpStream;
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private var __rtmpAudio:RtmpPcm;
 	#end
-	#if openfl_flight_desktop_video
+	#if openfl_flight_native_host
 	private var __rtmpVideo:RtmpScreenVideo;
 	#end
 	@:noCompletion private var __soundTransform:SoundTransform;
@@ -1162,13 +1162,13 @@ class NetStream extends EventDispatcher
 	#if (js && html5)
 	@:noCompletion private var __video(default, null):VideoElement;
 	#end
-	#if openfl_flight_desktop_video
+	#if openfl_flight_native_host
 	private var __desktopVideoUrl:String;
 	private var __desktopVideoPaused = false;
 	private var __desktopVideoPosition = 0.0;
 	private final __desktopVideoSources:Array<DesktopVideoPlayback> = [null, null];
 	#end
-	#if openfl_flight_desktop_video_info
+	#if openfl_flight_native_host
 	private var __desktopVideoPrimary:DesktopVideoPlayback;
 	private var __desktopVideoLoop:EventLoop;
 	private var __desktopVideoPoll:EventHandler;
@@ -1483,9 +1483,8 @@ class NetStream extends EventDispatcher
 		__video.pause();
 		__video.src = "";
 		time = 0;
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		__desktopVideoUrl = null;
-		#if openfl_flight_desktop_video_info
 		__cancelDesktopVideoPoll();
 		__desktopVideoPrimary = null;
 		if (__desktopVideoWidth > 0) __desktopVideoRetainFrame = true;
@@ -1494,7 +1493,6 @@ class NetStream extends EventDispatcher
 		__desktopVideoDuration = 0;
 		__desktopVideoSeeking = false;
 		__desktopVideoEnded = false;
-		#end
 		for (index in 0...__desktopVideoSources.length)
 		{
 			__desktopVideoSources[index]?.close();
@@ -1516,7 +1514,7 @@ class NetStream extends EventDispatcher
 	public function dispose():Void
 	{
 		close();
-		#if openfl_flight_desktop_video_info
+		#if openfl_flight_native_host
 		__desktopVideoRetainFrame = false;
 		#end
 		#if (js && html5)
@@ -1589,7 +1587,7 @@ class NetStream extends EventDispatcher
 	{
 		#if (js && html5)
 		if (__video != null) __video.pause();
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		__desktopPause(true);
 		#end
 	}
@@ -1697,7 +1695,7 @@ class NetStream extends EventDispatcher
 			__video.srcObject = cast url;
 		}
 		__video.play();
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		if (url == null) return;
 		final address:String = Std.string(url);
 		final lower = address.toLowerCase();
@@ -1711,16 +1709,14 @@ class NetStream extends EventDispatcher
 		final start = p1 == null ? 0.0 : Std.parseFloat(Std.string(p1));
 		__desktopVideoPosition = Math.isFinite(start) ? Math.max(0, start) : 0;
 		time = __desktopVideoPosition;
-		#if openfl_flight_desktop_video_info
 		__desktopVideoRetainFrame = false;
 		final host = @:privateAccess (cast Application.__current()?.window : openfl.display.Window)?.__desktopHost;
 		__desktopVideoPrimary = __desktopPlayback(host?.backend == FlightDesktopBackend.WINIT);
 		__scheduleDesktopVideoPoll();
 		#end
-		#end
 	}
 
-	#if openfl_flight_desktop_video
+	#if openfl_flight_native_host
 	private function __desktopPlayback(wgpu:Bool):DesktopVideoPlayback
 	{
 		if (__desktopVideoUrl == null) return null;
@@ -1728,7 +1724,7 @@ class NetStream extends EventDispatcher
 		var source = __desktopVideoSources[index];
 		if (source == null)
 		{
-			final position = #if openfl_flight_desktop_video_info __desktopVideoWidth > 0 ? time : __desktopVideoPosition #else __desktopVideoPosition #end;
+			final position = __desktopVideoWidth > 0 ? time : __desktopVideoPosition;
 			source = new DesktopVideoPlayback(wgpu, __desktopVideoUrl, __desktopVideoPaused, position);
 			__desktopVideoSources[index] = source;
 		}
@@ -1739,21 +1735,16 @@ class NetStream extends EventDispatcher
 	{
 		__desktopVideoPaused = value;
 		for (source in __desktopVideoSources) source?.pause(value);
-		#if openfl_flight_desktop_video_info
 		if (!value && __desktopVideoPrimary != null)
 		{
 			__desktopVideoEnded = false;
 			__scheduleDesktopVideoPoll();
 		}
-		#end
 	}
 
-	#if !openfl_flight_desktop_video_info
-	private inline function __desktopUpdateTime(position:Float):Void time = position;
-	#end
 	#end
 
-	#if openfl_flight_desktop_video_info
+	#if openfl_flight_native_host
 	private function __scheduleDesktopVideoPoll():Void
 	{
 		if (__desktopVideoPoll != null) return;
@@ -1997,7 +1988,7 @@ class NetStream extends EventDispatcher
 		if (transport == null || !transport.connected)
 			throw new IllegalOperationError("Connect to an RTMP server before opening a named stream");
 		close();
-		#if openfl_flight_desktop_video_info
+		#if openfl_flight_native_host
 		__desktopVideoRetainFrame = false;
 		#end
 		__rtmpStream = transport.openStream(operation, arguments, __rtmpStatus, __notifyClient, __rtmpMedia, __stopRtmpMedia);
@@ -2023,13 +2014,13 @@ class NetStream extends EventDispatcher
 		time = milliseconds / 1000.0;
 		switch (message.type)
 		{
-			#if openfl_flight_desktop_audio_samples
+			#if openfl_flight_native_host
 			case 8:
 				if (__rtmpAudio == null) __rtmpAudio = new RtmpPcm();
 				__updateRtmpAudio();
 				__rtmpAudio.append(message.payload);
 			#end
-			#if openfl_flight_desktop_video
+			#if openfl_flight_native_host
 			case 9:
 				if (__rtmpVideo == null) __rtmpVideo = new RtmpScreenVideo();
 				__rtmpVideo.append(message.payload);
@@ -2042,17 +2033,17 @@ class NetStream extends EventDispatcher
 	{
 		__rtmpStream = null;
 		time = 0;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		__rtmpAudio?.close();
 		__rtmpAudio = null;
 		#end
-		#if openfl_flight_desktop_video
+		#if openfl_flight_native_host
 		__rtmpVideo?.close();
 		__rtmpVideo = null;
 		#end
 	}
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private function __updateRtmpAudio():Void
 	{
 		final global = SoundMixer.__soundTransform;
@@ -2173,7 +2164,7 @@ class NetStream extends EventDispatcher
 	{
 		#if (js && html5)
 		if (__video != null) __video.play();
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		__desktopPause(false);
 		#end
 	}
@@ -2269,24 +2260,20 @@ class NetStream extends EventDispatcher
 
 		__dispatchStatus("NetStream.SeekStart.Notify");
 		__video.currentTime = time;
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		if (!Math.isFinite(time) || __desktopVideoUrl == null) return;
 		final position = Math.max(0, time);
-		#if openfl_flight_desktop_video_info
 		if (__desktopVideoDuration > 0 && position > __desktopVideoDuration)
 		{
 			__dispatchStatus("NetStream.Seek.InvalidTime", "error", __desktopVideoDuration);
 			return;
 		}
-		#end
 		__desktopVideoPosition = position;
 		for (source in __desktopVideoSources) source?.seek(__desktopVideoPosition);
-		#if openfl_flight_desktop_video_info
 		__desktopVideoEnded = false;
 		__desktopVideoSeeking = true;
 		__scheduleDesktopVideoPoll();
 		__dispatchStatus("NetStream.SeekStart.Notify", "status");
-		#end
 		#end
 	}
 
@@ -2555,7 +2542,7 @@ class NetStream extends EventDispatcher
 		{
 			__soundTransform.pan = value.pan;
 			__soundTransform.volume = value.volume;
-			#if openfl_flight_desktop_audio_samples
+			#if openfl_flight_native_host
 			__updateRtmpAudio();
 			#end
 

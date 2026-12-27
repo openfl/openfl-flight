@@ -1,6 +1,6 @@
 package lime._internal.backend.flight;
 
-#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 import lime._internal.flight.DesktopServices;
 import lime._internal.flight.DesktopWindow;
 import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
@@ -20,7 +20,6 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 {
 	public final host:WindowHost;
 	private final desktop:DesktopWindow;
-	#if openfl_flight_desktop_window_mouse_lock
 	// As Lime 8.4 (#2578): one mouse lock for the process. Locking through a window moves it there, and unlocking
 	// through any window releases it, as SDL's relative mouse mode was one for the process.
 	private static var mouseLockWindow:Null<DesktopWindow>;
@@ -42,7 +41,6 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			if (window.getMouseLock()) mouseLockWindow = window;
 		}
 	}
-	#end
 	private final services:DesktopServices;
 	private var renderContext:RenderContext;
 	#if lime_vulkan
@@ -70,9 +68,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		frameRate = attributes.frameRate ?? 60.0;
 		final storage = SystemPaths.applicationStorageDirectory(meta);
 		services = DesktopServices.acquire(sys.FileSystem.absolutePath(storage), meta?.get("file") ?? "MyApplication");
-		#if openfl_flight_desktop_screen_timeout
 		lime._internal.flight.DesktopScreenTimeout.attach(services);
-		#end
 		try
 		{
 			final transparent = attributes.transparent == true;
@@ -202,20 +198,11 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				getPlacement: () -> placement,
 				setPlacement: setPlacement,
 				setCursor: value -> desktop.windowCommand(CURSOR, value.desktopStyle()),
-				#if openfl_flight_desktop_display_modes
 				displays: desktop.displayOperations(),
-				#end
-				#if openfl_flight_desktop_window_icon
 				setIcon: (pixels, width, height) -> desktop.setIcon(pixels, width, height),
-				#end
-				#if openfl_flight_desktop_window_capture
 				capture: desktop.captureOperations(),
-				#end
-				#if openfl_flight_desktop_window_mouse_lock
 				getMouseLock: () -> getProcessMouseLock(),
 				setMouseLock: value -> setProcessMouseLock(desktop, value),
-				#end
-				#if openfl_flight_desktop_window_controls
 				alert: (message, title) -> desktop.alert(message, title),
 				getOpacity: () -> desktop.getOpacity(),
 				setOpacity: value -> desktop.setOpacity(value),
@@ -239,11 +226,10 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 					final value = desktop.isOpen() ? desktop.query(0) : null;
 					return value == null || value[2] == 0 ? null : {handle: value[0], display: value[1], kind: Std.int(value[2])};
 				},
-				#if (openfl_flight_desktop_context_loss && openfl_flight_test_context_loss)
+				#if openfl_flight_test_context_loss
 				forceContextLoss: () -> desktop.forceContextLoss(),
 				#end
 				setTextInputRect: bounds -> desktop.setTextInputRect(bounds),
-				#end
 				resize: (width, height) -> {
 					desktop.resize(width, height);
 					if (desktop.isOpen()) bounds = desktop.getBounds();
@@ -253,11 +239,9 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				textInputEnabled: () -> textInput,
 				setTextInputEnabled: value -> {
 					textInput = value;
-					#if openfl_flight_desktop_keyboard_text_input
 					// The host takes text, starting its text input or IME, only while it is on, as Lime turns SDL's on
 					// and off; it is off until asked for, as Lime's window stops the text input SDL starts with
 					desktop.input.setTextInput(value);
-					#end
 					value;
 				},
 				exitCode: () -> 0
@@ -286,10 +270,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			});
 			host.resized.subscribe(metrics -> bounds = {x: bounds.x, y: bounds.y, width: metrics.width, height: metrics.height});
 			desktop.input.window = host;
-			#if openfl_flight_desktop_keyboard_text_input
 			desktop.input.setTextInput(textInput);
-			#end
-			#if openfl_flight_desktop_keyboard
 			desktop.input.subscribeKeyboard(event -> {
 				switch (event)
 				{
@@ -300,16 +281,12 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 					// The host gives text only while text input is on, and what it gives is dispatched, as Lime dispatches
 					// what SDL gives; without the switch, text that arrives while it is off is dropped instead
 					case TextInput(text):
-						if (#if !openfl_flight_desktop_keyboard_text_input textInput && #end !suppressText) host.textInput.dispatch(text);
+						if ( !suppressText) host.textInput.dispatch(text);
 						suppressText = false;
 					case TextEdit(text, start, length):
-						#if !openfl_flight_desktop_keyboard_text_input
-						if (textInput)
-						#end
 						host.textEdit.dispatch({text: text, start: start, length: length});
 				}
 			});
-			#end
 			services.start();
 			setAppFrameRate(frameRate);
 		}
@@ -370,9 +347,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		// As Lime's native loop: no frame is drawn once the application has been sent to the background, which Flight's
 		// host reports from the moment the event is sent, so the frame under way as it goes is not drawn either
 		if (inBackground()) return;
-		#if openfl_flight_desktop_context_loss
 		if (!pollRenderContext()) return;
-		#end
 		#if lime_vulkan
 		// A Vulkan window draws and presents through Lime's Vulkan calls; the window's OpenGL context is not used
 		if (vulkanWindow != null)
@@ -410,7 +385,6 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		return value != null && value[0] == 1;
 	}
 
-	#if openfl_flight_desktop_context_loss
 	/**
 		As openfl-flight's window: a lost context is retired and announced as null, which Lime's Window dispatches as
 		onRenderContextLost, and an SDL context is made again shortly after and announced, as onRenderContextRestored.
@@ -445,7 +419,6 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		host.renderContextChanged.dispatch(renderContext);
 		return renderContext != null && desktop.isOpen();
 	}
-	#end
 
 	public function close():Void
 	{
@@ -494,14 +467,10 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	**/
 	private function createVulkanWindow(transparent:Bool):lime.system.CFFIPointer
 	{
-		#if openfl_flight_desktop_window_native_handles
 		final handles = desktop.nativeHandles();
 		if (handles == null) return null;
 		lime._internal.flight.VulkanNatives.link();
 		return @:privateAccess NativeCFFI.lime_flight_vulkan_window_create(handles, transparent);
-		#else
-		return null;
-		#end
 	}
 
 	/** Gives the Vulkan window its size in pixels; lime.app.Application gives the vsync mode **/

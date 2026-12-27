@@ -26,10 +26,10 @@ class NativeStage3DWgpuIndexedProbe
 		final app = new Application();
 		final window = app.createWindow(cast {width: WIDTH, height: HEIGHT, title: "Stage3D indexed draws",
 			storageRoot: Sys.args()[0], flightBackend: backend});
-		#if !(openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		#if !(openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (backend == "winit")
 		{
-			#if openfl_flight_desktop_stage3d_wgpu
+			#if openfl_flight_native_host
 			final frame = new openfl.display._internal.FlightDesktopFrame(@:privateAccess window.__desktopHost);
 			try
 			{
@@ -124,7 +124,7 @@ class NativeStage3DWgpuIndexedProbe
 		return pixels;
 	}
 
-	#if openfl_flight_desktop_stage3d_wgpu
+	#if openfl_flight_native_host
 	private static function renderWgpu(state:flight.WgpuRenderState, textured:Bool):Bytes
 	{
 		final shaders = program(textured);

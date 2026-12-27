@@ -127,7 +127,7 @@ private typedef GraphicsBitmapPaint =
 	#if openfl_flight_web
 	private var __shapeSegments:Array<FlightShapeData>;
 	#end
-	#if (openfl_flight_web || openfl_flight_desktop_graphics_frame)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __renderRevision:Int = 0;
 	#end
 	@:noCompletion private var __softwareDirty:Bool = true;
@@ -1218,9 +1218,7 @@ private typedef GraphicsBitmapPaint =
 
 	private function __setDesktopShapeBlendMode(mode:BlendMode):Void
 	{
-		#if openfl_flight_desktop_filters
 		if (FlightBlendGroups.backdropMode(mode) != null) mode = BlendMode.NORMAL;
-		#end
 		FlightNode.setBlendMode(__flightShape, mode);
 	}
 	#end
@@ -1597,7 +1595,7 @@ private typedef GraphicsBitmapPaint =
 	}
 	#end
 
-	#if (openfl_flight_native_host && openfl_flight_desktop_scale9_explain)
+	#if openfl_flight_native_host
 	// A test assertion: whether Flight's nine-slice mapping reaches every paint of every segment under the grid and
 	// scale last drawn. True when nothing is sliced.
 	@:noCompletion private function __explainScale9():Bool
@@ -1887,7 +1885,7 @@ private typedef GraphicsBitmapPaint =
 	@:noCompletion private function __markTransformDirty():Void
 	{
 		__transformDirty = true;
-		#if (openfl_flight_web || openfl_flight_desktop_graphics_frame)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__renderRevision++;
 		#end
 	}

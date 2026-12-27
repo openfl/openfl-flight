@@ -39,7 +39,7 @@ class TileNodes
 
 	public static function setColor(node:DisplayNode, color:ColorTransform):Void
 	{
-		#if openfl_flight_desktop_tiles
+		#if openfl_flight_native_host
 		if (color == null || color.__isDefault(false)) FlightDesktopTiles.color(node, false, 1, 1, 1, 1, 0, 0, 0, 0);
 		else FlightDesktopTiles.color(node, true, color.redMultiplier, color.greenMultiplier, color.blueMultiplier, color.alphaMultiplier,
 			color.redOffset / 255, color.greenOffset / 255, color.blueOffset / 255, color.alphaOffset / 255);
@@ -67,7 +67,7 @@ class TileNodes
 		#if (flight >= "0.6.0" && (hl || cpp))
 		node.node2dAlpha = cast renderAlpha;
 		node.node2dVisible = renderVisible;
-		#if openfl_flight_desktop_tiles
+		#if openfl_flight_native_host
 		if (renderBlend == SUBTRACT)
 		{
 			FlightDesktopTiles.subtract(node);

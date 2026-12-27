@@ -8,7 +8,7 @@ import flight.ByteResult;
 import flight.CompressionFraming;
 #end
 
-#if openfl_flight_desktop_compression
+#if openfl_flight_native_host
 private typedef ZlibBytes = #if hl hl.Bytes #else cpp.Star<cpp.UInt8> #end;
 private typedef ZlibMember = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
 #end
@@ -25,9 +25,8 @@ class CompressionBuffers
 		#elseif js
 		return consume(flightDecompressDeflate(input(bytes), 0, raw ? "Raw" : "Rfc1950"));
 		#else
-		#if openfl_flight_desktop_compression
+		#if openfl_flight_native_host
 		if (!raw) return decompressZlibMember(bytes);
-		#if openfl_flight_desktop_checked_raw_deflate
 		if (bytes.length == 0) return null;
 		final data:ZlibBytes = cast input(bytes);
 		#if cpp
@@ -40,14 +39,13 @@ class CompressionBuffers
 		#end
 		return consumeZlibMember(member);
 		#end
-		#end
-		#if !openfl_flight_desktop_checked_raw_deflate
+		#if !openfl_flight_native_host
 		return consume(flightDecompressDeflate(input(bytes), bytes.length, 0, raw ? CompressionFraming.Raw : CompressionFraming.Rfc1950));
 		#end
 		#end
 	}
 
-	#if openfl_flight_desktop_compression
+	#if openfl_flight_native_host
 	private static function decompressZlibMember(bytes:Bytes):Bytes
 	{
 		if (bytes.length == 0) return null;
@@ -63,7 +61,6 @@ class CompressionBuffers
 		return consumeZlibMember(member);
 	}
 
-	#if openfl_flight_desktop_lime_zlib
 	public static function decompressLimeZlib(bytes:Bytes):Bytes
 	{
 		if (bytes.length == 0) return Bytes.alloc(0);
@@ -78,7 +75,6 @@ class CompressionBuffers
 		#end
 		return consumeZlibMember(member);
 	}
-	#end
 
 	private static function consumeZlibMember(member:ZlibMember):Bytes
 	{
@@ -181,22 +177,18 @@ private extern class ZlibMemberDecoder
 	static function decodeDeflateMember(input:js.lib.Uint8Array, uncompressedLength:Float,
 		framing:String):{data:js.lib.Uint8Array, consumedLength:Float, reason:String};
 }
-#elseif openfl_flight_desktop_compression
+#elseif openfl_flight_native_host
 #if cpp
 @:include("openfl_compression.h")
 #end
 private extern class ZlibMemberAbi
 {
-	#if openfl_flight_desktop_checked_raw_deflate
 	#if hl @:hlNative("flight", "openfl_compression_decode_raw_deflate") #else @:native("openfl_compression_decode_raw_deflate") #end
 	static function decodeRaw(bytes:ZlibBytes, length:Int):ZlibMember;
-	#end
 	#if hl @:hlNative("flight", "openfl_compression_decode_zlib_member") #else @:native("openfl_compression_decode_zlib_member") #end
 	static function decode(bytes:ZlibBytes, length:Int):ZlibMember;
-	#if openfl_flight_desktop_lime_zlib
 	#if hl @:hlNative("flight", "openfl_compression_decode_lime_zlib") #else @:native("openfl_compression_decode_lime_zlib") #end
 	static function decodeLime(bytes:ZlibBytes, length:Int):ZlibMember;
-	#end
 	#if hl @:hlNative("flight", "openfl_compression_member_length") #else @:native("openfl_compression_member_length") #end
 	static function length(member:ZlibMember):Int;
 	#if hl @:hlNative("flight", "openfl_compression_copy_member") #else @:native("openfl_compression_copy_member") #end

@@ -1,12 +1,12 @@
 package openfl.media;
 
 #if !flash
-#if (openfl_flight_desktop_audio || (js && flight_esm))
+#if (openfl_flight_native_host || (js && flight_esm))
 import lime._internal.flight.AudioVoice;
 #end
 #if (js && flight_esm)
 import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
-#elseif openfl_flight_desktop_audio
+#elseif openfl_flight_native_host
 import flight.AudioChannel as FlightAudioChannel;
 #end
 import openfl.events.Event;
@@ -15,7 +15,7 @@ import openfl.events.EventDispatcher;
 import js.html.audio.ScriptProcessorNode;
 import openfl.events.SampleDataEvent;
 #end
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import haxe.io.Float32Array;
 import openfl.display._internal.FlightDesktopHost;
 import openfl.errors.Error;
@@ -41,7 +41,7 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	public var soundTransform(get, set):SoundTransform;
 
 	@:noCompletion private var __isValid:Bool;
-	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	@:noCompletion private final __audioSource:AudioVoice;
 	#else
 	#if !(flight >= "0.6.0" && (hl || cpp))
@@ -51,10 +51,10 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	#end
 	@:noCompletion private var __sound:Sound;
 	@:noCompletion private var __soundTransform:SoundTransform;
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private var __decodedVoiceBound = false;
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private var __sampleStream:FlightDesktopAudioSamples;
 	private var __providedFrames:Float = 0;
 	private var __samplesEnded:Bool = false;
@@ -73,12 +73,12 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	#end
 
 	@:noCompletion private function new(sound:Sound, soundTransform:SoundTransform = null, position:Float = 0
-			#if openfl_flight_desktop_audio , repeatFrom:Int = 0 #end):Void
+			#if openfl_flight_native_host , repeatFrom:Int = 0 #end):Void
 	{
 		super(this);
 		__sound = sound;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
-		__audioSource = new AudioVoice(position #if openfl_flight_desktop_audio , repeatFrom #end);
+		#if (openfl_flight_native_host || (js && flight_esm))
+		__audioSource = new AudioVoice(position #if openfl_flight_native_host , repeatFrom #end);
 		__audioSource.onComplete.subscribe(_ -> __flight_onComplete());
 		#else
 		__position = position;
@@ -95,7 +95,7 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 		if (!__isValid) return;
 		__isValid = false;
 		SoundMixer.__unregisterSoundChannel(this);
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (__sampleStream != null)
 		{
 			__sampleStream.close();
@@ -104,7 +104,7 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 		#elseif (js && html5 && flight_esm)
 		__disconnectSampleProcessor();
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		__audioSource.dispose();
 		#elseif !(flight >= "0.6.0" && (hl || cpp))
 		if (__flightChannel != null) FlightMedia.stopAudioChannel(__flightChannel);
@@ -114,7 +114,7 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 
 	@:noCompletion private function __startSampleData():Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final host = FlightDesktopHost.current;
 		if (host == null) return;
 		__sampleStream = host.openAudioSamples();
@@ -180,7 +180,7 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	}
 	#end
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private function __requestDesktopSamples():Void
 	{
 		final stream = __sampleStream;
@@ -216,15 +216,15 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	}
 	#end
 
-	#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+	#if (openfl_flight_native_host || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private function __bindFlightChannel(channel:FlightAudioChannel):Void
 	{
 		if (channel == null) return;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (__isValid)
 		{
 			__updateTransform();
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			__decodedVoiceBound = true;
 			#end
 		}
@@ -244,11 +244,11 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 
 	@:noCompletion private function __updateTransform():Void
 	{
-		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+		#if (openfl_flight_native_host || !(flight >= "0.6.0" && (hl || cpp)))
 		final gain = SoundMixer.__soundTransform.volume * __soundTransform.volume;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		final pan = Math.max(-1, Math.min(1, SoundMixer.__soundTransform.pan + __soundTransform.pan));
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (__sampleStream != null) __sampleStream.transform(gain, pan);
 		#end
 		__audioSource.gain = gain;
@@ -262,10 +262,10 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	@:noCompletion private function get_position():Float
 	{
 		if (!__isValid) return 0;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (__sampleStream != null) return __sampleStream.position();
 		#end
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final time = __audioSource.currentTime;
 		return __decodedVoiceBound ? Std.int(time) : time;
 		#elseif (js && flight_esm)
@@ -281,7 +281,7 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 	@:noCompletion private function set_position(value:Float):Float
 	{
 		if (!__isValid) return 0;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		__audioSource.currentTime = __decodedVoiceBound ? Std.int(value) : value;
 		#elseif (js && flight_esm)
 		__audioSource.currentTime = value;
@@ -306,10 +306,9 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 		return value;
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	@:noCompletion private function __pollDesktopAudio():Void
 	{
-		#if openfl_flight_desktop_audio_samples
 		if (__sampleStream != null)
 		{
 			final pending = __sampleStream.pending();
@@ -321,16 +320,15 @@ import lime._internal.flight.FlightDesktopAudioSamples;
 				__requestDesktopSamples();
 			return;
 		}
-		#end
 		__audioSource.poll();
 	}
 	#end
 
-	#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+	#if (openfl_flight_native_host || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private function __flight_onComplete():Void
 	{
 		if (!__isValid) return;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		stop();
 		#else
 		__isValid = false;

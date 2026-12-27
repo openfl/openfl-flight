@@ -3,7 +3,7 @@ package lime.media;
 import lime._internal.flight.AudioVoice;
 import lime.app.Event;
 import lime.math.Vector4;
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import lime.media.openal.AL;
 import lime.media.openal._internal.Listener;
 #end
@@ -32,7 +32,7 @@ class AudioSource
 	private var generation = 0;
 	private var disposed = false;
 	private var activeBuffer:AudioBuffer;
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private final spatialPosition = new Vector4();
 	private final displacement = new Vector4();
 	private var listener:Listener;
@@ -51,7 +51,7 @@ class AudioSource
 		voice = new AudioVoice(offset);
 		voice.loops = loops;
 		voice.onComplete.subscribe(_ -> {
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			releaseListener();
 			#end
 			onComplete.dispatch();
@@ -72,7 +72,7 @@ class AudioSource
 		generation++;
 		activeBuffer = null;
 		voice.dispose();
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		releaseListener();
 		#end
 	}
@@ -116,7 +116,7 @@ class AudioSource
 		if (disposed || buffer == null || voice.playing) return;
 		final selected = buffer;
 		final attempt = ++generation;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final samples = selected.sampleSource;
 		if (samples != null)
 		{
@@ -132,11 +132,11 @@ class AudioSource
 			if (generation != attempt || selected != buffer) return;
 			if (activeBuffer != null && activeBuffer != selected) voice.stop();
 			activeBuffer = selected;
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			bindListener(clip.channels);
 			#end
 			voice.playClip(clip, offset, duration);
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			if (!voice.playing) releaseListener();
 			#end
 		});
@@ -152,7 +152,7 @@ class AudioSource
 	{
 		generation++;
 		voice.stop();
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		releaseListener();
 		#end
 	}
@@ -164,11 +164,11 @@ class AudioSource
 		return value;
 	}
 
-	@:noCompletion private function get_gain():Float return #if openfl_flight_desktop_audio sourceGain #else voice.gain #end;
+	@:noCompletion private function get_gain():Float return #if openfl_flight_native_host sourceGain #else voice.gain #end;
 
 	@:noCompletion private function set_gain(value:Float):Float
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (Math.isFinite(value) && value >= 0)
 		{
 			sourceGain = value;
@@ -180,11 +180,11 @@ class AudioSource
 		#end
 	}
 
-	@:noCompletion private function get_pitch():Float return #if openfl_flight_desktop_audio sourcePitch #else voice.pitch #end;
+	@:noCompletion private function get_pitch():Float return #if openfl_flight_native_host sourcePitch #else voice.pitch #end;
 
 	@:noCompletion private function set_pitch(value:Float):Float
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (Math.isFinite(value) && value > 0)
 		{
 			sourcePitch = value;
@@ -203,7 +203,7 @@ class AudioSource
 	{
 		if (duration != null) return duration;
 		if (buffer == null) return 0;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (buffer.sampleSource != null) return Std.int(Math.max(0, buffer.sampleSource.duration - offset));
 		#end
 		final clip = buffer.getClip().value;
@@ -219,7 +219,7 @@ class AudioSource
 
 	@:noCompletion private function get_position():Vector4
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		location.copyFrom(spatialPosition);
 		#end
 		return location;
@@ -229,7 +229,7 @@ class AudioSource
 	{
 		location.copyFrom(value);
 		location.w = value.w;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		spatialPosition.copyFrom(value);
 		final contextListener = listener ?? (disposed || buffer == null ? null : AudioManager.playbackListener());
 		if (contextListener != null && contextListener.distanceModel != AL.NONE)
@@ -245,7 +245,7 @@ class AudioSource
 		return location;
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private function bindListener(channels:Int):Void
 	{
 		playbackChannels = channels;

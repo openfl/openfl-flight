@@ -1,6 +1,6 @@
 package openfl.media._internal;
 
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import flight.AudioChannel;
 import flight.AudioResource;
 import flight.SdlServiceHost;

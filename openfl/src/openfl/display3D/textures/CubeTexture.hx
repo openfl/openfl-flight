@@ -34,7 +34,7 @@ import openfl.display3D._internal.Stage3DGL;
 		__height = size;
 		__optimizeForRenderToTexture = optimizeForRenderToTexture;
 		__streamingLevels = streamingLevels;
-		#if (openfl_flight_desktop_stage3d_wgpu_texture_levels && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__initWgpuTexture(true)) return;
 		#end
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
@@ -65,7 +65,7 @@ import openfl.display3D._internal.Stage3DGL;
 		var size = __size >> miplevel;
 		if (size == 0) return;
 		if (side > 5) throw new openfl.errors.IllegalOperationError();
-		#if (openfl_flight_desktop_stage3d_wgpu_texture_levels && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpuTexture != null)
 		{
 			__uploadWgpuBitmap(source, size, size, side, miplevel);
@@ -87,7 +87,7 @@ import openfl.display3D._internal.Stage3DGL;
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:UInt, side:UInt, miplevel:UInt = 0):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__glTexture != null #if (openfl_flight_desktop_stage3d_wgpu_texture_levels && openfl_flight_stage3d_wgpu_preview) || __wgpuTexture != null #end)
+		if (__glTexture != null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) || __wgpuTexture != null #end)
 			uploadFromTypedArray(Stage3DGL.textureBytes(data, byteArrayOffset), side, miplevel);
 		#end
 	}
@@ -98,7 +98,7 @@ import openfl.display3D._internal.Stage3DGL;
 		if (data == null || miplevel >= 32) return;
 		var size = __size >> miplevel;
 		if (size == 0) return;
-		#if (openfl_flight_desktop_stage3d_wgpu_texture_levels && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpuTexture != null)
 		{
 			if (side > 5) throw new openfl.errors.IllegalOperationError();

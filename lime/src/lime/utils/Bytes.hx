@@ -92,7 +92,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		#if (js && flight_esm && flight >= "0.6.0")
 		final member = CompressionBuffers.inspectZlibMember(bytes);
 		return member.status == "complete" ? CompressionBuffers.consume(member.bytes) : null;
-		#elseif (openfl_flight_desktop_compression && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		return CompressionBuffers.decompressDeflate(bytes, false);
 		#else
 		if (bytes.length < 2 || (bytes.get(0) >>> 4) > 7) return null;

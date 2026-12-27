@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if openfl_flight_desktop_render_events
+#if openfl_flight_native_host
 import flight.FlightNode;
 import flight.GlRenderPass;
 import flight.GlRenderState;
@@ -19,9 +19,7 @@ private typedef MatrixRecord = cpp.RawConstPointer<cpp.Float64>;
 private typedef Callback = cpp.Callable<(cpp.RawPointer<cpp.Void>, Int, MatrixRecord)->Void>;
 private typedef CachedCallback = cpp.Callable<(cpp.RawPointer<cpp.Void>, Int, MatrixRecord)->Bool>;
 #end
-#if openfl_flight_desktop_cached_render_events
 private typedef DesktopRenderCacheHandle = #if hl hl.Bytes #else cpp.Star<cpp.Void> #end;
-#end
 
 typedef DesktopRenderEventMarker =
 {
@@ -43,9 +41,7 @@ class FlightDesktopRenderEvents
 	#end
 
 	private var renderer:OpenGLRenderer;
-	#if openfl_flight_desktop_cached_render_events
 	private final cacheRenderers = new IntMap<OpenGLRenderer>();
-	#end
 	private var targets:IntMap<DisplayObject>;
 	private var failure:haxe.Exception;
 
@@ -91,7 +87,7 @@ class FlightDesktopRenderEvents
 
 	public function draw(state:GlRenderState, proxies:flight.GlScene2DRenderProxies, pass:GlRenderPass,
 			root:FlightNode, transform:flight.Matrix, stage:Stage, targets:IntMap<DisplayObject>
-			#if openfl_flight_desktop_cached_render_events , filters:DesktopRenderCacheHandle #end):Bool
+			, filters:DesktopRenderCacheHandle):Bool
 	{
 		if (renderer == null || renderer.__stage != stage) renderer = createRenderer(stage, stage.window.__openDesktopGl());
 		renderer.__allowSmoothing = stage.quality != StageQuality.LOW;
@@ -100,21 +96,12 @@ class FlightDesktopRenderEvents
 		#if cpp
 		final previous = current;
 		current = this;
-		#if openfl_flight_desktop_cached_render_events
 		final callback = cpp.Callable.fromStaticFunction(receiveCached);
 		#else
-		final callback = cpp.Callable.fromStaticFunction(receive);
+		final callback = dispatchCached;
 		#end
-		#else
-		final callback = #if openfl_flight_desktop_cached_render_events dispatchCached #else dispatch #end;
-		#end
-		#if openfl_flight_desktop_cached_render_events
 		final rendered = DesktopRenderEventAbi.drawCached(filters, state, proxies, pass, root, transform, callback #if cpp , null #end);
 		cacheRenderers.clear();
-		#else
-		DesktopRenderEventAbi.draw(state, proxies, pass, root, transform, callback #if cpp , null #end);
-		final rendered = true;
-		#end
 		#if cpp
 		current = previous;
 		#end
@@ -130,33 +117,22 @@ class FlightDesktopRenderEvents
 		final renderer = new OpenGLRenderer(null);
 		renderer.__stage = stage;
 		renderer.gl = gl;
-		#if openfl_flight_desktop_render_shaders
 		renderer.__desktopShaders = new FlightDesktopOpenGLShaders(gl);
-		#end
 		return renderer;
 	}
 
 	#if cpp
-	#if openfl_flight_desktop_cached_render_events
 	private static function receiveCached(_context:cpp.RawPointer<cpp.Void>, id:Int, values:MatrixRecord):Bool
 	{
 		return current == null || current.dispatchCached(id, values);
 	}
-	#else
-	private static function receive(_context:cpp.RawPointer<cpp.Void>, id:Int, values:MatrixRecord):Void
-	{
-		if (current != null) current.dispatch(id, values);
-	}
-	#end
 	#end
 
-	#if openfl_flight_desktop_cached_render_events
 	private function dispatchCached(id:Int, values:MatrixRecord):Bool
 	{
 		dispatch(id, values);
 		return failure == null;
 	}
-	#end
 
 	private function dispatch(id:Int, values:MatrixRecord):Void
 	{
@@ -169,7 +145,6 @@ class FlightDesktopRenderEvents
 			final matrix = readMatrix(values, 0);
 			var scale = renderer.__stage.window.scale;
 			var projection:Matrix = null;
-			#if openfl_flight_desktop_cached_render_events
 			final cache = Std.int(#if hl values.getF64(96) #else values[12] #end);
 			if (cache != 0)
 			{
@@ -182,12 +157,9 @@ class FlightDesktopRenderEvents
 				projection = readMatrix(values, 6);
 				scale = 1;
 			}
-			#end
 			activeRenderer.__allowSmoothing = renderer.__allowSmoothing;
-			#if openfl_flight_desktop_render_shaders
 			activeRenderer.__desktopShaders.begin(scale, projection);
 			activeRenderer.setShader(object.__worldShader);
-			#end
 			activeRenderer.__renderEvent(object, matrix);
 		}
 		catch (error:haxe.Exception)
@@ -195,9 +167,7 @@ class FlightDesktopRenderEvents
 			// Unwind only after Flight restores the GL state and returns to Haxe.
 			failure = error;
 		}
-		#if openfl_flight_desktop_render_shaders
 		if (activeRenderer != null) activeRenderer.__desktopShaders.end();
-		#end
 	}
 
 	private static function readMatrix(values:MatrixRecord, offset:Int):Matrix
@@ -227,11 +197,9 @@ private extern class DesktopRenderEventAbi
 	static function draw(state:GlRenderState, proxies:flight.GlScene2DRenderProxies, pass:GlRenderPass, root:FlightNode,
 		transform:flight.Matrix, #if hl callback:(Int, MatrixRecord)->Void #else callback:Callback, context:cpp.RawPointer<cpp.Void> #end):Void;
 
-	#if openfl_flight_desktop_cached_render_events
 	#if hl @:hlNative("flight", "openfl_desktop_render_event_draw_cached") #else @:native("openfl_desktop_render_event_draw_cached") #end
 	static function drawCached(filters:DesktopRenderCacheHandle, state:GlRenderState, proxies:flight.GlScene2DRenderProxies,
 		pass:GlRenderPass, root:FlightNode, transform:flight.Matrix,
 		#if hl callback:(Int, MatrixRecord)->Bool #else callback:CachedCallback, context:cpp.RawPointer<cpp.Void> #end):Bool;
-	#end
 }
 #end

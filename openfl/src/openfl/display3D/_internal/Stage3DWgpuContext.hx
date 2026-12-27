@@ -1,15 +1,13 @@
 package openfl.display3D._internal;
 
-#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass;
 #if openfl_flight_desktop_stage3d_wgpu_batch
 import openfl.display3D._internal.Stage3DWgpuBatch.Stage3DWgpuCommandStats;
 #end
-#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
-#end
 
 /** Owns the drawing and presentation buffers for one Winit Stage3D context. **/
 @:noCompletion
@@ -28,10 +26,8 @@ class Stage3DWgpuContext
 	#if openfl_flight_desktop_stage3d_wgpu_batch
 	private final batch:Stage3DWgpuBatch;
 	#end
-	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	private var empty2D:Stage3DWgpuTexture;
 	private var emptyCube:Stage3DWgpuTexture;
-	#end
 
 	public function new(frame:FlightDesktopFrame)
 	{
@@ -99,7 +95,6 @@ class Stage3DWgpuContext
 		return drawing?.readRegion(x, y, width, height #if openfl_flight_desktop_stage3d_wgpu_batch , batch #end);
 	}
 
-	#if openfl_flight_desktop_stage3d_wgpu_draw
 	@:allow(openfl.display3D.Context3D)
 	private function submit(draw:Stage3DWgpuDraw, program:Stage3DWgpuProgram.Stage3DWgpuLinkedProgram,
 		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, blend:{source:openfl.display3D.Context3DBlendFactor, destination:openfl.display3D.Context3DBlendFactor},
@@ -109,9 +104,7 @@ class Stage3DWgpuContext
 		if (layer != null) draw.submit(frame, layer, program, vertex, fragment, blend?.source ?? ONE, blend?.destination ?? ZERO
 			#if openfl_flight_desktop_stage3d_wgpu_batch , batch #end);
 	}
-	#end
 
-	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	@:allow(openfl.display3D.Context3D)
 	private function emptyTexture(cube:Bool):Stage3DWgpuTexture
 	{
@@ -133,7 +126,6 @@ class Stage3DWgpuContext
 		else empty2D = texture;
 		return texture;
 	}
-	#end
 
 	public function composite(pass:FlightDesktopRenderPass, x:Int, y:Int, visible:Bool = true):Bool
 	{
@@ -155,11 +147,9 @@ class Stage3DWgpuContext
 		drawing?.close();
 		retained?.close();
 		drawing = retained = null;
-		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 		empty2D?.close();
 		emptyCube?.close();
 		empty2D = emptyCube = null;
-		#end
 	}
 }
 #end

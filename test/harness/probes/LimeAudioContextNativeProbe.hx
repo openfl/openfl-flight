@@ -65,12 +65,12 @@ class LimeAudioContextNativeProbe
 		final other = ALC.openDevice(listedName);
 		check(other != null && other != device, "opening a listed playback device by name");
 		final second = ALC.createContext(other, [ALC.FREQUENCY, 44100,
-			#if (harness_capture || openfl_flight_desktop_audio_aux_echo)
+			#if (harness_capture || openfl_flight_native_host)
 			MAX_AUXILIARY_SENDS, 1,
 			#end
 			0]);
 		check(second != null && ALC.getContextsDevice(second) == other && ALC.getCurrentContext() == first, "context creation without changing current");
-		#if (harness_capture || openfl_flight_desktop_audio_aux_echo)
+		#if (harness_capture || openfl_flight_native_host)
 		check(ALC.getIntegerv(other, MAX_AUXILIARY_SENDS, 1)[0] == 1
 			&& readAttributes(other).get(MAX_AUXILIARY_SENDS) == 1, "negotiated auxiliary sends in the attribute list");
 		#end
@@ -108,18 +108,18 @@ class LimeAudioContextNativeProbe
 		}
 		final extensions = ALC.getString(device, ALC.EXTENSIONS).split(" ");
 		check(extensions.contains("ALC_ENUMERATE_ALL_EXT") && extensions.contains("ALC_ENUMERATION_EXT"), "playback enumeration extensions");
-		check(extensions.contains("ALC_EXT_EFX") == #if (harness_capture || openfl_flight_desktop_audio_aux_echo) true #else false #end,
+		check(extensions.contains("ALC_EXT_EFX") == #if (harness_capture || openfl_flight_native_host) true #else false #end,
 			"device EFX capability");
-		check(extensions.contains("ALC_SOFT_pause_device") == #if (harness_capture || openfl_flight_desktop_audio_suspend) true #else false #end,
+		check(extensions.contains("ALC_SOFT_pause_device") == #if (harness_capture || openfl_flight_native_host) true #else false #end,
 			"device pause capability");
 		final attributes = readAttributes(device);
 		check(attributes.get(MAJOR_VERSION) == 1 && attributes.get(MINOR_VERSION) == 1, "ALC version in the attribute list");
-		#if (harness_capture || openfl_flight_desktop_audio_aux_echo)
+		#if (harness_capture || openfl_flight_native_host)
 		check(attributes.get(EFX_MAJOR_VERSION) == 1 && attributes.get(EFX_MINOR_VERSION) == 0
 			&& attributes.get(MAX_AUXILIARY_SENDS) == 2, "EFX version and default send count");
 		#end
 		for (param in [MAJOR_VERSION, MINOR_VERSION, ALC.FREQUENCY, ALC.REFRESH, ALC.SYNC, ALC.MONO_SOURCES, ALC.STEREO_SOURCES
-			#if (harness_capture || openfl_flight_desktop_audio_aux_echo)
+			#if (harness_capture || openfl_flight_native_host)
 			, EFX_MAJOR_VERSION, EFX_MINOR_VERSION, MAX_AUXILIARY_SENDS
 			#end
 		])

@@ -28,7 +28,7 @@ import lime.utils.Preloader;
 import lime._internal.backend.flight.FramePacing;
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
-#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+#elseif (openfl_flight_native_host && (hl || cpp))
 import lime._internal.flight.DesktopWindowCreationError;
 import lime._internal.backend.flight.LimeDesktopWindow;
 import lime._internal.flight.DesktopLoopWindow;
@@ -158,7 +158,7 @@ class Application extends Module
 	@:noCompletion private final __windowByID:Map<Int, Window> = new Map();
 	#if (js && html5 && flight_esm)
 	private var webRunning = false;
-	#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	#elseif (openfl_flight_native_host && (hl || cpp))
 	// Every desktop window the loop runs: Lime's own, and OpenFL's, which add themselves (__addDesktopLoopWindow)
 	private final desktopWindows:Array<DesktopLoopWindow> = [];
 	private var desktopRunning = false;
@@ -166,7 +166,7 @@ class Application extends Module
 	private var desktopLastFrame = 0.0;
 	private var desktopFrameRate = 60.0;
 	#end
-	#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	private var displayOrientation:lime._internal.flight.DesktopDisplayOrientation;
 	#end
 	#if (openfl_flight_native_host && (hl || cpp))
@@ -175,7 +175,7 @@ class Application extends Module
 	private var retainedServices:lime._internal.flight.DesktopServices;
 	private var retainedServicesClosed = false;
 	#end
-	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	private var screenTimeoutAttached = false;
 	#end
 	private var touchCallbacksAttached = false;
@@ -228,9 +228,7 @@ class Application extends Module
 			#end
 			#if (openfl_flight_native_host && (hl || cpp))
 			retainedServicesClosed = true;
-			#if openfl_flight_desktop_screen_timeout
 			screenTimeoutAttached = false;
-			#end
 			if (retainedServices != null)
 			{
 				final services = retainedServices;
@@ -256,12 +254,12 @@ class Application extends Module
 		__windowCreationError = null;
 		#if (js && html5 && flight_esm)
 		final host = LimeWebWindow.open(attributes ?? {});
-		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		final desktop = openDesktopWindow(attributes);
 		if (desktop == null) return null;
 		final host = desktop.host;
 		#end
-		#if ((js && html5 && flight_esm) || (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp)))
+		#if ((js && html5 && flight_esm) || (openfl_flight_native_host && (hl || cpp)))
 		try
 		{
 			final window = bind(host);
@@ -282,7 +280,7 @@ class Application extends Module
 		#end
 	}
 
-	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	// Opens a desktop window the loop runs, or gives null with the reason in __windowCreationError
 	private function openDesktopWindow(attributes:WindowAttributes):LimeDesktopWindow
 	{
@@ -316,7 +314,7 @@ class Application extends Module
 	}
 	#end
 
-	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	// A window the loop runs that Lime did not open itself, as OpenFL's are; the loop stops running it once its host
 	// closes
 	@:noCompletion private function __addDesktopLoopWindow(desktop:DesktopLoopWindow):Void
@@ -374,7 +372,7 @@ class Application extends Module
 		// Lime polls controllers from its main loop, however its windows were made: stock OpenFL makes
 		// its own, which do not pass through bind().
 		Gamepad.__start();
-		#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		if (__windows.length == 0 && __windowCreationError != null)
 		{
 			try Sys.stderr().writeString('Could not create a window: $__windowCreationError\n') catch (_:haxe.Exception) {}
@@ -393,14 +391,14 @@ class Application extends Module
 		for (window in __windows.copy()) if (!window.host.events.closed) window.host.operations.exec();
 		return 0;
 		#else
-		#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		if (desktopWindows.length > 0) return runDesktop();
 		#end
 		return __window == null ? 0 : __window.host.operations.exec();
 		#end
 	}
 
-	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	private function runDesktop():Int
 	{
 		if (desktopRunning) return 0;
@@ -440,10 +438,8 @@ class Application extends Module
 				}
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
-				#if openfl_flight_desktop_clipboard_formats
 				// Drags over and out of windows, which X11 gives on a connection of their own
 				lime._internal.backend.flight.WindowDragDrop.pump(this);
-				#end
 				// Local servers and connections, read and written on threads of their own, are polled each pass
 				if (lime._internal.backend.native.NativeApplication.__updateLocalSockets != null)
 					lime._internal.backend.native.NativeApplication.__updateLocalSockets();
@@ -664,11 +660,11 @@ class Application extends Module
 	private function __attachWindowHost(window:Window):Void
 	{
 		final host = window.host;
-		#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		if (displayOrientation == null) displayOrientation = lime._internal.flight.DesktopDisplayOrientation.watch();
 		#end
 		host.update.subscribe(deltaTime -> {
-			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+			#if (openfl_flight_native_host && (hl || cpp))
 			if (__window == window) displayOrientation?.drain((kind, index, orientation) -> __handleDisplayEvent(kind, index, orientation));
 			#end
 			dispatchFrameUpdate(deltaTime);
@@ -680,7 +676,7 @@ class Application extends Module
 			if (window.__menu != null) window.__menu.__windows.remove(window);
 			if (__windows.length == 0)
 			{
-				#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+				#if (openfl_flight_native_host && (hl || cpp))
 				displayOrientation?.close();
 				displayOrientation = null;
 				#end
@@ -690,7 +686,7 @@ class Application extends Module
 		});
 		#if (js && html5)
 		if (webRunning && !host.events.closed) host.operations.exec();
-		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		// As bind does for the windows it makes: the services, touches, controllers and, with the first window, sound
 		retainedServicesClosed = false;
 		attachTouchCallbacks();
@@ -791,7 +787,7 @@ class Application extends Module
 	}
 	#end
 
-	#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	@:allow(lime.system.System)
 	private function __retainScreenTimeoutVideo():Void
 	{
@@ -825,11 +821,11 @@ class Application extends Module
 		window.onClose.add(() -> {
 			if (__window == window) onWindowClose();
 		}, false, -10000);
-		#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		if (displayOrientation == null) displayOrientation = lime._internal.flight.DesktopDisplayOrientation.watch();
 		#end
 		host.update.subscribe(deltaTime -> {
-			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+			#if (openfl_flight_native_host && (hl || cpp))
 			if (__window == window) displayOrientation?.drain((kind, index, orientation) -> __handleDisplayEvent(kind, index, orientation));
 			#end
 			dispatchFrameUpdate(deltaTime);
@@ -840,7 +836,7 @@ class Application extends Module
 			if (__window == window) bindPrimary(__windows[0]);
 			if (__windows.length == 0)
 			{
-				#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+				#if (openfl_flight_native_host && (hl || cpp))
 				displayOrientation?.close();
 				displayOrientation = null;
 				#end

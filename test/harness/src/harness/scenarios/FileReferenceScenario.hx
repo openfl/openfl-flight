@@ -10,9 +10,9 @@ import openfl.net.URLRequest;
 
 class FileReferenceScenario {
 	public static function run():Dynamic {
-		#if (openfl_flight_desktop_dialog || harness_native_file_reference_capture)
+		#if (openfl_flight_native_host || harness_native_file_reference_capture)
 		// Native browse queues a dialog on the desktop service owned by the window.
-		final ownedWindow = #if openfl_flight_desktop_dialog
+		final ownedWindow = #if openfl_flight_native_host
 			openfl.display._internal.FlightDesktopHost.current == null
 		#else
 			openfl.Lib.current.stage == null
@@ -88,7 +88,7 @@ class FileReferenceScenario {
 			referenceAfterOperations: metadata(reference),
 			uploadWithoutSelectionDispatchedError: uploadWithoutSelectionDispatchedError
 		};
-		#if (openfl_flight_desktop_dialog || harness_native_file_reference_capture)
+		#if (openfl_flight_native_host || harness_native_file_reference_capture)
 		if (ownedWindow != null) {
 			final application = openfl.desktop.NativeApplication.nativeApplication;
 			final autoExit = application.autoExit;

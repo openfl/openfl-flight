@@ -27,15 +27,12 @@ class NativeCFFI
 		NativeOpenGLRenderContext.selected = gl;
 	}
 
-	#if openfl_flight_desktop_audio
 	/** The Vorbis files opened and not yet freed, which Lime's binding counts for its finalizer tests **/
 	private static function lime_vorbis_file_test_live_count():Int
 	{
 		return lime._internal.flight.NativeVorbisAbi.liveCount();
 	}
-	#end
 
-	#if openfl_flight_desktop_window
 	/**
 		Pushes an event as SDL would queue it, which the application's loop then takes as it takes SDL's own, as
 		Lime's binding does for its suite. SDL 2's numbers are taken: display events (0x150, with `a` the display, `b`
@@ -48,7 +45,6 @@ class NativeCFFI
 	{
 		return switch (type)
 		{
-			#if openfl_flight_desktop_display_orientation
 			case 0x150:
 				// SDL 2's display events: 1 orientation, 2 connected, 3 disconnected, 4 moved
 				final kind = switch (b)
@@ -58,36 +54,30 @@ class NativeCFFI
 					default: -1;
 				};
 				kind >= 0 && lime._internal.flight.DesktopDisplayOrientation.push(kind, a, c);
-			#end
 			case 0x101, 0x102, 0x103, 0x104, 0x105, 0x106:
 				lime._internal.flight.FlightDesktopWindowGeometry.pushApplicationEvent(type);
 			// Lime's own events, as SDL_USEREVENT and their name: the keyboard on the screen (a the Lime window ID, or 0
 			// for the window with the keyboard focus, b whether it is shown, x, y, z and c its area)
 			case 0x8000 if (text == "screenKeyboard"):
 				NativeApplication.pushScreenKeyboard(a, b != 0, Std.int(x), Std.int(y), Std.int(z), c);
-			#if openfl_flight_desktop_keyboard_text_input
 			// SDL 2's StopTextInput disables SDL_TEXTINPUT and SDL_TEXTEDITING but not SDL_TEXTEDITING_EXT, so Lime
 			// still takes a long composition while text input is off. Flight's host takes text only while text input
 			// is on (lime-flight turns it on and off as Lime does SDL's), so that one comes to the window on the loop's
 			// next turn, as SDL's queue gives it; a short one is dropped, as SDL drops it
 			case 0x302, 0x305 if (!textInputOn(a)):
 				type == 0x305 && pushStoppedComposition(a, b, c, text);
-			#end
 			case 0x302, 0x305:
 				final desktop = desktopWindow(a);
 				desktop != null && desktop.pushEvent(type, b, c, text);
-			#if openfl_flight_desktop_gamepad_control
 			// A gamepad's touchpad (0x656 to 0x658: a the gamepad, b the touchpad, c the finger, z the pressure) or
 			// sensor (0x659: b the sensor, x, y and z its readings)
 			case 0x656, 0x657, 0x658, 0x659:
 				lime._internal.flight.DesktopGamepadInput.pushEvent(type, a, b, c, x, y, z);
-			#end
 			default:
 				false;
 		}
 	}
 
-	#if openfl_flight_desktop_gamepad_control
 	/** Attaches a virtual gamepad, which keeps the light color and rumble it is told to use, and gives its id, or -1 **/
 	public static function lime_gamepad_attach_virtual():Int
 	{
@@ -113,7 +103,6 @@ class NativeCFFI
 			rightRumble: input.control(id, lime._internal.flight.DesktopGamepadInput.GamepadControl.VIRTUAL_RIGHT_RUMBLE)
 		};
 	}
-	#end
 
 	/**
 		The window's fullscreen as SDL 2 flagged it, which Lime's suite reads: 0x1 exclusive fullscreen at a display mode,
@@ -1170,7 +1159,6 @@ class NativeCFFI
 		return transparent != null && transparent[0] == 1;
 	}
 
-	#if openfl_flight_desktop_keyboard_text_input
 	private static function textInputOn(windowID:Int):Bool
 	{
 		final application = lime.app.Application.current;
@@ -1188,7 +1176,6 @@ class NativeCFFI
 		}, 0);
 		return true;
 	}
-	#end
 
 	private static function desktopWindow(windowID:Int):lime._internal.flight.DesktopWindow
 	{
@@ -1196,7 +1183,6 @@ class NativeCFFI
 		final window = application == null ? null : @:privateAccess application.__windowByID.get(windowID);
 		return window == null ? null : Std.downcast(window.host.operations.identity, lime._internal.flight.DesktopWindow);
 	}
-	#end
 
 	/**
 		The clipboard's text as Lime's binding gives it, or null without any: the suite's ClipboardFormatTest reads it

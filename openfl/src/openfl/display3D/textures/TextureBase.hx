@@ -6,7 +6,7 @@ import flight.esm.types.texture_contract.Types.TextureLike as FlightTexture;
 #end
 import openfl.display3D.Context3D;
 import openfl.events.EventDispatcher;
-#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuTexture;
 #end
 #if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
@@ -38,7 +38,7 @@ import openfl.utils._internal.ArrayBufferView;
 class TextureBase extends EventDispatcher
 {
 	@:noCompletion private var __context:Context3D;
-	#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpuTexture:Stage3DWgpuTexture;
 
 	private function __initWgpuTexture(cube:Bool = false, mipmaps:Bool = true):Bool
@@ -87,7 +87,7 @@ class TextureBase extends EventDispatcher
 
 	public function dispose():Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		__wgpuTexture?.close();
 		__wgpuTexture = null;
 		#end
@@ -216,7 +216,7 @@ class TextureBase extends EventDispatcher
 
 	private function __uploadATF(data:ByteArray, byteArrayOffset:UInt, async:Bool):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_texture_levels && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpuTexture != null)
 		{
 			if (!async) __wgpuTexture.uploadATF(data, byteArrayOffset);

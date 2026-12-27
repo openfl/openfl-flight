@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_desktop_filters || openfl_flight_desktop_tiles)
+#if openfl_flight_native_host
 typedef FlightWgpuFilterSource =
 {
 	final fragment:String;

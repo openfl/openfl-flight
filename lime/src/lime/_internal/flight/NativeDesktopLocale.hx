@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_locale
+#if openfl_flight_native_host
 // The flight.HostSdlServices wrapper types the folder kind as SdlServiceGamepadEventKind.
 #if hl
 import flight._hl._fn.HostSdlServices as SdlServices;

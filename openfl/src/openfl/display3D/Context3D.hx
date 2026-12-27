@@ -37,14 +37,14 @@ import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.display._internal.SamplerState;
 import openfl.display3D._internal.Stage3DBuffers;
 #end
-#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display3D._internal.Stage3DWgpuContext;
 #end
-#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuDraw;
 #end
-#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuTexture;
 #end
 
@@ -81,7 +81,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	private var __profileTextureLimit = 0;
 	@SuppressWarnings("checkstyle:Dynamic") @:noCompletion private var gl:#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host) GLContext #else Dynamic #end;
 
-	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpu:Stage3DWgpuContext;
 
 	private function __attachWgpu(frame:FlightDesktopFrame):Void
@@ -222,7 +222,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		maxBackBufferWidth = 0;
 	}
 
-	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private function __chooseProfile(candidates:Array<Context3DProfile>, textureLimit:Int):Bool
 	{
 		final supported:Array<Context3DProfile> = [BASELINE_EXTENDED, BASELINE, BASELINE_CONSTRAINED];
@@ -241,16 +241,12 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function clear(red:Float = 0, green:Float = 0, blue:Float = 0, alpha:Float = 1, depth:Float = 1, stencil:UInt = 0,
 			mask:UInt = Context3DClearMask.ALL):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
-			#if openfl_flight_desktop_stage3d_wgpu_state
 			final texture = __wgpuRenderTexture();
 			__wgpu.clear(red, green, blue, alpha, depth, stencil, mask, texture?.renderLayer(__renderTextureSide, __renderTextureDepthStencil));
 			if ((mask & Context3DClearMask.COLOR) != 0) texture?.markRendered();
-			#else
-			__wgpu.clear(red, green, blue, alpha, depth, stencil, mask & Context3DClearMask.COLOR);
-			#end
 			return;
 		}
 		#end
@@ -303,12 +299,9 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	private function __configureBackBuffer(width:Int, height:Int, antiAlias:Int, enableDepthAndStencil:Bool, wantsBestResolution:Bool,
 			wantsBestResolutionOnBrowserZoom:Bool, fromBrowserZoom:Bool):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
-			#if !openfl_flight_desktop_stage3d_wgpu_state
-			if (antiAlias != 0) throw new IllegalOperationError("The Winit Stage3D back buffer requires antiAlias to be zero.");
-			#end
 			#if !openfl_dpi_aware
 			final scale = __stage.window.scale;
 			if (wantsBestResolution)
@@ -320,7 +313,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 			if (width > maxBackBufferWidth || height > maxBackBufferHeight) throw new Error("Bad Input Size");
 			final presentationScale = #if openfl_dpi_aware 1.0 #else wantsBestResolution ? 1.0 : scale #end;
 			if (width != backBufferWidth || height != backBufferHeight
-				#if openfl_flight_desktop_stage3d_wgpu_state || antiAlias != __stageSamples || enableDepthAndStencil != __depthStencil #end)
+				|| antiAlias != __stageSamples || enableDepthAndStencil != __depthStencil)
 				__wgpu.configure(width, height, presentationScale, antiAlias, enableDepthAndStencil);
 			else __wgpu.setScale(presentationScale);
 			__stageSamples = antiAlias;
@@ -495,7 +488,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
 		final resources = __ownedResources;
 		__ownedResources = null;
-		if ((!contextLost && gl != null) #if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview) || __wgpu != null #end)
+		if ((!contextLost && gl != null) #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) || __wgpu != null #end)
 		{
 			if (__stageBuffers != null)
 			{
@@ -527,7 +520,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		__textures.resize(0);
 		__vertices.resize(0);
 		#end
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		__wgpu?.close();
 		__wgpu = null;
 		#end
@@ -547,7 +540,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function drawToBitmapData(destination:BitmapData, srcRect:Rectangle = null, destPoint:Point = null):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (destination == null || (gl == null #if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview) && __wgpu == null #end))
+		if (destination == null || (gl == null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) && __wgpu == null #end))
 			return;
 		var bitmap = @:privateAccess destination.__flightBitmap;
 		if (bitmap == null) return;
@@ -564,7 +557,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		var height = Std.int(Math.min(sourceHeight, Math.min(backBufferHeight - sourceY, destination.height - destY))) - clipY;
 		if (width <= 0 || height <= 0) return;
 
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
 			final rgba = __wgpu.readRegion(sourceX + clipX, sourceY + clipY, width, height);
@@ -588,7 +581,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 
 	public function drawTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int = 0, numTriangles:Int = -1):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
 			__drawWgpuTriangles(indexBuffer, firstIndex, numTriangles);
@@ -606,7 +599,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		#end
 	}
 
-	#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private function __drawWgpuTriangles(indexBuffer:IndexBuffer3D, firstIndex:Int, numTriangles:Int):Void
 	{
 		final program = __program?.__wgpuProgram;
@@ -616,10 +609,8 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		final draw = new Stage3DWgpuDraw(indexBuffer.__wgpuBuffer, firstIndex, count);
 		try
 		{
-			#if openfl_flight_desktop_stage3d_wgpu_state
 			final target = __wgpuRenderTexture();
 			draw.setState(this);
-			#end
 			for (index in program.attributes)
 			{
 				final binding = __vertices[index];
@@ -632,23 +623,13 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 			{
 				final index = binding.slot;
 				final texture = __textures[index];
-				#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 				final resource = texture?.__context == this && !binding.companion ? texture.__wgpuTexture : null;
 				final sampled = resource != null && resource.cube == binding.cube ? resource : __wgpu.emptyTexture(binding.cube);
 				draw.setTexture(sampled, __samplerStates[index] ?? __defaultSamplerState);
-				#else
-				if (texture?.__context != this || texture.__wgpuTexture == null)
-					throw new IllegalOperationError('Invalid Winit Stage3D texture at $index.');
-				draw.setTexture(texture.__wgpuTexture, __samplerStates[index] ?? __defaultSamplerState);
-				#end
 			}
-			#if openfl_flight_desktop_stage3d_wgpu_state
 			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors,
 				target?.renderLayer(__renderTextureSide, __renderTextureDepthStencil));
 			target?.markRendered();
-			#else
-			__wgpu.submit(draw, program, __vertexRegisters, __fragmentRegisters, __blendFactors);
-			#end
 		}
 		catch (error:Dynamic)
 		{
@@ -673,7 +654,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 
 	public function present():Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
 			__wgpu.present();
@@ -696,7 +677,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function setBlendFactors(sourceFactor:Context3DBlendFactor, destinationFactor:Context3DBlendFactor):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (gl == null #if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview) && __wgpu == null #end) return;
+		if (gl == null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) && __wgpu == null #end) return;
 		__blendFactors = {source: sourceFactor, destination: destinationFactor};
 		if (gl != null && !__usesStageBuffers()) __applyBlendFactors();
 		#end
@@ -765,7 +746,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function setProgram(program:Program3D):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
 			if (program != null && program.__context != this) throw new IllegalOperationError("The Winit Stage3D program belongs to another context.");
@@ -776,7 +757,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		__program = program;
 		if (program != null && program.__format == AGAL)
 		{
-			final samplers = #if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+			final samplers = #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 				__wgpu == null ? program.__samplerStates : program.__wgpuProgram?.samplerStates ?? [];
 			#else
 				program.__samplerStates;
@@ -881,7 +862,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function setRenderToTexture(texture:TextureBase, enableDepthAndStencil:Bool = false, antiAlias:Int = 0, surfaceSelector:Int = 0):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
 			if (texture == null)
@@ -914,7 +895,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		#end
 	}
 
-	#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private function __wgpuRenderTexture():Stage3DWgpuTexture
 	{
 		if (__renderTexture == null) return null;
@@ -1003,7 +984,7 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 	public function setVertexBufferAt(index:Int, buffer:VertexBuffer3D, bufferOffset:Int = 0, format:Context3DVertexBufferFormat = FLOAT_4):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpu != null)
 		{
 			if (index >= 0) __vertices[index] = {buffer: buffer, offset: bufferOffset, format: format};

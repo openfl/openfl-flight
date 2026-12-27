@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 import lime._internal.flight.DesktopLoopWindow;
 import lime._internal.flight.WindowHost;
 import openfl.display.Window;

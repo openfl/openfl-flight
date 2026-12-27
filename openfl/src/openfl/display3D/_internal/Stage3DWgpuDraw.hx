@@ -1,16 +1,14 @@
 package openfl.display3D._internal;
 
-#if (openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display._internal.SamplerState;
 import openfl.display3D.Context3DBlendFactor;
 import openfl.display3D.Context3DVertexBufferFormat;
-#if openfl_flight_desktop_stage3d_wgpu_state
 import openfl.display3D.Context3D;
 import openfl.display3D.Context3DStencilAction;
-#end
 import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 import openfl.errors.IllegalOperationError;
 
@@ -59,7 +57,6 @@ class Stage3DWgpuDraw
 		final wrap = state.wrap;
 		final repeatU = wrap == REPEAT || wrap == REPEAT_U_CLAMP_V;
 		final repeatV = wrap == REPEAT || wrap == CLAMP_U_REPEAT_V;
-		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 		final anisotropy = switch (state.filter)
 		{
 			case ANISOTROPIC2X: 2;
@@ -70,14 +67,10 @@ class Stage3DWgpuDraw
 		};
 		final mipFilter = texture.prepareSampler(state.mipfilter);
 		final applied = Stage3DWgpuDrawAbi.textureSampler(handle, texture.handle, repeatU, repeatV, state.filter != NEAREST, mipFilter, anisotropy);
-		#else
-		final applied = Stage3DWgpuDrawAbi.texture(handle, texture.handle, repeatU, repeatV, state.filter != NEAREST);
-		#end
 		if (!applied)
 			throw new IllegalOperationError("Invalid Winit Stage3D texture binding.");
 	}
 
-	#if openfl_flight_desktop_stage3d_wgpu_state
 	public function setState(context:Context3D):Void
 	{
 		var colorMask = 0;
@@ -105,7 +98,6 @@ class Stage3DWgpuDraw
 	}
 
 	private static function stencilAction(action:Int):Int return action >= 0 && action <= 7 ? action : cast Context3DStencilAction.KEEP;
-	#end
 
 	public function submit(frame:FlightDesktopFrame, target:Stage3DWgpuLayer, program:Stage3DWgpuLinkedProgram,
 		vertex:Array<Null<Float>>, fragment:Array<Null<Float>>, source:Context3DBlendFactor, destination:Context3DBlendFactor
@@ -168,14 +160,12 @@ private extern class Stage3DWgpuDrawAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_create") #else @:native("openfl_desktop_stage3d_wgpu_draw_create") #end
 	static function create(index:DrawHandle, first:Int, count:Int):DrawHandle;
 
-	#if openfl_flight_desktop_stage3d_wgpu_state
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_raster") #else @:native("openfl_desktop_stage3d_wgpu_draw_raster") #end
 	static function raster(draw:DrawHandle, colorMask:Int, cull:Int, scissor:Bool, x:Int, y:Int, width:Int, height:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_depth_stencil") #else @:native("openfl_desktop_stage3d_wgpu_draw_depth_stencil") #end
 	static function depthStencil(draw:DrawHandle, depthWrite:Bool, depthCompare:Int, stencilCompare:Int, reference:Int, readMask:Int, writeMask:Int,
 		frontActions:Int, backActions:Int):Bool;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_vertex") #else @:native("openfl_desktop_stage3d_wgpu_draw_vertex") #end
 	static function vertex(draw:DrawHandle, buffer:DrawHandle, location:Int, offset:Int, stride:Int, format:Int):Bool;
@@ -183,10 +173,8 @@ private extern class Stage3DWgpuDrawAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_texture") #else @:native("openfl_desktop_stage3d_wgpu_draw_texture") #end
 	static function texture(draw:DrawHandle, texture:DrawHandle, repeatU:Bool, repeatV:Bool, linear:Bool):Bool;
 
-	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_texture_sampler") #else @:native("openfl_desktop_stage3d_wgpu_draw_texture_sampler") #end
 	static function textureSampler(draw:DrawHandle, texture:DrawHandle, repeatU:Bool, repeatV:Bool, linear:Bool, mipFilter:Int, anisotropy:Int):Bool;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_draw_submit") #else @:native("openfl_desktop_stage3d_wgpu_draw_submit") #end
 	static function submit(state:WgpuRenderState, target:DrawHandle, program:DrawHandle, draw:DrawHandle,

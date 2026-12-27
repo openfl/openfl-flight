@@ -7,7 +7,7 @@ import openfl.display3D.Context3DProfile;
 import openfl.display3D.Context3DRenderMode;
 import openfl.display3D.IndexBuffer3D;
 import openfl.display3D.VertexBuffer3D;
-#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display._internal.FlightDesktopHost.FlightDesktopBackend;
 import openfl.errors.ArgumentError;
 #end
@@ -39,7 +39,7 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private var __contextLost:Bool;
 	@:noCompletion private var __contextRequested:Bool;
-	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __requestedMode:Context3DRenderMode = AUTO;
 	private var __requestedProfiles:Array<Context3DProfile>;
 	#end
@@ -68,7 +68,7 @@ class Stage3D extends EventDispatcher
 
 	public function requestContext3D(context3DRenderMode:Context3DRenderMode = AUTO, profile:Context3DProfile = BASELINE):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__stage.window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
 		{
 			__requestWgpu(context3DRenderMode, [profile]);
@@ -94,7 +94,7 @@ class Stage3D extends EventDispatcher
 
 	public function requestContext3DMatchingProfiles(profiles:Vector<Context3DProfile>):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__stage.window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
 		{
 			if (profiles == null || profiles.length == 0) throw new ArgumentError("Context3D requires at least one profile.");
@@ -110,7 +110,7 @@ class Stage3D extends EventDispatcher
 		requestContext3D();
 	}
 
-	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private function __requestWgpu(mode:Context3DRenderMode, profiles:Array<Context3DProfile>):Void
 	{
 		if (__contextRequested && !__contextLost)
@@ -170,7 +170,7 @@ class Stage3D extends EventDispatcher
 		}
 		#elseif openfl_flight_native_host
 		final window = __stage.window;
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if openfl_flight_stage3d_wgpu_preview
 		if (window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
 		{
 			__createWgpuContext(window);
@@ -236,7 +236,7 @@ class Stage3D extends EventDispatcher
 		__contextLost = true;
 		if (context3D != null)
 		{
-			#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+			#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 			if (__stage.window?.__desktopHost?.backend == FlightDesktopBackend.WINIT)
 			{
 				__requestedMode = AUTO;

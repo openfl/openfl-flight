@@ -103,7 +103,7 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __asset:Bool;
 	@:noCompletion private var __blendMode:BlendMode;
 	@:noCompletion private var __bitmap:FlightBitmapHandle;
-	#if openfl_flight_desktop_bitmap_version
+	#if openfl_flight_native_host
 	private var __nativeBitmapGeneration:Int = 0;
 	private var __fullFillVersion:Null<Int>;
 	private var __fullFillColor:Int;
@@ -1243,14 +1243,14 @@ class BitmapData implements IBitmapDrawable
 		#else
 		final rgba = __argbToFlight(color, premultiplied);
 		#end
-		#if openfl_flight_desktop_bitmap_version
+		#if openfl_flight_native_host
 		final coversBitmap = clipped.width == width && clipped.height == height;
 		// A repeated clear leaves the same pixels in the renderer's existing texture.
 		if (coversBitmap && __fullFillVersion != null && __fullFillColor == rgba
 			&& FlightBitmap.getVersion(__bitmap) == __fullFillVersion) return;
 		#end
 		BitmapStorage.fill(__bitmap, clipped, rgba);
-		#if openfl_flight_desktop_bitmap_version
+		#if openfl_flight_native_host
 		if (coversBitmap)
 		{
 			__fullFillColor = rgba;
@@ -1529,7 +1529,7 @@ class BitmapData implements IBitmapDrawable
 			__texture = context.createRectangleTexture(width, height, Context3DTextureFormat.BGRA, false);
 			__textureVersion = null;
 		}
-		final version:Null<Float> = #if openfl_flight_desktop_bitmap_version FlightBitmap.getVersion(__bitmap) #elseif js __bitmap.version #else null #end;
+		final version:Null<Float> = #if openfl_flight_native_host FlightBitmap.getVersion(__bitmap) #elseif js __bitmap.version #else null #end;
 		if (version == null || version != __textureVersion)
 		{
 			#if (openfl_power_of_two && ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host))
@@ -2214,7 +2214,7 @@ class BitmapData implements IBitmapDrawable
 		BitmapStorage.dispose(__bitmap);
 		__bitmap = bitmap;
 		__textureVersion = null;
-		#if openfl_flight_desktop_bitmap_version
+		#if openfl_flight_native_host
 		__nativeBitmapGeneration++;
 		__fullFillVersion = null;
 		#end

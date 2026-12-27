@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if openfl_flight_desktop_tiles
+#if openfl_flight_native_host
 import flight.FlightNode;
 import flight.GlRenderState;
 import flight.WgpuRenderState;
@@ -81,9 +81,7 @@ class FlightDesktopTiles
 	public static inline function setShaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void
 		TileAbi.shaderInput(node, index, bitmap, linear);
 
-	#if openfl_flight_desktop_graphics
 	public static inline function copyShapeShader(source:FlightNode, target:FlightNode):Void TileAbi.copyShapeShader(source, target);
-	#end
 
 	public static inline function install(state:GlRenderState):Void TileAbi.install(state);
 
@@ -136,10 +134,8 @@ private extern class TileAbi
 	#if hl @:hlNative("flight", "openfl_desktop_tile_shader_input") #else @:native("openfl_desktop_tile_shader_input") #end
 	static function shaderInput(node:FlightNode, index:Int, bitmap:BitmapHandle, linear:Bool):Void;
 
-	#if openfl_flight_desktop_graphics
 	#if hl @:hlNative("flight", "openfl_desktop_copy_shape_shader") #else @:native("openfl_desktop_copy_shape_shader") #end
 	static function copyShapeShader(source:FlightNode, target:FlightNode):Void;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_tiles_install_gl") #else @:native("openfl_desktop_tiles_install_gl") #end
 	static function install(state:GlRenderState):Void;

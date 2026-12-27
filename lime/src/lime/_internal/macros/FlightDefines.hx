@@ -37,18 +37,6 @@ class FlightDefines
 		Compiler.define("native");
 		// HashLink's fmt library, which stock Lime ships beside its bundled HashLink
 		if (Context.defined("hl")) lime._internal.flight.HashLinkFormat.configure();
-		if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp")))
-		{
-			for (directory in Context.getClassPath())
-			{
-				final header = Path.join([directory, "../native/include/openfl_compression.h"]);
-				if (!FileSystem.exists(header)) continue;
-				Compiler.define("openfl_flight_desktop_compression");
-				if (sys.io.File.getContent(header).indexOf("openfl_compression_decode_lime_zlib(") != -1)
-					Compiler.define("openfl_flight_desktop_lime_zlib");
-				break;
-			}
-		}
 		final cffi = !Context.defined("nocffi") && !Context.defined("eval");
 		if (Context.defined("ios") || Context.defined("android") || Context.defined("tizen"))
 		{
@@ -69,12 +57,11 @@ class FlightDefines
 		if (cffi)
 		{
 			// As FlightPlatform sets them for builds through the tools: the native libraries lime-flight vendors, and
-			// lime-vorbis where the Flight package builds desktop audio (its VorbisFile binding is part of it).
-			// lime-openal stays undefined (review ruling, 2026-12-22)
+			// lime-vorbis on native targets, where lime-flight's Flight build always has desktop audio (its VorbisFile
+			// binding is part of it). lime-openal stays undefined (review ruling, 2026-12-22)
 			for (define in ["lime-cffi", "lime-cairo", "lime-curl", "lime-harfbuzz"])
 				Compiler.define(define);
-			if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp"))
-				&& Lambda.exists(Context.getClassPath(), directory -> FileSystem.exists(Path.join([directory, "../native/include/openfl_desktop_audio.h"]))))
+			if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp")))
 				Compiler.define("lime-vorbis");
 		}
 		else

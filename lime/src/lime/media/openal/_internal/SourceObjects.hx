@@ -1,6 +1,6 @@
 package lime.media.openal._internal;
 
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import lime._internal.flight.AudioVoice;
 import haxe.io.Bytes;
 import haxe.io.Float32Array;
@@ -10,10 +10,7 @@ import lime.media.openal._internal.BFormatStereo.BFormatLayout;
 import lime.media.openal._internal.BFormatStereo.BFormatScaling;
 import lime.media.openal._internal.PCMChannels.DirectChannelMode;
 import lime.system.CFFIPointer.ManagedHandle;
-#if openfl_flight_desktop_audio_aux_echo
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
-#end
-#if openfl_flight_desktop_audio_filtered_sends
 import lime._internal.flight.FlightDesktopAudioSamples.AudioSampleSend;
 
 private typedef AuxiliarySendSnapshot =
@@ -23,7 +20,6 @@ private typedef AuxiliarySendSnapshot =
 	final gainLF:Float;
 	final gainHF:Float;
 }
-#end
 
 @:noCompletion
 enum abstract PCMEncoding(Int)
@@ -221,15 +217,11 @@ class Source extends ManagedHandle
 	public var innerCone:Float = 360;
 	public var outerCone:Float = 360;
 	public var outerGain:Float = 0;
-	#if openfl_flight_desktop_audio_direct_filter
 	public var outerGainHF:Float = 1;
 	public var airAbsorption:Float = 0;
 	public var directGainHFAuto = true;
-	#end
-	#if openfl_flight_desktop_audio_filtered_sends
 	public var auxiliaryGainAuto = true;
 	public var auxiliaryGainHFAuto = true;
-	#end
 	private final voice = new AudioVoice();
 	private final listener:Listener;
 	private final displacement = new Vector4();
@@ -242,15 +234,9 @@ class Source extends ManagedHandle
 	private var activeOffset:Float = 0;
 	private var devicePaused = false;
 	private var loopingRun = false;
-	#if openfl_flight_desktop_audio_direct_filter
 	private var directFilter:{gain:Float, gainLF:Float, gainHF:Float};
-	#end
-	#if openfl_flight_desktop_audio_filtered_sends
 	private final auxiliarySends:Array<AuxiliarySendSnapshot> = [];
 	private final effectiveSends:Array<AudioSampleSend> = [];
-	#elseif openfl_flight_desktop_audio_aux_echo
-	private final auxiliarySends:Array<AuxiliarySlot> = [null, null];
-	#end
 
 	public function new(listener:Listener)
 	{
@@ -558,15 +544,8 @@ class Source extends ManagedHandle
 			final restart = data != null && updatePlaybackGains(data) && voice.playing;
 			final sourceGain = volume(1);
 			voice.setGainAndPan(dryGain(sourceGain), 0);
-			#if openfl_flight_desktop_audio_direct_filter
 			updateDirectFilter(1);
-			#end
-			#if openfl_flight_desktop_audio_filtered_sends
 			updateAuxiliarySends(2, 1, 1, 1);
-			#elseif openfl_flight_desktop_audio_aux_echo
-			// The mixer averages channels. A stereo send contributes both channels at unity.
-			updateAuxiliarySends(mixGain(sourceGain) * 2);
-			#end
 			voice.pitch = pitch;
 			if (restart)
 			{
@@ -584,16 +563,10 @@ class Source extends ManagedHandle
 		final coneGain = 1 + (outerGain - 1) * cone;
 		final sourceGain = volume(distanceGain * coneGain);
 		listener.mixMono(voice, dryGain(sourceGain), displacement, relative);
-		#if openfl_flight_desktop_audio_direct_filter
 		final coneGainHF = 1 + (outerGainHF - 1) * cone;
 		final airGain = listener.airGain(distance, referenceDistance, maxDistance, rolloff, airAbsorption, model);
 		updateDirectFilter(airGain * (directGainHFAuto ? coneGainHF : 1));
-		#end
-		#if openfl_flight_desktop_audio_filtered_sends
 		updateAuxiliarySends(1, distanceGain, coneGain, airGain * (auxiliaryGainHFAuto ? coneGainHF : 1));
-		#elseif openfl_flight_desktop_audio_aux_echo
-		updateAuxiliarySends(mixGain(sourceGain));
-		#end
 		voice.pitch = pitch * listener.pitchScale(displacement, velocity, relative);
 	}
 
@@ -613,7 +586,6 @@ class Source extends ManagedHandle
 		return previous != playbackGains;
 	}
 
-	#if openfl_flight_desktop_audio_aux_echo
 	public function limitAuxiliarySends(count:Int):Void
 	{
 		if (auxiliarySends.length <= count) return;
@@ -621,7 +593,6 @@ class Source extends ManagedHandle
 		updateSpatial();
 	}
 
-	#if openfl_flight_desktop_audio_filtered_sends
 	public function setAuxiliarySend(index:Int, slot:AuxiliarySlot, filter:Filter):Void
 	{
 		if (slot != null)
@@ -672,23 +643,7 @@ class Source extends ManagedHandle
 		voice.setAuxiliarySends(effectiveSends, channelScale * gainScale);
 	}
 
-	#else
-	public function setAuxiliarySend(index:Int, slot:AuxiliarySlot):Void
-	{
-		auxiliarySends[index] = slot;
-		updateSpatial();
-	}
 
-	private function updateAuxiliarySends(gain:Float):Void
-	{
-		final first = auxiliarySends[0]?.nativeSlot.handle ?? 0;
-		final second = auxiliarySends[1]?.nativeSlot.handle ?? 0;
-		voice.setAuxiliarySends(first, second, gain);
-	}
-	#end
-	#end
-
-	#if openfl_flight_desktop_audio_direct_filter
 	public function setDirectFilter(filter:Filter):Void
 	{
 		directFilter = filter == null ? null : {gain: filter.gain, gainLF: filter.gainLF, gainHF: filter.gainHF};
@@ -699,7 +654,6 @@ class Source extends ManagedHandle
 	{
 		voice.setDirectFilter(1, directFilter?.gainLF ?? 1, (directFilter?.gainHF ?? 1) * gainHF);
 	}
-	#end
 
 	private function coneAmount(distance:Float):Float
 	{
@@ -721,7 +675,7 @@ class Source extends ManagedHandle
 
 	private inline function dryGain(sourceGain:Float):Float
 	{
-		return mixGain(sourceGain #if openfl_flight_desktop_audio_direct_filter, directFilter?.gain ?? 1 #end);
+		return mixGain(sourceGain , directFilter?.gain ?? 1);
 	}
 
 	private inline function mixGain(sourceGain:Float, filterGain:Float = 1):Float

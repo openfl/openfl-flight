@@ -9,7 +9,7 @@ import flight.esm.Audio as Audio;
 import flight.esm.HostWeb;
 import js.lib.Float32Array;
 typedef AudioClipResource = flight.esm.types.audio.Types.AudioResource;
-#elseif openfl_flight_desktop_audio
+#elseif openfl_flight_native_host
 import lime._internal.flight.NativeAudioPCM.DecodedPCM;
 import haxe.io.Float32Array;
 #if hl
@@ -31,7 +31,7 @@ class AudioClip
 	public final duration:Float;
 	public final channels:Int;
 	public final sampleRate:Int;
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	public var pcm(default, null):DecodedPCM;
 	#end
 
@@ -42,7 +42,7 @@ class AudioClip
 		this.sampleRate = sampleRate;
 	}
 
-	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	private static function fromResource(resource:AudioClipResource):AudioClip
 	{
 		final duration = Audio.getAudioResourceDuration(cast resource) * 1000;
@@ -56,7 +56,7 @@ class AudioClip
 
 	public static function fromPCM(data:Bytes, bitsPerSample:Int, channels:Int, sampleRate:Int):AudioClip
 	{
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (data == null || channels <= 0 || sampleRate <= 0) return null;
 		if (bitsPerSample != 8 && bitsPerSample != 16 && bitsPerSample != 32) return null;
 		final stride = bitsPerSample >> 3;
@@ -95,7 +95,7 @@ class AudioClip
 		#if (js && flight_esm)
 		final input = new js.lib.Uint8Array(bytes.getData());
 		return wrapWebLoad(Audio.loadAudioResourceFromBytes(HostWeb.webHostAudioDecode, input));
-		#elseif openfl_flight_desktop_audio
+		#elseif openfl_flight_native_host
 		final resource = NativeAudioCodecs.decode(bytes, 0, bytes.length);
 		if (resource == null) return cast Future.withError("Could not decode audio.");
 		final clip = fromResource(resource);
@@ -121,7 +121,7 @@ class AudioClip
 		#if (js && flight_esm)
 		return wrapWebLoad(Audio.loadAudioResourceFromUrl(HostWeb.webHostNet, HostWeb.webHostAudioDecode, path,
 			signal == null ? js.Lib.undefined : signal));
-		#elseif openfl_flight_desktop_audio
+		#elseif openfl_flight_native_host
 		try
 		{
 			return decode(sys.io.File.getBytes(path), exposePCM);
@@ -155,7 +155,7 @@ class AudioClip
 		if (resource == null) return;
 		#if (js && flight_esm)
 		Audio.disposeAudioResource(resource);
-		#elseif openfl_flight_desktop_audio
+		#elseif openfl_flight_native_host
 		NativeAudioPCM.dispose(resource);
 		#end
 		resource = null;

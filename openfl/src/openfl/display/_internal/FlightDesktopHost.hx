@@ -7,26 +7,15 @@ import lime._internal.flight.DesktopServices;
 import lime._internal.flight.HostRenderContext as RenderContext;
 import lime.graphics.RenderContextAttributes;
 import lime.graphics.RenderContextType;
-#if openfl_flight_desktop_gamepad
 import lime._internal.flight.GamepadHost;
 import openfl.ui.GameInput;
-#end
-#if openfl_flight_desktop_audio
 import flight.AudioChannel;
 import flight.AudioResource;
 import lime._internal.flight.AudioDevice;
 import openfl.media.SoundMixer;
-#end
-#if openfl_flight_desktop_audio_samples
-#if !openfl_flight_desktop_audio
-import lime._internal.flight.AudioDevice;
-#end
 import lime._internal.flight.FlightDesktopAudioSamples;
-#end
-#if openfl_flight_desktop_window
 import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowBounds;
 import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
-#end
 
 typedef FlightDesktopBackend = lime._internal.flight.DesktopWindow.FlightDesktopBackend;
 
@@ -35,9 +24,7 @@ typedef FlightDesktopBackend = lime._internal.flight.DesktopWindow.FlightDesktop
 	Create, pump, render and close on the OS main thread.
 **/
 @:noCompletion
-#if openfl_flight_desktop_gamepad
 @:access(openfl.ui.GameInput)
-#end
 @:unreflective
 class FlightDesktopHost
 {
@@ -54,12 +41,8 @@ class FlightDesktopHost
 	private var services:DesktopServices;
 	private var wgpuFrame:FlightDesktopFrame;
 	private var glFrame:FlightSdlGlFrame;
-	#if openfl_flight_desktop_dialog
 	private var dialogs:Array<lime._internal.flight.DesktopFileDialog> = [];
-	#end
-	#if openfl_flight_desktop_gamepad
 	private static var releaseGamepads:Void->Void;
-	#end
 
 	public var wgpuDevice(get, never):flight.WinitHostWgpuDevice;
 	public var renderTarget(get, never):flight.WinitHostRenderTarget;
@@ -102,13 +85,11 @@ class FlightDesktopHost
 			renderContext = createRenderContext(contextAttributes);
 			hosts.push(this);
 			if (current == null) current = this;
-			#if openfl_flight_desktop_gamepad
 			if (first)
 			{
 				releaseGamepads = GamepadHost.events.subscribe(GameInput.__onHostGamepad);
 				for (device in GamepadHost.snapshot()) GameInput.__onHostGamepad(Connect(device));
 			}
-			#end
 			if (services != null) services.start();
 		}
 		catch (error:haxe.Exception)
@@ -129,7 +110,6 @@ class FlightDesktopHost
 		return cairoFrame == null ? new RenderContext(backend == SDL ? RenderContextType.OPENGL : RenderContextType.CUSTOM,
 			attributes, backend == SDL ? () -> makeGlContextCurrent() : null) : cairoFrame.renderContext;
 
-	#if openfl_flight_desktop_context_loss
 	public inline function watchWgpuLoss(state:flight.WgpuRenderState):Void window?.watchWgpuLoss(state);
 	public inline function pollContextLoss():Bool return renderContext != null && window?.pollContextLoss() == true;
 
@@ -161,7 +141,6 @@ class FlightDesktopHost
 	#if openfl_flight_test_context_loss
 	public inline function forceContextLoss():Bool return window?.forceContextLoss() == true;
 	#end
-	#end
 
 	/** Pumps one OS turn and pending services. Returns false when the window requests exit or has closed. **/
 	public function pump(visible:Bool):Bool
@@ -181,74 +160,50 @@ class FlightDesktopHost
 		// Services can still have completions to deliver on the final window turn.
 		if (current == this)
 		{
-			#if openfl_flight_desktop_audio
 			services.pump(() -> SoundMixer.__pollDesktopAudio());
-			#else
-			services.pump();
-			#end
 		}
-		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs.copy())
 		{
 			if (dialog.poll()) dialogs.remove(dialog);
 		}
-		#end
 	}
 
-	#if openfl_flight_desktop_audio
 	@:allow(openfl.media.Sound)
 	private function playAudio(resource:AudioResource, position:Float, gain:Float, pan:Float, loops:Int):AudioChannel
 	{
 		return AudioDevice.desktop == null ? null : AudioDevice.play(resource, position, gain, pan, loops);
 	}
-	#end
 
-	#if openfl_flight_desktop_audio_samples
 	@:allow(openfl.media.SoundChannel)
 	private function openAudioSamples():FlightDesktopAudioSamples
 	{
 		return AudioDevice.desktop?.openSamples();
 	}
-	#end
 
-	#if openfl_flight_desktop_window
 	public inline function getBounds():FlightDesktopWindowBounds return window.getBounds();
 	public inline function resize(width:Int, height:Int):Void window.resize(width, height);
 
-	#if openfl_flight_desktop_screens
 	public inline function getScreens():Array<lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopScreen> return window.getScreens();
-	#end
 	public inline function isActive():Bool return window != null && window.isActive();
 	public inline function isFullscreen():Bool return window != null && window.isFullscreen();
-	#if openfl_flight_desktop_display_modes
 	public inline function displayOperations():lime._internal.flight.DisplayInfo.DisplayOperations return window?.displayOperations();
-	#end
 	public inline function setTitle(title:String):Bool return window != null && window.setTitle(title);
 	public inline function windowCommand(command:FlightDesktopWindowCommand, first:Int = 0, second:Int = 0):Bool
 		return window != null && window.windowCommand(command, first, second);
-	#if openfl_flight_desktop_window_icon
 	public inline function setIcon(pixels:haxe.io.Bytes, width:Int, height:Int):Void window?.setIcon(pixels, width, height);
-	#end
-	#if openfl_flight_desktop_window_capture
 	public inline function captureOperations():lime._internal.flight.WindowHost.WindowFrameCapture return window?.captureOperations();
-	#end
 
-	#if openfl_flight_desktop_window_mouse_lock
 	public inline function getMouseLock():Bool return window != null && window.getMouseLock();
 	public inline function setMouseLock(value:Bool):Void window?.setMouseLock(value);
-	#end
-	#if openfl_flight_desktop_window_controls
 	public inline function alert(message:String, title:String):Void window?.alert(message, title);
 	public inline function getOpacity():Float return window == null ? 1.0 : window.getOpacity();
 	public inline function setOpacity(value:Float):Void window?.setOpacity(value);
 	public inline function setTextInputRect(bounds:lime._internal.flight.TextInputRectangle):Void window?.setTextInputRect(bounds);
-	#end
 	public inline function listenForCloseRequests(canClose:Void->Bool):Void window.listenForCloseRequests(canClose);
-	#end
 
 	public inline function makeGlContextCurrent():Bool return window != null && window.makeGlContextCurrent();
 
-	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	#if openfl_flight_stage3d_wgpu_preview
 	public function stage3DFrame():FlightDesktopFrame
 	{
 		if (backend != WINIT || renderContext?.type != CUSTOM || wgpuDevice == null || renderTarget == null) return null;
@@ -260,7 +215,7 @@ class FlightDesktopHost
 	/** Draws and presents an existing Flight scene. **/
 	public function renderScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
 		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>
-		#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+		#if openfl_flight_stage3d_wgpu_preview
 		, ?beforeWgpuScene:FlightDesktopFrame.FlightDesktopRenderPass->Bool
 		#end
 	):Bool
@@ -276,7 +231,7 @@ class FlightDesktopHost
 				if (beforeDisplayList != null) throw new haxe.Exception("Flight Winit does not expose a Stage3D composition context.");
 				if (wgpuFrame == null) wgpuFrame = new FlightDesktopFrame(this);
 				if (!wgpuFrame.render(renderTarget, root, transform, background, displayRoot
-					#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+					#if openfl_flight_stage3d_wgpu_preview
 					, beforeWgpuScene
 					#end
 				)) return false;
@@ -308,14 +263,12 @@ class FlightDesktopHost
 	private function drawGlScene(root:DisplayNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
 		?displayRoot:openfl.display.DisplayObject, ?renderEvents:haxe.ds.IntMap<openfl.display.DisplayObject>):Bool
 	{
-		#if openfl_flight_desktop_window
 		var bounds = getBounds();
 		if (bounds.width > 0 && bounds.height > 0)
 		{
 			if (glFrame == null) glFrame = FlightSdlGlFrame.create(window.sdlWindow, bounds.width, bounds.height);
 			else if (!glFrame.resize(bounds.width, bounds.height)) return false;
 		}
-		#end
 		if (glFrame == null) glFrame = FlightSdlGlFrame.create(window.sdlWindow, width, height);
 		return glFrame.render(root, beforeDisplayList, transform, background, displayRoot, renderEvents);
 	}
@@ -328,10 +281,8 @@ class FlightDesktopHost
 	public function close():Void
 	{
 		if (input != null) input.detach();
-		#if openfl_flight_desktop_dialog
 		for (dialog in dialogs) dialog.close();
 		dialogs = [];
-		#end
 		if (glFrame != null)
 		{
 			glFrame.close();
@@ -356,17 +307,13 @@ class FlightDesktopHost
 		preferences = null;
 		if (acquired != null && hosts.length == 0)
 		{
-			#if openfl_flight_desktop_audio
 			SoundMixer.stopAll();
-			#end
-			#if openfl_flight_desktop_gamepad
 			if (releaseGamepads != null)
 			{
 				releaseGamepads();
 				releaseGamepads = null;
 				GameInput.__onHostGamepad(Reset);
 			}
-			#end
 		}
 		if (acquired != null) acquired.release();
 		if (input != null) input.close();

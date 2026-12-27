@@ -338,7 +338,7 @@ class Stage3DPipelineStateProbe
 
 	static function readPixel(context:Context3D, texture:TextureBase, x:Int, y:Int, side:Int):Array<Int>
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_state && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		final wgpu = @:privateAccess context.__wgpu;
 		if (wgpu != null)
 		{

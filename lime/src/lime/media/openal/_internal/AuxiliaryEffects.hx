@@ -1,6 +1,6 @@
 package lime.media.openal._internal;
 
-#if openfl_flight_desktop_audio_aux_echo
+#if openfl_flight_native_host
 import lime._internal.flight.FlightDesktopAudioAuxiliarySlot;
 import lime.media.openal.AL;
 import lime.system.CFFIPointer.ManagedHandle;
@@ -44,9 +44,7 @@ class AuxiliarySlot extends ManagedHandle
 {
 	public final name:Int;
 	public final nativeSlot:FlightDesktopAudioAuxiliarySlot;
-	#if openfl_flight_desktop_audio_filtered_sends
 	public var automatic(default, null) = true;
-	#end
 	private final listener:Listener;
 	private var echo:Array<Float>;
 	private var gain:Float = 1;
@@ -71,14 +69,12 @@ class AuxiliarySlot extends ManagedHandle
 		update();
 	}
 
-	#if openfl_flight_desktop_audio_filtered_sends
 	public function setAutomatic(value:Bool):Void
 	{
 		if (automatic == value) return;
 		automatic = value;
 		listener.updateSpatial();
 	}
-	#end
 
 	public function update():Void
 	{

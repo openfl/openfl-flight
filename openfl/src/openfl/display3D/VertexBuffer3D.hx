@@ -9,7 +9,7 @@ import openfl.display3D._internal.Stage3DGL.Float32Array;
 #end
 import openfl.Vector;
 import openfl.utils.ByteArray;
-#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuBuffer;
 #end
 
@@ -22,7 +22,7 @@ import openfl.display3D._internal.Stage3DWgpuBuffer;
 class VertexBuffer3D
 {
 	@:noCompletion private var __context:Context3D;
-	#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpuBuffer:Stage3DWgpuBuffer;
 	#end
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
@@ -38,7 +38,7 @@ class VertexBuffer3D
 		__context = context3D;
 		__numVertices = numVertices;
 		__vertexSize = dataPerVertex;
-		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__context.__wgpu != null)
 		{
 			__wgpuBuffer = new Stage3DWgpuBuffer(__context.__wgpu.frame, numVertices * 4.0 * dataPerVertex, false, __context.__wgpu.flushCommands);
@@ -59,7 +59,7 @@ class VertexBuffer3D
 
 	public function dispose():Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		__wgpuBuffer?.close();
 		__wgpuBuffer = null;
 		#end
@@ -75,7 +75,7 @@ class VertexBuffer3D
 	public function uploadFromByteArray(data:ByteArray, byteArrayOffset:Int, startVertex:Int, numVertices:Int):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (__id == null #if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end) return;
+		if (__id == null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end) return;
 		final offset = byteArrayOffset + startVertex * 4.0 * __vertexSize;
 		final count = numVertices * (__vertexSize : Float);
 		Stage3DGL.checkBufferUploadRange(data, offset, count, 4);
@@ -85,7 +85,7 @@ class VertexBuffer3D
 
 	public function uploadFromTypedArray(data:ArrayBufferView, byteLength:Int = -1):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__wgpuBuffer != null)
 		{
 			__wgpuBuffer.upload(data);
@@ -102,7 +102,7 @@ class VertexBuffer3D
 	public function uploadFromVector(data:Vector<Float>, startVertex:Int, numVertices:Int):Void
 	{
 		#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
-		if (data == null || (__id == null #if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end))
+		if (data == null || (__id == null #if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview) && __wgpuBuffer == null #end))
 			return;
 		var first = startVertex * __vertexSize;
 		var length = numVertices * __vertexSize;

@@ -4,7 +4,7 @@ package lime.media.openal;
 import lime.math.Vector4;
 import lime.system.CFFIPointer;
 import lime.utils.ArrayBufferView;
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import haxe.io.FPHelper;
 import lime.media.openal._internal.ADPCM;
 import lime.media.openal._internal.BFormatStereo.BFormatLayout;
@@ -15,10 +15,10 @@ import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.PCMEncoding;
 import lime.media.openal._internal.SourceObjects.Source;
 #end
-#if openfl_flight_desktop_audio_direct_filter
+#if openfl_flight_native_host
 import lime.media.openal._internal.Filter;
 #end
-#if openfl_flight_desktop_audio_aux_echo
+#if openfl_flight_native_host
 import lime._internal.flight.AudioDevice;
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 import lime.media.openal._internal.AuxiliaryEffects.Effect;
@@ -28,7 +28,7 @@ import lime.media.openal._internal.AuxiliaryEffects.Effect;
 @:noDebug
 #end
 @:access(lime._internal.backend.native.NativeCFFI)
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 @:build(lime._internal.macros.OpenALEnums.build())
 #end
 class AL
@@ -251,7 +251,7 @@ class AL
 	public static inline var FILTER_LOWPASS:Int = 0x0001;
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	@:alEnum private static inline final SOURCE_DISTANCE_MODEL:Int = 0x0200;
 	@:alEnum private static inline final STEREO_ANGLES:Int = 0x1030;
 	@:alEnum private static inline final DIRECT_CHANNELS_SOFT:Int = 0x1033;
@@ -331,7 +331,7 @@ class AL
 
 	public static function getError():Int
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return INVALID_OPERATION;
 		final error = context.alError;
@@ -344,7 +344,7 @@ class AL
 
 	public static function getIntegerv(param:Int, count:Int = 1):Array<Int>
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return [];
 		if (count < 1)
@@ -372,7 +372,7 @@ class AL
 
 	public static function isEnabled(capability:Int):Bool
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context != null)
 		{
@@ -385,7 +385,7 @@ class AL
 
 	private static function setCapability(capability:Int, enabled:Bool):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return;
 		if (capability != SOURCE_DISTANCE_MODEL)
@@ -403,7 +403,7 @@ class AL
 
 	public static function distanceModel(distanceModel:Int):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return;
 		if (validDistanceModel(distanceModel))
@@ -420,7 +420,7 @@ class AL
 
 	public static function dopplerFactor(value:Float):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (validPositive(value, true) && ALC.current != null)
 		{
 			ALC.current.listener.dopplerFactor = value;
@@ -431,7 +431,7 @@ class AL
 
 	public static function dopplerVelocity(value:Float):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (validPositive(value, true) && ALC.current != null)
 		{
 			ALC.current.listener.dopplerVelocity = value;
@@ -442,7 +442,7 @@ class AL
 
 	public static function speedOfSound(value:Float):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (validPositive(value, false) && ALC.current != null)
 		{
 			ALC.current.listener.speedOfSound = value;
@@ -453,7 +453,7 @@ class AL
 
 	public static function getFloat(param:Int):Float
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final listener = ALC.current?.listener;
 		if (listener == null) return 0;
 		return switch (param)
@@ -462,12 +462,10 @@ class AL
 			case DOPPLER_VELOCITY: listener.dopplerVelocity;
 			case SPEED_OF_SOUND: listener.speedOfSound;
 			case DISTANCE_MODEL: listener.distanceModel;
-			#if openfl_flight_desktop_audio_samples
 			case GAIN_LIMIT_SOFT: Source.GAIN_LIMIT;
 			case SOURCE_DISTANCE_MODEL:
 				setError(INVALID_VALUE);
 				0;
-			#end
 			default:
 				setError(INVALID_ENUM);
 				0;
@@ -499,7 +497,7 @@ class AL
 
 	public static function getFloatv(param:Int, count:Int = 1):Array<Float>
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (ALC.current == null) return [];
 		if (count < 1)
 		{
@@ -520,7 +518,7 @@ class AL
 
 	public static function listenerf(param:Int, value:Float):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return;
 		switch (param)
@@ -528,7 +526,6 @@ class AL
 			case GAIN:
 				if (!validPositive(value, true)) return;
 				context.listener.gain = value;
-			#if openfl_flight_desktop_audio_direct_filter
 			case METERS_PER_UNIT:
 				if (!Math.isFinite(value) || value < 1.1754943508222875e-38 || value > 3.4028234663852886e38)
 				{
@@ -536,7 +533,6 @@ class AL
 					return;
 				}
 				context.listener.metersPerUnit = value;
-			#end
 			default:
 				setError(INVALID_ENUM);
 				return;
@@ -547,14 +543,14 @@ class AL
 
 	public static function listeneri(param:Int, value:Int):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		setError(INVALID_ENUM);
 		#end
 	}
 
 	public static function listener3f(param:Int, value1:Float, value2:Float, value3:Float):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final vector = listenerVector(param);
 		if (vector == null) return;
 		if (!Math.isFinite(value1) || !Math.isFinite(value2) || !Math.isFinite(value3))
@@ -574,7 +570,7 @@ class AL
 
 	public static function listenerfv(param:Int, values:Array<Float>):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return;
 		final count = listenerValueCount(param);
@@ -582,9 +578,7 @@ class AL
 		switch (param)
 		{
 			case GAIN: listenerf(param, values[0]);
-			#if openfl_flight_desktop_audio_direct_filter
 			case METERS_PER_UNIT: listenerf(param, values[0]);
-			#end
 			case POSITION, VELOCITY: listener3f(param, values[0], values[1], values[2]);
 			case ORIENTATION:
 				context.listener.setOrientation(values);
@@ -595,7 +589,7 @@ class AL
 
 	public static function listeneriv(param:Int, values:Array<Int>):Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (param == GAIN || param == METERS_PER_UNIT)
 		{
 			setError(INVALID_ENUM);
@@ -607,13 +601,11 @@ class AL
 
 	public static function getListenerf(param:Int):Float
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final listener = ALC.current?.listener;
 		if (listener == null) return 0;
 		if (param == GAIN) return listener.gain;
-		#if openfl_flight_desktop_audio_direct_filter
 		if (param == METERS_PER_UNIT) return listener.metersPerUnit;
-		#end
 		setError(INVALID_ENUM);
 		#end
 		return 0;
@@ -621,7 +613,7 @@ class AL
 
 	public static function getListeneri(param:Int):Int
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		setError(INVALID_ENUM);
 		#end
 		return 0;
@@ -629,7 +621,7 @@ class AL
 
 	public static function getListener3f(param:Int):Array<Float>
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final vector = listenerVector(param);
 		return vector == null ? [] : vectorValues(vector);
 		#else
@@ -645,7 +637,7 @@ class AL
 
 	public static function getListenerfv(param:Int, count:Int = 1):Array<Float>
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final listener = ALC.current?.listener;
 		if (listener == null) return [];
 		if (count < 1)
@@ -656,9 +648,7 @@ class AL
 		return switch (param)
 		{
 			case GAIN: copyValues([listener.gain], count);
-			#if openfl_flight_desktop_audio_direct_filter
 			case METERS_PER_UNIT: copyValues([listener.metersPerUnit], count);
-			#end
 			case POSITION, VELOCITY: copyValues(getListener3f(param), count);
 			case ORIENTATION: copyValues(vectorValues(listener.forward).concat(vectorValues(listener.up)), count);
 			default:
@@ -672,7 +662,7 @@ class AL
 
 	public static function getListeneriv(param:Int, count:Int = 1):Array<Int>
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (param == GAIN || param == METERS_PER_UNIT)
 		{
 			setError(INVALID_ENUM);
@@ -683,7 +673,7 @@ class AL
 		return values == null ? null : [for (value in values) Std.int(value)];
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private static function validPositive(value:Float, allowZero:Bool):Bool
 	{
 		if (Math.isFinite(value) && (value > 0 || allowZero && value == 0)) return true;
@@ -710,9 +700,7 @@ class AL
 		return switch (param)
 		{
 			case GAIN: 1;
-			#if openfl_flight_desktop_audio_direct_filter
 			case METERS_PER_UNIT: 1;
-			#end
 			case POSITION, VELOCITY: 3;
 			case ORIENTATION: 6;
 			default:
@@ -749,7 +737,7 @@ class AL
 
 	public static function getString(param:Int):String
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		return switch (param)
 		{
 			case NO_ERROR: "No Error";
@@ -761,7 +749,7 @@ class AL
 			case VENDOR if (ALC.current != null): "Flight";
 			case VERSION if (ALC.current != null): "1.1";
 			case RENDERER if (ALC.current != null): "Flight shared audio mixer";
-			case EXTENSIONS if (ALC.current != null): #if openfl_flight_desktop_audio_samples SAMPLE_EXTENSIONS #else "" #end;
+			case EXTENSIONS if (ALC.current != null): SAMPLE_EXTENSIONS;
 			default:
 				setError(INVALID_ENUM);
 				null;
@@ -771,7 +759,7 @@ class AL
 		#end
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private static function setError(error:Int):Void
 	{
 		final context = ALC.current;
@@ -781,7 +769,7 @@ class AL
 
 	public static function createEffect():ALEffect
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		final owner = ALC.current?.device.effectOwner;
 		return owner == null ? null : new ALEffect(new Effect(owner));
 		#else
@@ -791,7 +779,7 @@ class AL
 
 	public static function isEffect(effect:ALEffect):Bool
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		return findEffect(effect) != null;
 		#else
 		return false;
@@ -800,7 +788,7 @@ class AL
 
 	public static function effecti(effect:CFFIPointer, param:Int, value:Int):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		final handle = findEffect(effect);
 		if (handle == null) setError(INVALID_NAME);
 		else if (param != EFFECT_TYPE) setError(INVALID_ENUM);
@@ -811,7 +799,7 @@ class AL
 
 	public static function effectf(effect:CFFIPointer, param:Int, value:Float):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		final handle = findEffect(effect);
 		setError(handle == null ? INVALID_NAME : handle.setParameter(param, value));
 		#end
@@ -819,21 +807,21 @@ class AL
 
 	public static function effectiv(effect:CFFIPointer, param:Int, values:Array<Int>):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		if (hasValues(values?.length, 1)) effecti(effect, param, values[0]);
 		#end
 	}
 
 	public static function effectfv(effect:CFFIPointer, param:Int, values:Array<Float>):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		if (hasValues(values?.length, 1)) effectf(effect, param, values[0]);
 		#end
 	}
 
 	public static function createAux():ALAuxiliaryEffectSlot
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return null;
 		final nativeSlot = AudioDevice.desktop?.openAuxiliarySlot();
@@ -854,7 +842,7 @@ class AL
 
 	public static function isAux(aux:ALAuxiliaryEffectSlot):Bool
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		return findAux(aux) != null;
 		#else
 		return false;
@@ -863,7 +851,7 @@ class AL
 
 	public static function auxi(aux:CFFIPointer, param:Int, value:Dynamic):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		final slot = findAux(aux);
 		if (slot == null)
 		{
@@ -879,9 +867,7 @@ class AL
 				else slot.setEffect(effect);
 			case EFFECTSLOT_AUXILIARY_SEND_AUTO:
 				if (!Std.isOfType(value, Int) || (value != FALSE && value != TRUE)) setError(INVALID_VALUE);
-				#if openfl_flight_desktop_audio_filtered_sends
 				else slot.setAutomatic(value == TRUE);
-				#end
 			default:
 				setError(INVALID_ENUM);
 		}
@@ -890,7 +876,7 @@ class AL
 
 	public static function auxf(aux:CFFIPointer, param:Int, value:Float):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		final slot = findAux(aux);
 		if (slot == null) setError(INVALID_NAME);
 		else if (param != EFFECTSLOT_GAIN) setError(INVALID_ENUM);
@@ -901,26 +887,26 @@ class AL
 
 	public static function auxiv(aux:CFFIPointer, param:Int, values:Array<Int>):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		if (hasValues(values?.length, 1)) auxi(aux, param, values[0]);
 		#end
 	}
 
 	public static function auxfv(aux:CFFIPointer, param:Int, values:Array<Float>):Void
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		if (hasValues(values?.length, 1)) auxf(aux, param, values[0]);
 		#end
 	}
 
 	public static function removeSend(source:ALSource, index:Int)
 	{
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		source3i(source, AUXILIARY_SEND_FILTER, null, index, FILTER_NULL);
 		#end
 	}
 
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_native_host
 	private static function findEffect(effect:CFFIPointer):Effect
 	{
 		final handle = Std.downcast((effect : Dynamic), Effect);
@@ -936,14 +922,14 @@ class AL
 
 	public static function createFilter():ALFilter
 	{
-		#if openfl_flight_desktop_audio_filtered_sends
+		#if openfl_flight_native_host
 		final device = ALC.current?.device;
 		if (device == null) return null;
 		final filter = device.createNamedFilter();
 		if (filter != null) return new ALFilter(filter);
 		setError(OUT_OF_MEMORY);
 		return null;
-		#elseif openfl_flight_desktop_audio_direct_filter
+		#elseif openfl_flight_native_host
 		final owner = ALC.current?.device.filterOwner;
 		return owner == null ? null : new ALFilter(new Filter(owner));
 		#else
@@ -953,7 +939,7 @@ class AL
 
 	public static function isFilter(filter:ALFilter):Bool
 	{
-		#if openfl_flight_desktop_audio_direct_filter
+		#if openfl_flight_native_host
 		return findFilter(filter) != null;
 		#else
 		return false;
@@ -962,7 +948,7 @@ class AL
 
 	public static function getFilteri(filter:ALFilter, param:Int):Int
 	{
-		#if openfl_flight_desktop_audio_direct_filter
+		#if openfl_flight_native_host
 		final handle = requireFilter(filter);
 		if (handle == null) return 0;
 		if (param == FILTER_TYPE) return handle.type;
@@ -973,7 +959,7 @@ class AL
 
 	public static function filteri(filter:ALFilter, param:Int, value:Dynamic):Void
 	{
-		#if openfl_flight_desktop_audio_direct_filter
+		#if openfl_flight_native_host
 		final handle = requireFilter(filter);
 		if (handle == null) return;
 		if (param != FILTER_TYPE)
@@ -992,7 +978,7 @@ class AL
 
 	public static function filterf(filter:ALFilter, param:Int, value:Float):Void
 	{
-		#if openfl_flight_desktop_audio_direct_filter
+		#if openfl_flight_native_host
 		final handle = requireFilter(filter);
 		if (handle == null) return;
 		final last = handle.type == FILTER_BANDPASS ? BANDPASS_GAINHF : LOWPASS_GAINHF;
@@ -1014,12 +1000,12 @@ class AL
 
 	public static function removeDirectFilter(source:ALSource)
 	{
-		#if openfl_flight_desktop_audio_direct_filter
+		#if openfl_flight_native_host
 		sourcei(source, DIRECT_FILTER, null);
 		#end
 	}
 
-	#if openfl_flight_desktop_audio_direct_filter
+	#if openfl_flight_native_host
 	private static function findFilter(filter:ALFilter):Filter
 	{
 		final handle = Std.downcast((filter : Dynamic), Filter);
@@ -1036,7 +1022,7 @@ class AL
 
 	public static function createBuffer():ALBuffer
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return null;
 		return new ALBuffer(context.device.createBuffer());
@@ -1053,7 +1039,7 @@ class AL
 
 	public static function genBuffers(n:Int):Array<ALBuffer>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (ALC.current == null) return [];
 		if (n < 0)
 		{
@@ -1073,7 +1059,7 @@ class AL
 
 	public static function deleteBuffers(buffers:Array<ALBuffer>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return;
 		if (buffers == null)
@@ -1108,7 +1094,7 @@ class AL
 
 	public static function isBuffer(buffer:ALBuffer):Bool
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		return findBuffer(buffer) != null;
 		#else
 		return false;
@@ -1117,7 +1103,7 @@ class AL
 
 	public static function bufferData(buffer:ALBuffer, format:Int, data:ArrayBufferView, size:Int, freq:Int):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireBuffer(buffer);
 		if (handle == null) return;
 		if (handle.references != 0)
@@ -1210,7 +1196,7 @@ class AL
 
 	public static function getEnumValue(ename:String):Int
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (ALC.current != null && ename != null) return enumValue(ename);
 		#end
 		return 0;
@@ -1233,7 +1219,7 @@ class AL
 
 	public static function isExtensionPresent(extname:String):Bool
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		return ALC.current != null && extname != null && SAMPLE_EXTENSIONS.toLowerCase().split(" ").contains(extname.toLowerCase());
 		#else
 		return false;
@@ -1262,7 +1248,7 @@ class AL
 
 	public static function bufferi(buffer:ALBuffer, param:Int, value:Int):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireBuffer(buffer);
 		if (handle != null) setBufferProperty(handle, param, value);
 		#end
@@ -1270,7 +1256,7 @@ class AL
 
 	public static function bufferiv(buffer:ALBuffer, param:Int, values:Array<Int>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireBuffer(buffer);
 		if (handle == null) return;
 		if (param != LOOP_POINTS_SOFT)
@@ -1295,7 +1281,7 @@ class AL
 
 	public static function getBufferi(buffer:ALBuffer, param:Int):Int
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireBuffer(buffer);
 		return handle == null ? 0 : bufferMetadata(handle, param);
 		#else
@@ -1305,7 +1291,7 @@ class AL
 
 	public static function getBufferiv(buffer:ALBuffer, param:Int, count:Int = 1):Array<Int>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (!validBufferCount(count)) return [];
 		final handle = requireBuffer(buffer);
 		final values = if (handle == null) [] else if (param == LOOP_POINTS_SOFT) [handle.loopStart, handle.loopEnd] else [bufferMetadata(handle, param)];
@@ -1322,7 +1308,7 @@ class AL
 
 	public static function getBuffer3i(buffer:ALBuffer, param:Int):Array<Int>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		rejectBufferParameter(buffer);
 		return [0, 0, 0];
 		#else
@@ -1338,7 +1324,7 @@ class AL
 
 	public static function getBufferfv(buffer:ALBuffer, param:Int, count:Int = 1):Array<Float>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (!validBufferCount(count)) return [];
 		rejectBufferParameter(buffer);
 		return [for (_ in 0...count) 0.0];
@@ -1349,12 +1335,12 @@ class AL
 
 	private static function rejectBufferParameter(buffer:ALBuffer):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (requireBuffer(buffer) != null) setError(INVALID_ENUM);
 		#end
 	}
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private static function validBufferCount(count:Int):Bool
 	{
 		if (count > 0) return true;
@@ -1398,7 +1384,7 @@ class AL
 
 	public static function createSource():ALSource
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return null;
 		final source = new Source(context.listener);
@@ -1418,7 +1404,7 @@ class AL
 
 	public static function genSources(n:Int):Array<ALSource>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (ALC.current == null) return [];
 		if (n < 0)
 		{
@@ -1438,7 +1424,7 @@ class AL
 
 	public static function deleteSources(sources:Array<ALSource>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final context = ALC.current;
 		if (context == null) return;
 		final selected = requireSources(sources);
@@ -1450,7 +1436,7 @@ class AL
 
 	public static function isSource(source:ALSource):Bool
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		return findSource(source) != null;
 		#else
 		return false;
@@ -1459,14 +1445,14 @@ class AL
 
 	public static function sourcePlay(source:ALSource):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		requireSource(source)?.play();
 		#end
 	}
 
 	public static function sourcePlayv(sources:Array<ALSource>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final selected = requireSources(sources);
 		if (selected != null) for (source in selected) source.play();
 		#end
@@ -1474,14 +1460,14 @@ class AL
 
 	public static function sourcePause(source:ALSource):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		requireSource(source)?.pause();
 		#end
 	}
 
 	public static function sourcePausev(sources:Array<ALSource>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final selected = requireSources(sources);
 		if (selected != null) for (source in selected) source.pause();
 		#end
@@ -1489,14 +1475,14 @@ class AL
 
 	public static function sourceStop(source:ALSource):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		requireSource(source)?.stop();
 		#end
 	}
 
 	public static function sourceStopv(sources:Array<ALSource>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final selected = requireSources(sources);
 		if (selected != null) for (source in selected) source.stop();
 		#end
@@ -1504,14 +1490,14 @@ class AL
 
 	public static function sourceRewind(source:ALSource):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		requireSource(source)?.rewind();
 		#end
 	}
 
 	public static function sourceRewindv(sources:Array<ALSource>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final selected = requireSources(sources);
 		if (selected != null) for (source in selected) source.rewind();
 		#end
@@ -1524,7 +1510,7 @@ class AL
 
 	public static function sourceQueueBuffers(source:ALSource, nb:Int, buffers:Array<ALBuffer>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle == null || nb == 0) return;
 		if (nb < 0 || buffers == null || nb > buffers.length)
@@ -1560,7 +1546,7 @@ class AL
 
 	public static function sourceUnqueueBuffer(source:ALSource):ALBuffer
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final removed = sourceUnqueueBuffers(source, 1);
 		return removed.length == 0 ? null : removed[0];
 		#else
@@ -1570,7 +1556,7 @@ class AL
 
 	public static function sourceUnqueueBuffers(source:ALSource, nb:Int):Array<ALBuffer>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle == null || nb == 0) return [];
 		if (nb < 0 || nb > handle.processed)
@@ -1586,18 +1572,16 @@ class AL
 
 	public static function sourcei(source:ALSource, param:Int, value:Dynamic):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle == null) return;
 		switch (param)
 		{
-			#if openfl_flight_desktop_audio_direct_filter
 			case DIRECT_FILTER:
 				final detach = isNullHandle(value);
 				final filter = detach ? null : findFilter(cast value);
 				if (filter == null && !detach) setError(INVALID_VALUE);
 				else handle.setDirectFilter(filter);
-			#end
 			case BUFFER:
 				final detach = isNullHandle(value);
 				attachBuffer(handle, detach ? null : findBuffer(cast value), detach);
@@ -1610,7 +1594,7 @@ class AL
 
 	public static function sourcef(source:ALSource, param:Int, value:Float):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle != null) writeScalar(handle, param, value);
 		#end
@@ -1618,7 +1602,7 @@ class AL
 
 	public static function source3f(source:ALSource, param:Int, value1:Float, value2:Float, value3:Float):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle == null) return;
 		if (!Math.isFinite(value1) || !Math.isFinite(value2) || !Math.isFinite(value3))
@@ -1641,8 +1625,7 @@ class AL
 
 	public static function source3i(source:ALSource, param:Int, value1:Dynamic, value2:Int, value3:Int):Void
 	{
-		#if openfl_flight_desktop_audio_samples
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		if (param == AUXILIARY_SEND_FILTER)
 		{
 			final handle = requireSource(source);
@@ -1655,17 +1638,11 @@ class AL
 				setError(INVALID_VALUE);
 				return;
 			}
-			#if openfl_flight_desktop_audio_filtered_sends
 			final filter = value3 == FILTER_NULL ? null : context.device.filters.get(value3);
 			if (filter == null && value3 != FILTER_NULL) setError(INVALID_VALUE);
 			else handle.setAuxiliarySend(value2, slot, filter);
-			#else
-			if (value3 != FILTER_NULL) setError(INVALID_VALUE);
-			else handle.setAuxiliarySend(value2, slot);
-			#end
 			return;
 		}
-		#end
 		if (!Std.isOfType(value1, Int))
 		{
 			setError(INVALID_VALUE);
@@ -1677,7 +1654,7 @@ class AL
 
 	public static function sourcefv(source:ALSource, param:Int, values:Array<Float>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final count = sourceValueCount(param);
 		if (!hasValues(values?.length, count)) return;
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
@@ -1689,16 +1666,14 @@ class AL
 
 	public static function sourceiv(source:ALSource, param:Int, values:Array<Int>):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final count = sourceValueCount(param);
 		if (!hasValues(values?.length, count)) return;
-		#if openfl_flight_desktop_audio_aux_echo
 		if (param == AUXILIARY_SEND_FILTER)
 		{
 			source3i(source, param, values[0], values[1], values[2]);
 			return;
 		}
-		#end
 		if (count == 3) source3f(source, param, values[0], values[1], values[2]);
 		else if (param == ORIENTATION) setSourceOrientation(source, [for (index in 0...count) values[index] * 1.0]);
 		else if (param == STEREO_ANGLES)
@@ -1716,7 +1691,7 @@ class AL
 
 	public static function getSourcei(source:ALSource, param:Int):Dynamic
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle == null) return 0;
 		if (param == BUFFER) return handle.buffer == null ? null : new ALBuffer(handle.buffer);
@@ -1732,7 +1707,7 @@ class AL
 	**/
 	@:noCompletion public static function __getSourceInt(source:ALSource, param:Int):Int
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (param == BUFFER) return 0;
 		final handle = requireSource(source);
 		return handle == null ? 0 : Std.int(readScalar(handle, param));
@@ -1743,7 +1718,7 @@ class AL
 
 	public static function getSourcef(source:ALSource, param:Int):Float
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		return handle == null ? 0 : readScalar(handle, param);
 		#else
@@ -1753,7 +1728,7 @@ class AL
 
 	public static function getSource3f(source:ALSource, param:Int):Array<Float>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final handle = requireSource(source);
 		if (handle == null) return [];
 		return switch (param)
@@ -1778,7 +1753,7 @@ class AL
 
 	public static function getSourcefv(source:ALSource, param:Int, count:Int = 1):Array<Float>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		return getSourceValues(source, param, count, false);
 		#else
 		return null;
@@ -1787,14 +1762,14 @@ class AL
 
 	public static function getSourceiv(source:ALSource, param:Int, count:Int = 1):Array<Int>
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		return [for (value in getSourceValues(source, param, count, true)) Std.int(value)];
 		#else
 		return null;
 		#end
 	}
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private static function setSourceStereoAngles(source:ALSource, left:Float, right:Float):Void
 	{
 		final handle = requireSource(source);
@@ -1834,9 +1809,7 @@ class AL
 			case POSITION, VELOCITY, DIRECTION: 3;
 			case ORIENTATION: 6;
 			case STEREO_ANGLES: 2;
-			#if openfl_flight_desktop_audio_aux_echo
 			case AUXILIARY_SEND_FILTER: 3;
-			#end
 			default: 1;
 		}
 	}
@@ -1911,11 +1884,8 @@ class AL
 					source.updateSpatial();
 				}
 				return;
-			#if openfl_flight_desktop_audio_direct_filter
 			case DIRECT_FILTER_GAINHF_AUTO
-				#if openfl_flight_desktop_audio_filtered_sends
 				, AUXILIARY_SEND_FILTER_GAIN_AUTO, AUXILIARY_SEND_FILTER_GAINHF_AUTO
-				#end
 				:
 				if (!Math.isFinite(value) || value <= -1 || value >= 2)
 				{
@@ -1926,14 +1896,11 @@ class AL
 				switch (param)
 				{
 					case DIRECT_FILTER_GAINHF_AUTO: source.directGainHFAuto = enabled;
-					#if openfl_flight_desktop_audio_filtered_sends
 					case AUXILIARY_SEND_FILTER_GAIN_AUTO: source.auxiliaryGainAuto = enabled;
 					case AUXILIARY_SEND_FILTER_GAINHF_AUTO: source.auxiliaryGainHFAuto = enabled;
-					#end
 				}
 				source.updateSpatial();
 				return;
-			#end
 			case BUFFER:
 				setError(INVALID_ENUM);
 				return;
@@ -1967,13 +1934,11 @@ class AL
 			case CONE_INNER_ANGLE if (value <= 360): source.innerCone = value;
 			case CONE_OUTER_ANGLE if (value <= 360): source.outerCone = value;
 			case CONE_OUTER_GAIN if (value <= 1): source.outerGain = value;
-			#if openfl_flight_desktop_audio_direct_filter
 			case AIR_ABSORPTION_FACTOR if (value <= 10): source.airAbsorption = value;
 			case CONE_OUTER_GAINHF if (value <= 1): source.outerGainHF = value;
 			case AIR_ABSORPTION_FACTOR, CONE_OUTER_GAINHF:
 				setError(INVALID_VALUE);
 				return;
-			#end
 			case SEC_OFFSET, SAMPLE_OFFSET, BYTE_OFFSET:
 				final buffer = source.format;
 				if (buffer == null)
@@ -2021,15 +1986,11 @@ class AL
 			case CONE_INNER_ANGLE: source.innerCone;
 			case CONE_OUTER_ANGLE: source.outerCone;
 			case CONE_OUTER_GAIN: source.outerGain;
-			#if openfl_flight_desktop_audio_direct_filter
 			case AIR_ABSORPTION_FACTOR: source.airAbsorption;
 			case CONE_OUTER_GAINHF: source.outerGainHF;
 			case DIRECT_FILTER_GAINHF_AUTO: source.directGainHFAuto ? TRUE : FALSE;
-			#end
-			#if openfl_flight_desktop_audio_filtered_sends
 			case AUXILIARY_SEND_FILTER_GAIN_AUTO: source.auxiliaryGainAuto ? TRUE : FALSE;
 			case AUXILIARY_SEND_FILTER_GAINHF_AUTO: source.auxiliaryGainHFAuto ? TRUE : FALSE;
-			#end
 			case SEC_OFFSET: source.currentTime / 1000;
 			case SAMPLE_OFFSET, BYTE_OFFSET:
 				final buffer = source.format;

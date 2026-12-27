@@ -8,7 +8,7 @@ import lime.system.ClipboardFormat;
 import lime.ui.DragData;
 import lime.ui.DropAction;
 import lime.ui.Window;
-#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+#if (openfl_flight_native_host && (hl || cpp) && !macro)
 import lime._internal.backend.native.NativeWindow;
 #end
 #if (js && html5)
@@ -37,7 +37,7 @@ import js.html.Element;
 @:noCompletion
 @:access(lime.ui.DragData)
 @:access(lime.ui.Window)
-#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+#if (openfl_flight_native_host && (hl || cpp) && !macro)
 @:access(lime.app.Application)
 @:access(lime._internal.backend.native.NativeApplication)
 @:access(lime._internal.backend.native.NativeWindow)
@@ -48,14 +48,14 @@ class WindowDragDrop
 	{
 		#if (js && html5)
 		return true;
-		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+		#elseif (openfl_flight_native_host && (hl || cpp) && !macro)
 		return lime._internal.flight.DesktopDragDrop.isSupported();
 		#else
 		return false;
 		#end
 	}
 
-	#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+	#if (openfl_flight_native_host && (hl || cpp) && !macro)
 	/**
 		Dispatches the drags the window system gave since it was last called, through
 		`NativeApplication.handleDragEvent`, and answers each with the action its listeners chose
@@ -131,7 +131,7 @@ class WindowDragDrop
 		#if (js && html5)
 		dropTarget = value;
 		dragDepth = 0;
-		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+		#elseif (openfl_flight_native_host && (hl || cpp) && !macro)
 		final handle = x11Handle();
 		if (handle != null && value != dropTarget && lime._internal.flight.DesktopDragDrop.setTarget(handle.window, parent.id, value))
 		{
@@ -158,7 +158,7 @@ class WindowDragDrop
 		dragOut = {data: data, image: image, offsetX: offsetX, offsetY: offsetY, actions: actions, promise: promise, started: false};
 		element.draggable = true;
 		return promise.future;
-		#elseif (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+		#elseif (openfl_flight_native_host && (hl || cpp) && !macro)
 		final handle = x11Handle();
 		if (handle != null)
 		{
@@ -434,7 +434,7 @@ class WindowDragDrop
 	#end
 }
 
-#if (openfl_flight_native_host && (hl || cpp) && openfl_flight_desktop_clipboard_formats && !macro)
+#if (openfl_flight_native_host && (hl || cpp) && !macro)
 /**
 	The data of a drag over a window on X11, which the source gives as MIME types while the drag's event runs, read in
 	the clipboard's formats and types as native-desktop reads them

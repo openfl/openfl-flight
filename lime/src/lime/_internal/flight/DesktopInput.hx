@@ -1,14 +1,10 @@
 package lime._internal.flight;
 
 #if (openfl_flight_native_host && (hl || cpp))
-#if openfl_flight_desktop_input
 import lime._internal.flight.FlightDesktopPointerInput.FlightDesktopPointerEvent;
 import lime._internal.flight.WindowHost.WindowMouseAction;
 import lime._internal.flight.WindowHost.WindowTouchAction;
-#end
-#if openfl_flight_desktop_keyboard
 import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
-#end
 
 /** Owns the record queues for one Flight desktop window. **/
 #if cpp
@@ -27,15 +23,11 @@ class DesktopInput
 	public var window(default, set):WindowHost;
 	private var sdl:flight.SdlGlHost;
 	private var winit:flight.WinitHost;
-	#if openfl_flight_desktop_input
 	private var pointerInput:FlightDesktopPointerInput;
 	private final pointer = new HostSignal<FlightDesktopPointerEvent>();
 	private var releaseWindowPointer:Void->Void;
-	#end
-	#if openfl_flight_desktop_keyboard
 	private var keyboardInput:FlightDesktopKeyboardInput;
 	private final keyboard = new HostSignal<FlightDesktopKeyboardEvent>();
-	#end
 
 	public static function attach(sdl:flight.SdlGlHost, winit:flight.WinitHost):DesktopInput
 	{
@@ -51,15 +43,12 @@ class DesktopInput
 	private function set_window(value:WindowHost):WindowHost
 	{
 		if (window == value) return value;
-		#if openfl_flight_desktop_input
 		final release = value == null ? null : subscribePointer(event -> publishWindowPointer(value, event));
 		if (releaseWindowPointer != null) releaseWindowPointer();
 		releaseWindowPointer = release;
-		#end
 		return window = value;
 	}
 
-	#if openfl_flight_desktop_input
 	private function publishWindowPointer(target:WindowHost, event:FlightDesktopPointerEvent):Void
 	{
 		final contact = event.contact;
@@ -113,18 +102,14 @@ class DesktopInput
 		pointerInput.close();
 		pointerInput = null;
 	}
-	#end
 
-	#if openfl_flight_desktop_keyboard
 	public function subscribeKeyboard(listener:FlightDesktopKeyboardEvent->Void):Void->Void
 	{
 		events.checkOpen();
 		if (keyboardInput == null)
 		{
 			keyboardInput = FlightDesktopKeyboardInput.attach(sdl, winit);
-			#if openfl_flight_desktop_keyboard_text_input
 			if (!textInput) keyboardInput.setTextInput(false);
-			#end
 		}
 		final unsubscribe = keyboard.subscribe(listener);
 		return () -> {
@@ -133,7 +118,6 @@ class DesktopInput
 		};
 	}
 
-	#if openfl_flight_desktop_keyboard_text_input
 	private var textInput = true;
 
 	/**
@@ -145,7 +129,6 @@ class DesktopInput
 		textInput = enabled;
 		if (keyboardInput != null) keyboardInput.setTextInput(enabled);
 	}
-	#end
 
 	private function detachKeyboard():Void
 	{
@@ -153,29 +136,20 @@ class DesktopInput
 		keyboardInput.close();
 		keyboardInput = null;
 	}
-	#end
 
 	/** Drains a single native queue per lane after the host pump returns its window borrow. **/
 	public function drain():Void
 	{
-		#if openfl_flight_desktop_input
 		if (pointerInput != null) pointerInput.drain(pointer.dispatch);
-		#end
-		#if openfl_flight_desktop_keyboard
 		if (keyboardInput != null) keyboardInput.drain(keyboard.dispatch);
-		#end
 	}
 
 	public function detach():Void
 	{
-		#if openfl_flight_desktop_input
 		pointer.clear();
 		detachPointer();
-		#end
-		#if openfl_flight_desktop_keyboard
 		keyboard.clear();
 		detachKeyboard();
-		#end
 	}
 
 	public function close():Void

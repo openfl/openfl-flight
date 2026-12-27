@@ -10,7 +10,7 @@ import openfl.geom.Point;
 import openfl.geom.Rectangle;
 #if openfl_flight_web
 import openfl.display._internal.FlightWebGraphicsShaders;
-#elseif openfl_flight_desktop_tiles
+#elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopTiles;
 #end
 #if (js && html5)
@@ -171,7 +171,7 @@ class Bitmap extends DisplayObject
 		#end
 	}
 
-	#if openfl_flight_desktop_tiles
+	#if openfl_flight_native_host
 	private var __desktopShaderAttached:Bool = false;
 
 	@:noCompletion private function __syncDesktopShader():Void

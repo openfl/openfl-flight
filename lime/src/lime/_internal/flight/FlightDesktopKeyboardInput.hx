@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_keyboard
+#if openfl_flight_native_host
 import haxe.io.Bytes;
 
 typedef FlightDesktopKey =
@@ -99,13 +99,11 @@ class FlightDesktopKeyboardInput
 		}
 	}
 
-	#if openfl_flight_desktop_keyboard_text_input
 	/** Attaches the window's text input while `enabled`; the host starts text input or allows IME only then **/
 	private function setTextInput(enabled:Bool):Void
 	{
 		if (handle != null) KeyboardAbi.setTextInput(handle, enabled);
 	}
-	#end
 
 	private function close():Void
 	{
@@ -129,9 +127,7 @@ private extern class KeyboardAbi
 	#if hl @:hlNative("flight", "openfl_desktop_keyboard_detach") #else @:native("openfl_detach_desktop_keyboard") #end
 	static function detach(handle:KeyboardHandle):Void;
 
-	#if openfl_flight_desktop_keyboard_text_input
 	#if hl @:hlNative("flight", "openfl_desktop_keyboard_set_text_input") #else @:native("openfl_desktop_keyboard_set_text_input") #end
 	static function setTextInput(handle:KeyboardHandle, enabled:Bool):Bool;
-	#end
 }
 #end

@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 /**
 	A desktop window as `lime.app.Application`'s loop drives it. Lime's own windows (`LimeDesktopWindow`) and
 	OpenFL's implement it, so one loop, with Lime 8.4's pacing and its per-turn polling, runs every window, as Lime's

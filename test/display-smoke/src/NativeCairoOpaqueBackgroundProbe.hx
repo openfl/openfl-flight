@@ -75,7 +75,7 @@ class NativeCairoOpaqueBackgroundProbe
 		final objects = populate(stage);
 		var frame = 0;
 		var draws = 0;
-		#if (openfl_flight_desktop_bitmap_version || harness_capture)
+		#if (openfl_flight_native_host || harness_capture)
 		final expected = [0, 1, 1, 2, 3, 4, 4];
 		#end
 		objects.shape.addEventListener(RenderEvent.RENDER_CAIRO, event -> {
@@ -85,7 +85,7 @@ class NativeCairoOpaqueBackgroundProbe
 		});
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			frame++;
-			#if (openfl_flight_desktop_bitmap_version || harness_capture)
+			#if (openfl_flight_native_host || harness_capture)
 			if (frame <= expected.length && draws != expected[frame - 1]) throw 'Unexpected Cairo redraw count $draws at frame $frame.';
 			#end
 			update(frame, objects);

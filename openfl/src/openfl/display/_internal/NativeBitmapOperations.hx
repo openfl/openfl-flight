@@ -38,7 +38,7 @@ private typedef ColorScaleBias =
 @:noCompletion
 class NativeBitmapOperations
 {
-	#if openfl_flight_desktop_bitmap_version
+	#if openfl_flight_native_host
 	public static inline function getVersion(bitmap:BitmapHandle):Int
 		return BitmapAbi.getVersion(bitmap);
 	#end
@@ -217,7 +217,7 @@ private typedef BitmapBytes = #if hl hl.Bytes #else cpp.RawPointer<cpp.UInt8> #e
 @:unreflective
 private extern class BitmapAbi
 {
-	#if openfl_flight_desktop_bitmap_version
+	#if openfl_flight_native_host
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_version") #else @:native("openfl_desktop_bitmap_version") #end
 	static function getVersion(bitmap:BitmapHandle):Int;
 	#end

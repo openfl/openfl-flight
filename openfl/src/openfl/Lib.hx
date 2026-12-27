@@ -510,7 +510,7 @@ class Lib
 
 		#if flash
 		return flash.Lib.getURL(request, window);
-		#elseif ((!lime_flight && lime) || openfl_flight_desktop_window)
+		#elseif ((!lime_flight && lime) || openfl_flight_native_host)
 		var uri = request.url;
 
 		if (Type.typeof(request.data) == Type.ValueType.TObject)

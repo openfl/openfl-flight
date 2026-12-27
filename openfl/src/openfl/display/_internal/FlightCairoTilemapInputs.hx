@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && !openfl_always_render && (hl || cpp))
+#if (openfl_flight_native_host && !openfl_always_render && (hl || cpp))
 import haxe.ds.ObjectMap;
 import openfl.display.BitmapData;
 import openfl.display.Tile;

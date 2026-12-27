@@ -36,7 +36,7 @@ class LimeAudioSourceProbe
 		#end
 		var left:AudioBuffer;
 		var right:AudioBuffer;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final vorbis = Sys.getEnv("OPENFL_LIME_VORBIS_STREAM") == "1" ? lime.media.vorbis.VorbisFile.fromFile(Sys.args()[0]) : null;
 		if (vorbis != null)
 		{
@@ -52,7 +52,7 @@ class LimeAudioSourceProbe
 		}
 		check(left, right, report -> {
 			Sys.println(report);
-			#if openfl_flight_desktop_audio_samples
+			#if openfl_flight_native_host
 			vorbis?.clear();
 			#end
 			#if harness_capture

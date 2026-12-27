@@ -77,7 +77,7 @@ class MediaSurfaceScenario
 		Reflect.setField(video, "smoothing", true);
 		#if harness_capture
 		var linear = video.smoothing ? "linear" : "nearest";
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		video.__enterFrame(0);
 		var linear = video.__desktopSurface.isLinear() ? "linear" : "nearest";
 		#else
@@ -87,7 +87,7 @@ class MediaSurfaceScenario
 		Reflect.setField(video, "smoothing", false);
 		#if harness_capture
 		var nearest = video.smoothing ? "linear" : "nearest";
-		#elseif openfl_flight_desktop_video
+		#elseif openfl_flight_native_host
 		video.__enterFrame(0);
 		var nearest = video.__desktopSurface.isLinear() ? "linear" : "nearest";
 		#else

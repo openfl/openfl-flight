@@ -38,7 +38,7 @@ abstract Locale(String) from String to String
 		#elseif (linux && sys && !android)
 		// Lime exposes the platform locale string, including its encoding suffix.
 		Sys.getEnv("LANG") ?? Sys.getEnv("LC_ALL") ?? Sys.getEnv("LC_CTYPE") ?? "C";
-		#elseif (windows && openfl_flight_desktop_locale)
+		#elseif (windows && openfl_flight_native_host)
 		final preferred = lime._internal.flight.NativeDesktopLocale.get();
 		preferred == null ? null : StringTools.replace(preferred, "-", "_");
 		#else
@@ -107,7 +107,7 @@ abstract Locale(String) from String to String
 			if (value == "" || value == "C" || value == "POSIX") continue;
 			locales.push(StringTools.replace(value, "_", "-"));
 		}
-		#elseif (windows && openfl_flight_desktop_locale)
+		#elseif (windows && openfl_flight_native_host)
 		final preferred = lime._internal.flight.NativeDesktopLocale.get();
 		if (preferred != null) locales.push(preferred);
 		#end

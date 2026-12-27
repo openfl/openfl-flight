@@ -78,7 +78,7 @@ class BitmapFilter
 	#end
 	@:noCompletion private function __getCSSFilter():String return null;
 
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private function __getFlightPasses():Array<BitmapFilter> return [this];
 	#end
 

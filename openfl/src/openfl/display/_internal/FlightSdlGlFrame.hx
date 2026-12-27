@@ -28,16 +28,10 @@ class FlightSdlGlFrame
 	private var target:GlScreenRenderTarget;
 	private var state:GlRenderState;
 	private var proxies:flight.GlScene2DRenderProxies;
-	#if openfl_flight_desktop_render_events
 	private final customDraw = new FlightDesktopRenderEvents();
-	#end
-	#if openfl_flight_desktop_filters
 	private final filters = new FlightDesktopFilters();
-	#end
-	#if openfl_flight_desktop_window
 	private var width:Int;
 	private var height:Int;
-	#end
 
 	private function new() {}
 
@@ -50,15 +44,9 @@ class FlightSdlGlFrame
 		var state = createGlRenderState(host, options);
 		SdlGlFrameAbi.freeOptions(options);
 		if (state == null) throw new haxe.Exception("Flight could not create the SDL GL render state.");
-		#if openfl_flight_desktop_text_canvas
 		openfl.text._internal.FlightDesktopText.installGl(state);
-		#end
-		#if openfl_flight_desktop_tiles
 		FlightDesktopTiles.install(state);
-		#end
-		#if openfl_flight_desktop_render_events
 		FlightDesktopRenderEvents.install(state);
-		#end
 		var proxies = createGlScene2dRenderProxies(host);
 		if (proxies == null)
 		{
@@ -77,14 +65,11 @@ class FlightSdlGlFrame
 		frame.target = target;
 		frame.state = state;
 		frame.proxies = proxies;
-		#if openfl_flight_desktop_window
 		frame.width = width;
 		frame.height = height;
-		#end
 		return frame;
 	}
 
-	#if openfl_flight_desktop_window
 	public function resize(width:Int, height:Int):Bool
 	{
 		if (width == this.width && height == this.height) return true;
@@ -97,7 +82,6 @@ class FlightSdlGlFrame
 		this.height = height;
 		return true;
 	}
-	#end
 
 	/** Runs the optional Stage3D pass before drawing the 2D scene. The caller presents the frame. **/
 	public function render(root:FlightNode, ?beforeDisplayList:Void->Void, ?transform:flight.Matrix, ?background:Int,
@@ -105,26 +89,20 @@ class FlightSdlGlFrame
 	{
 		if (state == null || target == null || root == null || !makeSdlHostGlContextCurrent(host)) return false;
 		final hasRenderEvents = renderEvents != null && renderEvents.iterator().hasNext();
-		#if openfl_flight_desktop_filters
 		if (!filters.prepareGl(state, proxies, displayRoot, hasRenderEvents)) return false;
-		#end
 		if (!prepareGlScene2dRender(state, cast proxies, root)) return false;
-		final clear = #if openfl_flight_desktop_scene FlightDesktopScene.createClear(background) #else null #end;
+		final clear = FlightDesktopScene.createClear(background);
 		var pass = beginGlRenderPass(state, cast target, cast clear);
-		#if openfl_flight_desktop_scene
 		FlightDesktopScene.freeClear(clear);
-		#end
 		if (pass == null) return false;
 		var rendered = true;
 		try
 		{
 			if (beforeDisplayList != null) beforeDisplayList();
-			#if openfl_flight_desktop_render_events
 			if (hasRenderEvents)
 				rendered = customDraw.draw(state, proxies, pass, root, transform, displayRoot.stage, renderEvents
-					#if openfl_flight_desktop_cached_render_events , filters.renderEventCacheHandle() #end);
+					, filters.renderEventCacheHandle());
 			else
-			#end
 			SdlGlFrameAbi.drawScene(state, proxies, pass, root, transform);
 		}
 		catch (error:Dynamic)
@@ -143,9 +121,7 @@ class FlightSdlGlFrame
 		if (state == null) return;
 		final current = makeSdlHostGlContextCurrent(host);
 		if (!current && !contextLost) throw new haxe.Exception("Flight could not select the SDL GL context for cleanup.");
-		#if openfl_flight_desktop_filters
 		filters.closeGl(current ? state : null);
-		#end
 		freeGlScreenRenderTarget(target);
 		if (current) SdlGlFrameAbi.destroyState(state, proxies);
 		freeGlScene2dRenderProxies(proxies);

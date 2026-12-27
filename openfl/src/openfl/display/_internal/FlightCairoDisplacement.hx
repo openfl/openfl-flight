@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 import haxe.io.Bytes;
 import openfl.display.BitmapData;
 import openfl.filters.DisplacementMapFilter;

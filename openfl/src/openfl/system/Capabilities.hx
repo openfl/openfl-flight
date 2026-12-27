@@ -609,7 +609,7 @@ import sys.io.Process;
 	@:noCompletion private static function get_language():String
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_locale
+		#if openfl_flight_native_host
 		var locale = lime._internal.flight.NativeDesktopLocale.get();
 		#else
 		var locale:String = null;

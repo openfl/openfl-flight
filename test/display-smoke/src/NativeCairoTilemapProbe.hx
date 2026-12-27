@@ -84,7 +84,7 @@ class NativeCairoTilemapProbe
 			update(++frame, tilemap);
 			if (frame == 7)
 			{
-				final expected = #if (openfl_flight_desktop_bitmap_version && !openfl_always_render) 5 #else 6 #end;
+				final expected = #if (openfl_flight_native_host && !openfl_always_render) 5 #else 6 #end;
 				if (calls != expected) throw 'Unexpected Cairo Tilemap Stage callback count $calls.';
 				Sys.println("OPENFL_CAIRO_TILEMAP_READY");
 			}

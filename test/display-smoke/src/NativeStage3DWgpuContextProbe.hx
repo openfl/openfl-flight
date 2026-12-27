@@ -48,7 +48,7 @@ class NativeStage3DWgpuContextProbe
 		var requestsReturned = false;
 		var phase = 0;
 		var firstCreated = 0;
-		#if openfl_flight_desktop_stage3d_wgpu_program
+		#if openfl_flight_native_host
 		var shader:Program3D = null;
 		#end
 		first.addEventListener(ErrorEvent.ERROR, (error:ErrorEvent) -> throw error.text);
@@ -59,7 +59,7 @@ class NativeStage3DWgpuContextProbe
 				throw "Stage3D must create an asynchronous, device-owned Winit context.";
 			firstCreated++;
 			if (firstCreated > 1) return;
-			#if openfl_flight_desktop_stage3d_wgpu_program
+			#if openfl_flight_native_host
 			final assembler = new AGALMiniAssembler();
 			final vertices = assembler.assemble("vertex", "mov op, va0");
 			shader = context.createProgram();
@@ -123,7 +123,7 @@ class NativeStage3DWgpuContextProbe
 					previous.dispose();
 					if (first.context3D != null || !StringTools.endsWith(previous.driverInfo, " (Disposed)"))
 						throw "Stage3D did not release its Winit context.";
-					#if openfl_flight_desktop_stage3d_wgpu_program
+					#if openfl_flight_native_host
 					if (@:privateAccess shader.__wgpuProgram != null) throw "A Winit Stage3D program survived its context.";
 					#end
 				default:

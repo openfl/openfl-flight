@@ -4,7 +4,7 @@ import haxe.io.Bytes;
 import haxe.io.Path;
 import lime.app.Event;
 import lime.utils.Resource;
-#if (openfl_flight_native_host && openfl_flight_desktop_dialog && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 import lime._internal.flight.DesktopFileDialog.DesktopFileDialogMode;
 import lime._internal.flight.DesktopServices;
 import sys.FileSystem;
@@ -32,7 +32,7 @@ class FileDialog
 
 	public function browse(type:FileDialogType = null, filter:String = null, defaultPath:String = null, title:String = null):Bool
 	{
-		#if (openfl_flight_native_host && openfl_flight_desktop_dialog && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		type = type ?? FileDialogType.OPEN;
 		return show(type, filter, defaultPath, title, paths -> {
 			if (type == OPEN_MULTIPLE) onSelectMultiple.dispatch(paths);
@@ -50,7 +50,7 @@ class FileDialog
 
 	public function open(filter:String = null, defaultPath:String = null, title:String = null):Bool
 	{
-		#if (openfl_flight_native_host && openfl_flight_desktop_dialog && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		return show(OPEN, filter, defaultPath, title, paths -> {
 			var data:Bytes;
 			try data = File.getBytes(paths[0]) catch (_:Dynamic)
@@ -68,7 +68,7 @@ class FileDialog
 	public function save(data:Resource, filter:String = null, defaultPath:String = null, title:String = null, type:String = "application/octet-stream"):Bool
 	{
 		if (data == null) return cancel();
-		#if (openfl_flight_native_host && openfl_flight_desktop_dialog && (hl || cpp))
+		#if (openfl_flight_native_host && (hl || cpp))
 		return show(SAVE, filter, defaultPath, title, paths -> {
 			final path = paths[0];
 			try File.saveBytes(path, data) catch (_:Dynamic)
@@ -98,7 +98,7 @@ class FileDialog
 		#end
 	}
 
-	#if (openfl_flight_native_host && openfl_flight_desktop_dialog && (hl || cpp))
+	#if (openfl_flight_native_host && (hl || cpp))
 	private function show(type:FileDialogType, filter:String, defaultPath:String, title:String, selected:Array<String>->Void):Bool
 	{
 		final mode:DesktopFileDialogMode = switch (type)

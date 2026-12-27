@@ -2,10 +2,10 @@ package lime.media.vorbis;
 
 import haxe.Int64;
 import haxe.io.Bytes;
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import haxe.io.Float32Array;
 #end
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import lime._internal.flight.NativeVorbisAbi as VorbisAbi;
 import lime._internal.flight.NativeVorbisAbi.VorbisBytePointer as BytePointer;
 import lime._internal.flight.NativeVorbisAbi.VorbisHandle;
@@ -57,7 +57,7 @@ class VorbisFile
 
 	public var bitstream(default, null):Int = 0;
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private var handle:VorbisHandle;
 
 	private function new()
@@ -85,7 +85,7 @@ class VorbisFile
 
 	public static function fromBytes(bytes:Bytes):VorbisFile
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (bytes == null || bytes.length == 0) return null;
 		return fromHandle(VorbisAbi.openBytes(pointer(bytes), bytes.length));
 		#else
@@ -95,7 +95,7 @@ class VorbisFile
 
 	public static function fromFile(path:String):VorbisFile
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (path == null || path.length == 0 || path.indexOf("\x00") >= 0) return null;
 		return fromHandle(VorbisAbi.openFile(pointer(Bytes.ofString(path + "\x00"))));
 		#else
@@ -105,7 +105,7 @@ class VorbisFile
 
 	public function clear():Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle == null) return;
 		VorbisAbi.close(handle);
 		handle = null;
@@ -139,7 +139,7 @@ class VorbisFile
 
 	public function comment(bitstream:Int = -1):VorbisComment
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle == null) return null;
 		final count = VorbisAbi.comment(handle, bitstream, -2, null, 0);
 		if (count < 0) return null;
@@ -154,7 +154,7 @@ class VorbisFile
 
 	public function info(bitstream:Int = -1):VorbisInfo
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle == null) return null;
 		final data = Bytes.alloc(24);
 		if (!VorbisAbi.info(handle, bitstream, pointer(data))) return null;
@@ -173,7 +173,7 @@ class VorbisFile
 
 	public function crosslap(other:VorbisFile):Int
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle == null || other == null || other.handle == null) return INVALID_ARGUMENT;
 		return VorbisAbi.crosslap(handle, other.handle);
 		#else
@@ -233,7 +233,7 @@ class VorbisFile
 
 	public function read(buffer:Bytes, position:Int, length:Int = 4096, bigEndianPacking:Bool = false, wordSize:Int = 2, signed:Bool = true):Int
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle == null || buffer == null || position < 0 || length < 0 || length > buffer.length - position
 			|| (wordSize != 1 && wordSize != 2)) return INVALID_ARGUMENT;
 		if (length == 0) return 0;
@@ -248,7 +248,7 @@ class VorbisFile
 	/** Reads channel-major Float32 samples. The return value is the frame count. **/
 	public function readFloat(pcmChannels:Bytes, samples:Int):Int
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle == null) return INVALID_ARGUMENT;
 		// As Lime: no bytes, or no room asked for, reads nothing
 		if (pcmChannels == null || samples <= 0 || pcmChannels.length == 0) return 0;
@@ -282,22 +282,22 @@ class VorbisFile
 
 	public function timeTell():Float
 	{
-		return #if openfl_flight_desktop_audio handle == null ? 0 : VorbisAbi.time(handle, false, -1) #else 0 #end;
+		return #if openfl_flight_native_host handle == null ? 0 : VorbisAbi.time(handle, false, -1) #else 0 #end;
 	}
 
 	public function timeTotal(bitstream:Int = -1):Float
 	{
-		return #if openfl_flight_desktop_audio handle == null ? 0 : VorbisAbi.time(handle, true, bitstream) #else 0 #end;
+		return #if openfl_flight_native_host handle == null ? 0 : VorbisAbi.time(handle, true, bitstream) #else 0 #end;
 	}
 
 	private function query(operation:VorbisQuery, stream:Int = -1):Int
 	{
-		return #if openfl_flight_desktop_audio handle == null ? 0 : VorbisAbi.query(handle, operation, stream) #else 0 #end;
+		return #if openfl_flight_native_host handle == null ? 0 : VorbisAbi.query(handle, operation, stream) #else 0 #end;
 	}
 
 	private function position(operation:VorbisPosition, stream:Int = -1):Int64
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (handle != null)
 		{
 			final result = Bytes.alloc(8);
@@ -310,16 +310,15 @@ class VorbisFile
 
 	private function seek(operation:VorbisSeek, position:Int64):Int
 	{
-		return #if openfl_flight_desktop_audio handle == null ? INVALID_ARGUMENT : VorbisAbi.seek(handle, operation, position.low, position.high) #else 0 #end;
+		return #if openfl_flight_native_host handle == null ? INVALID_ARGUMENT : VorbisAbi.seek(handle, operation, position.low, position.high) #else 0 #end;
 	}
 
 	private function seekTime(operation:VorbisTimeSeek, seconds:Float):Int
 	{
-		return #if openfl_flight_desktop_audio handle == null || !Math.isFinite(seconds) ? INVALID_ARGUMENT : VorbisAbi.seekTime(handle, operation, seconds) #else 0 #end;
+		return #if openfl_flight_native_host handle == null || !Math.isFinite(seconds) ? INVALID_ARGUMENT : VorbisAbi.seekTime(handle, operation, seconds) #else 0 #end;
 	}
 
-	#if openfl_flight_desktop_audio
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	@:allow(lime.media.AudioBuffer)
 	private function renderStereo(samples:Float32Array, frames:Int, start:Float, step:Float):Int
 	{
@@ -328,7 +327,6 @@ class VorbisFile
 		bitstream = VorbisAbi.bitstream(handle);
 		return read;
 	}
-	#end
 
 	private function commentString(stream:Int, index:Int):String
 	{

@@ -2,7 +2,7 @@ package openfl.filesystem;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
 #if (flight >= "0.6.0" && (hl || cpp))
-#if openfl_flight_desktop_dialog
+#if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopFileDialog;
 import openfl.display._internal.FlightDesktopFileDialog.FlightDesktopFileDialogMode;
 #end
@@ -629,7 +629,7 @@ class File extends FileReference
 	{
 		__beginDialog();
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_dialog
+		#if openfl_flight_native_host
 		__openDesktopDialog(FOLDER, false, null, title);
 		#else
 		__dispatchDialogError("The desktop file picker is unavailable.");
@@ -816,7 +816,7 @@ class File extends FileReference
 	{
 		__beginDialog();
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_dialog
+		#if openfl_flight_native_host
 		__openDesktopDialog(SAVE, false, null, title);
 		#else
 		__dispatchDialogError("The desktop file picker is unavailable.");
@@ -1744,7 +1744,7 @@ class File extends FileReference
 		__dialogPending = true;
 	}
 
-	#if openfl_flight_desktop_dialog
+	#if openfl_flight_native_host
 	private function __openDesktopDialog(mode:FlightDesktopFileDialogMode, multiple:Bool, filters:Array<FileFilter>, title:String):Void
 	{
 		final generation = ++__fileOperationGeneration;
@@ -1763,7 +1763,7 @@ class File extends FileReference
 	{
 		__beginDialog();
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_dialog
+		#if openfl_flight_native_host
 		__openDesktopDialog(OPEN, multiple, typeFilter, title);
 		#else
 		__dispatchDialogError("The desktop file picker is unavailable.");

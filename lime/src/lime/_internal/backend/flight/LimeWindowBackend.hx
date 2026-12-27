@@ -23,7 +23,7 @@ class LimeWindowBackend
 		this.window = window;
 	}
 
-	#if (lime_stock_openfl && openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	#if (lime_stock_openfl && openfl_flight_native_host && (hl || cpp))
 	/** Selects the window's context, as Lime's NativeWindow does for stock OpenFL's Stage drawing after an event **/
 	public function render():Void
 	{

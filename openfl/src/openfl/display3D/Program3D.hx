@@ -11,7 +11,7 @@ import openfl.display3D._internal.AGALConverter;
 import openfl.display3D._internal.AGALProgramBindings;
 import openfl.display3D._internal.AGALProgramBindings.AGALSamplerUniform;
 #end
-#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import openfl.display3D._internal.Stage3DWgpuProgram;
 import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 #end
@@ -26,7 +26,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 {
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __format:Context3DProgramFormat;
-	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+	#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 	private var __wgpuProgram:Stage3DWgpuLinkedProgram;
 	#end
 	#if ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host)
@@ -48,7 +48,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 
 	public function dispose():Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		__wgpuProgram?.close();
 		__wgpuProgram = null;
 		#end
@@ -98,7 +98,7 @@ import openfl.display3D._internal.Stage3DWgpuProgram.Stage3DWgpuLinkedProgram;
 
 	public function upload(vertexProgram:ByteArray, fragmentProgram:ByteArray):Void
 	{
-		#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+		#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 		if (__format == AGAL && __context.__wgpu != null)
 		{
 			final source = Stage3DWgpuProgram.fromAGAL(vertexProgram, fragmentProgram);

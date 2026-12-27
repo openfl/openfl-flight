@@ -1,7 +1,7 @@
 package lime.media;
 
 import lime.app.Event;
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import lime._internal.flight.AudioDevice;
 import lime.media.openal.ALC;
 import lime.media.openal._internal.Listener;
@@ -98,7 +98,7 @@ class AudioManager
 		return __playbackMode = value == null ? AudioPlaybackMode.SOLO_AMBIENT : value;
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	@:allow(lime.media.AudioSource)
 	private static function playbackListener():Listener
 	{
@@ -122,7 +122,7 @@ class AudioManager
 	@:allow(lime.app.Application)
 	private static function openDefaultDevice():Void
 	{
-		#if (!lime_doc_gen && openfl_flight_desktop_audio)
+		#if (!lime_doc_gen && openfl_flight_native_host)
 		if (!defaultDevicePending || context == null || context.type != OPENAL || AudioDevice.desktop == null) return;
 		final alc = context.openal;
 		final device = alc.openDevice();

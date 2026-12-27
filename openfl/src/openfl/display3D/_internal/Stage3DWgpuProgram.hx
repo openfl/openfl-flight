@@ -1,14 +1,13 @@
 package openfl.display3D._internal;
 
-#if (openfl_flight_desktop_filters || openfl_flight_desktop_tiles)
+#if openfl_flight_native_host
 import openfl.display._internal.FlightWgpuShaderSource;
 import openfl.display._internal.FlightWgpuShaderSource.FlightWgpuDisplaySource;
 import openfl.display._internal.SamplerState;
 import openfl.utils.ByteArray;
-#if openfl_flight_desktop_stage3d_wgpu
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
-#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+#if openfl_flight_stage3d_wgpu_preview
 import openfl.display._internal.FlightDesktopFrame;
 #end
 
@@ -22,7 +21,6 @@ typedef Stage3DWgpuIndexedBatch =
 	final images:Array<{width:Int, height:Int, pixels:Array<Int>}>;
 	final draws:Array<{vertex:Dynamic, fragment:Dynamic}>;
 }
-#end
 
 private typedef Stage3DWgpuSource =
 {
@@ -58,7 +56,7 @@ class Stage3DWgpuProgram
 			final index = Std.parseInt(register.matched(1));
 			attributes.push(index);
 			return index;
-		}, #if openfl_flight_desktop_stage3d_wgpu_texture_levels true #else false #end);
+		}, true);
 		return {
 			vertex: translated.vertex, fragment: translated.fragment, textures: translated.textures, cubeTextures: translated.cubeTextures,
 			attributes: attributes, samplerStates: samplerStates
@@ -76,7 +74,6 @@ class Stage3DWgpuProgram
 	}
 	#end
 
-	#if openfl_flight_desktop_stage3d_wgpu
 	public static function drawIndexed(state:WgpuRenderState, program:FlightWgpuDisplaySource, batch:Stage3DWgpuIndexedBatch):Bytes
 	{
 		if (program.textures.length != batch.images.length) throw new openfl.errors.IllegalOperationError("Missing texture bindings");
@@ -98,7 +95,6 @@ class Stage3DWgpuProgram
 		if (!rendered) throw new openfl.errors.IllegalOperationError("Unable to submit the WGPU indexed draws.");
 		return output;
 	}
-	#end
 
 	private static function modernize(source:String, vertex:Bool):String
 	{
@@ -111,7 +107,7 @@ class Stage3DWgpuProgram
 	}
 }
 
-#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview)
+#if openfl_flight_stage3d_wgpu_preview
 #if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef StageProgramHandle = openfl.display3D._internal.Stage3DWgpuStock.StockProgram;
 private typedef Stage3DWgpuProgramAbi = openfl.display3D._internal.Stage3DWgpuStock.StockProgramAbi;
@@ -223,13 +219,12 @@ class Stage3DWgpuLinkedProgram
 }
 #end
 
-#if openfl_flight_desktop_stage3d_wgpu
 #if cpp
 @:include("openfl_desktop_stage3d_wgpu.h")
 #end
 private extern class Stage3DWgpuAbi
 {
-	#if (openfl_flight_desktop_stage3d_wgpu_program && openfl_flight_stage3d_wgpu_preview && !(openfl_flight_stage3d_wgpu_stock && (hl || cpp)))
+	#if (openfl_flight_stage3d_wgpu_preview && !(openfl_flight_stage3d_wgpu_stock && (hl || cpp)))
 	#if hl
 	@:hlNative("flight", "openfl_desktop_stage3d_wgpu_program_create")
 	static function createProgram(state:WgpuRenderState, vertex:hl.Bytes, vertexLength:Int, fragment:hl.Bytes, fragmentLength:Int):StageProgramHandle;
@@ -267,5 +262,4 @@ private extern class Stage3DWgpuAbi
 		output:cpp.RawPointer<cpp.UInt8>, outputLength:Int):Bool;
 	#end
 }
-#end
 #end

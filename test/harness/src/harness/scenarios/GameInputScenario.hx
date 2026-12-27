@@ -2,7 +2,7 @@ package harness.scenarios;
 
 #if harness_compare
 import lime._internal.flight.GamepadHost.GamepadInputEvent;
-#if openfl_flight_desktop_gamepad
+#if openfl_flight_native_host
 import lime._internal.flight.GamepadHost;
 #elseif (js && flight_esm)
 import flight.esm.Signals as FlightSignals;
@@ -21,7 +21,7 @@ class GameInputScenario
 {
 	public static function run():Dynamic
 	{
-		#if (harness_compare && openfl_flight_desktop_gamepad)
+		#if (harness_compare && openfl_flight_native_host)
 		final release = GamepadHost.events.subscribe(@:privateAccess GameInput.__onHostGamepad);
 		var result:Dynamic;
 		try result = exercise(release != null) catch (error:Dynamic)
@@ -242,7 +242,7 @@ class GameInputScenario
 	#if harness_compare
 	private static function dispatch(event:GamepadInputEvent, timeStamp:Float = 0):Void
 	{
-		#if openfl_flight_desktop_gamepad
+		#if openfl_flight_native_host
 		switch (event)
 		{
 			case Connect(device): @:privateAccess GamepadHost.connect(device);

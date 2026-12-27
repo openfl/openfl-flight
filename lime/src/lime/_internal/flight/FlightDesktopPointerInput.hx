@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_input
+#if openfl_flight_native_host
 import haxe.io.Bytes;
 
 enum abstract FlightDesktopPointerAction(Int) from Int

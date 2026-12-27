@@ -143,7 +143,6 @@ class Application #if !flash extends LimeApplication #end
 		}
 	}
 
-	#if openfl_flight_desktop_window
 	// lime.app.Application's loop runs every window, and stops once NativeApplication.exit (or the last window closing)
 	// set an exit code, which exec returns
 	@:noCompletion private override function __desktopLoopExitCode():Null<Int>
@@ -157,7 +156,6 @@ class Application #if !flash extends LimeApplication #end
 	{
 		return __desktopHasOpenedWindow;
 	}
-	#end
 
 	private function __requestDesktopExit(code:Int):Void
 	{
@@ -173,9 +171,7 @@ class Application #if !flash extends LimeApplication #end
 	private function __forgetDesktopWindow(closed:Window):Void
 	{
 		__desktopWindows.remove(closed);
-		#if openfl_flight_desktop_window
 		if (closed.__desktopLoop != null) __removeDesktopLoopWindow(closed.__desktopLoop);
-		#end
 	}
 	#end
 
@@ -288,7 +284,7 @@ class Application #if !flash extends LimeApplication #end
 		// does when its last window closes, so its exit handlers (audio and the shared services) run
 		if (__desktopWindows.length == 0)
 		{
-			#if (openfl_flight_desktop_window && (hl || cpp))
+			#if (hl || cpp)
 			if (desktopRunning) __requestDesktopExit(0); else __exit(0);
 			#else
 			__requestDesktopExit(0);
@@ -300,7 +296,7 @@ class Application #if !flash extends LimeApplication #end
 	}
 	#end
 
-	#if ((!lime_flight && lime >= "8.1.0") && !openfl_flight_native_host)
+	#if (!lime_flight && lime >= "8.1.0" && !openfl_flight_native_host)
 	@:noCompletion override private function __onModuleExit(code:Int):Void
 	{
 		if (onExit.canceled)

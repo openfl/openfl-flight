@@ -2,7 +2,7 @@ package openfl.filters;
 
 #if !flash
 import openfl.display.BitmapData;
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 import openfl.display.BitmapDataChannel;
 import openfl.display3D.Context3DTextureFilter;
 #end
@@ -35,7 +35,7 @@ import openfl.geom.Point;
 	@:noCompletion private var __mode:DisplacementMapFilterMode;
 	@:noCompletion private var __scaleX:Float;
 	@:noCompletion private var __scaleY:Float;
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __flightMap:BitmapData;
 	private var __flightValues:Array<Float>;
 	private var __flightPasses:Array<BitmapFilter>;
@@ -65,7 +65,7 @@ import openfl.geom.Point;
 		return new DisplacementMapFilter(__mapBitmap, __mapPoint.clone(), __componentX, __componentY, __scaleX, __scaleY, __mode, __color, __alpha);
 	}
 
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
 	{
 		final bitmap = __mapBitmap;
@@ -139,7 +139,7 @@ import openfl.geom.Point;
 	@:noCompletion private inline function get_mapBitmap():BitmapData return __mapBitmap;
 	@:noCompletion private function set_mapBitmap(value:BitmapData):BitmapData
 	{
-		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		if (value != __mapBitmap)
 		{
 			__flightMap = null;
@@ -159,7 +159,7 @@ import openfl.geom.Point;
 	@:noCompletion private function set_scaleY(value:Float):Float { __scaleY = value; return value; }
 }
 
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 private class OpenFLDisplacementShader extends BitmapFilterShader
 {
 	@:glFragmentSource("

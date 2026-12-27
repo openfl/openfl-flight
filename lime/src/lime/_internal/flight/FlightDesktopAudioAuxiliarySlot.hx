@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_audio_aux_echo
+#if openfl_flight_native_host
 import flight.SdlServiceHost;
 
 @:noCompletion

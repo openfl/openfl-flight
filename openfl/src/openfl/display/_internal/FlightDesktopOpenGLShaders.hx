@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if openfl_flight_desktop_render_shaders
+#if openfl_flight_native_host
 import haxe.io.Bytes;
 import openfl.display.BitmapData;
 import openfl.display.Shader;

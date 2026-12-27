@@ -9,12 +9,12 @@ class Scale9PaintCheck
 {
 	public static function requireComplete(root:DisplayObject):Void
 	{
-		#if (openfl_flight_native_host && openfl_flight_desktop_scale9_explain)
+		#if openfl_flight_native_host
 		if (!complete(root)) throw "The scale9 mapping left paint unmapped or lost geometry";
 		#end
 	}
 
-	#if (openfl_flight_native_host && openfl_flight_desktop_scale9_explain)
+	#if openfl_flight_native_host
 	@:access(openfl.display.Graphics)
 	private static function complete(object:DisplayObject):Bool
 	{

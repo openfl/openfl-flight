@@ -605,7 +605,7 @@ class Window
 	{
 		#if (js && html5 && (flight || flight_esm))
 		return lime._internal.backend.flight.LimeWebWindow.open(attributes);
-		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		return application.__openWindowHost(attributes);
 		#else
 		throw new haxe.Exception("Creating a Lime window requires the Flight desktop or browser host.");
@@ -887,7 +887,7 @@ class Window
 		link.rel = "shortcut icon";
 		link.href = canvas.toDataURL("image/x-icon");
 		document.head.appendChild(link);
-		#elseif openfl_flight_desktop_window_icon
+		#elseif openfl_flight_native_host
 		if (host.events.closed || host.operations.setIcon == null) return;
 		// Lime gives the window the full backing image, including pixels outside a view.
 		final source = new Image(image.buffer);
@@ -1334,7 +1334,7 @@ class Window
 	{
 		#if (js && html5)
 		return System.getDisplay(0);
-		#elseif (openfl_flight_desktop_display_modes && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		return host.events.closed ? null : @:privateAccess System.makeDisplay(host.operations.displays?.get(-1));
 		#else
 		return null;

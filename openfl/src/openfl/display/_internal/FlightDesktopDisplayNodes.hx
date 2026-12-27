@@ -3,9 +3,7 @@ package openfl.display._internal;
 #if openfl_flight_native_host
 import flight.FlightNode;
 import haxe.ds.IntMap;
-#if openfl_flight_desktop_tiles
 import openfl.display.Bitmap;
-#end
 import openfl.display.BlendMode;
 import openfl.display.DisplayObject;
 import openfl.geom.Matrix;
@@ -56,19 +54,13 @@ class FlightDesktopDisplayNodes
 	}
 
 	public static function prepareFrame(source:DisplayObject, ?renderEvents:IntMap<DisplayObject>
-		#if openfl_flight_desktop_graphics_frame , ?graphicsFrame:FlightDesktopGraphicsFrame #end):Void
+		, ?graphicsFrame:FlightDesktopGraphicsFrame):Void
 	{
 		if (source.__isMask) return;
-		#if openfl_flight_desktop_graphics_frame
 		if (source.visible && source.__graphics != null) graphicsFrame?.track(source.__graphics);
-		#end
-		#if openfl_flight_desktop_render_events
 		if (renderEvents != null && source.__customRenderEvent != null) FlightDesktopRenderEvents.prepare(source, renderEvents);
-		#end
-		#if openfl_flight_desktop_tiles
 		final bitmap = Std.downcast(source, Bitmap);
 		if (bitmap != null) bitmap.__syncDesktopShader();
-		#end
 		final mask = source.__mask;
 		if (mask != null && alphaMaskOf(source) != null)
 		{
@@ -84,18 +76,14 @@ class FlightDesktopDisplayNodes
 		}
 		if (source.__children != null)
 			for (child in source.__children)
-				prepareFrame(child, renderEvents #if openfl_flight_desktop_graphics_frame , graphicsFrame #end);
+				prepareFrame(child, renderEvents , graphicsFrame);
 	}
 
 	/** Returns the mask that applies by alpha: Flash masks a cached object by a cached mask's alpha channel. **/
 	public static function alphaMaskOf(source:DisplayObject):DisplayObject
 	{
 		final mask = source.__mask;
-		#if openfl_flight_desktop_filters
 		return mask != null && source.cacheAsBitmap && mask.cacheAsBitmap ? mask : null;
-		#else
-		return null;
-		#end
 	}
 
 	private static function rectangularClip(rectangle:Rectangle):flight.ClipRegion
@@ -118,13 +106,11 @@ class FlightDesktopDisplayNodes
 
 	public static function setBlendMode(node:DisplayNode, blendMode:BlendMode):Void
 	{
-		#if openfl_flight_desktop_tiles
 		if (blendMode == SUBTRACT)
 		{
 			FlightDesktopTiles.subtract(node);
 			return;
 		}
-		#end
 		// Flight's wire values match its closed blend-mode table, not OpenFL's enum.
 		final mode = switch (blendMode)
 		{

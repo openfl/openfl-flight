@@ -25,7 +25,7 @@ import flight.Effects as FlightEffects;
 	@:noCompletion private var __horizontalPasses:Int;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __verticalPasses:Int;
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __flightPasses:Array<BitmapFilter>;
 	#end
 
@@ -51,12 +51,12 @@ import flight.Effects as FlightEffects;
 		#if !(flight >= "0.6.0" && (hl || cpp))
 		__flightEffect = cast FlightEffects.createBlurEffect({blurX: __blurX, blurY: __blurY});
 		#end
-		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__flightPasses = null;
 		#end
 	}
 
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
 	{
 		if (__flightPasses != null) return __flightPasses;
@@ -79,7 +79,7 @@ import flight.Effects as FlightEffects;
 		shader.data.openfl_Texture.filter = openfl.display3D.Context3DTextureFilter.LINEAR;
 		shader.data.radius.value = [x, y];
 		final filter = new ShaderFilter(shader);
-		#if openfl_flight_desktop_filters
+		#if openfl_flight_native_host
 		filter.__flightEffectKey = "openfl.blur";
 		#end
 		return filter;
@@ -147,7 +147,7 @@ import flight.Effects as FlightEffects;
 	}
 }
 
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 private class OpenFLBlurShader extends BitmapFilterShader
 {
 	// OpenFL 9.5.2 samples seven texels at fractional radii on each axis.

@@ -39,7 +39,7 @@ class NativeGraphicsConsumptionProbe
 		stage.addChild(tinyRaster);
 		final detachedRaster = new Shape();
 		paintRaster(detachedRaster.graphics);
-		final reportsRaster = #if (harness_capture || openfl_flight_desktop_graphics_render_paths) true #else false #end;
+		final reportsRaster = #if (harness_capture || openfl_flight_native_host) true #else false #end;
 
 		var phase = 0;
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {

@@ -89,7 +89,7 @@ class NativeSoundPlaybackProbe
 
 	static function checkSamples(window:Window):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		SoundMixer.soundTransform = new SoundTransform(0.5, 0);
 		final sound = new Sound();
 		var blocks = 0;

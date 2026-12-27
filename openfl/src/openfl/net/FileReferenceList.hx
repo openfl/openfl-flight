@@ -10,7 +10,7 @@ import flight.esm.types.dialog_contract.Types.FileDialogHandle as FlightFileDial
 import flight.esm.types.filesystem_contract.Types.HostFileSystemCapability as FlightFileSystemHost;
 import flight.esm.types.filesystem_contract.Types.FileStat as FlightFileStat;
 #elseif (flight >= "0.6.0" && (hl || cpp))
-#if openfl_flight_desktop_dialog
+#if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopFileDialog;
 #end
 #end
@@ -146,7 +146,7 @@ class FileReferenceList extends EventDispatcher
 		fileList = [];
 		var generation = ++__operationGeneration;
 		#if (flight >= "0.6.0" && (hl || cpp))
-		#if openfl_flight_desktop_dialog
+		#if openfl_flight_native_host
 		return FlightDesktopFileDialog.show(OPEN, true, null, typeFilter, function(paths, error)
 		{
 			if (generation != __operationGeneration) return;
@@ -200,7 +200,7 @@ class FileReferenceList extends EventDispatcher
 	}
 
 	#if (flight >= "0.6.0" && (hl || cpp))
-	#if openfl_flight_desktop_dialog
+	#if openfl_flight_native_host
 	private function __selectNativePaths(paths:Array<String>):Void
 	{
 		final references = [];

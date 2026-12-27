@@ -17,7 +17,7 @@ class Listener
 	public final changed = new HostSignal<Listener>();
 	public final closing = new HostSignal<Listener>();
 	public var gain:Float = 1;
-	#if openfl_flight_desktop_audio_direct_filter
+	#if openfl_flight_native_host
 	public var metersPerUnit:Float = 1;
 	#end
 	public var distanceModel:Int = AL.INVERSE_DISTANCE_CLAMPED;
@@ -86,7 +86,7 @@ class Listener
 		}
 	}
 
-	#if openfl_flight_desktop_audio_direct_filter
+	#if openfl_flight_native_host
 	public function airGain(distance:Float, reference:Float, maximum:Float, rolloff:Float, factor:Float, model:Int):Float
 	{
 		if (factor == 0 || rolloff == 0) return 1;
@@ -110,7 +110,7 @@ class Listener
 		return Math.max(minimum, speed + listenerSpeed) / Math.max(minimum, speed + sourceSpeed);
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	public function directionTo(source:Vector4, relative:Bool, result:Vector4):Float
 	{
 		result.copyFrom(source);

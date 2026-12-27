@@ -4,7 +4,7 @@ import lime._internal.flight.GamepadHost;
 import lime._internal.flight.GamepadHost.GamepadDevice;
 import lime._internal.flight.GamepadHost.GamepadInputEvent;
 import lime.app.Event;
-#if openfl_flight_desktop_gamepad
+#if openfl_flight_native_host
 import lime._internal.flight.DesktopGamepadInput;
 #end
 #if (js && html5)
@@ -81,14 +81,14 @@ class Gamepad
 
 	public static function addMappings(mappings:Array<String>):Void
 	{
-		#if openfl_flight_desktop_gamepad
+		#if openfl_flight_native_host
 		DesktopGamepadInput.addMappings(mappings);
 		#end
 	}
 
 	public inline function rumble(lowFrequencyRumble:Float, highFrequencyRumble:Float, duration:Int):Void
 	{
-		#if openfl_flight_desktop_gamepad
+		#if openfl_flight_native_host
 		final input = DesktopGamepadInput.current;
 		if (input != null) input.rumble(id, lowFrequencyRumble, highFrequencyRumble, duration);
 		#elseif (js && html5)
@@ -158,7 +158,7 @@ class Gamepad
 		if (untyped actuator.effects != null && actuator.effects.indexOf("trigger-rumble") == -1) return false;
 		untyped actuator.playEffect("trigger-rumble", {duration: duration, leftTrigger: leftRumble, rightTrigger: rightRumble});
 		return true;
-		#elseif openfl_flight_desktop_gamepad_control
+		#elseif openfl_flight_native_host
 		return control(CONTROL_RUMBLE_TRIGGERS, DesktopGamepadInput.motor(leftRumble), DesktopGamepadInput.motor(rightRumble), duration) == 1;
 		#else
 		return false;
@@ -205,7 +205,7 @@ class Gamepad
 	/** A controller operation through SDL, by this gamepad's id: -1 where there is no such controller or operation **/
 	private inline function control(operation:Int, a:Int = 0, b:Int = 0, c:Int = 0):Int
 	{
-		#if openfl_flight_desktop_gamepad_control
+		#if openfl_flight_native_host
 		return DesktopGamepadInput.control(id, cast operation, a, b, c);
 		#else
 		return -1;

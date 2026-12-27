@@ -11,7 +11,7 @@ class LimeScreenTimeoutProbe
 		System.allowScreenTimeout = false;
 		if (!System.allowScreenTimeout) throw "Screen timeout was disabled before the application initialized video.";
 		final app = new Application();
-		#if ((hl || cpp) && (lime_cffi || openfl_flight_desktop_screen_timeout))
+		#if ((hl || cpp) && (lime_cffi || openfl_flight_native_host))
 		if (System.allowScreenTimeout) throw "The native application did not use SDL's initial screen timeout setting.";
 		System.allowScreenTimeout = true;
 		if (!System.allowScreenTimeout) throw "Could not enable the screen saver before opening a window.";

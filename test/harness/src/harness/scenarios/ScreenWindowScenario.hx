@@ -9,7 +9,7 @@ import openfl.geom.Rectangle;
 
 class ScreenWindowScenario {
 	public static function run():Dynamic {
-		#if ((openfl_flight_native_host && openfl_flight_desktop_screens) || harness_native_screen_capture)
+		#if (openfl_flight_native_host || harness_native_screen_capture)
 		return captureNativeWindowAndScreens();
 		#else
 		return {
@@ -19,7 +19,7 @@ class ScreenWindowScenario {
 		#end
 	}
 
-	#if ((openfl_flight_native_host && openfl_flight_desktop_screens) || harness_native_screen_capture)
+	#if (openfl_flight_native_host || harness_native_screen_capture)
 	private static function captureNativeWindowAndScreens():Dynamic {
 		final application = new Application();
 		final window = application.createWindow(cast {

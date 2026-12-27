@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 #if hl
 typedef VorbisHandle = hl.Bytes;
 typedef VorbisBytePointer = hl.Bytes;

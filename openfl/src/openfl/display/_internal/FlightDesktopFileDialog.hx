@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if openfl_flight_desktop_dialog
+#if openfl_flight_native_host
 import lime._internal.flight.DesktopFileDialog;
 import lime._internal.flight.DesktopFileDialog.DesktopFileDialogMode;
 import openfl.net.FileFilter;

@@ -333,7 +333,7 @@ class System
 			currentMode: mode,
 			supportedModes: [mode]
 		});
-		#elseif (openfl_flight_desktop_display_modes && (hl || cpp) && !macro)
+		#elseif (openfl_flight_native_host && (hl || cpp) && !macro)
 		if (id < 0 || Application.current == null) return null;
 		final displays = lime._internal.flight.DesktopInput.current?.window?.operations.displays;
 		return makeDisplay(displays == null ? lime._internal.flight.FlightDesktopWindowGeometry.systemDisplay(id) : displays.get(id));
@@ -369,7 +369,7 @@ class System
 
 	private static function get_numDisplays():Int
 	{
-		#if (openfl_flight_desktop_display_modes && (hl || cpp) && !macro)
+		#if (openfl_flight_native_host && (hl || cpp) && !macro)
 		if (Application.current == null) return 0;
 		final displays = lime._internal.flight.DesktopInput.current?.window?.operations.displays;
 		return displays == null ? lime._internal.flight.FlightDesktopWindowGeometry.systemDisplayCount() : displays.count();
@@ -388,7 +388,7 @@ class System
 		if (url == null) return;
 		#if (js && html5)
 		js.Browser.window.open(url, target);
-		#elseif (openfl_flight_desktop_window && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		lime._internal.flight.FlightDesktopWindowGeometry.openURL(url);
 		#elseif (sys && linux)
 		Sys.command("/usr/bin/xdg-open", [url]);
@@ -401,7 +401,7 @@ class System
 
 	private static function get_allowScreenTimeout():Bool
 	{
-		#if (openfl_flight_desktop_screen_timeout && (hl || cpp) && !macro)
+		#if (openfl_flight_native_host && (hl || cpp) && !macro)
 		Application.current?.__retainScreenTimeoutVideo();
 		return lime._internal.flight.DesktopScreenTimeout.getAllowed();
 		#else
@@ -411,7 +411,7 @@ class System
 
 	private static function set_allowScreenTimeout(value:Bool):Bool
 	{
-		#if (openfl_flight_desktop_screen_timeout && (hl || cpp) && !macro)
+		#if (openfl_flight_native_host && (hl || cpp) && !macro)
 		Application.current?.__retainScreenTimeoutVideo();
 		lime._internal.flight.DesktopScreenTimeout.setAllowed(value);
 		return value;

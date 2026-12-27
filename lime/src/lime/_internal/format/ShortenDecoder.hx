@@ -1,6 +1,6 @@
 package lime._internal.format;
 
-#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+#if (openfl_flight_native_host && !(js && flight_esm))
 import haxe.io.Bytes;
 
 /**

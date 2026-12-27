@@ -43,7 +43,7 @@ class LimeApplicationLifecycleProbe
 		if (app.calls.length != 0) throw "A closed window retained the application listeners.";
 		emit(secondary);
 		checkCalls(app.calls);
-		#if (sys && openfl_flight_desktop_display_orientation)
+		#if (sys && openfl_flight_native_host)
 		if (Sys.getEnv("OPENFL_DISPLAY_ORIENTATION_FIXTURE") != null)
 		{
 			final deadline = Sys.time() + 3;

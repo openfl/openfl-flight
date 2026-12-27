@@ -39,10 +39,8 @@ import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 import openfl.Vector;
-#if !flash
 import lime.app.IModule;
-#end
-#if ((!lime_flight && lime) && !openfl_flight_native_host)
+#if (!lime_flight && lime && !openfl_flight_native_host)
 import lime.app.Application;
 import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
@@ -71,7 +69,7 @@ private typedef Element = Dynamic;
 @:access(openfl.events.UncaughtErrorEvents)
 @:access(openfl.ui.Keyboard)
 @:access(openfl.ui.Mouse)
-class Stage extends DisplayObjectContainer #if !flash implements IModule #end
+class Stage extends DisplayObjectContainer implements IModule
 {
 	/**
 		Whether the application supports changes in the stage orientation (and
@@ -1763,7 +1761,7 @@ class Stage extends DisplayObjectContainer #if !flash implements IModule #end
 				if (cursor != null) break;
 			}
 		}
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
+		#if (!lime_flight && lime && !openfl_flight_native_host)
 		window.cursor = cursor == null ? MouseCursor.ARROW : cursor;
 		#else
 		@:privateAccess window.__setSystemCursor(cursor == null ? MouseCursor.ARROW : cursor);
@@ -1846,7 +1844,6 @@ class Stage extends DisplayObjectContainer #if !flash implements IModule #end
 	}
 	#end
 
-	#if !flash
 	// The stage is a Lime module, as in stock OpenFL: its window's application updates reach it through the module,
 	// and the window adds it when it opens and removes it when it closes.
 	@:noCompletion private function __registerLimeModule(application:lime.app.Application):Void
@@ -1862,9 +1859,8 @@ class Stage extends DisplayObjectContainer #if !flash implements IModule #end
 		if (window != null) application.onUpdate.remove(@:privateAccess window.__onApplicationUpdate);
 		#end
 	}
-	#end
 
-	#if ((!lime_flight && lime) && !openfl_flight_native_host)
+	#if (!lime_flight && lime && !openfl_flight_native_host)
 	@:noCompletion private function __registerLegacyLimeModule(application:Application):Void
 	{
 		this.application = application;
@@ -2046,7 +2042,7 @@ class Stage extends DisplayObjectContainer #if !flash implements IModule #end
 		var oldFocus = __focus;
 		__focus = value;
 		__cacheFocus = value;
-		#if openfl_flight_desktop_keyboard
+		#if openfl_flight_native_host
 		if (oldFocus != null) oldFocus.__setDesktopInputFocus(false);
 		if (value != null) value.__setDesktopInputFocus(true);
 		#end

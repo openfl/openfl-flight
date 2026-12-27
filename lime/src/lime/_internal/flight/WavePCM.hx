@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import lime._internal.flight.NativeAudioPCM.DecodedPCM;
 import haxe.io.Bytes;
 

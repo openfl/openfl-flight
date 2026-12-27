@@ -5,18 +5,14 @@ import lime._internal.flight.CairoImageContext;
 import haxe.ds.ObjectMap;
 import haxe.io.Bytes;
 import haxe.io.FPHelper;
-#if openfl_flight_desktop_bitmap_version
 import openfl.display.Shader;
-#end
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.BlendMode;
 import openfl.display.CairoRenderer;
 import openfl.display.DisplayObject;
 import openfl.display.DisplayObjectContainer;
-#if openfl_flight_desktop_graphics_raster
 import openfl.display.Graphics;
-#end
 import openfl.display.Shape;
 import openfl.display.SimpleButton;
 import openfl.display.Stage;
@@ -31,9 +27,7 @@ import openfl.filters.BevelFilter;
 import openfl.filters.ColorMatrixFilter;
 import openfl.filters.ConvolutionFilter;
 import openfl.filters.DisplacementMapFilter;
-#if openfl_flight_desktop_bitmap_version
 import openfl.filters.DisplacementMapFilterMode;
-#end
 import openfl.filters.ShaderFilter;
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
@@ -42,13 +36,10 @@ import openfl.geom.Rectangle;
 import openfl.media.Video;
 import openfl.text.StaticText;
 import openfl.text.TextField;
-#if openfl_flight_desktop_text_raster
 import openfl.text.Font;
 import openfl.text.TextFieldType;
 import openfl.text._internal.FlightDesktopText;
-#end
 
-#if openfl_flight_desktop_bitmap_version
 private typedef CairoBitmapRevision =
 {
 	final generation:Int;
@@ -68,7 +59,6 @@ private typedef CairoDisplacementRevision =
 	final color:Int;
 	final alpha:Float;
 }
-#end
 
 private typedef CairoDisplayRevision =
 {
@@ -91,11 +81,9 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 	private final convolutions = new ObjectMap<ConvolutionFilter, FlightCairoConvolution>();
 	private final glowShadows = new ObjectMap<BitmapFilter, FlightCairoGlowShadow>();
 	private final appliedFilters = new ObjectMap<BitmapFilter, Int>();
-	#if openfl_flight_desktop_bitmap_version
 	private final bitmaps = new ObjectMap<BitmapData, CairoBitmapRevision>();
 	private final displacements = new ObjectMap<DisplacementMapFilter, CairoDisplacementRevision>();
-	#end
-	#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+	#if !openfl_always_render
 	private final tilemaps = new ObjectMap<Tilemap, FlightCairoTilemapInputs>();
 	#else
 	private var hasTilemap = false;
@@ -121,7 +109,7 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 
 	public function recordTilemap(tilemap:Tilemap):Void
 	{
-		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		#if !openfl_always_render
 		if (!tilemaps.exists(tilemap)) tilemaps.set(tilemap, new FlightCairoTilemapInputs(tilemap, recordBitmap));
 		#else
 		hasTilemap = true;
@@ -153,7 +141,6 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 		appliedFilters.set(filter, filter.__cairoRevision);
 	}
 
-	#if openfl_flight_desktop_bitmap_version
 	public function recordBitmap(bitmap:BitmapData):Void
 	{
 		if (bitmap != null && !bitmaps.exists(bitmap))
@@ -171,7 +158,6 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 			color: filter.color, alpha: FlightCairoDisplacement.finite(filter.alpha)
 		});
 	}
-	#end
 
 	public function include(other:FlightCairoInputs):Void
 	{
@@ -189,13 +175,11 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 			if (!glowShadows.exists(filter)) glowShadows.set(filter, revision);
 		for (filter => revision in other.appliedFilters)
 			if (!appliedFilters.exists(filter)) appliedFilters.set(filter, revision);
-		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in other.bitmaps)
 			if (!bitmaps.exists(bitmap)) bitmaps.set(bitmap, revision);
 		for (filter => revision in other.displacements)
 			if (!displacements.exists(filter)) displacements.set(filter, revision);
-		#end
-		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		#if !openfl_always_render
 		for (tilemap => revision in other.tilemaps)
 			if (!tilemaps.exists(tilemap)) tilemaps.set(tilemap, revision);
 		#else
@@ -228,7 +212,6 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 			if (revision.hasChanged(filter)) return true;
 		for (filter => revision in appliedFilters)
 			if (filter.__renderDirty || filter.__cairoRevision != revision) return true;
-		#if openfl_flight_desktop_bitmap_version
 		for (bitmap => revision in bitmaps)
 			if (bitmap.__nativeBitmapGeneration != revision.generation || NativeBitmapOperations.getVersion(bitmap.__bitmap) != revision.version)
 				return true;
@@ -239,8 +222,7 @@ class FlightCairoInputs implements DisplayFilterChain.DisplayFilterRecorder
 				|| FlightCairoDisplacement.finite(filter.scaleY) != revision.scaleY || filter.mode != revision.mode
 				|| filter.color != revision.color || FlightCairoDisplacement.finite(filter.alpha) != revision.alpha)
 				return true;
-		#end
-		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		#if !openfl_always_render
 		for (tilemap => revision in tilemaps)
 			if (revision.hasChanged(tilemap)) return true;
 		#else
@@ -282,19 +264,13 @@ typedef FlightCairoCache =
 @:access(openfl.display.Tile)
 @:access(openfl.display.TileContainer)
 @:access(openfl.display.Tilemap)
-#if openfl_flight_desktop_bitmap_version
 @:access(openfl.display.Shader)
-#end
 @:access(openfl.filters.ColorMatrixFilter)
 @:access(openfl.filters.BevelFilter)
-#if openfl_flight_desktop_filters
-#end
 @:access(openfl.geom.ColorTransform)
 @:access(openfl.geom.Matrix)
 @:access(openfl.geom.Transform)
-#if openfl_flight_desktop_text_raster
 @:access(openfl.text.TextField)
-#end
 class FlightCairoBitmapDraw
 {
 	private final context:CairoImageContext;
@@ -456,21 +432,13 @@ class FlightCairoBitmapDraw
 		if (!root && (!source.visible || source.alpha <= 0 || source.__isMask)) return DRAW_DEFAULT;
 		if (!isCairoDrawable(source))
 		{
-			#if !openfl_flight_desktop_text_raster
-			if (source is TextField) return DRAW_UNSUPPORTED;
-			#end
 			final video = Std.downcast(source, Video);
 			return video != null && video.videoWidth > 0 && video.videoHeight > 0 ? DRAW_UNSUPPORTED : DRAW_DEFAULT;
 		}
-		#if !openfl_flight_desktop_graphics_raster
-		if (source.__graphics != null) return DRAW_UNSUPPORTED;
-		#end
 		final button = Std.downcast(source, SimpleButton);
 		final tilemap = Std.downcast(source, Tilemap);
-		#if openfl_flight_desktop_text_raster
 		final text = Std.downcast(source, TextField);
 		if (text != null) text.__resolveAutoSize();
-		#end
 		final cacheAsBitmap = source.cacheAsBitmap;
 		final colorTransform = combineTransforms(worldColor, compensation);
 		final tinted = colorTransform != null;
@@ -478,19 +446,11 @@ class FlightCairoBitmapDraw
 		if (needsCache)
 		{
 			cached = true;
-			#if !openfl_flight_desktop_bitmap_version
-			if (source.__filters != null)
-				for (filter in source.__filters)
-					if (filter is DisplacementMapFilter) return DRAW_UNSUPPORTED;
-			#end
 		}
-		#if !openfl_flight_desktop_bitmap_version
-		if (cached && source is Bitmap) return DRAW_UNSUPPORTED;
-		#end
 		var state = (source.hasEventListener(RenderEvent.RENDER_CAIRO) || source is Bitmap || button != null || tilemap != null
 			|| source.__mask != null || source.__scrollRect != null || source.opaqueBackground != null || cacheAsBitmap || tinted
-			#if openfl_flight_desktop_graphics_raster || (source.__graphics != null && source.__graphics.__visible) #end
-			#if openfl_flight_desktop_text_raster || text != null #end) ? DRAW_CAIRO : DRAW_DEFAULT;
+			|| (source.__graphics != null && source.__graphics.__visible)
+			|| text != null) ? DRAW_CAIRO : DRAW_DEFAULT;
 		if (button != null)
 		{
 			final current = button.__currentState;
@@ -519,7 +479,7 @@ class FlightCairoBitmapDraw
 	private static inline function isCairoDrawable(source:DisplayObject):Bool
 	{
 		return source is Bitmap || source is DisplayObjectContainer || source is Shape || source is SimpleButton || source is StaticText || source is Tilemap
-			#if openfl_flight_desktop_text_raster || source is TextField #end;
+			|| source is TextField;
 	}
 
 	private static inline function hasColorTransform(source:DisplayObject):Bool
@@ -632,7 +592,6 @@ class FlightCairoBitmapDraw
 				popClips(scrollRect, mask, previousBlend);
 			}
 		}
-		#if openfl_flight_desktop_graphics_raster
 		if (!cached && source.__graphics != null && source.__graphics.__visible)
 		{
 			renderer.__setBlendMode(blend);
@@ -640,7 +599,6 @@ class FlightCairoBitmapDraw
 			drawGraphics(source.__graphics, matrix, alpha);
 			popClips(scrollRect, mask, previousBlend);
 		}
-		#end
 		if (!cached && source is Bitmap)
 		{
 			final bitmap:Bitmap = cast source;
@@ -665,7 +623,6 @@ class FlightCairoBitmapDraw
 				popClips(scrollRect, mask, previousBlend);
 			}
 		}
-		#if openfl_flight_desktop_text_raster
 		final text = Std.downcast(source, TextField);
 		if (!cached && text != null)
 		{
@@ -674,7 +631,6 @@ class FlightCairoBitmapDraw
 			drawText(text, matrix, alpha);
 			popClips(scrollRect, mask, previousBlend);
 		}
-		#end
 		drawEvent(source, matrix, blend, scrollRect, mask, maskMatrix);
 		if (!cached && source.__children != null)
 		{
@@ -756,7 +712,6 @@ class FlightCairoBitmapDraw
 		popClips(scrollRect, mask, previousBlend);
 	}
 
-	#if openfl_flight_desktop_text_raster
 	private function drawText(text:TextField, matrix:Matrix, alpha:Float):Void
 	{
 		final width = text.__fieldWidth;
@@ -806,7 +761,6 @@ class FlightCairoBitmapDraw
 		}
 		if (!cacheable) raster.image.close();
 	}
-	#end
 
 	private function drawTilemap(tilemap:Tilemap, matrix:Matrix, alpha:Float, blend:BlendMode):Void
 	{
@@ -1265,10 +1219,8 @@ class FlightCairoBitmapDraw
 		if (mask != null || scrollRect != null) renderer.__blendMode = previousBlend;
 	}
 
-	#if openfl_flight_desktop_graphics_raster
 	private function drawGraphics(graphics:Graphics, matrix:Matrix, alpha:Float):Void
 	{
-		#if openfl_flight_desktop_bitmap_version
 		if (inputs != null)
 		{
 			for (record in graphics.__records)
@@ -1285,7 +1237,6 @@ class FlightCairoBitmapDraw
 				}
 			}
 		}
-		#end
 		graphics.__syncScale9();
 		final bounds = new Rectangle();
 		graphics.__getBounds(bounds, new Matrix());
@@ -1385,13 +1336,10 @@ class FlightCairoBitmapDraw
 		segment?.close();
 		composition?.close();
 	}
-	#end
 
 	private function drawImage(bitmap:BitmapData, alpha:Float, smoothing:Bool):Void
 	{
-		#if openfl_flight_desktop_bitmap_version
 		if (inputs != null) inputs.recordBitmap(bitmap);
-		#end
 		final pixels = bitmap == bitmapTarget ? Bytes.alloc(bitmap.width * bitmap.height * 4) : readPixels(bitmap);
 		if (bitmap == bitmapTarget) context.copyPixels(pixels);
 		paintPixels(pixels, bitmap.width, bitmap.height, alpha, smoothing);

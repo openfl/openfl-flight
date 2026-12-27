@@ -43,7 +43,7 @@ class Scale9MapBench
 		}
 		final grid = new Rectangle(20, 10, 60, 70);
 		final bounds = new Rectangle(0, 0, 100, 96);
-		#if openfl_flight_desktop_scale9_explain
+		#if openfl_flight_native_host
 		if (FlightDesktopGraphics.explainScale9(source, grid, bounds, 1.5, 0.75) != 1) throw "The scale9 mapping left paint unmapped or lost geometry";
 		#end
 		{

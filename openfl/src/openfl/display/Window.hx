@@ -24,11 +24,9 @@ import lime._internal.flight.WindowHost.WindowPlacement;
 import openfl.display3D._internal.NativeStage3DGL;
 import openfl.events.Event;
 import openfl.ui.MouseCursor;
-#if openfl_flight_desktop_keyboard
 import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKey;
 import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKeyboardEvent;
 import openfl.events.KeyboardEvent;
-#end
 #end
 #end
 #if !flash
@@ -36,7 +34,7 @@ import lime.app.Application;
 import lime.ui.Window as LimeWindow;
 import lime.ui.WindowAttributes;
 #end
-#if ((!lime_flight && lime) && !openfl_flight_native_host)
+#if (!lime_flight && lime && !openfl_flight_native_host)
 import lime.graphics.RenderContext;
 import lime.graphics.RenderContextType;
 #end
@@ -96,13 +94,9 @@ class Window #if !flash extends LimeWindow #end
 	private var __webPrimaryContact:Null<Int>;
 	#elseif openfl_flight_native_host
 	private var __desktopHost:FlightDesktopHost;
-	#if openfl_flight_desktop_context_loss
 	private var __desktopRestoreAfter:Null<Float>;
 	private var __desktopContextAttributes:lime.graphics.RenderContextAttributes;
-	#end
-	#if openfl_flight_desktop_render_events
 	private final __desktopRenderEvents = new haxe.ds.IntMap<DisplayObject>();
-	#end
 	// The window as lime.app.Application's loop runs it
 	private var __desktopLoop:openfl.display._internal.FlightDesktopLoopWindow;
 	private final __desktopPressedSinceFrame:Map<Int, Bool> = [];
@@ -111,16 +105,14 @@ class Window #if !flash extends LimeWindow #end
 	private var __desktopRequestedWidth:Null<Int>;
 	private var __desktopRequestedHeight:Null<Int>;
 	@:noCompletion public var __desktopStage3DRender:Void->Void;
-	#if openfl_flight_desktop_keyboard
 	private var __suppressDesktopText:Bool;
-	#end
 	private var __desktopRequestedFullscreen = false;
 	private var __closeAfterDesktopDraw = false;
 	#else
 	@:noCompletion private var __flightHost:FlightHost;
 	#end
 	@:noCompletion private var __flightRenderState:Dynamic;
-	#if ((!lime_flight && lime) && !openfl_flight_native_host)
+	#if (!lime_flight && lime && !openfl_flight_native_host)
 	private var __stage3DRendered:Bool;
 	#end
 	@:noCompletion private var __flightGlCacheState:Dynamic;
@@ -231,16 +223,10 @@ class Window #if !flash extends LimeWindow #end
 			__desktopHost.input.events.subscribeFocus(__onDesktopFocus);
 			__sharedWindow = __makeSharedWindow(__desktopHost.input.events);
 			__desktopHost.input.window = __sharedWindow;
-			#if openfl_flight_desktop_window
 			__desktopLoop = new openfl.display._internal.FlightDesktopLoopWindow(this, __sharedWindow);
 			@:privateAccess application.__addDesktopLoopWindow(__desktopLoop);
-			#end
-			#if openfl_flight_desktop_window
 			__desktopHost.listenForCloseRequests(() -> stage?.nativeWindow?.__desktopCanClose() ?? true);
-			#end
-			#if openfl_flight_desktop_keyboard
 			__desktopHost.input.subscribeKeyboard(__onDesktopKeyboard);
-			#end
 		}
 		catch (error:Dynamic)
 		{
@@ -678,10 +664,8 @@ class Window #if !flash extends LimeWindow #end
 		__width = Reflect.field(attributes, "width") ?? 800;
 		__height = Reflect.field(attributes, "height") ?? 600;
 		__frameRate = Reflect.field(attributes, "frameRate") ?? 60.0;
-		#if openfl_flight_desktop_window
 		// As Lime's windows: the first window's attributes set the loop's frame rate, profile and vsync
 		@:privateAccess application.__seedFrameConfiguration(attributes);
-		#end
 		__visible = Reflect.field(attributes, "visible") != false;
 		var root:String = Reflect.field(attributes, "storageRoot");
 		final name = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(Sys.programPath()));
@@ -694,9 +678,7 @@ class Window #if !flash extends LimeWindow #end
 		final backend:FlightDesktopBackend = cast (Reflect.field(attributes, "flightBackend") ?? (cast application.window : Window)?.__desktopHost?.backend);
 		__desktopHost = new FlightDesktopHost(__title, __width, __height, __visible, root, name, backend, Reflect.field(attributes, "context"));
 		__renderContext = __desktopHost.renderContext;
-		#if openfl_flight_desktop_context_loss
 		__desktopContextAttributes = __renderContext.attributes;
-		#end
 		if (Reflect.hasField(attributes, "resizable"))
 			__desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, Reflect.field(attributes, "resizable") == true ? 1 : 0);
 		if (Reflect.field(attributes, "borderless") == true) __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, 0);
@@ -706,12 +688,9 @@ class Window #if !flash extends LimeWindow #end
 	{
 		if (__desktopHost == null) return;
 		if (!__desktopHost.pump(__visible)) __closeDesktopWindow();
-		#if openfl_flight_desktop_context_loss
 		else __pollDesktopRenderContext(true);
-		#end
 	}
 
-	#if openfl_flight_desktop_context_loss
 	private function __pollDesktopRenderContext(allowRestore:Bool = false):Void
 	{
 		final current = stage;
@@ -747,7 +726,6 @@ class Window #if !flash extends LimeWindow #end
 			if (stage == current && !__closeAfterDesktopDraw) __sharedWindow.renderContextChanged.dispatch(__renderContext);
 		}
 	}
-	#end
 
 	private function __syncDesktopBounds():Void
 	{
@@ -864,15 +842,13 @@ class Window #if !flash extends LimeWindow #end
 		__syncDesktopBounds();
 		if (stage == null) return false;
 		// The application's update ran first, once for every window, through the primary window's host (lime's loop)
-		#if (openfl_flight_desktop_context_loss && openfl_flight_stage3d_wgpu_preview)
+		#if openfl_flight_stage3d_wgpu_preview
 		// An update listener can run before Winit has delivered a GPU-loss callback.
 		if (__desktopHost?.backend == FlightDesktopBackend.WINIT) __pollDesktopRenderContext();
 		#end
 		if (stage == null) return false;
 		final current = __advanceDisplayFrame(Std.int(delta));
-		#if openfl_flight_desktop_context_loss
 		__pollDesktopRenderContext();
-		#end
 		__drawStage(current);
 		return stage != null;
 	}
@@ -884,30 +860,24 @@ class Window #if !flash extends LimeWindow #end
 		{
 			if (!software && !__closeAfterDesktopDraw)
 			{
-				#if openfl_flight_desktop_context_loss
 				__pollDesktopRenderContext();
-				#end
 				if (context != null) throw new haxe.Exception("Flight could not present the Cairo frame.");
 			}
 			return;
 		}
 		final gl = __desktopHost.backend == FlightDesktopBackend.SDL;
-		final renderEvents = #if openfl_flight_desktop_render_events gl ? __desktopRenderEvents : null #else null #end;
+		final renderEvents = gl ? __desktopRenderEvents : null;
 		final m = current.__displayMatrix;
 		final transform = flight.Geometry.createMatrix(m.a, m.b, m.c, m.d, m.tx, m.ty);
 		var rendered:Bool;
-		#if openfl_flight_desktop_graphics_frame
 		final graphicsFrame = new openfl.display._internal.FlightDesktopGraphicsFrame();
-		#end
 		try
 		{
 			openfl.display._internal.FlightDesktopDisplayNodes.prepareFrame(current, renderEvents
-				#if openfl_flight_desktop_graphics_frame , graphicsFrame #end);
-			#if openfl_flight_desktop_graphics_frame
+				, graphicsFrame);
 			graphicsFrame.begin();
-			#end
 			rendered = __desktopHost.renderScene(current.__flightNode, gl ? __desktopStage3DRender : null, transform, current.color, current, renderEvents
-				#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+				#if openfl_flight_stage3d_wgpu_preview
 				, gl ? null : pass -> __renderWgpuStage3D(current, pass)
 				#end
 			);
@@ -916,26 +886,20 @@ class Window #if !flash extends LimeWindow #end
 		{
 			flight.Geometry.freeMatrix(transform);
 			if (renderEvents != null) renderEvents.clear();
-			#if openfl_flight_desktop_graphics_frame
 			graphicsFrame.end(false);
-			#end
 			throw error;
 		}
 		flight.Geometry.freeMatrix(transform);
 		if (renderEvents != null) renderEvents.clear();
-		#if openfl_flight_desktop_graphics_frame
 		graphicsFrame.end(rendered);
-		#end
 		if (!rendered && !__closeAfterDesktopDraw)
 		{
-			#if openfl_flight_desktop_context_loss
 			__pollDesktopRenderContext();
-			#end
 			if (context != null) throw new haxe.Exception("Flight could not present the desktop frame.");
 		}
 	}
 
-	#if (openfl_flight_desktop_stage3d_wgpu_target && openfl_flight_stage3d_wgpu_preview)
+	#if openfl_flight_stage3d_wgpu_preview
 	private function __renderWgpuStage3D(current:Stage, pass:openfl.display._internal.FlightDesktopFrame.FlightDesktopRenderPass):Bool
 	{
 		for (layer in current.stage3Ds)
@@ -950,7 +914,6 @@ class Window #if !flash extends LimeWindow #end
 	}
 	#end
 
-	#if openfl_flight_desktop_keyboard
 	private function __onDesktopKeyboard(event:FlightDesktopKeyboardEvent):Void
 	{
 		final current = stage;
@@ -980,7 +943,6 @@ class Window #if !flash extends LimeWindow #end
 		__suppressDesktopText = down && (hostCanceled || event.isDefaultPrevented() || current.__cancelKeySignal
 			|| (stage == current && current.focus != null && current.focus.__editDesktopText(key)));
 	}
-	#end
 
 	private function __closeDesktopWindow():Void
 	{
@@ -1077,26 +1039,16 @@ class Window #if !flash extends LimeWindow #end
 			setBorderless: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.DECORATED, value ? 0 : 1),
 			setResizable: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.RESIZABLE, value ? 1 : 0),
 			setCursor: value -> __desktopHost.windowCommand(FlightDesktopWindowCommand.CURSOR, value.desktopStyle()),
-			#if openfl_flight_desktop_display_modes
 			displays: __desktopHost.displayOperations(),
-			#end
-			#if openfl_flight_desktop_window_icon
 			setIcon: (pixels, width, height) -> __desktopHost.setIcon(pixels, width, height),
-			#end
-			#if openfl_flight_desktop_window_capture
 			capture: __desktopHost.captureOperations(),
-			#end
-			#if openfl_flight_desktop_window_mouse_lock
 			getMouseLock: () -> __desktopHost.getMouseLock(),
 			setMouseLock: value -> __desktopHost.setMouseLock(value),
-			#end
-			#if openfl_flight_desktop_window_controls
 			alert: (message, title) -> __desktopHost.alert(message, title),
 			getOpacity: () -> __desktopHost.getOpacity(),
 			setOpacity: value -> __desktopHost.setOpacity(value),
 			warpMouse: (x, y) -> __desktopHost.windowCommand(FlightDesktopWindowCommand.WARP_MOUSE, x, y),
 			setTextInputRect: bounds -> __desktopHost.setTextInputRect(bounds),
-			#end
 			getFullscreen: __get_fullscreen,
 			setFullscreen: __set_fullscreen,
 			getPlacement: () -> __get_minimized() ? Minimized : __get_maximized() ? Maximized : Normal,
@@ -1168,7 +1120,7 @@ class Window #if !flash extends LimeWindow #end
 			{
 				#if openfl_flight_web
 				current.focus.__insertFlightText(text);
-				#elseif openfl_flight_desktop_keyboard
+				#elseif openfl_flight_native_host
 				current.focus.__insertDesktopText(text);
 				#end
 			}
@@ -1197,7 +1149,7 @@ class Window #if !flash extends LimeWindow #end
 	#end
 
 
-	#if (openfl_flight_web || openfl_flight_native_host || ((!lime_flight && lime) && !flash))
+	#if (openfl_flight_web || openfl_flight_native_host || (!lime_flight && lime && !flash))
 	private function __renderStage3D():Void
 	{
 		for (layer in stage.stage3Ds)
@@ -1221,7 +1173,7 @@ class Window #if !flash extends LimeWindow #end
 	// The host's focus, which lime.ui.Window's focus calls
 	private function __hostFocus():Void
 	{
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
+		#if (!lime_flight && lime && !openfl_flight_native_host)
 		super.focus();
 		#elseif openfl_flight_web
 		if (stage != null) __webWindow.canvas.focus();
@@ -1235,7 +1187,7 @@ class Window #if !flash extends LimeWindow #end
 	// The host's move, which lime.ui.Window's move calls
 	private function __hostMove(x:Int, y:Int):Void
 	{
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
+		#if (!lime_flight && lime && !openfl_flight_native_host)
 		super.move(x, y);
 		#elseif openfl_flight_web
 		if (stage != null) FlightApplication.setWindowPosition(FlightHostWeb.webHostWindowGeometry, __flightWindow, x, y);
@@ -1257,7 +1209,7 @@ class Window #if !flash extends LimeWindow #end
 	// The host's resize, which lime.ui.Window's resize calls
 	private function __hostResize(width:Int, height:Int):Void
 	{
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
+		#if (!lime_flight && lime && !openfl_flight_native_host)
 		super.resize(width, height);
 		#elseif openfl_flight_web
 		if (stage != null && (this.width != width || this.height != height))
@@ -1309,7 +1261,7 @@ class Window #if !flash extends LimeWindow #end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		if (__closing) return;
 		#end
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
+		#if (!lime_flight && lime && !openfl_flight_native_host)
 		super.close();
 		if (onClose.canceled)
 		{
@@ -1333,7 +1285,7 @@ class Window #if !flash extends LimeWindow #end
 			FlightApplication.disposeApplicationWindow(__flightWindow);
 		}
 		#end
-		#if (!flash && (!lime_flight && lime) && !openfl_flight_native_host)
+		#if (!flash && !lime_flight && lime && !openfl_flight_native_host)
 		application.removeModule(stage);
 		#end
 		stage = null;
@@ -1345,9 +1297,7 @@ class Window #if !flash extends LimeWindow #end
 	private function __set_frameRate(value:Float):Float
 	{
 		// As Lime's windows: a window's frame rate paces the application's loop
-		#if openfl_flight_desktop_window
 		@:privateAccess application.__setFrameRateFromWindow(value);
-		#end
 		return __frameRate = value;
 	}
 	private function __get_fullscreen():Bool return __fullscreen;

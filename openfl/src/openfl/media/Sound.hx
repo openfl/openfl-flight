@@ -19,7 +19,7 @@ import lime._internal.flight.NativeAudioCodecs;
 import openfl.events.SecurityErrorEvent;
 import openfl.net.URLLoader;
 import openfl.net.URLLoaderDataFormat;
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import flight.AudioChannel as FlightAudioChannel;
 import openfl.display._internal.FlightDesktopHost;
 #end
@@ -40,7 +40,7 @@ import openfl.utils.Promise;
 #if (lime_flight || lime)
 import lime.media.AudioBuffer;
 #end
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import openfl._internal.flight.NativeVorbisStream;
 #end
 
@@ -67,7 +67,7 @@ class Sound extends EventDispatcher
 	#if lime_flight
 	@:noCompletion private var __buffer:AudioBuffer;
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private var __musicStream:NativeVorbisStream;
 	#end
 	@:noCompletion private var __loadGeneration:Int = 0;
@@ -143,7 +143,7 @@ class Sound extends EventDispatcher
 	}
 	#end
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	@:noCompletion private static function __fromMusicFile(path:String):Sound
 	{
 		final stream = NativeVorbisStream.open(path);
@@ -440,7 +440,7 @@ class Sound extends EventDispatcher
 		if (SoundMixer.__soundChannels.length >= SoundMixer.MAX_ACTIVE_CHANNELS) return null;
 
 		final channel = new SoundChannel(this, sndTransform, __urlLoading ? 0 : startTime
-			#if openfl_flight_desktop_audio , loops > 1 ? Std.int(startTime) : 0 #end);
+			#if openfl_flight_native_host , loops > 1 ? Std.int(startTime) : 0 #end);
 		if (__urlLoading)
 		{
 			// OpenFL 9.5.2 retains only the most recently requested source while a
@@ -448,26 +448,26 @@ class Sound extends EventDispatcher
 			// are never bound to that load's eventual resource.
 			__pendingChannels = [{ channel: channel, loops: loops, startTime: startTime }];
 		}
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		else if (__musicStream != null)
 		{
 			final offset = __prepareBufferVoice(channel, startTime, loops);
 			channel.__audioSource.playSamples(__musicStream.source, offset, null);
 		}
 		#end
-		#if (lime_flight && (openfl_flight_desktop_audio || (js && flight_esm)))
+		#if (lime_flight && (openfl_flight_native_host || (js && flight_esm)))
 		else if (__buffer != null)
 		{
 			__playAudioBuffer(channel, startTime, loops);
 		}
 		#end
-		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+		#if (openfl_flight_native_host || !(flight >= "0.6.0" && (hl || cpp)))
 		else if (__flightResource != null)
 		{
 			channel.__bindFlightChannel(__playFlightResource(__flightResource, startTime, loops, sndTransform));
 		}
 		#end
-		#if (openfl_flight_desktop_audio_samples || (js && html5 && flight_esm))
+		#if (openfl_flight_native_host || (js && html5 && flight_esm))
 		else
 		{
 			channel.__startSampleData();
@@ -476,12 +476,12 @@ class Sound extends EventDispatcher
 		return channel;
 	}
 
-	#if (openfl_flight_desktop_audio_samples || (lime_flight && (openfl_flight_desktop_audio || (js && flight_esm))))
+	#if (openfl_flight_native_host || (lime_flight && (openfl_flight_native_host || (js && flight_esm))))
 	private function __prepareBufferVoice(channel:SoundChannel, startTime:Float, loops:Int):Float
 	{
 		channel.__updateTransform();
 		channel.__audioSource.loops = loops > 1 ? loops - 1 : 0;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final offset:Float = Std.int(startTime);
 		channel.__audioSource.currentTime = offset;
 		channel.__decodedVoiceBound = true;
@@ -492,13 +492,13 @@ class Sound extends EventDispatcher
 	}
 	#end
 
-	#if (lime_flight && (openfl_flight_desktop_audio || (js && flight_esm)))
+	#if (lime_flight && (openfl_flight_native_host || (js && flight_esm)))
 	private function __playAudioBuffer(channel:SoundChannel, startTime:Float, loops:Int):Void
 	{
 		final buffer = __buffer;
 		final voice = channel.__audioSource;
 		final offset = __prepareBufferVoice(channel, startTime, loops);
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final samples = buffer.sampleSource;
 		if (samples != null)
 		{
@@ -513,12 +513,12 @@ class Sound extends EventDispatcher
 	}
 	#end
 
-	#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+	#if (openfl_flight_native_host || !(flight >= "0.6.0" && (hl || cpp)))
 	@:noCompletion private function __playFlightResource(resource:FlightAudioResource, startTime:Float, loops:Int,
 			sndTransform:SoundTransform):FlightAudioChannel
 	{
 		final transform = sndTransform == null ? new SoundTransform() : sndTransform;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final host = FlightDesktopHost.current;
 		if (host == null) return null;
 		final pan = SoundMixer.__soundTransform.pan + transform.pan;
@@ -569,7 +569,7 @@ class Sound extends EventDispatcher
 
 		var pending = __pendingChannels;
 		__pendingChannels = [];
-		#if (openfl_flight_desktop_audio || !(flight >= "0.6.0" && (hl || cpp)))
+		#if (openfl_flight_native_host || !(flight >= "0.6.0" && (hl || cpp)))
 		for (item in pending)
 		{
 			var channel:SoundChannel = item.channel;
@@ -589,7 +589,7 @@ class Sound extends EventDispatcher
 			__buffer = null;
 		}
 		#end
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (__musicStream != null)
 		{
 			for (channel in SoundMixer.__soundChannels.copy())
@@ -736,13 +736,13 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private function get_length():Float
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (__musicStream != null) return Std.int(__musicStream.source.duration);
 		#end
 		#if lime_flight
 		if (__buffer != null)
 		{
-			#if openfl_flight_desktop_audio_samples
+			#if openfl_flight_native_host
 			if (__buffer.sampleSource != null) return Std.int(__buffer.sampleSource.duration);
 			#end
 			if (__buffer.clip != null) return Std.int(__buffer.clip.duration);

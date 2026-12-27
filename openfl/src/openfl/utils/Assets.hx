@@ -306,7 +306,7 @@ class Assets
 
 	public static function getMusic(id:String, useCache:Bool = true):Sound
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final stream = @:privateAccess Sound.__fromMusicFile(getPath(id));
 		if (stream != null) return stream;
 		#elseif (lime_vorbis && (!lime_flight && lime > "7.9.0"))

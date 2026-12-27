@@ -1,13 +1,13 @@
 package lime.media;
 
 import lime._internal.flight.AudioClip;
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import lime._internal.flight.AudioVoice.AudioSampleSource;
 #end
-#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+#if (openfl_flight_native_host && !(js && flight_esm))
 import lime._internal.format.ShortenDecoder;
 #end
-#if (openfl_flight_desktop_audio_samples || lime_vorbis)
+#if (openfl_flight_native_host || lime_vorbis)
 import lime.media.vorbis.VorbisFile;
 #end
 import haxe.crypto.Base64;
@@ -50,10 +50,10 @@ class AudioBuffer
 	#if lime_stock_openfl
 	private final browserSource:{duration:Void->Float};
 	#end
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private var exposedPCM:UInt8Array;
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	@:allow(lime.media.AudioSource)
 	private var sampleSource:AudioSampleSource;
 	#end
@@ -77,14 +77,14 @@ class AudioBuffer
 		source = null;
 		#if lime_cffi
 		data = null;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		exposedPCM = null;
 		#end
 		#end
 		#if (js && html5)
 		__srcAudio = null;
 		#end
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		sampleSource = null;
 		#end
 	}
@@ -105,7 +105,7 @@ class AudioBuffer
 	public static function fromBytes(bytes:Bytes):AudioBuffer
 	{
 		if (bytes == null) return null;
-		#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+		#if (openfl_flight_native_host && !(js && flight_esm))
 		if (bytes.length >= 4 && bytes.getString(0, 4) == "OggS")
 		{
 			final vorbis = fromVorbisBytes(bytes);
@@ -125,7 +125,7 @@ class AudioBuffer
 		return make(() -> AudioClip.decode(bytes, true));
 	}
 
-	#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+	#if (openfl_flight_native_host && !(js && flight_esm))
 	/**
 		An Ogg Vorbis sound decoded whole to 16-bit samples with the host's libvorbis, as Lime 8.4 decodes it through
 		SDL_sound. Flight's own decoder gives up on long streams; its playback resource is made from these samples.
@@ -170,7 +170,7 @@ class AudioBuffer
 	}
 	#end
 
-	#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+	#if (openfl_flight_native_host && !(js && flight_esm))
 	/**
 		An integer PCM WAV read chunk by chunk, each odd-sized chunk followed by its pad byte as RIFF has it, and
 		converted to 16-bit samples, as Lime 8.4 decodes it through SDL_sound. Flight's reader misplaces the chunks
@@ -430,7 +430,7 @@ class AudioBuffer
 	public static function fromFile(path:String):AudioBuffer
 	{
 		if (path == null) return null;
-		#if (openfl_flight_desktop_audio_samples && sys && !(js && flight_esm))
+		#if (openfl_flight_native_host && sys && !(js && flight_esm))
 		// An Ogg Vorbis file decodes as its bytes do, through libvorbis (see fromVorbisBytes)
 		final signature = fileSignature(path);
 		// A file named .au without the .snd header is 8 kHz mu-law, as SDL_sound takes it from the extension alone
@@ -462,7 +462,7 @@ class AudioBuffer
 		return make(() -> AudioClip.load(path, null, true));
 	}
 
-	#if (openfl_flight_desktop_audio_samples && sys && !(js && flight_esm))
+	#if (openfl_flight_native_host && sys && !(js && flight_esm))
 	private static function fileSignature(path:String):String
 	{
 		try
@@ -482,7 +482,7 @@ class AudioBuffer
 	public static function fromFiles(paths:Array<String>):AudioBuffer
 	{
 		if (paths == null || paths.length == 0) return null;
-		#if (openfl_flight_desktop_audio_samples && sys && !(js && flight_esm))
+		#if (openfl_flight_native_host && sys && !(js && flight_esm))
 		// The first file that decodes, each as fromFile decodes it, as Lime does
 		for (path in paths)
 		{
@@ -561,7 +561,7 @@ class AudioBuffer
 		#end
 		if (source == null)
 		{
-			#if openfl_flight_desktop_audio_samples
+			#if openfl_flight_native_host
 			final file = Std.downcast(this.source, VorbisFile);
 			if (file != null) return readVorbis(file, position, count, output, outputOffset, frameSize);
 			#end
@@ -574,7 +574,7 @@ class AudioBuffer
 		return count;
 	}
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	/** Reads a VorbisFile buffer's frames and puts the file's position back, as Lime 8.4 does **/
 	private static function readVorbis(file:VorbisFile, position:Int, count:Int, output:Bytes, outputOffset:Int, frameSize:Int):Int
 	{
@@ -628,7 +628,7 @@ class AudioBuffer
 		{
 			// Samples decoded already, as an Ogg Vorbis sound's are
 			buffer.streamPCM = #if js buffer.data.toBytes().sub(buffer.data.byteOffset, buffer.data.byteLength) #else buffer.data.buffer.sub(buffer.data.byteOffset, buffer.data.byteLength) #end;
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			if (buffer.exposedPCM == buffer.data) buffer.exposedPCM = null;
 			#end
 			if (buffer.clip == null && buffer.load == null)
@@ -652,7 +652,7 @@ class AudioBuffer
 		final frameBits = channels * bitsPerSample;
 		final length = data != null ? data.byteLength : (streamPCM == null ? -1 : streamPCM.length);
 		if (length >= 0 && frameBits > 0 && sampleRate > 0) return (length * 8.0 / frameBits) / sampleRate * 1000;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleSource != null) return sampleSource.duration;
 		#end
 		return clip == null ? 0 : clip.duration;
@@ -660,7 +660,7 @@ class AudioBuffer
 
 	public static function fromVorbisFile(vorbisFile:#if lime_vorbis VorbisFile #else Dynamic #end):AudioBuffer
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		final file = Std.downcast(vorbisFile, VorbisFile);
 		if (file != null && file.info() != null)
 		{
@@ -760,7 +760,7 @@ class AudioBuffer
 		if (decoded != null) return decoded;
 		final attempt = generation;
 		if (data != null && load == null
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			// Loaded samples already have a decoded playback resource.
 			&& data != exposedPCM
 			#end
@@ -786,7 +786,7 @@ class AudioBuffer
 			clip = value;
 			channels = value.channels;
 			sampleRate = value.sampleRate;
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			if (value.pcm != null && streamed)
 			{
 				// A streamed buffer keeps its samples to itself
@@ -844,7 +844,7 @@ class AudioBuffer
 		#end
 		if (Std.isOfType(value, String)) load = () -> AudioClip.load(cast value, null, true);
 		else if (Std.isOfType(value, Bytes)) load = () -> AudioClip.decode(cast value, true);
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		else if (value is VorbisFile)
 		{
 			final file:VorbisFile = cast value;
@@ -870,7 +870,7 @@ class AudioBuffer
 	`open` is `VOC_open`, `read` is one `VOC_read` into a buffer. Its counts are C's unsigned 32-bit ones, held in
 	Floats so a block shorter than its header wraps as SDL_sound's does.
 **/
-#if (openfl_flight_desktop_audio_samples && !(js && flight_esm))
+#if (openfl_flight_native_host && !(js && flight_esm))
 @:noCompletion
 private class VOCReader
 {

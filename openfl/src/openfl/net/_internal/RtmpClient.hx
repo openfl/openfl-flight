@@ -235,8 +235,8 @@ class RtmpClient
 			flashVer: "FMLE/3.0 (compatible; OpenFL)",
 			fpad: false,
 			capabilities: 15.0,
-			audioCodecs: #if openfl_flight_desktop_audio_samples 1 #else 0 #end,
-			videoCodecs: #if openfl_flight_desktop_video 8 #else 0 #end,
+			audioCodecs: #if openfl_flight_native_host 1 #else 0 #end,
+			videoCodecs: #if openfl_flight_native_host 8 #else 0 #end,
 			videoFunction: 1.0,
 			objectEncoding: 0.0
 		};

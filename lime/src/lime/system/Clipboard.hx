@@ -39,7 +39,7 @@ class Clipboard
 	// whole clipboard when it is set
 	@:noCompletion private static var __items:Map<Int, Dynamic> = new Map();
 
-	#if openfl_flight_desktop_clipboard_formats
+	#if openfl_flight_native_host
 	// The types each format is written and read as, the first preferred, as native-desktop and browsers name them
 	@:noCompletion private static final __textTypes = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"];
 	@:noCompletion private static final __htmlTypes = ["text/html"];
@@ -58,7 +58,7 @@ class Clipboard
 	// the system's before a window opens, as Lime's SDL clipboard is
 	@:noCompletion private static inline function __attach():Void
 	{
-		#if (openfl_flight_native_host && openfl_flight_desktop_text && (hl || cpp) && !macro)
+		#if (openfl_flight_native_host && (hl || cpp) && !macro)
 		final services = @:privateAccess lime.app.Application.current?.__retainDesktopServices();
 		if (services != null) ClipboardText.attachDesktop(services.handle);
 		#end
@@ -74,7 +74,7 @@ class Clipboard
 		#if (js && html5)
 		HTML5Clipboard.write(__items);
 		#else
-		#if openfl_flight_desktop_clipboard_formats
+		#if openfl_flight_native_host
 		if (!ClipboardText.hasFormats() || !ClipboardText.setItems([]))
 		#end
 		ClipboardText.write("");
@@ -92,7 +92,7 @@ class Clipboard
 		__attach();
 		#if (js && html5)
 		return HTML5Clipboard.getData(format);
-		#elseif openfl_flight_desktop_clipboard_formats
+		#elseif openfl_flight_native_host
 		if (!ClipboardText.hasFormats()) return null;
 		final found = __read(__typesOf(format));
 		if (found == null) return null;
@@ -118,7 +118,7 @@ class Clipboard
 		#else
 		if (format == TEXT) return text != null;
 		__attach();
-		#if openfl_flight_desktop_clipboard_formats
+		#if openfl_flight_native_host
 		if (ClipboardText.hasFormats())
 		{
 			for (type in __typesOf(format))
@@ -147,7 +147,7 @@ class Clipboard
 		var result = HTML5Clipboard.write(__items);
 		#else
 		var result = false;
-		#if openfl_flight_desktop_clipboard_formats
+		#if openfl_flight_native_host
 		if (ClipboardText.hasFormats()) result = ClipboardText.setItems(__encodeItems(__items));
 		#end
 		// Where only text is supported
@@ -215,7 +215,7 @@ class Clipboard
 		}
 	}
 
-	#if openfl_flight_desktop_clipboard_formats
+	#if openfl_flight_native_host
 	@:noCompletion private static function __typesOf(format:ClipboardFormat):Array<String>
 	{
 		return switch (format)

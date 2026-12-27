@@ -11,11 +11,11 @@ import haxe.crypto.Md5;
 import openfl.display3D.Context3D;
 import openfl.display3D.Program3D;
 import openfl.utils.ByteArray;
-#if openfl_flight_desktop_tiles
+#if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopTiles;
 import openfl.geom.Matrix;
 #end
-#if (openfl_flight_desktop_graphics && openfl_flight_desktop_tiles)
+#if openfl_flight_native_host
 import openfl.display._internal.FlightDesktopGraphics;
 #end
 
@@ -25,10 +25,10 @@ import openfl.display._internal.FlightDesktopGraphics;
 #end
 @:access(openfl.display.ShaderInput)
 @:access(openfl.display.ShaderParameter)
-#if openfl_flight_desktop_tiles
+#if openfl_flight_native_host
 @:access(openfl.display.BitmapData)
 #end
-#if (openfl_flight_web || openfl_flight_desktop_tiles)
+#if (openfl_flight_web || openfl_flight_native_host)
 @:autoBuild(openfl.utils._internal.ShaderMacro.build())
 #end
 class Shader
@@ -47,7 +47,7 @@ class Shader
 	@:noCompletion private var __colorOffset:ShaderParameter<Float>;
 	@:noCompletion private var __context:Context3D;
 	@:noCompletion private var __data:ShaderData;
-	#if openfl_flight_desktop_tiles
+	#if openfl_flight_native_host
 	// The ids of this shader's sources, registered natively once per source (0 until then)
 	private var __desktopPaintSources:Int = 0;
 	private var __desktopTileSources:Int = 0;
@@ -92,7 +92,7 @@ class Shader
 		__numPasses = 1;
 	}
 
-	#if (openfl_flight_desktop_graphics && openfl_flight_desktop_tiles)
+	#if openfl_flight_native_host
 	@:noCompletion private static function __init__():Void
 	{
 		FlightDesktopGraphics.shaderPaint = (owner, shader, matrix) -> {
@@ -105,7 +105,7 @@ class Shader
 	}
 	#end
 
-	#if openfl_flight_desktop_tiles
+	#if openfl_flight_native_host
 	@:noCompletion private function __attachDesktopShader(node:flight.FlightNode, ?paintInverse:Matrix):Void
 	{
 		if (__glFragmentSource == null)
@@ -140,7 +140,7 @@ class Shader
 	}
 	#end
 
-	#if openfl_flight_desktop_tiles
+	#if openfl_flight_native_host
 	// The uniform names `__encodeDesktopValues` writes values for, in order (as __getFlightUniforms visits them)
 	@:noCompletion private function __getFlightUniformNames():Array<String>
 	{
@@ -240,7 +240,7 @@ class Shader
 			__glSourceDirty = false;
 			program = null;
 			glProgram = null;
-			#if openfl_flight_desktop_tiles
+			#if openfl_flight_native_host
 			__desktopPaintSources = 0;
 			__desktopTileSources = 0;
 			#end
@@ -423,7 +423,7 @@ class Shader
 	}
 	#end
 
-	#if (openfl_flight_web || openfl_flight_desktop_tiles)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private function __getFlightTileInputs():Array<ShaderInput<BitmapData>>
 	{
 		if (__texture == null || __inputBitmapData[0] == __texture) return __inputBitmapData;

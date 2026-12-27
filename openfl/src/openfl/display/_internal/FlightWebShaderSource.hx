@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_web || openfl_flight_desktop_tiles || openfl_flight_desktop_filters || openfl_flight_desktop_render_shaders)
+#if (openfl_flight_web || openfl_flight_native_host)
 /** Adapts the fragment-stage GLSL used by the OpenFL display APIs. **/
 @:noCompletion
 class FlightWebShaderSource
@@ -26,7 +26,7 @@ class FlightWebShaderSource
 			"openfl_TextureCoordv = vec2(v_texCoord.x, 1.0 - v_texCoord.y);", true, false, samplerMacro);
 	}
 
-	#if openfl_flight_desktop_filters
+	#if openfl_flight_native_host
 	public static function desktopFilterFragment(source:String):String
 	{
 		var fragment = filterFragment(source);

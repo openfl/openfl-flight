@@ -45,13 +45,11 @@ class FlightDesktopGraphics
 
 	public static inline function clearShapeCommands(shape:DisplayNode):Void command(shape, "clear", []);
 
-	#if openfl_flight_desktop_graphics_raster
 	public static function rasterize(shape:DisplayNode, pixels:Bytes, width:Int, height:Int, matrix:Matrix):Bool
 	{
 		final data:CommandBytes = #if hl pixels.getData() #else cpp.Pointer.arrayElem(pixels.getData(), 0).ptr #end;
 		return GraphicsAbi.rasterize(shape, data, pixels.length, width, height, matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
 	}
-	#end
 
 	public static inline function copyShapeCommands(shape:DisplayNode, source:DisplayNode):Void
 	{
@@ -69,7 +67,6 @@ class FlightDesktopGraphics
 		return mapped;
 	}
 
-	#if openfl_flight_desktop_scale9_explain
 	/** A test assertion on the scale9 mapping of `source`: 1 when Flight's nine-slice explanation reports every paint
 		mapped and the mapping keeps every geometry command, triangle command and shader quad, 0 when Flight reports
 		paint unmapped, -2 when the mapping loses geometry, -1 when Flight refuses the grid or scale. **/
@@ -82,7 +79,6 @@ class FlightDesktopGraphics
 		flight.Geometry.freeRectangle(nativeGrid);
 		return result;
 	}
-	#end
 
 	public static inline function copyActiveStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Void
 	{
@@ -345,10 +341,8 @@ private extern class GraphicsAbi
 	static function mapScale9(shape:DisplayNode, source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float,
 		strokeX:Float, strokeY:Float):Bool;
 
-	#if openfl_flight_desktop_scale9_explain
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_explain_scale9") #else @:native("openfl_desktop_graphics_explain_scale9") #end
 	static function explainScale9(source:DisplayNode, grid:flight.Rectangle, bounds:flight.Rectangle, scaleX:Float, scaleY:Float):Int;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_copy_styles") #else @:native("openfl_desktop_graphics_copy_styles") #end
 	static function copyStyles(shape:DisplayNode, source:DisplayNode, fill:Bool):Bool;
@@ -356,10 +350,8 @@ private extern class GraphicsAbi
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_apply_mask") #else @:native("openfl_desktop_graphics_apply_mask") #end
 	static function applyMask(target:DisplayNode, mask:DisplayNode, scroll:flight.ClipRegion, detached:Bool):Bool;
 
-	#if openfl_flight_desktop_graphics_raster
 	#if hl @:hlNative("flight", "openfl_desktop_graphics_rasterize") #else @:native("openfl_desktop_graphics_rasterize") #end
 	static function rasterize(shape:DisplayNode, pixels:CommandBytes, length:Int, width:Int, height:Int,
 		a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):Bool;
-	#end
 }
 #end

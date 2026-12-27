@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if (openfl_flight_desktop_screen_timeout && (hl || cpp))
+#if (openfl_flight_native_host && (hl || cpp))
 import flight.SdlServiceHost;
 
 /**

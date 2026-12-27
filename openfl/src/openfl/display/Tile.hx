@@ -217,7 +217,7 @@ class Tile
 	@:noCompletion private var __blendMode:BlendMode;
 	@:noCompletion private var __colorTransform:ColorTransform;
 	@:noCompletion private var __dirty:Bool;
-	#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && !openfl_always_render && (hl || cpp))
+	#if (openfl_flight_native_host && !openfl_always_render && (hl || cpp))
 	@:noCompletion private var __cairoRevision:Int = 0;
 	#end
 	@:noCompletion private var __id:Int;
@@ -572,7 +572,7 @@ class Tile
 	@:noCompletion private function __setRenderDirty():Void
 	{
 		#if !flash
-		#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && !openfl_always_render && (hl || cpp))
+		#if (openfl_flight_native_host && !openfl_always_render && (hl || cpp))
 		__cairoRevision++;
 		#end
 		__syncFlightNode();
@@ -628,7 +628,7 @@ class Tile
 			var bitmap = sourceRect == null || sourceTileset == null || sourceTileset.bitmapData == null ? null
 				: sourceTileset.bitmapData.__flightBitmap;
 			BitmapSpriteTexture.assign(__flightSprite, bitmap, __smoothing, sourceRect);
-			#if openfl_flight_desktop_tiles
+			#if openfl_flight_native_host
 			final shader = __shader == null ? __parentShader : __shader;
 			if (shader == null) openfl.display._internal.FlightDesktopTiles.setShader(__flightSprite, null, null);
 			else shader.__attachDesktopShader(__flightSprite);

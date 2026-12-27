@@ -69,14 +69,14 @@ class NativeBitmapOperationsSmoke
 		checkScaledBitmapDraw();
 		checkSmoothedBitmapDraw();
 		checkBitmapCopyRegions();
-		#if openfl_flight_desktop_bitmap_version
+		#if openfl_flight_native_host
 		checkRepeatedFullFill();
 		#end
 		checkBitmapFilters();
 		Sys.println("PASS native BitmapData pixel operations and image encoding");
 	}
 
-	#if openfl_flight_desktop_bitmap_version
+	#if openfl_flight_native_host
 	private static function checkRepeatedFullFill():Void
 	{
 		final bitmap = new BitmapData(8, 4, true, 0);

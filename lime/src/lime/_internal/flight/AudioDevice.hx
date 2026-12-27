@@ -7,7 +7,7 @@ import flight.esm.MediaWeb;
 import flight.esm.Media;
 import flight.esm.types.host_contract.Types.AudioDeviceHandle;
 import flight.esm.types.media.Types.AudioChannel;
-#elseif openfl_flight_desktop_audio
+#elseif openfl_flight_native_host
 import flight.AudioChannel;
 import flight.SdlServiceHost;
 #if hl
@@ -28,7 +28,7 @@ class AudioDevice
 	{
 		#if (js && flight_esm)
 		if (webDevice != null) return MediaWeb.webHostAudioDevice.getDeviceTime(webDevice) * 1000;
-		#elseif openfl_flight_desktop_audio_suspend
+		#elseif openfl_flight_native_host
 		if (desktop != null) return (desktop.suspendedAt ?? haxe.Timer.stamp() * 1000) - desktop.suspendedTime;
 		#end
 		return haxe.Timer.stamp() * 1000;
@@ -51,16 +51,14 @@ class AudioDevice
 		final device = getWebDevice();
 		return device == null ? null : untyped MediaWeb.webHostAudioDevice.getDeviceAudioContext(device);
 	}
-	#elseif openfl_flight_desktop_audio
+	#elseif openfl_flight_native_host
 	public static var desktop(default, null):AudioDevice;
 	public final update = new HostSignal<AudioDevice>();
 	public final closing = new HostSignal<AudioDevice>();
 	private var services:SdlServiceHost;
 	private var device:Int = 0;
-	#if openfl_flight_desktop_audio_suspend
 	private var suspendedAt:Null<Float>;
 	private var suspendedTime:Float = 0;
-	#end
 
 	public static function attach(services:SdlServiceHost):AudioDevice
 	{
@@ -77,17 +75,14 @@ class AudioDevice
 		if (desktop == this && device == 0)
 		{
 			device = DesktopAudioAbi.open(services, SAMPLE_RATE);
-			#if openfl_flight_desktop_audio_suspend
 			if (device != 0 && suspendedAt != null && !DesktopAudioAbi.setSuspended(services, device, true))
 			{
 				DesktopAudioAbi.close(services, device);
 				device = 0;
 			}
-			#end
 		}
 		return device;
 	}
-	#if openfl_flight_desktop_audio_suspend
 	/** Pauses or resumes mixing without consuming queued audio or moving any playback cursor. **/
 	public function setSuspended(suspended:Bool):Bool
 	{
@@ -103,27 +98,22 @@ class AudioDevice
 		}
 		return true;
 	}
-	#end
-	#if openfl_flight_desktop_audio_samples
 	public function openSamples():FlightDesktopAudioSamples
 	{
 		final handle = getHandle();
 		return handle == 0 ? null : FlightDesktopAudioSamples.open(services, handle);
 	}
-	#end
 
 	public function pump():Void
 	{
 		if (device != 0) update.dispatch(this);
 	}
 
-	#if openfl_flight_desktop_audio_aux_echo
 	public function openAuxiliarySlot():FlightDesktopAudioAuxiliarySlot
 	{
 		final handle = getHandle();
 		return handle == 0 ? null : FlightDesktopAudioAuxiliarySlot.open(services, handle);
 	}
-	#end
 
 	public function close():Void
 	{
@@ -150,7 +140,7 @@ class AudioDevice
 	}
 	#end
 
-	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	public static function play(resource:AudioClipResource, time:Float, gain:Float, pan:Float, loops:Int = 0):AudioChannel
 	{
 		#if (js && flight_esm)
@@ -175,7 +165,7 @@ class AudioDevice
 	#end
 }
 
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 #if cpp
 @:include("openfl_desktop_audio.h")
 #end
@@ -186,10 +176,8 @@ private extern class DesktopAudioAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_audio_close") #else @:native("openfl_desktop_audio_close") #end
 	static function close(host:SdlServiceHost, device:Int):Void;
-	#if openfl_flight_desktop_audio_suspend
 	#if hl @:hlNative("flight", "openfl_desktop_audio_set_suspended") #else @:native("openfl_desktop_audio_set_suspended") #end
 	static function setSuspended(host:SdlServiceHost, device:Int, suspended:Bool):Bool;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_audio_play") #else @:native("openfl_desktop_audio_play") #end
 	static function play(host:SdlServiceHost, device:Int, resource:AudioClipResource, time:Single, gain:Single, pan:Single, loops:Int):ChannelPointer;

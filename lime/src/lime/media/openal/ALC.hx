@@ -3,18 +3,18 @@ package lime.media.openal;
 #if (!lime_doc_gen || lime_openal)
 import lime.system.CFFIPointer.ManagedHandle;
 import lime.media.openal._internal.Listener;
-#if openfl_flight_desktop_audio_aux_echo
+#if openfl_flight_native_host
 import lime._internal.flight.FlightDesktopAudioAuxiliarySlot;
 import lime.media.openal._internal.AuxiliaryEffects.AuxiliarySlot;
 #end
-#if openfl_flight_desktop_audio_filtered_sends
+#if openfl_flight_native_host
 import lime.media.openal._internal.Filter;
 #end
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import lime.media.openal._internal.SourceObjects.PCMBuffer;
 import lime.media.openal._internal.SourceObjects.Source;
 #end
-#if openfl_flight_desktop_audio
+#if openfl_flight_native_host
 import lime._internal.flight.AudioDevice;
 #end
 import haxe.io.Bytes;
@@ -109,16 +109,16 @@ class ALC
 	private static inline final MAJOR_VERSION = 0x1000;
 	private static inline final MINOR_VERSION = 0x1001;
 	private static inline final ENUMERATION_EXTENSIONS = "ALC_ENUMERATE_ALL_EXT ALC_ENUMERATION_EXT";
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_native_host
 	private static inline final EFX_MAJOR_VERSION = 0x20001;
 	private static inline final EFX_MINOR_VERSION = 0x20002;
 	private static inline final MAX_AUXILIARY_SENDS = 0x20003;
-	private static inline final AUXILIARY_SEND_LIMIT = #if openfl_flight_desktop_audio_filtered_sends 16 #else 2 #end;
+	private static inline final AUXILIARY_SEND_LIMIT = 16;
 	#end
 	@:allow(lime.media.openal.AL)
 	private static var current:ContextHandle;
 	private static var globalError:Int = NO_ERROR;
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private static var devices:Array<DeviceHandle> = [];
 	#end
 
@@ -128,7 +128,7 @@ class ALC
 		if (handle == null) return false;
 		if (current != null && current.device == handle) current = null;
 		handle.close();
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		devices.remove(handle);
 		updateOutput();
 		#end
@@ -142,7 +142,7 @@ class ALC
 
 		var monoSources = handle.monoSources;
 		var stereoSources = handle.stereoSources;
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		var auxiliarySends = handle.auxiliarySends;
 		#end
 		if (attrlist != null)
@@ -161,7 +161,7 @@ class ALC
 				{
 					case MONO_SOURCES: monoSources = value;
 					case STEREO_SOURCES: stereoSources = value;
-					#if openfl_flight_desktop_audio_aux_echo
+					#if openfl_flight_native_host
 					case MAX_AUXILIARY_SENDS: auxiliarySends = value < AUXILIARY_SEND_LIMIT ? value : AUXILIARY_SEND_LIMIT;
 					#end
 					case FREQUENCY, REFRESH, SYNC:
@@ -174,7 +174,7 @@ class ALC
 		}
 		handle.monoSources = monoSources;
 		handle.stereoSources = stereoSources;
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		if (auxiliarySends < handle.auxiliarySends)
 		{
 			for (context in handle.contexts)
@@ -223,7 +223,7 @@ class ALC
 		return current == null ? null : new ALContext(current);
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	@:allow(lime.media.AudioManager)
 	private static function playbackListener():Listener
 	{
@@ -280,7 +280,7 @@ class ALC
 			}
 			return [capture.device.getInteger(param)];
 		}
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
 		if ((device : Dynamic) != null && handle == null) return [];
 		if (size <= 0)
@@ -305,11 +305,9 @@ class ALC
 			case SYNC: [FALSE];
 			case MONO_SOURCES: [handle.monoSources];
 			case STEREO_SOURCES: [handle.stereoSources];
-			#if openfl_flight_desktop_audio_aux_echo
 			case EFX_MAJOR_VERSION: [1];
 			case EFX_MINOR_VERSION: [0];
 			case MAX_AUXILIARY_SENDS: [handle.auxiliarySends];
-			#end
 			case ATTRIBUTES_SIZE: [deviceAttributes(handle).length];
 			case ALL_ATTRIBUTES: deviceAttributes(handle);
 			default:
@@ -327,19 +325,15 @@ class ALC
 		#end
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private static function deviceAttributes(handle:DeviceHandle):Array<Int>
 	{
 		return [
 			MAJOR_VERSION, 1, MINOR_VERSION, 1,
-			#if openfl_flight_desktop_audio_aux_echo
 			EFX_MAJOR_VERSION, 1, EFX_MINOR_VERSION, 0,
-			#end
 			FREQUENCY, AudioDevice.SAMPLE_RATE, REFRESH, handle.refresh, SYNC, FALSE,
 			MONO_SOURCES, handle.monoSources, STEREO_SOURCES, handle.stereoSources,
-			#if openfl_flight_desktop_audio_aux_echo
 			MAX_AUXILIARY_SENDS, handle.auxiliarySends,
-			#end
 			0
 		];
 	}
@@ -355,15 +349,15 @@ class ALC
 			final names = backend == null ? null : backend.strings(param);
 			return names == null || names.length == 0 ? null : names[0];
 		}
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
 		if ((device : Dynamic) != null && handle == null) return null;
 		return switch (param)
 		{
 			case DEFAULT_DEVICE_SPECIFIER, DEFAULT_ALL_DEVICES_SPECIFIER, DEVICE_SPECIFIER, ALL_DEVICES_SPECIFIER: DEVICE_NAME;
 			case EXTENSIONS if (handle == null): ENUMERATION_EXTENSIONS;
-			case EXTENSIONS: ENUMERATION_EXTENSIONS #if openfl_flight_desktop_audio_aux_echo + " ALC_EXT_EFX" #end
-				#if openfl_flight_desktop_audio_suspend + " ALC_SOFT_pause_device" #end;
+			case EXTENSIONS: ENUMERATION_EXTENSIONS + " ALC_EXT_EFX"
+				+ " ALC_SOFT_pause_device";
 			case NO_ERROR: "No Error";
 			case INVALID_DEVICE: "Invalid Device";
 			case INVALID_CONTEXT: "Invalid Context";
@@ -562,7 +556,7 @@ class ALC
 
 	public static function makeContextCurrent(context:ALContext):Bool
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if ((context : Dynamic) == null)
 		{
 			current = null;
@@ -579,7 +573,7 @@ class ALC
 
 	public static function openDevice(deviceName:String = null):ALDevice
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final output = AudioDevice.desktop;
 		if (output == null)
 		{
@@ -607,10 +601,10 @@ class ALC
 		if (handle == null) return;
 		if (handle.paused) return;
 		handle.paused = true;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		updateOutput();
 		#end
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		for (context in handle.contexts)
 			for (source in context.sources.keys()) source.setDevicePaused(true);
 		#end
@@ -646,11 +640,11 @@ class ALC
 		if (handle == null) return;
 		if (!handle.paused) return;
 		handle.paused = false;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		for (context in handle.contexts)
 			for (source in context.sources.keys()) source.setDevicePaused(false);
 		#end
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		updateOutput();
 		#end
 	}
@@ -665,7 +659,7 @@ class ALC
 	{
 		final handle = Std.downcast((device : Dynamic), DeviceHandle);
 		if (handle != null && !handle.closed) return handle;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		setError(INVALID_DEVICE);
 		#end
 		return null;
@@ -675,7 +669,7 @@ class ALC
 	{
 		final handle = Std.downcast((context : Dynamic), ContextHandle);
 		if (handle != null && !handle.closed && !handle.device.closed) return handle;
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		setError(INVALID_CONTEXT);
 		#end
 		return null;
@@ -690,18 +684,14 @@ class ALC
 		else if (device.error == NO_ERROR) device.error = error;
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private static var releaseOutput:Void->Void;
-	#if openfl_flight_desktop_audio_suspend
 	private static var outputPaused = false;
-	#end
 
 	private static function updateOutput():Void
 	{
-		#if openfl_flight_desktop_audio_suspend
 		final paused = devices.length > 0 && Lambda.foreach(devices, device -> device.paused);
 		if (paused != outputPaused && AudioDevice.desktop?.setSuspended(paused) == true) outputPaused = paused;
-		#end
 		if (devices.length == 0 && releaseOutput != null)
 		{
 			releaseOutput();
@@ -715,9 +705,7 @@ class ALC
 		devices.resize(0);
 		current = null;
 		releaseOutput = null;
-		#if openfl_flight_desktop_audio_suspend
 		outputPaused = false;
-		#end
 	}
 	#end
 }
@@ -741,14 +729,14 @@ private class CaptureHandle extends ManagedHandle
 private class DeviceHandle extends ManagedHandle
 {
 	public final contexts:Array<ContextHandle> = [];
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_native_host
 	public final effectOwner = new ManagedHandle();
 	public var auxiliarySends = 2;
 	#end
-	#if openfl_flight_desktop_audio_direct_filter
+	#if openfl_flight_native_host
 	public final filterOwner = new ManagedHandle();
 	#end
-	#if openfl_flight_desktop_audio_filtered_sends
+	#if openfl_flight_native_host
 	public final filters:Map<Int, Filter> = [];
 	private var nextFilterName = 1;
 
@@ -761,7 +749,7 @@ private class DeviceHandle extends ManagedHandle
 		return filter;
 	}
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	public final buffers:Map<Int, PCMBuffer> = [];
 	private var nextBufferName = 1;
 
@@ -791,10 +779,10 @@ private class DeviceHandle extends ManagedHandle
 		closed = true;
 		for (context in contexts) context.close();
 		contexts.resize(0);
-		#if openfl_flight_desktop_audio_filtered_sends
+		#if openfl_flight_native_host
 		filters.clear();
 		#end
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		for (buffer in buffers) buffer.bytes = null;
 		buffers.clear();
 		#end
@@ -805,7 +793,7 @@ private class ContextHandle extends ManagedHandle
 {
 	public final device:DeviceHandle;
 	public final listener = new Listener();
-	#if openfl_flight_desktop_audio_aux_echo
+	#if openfl_flight_native_host
 	public final auxiliarySlots:Map<Int, AuxiliarySlot> = [];
 	private var nextAuxiliarySlotName = 1;
 
@@ -818,7 +806,7 @@ private class ContextHandle extends ManagedHandle
 		return slot;
 	}
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	public final sources:Map<Source, Bool> = [];
 	#end
 	public var closed = false;
@@ -828,7 +816,7 @@ private class ContextHandle extends ManagedHandle
 	{
 		super();
 		this.device = device;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		listener.changed.subscribe(_ -> {
 			for (source in sources.keys()) source.updateSpatial();
 		});
@@ -838,11 +826,11 @@ private class ContextHandle extends ManagedHandle
 	public function close():Void
 	{
 		closed = true;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		for (source in sources.keys()) source.dispose();
 		sources.clear();
 		#end
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		for (slot in auxiliarySlots) slot.nativeSlot.close();
 		auxiliarySlots.clear();
 		#end
@@ -852,7 +840,7 @@ private class ContextHandle extends ManagedHandle
 	public function updateSpatial():Void
 	{
 		listener.updateSpatial();
-		#if openfl_flight_desktop_audio_aux_echo
+		#if openfl_flight_native_host
 		for (slot in auxiliarySlots) slot.update();
 		#end
 	}

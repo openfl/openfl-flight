@@ -2,13 +2,13 @@ package harness.scenarios;
 
 #if (js && flight_esm)
 import flight.esm.Text as FlightText;
-#elseif (harness_compare && !openfl_flight_desktop_text)
+#elseif (harness_compare && !openfl_flight_native_host)
 import flight.Text as FlightText;
 #end
 import openfl.display.Sprite;
 import openfl.display.Stage;
 import openfl.events.Event;
-#if openfl_flight_desktop_text
+#if openfl_flight_native_host
 import openfl.events.MouseEvent;
 import openfl.text.TextFieldType;
 #end
@@ -154,7 +154,7 @@ class TextSurfaceScenario
 		field.addEventListener(Event.CHANGE, function(_):Void changes++);
 		parent.addEventListener(Event.CHANGE, function(_):Void bubbledChanges++);
 		field.addEventListener(TextEvent.LINK, function(event:TextEvent):Void link = event.text);
-		#if openfl_flight_desktop_text
+		#if openfl_flight_native_host
 		field.type = TextFieldType.INPUT;
 		field.setSelection(1, 1);
 		if (field.__dispatchTextInput("b")) field.__insertDesktopText("b");

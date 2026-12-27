@@ -48,7 +48,7 @@ class NativeCairoTileCacheProbe
 		final expected = [0, 1, 1, 2, 2, 3, 4, 5, 6, 7, 7];
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			++frame;
-			#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+			#if (openfl_flight_native_host && !openfl_always_render)
 			if (frame <= expected.length && bakes != expected[frame - 1])
 				throw 'Unexpected Cairo Tilemap cache bakes in frame $frame. Expected ${expected[frame - 1]}, got $bakes.';
 			#end

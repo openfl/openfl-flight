@@ -1,6 +1,6 @@
 package openfl.net._internal;
 
-#if openfl_flight_desktop_video
+#if openfl_flight_native_host
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
 import haxe.zip.InflateImpl;

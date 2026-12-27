@@ -53,7 +53,7 @@ class FlightCairoStageFrame
 			BitmapSpriteTexture.assign(sprite, bitmap, false);
 		}
 
-		#if (openfl_flight_desktop_bitmap_version && !openfl_always_render)
+		#if !openfl_always_render
 		if (!dirty && inputs != null && !inputs.hasChanged()) return sprite;
 		#end
 		inputs = null;

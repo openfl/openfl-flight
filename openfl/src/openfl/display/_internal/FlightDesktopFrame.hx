@@ -44,9 +44,7 @@ class FlightDesktopFrame
 	private var state:WgpuRenderState;
 	private var proxies:OpaqueHandle;
 	private var previousSceneHadContent = false;
-	#if openfl_flight_desktop_filters
 	private final filters = new FlightDesktopFilters();
-	#end
 
 	public function new(host:FlightDesktopHost)
 	{
@@ -62,19 +60,13 @@ class FlightDesktopFrame
 			state = null;
 			throw new haxe.Exception("Flight could not create the desktop scene render proxies.");
 		}
-		#if openfl_flight_desktop_context_loss
 		host.watchWgpuLoss(state);
-		#end
 		flight.Scene2dWgpu.registerWgpuScene2dRenderPreset(state);
 		flight.Scene2dWgpu.registerWgpuColorAdjustmentMaterialFeature(state);
 		flight.Scene2dWgpu.enableWgpuClipSupport(state);
 		DesktopFrameAbi.registerTextureResolvers(state);
-		#if openfl_flight_desktop_tiles
 		FlightDesktopTiles.installWgpu(state);
-		#end
-		#if openfl_flight_desktop_text_canvas
 		openfl.text._internal.FlightDesktopText.installWgpu(state);
-		#end
 	}
 
 	public function render(target:WinitHostRenderTarget, root:FlightNode, ?transform:flight.Matrix, ?background:Int,
@@ -88,19 +80,15 @@ class FlightDesktopFrame
 		final drawScene = sceneHasContent || previousSceneHadContent;
 		if (drawScene)
 		{
-			#if openfl_flight_desktop_filters
 			if (!filters.prepareWgpu(state, proxies, displayRoot)) return false;
-			#end
 			DesktopFrameAbi.prepareScene(state, proxies, root);
 		}
 
 		// The outermost pass opens and submits its frame. The C ABI keeps
 		// the state borrowed between begin and end and owns the pass token.
-		final clear = #if openfl_flight_desktop_scene FlightDesktopScene.createClear(background) #else null #end;
+		final clear = FlightDesktopScene.createClear(background);
 		var pass = DesktopFrameAbi.beginPass(state, target, clear);
-		#if openfl_flight_desktop_scene
 		FlightDesktopScene.freeClear(clear);
-		#end
 		if (pass == null) return false;
 		final borrowed = beforeScene == null ? null : new FlightDesktopRenderPass(this);
 		var drawn:Bool;
@@ -130,9 +118,7 @@ class FlightDesktopFrame
 	public function close():Void
 	{
 		if (state == null) return;
-		#if openfl_flight_desktop_filters
 		filters.closeWgpu(state);
-		#end
 		DesktopFrameAbi.destroyState(state, proxies);
 		DesktopFrameAbi.freeProxies(proxies);
 		DesktopFrameAbi.freeState(state);

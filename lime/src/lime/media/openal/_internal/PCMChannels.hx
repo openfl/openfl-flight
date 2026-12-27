@@ -1,6 +1,6 @@
 package lime.media.openal._internal;
 
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 @:noCompletion
 enum abstract DirectChannelMode(Int) from Int to Int
 {

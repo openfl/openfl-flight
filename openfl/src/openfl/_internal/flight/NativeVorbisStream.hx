@@ -2,7 +2,7 @@ package openfl._internal.flight;
 
 import lime._internal.flight.NativeVorbisAbi;
 
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import lime._internal.flight.NativeVorbisAbi.VorbisHandle;
 import lime._internal.flight.AudioVoice.AudioSampleSource;
 import haxe.io.Bytes;

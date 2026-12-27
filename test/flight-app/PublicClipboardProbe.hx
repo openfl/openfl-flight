@@ -61,7 +61,7 @@ class PublicClipboardProbe
 		{
 			final clipboard = Clipboard.generalClipboard;
 			check(clipboard, "external clipboard Ω");
-			#if openfl_flight_desktop_clipboard_watch
+			#if openfl_flight_native_host
 			var replacements = 0;
 			final unsubscribe = ClipboardText.observe(text -> {
 				if (text == "external replacement あ") replacements++;
@@ -70,7 +70,7 @@ class PublicClipboardProbe
 			if (!clipboard.setData(ClipboardFormats.HTML_FORMAT, "<b>adapter clipboard</b>")) throw "Clipboard rejected HTML format.";
 			timer.run = () -> {
 				if (Sys.time() >= deadline) throw "Clipboard did not observe the external replacement.";
-				#if openfl_flight_desktop_clipboard_watch
+				#if openfl_flight_native_host
 				if (replacements == 0) return;
 				if (replacements != 1) throw "Clipboard delivered the external replacement more than once.";
 				unsubscribe();

@@ -1,6 +1,6 @@
 package openfl.text._internal;
 
-#if openfl_flight_desktop_text
+#if openfl_flight_native_host
 import flight.FlightNode;
 import flight.TextHost;
 import flight.TextLayoutResult;
@@ -8,9 +8,7 @@ import haxe.Json;
 import haxe.io.Bytes;
 import lime._internal.flight.FlightDesktopKeyboardInput.FlightDesktopKey;
 import openfl.text.Font;
-#if openfl_flight_desktop_font_vertical_metrics
 import openfl.text.TextLineMetrics;
-#end
 
 #if hl
 private typedef BytePointer = hl.Bytes;
@@ -49,7 +47,6 @@ class FlightDesktopText
 		return node;
 	}
 
-	#if openfl_flight_desktop_text_canvas
 	public static function installGl(state:flight.GlRenderState):Void
 	{
 		if (!DesktopTextCanvasAbi.installGl(state, Font.__getTextHost())) throw new haxe.Exception("Could not install the SDL text canvas.");
@@ -59,17 +56,12 @@ class FlightDesktopText
 	{
 		if (!DesktopTextCanvasAbi.installWgpu(state, Font.__getTextHost())) throw new haxe.Exception("Could not install the Winit text canvas.");
 	}
-	#if openfl_flight_desktop_text_raster
 	public static function rasterize(node:FlightNode, pixels:Bytes, width:Int, height:Int, pixelRatio:Float, monochrome:Bool):Bool
 	{
-		#if openfl_flight_desktop_text_raster_monochrome
 		if (monochrome)
 			return DesktopTextCanvasAbi.rasterizeMonochrome(node, Font.__getTextHost(), pointer(pixels), pixels.length, width, height, pixelRatio);
-		#end
 		return DesktopTextCanvasAbi.rasterize(node, Font.__getTextHost(), pointer(pixels), pixels.length, width, height, pixelRatio);
 	}
-	#end
-	#end
 
 	public static function setFormats(node:FlightNode, base:Dynamic, ranges:Array<Array<Dynamic>>):Void
 		setEncodedFormats(node, encodeFormats(base, ranges));
@@ -259,7 +251,6 @@ class FlightDesktopText
 	public static inline function lineHeight(layout:TextLayoutResult, index:Int):Float return DesktopTextAbi.lineHeight(layout, index);
 	public static inline function scroll(node:FlightNode, vertical:Bool):Int return Std.int(DesktopTextAbi.scroll(node, vertical));
 
-	#if openfl_flight_desktop_font_vertical_metrics
 	public static function emptyLineMetrics(format:Dynamic, x:Float):TextLineMetrics
 	{
 		final shaper = flight.HostText.getTextHostShaperCapabilities(Font.__getTextHost());
@@ -281,7 +272,6 @@ class FlightDesktopText
 		final leading = format.leading ?? 0;
 		return new TextLineMetrics(x, 0, Math.ceil(ascent + descent + leading), ascent, descent, leading);
 	}
-	#end
 
 	public static function withLayout<T>(node:FlightNode, read:DesktopTextLayout->T):T
 	{
@@ -313,10 +303,8 @@ private extern class DesktopTextAbi
 	#if hl @:hlNative("flight", "openfl_desktop_text_create") #else @:native("openfl_desktop_text_create") #end
 	static function create(host:TextHost):FlightNode;
 
-	#if openfl_flight_desktop_font_vertical_metrics
 	#if hl @:hlNative("flight", "flight_create_text_format") #else @:native("flight_create_text_format") #end
 	static function createFormat():flight.TextFormat;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_text_formats") #else @:native("openfl_desktop_text_formats") #end
 	static function formats(node:FlightNode, bytes:BytePointer, length:Int):Bool;
@@ -355,7 +343,6 @@ private extern class DesktopTextAbi
 	static function layout(node:FlightNode):TextLayoutResult;
 }
 
-#if openfl_flight_desktop_text_canvas
 #if cpp
 @:include("openfl_desktop_text_canvas.h")
 #end
@@ -367,14 +354,9 @@ private extern class DesktopTextCanvasAbi
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_install_wgpu") #else @:native("openfl_desktop_text_canvas_install_wgpu") #end
 	static function installWgpu(state:flight.WgpuRenderState, host:TextHost):Bool;
 
-	#if openfl_flight_desktop_text_raster
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_rasterize") #else @:native("openfl_desktop_text_canvas_rasterize") #end
 	static function rasterize(node:FlightNode, host:TextHost, pixels:BytePointer, length:Int, width:Int, height:Int, pixelRatio:Float):Bool;
-	#if openfl_flight_desktop_text_raster_monochrome
 	#if hl @:hlNative("flight", "openfl_desktop_text_canvas_rasterize_monochrome") #else @:native("openfl_desktop_text_canvas_rasterize_monochrome") #end
 	static function rasterizeMonochrome(node:FlightNode, host:TextHost, pixels:BytePointer, length:Int, width:Int, height:Int, pixelRatio:Float):Bool;
-	#end
-	#end
 }
-#end
 #end

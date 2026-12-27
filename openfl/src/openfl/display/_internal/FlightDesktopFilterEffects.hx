@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if (openfl_flight_desktop_filters && openfl_flight_desktop_filter_effects && (hl || cpp))
+#if (openfl_flight_native_host && openfl_flight_desktop_filter_effects && (hl || cpp))
 import flight.GlRenderState;
 import flight.WgpuRenderState;
 import haxe.io.Bytes;

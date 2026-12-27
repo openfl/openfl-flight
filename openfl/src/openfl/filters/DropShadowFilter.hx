@@ -1,7 +1,7 @@
 package openfl.filters;
 
 #if !flash
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 import openfl.filters._internal.GlowPasses;
 #end
 #if !(flight >= "0.6.0" && (hl || cpp))
@@ -46,7 +46,7 @@ import flight.Effects as FlightEffects;
 	@:noCompletion private var __quality:Int;
 	@:noCompletion private var __strength:Float;
 	@:noCompletion private var __verticalPasses:Int;
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	private var __flightPasses:Array<BitmapFilter>;
 	#end
 
@@ -79,7 +79,7 @@ import flight.Effects as FlightEffects;
 
 	@:noCompletion private override function __syncFlightEffect():Void
 	{
-		#if (openfl_flight_web || openfl_flight_desktop_filters)
+		#if (openfl_flight_web || openfl_flight_native_host)
 		__flightPasses = null;
 		#end
 		#if !(flight >= "0.6.0" && (hl || cpp))
@@ -102,7 +102,7 @@ import flight.Effects as FlightEffects;
 		#end
 	}
 
-	#if (openfl_flight_web || openfl_flight_desktop_filters)
+	#if (openfl_flight_web || openfl_flight_native_host)
 	@:noCompletion private override function __getFlightPasses():Array<BitmapFilter>
 	{
 		if (__flightPasses == null)

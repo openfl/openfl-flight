@@ -92,11 +92,6 @@ class ExtraParamsMacro
 		lime._internal.flight.DesktopDefines.configure();
 	}
 
-	public static function configureFlightDesktopStage3D(root:String):Void
-	{
-		lime._internal.flight.DesktopDefines.configureStage3D(root);
-	}
-
 	private static function includeSharedHost():Void
 	{
 		// openfl depends on lime, as stock OpenFL does: lime-flight holds the host layer (lime._internal.flight)

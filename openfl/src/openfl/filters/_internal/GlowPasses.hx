@@ -1,6 +1,6 @@
 package openfl.filters._internal;
 
-#if (openfl_flight_web || openfl_flight_desktop_filters)
+#if (openfl_flight_web || openfl_flight_native_host)
 import openfl.display3D.Context3DTextureFilter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.BitmapFilterShader;
@@ -72,7 +72,7 @@ class GlowPasses
 	/** Marks a single-input pass that can run as a Flight custom shader effect on the desktop Stage. **/
 	private static inline function stageEffect(filter:ShaderFilter, key:String):ShaderFilter
 	{
-		#if openfl_flight_desktop_filters
+		#if openfl_flight_native_host
 		filter.__flightEffectKey = key;
 		#end
 		return filter;

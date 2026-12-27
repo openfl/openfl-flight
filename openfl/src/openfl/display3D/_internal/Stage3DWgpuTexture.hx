@@ -1,20 +1,18 @@
 package openfl.display3D._internal;
 
-#if (openfl_flight_desktop_stage3d_wgpu_buffers && openfl_flight_stage3d_wgpu_preview)
+#if (openfl_flight_native_host && openfl_flight_stage3d_wgpu_preview)
 import flight.WgpuRenderState;
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display3D._internal.Stage3DGL.NativeArrayBufferView;
 import openfl.display3D._internal.Stage3DGL.UInt8Array;
 import openfl.errors.Error;
-#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 import haxe.io.BytesBuffer;
 import openfl.display3D.Context3DMipFilter;
 import openfl.errors.IllegalOperationError;
 import openfl.errors.RangeError;
 import openfl.utils.ByteArray;
 import openfl.utils._internal.ArrayBufferView;
-#end
 
 #if (openfl_flight_stage3d_wgpu_stock && (hl || cpp))
 private typedef TextureHandle = openfl.display3D._internal.Stage3DWgpuStock.StockTexture;
@@ -36,10 +34,7 @@ class Stage3DWgpuTexture
 	@:allow(openfl.display3D._internal.Stage3DWgpuDraw)
 	private var handle:TextureHandle;
 	private final beforeWrite:Void->Void;
-	#if openfl_flight_desktop_stage3d_wgpu_state
 	private var renderLayers:Array<Stage3DWgpuLayer> = [];
-	#end
-	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	private final frame:FlightDesktopFrame;
 	private final width:Int;
 	private final height:Int;
@@ -49,38 +44,25 @@ class Stage3DWgpuTexture
 	private var explicitMips = false;
 	private var generatedMips = false;
 	private var compressed = false;
-	#end
 
 	public function new(frame:FlightDesktopFrame, width:Int, height:Int, cube:Bool = false, mipmaps:Bool = true, ?beforeWrite:Void->Void)
 	{
 		this.beforeWrite = beforeWrite;
-		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 		this.frame = frame;
 		this.width = width;
 		this.height = height;
 		this.cube = cube;
 		this.mipmaps = mipmaps;
 		handle = createStorage();
-		#else
-		handle = Stage3DWgpuTextureAbi.create(frame.state, width, height);
-		if (handle == null) throw new Error("Unable to allocate a Winit Stage3D texture.");
-		#end
 	}
 
 	public function uploadBitmap(pixels:UInt8Array, side:Int = 0, level:Int = 0):Void
 	{
 		if (handle == null || pixels.length == 0) return;
 		final view:NativeArrayBufferView = #if (!lime_flight && lime) pixels #else pixels.view #end;
-		#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 		uploadLevel(view, side, level, false);
-		#else
-		final storage:Bytes = view.buffer;
-		if (!Stage3DWgpuTextureAbi.upload(handle, pointer(storage, view.byteOffset), view.byteLength))
-			throw new Error("Invalid Winit Stage3D texture pixels.");
-		#end
 	}
 
-	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	public function uploadRaw(data:ArrayBufferView, side:Int = 0, level:Int = 0):Void
 	{
 		if (handle != null && data != null) uploadLevel(cast data, side, level, true);
@@ -132,9 +114,7 @@ class Stage3DWgpuTexture
 		if (beforeWrite != null) beforeWrite();
 		if (!Stage3DWgpuTextureAbi.uploadBc(frame.state, handle, pointer(bytes, 0), bytes.length, levels, alpha))
 			throw new IllegalOperationError("Unable to upload the Winit Stage3D compressed texture.");
-		#if openfl_flight_desktop_stage3d_wgpu_state
 		closeRenderLayers();
-		#end
 		baseFaces = cube ? 0x3F : 1;
 		explicitMips = compressed = true;
 		generatedMips = false;
@@ -149,9 +129,7 @@ class Stage3DWgpuTexture
 
 	private function replaceStorage(texture:TextureHandle):Void
 	{
-		#if openfl_flight_desktop_stage3d_wgpu_state
 		closeRenderLayers();
-		#end
 		Stage3DWgpuTextureAbi.destroy(handle);
 		handle = texture;
 	}
@@ -181,9 +159,7 @@ class Stage3DWgpuTexture
 		}
 		else explicitMips = true;
 	}
-	#end
 
-	#if openfl_flight_desktop_stage3d_wgpu_state
 	public function renderable():Bool return handle != null && !compressed;
 
 	public function renderLayer(side:Int, depthStencil:Bool):Stage3DWgpuLayer
@@ -207,7 +183,6 @@ class Stage3DWgpuTexture
 		for (layer in renderLayers) layer?.close();
 		renderLayers.resize(0);
 	}
-	#end
 
 	private static function pointer(bytes:Bytes, offset:Int):PixelPointer
 	{
@@ -218,9 +193,7 @@ class Stage3DWgpuTexture
 	public function close():Void
 	{
 		if (handle == null) return;
-		#if openfl_flight_desktop_stage3d_wgpu_state
 		closeRenderLayers();
-		#end
 		Stage3DWgpuTextureAbi.destroy(handle);
 		handle = null;
 	}
@@ -240,7 +213,6 @@ private extern class Stage3DWgpuTextureAbi
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_texture_upload") #else @:native("openfl_desktop_stage3d_wgpu_texture_upload") #end
 	static function upload(texture:TextureHandle, bytes:PixelPointer, length:Int):Bool;
 
-	#if openfl_flight_desktop_stage3d_wgpu_texture_levels
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_texture_create_storage") #else @:native("openfl_desktop_stage3d_wgpu_texture_create_storage") #end
 	static function createStorage(state:WgpuRenderState, width:Int, height:Int, cube:Bool, mipmaps:Bool):TextureHandle;
 
@@ -255,7 +227,6 @@ private extern class Stage3DWgpuTextureAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_texture_upload_bc") #else @:native("openfl_desktop_stage3d_wgpu_texture_upload_bc") #end
 	static function uploadBc(state:WgpuRenderState, texture:TextureHandle, bytes:PixelPointer, length:Int, levels:Int, alpha:Bool):Bool;
-	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_stage3d_wgpu_texture_destroy") #else @:native("openfl_desktop_stage3d_wgpu_texture_destroy") #end
 	static function destroy(texture:TextureHandle):Void;

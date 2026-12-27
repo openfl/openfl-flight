@@ -1,16 +1,16 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import haxe.io.Float32Array;
 #end
-#if openfl_flight_desktop_audio_filtered_sends
+#if openfl_flight_native_host
 import lime._internal.flight.FlightDesktopAudioSamples.AudioSampleSend;
 #end
 #if (js && flight_esm)
 import flight.esm.Media as Media;
 import flight.esm.signals.Contract as Signals;
 import flight.esm.types.media.Types.AudioChannel;
-#elseif openfl_flight_desktop_audio
+#elseif openfl_flight_native_host
 import flight.AudioChannel;
 #if hl
 import flight._hl._fn.Media as Media;
@@ -21,7 +21,7 @@ import flight._cpp._fn.Media as Media;
 
 typedef AudioVoicePosition = {x:Float, y:Float, z:Float, w:Float};
 
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 typedef AudioSampleSource =
 {
 	final duration:Float;
@@ -53,17 +53,17 @@ class AudioVoice
 	private var regionEnd:Float = 0;
 	private var timeAnchor:Float;
 	private var clockAnchor:Float;
-	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	private var channel:AudioChannel;
 	#end
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private var disconnectPoll:Void->Void;
 	private var disconnectClosing:Void->Void;
 	#end
 	#if (js && flight_esm)
 	private var disconnectComplete:Void->Void;
 	#end
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	private static inline final SAMPLE_BLOCK = 4096;
 	private var sampleSource:AudioSampleSource;
 	private var sampleQueue:FlightDesktopAudioSamples;
@@ -77,19 +77,11 @@ class AudioVoice
 	private var samplesEnded:Bool;
 	private var disconnectSampleUpdate:Void->Void;
 	private var disconnectSampleClosing:Void->Void;
-	#if openfl_flight_desktop_audio_direct_filter
 	private var filterGain:Float = 1;
 	private var filterGainLF:Float = 1;
 	private var filterGainHF:Float = 1;
-	#end
-	#if openfl_flight_desktop_audio_filtered_sends
 	private var auxiliarySends:Array<AudioSampleSend>;
 	private var sendGain = 1.0;
-	#elseif openfl_flight_desktop_audio_aux_echo
-	private var firstSend = 0;
-	private var secondSend = 0;
-	private var sendGain = 1.0;
-	#end
 	#end
 
 	public function new(currentTime:Float = 0, repeatFrom:Float = 0)
@@ -98,7 +90,7 @@ class AudioVoice
 		this.repeatFrom = repeatFrom;
 	}
 
-	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	/** Takes ownership of a channel that Flight has already started. **/
 	public function bind(channel:AudioChannel):Void
 	{
@@ -130,7 +122,7 @@ class AudioVoice
 		disconnectComplete();
 		disconnectComplete = null;
 		#end
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (disconnectPoll != null)
 		{
 			disconnectPoll();
@@ -146,7 +138,7 @@ class AudioVoice
 	private static function destroy(channel:AudioChannel):Void
 	{
 		Media.destroyAudioChannel(cast channel);
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		Media.freeAudioChannelRef(channel);
 		#end
 	}
@@ -155,9 +147,9 @@ class AudioVoice
 	/** Starts a clip or resumes its existing paused source. **/
 	public function playClip(clip:AudioClip, offset:Float, length:Null<Float>):Void
 	{
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (disposed || playing || clip == null || clip.resource == null) return;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		sampleSource = null;
 		#end
 		if (channel != null)
@@ -183,7 +175,7 @@ class AudioVoice
 			time = start;
 			anchorTime(start);
 		}
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		final output = AudioDevice.desktop;
 		disconnectPoll = output.update.subscribe(_ -> poll());
 		disconnectClosing = output.closing.subscribe(_ -> stop());
@@ -193,7 +185,7 @@ class AudioVoice
 
 	public function setClipLength(offset:Float, length:Float):Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleSource != null)
 		{
 			final resumeAt = currentTime;
@@ -207,7 +199,7 @@ class AudioVoice
 			return;
 		}
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (channel == null || !managed) return;
 		final resumeAt = currentTime;
 		regionStart = Math.max(0, offset);
@@ -225,7 +217,7 @@ class AudioVoice
 		#end
 	}
 
-	#if (openfl_flight_desktop_audio || (js && flight_esm))
+	#if (openfl_flight_native_host || (js && flight_esm))
 	private function applyRegion():Void
 	{
 		Media.clearAudioChannelLoopRegion(cast channel);
@@ -241,7 +233,7 @@ class AudioVoice
 
 	public function play():Void
 	{
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (channel == null || playing) return;
 		if (managed) anchorTime(time);
 		Media.resumeAudioChannel(cast channel);
@@ -251,7 +243,7 @@ class AudioVoice
 
 	public function pause():Void
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleQueue != null)
 		{
 			time = currentTime;
@@ -260,7 +252,7 @@ class AudioVoice
 			return;
 		}
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (channel == null || !playing) return;
 		time = currentTime;
 		playing = false;
@@ -273,11 +265,11 @@ class AudioVoice
 	{
 		playing = false;
 		time = 0;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		closeSamples();
 		sampleSource = null;
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (managed)
 			releaseChannel();
 		else if (channel != null)
@@ -290,12 +282,12 @@ class AudioVoice
 		if (disposed) return;
 		disposed = true;
 		playing = false;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		closeSamples();
 		sampleSource = null;
 		sampleBuffer = null;
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		releaseChannel();
 		#end
 		onComplete.clear();
@@ -303,7 +295,7 @@ class AudioVoice
 
 	public function poll():Void
 	{
-		#if openfl_flight_desktop_audio
+		#if openfl_flight_native_host
 		if (playing && channel != null && !Media.isAudioChannelPlaying(cast channel)) complete();
 		#end
 	}
@@ -312,7 +304,7 @@ class AudioVoice
 	{
 		if (!playing) return;
 		playing = false;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (managed)
 		{
 			if (remainingLoops > 0 && regionEnd > regionStart)
@@ -331,11 +323,11 @@ class AudioVoice
 
 	private function get_currentTime():Float
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleQueue != null) return samplePosition();
 		if (sampleSource != null) return time;
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (managed) return playing ? Math.min(regionEnd, timeAnchor + (AudioDevice.clock() - clockAnchor) * pitch) : time;
 		if (channel != null) return Media.getAudioChannelCurrentTime(cast channel);
 		#end
@@ -344,7 +336,7 @@ class AudioVoice
 
 	private function set_currentTime(value:Float):Float
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleSource != null)
 		{
 			time = Math.max(regionStart, Math.min(regionEnd, value));
@@ -357,7 +349,7 @@ class AudioVoice
 		}
 		#end
 		time = value;
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (channel != null)
 		{
 			if (managed)
@@ -367,12 +359,12 @@ class AudioVoice
 				Media.setAudioChannelCurrentTime(cast channel, time);
 				return time;
 			}
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			// An explicit seek can precede the region used for the next repeat.
 			if (repeatFrom > 0) Media.clearAudioChannelLoopRegion(cast channel);
 			#end
 			time = Media.setAudioChannelCurrentTime(cast channel, value);
-			#if openfl_flight_desktop_audio
+			#if openfl_flight_native_host
 			if (repeatFrom > 0) applyRepeatRegion();
 			#end
 		}
@@ -382,7 +374,7 @@ class AudioVoice
 
 	private function get_loops():Int
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleQueue != null) samplePosition();
 		#end
 		return remainingLoops;
@@ -390,7 +382,7 @@ class AudioVoice
 
 	private function set_loops(value:Int):Int
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleQueue != null)
 		{
 			final resumeAt = samplePosition();
@@ -405,7 +397,7 @@ class AudioVoice
 		return remainingLoops = value;
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	private function applyRepeatRegion():Void
 	{
 		Media.setAudioChannelLoopRegion(cast channel, repeatFrom, Media.getAudioChannelDuration(cast channel));
@@ -414,10 +406,10 @@ class AudioVoice
 
 	private function set_gain(value:Float):Float
 	{
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		sampleQueue?.transform(value, pan);
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (channel != null) Media.setAudioChannelGain(cast channel, value);
 		#end
 		return gain = value;
@@ -426,20 +418,19 @@ class AudioVoice
 	private function set_pan(value:Float):Float
 	{
 		value = Math.max(-1, Math.min(1, value));
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		sampleQueue?.transform(gain, value);
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (channel != null) Media.setAudioChannelPan(cast channel, value);
 		#end
 		return pan = value;
 	}
 
-	#if openfl_flight_desktop_audio
+	#if openfl_flight_native_host
 	public function setGainAndPan(gain:Float, pan:Float):Void
 	{
 		if (this.gain == gain && this.pan == pan) return;
-		#if openfl_flight_desktop_audio_samples
 		if (sampleQueue != null)
 		{
 			pan = Math.max(-1, Math.min(1, pan));
@@ -448,7 +439,6 @@ class AudioVoice
 			sampleQueue.transform(gain, pan);
 			return;
 		}
-		#end
 		this.gain = gain;
 		this.pan = pan;
 	}
@@ -457,7 +447,7 @@ class AudioVoice
 	private function set_pitch(value:Float):Float
 	{
 		if (!Math.isFinite(value) || value <= 0) return pitch;
-		#if openfl_flight_desktop_audio_samples
+		#if openfl_flight_native_host
 		if (sampleQueue != null && pitch != value)
 		{
 			final resumeAt = currentTime;
@@ -466,7 +456,7 @@ class AudioVoice
 			return pitch;
 		}
 		#end
-		#if (openfl_flight_desktop_audio || (js && flight_esm))
+		#if (openfl_flight_native_host || (js && flight_esm))
 		if (managed && playing) anchorTime(currentTime);
 		if (channel != null) Media.setAudioChannelPlaybackRate(cast channel, value);
 		#end
@@ -479,7 +469,7 @@ class AudioVoice
 		return position = value;
 	}
 
-	#if openfl_flight_desktop_audio_samples
+	#if openfl_flight_native_host
 	public function playSamples(source:AudioSampleSource, offset:Float, length:Null<Float>):Void
 	{
 		if (disposed || playing) return;
@@ -496,7 +486,6 @@ class AudioVoice
 		if (sampleQueue != null && sampleSource.appendable == true) pumpSamples();
 	}
 
-	#if openfl_flight_desktop_audio_direct_filter
 	public function setDirectFilter(gain:Float, gainLF:Float, gainHF:Float):Void
 	{
 		if (filterGain == gain && filterGainLF == gainLF && filterGainHF == gainHF) return;
@@ -505,9 +494,7 @@ class AudioVoice
 		filterGainHF = gainHF;
 		sampleQueue?.setDirectFilter(gain, gainLF, gainHF);
 	}
-	#end
 
-	#if openfl_flight_desktop_audio_filtered_sends
 	public function setAuxiliarySends(sends:Array<AudioSampleSend>, gain:Float):Void
 	{
 		if (auxiliarySends == null)
@@ -531,16 +518,6 @@ class AudioVoice
 		auxiliarySends.resize(sends.length);
 	}
 
-	#elseif openfl_flight_desktop_audio_aux_echo
-	public function setAuxiliarySends(first:Int, second:Int, gain:Float):Void
-	{
-		if (first == firstSend && second == secondSend && (gain == sendGain || first == 0 && second == 0)) return;
-		firstSend = first;
-		secondSend = second;
-		sendGain = gain;
-		sampleQueue?.setAuxiliarySends(first, second, gain);
-	}
-	#end
 
 	private function startSamples(start:Float):Void
 	{
@@ -552,20 +529,14 @@ class AudioVoice
 		if (sampleQueue == null) return;
 		if (sampleBuffer == null) sampleBuffer = new Float32Array(2 * SAMPLE_BLOCK);
 		sampleQueue.transform(gain, pan);
-		#if openfl_flight_desktop_audio_direct_filter
 		if (filterGain != 1 || filterGainLF != 1 || filterGainHF != 1)
 			sampleQueue.setDirectFilter(filterGain, filterGainLF, filterGainHF);
-		#end
-		#if openfl_flight_desktop_audio_filtered_sends
 		if (sendGain != 1) sampleQueue.setAuxiliaryGain(sendGain);
 		if (auxiliarySends != null)
 		{
 			for (index => send in auxiliarySends)
 				if (send != null) sampleQueue.setAuxiliarySend(index, send);
 		}
-		#elseif openfl_flight_desktop_audio_aux_echo
-		if (firstSend != 0 || secondSend != 0) sampleQueue.setAuxiliarySends(firstSend, secondSend, sendGain);
-		#end
 		sampleRenderStart = samplePlaybackStart = start;
 		samplePlaybackOffset = 0;
 		sampleOutputFrames = 0;

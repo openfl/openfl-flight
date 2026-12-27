@@ -22,7 +22,7 @@ class LimeWindowPlacementProbe extends Application
 		#end
 		var windowMoved = false;
 		var resizeStep = 0;
-		#if (lime_window_reference || openfl_flight_desktop_window_controls)
+		#if (lime_window_reference || openfl_flight_native_host)
 		var mouseWarped = false;
 		window.onMouseMove.add((x, y) -> {
 			if (x == 23 && y == 31) mouseWarped = true;
@@ -39,7 +39,7 @@ class LimeWindowPlacementProbe extends Application
 			if (x == 37 && y == 53) windowMoved = true;
 		});
 		window.focus();
-		#if (lime_window_reference || openfl_flight_desktop_window_mouse_lock)
+		#if (lime_window_reference || openfl_flight_native_host)
 		if (Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") != "winit")
 		{
 			window.mouseLock = true;
@@ -90,11 +90,11 @@ class LimeWindowPlacementProbe extends Application
 					resizeStep++;
 					window.resize(30, 40);
 				case 2 if (window.width == 100 && window.height == 75):
-					#if (lime_window_reference || openfl_flight_desktop_window_controls)
+					#if (lime_window_reference || openfl_flight_native_host)
 					window.warpMouse(23, 31);
 					#end
 					resizeStep++;
-				case 3 #if (lime_window_reference || openfl_flight_desktop_window_controls) if (mouseWarped) #end:
+				case 3 #if (lime_window_reference || openfl_flight_native_host) if (mouseWarped) #end:
 					resizeStep++;
 					window.maximized = true;
 					if (!window.maximized || window.minimized) throw "A maximize request did not update Lime placement.";

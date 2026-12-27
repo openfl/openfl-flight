@@ -1,6 +1,6 @@
 package lime._internal.flight;
 
-#if openfl_flight_desktop_dialog
+#if openfl_flight_native_host
 import haxe.io.Bytes;
 import flight.SdlServiceHost;
 

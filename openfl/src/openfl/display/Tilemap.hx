@@ -92,7 +92,7 @@ class Tilemap extends #if !flash DisplayObject #else Bitmap implements IDisplayO
 		__syncFlightTiles();
 		#end
 		if (__group.__dirty
-			#if (openfl_flight_native_host && openfl_flight_desktop_bitmap_version && !openfl_always_render && (hl || cpp))
+			#if (openfl_flight_native_host && !openfl_always_render && (hl || cpp))
 			// The Cairo frame tracks each tile and atlas directly.
 			&& stage?.window?.context?.type != lime.graphics.RenderContextType.CAIRO
 			#end

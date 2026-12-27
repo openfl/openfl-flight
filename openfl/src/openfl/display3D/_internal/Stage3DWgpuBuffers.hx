@@ -1,6 +1,6 @@
 package openfl.display3D._internal;
 
-#if openfl_flight_desktop_stage3d_wgpu_composition
+#if openfl_flight_native_host
 import haxe.io.Bytes;
 import openfl.display._internal.FlightDesktopFrame;
 import openfl.display3D.Context3DClearMask;
@@ -55,11 +55,9 @@ class Stage3DWgpuBuffers
 
 	public function readBack():Bytes return back?.readPixels();
 
-	#if openfl_flight_desktop_stage3d_wgpu_target
 	public function readRegion(x:Int, y:Int, width:Int, height:Int
 		#if (openfl_flight_desktop_stage3d_wgpu_batch && openfl_flight_stage3d_wgpu_preview) , ?batch:Stage3DWgpuBatch #end):Bytes
 		return back?.readPixels(x, y, width, height #if (openfl_flight_desktop_stage3d_wgpu_batch && openfl_flight_stage3d_wgpu_preview) , batch #end);
-	#end
 
 	public function close():Void
 	{

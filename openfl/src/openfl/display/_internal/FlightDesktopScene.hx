@@ -1,6 +1,6 @@
 package openfl.display._internal;
 
-#if openfl_flight_desktop_scene
+#if openfl_flight_native_host
 import flight.FlightNode;
 
 #if hl

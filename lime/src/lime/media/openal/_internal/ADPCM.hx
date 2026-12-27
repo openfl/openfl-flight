@@ -1,6 +1,6 @@
 package lime.media.openal._internal;
 
-#if openfl_flight_desktop_audio_samples
+#if openfl_flight_native_host
 import haxe.Int64;
 import haxe.io.Bytes;
 import lime.media.openal._internal.SourceObjects.PCMEncoding;

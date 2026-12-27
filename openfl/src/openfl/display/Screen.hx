@@ -202,11 +202,7 @@ class Screen extends EventDispatcher
 	#if openfl_flight_native_host
 	private static function __getDesktopScreens():Array<FlightScreenInfo>
 	{
-		#if openfl_flight_desktop_screens
 		return FlightDesktopHost.current?.getScreens() ?? [];
-		#else
-		return [];
-		#end
 	}
 	#else
 	@:noCompletion private static function __emptyScreenInfo():FlightScreenInfo

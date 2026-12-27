@@ -1,6 +1,6 @@
 package lime.media.openal._internal;
 
-#if openfl_flight_desktop_audio_direct_filter
+#if openfl_flight_native_host
 import lime.media.openal.AL;
 import lime.system.CFFIPointer.ManagedHandle;
 
