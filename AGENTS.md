@@ -136,20 +136,23 @@ lime-flight behavior gate.
   OpenAL, cURL) is undecided. The user is considering it, so do not expand
   native C-library dependencies for that purpose in the meantime.
 
-**Binaries: long-run direction only, not a current constraint (user, 2026-12-14).**
-- The eventual shape:
-  - one Flight per process, built by flight-hx;
-  - openfl-flight on the flight-hx binary alone, working without lime-flight;
-  - lime-flight on flight-hx plus optional add-on binaries that hold only
-    third-party libraries (Cairo, HarfBuzz/FreeType, cURL, Vorbis, real
-    OpenAL) and no Flight code.
-- **The first goal is a robust, correct openfl-flight and lime-flight.** Patch
-  Flight and add native overlays freely wherever correctness needs it. Those
-  patches feed back into a stronger Flight, and through flight-hx they are what
-  later lets this repo unwind them.
-- Do not ratchet toward the end state early. No migration work, and no avoiding
-  a patch or overlay for its sake. Keep the patches neutral where practical
-  (no OpenFL names in Flight) so they can go upstream.
+**Binaries: lime owns its Flight binary (user, 2026-12-27).**
+- lime-flight builds and owns its own Flight binary: Flight plus this repo's
+  two Flight patches (`openfl-desktop`, `openfl-desktop-text-canvas`) and the
+  native overlays, built by lime's tools (`lime/tools/flight`), one Flight per
+  process. openfl-flight uses it through its lime dependency.
+- The pinned flight-hx supplies the Haxe bindings only; lime passes it its
+  package with `-Dflight_native`. The binary is deliberately not compatible
+  with the standard Flight binary, and a build that would load a standard
+  Flight binary, or bindings from a different flight-hx, stops with one error
+  that says what to run.
+- One code path: there are no stock-binary fallbacks or per-overlay opt-ins
+  for consumers. Dev defines that keep a patch testable for upstream stay.
+- The goal is a working dev build with minimal seams. No flight-hx changes are
+  needed for 0.8.0. A cleaner separation (for example upstream add-on
+  generation taking the overlays) is later work, for the user to decide.
+- Keep the patches neutral where practical (no OpenFL names in Flight) so they
+  can go upstream.
 
 **Direction: OpenFL 9.6 + Lime 8.4 (user, 2026-12-14).**
 - The goal after 9.5.2 is OpenFL 9.6. It is pre-release, so the target moves:

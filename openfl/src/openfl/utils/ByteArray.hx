@@ -9,11 +9,6 @@ import flight.Compression.decompressLzma as flightDecompressLzma;
 #if !js
 import flight.CompressionFraming as FlightCompressionFraming;
 #end
-#else
-import flight.Compression as FlightCompression;
-import flight.Types as FlightTypes;
-import flight._internal._UInt8Array as FlightUInt8Array;
-import flight.types.CompressionFraming as FlightCompressionFraming;
 #end
 import haxe.Int64;
 import haxe.io.Bytes;

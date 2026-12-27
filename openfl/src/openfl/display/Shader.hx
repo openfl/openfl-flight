@@ -4,9 +4,6 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.Effects as FlightEffects;
 import flight.esm.types.effects_contract.Types.Effect as RenderEffect;
-#elseif !(flight >= "0.6.0" && (hl || cpp))
-import flight.Effects as FlightEffects;
-import flight.types.RenderEffect;
 #end
 #if !(flight >= "0.6.0" && (hl || cpp))
 import haxe.crypto.Md5;

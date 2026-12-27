@@ -7,11 +7,6 @@ import flight.Matrix4 as FlightMatrix4;
 import flight.Quaternion as FlightQuaternion;
 import flight.Vector3 as FlightVector3;
 import flight.Vector4 as FlightVector4;
-#else
-import flight.types.Matrix4 as FlightMatrix4;
-import flight.types.Quaternion as FlightQuaternion;
-private typedef FlightVector3 = Vector3D;
-private typedef FlightVector4 = Vector3D;
 #end
 
 /**

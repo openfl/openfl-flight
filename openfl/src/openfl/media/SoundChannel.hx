@@ -8,10 +8,6 @@ import lime._internal.flight.AudioVoice;
 import flight.esm.types.media.Types.AudioChannel as FlightAudioChannel;
 #elseif openfl_flight_desktop_audio
 import flight.AudioChannel as FlightAudioChannel;
-#elseif !(flight >= "0.6.0" && (hl || cpp))
-import flight.Media as FlightMedia;
-import flight.Signals as FlightSignals;
-import flight.types.AudioChannel as FlightAudioChannel;
 #end
 import openfl.events.Event;
 import openfl.events.EventDispatcher;

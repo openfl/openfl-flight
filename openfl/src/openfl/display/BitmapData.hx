@@ -11,10 +11,6 @@ import js.lib.Uint8Array as FlightUInt8Array;
 import openfl.utils.Promise;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import openfl.display._internal.NativeBitmapOperations as FlightBitmap;
-#else
-import flight.Bitmap as FlightBitmap;
-import flight._internal._UInt8ClampedArray as FlightUInt8ClampedArray;
-import flight._internal._UInt8Array as FlightUInt8Array;
 #end
 import openfl.display._internal.BitmapStorage;
 import openfl.display._internal.BitmapStorage.BitmapHandle as FlightBitmapHandle;
@@ -31,10 +27,6 @@ import js.html.webgl.WebGL2RenderingContext;
 import openfl.display._internal.FlightWebAlternateFrame;
 import openfl.display._internal.FlightWebCaptureState;
 import openfl.display._internal.FlightWebFrame;
-#elseif (lime_cairo && !js && flight < "0.6.0")
-import flight.Render.*;
-import flight.Scene2DCanvas.*;
-import flight.Types.*;
 #end
 import openfl.Vector;
 import openfl.display.BlendMode as OpenFLBlendMode;
@@ -2362,50 +2354,6 @@ class BitmapData implements IBitmapDrawable
 		capture.restore();
 		restoreNode();
 		return fromCanvas(canvasText ? __textCaptureCanvas : __captureCanvas);
-		#elseif (lime_cairo && !js && flight < "0.6.0")
-		if (source.__flightNode == null) return null;
-		source.__syncFlightNode();
-		var surfaceCreator = flight.Scene2DCairo.createCairoRenderSurfaceCreator();
-		var surface = acquireCanvasRenderSurface(surfaceCreator, {width: width, height: height, pixelRatio: 1});
-		if (surface == null) return null;
-		var resolvers = createCanvasTextureResolvers(surfaceCreator);
-		var state = createCanvasRenderState(surface, scene2dCanvasPipeline, resolvers, {
-			backgroundColor: 0x00000000,
-			imageSmoothingEnabled: smoothing,
-			pixelRatio: 1,
-			renderTransform: cast (matrix == null ? new Matrix() : matrix),
-			sceneGraphSyncPolicy: "always"
-		});
-		registerRenderer(state, SpriteKind, cast defaultCanvasSpriteRenderer);
-		registerRenderer(state, ShapeKind, cast defaultCanvasShapeRenderer);
-		registerRenderer(state, TextLabelKind, cast defaultCanvasTextLabelRenderer);
-		registerRenderer(state, RichTextKind, cast defaultCanvasRichTextRenderer);
-		registerCanvasShapeCommands(state, defaultCanvasShapeCommands);
-		registerCanvasImageTextureResolver(resolvers);
-		Window.__registerFlightCanvasBitmapResolver(Application.__flightHost, resolvers);
-		enableCanvasBlendMode(state);
-
-		var result = new BitmapData(width, height, true, 0);
-		try
-		{
-			prepareScene2DRender(state, source.__flightNode);
-			renderCanvasScene2D(state, source.__flightNode);
-			var bitmap = FlightBitmap.createBitmapFromCanvas(surface.canvas);
-			var premultiplied = new FlightUInt8ClampedArray(bitmap.data.length);
-			FlightBitmap.premultiplyBitmapPixels(premultiplied, bitmap.data, bitmap.data.length);
-			FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), premultiplied);
-		}
-		catch (error:Dynamic)
-		{
-			destroyCanvasRenderState(state);
-			destroyCanvasRenderSurface(surface);
-			destroyCanvasTextureResolvers(resolvers);
-			throw error;
-		}
-		destroyCanvasRenderState(state);
-		destroyCanvasRenderSurface(surface);
-		destroyCanvasTextureResolvers(resolvers);
-		return result;
 		#else
 		return null;
 		#end

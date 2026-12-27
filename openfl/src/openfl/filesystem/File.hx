@@ -8,25 +8,6 @@ import openfl.display._internal.FlightDesktopFileDialog.FlightDesktopFileDialogM
 #end
 import openfl.utils._internal.NativeWorkerLoop;
 import sys.thread.Thread;
-#else
-import flight.App as FlightApp;
-import flight.Dialog as FlightDialog;
-import flight.FileSystem as FlightFileSystem;
-import flight._internal._Promise as FlightPromise;
-import flight._internal._UInt8Array as FlightUInt8Array;
-import flight._internal.dom.AbortSignal as FlightAbortSignal;
-import flight.types.FileDialogFilter as FlightFileDialogFilter;
-import flight.types.FileDialogHandle as FlightFileDialogHandle;
-import flight.types.FileEntry as FlightFileEntry;
-import flight.types.FileStat as FlightFileStat;
-import flight.types.FileSystemHostBackend as FlightFileSystemHostBackend;
-import flight.types.FileSystemUsage as FlightFileSystemUsage;
-import flight.types.HasAppPath as FlightAppPathHost;
-import flight.types.HasDialogDirectoryOpen as FlightDirectoryDialogHost;
-import flight.types.HasDialogFileOpen as FlightOpenDialogHost;
-import flight.types.HasDialogFileSave as FlightSaveDialogHost;
-import flight.types.HasStorageFileSystem as FlightFileSystemHost;
-import flight.types.Host as FlightHost;
 #end
 import haxe.io.Bytes;
 import haxe.io.Path;
@@ -48,13 +29,6 @@ import sys.FileSystem as SysFileSystem;
 import sys.io.File as SysFile;
 #if windows
 import sys.io.Process;
-#end
-#if clay
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && !(flight >= "0.6.0" && (hl || cpp)))
-import flight.hostLime.HostLime as FlightHostLime;
-import flight.hostLime.LimeFileSystem as FlightLimeFileSystem;
-import lime.app.Application as LimeApplication;
 #end
 
 #if (flight >= "0.6.0" && (hl || cpp))

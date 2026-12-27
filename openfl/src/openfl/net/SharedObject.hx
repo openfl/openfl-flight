@@ -7,9 +7,6 @@ import flight.esm.types.preferences_contract.Types.HostPreferencesCapability as 
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import openfl._internal.flight.DesktopPreferences as FlightStorage;
 import flight.HostPreferencesCapability as FlightStorageHost;
-#else
-import flight.Storage as FlightStorage;
-import flight.types.HasStorageLocal as FlightStorageHost;
 #end
 import haxe.io.Bytes;
 import haxe.Serializer;
@@ -21,11 +18,6 @@ import openfl.utils.Object;
 import flight.esm.HostWeb as FlightHostWeb;
 #elseif (js && html5)
 import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys && !(flight >= "0.6.0" && (hl || cpp)))
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys && !(flight >= "0.6.0" && (hl || cpp)))
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
 #end
 
 /**

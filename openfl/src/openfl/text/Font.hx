@@ -10,9 +10,6 @@ import openfl.utils.Promise;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import flight.HostText.discoverSystemFontWithTextHost;
 import flight.TextHost;
-#else
-import flight.Font as FlightFont;
-import flight.types.FontResource as FlightFontData;
 #end
 #if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 import lime._internal.flight.EmbeddedFonts;

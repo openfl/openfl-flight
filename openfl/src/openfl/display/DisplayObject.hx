@@ -18,14 +18,6 @@ import openfl.display._internal.FlightDesktopRenderEvents;
 import openfl.display._internal.FlightDesktopRenderEvents.DesktopRenderEventMarker;
 	#end
 import openfl.display._internal.TileNodes;
-#else
-import flight.Clip as FlightClip;
-import flight.Adjustments as FlightAdjustments;
-import flight.Geometry as FlightGeometry;
-import flight.Interaction as FlightInteraction;
-import flight.Node as FlightNode;
-import flight.Scene2D as FlightScene2D;
-import flight.types.Adjustment as FlightAdjustment;
 #end
 import openfl.display._internal.DisplayNode;
 import openfl.Lib;

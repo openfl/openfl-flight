@@ -3,8 +3,6 @@ package openfl.display3D.textures;
 #if !flash
 #if (js && flight_esm)
 import flight.esm.types.texture_contract.Types.TextureLike as FlightTexture;
-#elseif !openfl_flight_native_host
-import flight.types.TextureLike as FlightTexture;
 #end
 import openfl.display3D.Context3D;
 import openfl.events.EventDispatcher;

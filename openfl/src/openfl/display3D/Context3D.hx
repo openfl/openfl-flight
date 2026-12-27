@@ -26,9 +26,6 @@ import openfl.display3D._internal.NativeStage3DBufferBackend.NativeStage3DBuffer
 #elseif (js && flight_esm)
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlTextureRenderTarget as GlRenderTarget;
-#else
-import flight.types.GlRenderState;
-import flight.types.GlRenderTarget;
 #end
 import openfl.display3D._internal.Stage3DGL;
 import openfl.display3D._internal.Stage3DGL.GLContext;

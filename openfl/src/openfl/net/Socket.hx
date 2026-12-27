@@ -11,15 +11,6 @@ import flight.esm.types.socket.Types.Socket as FlightSocketHandle;
 import flight.esm.types.socket.Types.SocketMessage as FlightSocketMessage;
 import flight.esm.types.socket.Types.SocketOptions as FlightSocketOptions;
 import flight.esm.types.socket.Types.SocketSignals as FlightSocketSignals;
-#else
-import flight.HostWeb as FlightHostWeb;
-import flight.Signals as FlightSignals;
-import flight.Socket as FlightSocket;
-import flight.types.HasNetSocket as FlightSocketHost;
-import flight.types.Socket as FlightSocketHandle;
-import flight.types.SocketMessage as FlightSocketMessage;
-import flight.types.SocketOptions as FlightSocketOptions;
-import flight.types.SocketSignals as FlightSocketSignals;
 #end
 #end
 import haxe.io.Bytes;

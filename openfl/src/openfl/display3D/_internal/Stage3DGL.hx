@@ -6,9 +6,6 @@ import openfl.display._internal.BitmapStorage;
 #if (js && flight_esm)
 import flight.esm.Bitmap as FlightBitmap;
 import js.lib.Uint8Array as FlightBitmapArray;
-#elseif !(openfl_flight_native_host && (hl || cpp))
-import flight.Bitmap as FlightBitmap;
-import flight._internal._UInt8ClampedArray as FlightBitmapArray;
 #end
 import openfl.errors.Error;
 import openfl.geom.Rectangle;

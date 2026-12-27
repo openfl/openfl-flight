@@ -8,11 +8,6 @@ import flight.esm.Signals as FlightSignals;
 import flight.esm.types.interaction.Types.PointerEventData as FlightPointerEventData;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopDisplayNodes;
-#else
-import flight.Interaction as FlightInteraction;
-import flight.Node as FlightNode;
-import flight.Signals as FlightSignals;
-import flight.types.PointerEventData as FlightPointerEventData;
 #end
 import openfl.geom.Matrix;
 import openfl.geom.Point;

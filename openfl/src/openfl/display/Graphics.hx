@@ -24,16 +24,6 @@ import openfl.display._internal.FlightBlendGroups;
 import openfl.display._internal.FlightDesktopDisplayNodes as FlightNode;
 import openfl.display._internal.FlightDesktopGraphics as FlightShape;
 import openfl.display._internal.FlightDesktopNodeOwner;
-#else
-import flight.Geometry as FlightGeometry;
-import flight.Interaction as FlightInteraction;
-import flight.Node as FlightNode;
-import flight.Path as FlightPath;
-import flight.Shape as FlightShape;
-import flight.Texture as FlightTexture;
-import flight.types.Path as FlightPathData;
-import flight.types.Shape as FlightShapeData;
-import flight.types.Texture2D as FlightTextureData;
 #end
 #if !openfl_flight_native_host
 import haxe.ds.ObjectMap;

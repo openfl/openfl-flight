@@ -11,13 +11,6 @@ import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 import flight.FlightNode as FlightSpriteData;
 import openfl.display._internal.BitmapSpriteTexture;
-#else
-import flight.Node as FlightNode;
-import flight.Scene2D as FlightScene2D;
-import flight.Texture as FlightTexture;
-import flight.TextureAtlas as FlightTextureAtlas;
-import flight.types.Sprite as FlightSpriteData;
-import flight.types.Texture2D as FlightTextureData;
 #end
 import openfl.display._internal.DisplayNode;
 import openfl.display._internal.TileNodes;

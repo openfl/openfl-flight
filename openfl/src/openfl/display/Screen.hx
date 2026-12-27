@@ -4,18 +4,6 @@ package openfl.display;
 #if openfl_flight_native_host
 import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopScreen as FlightScreenInfo;
 import openfl.display._internal.FlightDesktopHost;
-#else
-import flight.Screen as FlightScreen;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
-#end
-import flight.types.HasScreenQuery as FlightScreenHost;
-import flight.types.ScreenInfo as FlightScreenInfo;
 #end
 import openfl.events.EventDispatcher;
 import openfl.geom.Rectangle;

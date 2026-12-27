@@ -10,11 +10,6 @@ private typedef SpriteHandle = flight.esm.types.scene2d_contract.Types.Sprite;
 typedef SpriteTextureHandle = flight.esm.types.texture_contract.Types.Texture2D;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 private typedef SpriteHandle = flight.FlightNode;
-#else
-import flight.Node as NodeApi;
-import flight.Texture as TextureApi;
-private typedef SpriteHandle = flight.types.Sprite;
-typedef SpriteTextureHandle = flight.types.Texture2D;
 #end
 
 /** Attaches a bitmap as the texture source of a Flight Scene2D sprite. **/

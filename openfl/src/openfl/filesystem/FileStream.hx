@@ -11,9 +11,6 @@ import openfl.utils._internal.format.amf3.AMF3Reader;
 import openfl.utils._internal.format.amf3.AMF3Tools;
 import sys.FileSystem;
 import sys.io.File as SysFile;
-#else
-import flight.FileSystem as FlightFileSystem;
-import flight._internal._UInt8Array as FlightUInt8Array;
 #end
 import haxe.Json;
 import haxe.Serializer;

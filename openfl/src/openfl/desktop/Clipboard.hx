@@ -7,19 +7,6 @@ import lime._internal.flight.ClipboardText;
 #if openfl_flight_desktop_text
 import openfl.display._internal.FlightDesktopHost;
 #end
-#else
-import flight.Clipboard as FlightClipboard;
-import flight.types.HasClipboardFormats as FlightClipboardFormatsHost;
-import flight.types.HasClipboardText as FlightClipboardTextHost;
-import flight.types.Host as FlightHost;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
-#end
 #end
 
 /**

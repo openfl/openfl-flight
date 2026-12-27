@@ -23,22 +23,6 @@ import openfl.net.URLLoaderDataFormat;
 import flight.AudioChannel as FlightAudioChannel;
 import openfl.display._internal.FlightDesktopHost;
 #end
-#else
-import flight.Audio as FlightAudio;
-import flight.Media as FlightMedia;
-import flight.types.AudioChannel as FlightAudioChannel;
-import flight.types.AudioResource as FlightAudioResource;
-import flight.types.HasNetHttp as FlightNetHost;
-import flight._internal._Float32Array as FlightFloat32Array;
-import flight._internal._UInt8Array as FlightUInt8Array;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
-#end
 #end
 import haxe.io.Bytes;
 import openfl.errors.IOError;

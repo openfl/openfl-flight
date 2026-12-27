@@ -3,18 +3,6 @@ package openfl.display;
 #if openfl_flight_web
 import flight.esm.HostWeb;
 import flight.esm.types.host_web.Types.WebHost as FlightHost;
-#elseif !openfl_flight_native_host
-import flight.types.ApplicationWindow as FlightApplicationWindow;
-import flight.types.Host as FlightHost;
-import flight.types.WindowBackend as FlightWindowBackend;
-import flight.types.WindowOptions as FlightWindowOptions;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-#end
 #end
 import openfl.events.Event;
 #if !flash

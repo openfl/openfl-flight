@@ -14,9 +14,6 @@ import flight.esm.Bitmap as BitmapApi;
 typedef BitmapHandle = flight.esm.types.bitmap.Types.Bitmap;
 #elseif (flight >= "0.6.0" && (hl || cpp))
 typedef BitmapHandle = flight.Bitmap;
-#else
-import flight.Bitmap as BitmapApi;
-typedef BitmapHandle = flight.types.Bitmap;
 #end
 
 /** Owns the backend-specific calls for packed RGBA pixel storage. **/

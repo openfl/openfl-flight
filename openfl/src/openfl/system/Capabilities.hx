@@ -9,17 +9,6 @@ import openfl.Lib;
 import flight.esm.App as FlightApp;
 import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.types.app.Types.HostAppLocaleCapability as FlightAppLocaleHost;
-#else
-import flight.App as FlightApp;
-import flight.types.HasAppLocale as FlightAppLocaleHost;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys)
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
-#end
 #end
 #end
 #if (linux && sys)

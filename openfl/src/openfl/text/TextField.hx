@@ -70,20 +70,6 @@ import openfl.events.MouseEvent;
 import openfl.geom.Point;
 import openfl.text._internal.FlightDesktopText;
 import openfl.text._internal.FlightDesktopText.DesktopTextLayout as FlightTextLayoutResult;
-#else
-import flight.Geometry.*;
-import flight.TextLayout.*;
-import flight.Node.*;
-import flight.Signals as FlightSignals;
-import flight.Text.*;
-import flight.TextInput.*;
-import flight.types.TextFormat as FlightTextFormat;
-import flight.types.TextLayoutResult as FlightTextLayoutResult;
-import flight.types.TextMeasureFunction;
-import flight.types.RichText as FlightRichText;
-import flight.types.TextFieldChangeEvent as FlightTextFieldChangeEvent;
-import flight.types.TextFieldLinkEvent as FlightTextFieldLinkEvent;
-import flight.TextLayout as FlightTextMetrics;
 #end
 import openfl.display.InteractiveObject;
 import openfl.errors.RangeError;

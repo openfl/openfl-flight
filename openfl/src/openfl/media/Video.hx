@@ -10,13 +10,6 @@ import flight.esm.Video as FlightVideo;
 import flight.esm.types.scene2d_contract.Types.Sprite as FlightSpriteData;
 import flight.esm.types.texture_contract.Types.Texture2D as FlightTextureData;
 import flight.esm.types.video.Types.VideoResource as FlightVideoResource;
-#elseif !openfl_flight_native_host
-import flight.Scene2D as FlightScene2D;
-import flight.Texture as FlightTexture;
-import flight.Video as FlightVideo;
-import flight.types.Sprite as FlightSpriteData;
-import flight.types.Texture2D as FlightTextureData;
-import flight.types.VideoResource as FlightVideoResource;
 #end
 #if openfl_flight_desktop_video
 import openfl._internal.flight.DesktopVideoSurface;

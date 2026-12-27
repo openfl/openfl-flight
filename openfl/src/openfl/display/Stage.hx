@@ -7,10 +7,6 @@ import flight.esm.Signals as FlightSignals;
 import flight.esm.types.scene2d_contract.Types.Scene2D as FlightScene;
 #elseif openfl_flight_native_host
 import openfl.display._internal.FlightDesktopScene as FlightScene;
-#else
-import flight.Scene2D as FlightScene2D;
-import flight.Signals as FlightSignals;
-import flight.types.Scene2D as FlightScene;
 #end
 import haxe.ds.ArraySort;
 import openfl.display3D.Context3D;

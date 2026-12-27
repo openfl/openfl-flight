@@ -1,13 +1,6 @@
 package openfl.desktop;
 
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
-#if !openfl_flight_native_host
-import flight.App as FlightApp;
-import flight.Application as FlightApplication;
-import flight.Power as FlightPower;
-import flight.types.Application as FlightApplicationData;
-import flight.types.Host as FlightHost;
-#end
 import openfl.display.Application;
 import openfl.display.NativeWindow;
 import openfl.Lib;

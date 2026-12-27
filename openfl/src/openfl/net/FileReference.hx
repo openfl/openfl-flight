@@ -14,18 +14,6 @@ import js.lib.Promise as FlightPromise;
 #if openfl_flight_desktop_dialog
 import openfl.display._internal.FlightDesktopFileDialog;
 #end
-#else
-import flight.Dialog as FlightDialog;
-import flight.FileSystem as FlightFileSystem;
-import flight._internal._Promise as FlightPromise;
-import flight._internal._UInt8Array as FlightUInt8Array;
-import flight.types.FileDialogFilter as FlightFileDialogFilter;
-import flight.types.FileDialogHandle as FlightFileDialogHandle;
-import flight.types.FileStat as FlightFileStat;
-import flight.types.HasDialogFileOpen as FlightDialogOpenHost;
-import flight.types.HasDialogFileSave as FlightDialogSaveHost;
-import flight.types.HasStorageFileSystem as FlightFileSystemHost;
-import flight.types.Host as FlightHost;
 #end
 import openfl.events.DataEvent;
 import openfl.events.Event;
@@ -42,11 +30,6 @@ import lime._internal.flight.WebFileDownload;
 #if !flight_esm
 import flight.HostWeb as FlightHostWeb;
 #end
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif ((!lime_flight && lime) && sys && !(flight >= "0.6.0" && (hl || cpp)))
-import flight.hostLime.HostLime as FlightHostLime;
-import lime.app.Application as LimeApplication;
 #end
 
 #if (flight >= "0.6.0" && (hl || cpp))

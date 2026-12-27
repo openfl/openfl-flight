@@ -6,10 +6,6 @@ package openfl.filters;
 import flight.esm.Adjustments as FlightAdjustments;
 import flight.esm.types.adjustments_contract.Types.Adjustment;
 import flight.esm.types.adjustments_contract.Types.ColorMatrixAdjustment;
-#else
-import flight.Adjustments as FlightAdjustments;
-import flight.types.Adjustment;
-import flight.types.ColorMatrixAdjustment;
 #end
 #end
 

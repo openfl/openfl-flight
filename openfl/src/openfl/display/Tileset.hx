@@ -5,10 +5,6 @@ package openfl.display;
 import flight.esm.Texture as FlightTexture;
 import flight.esm.Textureatlas as FlightTextureAtlas;
 import flight.esm.types.textureatlas_contract.Types.TextureAtlas as FlightTextureAtlasData;
-#else
-import flight.Texture as FlightTexture;
-import flight.TextureAtlas as FlightTextureAtlas;
-import flight.types.TextureAtlas as FlightTextureAtlasData;
 #end
 #end
 import openfl.geom.Point;

@@ -3,11 +3,6 @@ package openfl.display;
 #if (!flash && sys && (!flash_doc_gen || air_doc_gen))
 #if openfl_flight_native_host
 import lime._internal.flight.FlightDesktopWindowGeometry.FlightDesktopWindowCommand;
-#else
-import flight.Application as FlightApplication;
-import flight.Signals as FlightSignals;
-import flight.types.ApplicationWindow as FlightApplicationWindow;
-import flight.types.Host as FlightHost;
 #end
 import openfl.desktop.NativeApplication;
 import openfl.display.Stage;

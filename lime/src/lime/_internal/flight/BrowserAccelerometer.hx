@@ -4,13 +4,6 @@ package lime._internal.flight;
 #if flight_esm
 import flight.esm.HostWeb;
 import flight.esm.types.sensors.Types.MotionReading;
-#else
-import flight.HostWeb;
-import flight.Sensors;
-import flight.Signals;
-import flight.types.HasSystemSensors;
-import flight.types.MotionReading;
-import flight.types.Sensors as SensorSet;
 #end
 
 @:noCompletion

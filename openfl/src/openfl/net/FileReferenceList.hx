@@ -13,13 +13,6 @@ import flight.esm.types.filesystem_contract.Types.FileStat as FlightFileStat;
 #if openfl_flight_desktop_dialog
 import openfl.display._internal.FlightDesktopFileDialog;
 #end
-#else
-import flight.Dialog as FlightDialog;
-import flight.FileSystem as FlightFileSystem;
-import flight.types.FileDialogHandle as FlightFileDialogHandle;
-import flight.types.HasDialogFileOpen as FlightDialogOpenHost;
-import flight.types.HasStorageFileSystem as FlightFileSystemHost;
-import flight.types.FileStat as FlightFileStat;
 #end
 import openfl.events.Event;
 import openfl.events.EventDispatcher;

@@ -6,10 +6,6 @@ import flight.esm.HostWeb as FlightHostWeb;
 import flight.esm.Texture as FlightTexture;
 import flight.esm.Video as FlightVideo;
 import flight.esm.types.video.Types.VideoResource as FlightVideoResource;
-#elseif !openfl_flight_native_host
-import flight.Texture as FlightTexture;
-import flight.Video as FlightVideo;
-import flight.types.VideoResource as FlightVideoResource;
 #end
 import openfl.display3D.Context3D;
 import openfl.errors.Error;

@@ -9,9 +9,6 @@ import openfl.display.Shader;
 #if openfl_flight_web
 import flight.esm.types.effects_contract.Types.Effect as RenderEffect;
 import flight.esm.types.adjustments_contract.Types.Adjustment;
-#else
-import flight.types.RenderEffect;
-import flight.types.Adjustment;
 #end
 #end
 import openfl.geom.Point;

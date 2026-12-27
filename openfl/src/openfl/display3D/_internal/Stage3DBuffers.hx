@@ -10,12 +10,6 @@ import flight.esm.types.render_contract.Types.RenderTargetDescriptor;
 import flight.esm.types.render_gl.Types.GlFullscreenProgram;
 import flight.esm.types.render_gl.Types.GlRenderState;
 import flight.esm.types.render_gl.Types.GlTextureRenderTarget as GlRenderTarget;
-#else
-import flight.RenderGl;
-import flight.RenderGl as RenderGlContract;
-import flight.types.GlFullscreenProgram;
-import flight.types.GlRenderState;
-import flight.types.GlRenderTarget;
 #end
 #if (openfl_flight_native_host && (hl || cpp))
 private typedef Stage3DBufferBackend = NativeStage3DBufferBackend;

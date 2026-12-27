@@ -10,25 +10,6 @@ import flight.esm.types.input.Types.InputGamepadConnectData as FlightGamepadConn
 import flight.esm.types.input.Types.InputManager as FlightInputManager;
 import lime._internal.flight.BrowserGamepadInput;
 import js.Browser;
-#elseif !(flight >= "0.6.0" && (hl || cpp))
-import flight.Input as FlightInput;
-import flight.Signals as FlightSignals;
-import flight.types.InputGamepadAxisData as FlightGamepadAxisData;
-import flight.types.InputGamepadButtonData as FlightGamepadButtonData;
-import flight.types.InputGamepadConnectData as FlightGamepadConnectData;
-import flight.types.InputIngressSource as FlightInputSource;
-import flight.types.InputManager as FlightInputManager;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-import js.Browser;
-#elseif clay
-import clay.Clay;
-import flight.hostClay.HostClay as FlightHostClay;
-#elseif (!lime_flight && lime)
-import flight.hostLime.HostLime as FlightHostLime;
-import flight.hostLime.LimeInput as FlightLimeInput;
-import lime.app.Application as LimeApplication;
-#end
 #end
 import openfl.events.Event;
 import openfl.events.EventDispatcher;

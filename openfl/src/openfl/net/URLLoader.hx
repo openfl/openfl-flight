@@ -14,18 +14,6 @@ import js.html.AbortController;
 import lime._internal.flight.NativeURLRequest;
 import lime._internal.flight.NativeURLRequest.NativeURLRequestOptions as NetRequest;
 import lime._internal.flight.NativeURLRequest.NativeURLResponse as NetResponse;
-#else
-import flight.Net as FlightNet;
-import flight.Signals as FlightSignals;
-import flight.types.NetProgress;
-import flight.types.NetRequest;
-import flight.types.NetResponse;
-import flight.types.HasNetHttp as FlightNetHost;
-#if (js && html5)
-import flight.HostWeb as FlightHostWeb;
-#elseif (clay && sys)
-import flight.hostClay.HostClay as FlightHostClay;
-#end
 #end
 import haxe.io.Bytes;
 import openfl.events.Event;
