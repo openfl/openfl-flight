@@ -224,7 +224,10 @@ class Window #if !flash extends LimeWindow #end
 		});
 		onMouseDown.add((x, y, button) -> __onExplicitMouseButton(x, y, button, true));
 		onMouseUp.add((x, y, button) -> __onExplicitMouseButton(x, y, button, false));
-		application.onUpdate.add(__onApplicationUpdate);
+		#end
+		#if !flash
+		// As stock OpenFL: the stage is the window's Lime module, through which application updates reach it
+		application.addModule(stage);
 		#end
 	}
 
@@ -536,7 +539,7 @@ class Window #if !flash extends LimeWindow #end
 		final closeError = __deactivateClosingStage(current);
 		if (__ownsWebCanvas) canvas.remove();
 		if (openfl.Lib.current.parent == current) current.removeChild(openfl.Lib.current);
-		application.onUpdate.remove(__onApplicationUpdate);
+		application.removeModule(current);
 		stage = null;
 		__renderContext = null;
 		if (closeError != null) throw closeError;
@@ -1036,7 +1039,7 @@ class Window #if !flash extends LimeWindow #end
 		}
 		__desktopHost = null;
 		__desktopStage3DRender = null;
-		application.onUpdate.remove(__onApplicationUpdate);
+		if (current != null) application.removeModule(current);
 		(cast application : openfl.display.Application).__forgetDesktopWindow(this);
 		stage = null;
 		__renderContext = null;
@@ -1684,8 +1687,8 @@ class Window #if !flash extends LimeWindow #end
 			// already closed
 			return;
 		}
-		// The host's close (__hostClose) has run and cleared the stage, or, while the stage is drawing, clears it
-		// once the frame ends. Removing the stage module follows once Stage is a Lime module.
+		// The host's close (__hostClose) has run, removed the stage module and cleared the stage, or, while the stage
+		// is drawing, does so once the frame ends.
 	}
 	#end
 

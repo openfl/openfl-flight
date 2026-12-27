@@ -43,9 +43,11 @@ import openfl.ui.MouseCursor;
 import openfl.ui.Multitouch;
 import openfl.ui.MultitouchInputMode;
 import openfl.Vector;
+#if !flash
+import lime.app.IModule;
+#end
 #if ((!lime_flight && lime) && !openfl_flight_native_host)
 import lime.app.Application;
-import lime.app.IModule;
 import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
 import lime.ui.MouseWheelMode;
@@ -73,7 +75,7 @@ private typedef Element = Dynamic;
 @:access(openfl.events.UncaughtErrorEvents)
 @:access(openfl.ui.Keyboard)
 @:access(openfl.ui.Mouse)
-class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openfl_flight_native_host) implements IModule #end
+class Stage extends DisplayObjectContainer #if !flash implements IModule #end
 {
 	/**
 		Whether the application supports changes in the stage orientation (and
@@ -1847,8 +1849,26 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 	}
 	#end
 
+	#if !flash
+	// The stage is a Lime module, as in stock OpenFL: its window's application updates reach it through the module,
+	// and the window adds it when it opens and removes it when it closes.
+	@:noCompletion private function __registerLimeModule(application:lime.app.Application):Void
+	{
+		#if (openfl_flight_web || openfl_flight_native_host)
+		if (window != null) application.onUpdate.add(@:privateAccess window.__onApplicationUpdate);
+		#end
+	}
+
+	@:noCompletion private function __unregisterLimeModule(application:lime.app.Application):Void
+	{
+		#if (openfl_flight_web || openfl_flight_native_host)
+		if (window != null) application.onUpdate.remove(@:privateAccess window.__onApplicationUpdate);
+		#end
+	}
+	#end
+
 	#if ((!lime_flight && lime) && !openfl_flight_native_host)
-	@:noCompletion private function __registerLimeModule(application:Application):Void
+	@:noCompletion private function __registerLegacyLimeModule(application:Application):Void
 	{
 		this.application = application;
 		application.onUpdate.add(__onLimeUpdate);
@@ -1870,7 +1890,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		}
 	}
 
-	@:noCompletion private function __unregisterLimeModule(application:Application):Void
+	@:noCompletion private function __unregisterLegacyLimeModule(application:Application):Void
 	{
 		application.onUpdate.remove(__onLimeUpdate);
 		if (window != null)
