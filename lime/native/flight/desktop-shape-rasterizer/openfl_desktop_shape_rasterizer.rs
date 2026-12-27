@@ -1,8 +1,10 @@
 use std::any::Any;
 use std::sync::Arc;
 
+use flight_sdk::shape::contract::ShapeGeometryEnd;
 use flight_sdk::shape::{
     ShapeCommandNumbers, ShapeCommandToken, get_shape_fill_regions, get_shape_stroke_outline_regions, get_shape_stroke_regions,
+    write_shape_geometry_command_end,
 };
 use flight_sdk::texture::{
     AlphaType, PixelFormat, TextureFilter, TextureUvTransform, TextureWrap, get_texture_source,
@@ -42,13 +44,15 @@ pub(super) fn append_mask_contours(
     transform: &Matrix,
     contours: &mut Vec<Vec<f64>>,
 ) {
-    let (geometry, _) = collect_paints(commands, Transform::identity());
-    let fills = get_shape_fill_regions(&geometry).into_iter().flatten();
-    let strokes = get_shape_stroke_outline_regions(&geometry).into_iter().flatten();
+    let (groups, _) = collect_paints(commands, Transform::identity());
     let mut transformed = create_path(None);
-    for region in fills.chain(strokes) {
-        transform_path(&region.path.read().unwrap(), transform, &mut transformed);
-        contours.extend(flatten_path(&transformed, None).into_iter().filter(|contour| contour.len() >= 6));
+    for geometry in &groups {
+        let fills = get_shape_fill_regions(geometry).into_iter().flatten();
+        let strokes = get_shape_stroke_outline_regions(geometry).into_iter().flatten();
+        for region in fills.chain(strokes) {
+            transform_path(&region.path.read().unwrap(), transform, &mut transformed);
+            contours.extend(flatten_path(&transformed, None).into_iter().filter(|contour| contour.len() >= 6));
+        }
     }
 }
 
@@ -105,8 +109,19 @@ fn paint_shape(context: &CanvasRenderingContext2D, commands: &[ShapeCommandToken
 pub(super) fn paint_shape_pixels(
     canvas: &mut PixmapMut<'_>, commands: &[ShapeCommandToken], transform: Transform, clip: Option<&tiny_skia::Mask>,
 ) {
-    let (geometry, paints) = collect_paints(commands, transform);
-    for region in get_shape_fill_regions(&geometry).into_iter().flatten() {
+    // Flash paints in command order: each fill, with the lines drawn while it was open over it, covers what came
+    // before, so a later fill covers an earlier line (OpenFL's renderers flush both at each beginFill and endFill)
+    let (groups, paints) = collect_paints(commands, transform);
+    for geometry in &groups {
+        paint_group(canvas, geometry, &paints, transform, clip);
+    }
+}
+
+fn paint_group(
+    canvas: &mut PixmapMut<'_>, geometry: &[ShapeCommandToken], paints: &[Option<ShapePaint>], transform: Transform,
+    clip: Option<&tiny_skia::Mask>,
+) {
+    for region in get_shape_fill_regions(geometry).into_iter().flatten() {
         let Some(Some(paint)) = paints.get(region.color as usize) else {
             continue;
         };
@@ -124,7 +139,7 @@ pub(super) fn paint_shape_pixels(
             canvas.fill_path(&canvas_path, &paint, fill, transform, clip);
         }
     }
-    for region in get_shape_stroke_regions(&geometry).into_iter().flatten() {
+    for region in get_shape_stroke_regions(geometry).into_iter().flatten() {
         let Some(Some(paint)) = paints.get(region.color as usize) else {
             continue;
         };
@@ -160,12 +175,19 @@ pub(super) fn paint_shape_pixels(
 
 // Reuse Flight's fill and stroke splitting for geometry. A color slot in this temporary
 // command stream identifies the authored paint. The stream attached to the Shape is untouched.
-fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<ShapeCommandToken>, Vec<Option<ShapePaint>>) {
+//
+// The stream is split into the groups Flash paints one after another: a new group at each authored beginFill and
+// endFill, which starts with the line style still in effect and a move to the pen, so its lines carry on from there.
+fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Vec<ShapeCommandToken>>, Vec<Option<ShapePaint>>) {
     use ShapeCommandToken::{Number, String as Name};
+    let mut groups = Vec::new();
     let mut geometry = Vec::new();
     let mut paints = Vec::new();
     let mut fill = None;
     let mut line_style: Option<Vec<ShapeCommandToken>> = None;
+    let mut pen = ShapeGeometryEnd::default();
+    // The length of the carried line style and move a group starts with: a group with nothing after it is dropped
+    let mut carried = 0;
     let mut remaining = commands;
     while let [Name(name), Number(length), payload @ ..] = remaining {
         let Some(args) = payload.get(..*length as usize) else {
@@ -173,6 +195,11 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
         };
         let record = &remaining[..2 + args.len()];
         let paint_index = Number(paints.len() as f64);
+        if matches!(name.as_str(), "beginFill" | "beginGradientFill" | "beginTextureFill") {
+            next_group(&mut groups, &mut geometry, &mut carried, &line_style, &pen);
+        }
+        let (x, y) = (pen.x, pen.y);
+        write_shape_geometry_command_end(&mut pen, x, y, name, record, 2);
         match name.as_str() {
             "beginFill" | "beginGradientFill" | "beginTextureFill" => {
                 let paint = match name.as_str() {
@@ -187,6 +214,7 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
             "endFill" => {
                 fill = None;
                 geometry.extend_from_slice(record);
+                next_group(&mut groups, &mut geometry, &mut carried, &line_style, &pen);
             }
             // lineStyle is thickness, packed color, then the five line options; the color slot carries the paint.
             "lineStyle" if args.len() == 7 => {
@@ -246,7 +274,31 @@ fn collect_paints(commands: &[ShapeCommandToken], raster: Transform) -> (Vec<Sha
         }
         remaining = &remaining[record.len()..];
     }
-    (geometry, paints)
+    if geometry.len() > carried {
+        groups.push(geometry);
+    }
+    (groups, paints)
+}
+
+// Ends the current group, unless it holds nothing but what it carried, and starts the next with the line style in
+// effect and the pen where it is.
+fn next_group(
+    groups: &mut Vec<Vec<ShapeCommandToken>>, geometry: &mut Vec<ShapeCommandToken>, carried: &mut usize,
+    line_style: &Option<Vec<ShapeCommandToken>>, pen: &ShapeGeometryEnd,
+) {
+    use ShapeCommandToken::{Number, String as Name};
+    if geometry.len() <= *carried {
+        geometry.clear();
+    } else {
+        groups.push(std::mem::take(geometry));
+    }
+    if let Some(style) = line_style {
+        geometry.extend_from_slice(style);
+    }
+    if pen.x.is_finite() && pen.y.is_finite() {
+        geometry.extend([Name("moveTo".into()), Number(2.0), Number(pen.x), Number(pen.y)]);
+    }
+    *carried = geometry.len();
 }
 
 fn begin_fill(commands: &mut Vec<ShapeCommandToken>, paint: usize) {

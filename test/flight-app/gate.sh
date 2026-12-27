@@ -301,6 +301,8 @@ node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/fl
 node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/flight-app PublicDesktopTextProbe "$out/public-text-native/cpp"
 node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src TextUnderlineCapture "$out/text-underline/hl"
 node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src TextUnderlineCapture "$out/text-underline/cpp"
+node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src GraphicsCommandOrderCapture "$out/graphics-order/hl"
+node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/display-smoke/src GraphicsCommandOrderCapture "$out/graphics-order/cpp"
 node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/hl"
 node lime/tools/flight/build-flight-app.mjs cpp "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderLoopback "$out/url-loader-native/cpp"
 node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/harness/probes NativeURLLoaderWireProbe "$out/url-loader-wire/hl"
@@ -327,6 +329,10 @@ for backend in sdl winit; do
     xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/text-underline/hl/app.hl" "$font"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \
     xvfb-run -a "$out/text-underline/cpp/TextUnderlineCapture" "$font"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/graphics-order/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/graphics-order/hl/app.hl"
+  OPENFL_FLIGHT_TEST_BACKEND="$backend" \
+    xvfb-run -a "$out/graphics-order/cpp/GraphicsCommandOrderCapture"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" LD_LIBRARY_PATH="$out/url-loader-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     node test/harness/native-http-host.mjs xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/url-loader-native/hl/app.hl"
   OPENFL_FLIGHT_TEST_BACKEND="$backend" \

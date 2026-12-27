@@ -5840,3 +5840,14 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
   audio driver no source, played together or alone, has advanced within the test's 50 ms. `AudioSourceTest`'s
   same-mixer-update case needs `lime_sdl_sound` and is classified with item 4. On hxcpp the two classes give the same results (17 of 18 assertions, the
   one failure being that case).
+
+## Desktop Graphics paints in command order (2026-12-27)
+
+The desktop shape rasterizer (`lime/native/flight/desktop-shape-rasterizer`) painted every fill region of a shape,
+then every stroke region, so a line drawn before a later fill showed over it. Flash and stock OpenFL paint in command
+order: each `beginFill`/`endFill` closes a group whose fill is painted and then its lines, and later groups cover
+earlier ones (stock's `CairoGraphics` flushes fills and then strokes at each of them). The rasterizer now splits the
+command stream at the authored fill commands and paints group by group, each new group starting with the line style
+still in effect and a move to the pen. Found through Lime's default icon: its outline stroke was painted over the
+white faces drawn after it. Probe: a stroke-only square, then a white rectangle over its right edge
+(`FFFFFFFF` at the overlap on stock OpenFL 9.5.3 Neko; `FF00FF00` before the change).
