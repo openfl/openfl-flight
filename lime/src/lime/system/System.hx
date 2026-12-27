@@ -380,23 +380,40 @@ class System
 
 	public static function openFile(path:String):Void
 	{
-		openURL(path);
+		if (path != null)
+		{
+			#if (windows && openfl_flight_native_host && (hl || cpp))
+			// Through the shell (SDL_OpenURL's ShellExecute), as stock's lime_system_open_file does, without the
+			// console window cmd shows for a moment
+			lime._internal.flight.FlightDesktopWindowGeometry.openURL(path);
+			#elseif (sys && windows)
+			Sys.command("start", ["", path]);
+			#elseif mac
+			Sys.command("/usr/bin/open", [path]);
+			#elseif linux
+			// Started apart, as xdg-open with no desktop runs the handler in the foreground, and openFile() waited
+			// until the browser or viewer it started was closed (#2632). The path is the shell's argument, not
+			// part of its command
+			Sys.command("/bin/sh", ["-c", '/usr/bin/xdg-open "$$1" >/dev/null 2>&1 &', "sh", path]);
+			#elseif (js && html5)
+			js.Browser.window.open(path, "_blank");
+			#end
+		}
 	}
 
 	public static function openURL(url:String, target:String = "_blank"):Void
 	{
-		if (url == null) return;
-		#if (js && html5)
-		js.Browser.window.open(url, target);
-		#elseif (openfl_flight_native_host && (hl || cpp))
-		lime._internal.flight.FlightDesktopWindowGeometry.openURL(url);
-		#elseif (sys && linux)
-		Sys.command("/usr/bin/xdg-open", [url]);
-		#elseif (sys && mac)
-		Sys.command("/usr/bin/open", [url]);
-		#elseif (sys && windows)
-		Sys.command("start", ["", url]);
-		#end
+		if (url != null)
+		{
+			#if desktop
+			// Only web and mail URLs: a path, a file: URL or another scheme handed on from outside the application
+			// could start a program, as openFile() would (#2629)
+			if (!~/^(https?|mailto):/i.match(url)) return;
+			openFile(url);
+			#elseif (js && html5)
+			js.Browser.window.open(url, target);
+			#end
+		}
 	}
 
 	private static function get_allowScreenTimeout():Bool
