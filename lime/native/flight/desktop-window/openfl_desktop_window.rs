@@ -1554,6 +1554,8 @@ mod x11_window_control {
         maximized: bool,
         // Everyone watching the window: OpenFL and Lime may both watch one borrowed window
         listeners: Vec<(u64, std::sync::Arc<dyn Fn(&'static str) + Send + Sync>)>,
+        // The process that opened the display; see the Drop below
+        owner: u32,
     }
 
     const EXPOSE: i32 = 12;
@@ -1582,6 +1584,7 @@ mod x11_window_control {
                 mapped: false, wm_hidden: false, wm_maximized: false,
                 shown: false, minimized: false, maximized: false,
                 listeners: Vec::new(),
+                owner: std::process::id(),
             };
             // ExposureMask, StructureNotifyMask and PropertyChangeMask
             unsafe { (library.select_input)(display, window, (1 << 15) | (1 << 17) | (1 << 22)) };
@@ -1700,7 +1703,12 @@ mod x11_window_control {
 
     impl Drop for Notices {
         fn drop(&mut self) {
-            unsafe { (self.library.close_display)(self.display) };
+            // Only in the process that opened it. A forked child shares the connection's socket, and a child that
+            // exits without exec (HashLink's process_run does when exec fails) runs this thread's destructors:
+            // closing the display there wrote to the parent's connection and the server dropped it.
+            if std::process::id() == self.owner {
+                unsafe { (self.library.close_display)(self.display) };
+            }
         }
     }
 

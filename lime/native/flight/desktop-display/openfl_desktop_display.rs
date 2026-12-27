@@ -118,7 +118,6 @@ impl DisplayDetails {
 unsafe extern "C" {
     fn SDL_WasInit(flags: u32) -> u32;
     fn SDL_InitSubSystem(flags: u32) -> bool;
-    fn SDL_QuitSubSystem(flags: u32);
     fn SDL_free(pointer: *mut c_void);
     fn SDL_GetCurrentVideoDriver() -> *const c_char;
     fn SDL_GetDisplays(count: *mut i32) -> *mut u32;
@@ -241,14 +240,6 @@ pub unsafe extern "C" fn openfl_desktop_display_unwatch_orientation(pending: *mu
     }
 }
 
-struct TemporaryVideo;
-
-impl Drop for TemporaryVideo {
-    fn drop(&mut self) {
-        unsafe { SDL_QuitSubSystem(SDL_INIT_VIDEO) };
-    }
-}
-
 fn service_keep_awake(host: *mut crate::FfiSdlServiceHostHandle) -> Option<flight_sdk::HostPowerKeepAwakeCapability> {
     if host.is_null() { return None; }
     crate::ffi_resolve_sdl_service_power_keep_awake(unsafe { crate::flight_get_sdl_service_host_power_keep_awake(host) })
@@ -266,14 +257,13 @@ pub unsafe extern "C" fn openfl_desktop_display_set_screen_timeout(host: *mut cr
     service_keep_awake(host).is_some_and(|capability| crate::async_callback::set_ffi_native_display_keep_awake(&capability, !allowed))
 }
 
+// Starts SDL video for a read made before any window, and leaves it running, as Lime's native application keeps it
+// for the application's life. Quitting it again closed the X display other parts of the process still held, and the
+// next frame's event pump then lost its X connection and exited the process.
 fn with_sdl_video<T>(read: impl FnOnce() -> T) -> Option<T> {
-    if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } != 0 {
-        return Some(read());
-    }
-    if !unsafe { SDL_InitSubSystem(SDL_INIT_VIDEO) } {
+    if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } == 0 && !unsafe { SDL_InitSubSystem(SDL_INIT_VIDEO) } {
         return None;
     }
-    let _video = TemporaryVideo;
     Some(read())
 }
 
