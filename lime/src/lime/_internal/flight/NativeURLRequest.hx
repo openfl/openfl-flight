@@ -14,7 +14,8 @@ import sys.thread.Thread;
 @:noCompletion
 class NativeURLRequest
 {
-	private static inline var MAX_REDIRECTS = 20;
+	// Lime 8.4.0 stops a redirect loop where curl does (CURLOPT_MAXREDIRS defaults to 30), so the 31st response fails
+	private static inline var MAX_REDIRECTS = 30;
 	private final cancellation = new RequestCancellation();
 
 	public function new() {}
