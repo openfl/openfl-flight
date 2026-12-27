@@ -11,6 +11,9 @@ import openfl.net._internal.ClassAliases;
 #if !flash
 import openfl.xml._internal.IE4XObject;
 #end
+#if lime
+import lime.system.System;
+#end
 #if (js && html5)
 import js.Browser;
 #end
@@ -256,7 +259,10 @@ class Lib
 	{
 		#if flash
 		return flash.Lib.getTimer();
+		#elseif lime
+		return System.getTimer();
 		#else
+		// The Lime-free npm route: the published package's Lime html5 clock, performance.now()
 		#if js
 		final performance:Dynamic = js.Syntax.code("globalThis.performance");
 		if (performance != null && Reflect.isFunction(performance.now)) return Std.int(performance.now());
@@ -498,7 +504,7 @@ class Lib
 
 		#if flash
 		return flash.Lib.getURL(request, window);
-		#elseif openfl_flight_native_host
+		#else
 		var uri = request.url;
 
 		if (Type.typeof(request.data) == Type.ValueType.TObject)
@@ -522,7 +528,12 @@ class Lib
 			}
 		}
 
-		lime._internal.flight.FlightDesktopWindowGeometry.openURL(uri);
+		#if lime
+		System.openURL(uri, window);
+		#elseif js
+		// The Lime-free npm route opens it as the published package's Lime html5 System.openURL does
+		js.Browser.window.open(uri, window);
+		#end
 		#end
 	}
 
