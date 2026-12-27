@@ -94,7 +94,10 @@ class Window #if !flash extends LimeWindow #end
 	@:noCompletion private var __height:Int;
 	@:noCompletion private var __maximized:Bool;
 	@:noCompletion private var __minimized:Bool;
+	#if !(lime >= "8.4.0-rc.1")
+	// lime.ui.Window declares it in the Lime 8.4 mode
 	@:noCompletion private var __scale:Float;
+	#end
 	@:noCompletion private var __textInputEnabled:Bool;
 	@:noCompletion private var __title:String;
 	@:noCompletion private var __visible:Bool;
@@ -111,12 +114,6 @@ class Window #if !flash extends LimeWindow #end
 	#end
 	#if openfl_flight_web
 	private var __webWindow:FlightWebWindow;
-	#if lime_flight
-	@:noCompletion private var __backend(get, never):lime._internal.flight.WindowHost.WindowOperations;
-
-	private inline function get___backend():lime._internal.flight.WindowHost.WindowOperations
-		return __sharedWindow.operations;
-	#end
 	private var __webTextInput:FlightWebTextInput;
 	private var __webCursor:flight.esm.types.interaction.Types.CursorBackend;
 	private var __ownsWebCanvas:Bool;

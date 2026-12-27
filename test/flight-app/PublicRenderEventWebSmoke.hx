@@ -81,8 +81,9 @@ class PublicRenderEventWebSmoke
 		});
 
 		var frames = 0;
-		Signals.connectSignal(cast window.onRender, _ -> {
-			final gl = window.context.webgl;
+		window.onRender.add(_ -> {
+			// lime.graphics.WebGLRenderContext, as stock; the checks read pixels through the browser context it wraps
+			final gl:GL = cast window.context.webgl;
 			switch (frames++)
 			{
 				case 0:

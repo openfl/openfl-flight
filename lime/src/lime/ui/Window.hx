@@ -704,13 +704,25 @@ class Window
 			final metrics = host.operations.measure();
 			final x = record.x * metrics.width;
 			final y = record.y * metrics.height;
-			switch (record.action)
+			// The emulated mouse events come from the host, like those dispatchMouse sends
+			final previous = __dispatchingHostMouse;
+			__dispatchingHostMouse = true;
+			try
 			{
-				case START: onMouseDown.dispatch(x, y, 0);
-				case MOVE: onMouseMove.dispatch(x, y);
-				case END: onMouseUp.dispatch(x, y, 0);
-				case CANCEL:
+				switch (record.action)
+				{
+					case START: onMouseDown.dispatch(x, y, 0);
+					case MOVE: onMouseMove.dispatch(x, y);
+					case END: onMouseUp.dispatch(x, y, 0);
+					case CANCEL:
+				}
 			}
+			catch (error:haxe.Exception)
+			{
+				__dispatchingHostMouse = previous;
+				throw error;
+			}
+			__dispatchingHostMouse = previous;
 			if (record.action == END || record.action == CANCEL) primaryTouch = null;
 		}
 		#end

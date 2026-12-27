@@ -266,7 +266,7 @@ class PublicStageWebSmoke
 
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var step = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			switch (step++)
 			{
 				case 0:
@@ -354,7 +354,7 @@ class PublicStageWebSmoke
 		var step = 0;
 		var snapshot:Array<Dynamic> = null;
 		var previous:flight.esm.types.render_contract.Types.RenderCache = null;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			final entry = @:privateAccess frame.bitmapCaches.entries.get(shape);
 			switch (step++)
 			{
@@ -417,7 +417,7 @@ class PublicStageWebSmoke
 		final gl:Dynamic = frame.context;
 		var step = 0;
 		var originalCache:Array<Dynamic> = null;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			switch (step++)
 			{
 				case 0:
@@ -482,7 +482,7 @@ class PublicStageWebSmoke
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		final pixels = new Uint8Array(4);
 		var step = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (step > 4) return;
 			gl.readPixels(128, gl.drawingBufferHeight - 69 - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 			switch (step++)
@@ -537,7 +537,7 @@ class PublicStageWebSmoke
 		root.addChild(copy);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var step = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			switch (step++)
 			{
 				case 0:
@@ -590,7 +590,7 @@ class PublicStageWebSmoke
 		overlay.fillRect(new Rectangle(0, 0, 2, 1), 0x80003000);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var step = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			switch (step++)
 			{
 				case 0:
@@ -659,7 +659,7 @@ class PublicStageWebSmoke
 		root.addChild(shape);
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var step = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			switch (step++)
 			{
 				case 0:
@@ -712,7 +712,7 @@ class PublicStageWebSmoke
 
 		final gl:Dynamic = (@:privateAccess window.__webWindow.frame).context;
 		var frame = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (frame++ != 1) return;
 			checkCachePixel(gl, 15, 61, 0xCC4422);
 			checkCachePixel(gl, 23, 61, 0x111111);
@@ -751,7 +751,7 @@ class PublicStageWebSmoke
 		final stock = [colors[0], colors[0], colors[0], colors[0], 0x111111];
 		final flash:Array<Array<Int>> = [[for (_ in colors) colors[0]], [for (_ in colors) 0x884488], colors, colors, colors];
 		var step = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (step > nextModes.length + 1) return;
 			for (x in 147...151) checkCachePixel(gl, x, 83, flash[step][x - 147]);
 			if (step < nextModes.length)
@@ -859,7 +859,7 @@ class PublicStageWebSmoke
 		root.removeChild(otherParent);
 
 		var frame = 0;
-		Signals.connectSignalTracked(cast root.stage.window.onRender, _ -> {
+		root.stage.window.onRender.add(_ -> {
 			switch (frame++)
 			{
 				case 0:

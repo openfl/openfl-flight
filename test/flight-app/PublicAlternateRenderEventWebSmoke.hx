@@ -21,7 +21,7 @@ class PublicAlternateRenderEventWebSmoke
 	{
 		final host = Browser.document.createDivElement();
 		Browser.document.body.appendChild(host);
-		final window = new Application().createWindow({width: 64, height: dom ? 32 : 49, element: host, renderer: dom ? "dom" : "canvas"});
+		final window = new Application().createWindow(cast {width: 64, height: dom ? 32 : 49, element: host, renderer: dom ? "dom" : "canvas"});
 		final object = new Sprite();
 		object.x = 8;
 		object.y = 4;
@@ -63,7 +63,7 @@ class PublicAlternateRenderEventWebSmoke
 			cleared = true;
 			cast(event.renderer, DOMRenderer).clearStyle(element);
 		});
-		Signals.connectSignal(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (shape.graphics.__dirty || shape.graphics.__softwareDirty || !shape.graphics.__hardwareDirty)
 				throw "The alternate renderer did not acknowledge the Graphics software draw.";
 			if (!dom)

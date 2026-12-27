@@ -50,7 +50,7 @@ class Stage3DZoomProbe
 				paint();
 			});
 			paint();
-			Signals.connectSignal(cast window.onRender, _ -> {
+			window.onRender.add(_ -> {
 				if (checked == index) return;
 				checked = index;
 				for (slot in 0...layers.length)

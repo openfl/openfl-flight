@@ -113,7 +113,7 @@ class PublicStageAppearanceWebSmoke
 		var inherited = true;
 		var cached = false;
 		var shaderPhase = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (shape.graphics.__dirty || shape.graphics.__hardwareDirty || !shape.graphics.__softwareDirty)
 				throw "The browser Stage did not acknowledge the solid Graphics mesh independently of the software raster.";
 			check(18, 20, 48, 84, 96);

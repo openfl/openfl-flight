@@ -90,7 +90,7 @@ class Stage3DDomProbe
 			#if harness_capture
 			window.onRender.add(_ -> checkFrame());
 			#else
-			flight.esm.Signals.connectSignal(cast window.onRender, _ -> checkFrame());
+			window.onRender.add(_ -> checkFrame());
 			#end
 		});
 		layer.requestContext3D();

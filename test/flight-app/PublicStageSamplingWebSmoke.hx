@@ -33,7 +33,7 @@ class PublicStageSamplingWebSmoke
 		final app = new Application();
 		final host = Browser.document.createDivElement();
 		Browser.document.body.appendChild(host);
-		final window = app.createWindow({width: 160, height: 100, element: host, renderer: renderer, context: {background: 0x202020}});
+		final window = app.createWindow(cast {width: 160, height: 100, element: host, renderer: renderer, context: {background: 0x202020}});
 		final stage = window.stage;
 		stage.frameRate = 45;
 		if (window.frameRate != 45) throw "Stage frameRate did not reach the browser window.";
@@ -81,7 +81,7 @@ class PublicStageSamplingWebSmoke
 		}
 		var initialText:Uint8Array = null;
 		var phase = 0;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (gl != null)
 			{
 				checkSample(readPixels(9, 46, 1, 1), phase != 1, "WebGL Bitmap");

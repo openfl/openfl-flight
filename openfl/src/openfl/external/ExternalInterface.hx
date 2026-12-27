@@ -317,12 +317,15 @@ import openfl.Lib;
 	#if (js && html5)
 	private static function __getWindowElement():js.html.Element
 	{
-		final window = Lib.application?.window;
-		if (window == null) return null;
 		#if openfl_flight_web
+		// Lib.application.window is typed lime.ui.Window, as in stock OpenFL; the application's window is openfl's
+		final window:openfl.display.Window = cast Lib.application?.window;
+		if (window == null) return null;
 		final element:js.html.Element = Reflect.field(@:privateAccess window.__attributes, "element");
 		return element ?? (@:privateAccess window.__webWindow)?.canvas;
 		#else
+		final window = Lib.application?.window;
+		if (window == null) return null;
 		return window.element;
 		#end
 	}

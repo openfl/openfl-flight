@@ -25,7 +25,7 @@ class CanvasCommitBench
 		final app = new Application();
 		final host = js.Browser.document.createDivElement();
 		js.Browser.document.body.appendChild(host);
-		final window = app.createWindow({width: 640, height: 480, element: host, renderer: "webgl", frameRate: 60, context: {background: 0x203040}});
+		final window = app.createWindow(cast {width: 640, height: 480, element: host, renderer: "webgl", frameRate: 60, context: {background: 0x203040}});
 		final stage = window.stage;
 		final shapes:Array<Shape> = [];
 		final fields:Array<TextField> = [];

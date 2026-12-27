@@ -22,7 +22,8 @@ class PublicDesktopTextProbe
 		final app = new Application();
 		final window = app.createWindow(cast {title: "OpenFL desktop text", width: 240, height: 182,
 			storageRoot: Sys.args()[1], flightBackend: backend});
-		final composition = {x: 20.5, y: 20.5, width: 180.0, height: 36.0};
+		// lime.ui.Window.setTextInputRect, which openfl.display.Window inherits, as in stock OpenFL
+		final composition = new lime.math.Rectangle(20.5, 20.5, 180.0, 36.0);
 		if (window.setTextInputRect(composition) != composition || window.setTextInputRect(null) != null)
 			throw "The native window did not preserve the supplied composition rectangle.";
 		final root = Lib.current;

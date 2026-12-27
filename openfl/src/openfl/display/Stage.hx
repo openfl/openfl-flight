@@ -845,9 +845,10 @@ class Stage extends DisplayObjectContainer #if !flash implements IModule #end
 			addChild(openfl.Lib.current);
 		}
 		#if (!(!lime_flight && lime) && !openfl_flight_native_host)
-		if (window != null && window.onFullscreen != null)
+		// lime's onFullscreen, like stock Lime's, fires only on entry; the host signal also reports the exit
+		if (window != null && @:privateAccess window.host != null)
 		{
-			FlightSignals.connectSignal(cast window.onFullscreen, cast __onFlightWindowFullscreen);
+			@:privateAccess window.host.fullscreenChanged.subscribe(_ -> __onFlightWindowFullscreen());
 		}
 		#end
 		#if (openfl_flight_web && (commonjs || openfljs))

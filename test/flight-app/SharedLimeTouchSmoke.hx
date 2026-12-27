@@ -30,11 +30,8 @@ class SharedLimeTouchSmoke
 		attributes.flightBackend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		#end
 		final window = app.createWindow(attributes);
-		#if harness_capture
-		final shared = window;
-		#else
-		final shared = limeApp.window;
-		#end
+		// openfl's Window is the lime Window, as in stock OpenFL; the separate lime Application owns none
+		final shared:lime.ui.Window = window;
 		final limeTouches:Array<String> = [];
 		final mouse:Array<String> = [];
 		var first:Touch = null;

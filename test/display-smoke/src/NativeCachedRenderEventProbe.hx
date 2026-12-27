@@ -116,7 +116,7 @@ class NativeCachedRenderEventProbe
 			#end
 		});
 		#if js
-		Signals.connectSignal(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (frame != 5) return;
 			final gl:Dynamic = window.context.webgl;
 			final pixels = new Uint8Array(128 * 64 * 4);

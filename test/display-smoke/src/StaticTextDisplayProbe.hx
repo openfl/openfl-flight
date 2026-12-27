@@ -88,7 +88,7 @@ class StaticTextDisplayProbe
 		#if js
 		final gl:Dynamic = window.context.webgl;
 		final pixel = new Uint8Array(4);
-		Signals.connectSignal(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			function checkPixel(x:Int, y:Int, expected:Int):Void
 			{
 				gl.readPixels(x, gl.drawingBufferHeight - y - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);

@@ -26,7 +26,7 @@ class PortableDrawStageProbe
 		final app = new Application();
 		final host = Browser.document.createDivElement();
 		Browser.document.body.appendChild(host);
-		final window = app.createWindow({width: PITCH * cases.length, height: height, element: host, renderer: "webgl",
+		final window = app.createWindow(cast {width: PITCH * cases.length, height: height, element: host, renderer: "webgl",
 			context: {background: PortableDrawProbe.BACKGROUND & 0xFFFFFF}});
 		final gl:RenderingContext = (@:privateAccess window.__webWindow).frame.context;
 		if (gl == null) throw "The Stage did not create a WebGL context.";
@@ -40,7 +40,7 @@ class PortableDrawStageProbe
 			Lib.current.addChild(holder);
 		}
 		var done = false;
-		Signals.connectSignalTracked(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			if (done) return;
 			done = true;
 			final stride = PITCH * cases.length;

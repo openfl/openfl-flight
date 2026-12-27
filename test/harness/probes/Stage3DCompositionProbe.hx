@@ -1,6 +1,4 @@
 #if openfl_flight_web
-import flight.esm.Signals;
-import flight.esm.types.signals.Types.SignalConnection;
 import js.lib.Uint8Array as UInt8Array;
 import openfl.Lib;
 import openfl.display.Application;
@@ -29,7 +27,7 @@ class Stage3DCompositionProbe extends Sprite
 	private var layer:Stage3D;
 	private var frame = 0;
 	#if openfl_flight_web
-	private var renderConnection:SignalConnection;
+	private var renderListener:lime.graphics.RenderContext->Void;
 
 	static function main():Void
 	{
@@ -116,7 +114,8 @@ class Stage3DCompositionProbe extends Sprite
 		context.present();
 		texture.dispose();
 		#if openfl_flight_web
-		renderConnection = Signals.connectSignalTracked(cast stage.window.onRender, (render:lime._internal.flight.HostRenderContext) -> check(render.webgl));
+		renderListener = render -> check(render.webgl);
+		stage.window.onRender.add(renderListener);
 		#else
 		stage.window.onRender.add(checkLime, false, -100);
 		#end
@@ -380,7 +379,7 @@ class Stage3DCompositionProbe extends Sprite
 				expect(70, 41, 17, 17, 17);
 				if (gl.getError() != gl.NO_ERROR) throw "Stage3D presentation reported a GL error";
 				#if openfl_flight_web
-				Signals.disconnectSignalConnection(renderConnection);
+				stage.window.onRender.remove(renderListener);
 				checkContextRecovery(gl);
 				#else
 				stage.window.onRender.remove(checkLime);
@@ -409,7 +408,7 @@ class Stage3DCompositionProbe extends Sprite
 		if (loss == null) throw "The WebGL context loss test requires WEBGL_lose_context.";
 		var lost = false;
 		layer.removeEventListener(Event.CONTEXT3D_CREATE, draw);
-		Signals.connectSignal(cast window.onRenderContextLost, _ -> {
+		window.onRenderContextLost.add(() -> {
 			if (window.context != null || layer.context3D != null || oldContext.driverInfo != driver + " (Disposed)")
 				throw "The Stage3D context survived the loss notification.";
 			lost = true;
@@ -417,6 +416,7 @@ class Stage3DCompositionProbe extends Sprite
 			// Run a create notification as if its timer had been queued just before the loss.
 			haxe.Timer.delay(() -> @:privateAccess layer.__dispatchCreate(), 1);
 			haxe.Timer.delay(() -> loss.restoreContext(), 100);
+			return;
 		});
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
 			final context = layer.context3D;
@@ -443,11 +443,11 @@ class Stage3DCompositionProbe extends Sprite
 			context.present();
 			layer.visible = true;
 		});
-		Signals.connectSignal(cast window.onRenderContextRestored, (restored:lime._internal.flight.HostRenderContext) -> {
+		window.onRenderContextRestored.add((restored:lime.graphics.RenderContext) -> {
 			final context = layer.context3D;
 			if (restored.webgl != gl || context == null || context == oldContext) throw "Render context restoration preceded Stage3D recreation.";
-			renderConnection = Signals.connectSignalTracked(cast window.onRender, _ -> {
-				Signals.disconnectSignalConnection(renderConnection);
+			renderListener = _ -> {
+				window.onRender.remove(renderListener);
 				final pixel = new UInt8Array(4);
 				gl.readPixels(Std.int(33 * window.scale), gl.drawingBufferHeight - Std.int(23 * window.scale) - 1, 1, 1, gl.RGBA,
 					gl.UNSIGNED_BYTE, pixel);
@@ -465,7 +465,8 @@ class Stage3DCompositionProbe extends Sprite
 				if (layer.context3D != null || context.driverInfo != driver + " (Disposed)")
 					throw "Closing the window left the recreated context active.";
 				reportPass();
-			});
+			};
+			window.onRender.add(renderListener);
 		});
 		loss.loseContext();
 	}

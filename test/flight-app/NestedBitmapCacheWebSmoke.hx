@@ -39,7 +39,7 @@ class NestedBitmapCacheWebSmoke
 			if (actual != expected) throw 'Unexpected nested bitmap cache pixel at $x. Expected $expected, got $actual.';
 		}
 		var frame = 0;
-		Signals.connectSignal(cast window.onRender, _ -> {
+		window.onRender.add(_ -> {
 			switch (++frame)
 			{
 				case 1:

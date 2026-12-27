@@ -80,7 +80,7 @@ class ConvolutionPreserveAlphaProbe
 			#end
 		}
 		#if openfl_flight_web
-		flight.esm.Signals.connectSignal(cast window.onRender, _ -> sample());
+		window.onRender.add(_ -> sample());
 		#elseif js
 		window.onRender.add(_ -> sample(), false, -1000);
 		app.exec();
