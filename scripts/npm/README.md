@@ -133,7 +133,7 @@ ruling, 2026-12-18). [haxe-externs.mjs](haxe-externs.mjs) completes them at
 build time, keeping the published files and their documentation:
 
 - It adds each member of the OpenFL 9.5.2 JavaScript public API snapshot
-  (`test/fixtures/openfl-9.5.2-public-api.json`) that an extern lacks. The
+  (`test/fixtures/openfl-9.5.3-public-api.json`) that an extern lacks. The
   declaration comes from the snapshot, so it cannot drift. The build fails if
   the bundle lacks a member the snapshot lists. A member whose type the package
   ships no extern or module for, such as `TextField.styleSheet`, is reported

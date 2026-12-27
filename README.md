@@ -4,8 +4,8 @@ This repository holds two Haxe libraries over [Flight](https://github.com/flight
 
 | Directory | Haxelib | What it is |
 | --- | --- | --- |
-| [`openfl/`](openfl) | `openfl` | openfl-flight: the OpenFL 9.5.2 public API on Flight. Depends on lime, as stock OpenFL does. |
-| [`lime/`](lime) | `lime` | lime-flight: the Lime public API, the `lime` tools and the Flight host layer (native bindings and app build tooling). Works without openfl-flight. |
+| [`openfl/`](openfl) | `openfl` | openfl-flight: the OpenFL 9.5.3 public API on Flight. Depends on lime, as stock OpenFL does. |
+| [`lime/`](lime) | `lime` | lime-flight: the Lime 8.4.0 public API, the `lime` tools and the Flight host layer (native bindings and app build tooling). Works without openfl-flight. |
 
 `lime/native/flight/` holds the Flight patches and native overlays lime-flight's tools build Flight's desktop
 library with; `test/`, `scripts/` and `agents/` serve the whole repository. See
@@ -94,8 +94,10 @@ declarations and additions absent from the
 and declaration metadata are part of the comparison. Files in underscore-prefixed
 implementation packages and private types are outside the public surface.
 
-Set `OPENFL_952_HAXELIB` to an unmodified OpenFL 9.5.2 haxelib checkout if
-the exact package is unavailable through `haxelib libpath openfl:9.5.2`.
+Set `OPENFL_HAXELIB_REFERENCE` to an unmodified OpenFL 9.5.3 haxelib checkout if
+the exact package is unavailable through `haxelib libpath openfl:9.5.3`.
+The npm route stays on the published `openfl` 9.5.2 package until openfl-js
+publishes 9.5.3; OpenFL 9.5.3 changes no public API.
 Use that source to produce the portable snapshot from the OpenFL adapter root.
 With the source available, the check also captures it and fails if the
 committed snapshot differs, so the snapshot and source modes check the same
@@ -106,7 +108,7 @@ node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" build/public-api-diff.
 ```
 
 The comparison writes its report even when drift makes the command fail.
-Commit the generated `test/fixtures/openfl-9.5.2-public-api.json` to enable
+Commit the generated `test/fixtures/openfl-9.5.3-public-api.json` to enable
 offline checks without the full source checkout. When both the source and
 snapshot are unavailable, the gate writes an incomplete report from the npm
 release's Haxe externs and TypeScript declarations and returns a failure.

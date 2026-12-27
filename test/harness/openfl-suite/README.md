@@ -10,9 +10,9 @@ the original `project.xml` and supplies a deterministic output directory and
 Lime's default `MyApplication` name when upstream omits the file name.
 
 Use the project's pinned Haxe, hxcpp, hxp and format setup. Pass local
-library roots with `--library NAME=PATH`. For stock Lime 8.4, pass the
-offline dependency ZIPs with the same option and its verified release ZIP
-with `--lime84`. The Flight native route uses an extracted desktop SDK.
+library roots with `--library NAME=PATH`. Every route takes the verified
+stock Lime 8.4.0 release ZIP with `--lime84`; stock routes also take its
+offline dependency ZIPs with `--library`. The Flight native route uses an extracted desktop SDK.
 Flight Chromium uses the matching Flight package and a clean `--flight-hx`
 checkout. Set `--chromium` to the configured Chromium executable or wrapper.
 Flight web routes need WebGL2. Where SwiftShader cannot start, as in the
@@ -25,13 +25,13 @@ browser outputs when the system temporary directory is small.
 
 ```sh
 suite=test/harness/openfl-suite/run.py
-python3 "$suite" 9.5.2 stock-hl build/openfl-suite/geom-stock geom \
-  --lime83 "$SUITE_LIME83" --openfl-archive "$SUITE_OPENFL95" \
+python3 "$suite" 9.5.3 stock-hl build/openfl-suite/geom-stock geom \
+  --lime84 "$SUITE_LIME84" --openfl-archive "$SUITE_OPENFL95" \
   --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
   --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP"
 
-python3 "$suite" 9.5.2 flight-sdl-hl build/openfl-suite/geom-flight geom \
-  --lime83 "$SUITE_LIME83" --flight-sdk "$SUITE_FLIGHT_DESKTOP" \
+python3 "$suite" 9.5.3 flight-sdl-hl build/openfl-suite/geom-flight geom \
+  --lime84 "$SUITE_LIME84" --flight-sdk "$SUITE_FLIGHT_DESKTOP" \
   --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
   --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP" \
   --stock-results build/openfl-suite/geom-stock/results.json
@@ -40,11 +40,11 @@ python3 "$suite" 9.5.2 flight-sdl-hl build/openfl-suite/geom-flight geom \
 The native route names cover `stock-hl`, `stock-cpp`, `flight-sdl-hl`,
 `flight-sdl-cpp`, `flight-winit-hl` and `flight-winit-cpp`. Browser route names
 are `stock-chromium` and `flight-chromium`. The `9.6.0-dev` edition selects
-`ca023f9` with its own stock pair. The 9.5.2 API gate and behavior fixtures
+`ca023f9` with its own stock pair. The 9.5.3 API gate and behavior fixtures
 stay in their established locations. Separate output directories preserve
 first attempts and retries.
 
-`flight-lime-chromium` builds the unchanged OpenFL 9.5.2 source archive over
+`flight-lime-chromium` builds the unchanged OpenFL 9.5.3 source archive over
 lime-flight and the Flight web package, the stock-OpenFL-over-lime-flight
 parity gate. [lime-browser.sh](lime-browser.sh) runs it and the paired
 HaxeFlixel demos with repository-relative inputs.
@@ -57,8 +57,8 @@ The runner still checks the archive hash. The Chromium result provides the
 same edition's paired stock baseline. Extern gaps are recorded in `build.log`.
 
 ```sh
-python3 "$suite" 9.5.2 flight-npm-esm build/openfl-suite/errors-npm errors \
-  --lime83 "$SUITE_LIME83" --utest-archive "$SUITE_UTEST" \
+python3 "$suite" 9.5.3 flight-npm-esm build/openfl-suite/errors-npm errors \
+  --lime84 "$SUITE_LIME84" --utest-archive "$SUITE_UTEST" \
   --flight-hx "$FLIGHT_HX_ROOT" --npm-reference "$OPENFL_NPM_ARCHIVE" \
   --npm-package "$OPENFL_FLIGHT_NPM" \
   --stock-results build/openfl-suite/errors-stock-chromium/results.json

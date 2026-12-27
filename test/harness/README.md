@@ -30,7 +30,7 @@ haxelibs must be installed before running the command.
 Capture logs print the resolved OpenFL source path. Capture rejects the
 adapter checkout and packages without a matching OpenFL 9.5.2 manifest.
 Use an isolated haxelib registry when keeping the adapter dev registration
-active. When recorded, `test/harness/openfl-9.5.2-source.sha256` also
+active. When recorded, `test/harness/openfl-9.5.3-source.sha256` also
 pins the resolved source tree. See the
 [fixture provenance audit](../../agents/fixture-provenance.md) before
 regenerating any existing fixture.

@@ -722,7 +722,7 @@ function relativeDeclaration(filename, specifier) {
 // The published Haxe externs, completed against the OpenFL 9.5.2 public API and the built bundle.
 function writeHaxeExterns() {
   const published = new Map(haxeExterns(path.join(reference, 'lib/openfl')).map(filename => [filename, readDeclaration(filename, haxeOverrides)]));
-  const snapshot = JSON.parse(readFileSync(path.join(root, 'test/fixtures/openfl-9.5.2-public-api.json'), 'utf8')).profiles.javascript;
+  const snapshot = JSON.parse(readFileSync(path.join(root, 'test/fixtures/openfl-9.5.3-public-api.json'), 'utf8')).profiles.javascript;
   const declarations = snapshot.declarations;
   const modules = moduleTypes(path.join(output, 'lib/openfl'));
   // Every snapshot abstract's members, so an enum generated for a module or a reference has its openfljs values.

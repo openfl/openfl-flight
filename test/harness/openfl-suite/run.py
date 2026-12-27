@@ -22,7 +22,7 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 PINS = json.loads((HERE.parent / "vendored-sources.json").read_text())
-EDITIONS = {"9.5.2": "openfl-9.5.2", "9.6.0-dev": "openfl-9.6.0-dev-ca023f9"}
+EDITIONS = {"9.5.3": "openfl-9.5.3", "9.6.0-dev": "openfl-9.6.0-dev-ca023f9"}
 ROUTES = ("stock-hl", "stock-cpp", "stock-chromium", "flight-sdl-hl", "flight-sdl-cpp",
           "flight-winit-hl", "flight-winit-cpp", "flight-chromium", "flight-npm-esm", "flight-lime-chromium")
 MARKER = "OPENFL_SUITE_RESULT "
@@ -34,8 +34,7 @@ def arguments():
     parser.add_argument("route", choices=ROUTES)
     parser.add_argument("output", type=Path)
     parser.add_argument("projects", nargs="+")
-    parser.add_argument("--lime83", type=Path, required=True, help="extracted stock Lime 8.3.2 release")
-    parser.add_argument("--lime84", type=Path, help="stock Lime 8.4.0-rc.1 release zip")
+    parser.add_argument("--lime84", type=Path, required=True, help="stock Lime 8.4.0 release zip")
     parser.add_argument("--openfl-archive", type=Path, help="pinned stock OpenFL source archive")
     parser.add_argument("--utest-archive", type=Path, required=True, help="pinned utest 1.13.2 zip")
     parser.add_argument("--library", action="append", default=[], metavar="NAME=PATH",
@@ -60,17 +59,6 @@ def archive_check(path, expected):
         raise ValueError(f"Unexpected archive hash for {path}: {actual}")
 
 
-def lime83_check(root):
-    source = root / "src/lime"
-    files = sorted((path for path in source.rglob("*") if path.is_file()),
-                   key=lambda path: path.relative_to(source).as_posix())
-    inventory = "\n".join(f"{path.relative_to(source).as_posix()}\0{hashlib.sha256(path.read_bytes()).hexdigest()}"
-                          for path in files)
-    expected = (HERE.parent / "lime-8.3.2-source.sha256").read_text().strip()
-    if hashlib.sha256(inventory.encode()).hexdigest() != expected:
-        raise ValueError(f"Lime 8.3.2 source hash does not match at {root}")
-
-
 def extract_zip(archive, destination):
     with ZipFile(archive) as source:
         source.extractall(destination)
@@ -93,17 +81,14 @@ def prepare(options, work):
     npm = options.route == "flight-npm-esm"
     root = work / "openfl"
     root.mkdir()
-    lime83 = options.lime83.resolve()
-    lime83_check(lime83)
-    lime = lime83 if stock else REPO / "lime"
+    archive_check(options.lime84, PINS["OpenFL suite Lime 8.4 release"]["sha256"])
+    lime84 = extract_zip(options.lime84, work / "lime84")
+    lime = lime84 if stock else REPO / "lime"
     # flight-lime-chromium is stock OpenFL from the pinned archive over lime-flight and the Flight web package.
     if stock or options.route == "flight-lime-chromium":
         archive_check(options.openfl_archive, PINS[EDITIONS[options.edition]]["sha256"])
         with tarfile.open(options.openfl_archive) as source:
             source.extractall(root, members=(entry for entry in source if entry.name.split("/")[0] != "tests"), filter="data")
-        if stock and options.edition == "9.6.0-dev":
-            archive_check(options.lime84, PINS["OpenFL suite Lime 8.4 release"]["sha256"])
-            lime = extract_zip(options.lime84, work / "lime84")
     elif npm:
         archive_check(options.npm_reference, PINS["OpenFL suite npm reference"]["sha256"])
         if not options.npm_package or not options.flight_hx:
@@ -111,7 +96,7 @@ def prepare(options, work):
     else:
         library = REPO / "openfl"
         manifest = json.loads((library / "haxelib.json").read_text())
-        manifest.update(name="openfl", version="9.5.2")
+        manifest.update(name="openfl", version="9.5.3")
         (root / "haxelib.json").write_text(json.dumps(manifest))
         for source in library.iterdir():
             if source.name != "haxelib.json":
@@ -149,10 +134,10 @@ def prepare(options, work):
                 raise ValueError(f"Expected {name} {PINS[name]['version']} at {library}")
         register(registry, name, library)
     env = os.environ.copy()
-    env.update(HAXELIB_PATH=str(registry), LIME_TOOLS_SUPPORT=str(lime83 / "src"),
+    env.update(HAXELIB_PATH=str(registry),
                SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_VIDEODRIVER="x11", SDL_VIDEO_DRIVER="x11")
     if options.route.endswith("-hl"):
-        runtime = lime / "templates/bin/hl/Linux64" if stock else lime83 / "templates/bin/hl/Linux64"
+        runtime = lime84 / "templates/bin/hl/Linux64"
         for name in ("PATH", "LD_LIBRARY_PATH"):
             env[name] = os.pathsep.join([str(runtime), *filter(None, [env.get(name)])])
     if not stock and not npm:

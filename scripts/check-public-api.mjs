@@ -9,8 +9,12 @@ import { pathToFileURL } from 'node:url';
 const repo = path.resolve(import.meta.dirname, '..');
 const publicRoot = path.join(repo, 'openfl/src/openfl');
 const openflLibrary = path.join(repo, 'openfl');
-const snapshot = path.join(repo, 'test/fixtures/openfl-9.5.2-public-api.json');
-const sourcePin = path.join(repo, 'test/harness/openfl-9.5.2-source.sha256');
+// The Haxe-route reference is OpenFL 9.5.3; the npm route stays on the published 9.5.2 package until openfl-js
+// publishes 9.5.3 (review ruling, 2026-12-26).
+const openflVersion = '9.5.3';
+const npmVersion = '9.5.2';
+const snapshot = path.join(repo, `test/fixtures/openfl-${openflVersion}-public-api.json`);
+const sourcePin = path.join(repo, `test/harness/openfl-${openflVersion}-source.sha256`);
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
 // OpenFL 9.6 API is additive: a declaration absent from 9.5.2 passes only when it matches the pinned 9.6.0-dev snapshot.
@@ -20,7 +24,7 @@ const limeRoute = ['--lime-reference', '--lime-api'].includes(process.argv[2]) ?
 const openfl96Reference = process.argv[2] === '--openfl-96-reference';
 const args = process.argv.slice(limeRoute || openfl96Reference ? 3 : 2);
 const versionOption = limeRoute ? args.indexOf('--lime-version') : -1;
-const limeVersion = versionOption < 0 ? '8.3.2' : args.splice(versionOption, 2)[1];
+const limeVersion = versionOption < 0 ? '8.4.0' : args.splice(versionOption, 2)[1];
 const [sourceDirectory, reportPath, mode, npmArtifact] = args;
 const differences = [];
 const advisory = [];
@@ -30,7 +34,7 @@ if (openfl96Reference) {
   }
   writeOpenfl96Snapshot();
 } else if (limeRoute) {
-  if (!sourceDirectory || !reportPath || args.length > 3 || !['8.3.2', '8.4.0-rc.1'].includes(limeVersion) ||
+  if (!sourceDirectory || !reportPath || args.length > 3 || limeVersion !== '8.4.0' ||
       (mode && (mode !== '--write-snapshot' || limeRoute !== '--lime-reference'))) {
     throw new Error('Usage: node scripts/check-public-api.mjs --lime-reference <pinned Lime root> <report file> [--write-snapshot], or --lime-api <candidate root> <report file>. Both accept --lime-version <version>.');
   }
@@ -41,7 +45,7 @@ if (openfl96Reference) {
   }
   const npmRoot = path.resolve(sourceDirectory);
   const npm = JSON.parse(readFileSync(path.join(npmRoot, 'package.json'), 'utf8'));
-  if (npm.name !== 'openfl' || npm.version !== '9.5.2') throw new Error('Use the published OpenFL 9.5.2 npm reference.');
+  if (npm.name !== 'openfl' || npm.version !== npmVersion) throw new Error(`Use the published OpenFL ${npmVersion} npm reference.`);
   if (mode === '--npm-artifact') await checkNpm(npmRoot);
   else checkHaxe(npmRoot);
 }
@@ -58,7 +62,7 @@ async function checkNpm(npmRoot) {
     }
     compare(profile, published, built);
   }
-  writeReport('PASS OpenFL 9.5.2 npm TypeScript declarations');
+  writeReport(`PASS OpenFL ${npmVersion} npm TypeScript declarations`);
 }
 
 function checkLime() {
@@ -66,8 +70,7 @@ function checkLime() {
   const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
   const source = realpathSync(path.join(root, metadata.classPath || 'src', 'lime'));
   const pinned = readFileSync(path.join(repo, `test/harness/lime-${limeVersion}-source.sha256`), 'utf8').trim();
-  const snapshotVersion = limeVersion === '8.4.0-rc.1' ? '8.4.0' : limeVersion;
-  const fixture = path.join(repo, `test/fixtures/lime-${snapshotVersion}-public-api.json`);
+  const fixture = path.join(repo, `test/fixtures/lime-${limeVersion}-public-api.json`);
   let summary = [];
   const profiles = {
     javascript: ['-js', '/dev/null', '-D', 'html5', '-D', 'lime_webgl'],
@@ -110,15 +113,10 @@ function checkLime() {
 function limeCoverage(profile, reference, candidate) {
   const owners = { builder: [0, 0], builder2: [0, 0], builder3: [0, 0], integration: [0, 0] };
   const packages = new Map();
-  const devices = /^(Gamepad|GamepadAxis|GamepadButton|Haptic|Joystick|JoystickHatPosition|Touch)$/u;
   const asyncTypes = /^(Event|Future|Promise|Timer|Thread|Worker)/u;
   for (const [name, signatures] of Object.entries(reference.declarations)) {
     const [, namespace, type] = name.split('.');
-    const owner = limeVersion === '8.3.2'
-      ? namespace === 'tools' ? 'integration'
-        : namespace === 'graphics' || namespace === 'math' ? 'builder'
-        : namespace === 'media' || namespace === 'ui' && devices.test(type) ? 'builder2' : 'builder3'
-      : namespace === 'graphics' || namespace === 'math' ? 'builder'
+    const owner = namespace === 'graphics' || namespace === 'math' ? 'builder'
         : namespace === 'ui' || namespace === 'app' && !asyncTypes.test(type) ? 'builder2' : 'builder3';
     const count = owners[owner];
     const actual = comparable([...(candidate.declarations[name] ?? [])]);
@@ -135,7 +133,7 @@ function limeCoverage(profile, reference, candidate) {
   return [
     `Lime public API coverage (${profile})`,
     ...coverageTable('Owner', Object.entries(owners)),
-    ...(limeVersion === '8.3.2' ? [] : ['', ...coverageTable('Package', [...packages].sort())]),
+    '', ...coverageTable('Package', [...packages].sort()),
   ];
 }
 
@@ -185,7 +183,7 @@ function writeOpenfl96Snapshot() {
 }
 
 function checkHaxe(npmRoot) {
-  const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
+  const sourceDirectory = process.env.OPENFL_HAXELIB_REFERENCE || findInstalledReference();
   const profiles = openflProfiles();
   const npmProfiles = openflProfiles({ lime: false });
   const js = npmProfiles.javascript.reference;
@@ -195,13 +193,13 @@ function checkHaxe(npmRoot) {
   if (sourceDirectory) {
     const root = realpathSync(sourceDirectory);
     const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
-    if (metadata.name !== 'openfl' || metadata.version !== '9.5.2' || root === realpathSync(repo) || root === realpathSync(openflLibrary)) {
-      throw new Error('OPENFL_952_HAXELIB must point to the actual OpenFL 9.5.2 source, outside the adapter checkout.');
+    if (metadata.name !== 'openfl' || metadata.version !== openflVersion || root === realpathSync(repo) || root === realpathSync(openflLibrary)) {
+      throw new Error(`OPENFL_HAXELIB_REFERENCE must point to the actual OpenFL ${openflVersion} source, outside the adapter checkout.`);
     }
     const rootSource = path.join(root, metadata.classPath || 'src', 'openfl');
     const sourceSha256 = sourceDigest(rootSource);
     verifyDigest(sourceSha256);
-    reference = { version: '9.5.2', sourceSha256, profiles: collectProfiles(profiles, rootSource, 'reference') };
+    reference = { version: openflVersion, sourceSha256, profiles: collectProfiles(profiles, rootSource, 'reference') };
     // The committed snapshot must be what this capture produces, so the default (snapshot) mode and the source
     // mode check the same surface
     if (mode !== '--write-snapshot' && existsSync(snapshot)) {
@@ -214,7 +212,7 @@ function checkHaxe(npmRoot) {
     }
   } else if (existsSync(snapshot)) {
     reference = JSON.parse(readFileSync(snapshot, 'utf8'));
-    if (reference.version !== '9.5.2' || Object.keys(profiles).some(profile => {
+    if (reference.version !== openflVersion || Object.keys(profiles).some(profile => {
       const surface = reference.profiles?.[profile];
       return !surface?.declarations || !Array.isArray(surface.secondaryTypes);
     }))
@@ -222,7 +220,7 @@ function checkHaxe(npmRoot) {
     verifyDigest(reference.sourceSha256);
   }
   if (mode === '--write-snapshot') {
-    if (!sourceDirectory) throw new Error('Set OPENFL_952_HAXELIB to the actual release source before creating the snapshot.');
+    if (!sourceDirectory) throw new Error('Set OPENFL_HAXELIB_REFERENCE to the actual release source before creating the snapshot.');
     writeFileSync(snapshot, JSON.stringify(reference, null, 2) + '\n');
   }
 
@@ -230,14 +228,14 @@ function checkHaxe(npmRoot) {
     const actual = collectProfiles(profiles, publicRoot, 'adapter');
     for (const profile of Object.keys(profiles)) compare(profile, reference.profiles[profile], actual[profile]);
   } else {
-    differences.push('INCOMPLETE: Full OpenFL 9.5.2 haxelib source or its generated snapshot is required.');
+    differences.push(`INCOMPLETE: Full OpenFL ${openflVersion} haxelib source or its generated snapshot is required.`);
     differences.push('The following published npm comparisons lack the full Haxe platform surface.');
     const shipped = path.join(npmRoot, 'lib/openfl');
     const externs = collect(shipped, js);
     const actual = collect(publicRoot, web);
     compare('npm Haxe externs', externs, actual, true);
   }
-  writeReport('PASS OpenFL 9.5.2 public Haxe declarations');
+  writeReport(`PASS OpenFL ${openflVersion} public Haxe declarations`);
 }
 
 function writeReport(passMessage, summary = []) {
@@ -261,13 +259,13 @@ function publicFiles(root, suffix) {
 }
 
 function findInstalledReference() {
-  const resolved = spawnSync('haxelib', ['libpath', 'openfl:9.5.2'], { cwd: repo, encoding: 'utf8' });
+  const resolved = spawnSync('haxelib', ['libpath', `openfl:${openflVersion}`], { cwd: repo, encoding: 'utf8' });
   if (resolved.status !== 0 || !resolved.stdout.trim()) return null;
   const root = realpathSync(resolved.stdout.trim());
   const manifest = path.join(root, 'haxelib.json');
   if (root === realpathSync(repo) || root === realpathSync(openflLibrary) || !existsSync(manifest)) return null;
   const metadata = JSON.parse(readFileSync(manifest, 'utf8'));
-  return metadata.name === 'openfl' && metadata.version === '9.5.2' ? root : null;
+  return metadata.name === 'openfl' && metadata.version === openflVersion ? root : null;
 }
 
 function sourceDigest(root) {

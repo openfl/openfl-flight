@@ -3,7 +3,7 @@
 Track OpenFL `9.6.0-dev` at `ca023f9ed94f6d69f93ebb4fb5d18502e255b554`
 with stock Lime `8.4.0-rc.1`. The OpenFL archive still declares `9.5.2` in
 `haxelib.json`. The archive hash and source digest identify the development
-tree. The [9.5.2 API](../test/fixtures/openfl-9.5.2-public-api.json) and its
+tree. The [9.5.2 API](../test/fixtures/openfl-9.5.3-public-api.json) and its
 behavior fixtures remain the release gate. The 9.6 snapshot is a separate
 Haxe declaration inventory for JavaScript, HashLink, hxcpp, Flash, AIR,
 mobile and eval. [Source pins](../test/harness/vendored-sources.json)
