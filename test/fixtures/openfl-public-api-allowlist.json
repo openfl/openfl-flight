@@ -74,6 +74,16 @@
     ],
     "reason": "OpenFL 9.5.2 declares NativeWindow.minSize and maxSize when Lime 8.1 or later is present, which every native OpenFL 9.5.2 application has (Lime 8.3.2); the Lime-free reference capture omits them. The Flight native host implements both, as AIR's NativeWindow does."
   },
+  "openfl.display.BitmapData.image": {
+    "kinds": [
+      "CHANGED"
+    ],
+    "reason": "Stock keeps its pixels in this Lime Image. openfl-flight keeps them in a Flight bitmap, so image is a getter returning a Lime Image kept in step with it: made on first read, refreshed when the bitmap changed, and written back before the bitmap is next used when the image's version moved. Same type; only the read accessor differs (review ruling A, 2026-12-27; agents/flight-gaps.md).",
+    "signatures": {
+      "openfl": "public var image ( default , null ) : Image",
+      "flight": "public var image ( get , null ) : Image"
+    }
+  },
   "openfl.display.Shader.glProgram": {
     "kinds": [
       "CHANGED"

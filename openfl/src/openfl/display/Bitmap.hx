@@ -156,7 +156,8 @@ class Bitmap extends DisplayObject
 		// smoothing is a plain field, as in OpenFL: a change reaches Flight here, before the next render.
 		__syncBitmapSampling();
 
-		if (__bitmapData != null && __bitmapData.image != null && __bitmapData.image.version != __imageVersion)
+		// Edits made through bitmapData.image reach the Flight bitmap before the next render
+		if (__bitmapData != null && __bitmapData.__syncImage())
 		{
 			__setRenderDirty();
 		}

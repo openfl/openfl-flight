@@ -21,6 +21,26 @@ naming why (`lime/tools/CommandLineTools.hx`), never building a file that
 cannot start. A Flight cppia host is not planned unless the user asks for it
 (review ruling, 2026-12-26).
 
+## BitmapData.image as a synced Lime Image (2026-12-27)
+
+- **Stock:** `BitmapData.image` is the pixel storage: a `lime.graphics.Image`, premultiplied BGRA32 on native targets.
+- **Here:** pixels live in a Flight bitmap, and Flight gives no pointer to its pixel memory, only copies in and out
+  of a region. So `image` is a getter (`image(get, null)`, one allow-list entry) returning a Lime `Image` kept in
+  step with the bitmap:
+  - made on first read, in stock's format (premultiplied BGRA32 on native);
+  - refreshed on a later read only when the bitmap changed since: its Flight version
+    (`Bitmap.getVersion`) or handle moved;
+  - written back to the bitmap before the bitmap is next used (every use goes through the `__bitmap` accessor, and
+    `Bitmap` checks each frame) when the image's `version` moved: its own edits, or a caller who changed
+    `buffer.data` and bumped `version` as stock requires for its texture upload.
+  - On native the premultiplied bytes are copied as they are, red and blue swapped, so values round as stock's.
+  - `fromImage` converts the given image to premultiplied BGRA32 and adopts it, as stock's `__fromImage` does.
+- **Cost:** one copy of the bitmap when the image is read after a change, or written back after an edit; none
+  otherwise.
+- **Follow-up (C):** zero-copy, with the image buffer viewing the bitmap's memory, through our own native overlay
+  in lime's Flight build (not a flight-hx change), if profiles show the copies matter (review ruling, 2026-12-27).
+- **Test:** `evidence/sweep/ImageProbe.hx`, compared with stock OpenFL 9.5.3 + Lime 8.4.0 on HashLink and hxcpp.
+
 ## Window and Application over Lime on Flash (deferred)
 
 openfl's `Window` and `Application` extend `lime.ui.Window` and

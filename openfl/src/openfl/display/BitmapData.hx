@@ -55,8 +55,9 @@ import openfl.utils.ByteArray;
 import openfl.utils.Endian;
 import openfl.utils.Future;
 import openfl.utils.Object;
-#if (lime_flight || lime)
+#if lime
 import lime.graphics.Image;
+import lime.graphics.cairo.CairoImageSurface;
 #end
 #if (!lime_flight && lime)
 import lime.graphics.cairo.CairoImageSurface;
@@ -94,7 +95,7 @@ class BitmapData implements IBitmapDrawable
 
 	public var height(default, null):Int;
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var image(default, null):#if (!lime_flight && lime) Image #else Dynamic #end;
+	public var image(get, null):#if lime Image #else Dynamic #end;
 	@:beta public var readable(default, null):Bool;
 	public var rect(default, null):Rectangle;
 	public var transparent(default, null):Bool;
@@ -102,7 +103,18 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private var __asset:Bool;
 	@:noCompletion private var __blendMode:BlendMode;
-	@:noCompletion private var __bitmap:FlightBitmapHandle;
+	// The Flight bitmap. Read through __bitmap, which first writes back edits made through image
+	@:noCompletion private var __bitmap(get, set):FlightBitmapHandle;
+	@:noCompletion private var __bitmapStorage:FlightBitmapHandle;
+	#if lime
+	// image as a Lime Image kept in step with the Flight bitmap: made on first read, refreshed on read when the
+	// bitmap changed since (its Flight version or handle), and written back before the bitmap is next used when
+	// the image's version moved
+	@:noCompletion private var __image:Image;
+	@:noCompletion private var __imageVersion:Int;
+	@:noCompletion private var __imageBitmapVersion:Float;
+	@:noCompletion private var __imageBitmapStorage:FlightBitmapHandle;
+	#end
 	#if openfl_flight_native_host
 	private var __nativeBitmapGeneration:Int = 0;
 	private var __fullFillVersion:Null<Int>;
@@ -654,7 +666,6 @@ class BitmapData implements IBitmapDrawable
 		result.height = height;
 		result.rect = rect.clone();
 		result.__replaceBitmap(BitmapStorage.clone(__bitmap));
-		result.image = image;
 		return result;
 	}
 
@@ -944,7 +955,9 @@ class BitmapData implements IBitmapDrawable
 		__vertexBuffer = null;
 		__vertexBufferContext = null;
 		__vertexBufferGrid = null;
-		image = null;
+		#if lime
+		__image = null;
+		#end
 		__releaseCairoView();
 		__replaceBitmap(null);
 		__texture = null;
@@ -958,7 +971,9 @@ class BitmapData implements IBitmapDrawable
 
 	@:beta public function disposeImage():Void
 	{
-		image = null;
+		#if lime
+		__image = null;
+		#end
 		readable = false;
 	}
 
@@ -1364,6 +1379,19 @@ class BitmapData implements IBitmapDrawable
 	public static function fromImage(image:Image, transparent:Bool = true):BitmapData
 	{
 		if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return null;
+		#if (sys && openfl_flight_native_host)
+		// Stock makes the image its storage, converting it to premultiplied BGRA32; its bytes then become the
+		// bitmap's as they are
+		image.format = lime.graphics.PixelFormat.BGRA32;
+		image.premultiplied = true;
+		if (transparent && __isRawImage(image))
+		{
+			final raw = new BitmapData(image.width, image.height, true, 0);
+			raw.__writeRawImage(image);
+			raw.__adoptImage(image);
+			return raw;
+		}
+		#end
 		var source = image.getPixels(new lime.math.Rectangle(0, 0, image.width, image.height), lime.graphics.PixelFormat.RGBA32);
 		if (source == null) return null;
 
@@ -1386,7 +1414,7 @@ class BitmapData implements IBitmapDrawable
 		FlightBitmap.premultiplyBitmapPixels(pixels, straightPixels, straightPixels.length);
 		FlightBitmap.writeBitmapPixels(FlightBitmap.createBitmapRegion(result.__bitmap), pixels);
 		#end
-		result.image = image;
+		result.__adoptImage(image);
 		return result;
 	}
 	#elseif (openfljs && js)
@@ -1500,7 +1528,7 @@ class BitmapData implements IBitmapDrawable
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:dox(hide) public function getSurface():#if (!lime_flight && lime) CairoImageSurface #else Dynamic #end
+	@:dox(hide) public function getSurface():#if lime CairoImageSurface #else Dynamic #end
 	{
 		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
 		if (!readable || __bitmap == null || width == 0 || height == 0) return null;
@@ -2208,6 +2236,184 @@ class BitmapData implements IBitmapDrawable
 				setPixel32(left + column, top + row, __flightToArgb(BitmapStorage.read(bitmap, sourceLeft + column, sourceTop + row), false));
 		#end
 	}
+
+	@:noCompletion private inline function get___bitmap():FlightBitmapHandle
+	{
+		#if lime
+		if (__image != null && __image.version != __imageVersion) __writeImage();
+		#end
+		return __bitmapStorage;
+	}
+
+	@:noCompletion private inline function set___bitmap(value:FlightBitmapHandle):FlightBitmapHandle
+	{
+		return __bitmapStorage = value;
+	}
+
+	/** Writes edits made through image back to the bitmap; true when there were any. **/
+	@:noCompletion private function __syncImage():Bool
+	{
+		#if lime
+		if (__image != null && __image.version != __imageVersion)
+		{
+			__writeImage();
+			return true;
+		}
+		#end
+		return false;
+	}
+
+	#if lime
+	@:noCompletion private function get_image():Image
+	{
+		if (!readable || __bitmapStorage == null || width <= 0 || height <= 0) return __image;
+		// Edits made through the image come first, then the image is brought up to the bitmap
+		__syncImage();
+		if (__image == null)
+		{
+			#if sys
+			// The storage stock BitmapData keeps on native targets
+			final buffer = new lime.graphics.ImageBuffer(new lime.utils.UInt8Array(width * height * 4), width, height);
+			buffer.format = lime.graphics.PixelFormat.BGRA32;
+			buffer.premultiplied = true;
+			__image = new Image(buffer, 0, 0, width, height);
+			#else
+			__image = new Image(null, 0, 0, width, height);
+			#end
+			__image.transparent = transparent;
+			__readImage();
+		}
+		else if (__imageBitmapStorage != __bitmapStorage || __imageBitmapVersion != __storageVersion())
+		{
+			__readImage();
+		}
+		return __image;
+	}
+
+	@:noCompletion private inline function __storageVersion():Float
+	{
+		#if (openfl_flight_native_host && (hl || cpp))
+		return FlightBitmap.getVersion(__bitmapStorage);
+		#elseif js
+		return __bitmapStorage.version;
+		#else
+		return 0;
+		#end
+	}
+
+	// The image takes the bitmap's pixels
+	@:noCompletion private function __readImage():Void
+	{
+		#if (sys && openfl_flight_native_host)
+		if (__isRawImage(__image))
+		{
+			// Both hold premultiplied pixels, as stock's BGRA32 image does: copied as they are, red and blue swapped
+			final w = Std.int(Math.min(width, __image.width));
+			final h = Std.int(Math.min(height, __image.height));
+			final pixels = BitmapStorage.readRegion(__bitmapStorage, 0, 0, w, h);
+			final buffer = __image.buffer;
+			final data = buffer.data;
+			final stride = buffer.width * 4;
+			for (y in 0...h)
+			{
+				var from = y * w * 4;
+				var to = (y + __image.offsetY) * stride + __image.offsetX * 4;
+				for (x in 0...w)
+				{
+					data[to] = pixels.get(from + 2);
+					data[to + 1] = pixels.get(from + 1);
+					data[to + 2] = pixels.get(from);
+					data[to + 3] = pixels.get(from + 3);
+					from += 4;
+					to += 4;
+				}
+			}
+			__image.dirty = true;
+			__image.version++;
+			__markImageSynced();
+			return;
+		}
+		#end
+		final pixels = getPixels(rect);
+		__image.setPixels(__image.rect, (pixels : haxe.io.Bytes), lime.graphics.PixelFormat.ARGB32, lime.system.Endian.BIG_ENDIAN);
+		__markImageSynced();
+	}
+
+	// The bitmap takes the image's pixels
+	@:noCompletion private function __writeImage():Void
+	{
+		// First, so the bitmap reads below don't write the image back again
+		__imageVersion = __image.version;
+		#if (sys && openfl_flight_native_host)
+		if (__isRawImage(__image))
+		{
+			__writeRawImage(__image);
+			__markImageSynced();
+			return;
+		}
+		#end
+		final pixels = __image.getPixels(__image.rect, lime.graphics.PixelFormat.ARGB32, lime.system.Endian.BIG_ENDIAN);
+		final bytes = ByteArray.fromBytes(pixels);
+		bytes.endian = Endian.BIG_ENDIAN;
+		setPixels(new Rectangle(0, 0, Math.min(width, __image.width), Math.min(height, __image.height)), bytes);
+		__markImageSynced();
+	}
+
+	#if (sys && openfl_flight_native_host)
+	// An image holding premultiplied BGRA32 bytes, the storage stock BitmapData keeps on native targets
+	@:noCompletion private static inline function __isRawImage(image:Image):Bool
+	{
+		final buffer = image.buffer;
+		return buffer != null && buffer.data != null && buffer.format == lime.graphics.PixelFormat.BGRA32 && buffer.premultiplied
+			&& buffer.bitsPerPixel == 32;
+	}
+
+	@:noCompletion private function __writeRawImage(image:Image):Void
+	{
+		final w = Std.int(Math.min(width, image.width));
+		final h = Std.int(Math.min(height, image.height));
+		if (w <= 0 || h <= 0) return;
+		final buffer = image.buffer;
+		final data = buffer.data;
+		final stride = buffer.width * 4;
+		final pixels = haxe.io.Bytes.alloc(w * h * 4);
+		for (y in 0...h)
+		{
+			var from = (y + image.offsetY) * stride + image.offsetX * 4;
+			var to = y * w * 4;
+			for (x in 0...w)
+			{
+				pixels.set(to, data[from + 2]);
+				pixels.set(to + 1, data[from + 1]);
+				pixels.set(to + 2, data[from]);
+				pixels.set(to + 3, data[from + 3]);
+				from += 4;
+				to += 4;
+			}
+		}
+		BitmapStorage.writeRegion(__bitmapStorage, new Rectangle(0, 0, w, h), pixels);
+	}
+	#end
+
+	@:noCompletion private inline function __markImageSynced():Void
+	{
+		__imageVersion = __image.version;
+		__imageBitmapStorage = __bitmapStorage;
+		__imageBitmapVersion = __storageVersion();
+	}
+
+	// fromImage: the image becomes this bitmap's image, already holding the same pixels
+	@:noCompletion private function __adoptImage(value:Image):Void
+	{
+		__image = value;
+		__markImageSynced();
+	}
+	#else
+	@:noCompletion private function get_image():Dynamic
+	{
+		return null;
+	}
+	#end
 
 	@:noCompletion private function __replaceBitmap(bitmap:FlightBitmapHandle):Void
 	{
