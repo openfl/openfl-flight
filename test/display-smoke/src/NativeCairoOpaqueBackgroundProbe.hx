@@ -59,7 +59,7 @@ class NativeCairoOpaqueBackgroundProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo opaque background",
 			width: WIDTH,
 			height: HEIGHT,

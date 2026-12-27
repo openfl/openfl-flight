@@ -21,7 +21,7 @@ class StageScale9TriangleOverlapProbe
 		final canvas = Browser.location.search.indexOf("canvas") >= 0;
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "Stage scale9 triangle overlap",
 			width: 86,
 			height: #if js 104 #else 120 #end,

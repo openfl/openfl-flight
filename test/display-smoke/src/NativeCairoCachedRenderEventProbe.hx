@@ -50,7 +50,7 @@ class NativeCairoCachedRenderEventProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo cached render event",
 			width: 128,
 			height: 64,

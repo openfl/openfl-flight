@@ -12,7 +12,7 @@ class NativeVideoSamplingProbe
 	{
 		final storage = Sys.args()[0];
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL native video sampling",
 			width: 136,
 			height: 64,

@@ -31,7 +31,7 @@ class LimeOpenALADPCMProbe
 		harness.CaptureProvenance.requireReference();
 		#else
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		#end
 		AudioManager.init();
 		unpack = AL.getEnumValue("AL_UNPACK_BLOCK_ALIGNMENT_SOFT");

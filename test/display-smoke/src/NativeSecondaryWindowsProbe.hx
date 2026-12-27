@@ -14,7 +14,7 @@ class NativeSecondaryWindowsProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final main = app.createWindow({
+		final main = app.createWindow(cast {
 			title: "OpenFL secondary owner",
 			width: 144,
 			height: 96,

@@ -30,12 +30,12 @@ class LimeNativeGLSmoke
 		#if harness_capture
 		Sys.println(harness.CaptureProvenance.requireReference());
 		final app = new lime.app.Application();
-		final window = app.createWindow({width: 64, height: 48});
+		final window = app.createWindow(cast {width: 64, height: 48});
 		final gl:OpenGLRenderContext = window.context;
 		#else
 		final lime = new lime.app.Application();
 		final app = new openfl.display.Application();
-		final window = app.createWindow({width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: "sdl"});
+		final window = app.createWindow(cast {width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: "sdl"});
 		final gl:OpenGLRenderContext = lime.window.context;
 		#end
 		check(gl != null, "An SDL window must provide its OpenGL context.");
@@ -64,7 +64,7 @@ class LimeNativeGLSmoke
 		checkDrawCommands(gl);
 		final debug = checkExtensions(gl);
 		#if !harness_capture
-		final other = app.createWindow({width: 64, height: 48, flightBackend: "sdl"});
+		final other = app.createWindow(cast {width: 64, height: 48, flightBackend: "sdl"});
 		final second:OpenGLRenderContext = lime.windows[1].context;
 		if (debug != null)
 			check(second.getExtension("KHR_debug") != debug, "Each context must own its own extension object.");

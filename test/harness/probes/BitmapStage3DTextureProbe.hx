@@ -21,7 +21,7 @@ class BitmapStage3DTextureProbe
 		trace(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({width: 64, height: 48 #if (!harness_capture && sys), storageRoot: Sys.args()[0], flightBackend: "sdl" #end});
+		final window = app.createWindow(cast {width: 64, height: 48 #if (!harness_capture && sys), storageRoot: Sys.args()[0], flightBackend: "sdl" #end});
 		final layer = window.stage.stage3Ds[0];
 		layer.addEventListener(ErrorEvent.ERROR, (error:ErrorEvent) -> throw error.text);
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {

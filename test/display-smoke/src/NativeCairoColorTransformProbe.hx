@@ -73,7 +73,7 @@ class NativeCairoColorTransformProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo color transform",
 			width: WIDTH,
 			height: HEIGHT,

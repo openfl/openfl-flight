@@ -11,7 +11,7 @@ class NativeStageCloseSmoke
 		#end
 		final app = new Application();
 		NativeApplication.nativeApplication.autoExit = false;
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			width: 64,
 			height: 64,
 			parameters: {},

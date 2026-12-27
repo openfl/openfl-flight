@@ -36,7 +36,7 @@ class NativeStage3DWgpuStateProbe
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({width: WIDTH, height: HEIGHT, title: "Stage3D state", storageRoot: Sys.args()[0], flightBackend: backend});
+		final window = app.createWindow(cast {width: WIDTH, height: HEIGHT, title: "Stage3D state", storageRoot: Sys.args()[0], flightBackend: backend});
 		final layer = window.stage.stage3Ds[0];
 		layer.addEventListener(ErrorEvent.ERROR, (event:ErrorEvent) -> throw event.text);
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {

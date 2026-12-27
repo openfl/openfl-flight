@@ -33,6 +33,7 @@ import lime._internal.backend.flight.LimeWebWindow;
 #elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
 import lime._internal.flight.DesktopWindowCreationError;
 import lime._internal.backend.flight.LimeDesktopWindow;
+import lime._internal.flight.DesktopLoopWindow;
 #end
 
 /** The application and modules associated with the active Flight window. **/
@@ -164,8 +165,11 @@ class Application extends Module
 	#if (js && html5 && flight_esm)
 	private var webRunning = false;
 	#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-	private final desktopWindows:Array<LimeDesktopWindow> = [];
+	// Every desktop window the loop runs: Lime's own, and OpenFL's, which add themselves (__addDesktopLoopWindow)
+	private final desktopWindows:Array<DesktopLoopWindow> = [];
 	private var desktopRunning = false;
+	// When the loop last ran a frame, as FramePacing.now (Lime 8.4) or haxe.Timer.stamp counts it
+	private var desktopLastFrame = 0.0;
 	private var desktopFrameRate = 60.0;
 	#end
 	#if (openfl_flight_desktop_display_orientation && (hl || cpp))
@@ -315,12 +319,55 @@ class Application extends Module
 	@:allow(lime._internal.backend.flight.LimeWindowBackend)
 	private function __desktopWindow(window:Window):LimeDesktopWindow
 	{
-		for (desktop in desktopWindows) if (desktop.host == window.host) return desktop;
+		for (desktop in desktopWindows) if (desktop.host == window.host) return Std.downcast(desktop, LimeDesktopWindow);
 		return null;
 	}
 	#end
 
 	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	// A window the loop runs that Lime did not open itself, as OpenFL's are; the loop stops running it once its host
+	// closes
+	@:noCompletion private function __addDesktopLoopWindow(desktop:DesktopLoopWindow):Void
+	{
+		if (desktopWindows.contains(desktop)) return;
+		desktopWindows.push(desktop);
+		desktop.host.events.subscribeClose(() -> desktopWindows.remove(desktop));
+	}
+
+	@:noCompletion private function __removeDesktopLoopWindow(desktop:DesktopLoopWindow):Void
+	{
+		desktopWindows.remove(desktop);
+	}
+
+	// Whether the loop keeps running with no window open; OpenFL keeps it running, as AIR's applications do, while an
+	// exit with no windows was refused
+	@:noCompletion private function __desktopLoopContinues():Bool
+	{
+		return false;
+	}
+
+	// The exit code that ends the loop, or null while it runs; OpenFL ends it with NativeApplication.exit's code
+	@:noCompletion private function __desktopLoopExitCode():Null<Int>
+	{
+		return null;
+	}
+
+	// Runs a frame now, outside the loop's pacing, and paces the next one from it: one update, then every window's
+	// render, as the loop's own frames. OpenFL runs one where a press and its release came in the same turn
+	@:noCompletion private function __runDesktopFrameNow():Void
+	{
+		if (desktopWindows.length == 0) return;
+		#if (lime >= "8.4.0-rc.1")
+		final now = __pacing.now();
+		desktopWindows[0].host.update.dispatch(now - desktopLastFrame);
+		#else
+		final now = haxe.Timer.stamp();
+		desktopWindows[0].host.update.dispatch((now - desktopLastFrame) * 1000);
+		#end
+		for (desktop in desktopWindows.copy()) desktop.render();
+		desktopLastFrame = now;
+	}
+
 	// The host of a window made with `new Window(application, attributes)`, as OpenFL's Window is made; as Lime's
 	// native window, one that cannot be opened ends the constructor
 	@:allow(lime.ui.Window)
@@ -380,7 +427,7 @@ class Application extends Module
 			final events = sys.thread.Thread.current().events;
 			#if (lime >= "8.4.0-rc.1")
 			// Paced as Lime 8.4's native loop is, by the frame profile, options and frame rate (FramePacing)
-			var lastFrame = __pacing.now();
+			desktopLastFrame = __pacing.now();
 			// The idle callback runs once in each wait for a frame, and again while it asks to
 			var idleDue = true;
 			// Where the host can wait for its events, the loop waits for them as Lime's does, and other threads end
@@ -393,8 +440,22 @@ class Application extends Module
 				};
 				FramePacing.wake = () -> lime._internal.flight.DesktopWindow.wakeEvents();
 			}
-			while (desktopWindows.length > 0)
+			while (__desktopLoopExitCode() == null && (desktopWindows.length > 0 || __desktopLoopContinues()))
 			{
+				if (desktopWindows.length == 0)
+				{
+					// No window is open and the loop continues (__desktopLoopContinues): the main thread's events run,
+					// and the loop waits for the next
+					final next = events.progress();
+					if (__desktopLoopExitCode() != null || desktopWindows.length > 0) continue;
+					switch (next)
+					{
+						case Now:
+						case Never | AnyTime(null): events.wait();
+						case At(time) | AnyTime(time): events.wait(Math.max(0, time - Sys.time()));
+					}
+					continue;
+				}
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
 				#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_clipboard_formats)
@@ -416,15 +477,15 @@ class Application extends Module
 				// What the location reported is dispatched on each pass, as Lime's loop updates it
 				if (lime._internal.backend.native.NativeApplication.__updateGeolocation != null)
 					lime._internal.backend.native.NativeApplication.__updateGeolocation();
-				if (desktopWindows.length == 0) break;
+				if (desktopWindows.length == 0) continue;
 				var seen = false;
 				for (desktop in desktopWindows) if (desktop.seen) seen = true;
 				// As Lime's loop runs them: timers and the main thread's events run with each update, and between
 				// updates only where frames come at an idle or background rate, where the next update may be far off
 				var timerDue = Math.POSITIVE_INFINITY;
 				if (__pacing.timedBetweenFrames(seen)) timerDue = runEvents(events);
-				if (desktopWindows.length == 0) break;
-				final due = __pacing.nextFrame(lastFrame, seen);
+				if (desktopWindows.length == 0) continue;
+				final due = __pacing.nextFrame(desktopLastFrame, seen);
 				final now = __pacing.now();
 				// What threads handed over is delivered as soon as it is asked for, between frames as well
 				if (__pacing.takeDelivery()) __onDeliver.dispatch();
@@ -434,11 +495,11 @@ class Application extends Module
 					// What a listener threw where the system would have dropped it comes out of the next update
 					lime._internal.backend.native.NativeApplication.throwDeferredException();
 					runEvents(events);
-					if (desktopWindows.length == 0) break;
-					desktopWindows[0].host.update.dispatch(now - lastFrame);
+					if (desktopWindows.length == 0) continue;
+					desktopWindows[0].host.update.dispatch(now - desktopLastFrame);
 					for (desktop in desktopWindows.copy()) desktop.render();
 					// A frame that ran long is not made up for with a burst: the next is due a frame after this one
-					lastFrame = now;
+					desktopLastFrame = now;
 					idleDue = true;
 				}
 				else if (desktopWindows.length > 0)
@@ -459,10 +520,24 @@ class Application extends Module
 				FramePacing.wake = null;
 			}
 			#else
-			var lastFrame = haxe.Timer.stamp();
-			var nextFrame = lastFrame;
-			while (desktopWindows.length > 0)
+			desktopLastFrame = haxe.Timer.stamp();
+			var nextFrame = desktopLastFrame;
+			while (__desktopLoopExitCode() == null && (desktopWindows.length > 0 || __desktopLoopContinues()))
 			{
+				if (desktopWindows.length == 0)
+				{
+					// No window is open and the loop continues (__desktopLoopContinues): the main thread's events run,
+					// and the loop waits for the next
+					final next = events.progress();
+					if (__desktopLoopExitCode() != null || desktopWindows.length > 0) continue;
+					switch (next)
+					{
+						case Now:
+						case Never | AnyTime(null): events.wait();
+						case At(time) | AnyTime(time): events.wait(Math.max(0, time - Sys.time()));
+					}
+					continue;
+				}
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
 				#if (lime >= "8.4.0-rc.1" && openfl_flight_desktop_clipboard_formats)
@@ -471,14 +546,14 @@ class Application extends Module
 				#end
 				events.progress();
 				final now = haxe.Timer.stamp();
-				if (desktopWindows.length == 0) break;
+				if (desktopWindows.length == 0) continue;
 				if (now >= nextFrame)
 				{
 					// What a listener threw where the system would have dropped it comes out of the next update
 					lime._internal.backend.native.NativeApplication.throwDeferredException();
-					desktopWindows[0].host.update.dispatch((now - lastFrame) * 1000);
+					desktopWindows[0].host.update.dispatch((now - desktopLastFrame) * 1000);
 					for (desktop in desktopWindows.copy()) desktop.render();
-					lastFrame = now;
+					desktopLastFrame = now;
 					nextFrame = desktopFrameRate > 0 ? now + 1 / desktopFrameRate : now;
 				}
 				final remaining = nextFrame - haxe.Timer.stamp();
@@ -493,7 +568,7 @@ class Application extends Module
 			throw error;
 		}
 		desktopRunning = false;
-		return 0;
+		return __desktopLoopExitCode() ?? 0;
 	}
 
 	#if (lime >= "8.4.0-rc.1")

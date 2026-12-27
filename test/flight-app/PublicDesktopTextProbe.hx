@@ -20,7 +20,7 @@ class PublicDesktopTextProbe
 		if (font == null) throw "Could not load the fixture font.";
 		Font.registerFont(font);
 		final app = new Application();
-		final window = app.createWindow({title: "OpenFL desktop text", width: 240, height: 182,
+		final window = app.createWindow(cast {title: "OpenFL desktop text", width: 240, height: 182,
 			storageRoot: Sys.args()[1], flightBackend: backend});
 		final composition = {x: 20.5, y: 20.5, width: 180.0, height: 36.0};
 		if (window.setTextInputRect(composition) != composition || window.setTextInputRect(null) != null)

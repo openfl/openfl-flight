@@ -38,7 +38,7 @@ class NativeCairoTileColorProbe
 			return;
 		}
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo tile colors", width: 65, height: 39,
 			context: {hardware: hardware}, parameters: {}
 			#if openfl_flight_native_host

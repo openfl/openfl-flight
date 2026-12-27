@@ -31,7 +31,7 @@ class SharedLimeRenderSmoke
 		#if openfl_flight_native_host
 		final cairoRequested = Sys.getEnv("OPENFL_FLIGHT_TEST_CAIRO") == "1";
 		#end
-		final window = app.createWindow({width: 160, height: 100, parameters: parameters
+		final window = app.createWindow(cast {width: 160, height: 100, parameters: parameters
 			#if !html5
 			, storageRoot: Sys.args()[0], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 			#end
@@ -175,14 +175,14 @@ class SharedLimeRenderSmoke
 	#if html5
 	private static function checkAlternateContexts(app:openfl.display.Application):Void
 	{
-		final canvasWindow = app.createWindow({width: 32, height: 24, renderer: "canvas"});
+		final canvasWindow = app.createWindow(cast {width: 32, height: 24, renderer: "canvas"});
 		final canvasContext:RenderContext = cast canvasWindow.context;
 		final canvasView:lime.graphics.Canvas2DRenderContext = #if lime_canvas canvasContext #else canvasContext.canvas2D #end;
 		if (canvasContext.type != CANVAS || canvasView != canvasContext.canvas2D || canvasView.canvas.width != 32 || canvasContext.webgl != null)
 			throw "The shared Canvas2D context did not expose the Flight canvas.";
 		canvasWindow.close();
 
-		final domWindow = app.createWindow({width: 32, height: 24, renderer: "dom"});
+		final domWindow = app.createWindow(cast {width: 32, height: 24, renderer: "dom"});
 		final domContext:RenderContext = cast domWindow.context;
 		final domView:lime.graphics.DOMRenderContext = #if lime_dom domContext #else domContext.dom #end;
 		final element:js.html.Element = domView;

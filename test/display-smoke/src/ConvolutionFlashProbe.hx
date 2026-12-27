@@ -90,7 +90,7 @@ class ConvolutionFlashProbe
 	static function screen(source:BitmapData, cases:Array<{name:String, filter:ConvolutionFilter}>):Void
 	{
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Flash convolution", width: 200, height: 32, context: {hardware: true}, parameters: {},
 			storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 		});

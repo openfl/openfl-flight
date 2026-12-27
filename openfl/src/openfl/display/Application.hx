@@ -155,47 +155,21 @@ class Application #if !flash extends LimeApplication #end
 		}
 	}
 
-	private function __execDesktop():Int
+	#if openfl_flight_desktop_window
+	// lime.app.Application's loop runs every window, and stops once NativeApplication.exit (or the last window closing)
+	// set an exit code, which exec returns
+	@:noCompletion private override function __desktopLoopExitCode():Null<Int>
 	{
-		try
-		{
-			return __runDesktop();
-		}
-		catch (error:Dynamic)
-		{
-			for (active in __desktopWindows.copy()) active.__closeDesktopWindow();
-			throw error;
-		}
+		return __desktopExitCode;
 	}
 
-	private function __runDesktop():Int
+	// As AIR's applications: once a window has opened, the loop keeps running the main thread's events with no window
+	// open, until an exit code is set; with autoExit, closing the last window sets one
+	@:noCompletion private override function __desktopLoopContinues():Bool
 	{
-		final events = sys.thread.Thread.current().events;
-		while (__desktopHasOpenedWindow && __desktopExitCode == null)
-		{
-			for (active in __desktopWindows.copy()) active.__pumpDesktop();
-			final next = events.progress();
-			if (__desktopExitCode != null) break;
-			if (__desktopWindows.length > 0)
-			{
-				var nextFrame = Math.POSITIVE_INFINITY;
-				for (active in __desktopWindows.copy())
-					nextFrame = Math.min(nextFrame, active.__advanceDesktopFrame());
-				final remaining = nextFrame - haxe.Timer.stamp();
-				if (__desktopExitCode == null && __desktopWindows.length > 0 && remaining > 0 && Math.isFinite(remaining)) Sys.sleep(remaining);
-				continue;
-			}
-
-			// A rejected automatic exit leaves the Haxe event loop running between windows.
-			switch (next)
-			{
-				case Now:
-				case Never | AnyTime(null): events.wait();
-				case At(time) | AnyTime(time): events.wait(Math.max(0, time - Sys.time()));
-			}
-		}
-		return __desktopExitCode ?? 0;
+		return __desktopHasOpenedWindow;
 	}
+	#end
 
 	private function __requestDesktopExit(code:Int):Void
 	{
@@ -211,6 +185,9 @@ class Application #if !flash extends LimeApplication #end
 	private function __forgetDesktopWindow(closed:Window):Void
 	{
 		__desktopWindows.remove(closed);
+		#if openfl_flight_desktop_window
+		if (closed.__desktopLoop != null) __removeDesktopLoopWindow(closed.__desktopLoop);
+		#end
 	}
 	#end
 
@@ -288,10 +265,8 @@ class Application #if !flash extends LimeApplication #end
 		}, true);
 		#if openfl_flight_native_host
 		@:privateAccess LimeApplication.current = this;
-		return __execDesktop();
-		#else
-		return super.exec();
 		#end
+		return super.exec();
 	}
 	#end
 

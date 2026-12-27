@@ -24,7 +24,7 @@ class NativeStage3DPerformanceProbe
 		final width = starling ? 64 : 256;
 		final height = starling ? 48 : 160;
 		final app = new Application();
-		final window = app.createWindow({width: width, height: height, frameRate: 60,
+		final window = app.createWindow(cast {width: width, height: height, frameRate: 60,
 			title: "Stage3D timing", storageRoot: Sys.args()[0], flightBackend: backend});
 		final bitmap = new BitmapData(width, height, true, 0);
 		final layer = window.stage.stage3Ds[0];

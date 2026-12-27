@@ -15,7 +15,7 @@ class NativeEmbeddedTextBitmapProbe
 		final args = Sys.args();
 		final registered = !args.contains("--unregistered");
 		final app = new Application();
-		app.createWindow({
+		app.createWindow(cast {
 			title: "Embedded text bitmap probe",
 			width: 120,
 			height: 48,

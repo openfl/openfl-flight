@@ -19,7 +19,7 @@ class NativeStage3DWgpuLossProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 64, height: 48, title: "Winit Stage3D device loss",
+		final window = app.createWindow(cast {width: 64, height: 48, title: "Winit Stage3D device loss",
 			storageRoot: Sys.args()[0], flightBackend: "winit"});
 		final stage = window.stage;
 		final layer = stage.stage3Ds[0];

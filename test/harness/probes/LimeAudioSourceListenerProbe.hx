@@ -20,7 +20,7 @@ class LimeAudioSourceListenerProbe
 		harness.CaptureProvenance.requireReference();
 		#else
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		#end
 		AudioManager.init();
 		check(ALC.getCurrentContext() != null, "opening the context");

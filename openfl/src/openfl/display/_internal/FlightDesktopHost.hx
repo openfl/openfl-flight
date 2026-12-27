@@ -170,6 +170,12 @@ class FlightDesktopHost
 		return window.pump(visible, () -> pollServices());
 	}
 
+	/** Whether lime's loop can wait for this window's events (`DesktopWindow.waitsForEvents`) **/
+	public function waitsForEvents():Bool return window != null && window.waitsForEvents();
+
+	/** Waits up to `milliseconds` for this window's next event (`DesktopWindow.waitForEvents`) **/
+	public function waitForEvents(milliseconds:Float):Void if (window?.isOpen() == true) window.waitForEvents(milliseconds);
+
 	private function pollServices():Void
 	{
 		// Services can still have completions to deliver on the final window turn.

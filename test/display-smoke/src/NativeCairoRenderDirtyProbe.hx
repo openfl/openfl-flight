@@ -14,7 +14,7 @@ class NativeCairoRenderDirtyProbe
 		harness.CaptureProvenance.requireReference();
 		#end
 		final app = new Application();
-		final window = app.createWindow({title: "Cairo render dirtiness", width: 64, height: 48, context: {hardware: false}
+		final window = app.createWindow(cast {title: "Cairo render dirtiness", width: 64, height: 48, context: {hardware: false}
 			#if openfl_flight_native_host
 			, storageRoot: Sys.args()[0], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 			#end

@@ -36,7 +36,7 @@ class Stage3DPipelineStateProbe
 		#if (!harness_capture && sys)
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND") ?? "sdl";
 		#end
-		final window = app.createWindow({width: 64, height: 48 #if (!harness_capture && sys), storageRoot: Sys.args()[0], flightBackend: backend #end});
+		final window = app.createWindow(cast {width: 64, height: 48 #if (!harness_capture && sys), storageRoot: Sys.args()[0], flightBackend: backend #end});
 		final layer = window.stage.stage3Ds[0];
 		var finished = false;
 		layer.addEventListener(ErrorEvent.ERROR, (error:ErrorEvent) -> throw error.text);

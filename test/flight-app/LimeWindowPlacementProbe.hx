@@ -11,10 +11,10 @@ class LimeWindowPlacementProbe extends Application
 	{
 		final app = new LimeWindowPlacementProbe();
 		#if lime_window_reference
-		final window = app.createWindow({width: 200, height: 120, resizable: true});
+		final window = app.createWindow(cast {width: 200, height: 120, resizable: true});
 		#else
 		final openfl = new openfl.display.Application();
-		openfl.createWindow({
+		openfl.createWindow(cast {
 			width: 200, height: 120, resizable: true, storageRoot: Sys.args()[0],
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")
 		});

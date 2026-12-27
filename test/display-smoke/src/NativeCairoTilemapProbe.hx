@@ -66,7 +66,7 @@ class NativeCairoTilemapProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo tilemap",
 			width: WIDTH,
 			height: HEIGHT,

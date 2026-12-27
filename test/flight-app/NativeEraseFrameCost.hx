@@ -10,7 +10,7 @@ class NativeEraseFrameCost
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({title: "200 ERASE sprites", width: 320, height: 160, frameRate: 0,
+		final window = app.createWindow(cast {title: "200 ERASE sprites", width: 320, height: 160, frameRate: 0,
 			flightBackend: backend, storageRoot: Sys.args()[0], context: {background: 0x506070}});
 		final layer = new Sprite();
 		layer.blendMode = LAYER;

@@ -25,7 +25,7 @@ class StageScale9ShaderQuadProbe
 		final canvas = Browser.location.search.indexOf("canvas") >= 0;
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "Stage scale9 shader quads",
 			width: 96,
 			height: 140,

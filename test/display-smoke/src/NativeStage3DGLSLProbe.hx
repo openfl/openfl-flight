@@ -12,7 +12,7 @@ class NativeStage3DGLSLProbe
 	{
 		final app = new Application();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
-		final window = app.createWindow({width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: backend});
+		final window = app.createWindow(cast {width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: backend});
 		final layer = window.stage.stage3Ds[0];
 		var finished = false;
 		layer.addEventListener(ErrorEvent.ERROR, (event:ErrorEvent) -> throw event.text);

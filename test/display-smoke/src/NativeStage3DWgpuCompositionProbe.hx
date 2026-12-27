@@ -14,7 +14,7 @@ class NativeStage3DWgpuCompositionProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: WIDTH, height: HEIGHT, title: "Stage3D WGPU composition",
+		final window = app.createWindow(cast {width: WIDTH, height: HEIGHT, title: "Stage3D WGPU composition",
 			storageRoot: Sys.args()[0], flightBackend: "winit"});
 		final host = @:privateAccess window.__desktopHost;
 		final capture = host.captureOperations();

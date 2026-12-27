@@ -12,7 +12,7 @@ class PublicStageFullscreenDesktopProbe
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({title: "OpenFL fullscreen probe", width: 160, height: 100,
+		final window = app.createWindow(cast {title: "OpenFL fullscreen probe", width: 160, height: 100,
 			storageRoot: Sys.args()[0], flightBackend: backend});
 		final stage = window.stage;
 		final host = FlightDesktopHost.current;

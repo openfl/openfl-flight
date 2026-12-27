@@ -22,7 +22,7 @@ class NativeCairoShaderProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo shader", width: 96, height: 42, context: {hardware: false}, parameters: {},
 			#if openfl_flight_native_host
 			storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")

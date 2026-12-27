@@ -23,7 +23,7 @@ class PublicDesktopStageContactProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({title: "OpenFL desktop contact probe", width: 200, height: 100
+		final window = app.createWindow(cast {title: "OpenFL desktop contact probe", width: 200, height: 100
 			#if !harness_capture
 			, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND"), storageRoot: Sys.args()[0]
 			#end

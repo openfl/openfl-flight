@@ -12,7 +12,7 @@ class GraphicsCommandBench
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, title: "Graphics command bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, title: "Graphics command bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final shape = new Shape();
 		final graphics = shape.graphics;
 		final gradient = new Matrix();

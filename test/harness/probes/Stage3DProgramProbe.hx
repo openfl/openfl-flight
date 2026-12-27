@@ -19,7 +19,7 @@ class Stage3DProgramProbe
 		final lime = new lime.app.Application();
 		#end
 		final app = new Application();
-		final window = app.createWindow({width: 64, height: 48 #if (!harness_capture && sys), storageRoot: Sys.args()[0], flightBackend: "sdl" #end});
+		final window = app.createWindow(cast {width: 64, height: 48 #if (!harness_capture && sys), storageRoot: Sys.args()[0], flightBackend: "sdl" #end});
 		final render = #if harness_capture window.context #else lime.window.context #end;
 		final gl:RenderGL = #if (js && html5) cast render.webgl2 #else render #end;
 		final context = @:privateAccess new Context3D(window.stage);

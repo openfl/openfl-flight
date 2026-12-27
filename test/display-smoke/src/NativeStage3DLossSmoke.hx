@@ -15,7 +15,7 @@ class NativeStage3DLossSmoke
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final gl = backend == "sdl";
 		final app = new Application();
-		final window = app.createWindow({width: 96, height: 64, title: "Stage3D context loss", storageRoot: Sys.args()[0], flightBackend: backend});
+		final window = app.createWindow(cast {width: 96, height: 64, title: "Stage3D context loss", storageRoot: Sys.args()[0], flightBackend: backend});
 		final stage = window.stage;
 		final layer = stage.stage3Ds[0];
 		final initial = window.context;

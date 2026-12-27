@@ -55,7 +55,7 @@ class NativeCairoSimpleButtonProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo button",
 			width: 64,
 			height: 48,

@@ -29,7 +29,7 @@ class PublicStageTouchProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Stage touch probe",
 			width: 200, height: 100,
 			#if sys

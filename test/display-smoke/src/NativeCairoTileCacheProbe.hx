@@ -16,7 +16,7 @@ class NativeCairoTileCacheProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo tile cache", width: 68, height: 42,
 			context: {hardware: false}, parameters: {}
 			#if openfl_flight_native_host

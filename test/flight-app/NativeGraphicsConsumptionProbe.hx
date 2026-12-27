@@ -14,7 +14,7 @@ class NativeGraphicsConsumptionProbe
 		harness.CaptureProvenance.requireReference();
 		#end
 		final app = new Application();
-		final window = app.createWindow({title: "Graphics consumption", width: 96, height: 64
+		final window = app.createWindow(cast {title: "Graphics consumption", width: 96, height: 64
 			#if !harness_capture , flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND"), storageRoot: Sys.args()[0] #end});
 		final stage = window.stage;
 		final visible = new Shape();

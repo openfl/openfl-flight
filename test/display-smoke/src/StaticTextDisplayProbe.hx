@@ -29,7 +29,7 @@ class StaticTextDisplayProbe
 		#end
 		final hardware = #if js true #else Sys.args().contains("--hardware") #end;
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo static text", width: 64, height: 48,
 			context: {hardware: hardware, background: BACKGROUND}, parameters: {}
 			#if openfl_flight_native_host

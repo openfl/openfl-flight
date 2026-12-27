@@ -16,7 +16,7 @@ import lime.ui.WindowAttributes;
 
 /** Adapts an owned Flight desktop window to the Lime application event loop. **/
 @:noCompletion
-class LimeDesktopWindow
+class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 {
 	public final host:WindowHost;
 	private final desktop:DesktopWindow;
@@ -343,10 +343,10 @@ class LimeDesktopWindow
 	private function get_seen():Bool return visible && placement != Minimized;
 
 	/** Whether the loop can wait for this window's events (`DesktopWindow.waitForEvents`) **/
-	public inline function waitsForEvents():Bool return desktop.waitsForEvents();
+	public function waitsForEvents():Bool return desktop.waitsForEvents();
 
 	/** Waits up to `milliseconds` for this window's next event (`DesktopWindow.waitForEvents`) **/
-	public inline function waitForEvents(milliseconds:Float):Void desktop.waitForEvents(milliseconds);
+	public function waitForEvents(milliseconds:Float):Void desktop.waitForEvents(milliseconds);
 
 	public function pump(primary:Bool):Void
 	{

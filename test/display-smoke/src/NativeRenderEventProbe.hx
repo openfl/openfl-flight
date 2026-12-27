@@ -15,7 +15,7 @@ class NativeRenderEventProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL native render event",
 			width: 96,
 			height: 64,

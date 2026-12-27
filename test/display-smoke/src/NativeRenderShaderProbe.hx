@@ -16,7 +16,7 @@ class NativeRenderShaderProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL native render shader",
 			width: 96,
 			height: 64,

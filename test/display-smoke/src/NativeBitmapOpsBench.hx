@@ -20,7 +20,7 @@ class NativeBitmapOpsBench
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 16, height: 16, title: "Bitmap ops bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 16, height: 16, title: "Bitmap ops bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final rect = new Rectangle(0, 0, SIZE, SIZE);
 		final pattern = new ByteArray();
 		for (y in 0...SIZE) for (x in 0...SIZE) pattern.writeUnsignedInt((((x * 7 + y) & 0xFF) << 24) | ((x & 0xFF) << 16) | ((y & 0xFF) << 8) | ((x ^ y) & 0xFF));

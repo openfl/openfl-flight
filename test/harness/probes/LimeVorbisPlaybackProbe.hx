@@ -17,7 +17,7 @@ class LimeVorbisPlaybackProbe
 		if (buffer == null || buffer.src != file || buffer.data != null || buffer.bitsPerSample != 16
 			|| buffer.channels != info.channels || buffer.sampleRate != info.rate) throw "Incorrect streamed buffer metadata.";
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final stream = new AudioSource(buffer);
 		final duration = Std.int(file.timeTotal() * 1000);
 		if (stream.length != duration) throw "The duration missed a logical stream.";

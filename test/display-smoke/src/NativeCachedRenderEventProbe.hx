@@ -19,7 +19,7 @@ class NativeCachedRenderEventProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL cached render event",
 			width: 128,
 			height: 64,

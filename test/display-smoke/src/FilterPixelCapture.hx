@@ -42,7 +42,7 @@ class FilterPixelCapture
 		js.Browser.document.body.appendChild(element);
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL filter samples", width: WIDTH, height: HEIGHT, frameRate: 60,
 			context: {
 				background: BACKGROUND, hardware: true

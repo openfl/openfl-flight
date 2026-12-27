@@ -23,7 +23,7 @@ class LimeAudioContextNativeProbe
 		final limeApp = new lime.app.Application();
 		check(AudioManager.context.type == OPENAL && ALC.getCurrentContext() == null, "default context before the host opens");
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		check(limeApp.window != null && ALC.getCurrentContext() != null, "initializing audio as the host opens");
 		AudioManager.shutdown();
 		#end

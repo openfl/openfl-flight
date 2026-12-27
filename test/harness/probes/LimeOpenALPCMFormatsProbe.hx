@@ -31,7 +31,7 @@ class LimeOpenALPCMFormatsProbe
 		harness.CaptureProvenance.requireReference();
 		#else
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		#end
 		AudioManager.init();
 		final channels = Sys.args().contains("--mono") ? 1 : 2;

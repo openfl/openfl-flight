@@ -9,7 +9,7 @@ class SharedLimeMouseDesktopSmoke
 	{
 		final limeApp = new LimeMouseApplication();
 		final app = new Application();
-		final window = app.createWindow({title: "Shared Lime Mouse Smoke", width: 112, height: 80, storageRoot: Sys.args()[0],
+		final window = app.createWindow(cast {title: "Shared Lime Mouse Smoke", width: 112, height: 80, storageRoot: Sys.args()[0],
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final shared = limeApp.window;
 		if (lime.app.Application.current != limeApp || limeApp.created != shared)

@@ -12,7 +12,7 @@ class NativeStage3DProfilesProbe
 	{
 		final app = new Application();
 		final backend = "winit";
-		final window = app.createWindow({width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: backend});
+		final window = app.createWindow(cast {width: 64, height: 48, storageRoot: Sys.args()[0], flightBackend: backend});
 		final layer = window.stage.stage3Ds[0];
 		var phase = 0;
 		var extended:Context3D = null;

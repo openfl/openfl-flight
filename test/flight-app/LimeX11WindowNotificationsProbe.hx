@@ -11,7 +11,7 @@ class LimeX11WindowNotificationsProbe
 		final attributes = {title: "Lime X11 Notices Probe", x: 50, y: 50, width: 150, height: 90};
 		#if borrow_openfl_window
 		final openfl = new openfl.display.Application();
-		openfl.createWindow({title: attributes.title, x: attributes.x, y: attributes.y,
+		openfl.createWindow(cast {title: attributes.title, x: attributes.x, y: attributes.y,
 			width: attributes.width, height: attributes.height, flightBackend: "winit"});
 		final window = app.window;
 		if (window.context.type != lime.graphics.RenderContextType.CUSTOM)

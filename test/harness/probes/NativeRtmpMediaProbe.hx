@@ -10,7 +10,7 @@ class NativeRtmpMediaProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			width: 128,
 			height: 96,
 			background: 0x101010,

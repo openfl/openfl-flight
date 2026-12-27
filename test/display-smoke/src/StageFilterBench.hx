@@ -30,7 +30,7 @@ class StageFilterBench
 		final counts = (args.length > 1 ? args[1] : "10,50").split(",").map(Std.parseInt);
 		final frames = args.length > 2 ? Std.parseInt(args[2]) : 120;
 		final app = new Application();
-		final window = app.createWindow({width: 640, height: 480, title: "Stage filter bench", storageRoot: args[0],
+		final window = app.createWindow(cast {width: 640, height: 480, title: "Stage filter bench", storageRoot: args[0],
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final stage = window.stage;
 		stage.color = 0x203040;
@@ -96,7 +96,7 @@ class StageFilterBench
 	private static function still(storage:String):Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 640, height: 300, title: "Stage filter lanes", storageRoot: storage,
+		final window = app.createWindow(cast {width: 640, height: 300, title: "Stage filter lanes", storageRoot: storage,
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final stage = window.stage;
 		stage.color = 0x203040;

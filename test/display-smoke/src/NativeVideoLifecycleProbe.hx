@@ -13,7 +13,7 @@ class NativeVideoLifecycleProbe
 		final arguments = Sys.args();
 		final address = arguments[1] ?? videoUrl();
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			width: 128,
 			height: 96,
 			storageRoot: arguments[0],

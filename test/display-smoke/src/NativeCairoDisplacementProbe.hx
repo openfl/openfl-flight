@@ -41,7 +41,7 @@ class NativeCairoDisplacementProbe
 			return;
 		}
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo displacement", width: 106, height: 42, context: {hardware: hardware}, parameters: {}
 			#if openfl_flight_native_host
 			, storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")

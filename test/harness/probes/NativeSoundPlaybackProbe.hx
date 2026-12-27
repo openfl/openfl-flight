@@ -20,7 +20,7 @@ class NativeSoundPlaybackProbe
 		final path = Sys.args()[0];
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, storageRoot: Path.directory(path), flightBackend: backend});
+		final window = app.createWindow(cast {width: 32, height: 32, storageRoot: Path.directory(path), flightBackend: backend});
 		final started = Sys.time();
 		Lib.current.addEventListener(Event.ENTER_FRAME, _ -> {
 			if (Sys.time() - started > 8) throw "The native audio playback probe timed out.";

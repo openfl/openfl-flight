@@ -14,7 +14,7 @@ class StageShaderQuadAtlasProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL shader quad atlas",
 			width: 64,
 			height: 40,

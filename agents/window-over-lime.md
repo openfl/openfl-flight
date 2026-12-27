@@ -50,7 +50,38 @@ Step 2, one loop:
   `LimeDesktopWindow` and openfl's desktop window implement. openfl's
   `__runDesktop` and `__advanceDesktopFrame` pacing go; the Stage frame runs in
   `render()`.
+- Done: the interface is `lime._internal.flight.DesktopLoopWindow`; openfl's
+  adapter is `openfl.display._internal.FlightDesktopLoopWindow`, which each
+  desktop Window adds to the loop as it opens (`__addDesktopLoopWindow`).
+  openfl's exit rules reach the loop through two lime hooks it overrides:
+  `__desktopLoopExitCode` (NativeApplication.exit's code ends the loop and is
+  what `exec` returns) and `__desktopLoopContinues` (after a window has opened,
+  the loop keeps running the main thread's events with no window open, as AIR
+  does when an exit is refused or autoExit is off).
+- `createWindow` takes `lime.ui.WindowAttributes`, as stock OpenFL's does, so
+  test code that passes openfl-flight's own `flightBackend` attribute casts the
+  literal.
 
 ## Ordering differences from stock OpenFL
 
 (Recorded as they are found.)
+
+## Changes from openfl-flight's own loop (step 2)
+
+These move openfl-flight towards stock OpenFL on Lime 8.4:
+
+- The application's update runs once a frame, through the primary window,
+  then every window draws. openfl's loop dispatched each window's own update,
+  so with several windows `onUpdate` (and each Stage's update) ran once per
+  window per frame.
+- One frame rate paces every window: Lime 8.4's pacing, from the windows'
+  `frameRate` and the first window's frame attributes. openfl's loop paced each
+  window by its own `frameRate`. A window's frame time (the Stage's
+  `ENTER_FRAME` delta) is still measured per window.
+- The loop waits for window events where the host can (SDL), as Lime's does,
+  instead of sleeping until the next frame, and it polls lime's services each
+  turn: local sockets, WebSockets, web views, file watchers and geolocation.
+- A press and its release that arrive in one turn still get a frame between
+  them, but that frame is the whole application's frame (one update, then every
+  window draws), not only the pressed window's.
+

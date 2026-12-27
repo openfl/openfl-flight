@@ -49,7 +49,7 @@ class NativeCairoBitmapCacheProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo bitmap cache",
 			width: 64,
 			height: 48,

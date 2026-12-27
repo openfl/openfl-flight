@@ -20,7 +20,7 @@ class NativeStageTelemetryProbe
 			app.meta.set("hxtelemetry-allocations", "false");
 			app.meta.set("hxtelemetry-host", "profiler.example");
 		}
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			width: 128,
 			height: 96,
 			parameters: {},

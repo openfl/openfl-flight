@@ -37,7 +37,7 @@ class NativeCairoBevelProbe
 			return;
 		}
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo bevel", width: 138, height: 52, context: {hardware: hardware}, parameters: {}
 			#if openfl_flight_native_host
 			, storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")

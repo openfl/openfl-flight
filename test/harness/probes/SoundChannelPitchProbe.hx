@@ -36,7 +36,7 @@ class SoundChannelPitchProbe
 		lime.media.AudioManager.init();
 		#else
 		final app = new openfl.display.Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		#end
 		final tone = new ByteArray();
 		tone.endian = Endian.LITTLE_ENDIAN;

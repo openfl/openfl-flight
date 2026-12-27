@@ -14,7 +14,7 @@ class Stage3DProfileParityProbe
 		#end
 		final mode = #if js new js.html.URL(js.Browser.window.location.href).searchParams.get("mode") #else Sys.args()[0] #end;
 		final app = new Application();
-		final window = app.createWindow({width: 64, height: 48
+		final window = app.createWindow(cast {width: 64, height: 48
 			#if js, element: js.Browser.document.body #end
 			#if (!harness_capture && sys), storageRoot: Sys.args()[1], flightBackend: "sdl" #end});
 		final layer = window.stage.stage3Ds[0];

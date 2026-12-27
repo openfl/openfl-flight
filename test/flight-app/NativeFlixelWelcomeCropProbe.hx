@@ -17,7 +17,7 @@ class NativeFlixelWelcomeCropProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		app.createWindow({
+		app.createWindow(cast {
 			title: "Native Flixel welcome crop",
 			width: 320,
 			height: 48

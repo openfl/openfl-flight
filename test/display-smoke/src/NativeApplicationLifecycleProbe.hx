@@ -12,7 +12,7 @@ class NativeApplicationLifecycleProbe
 		#end
 		final app = new Application();
 		final nativeApp = NativeApplication.nativeApplication;
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL application lifecycle",
 			width: 128,
 			height: 96,

@@ -31,7 +31,7 @@ class PublicClipboardProbe
 		final app = new Application();
 		#if sys
 		final storage = Sys.args()[1];
-		final window = app.createWindow({title: "OpenFL clipboard probe", width: 160, height: 100, storageRoot: storage,
+		final window = app.createWindow(cast {title: "OpenFL clipboard probe", width: 160, height: 100, storageRoot: storage,
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		var completed = false;
 		final deadline = Sys.time() + 12;
@@ -88,7 +88,7 @@ class PublicClipboardProbe
 		if (app.exec() != 0 || !completed) throw "The clipboard probe did not complete.";
 		Sys.println('PASS system clipboard ${Sys.args()[0]}');
 		#else
-		final window = app.createWindow({width: 160, height: 100});
+		final window = app.createWindow(cast {width: 160, height: 100});
 		final clipboard = Clipboard.generalClipboard;
 		Browser.window.document.addEventListener("paste", function(_:ClipboardEvent):Void {
 			check(clipboard, "external replacement あ");

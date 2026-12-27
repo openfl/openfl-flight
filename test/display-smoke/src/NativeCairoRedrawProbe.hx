@@ -14,7 +14,7 @@ class NativeCairoRedrawProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo redraw",
 			width: 72,
 			height: 56,

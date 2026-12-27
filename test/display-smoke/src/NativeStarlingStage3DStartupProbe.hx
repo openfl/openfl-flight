@@ -76,7 +76,7 @@ class NativeStarlingStage3DStartupProbe
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({width: WIDTH, height: HEIGHT, title: "Starling 2.8 Stage3D startup",
+		final window = app.createWindow(cast {width: WIDTH, height: HEIGHT, title: "Starling 2.8 Stage3D startup",
 			storageRoot: Sys.args()[0], flightBackend: backend});
 		final capture = @:privateAccess window.__desktopHost.captureOperations();
 		capture?.enable();

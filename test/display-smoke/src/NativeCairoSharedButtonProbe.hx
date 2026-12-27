@@ -16,7 +16,7 @@ class NativeCairoSharedButtonProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo shared button", width: 66, height: 36, context: {hardware: false}, parameters: {}
 			#if openfl_flight_native_host
 			, storageRoot: Sys.args()[Sys.args().length - 1], flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")

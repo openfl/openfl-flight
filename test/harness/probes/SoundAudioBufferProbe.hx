@@ -19,7 +19,7 @@ class SoundAudioBufferProbe
 	{
 		final path = Sys.args()[0];
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			width: 32,
 			height: 32,
 			flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")

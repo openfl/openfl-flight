@@ -22,7 +22,7 @@ class ConvolutionPreserveAlphaProbe
 		#end
 		final app = new Application();
 		final background = 0x102030;
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL convolution", width: 60, height: 24, frameRate: 60, context: {
 				background: background, hardware: true
 				#if js

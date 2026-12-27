@@ -130,8 +130,8 @@ class Window #if !flash extends LimeWindow #end
 	#if openfl_flight_desktop_render_events
 	private final __desktopRenderEvents = new haxe.ds.IntMap<DisplayObject>();
 	#end
-	private var __desktopLastFrame:Null<Float>;
-	private var __desktopNextFrame:Float = 0;
+	// The window as lime.app.Application's loop runs it
+	private var __desktopLoop:openfl.display._internal.FlightDesktopLoopWindow;
 	private final __desktopPressedSinceFrame:Map<Int, Bool> = [];
 	private var __desktopRequestedX:Null<Int>;
 	private var __desktopRequestedY:Null<Int>;
@@ -258,6 +258,10 @@ class Window #if !flash extends LimeWindow #end
 			__desktopHost.input.events.subscribeFocus(__onDesktopFocus);
 			__sharedWindow = __makeSharedWindow(__desktopHost.input.events);
 			__desktopHost.input.window = __sharedWindow;
+			#if openfl_flight_desktop_window
+			__desktopLoop = new openfl.display._internal.FlightDesktopLoopWindow(this, __sharedWindow);
+			@:privateAccess application.__addDesktopLoopWindow(__desktopLoop);
+			#end
 			#if openfl_flight_desktop_window
 			__desktopHost.listenForCloseRequests(() -> stage?.nativeWindow?.__desktopCanClose() ?? true);
 			#end
@@ -701,6 +705,14 @@ class Window #if !flash extends LimeWindow #end
 		__width = Reflect.field(attributes, "width") ?? 800;
 		__height = Reflect.field(attributes, "height") ?? 600;
 		__frameRate = Reflect.field(attributes, "frameRate") ?? 60.0;
+		#if openfl_flight_desktop_window
+		// As Lime's windows: the first window's attributes set the loop's frame rate, profile and vsync
+		#if (lime >= "8.4.0-rc.1")
+		@:privateAccess application.__seedFrameConfiguration(attributes);
+		#else
+		@:privateAccess application.desktopFrameRate = __frameRate;
+		#end
+		#end
 		__visible = Reflect.field(attributes, "visible") != false;
 		var root:String = Reflect.field(attributes, "storageRoot");
 		final name = haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(Sys.programPath()));
@@ -768,19 +780,6 @@ class Window #if !flash extends LimeWindow #end
 	}
 	#end
 
-	private function __advanceDesktopFrame():Float
-	{
-		if (__desktopHost == null) return Math.POSITIVE_INFINITY;
-		final time = haxe.Timer.stamp();
-		if (time < __desktopNextFrame) return __desktopNextFrame;
-		__desktopPressedSinceFrame.clear();
-		final elapsed = (time - (__desktopLastFrame ?? time)) * 1000;
-		if (!__onDesktopFrame(elapsed)) __closeDesktopWindow();
-		__desktopLastFrame = time;
-		__desktopNextFrame = __frameRate > 0 ? time + 1 / __frameRate : time;
-		return __desktopHost == null ? Math.POSITIVE_INFINITY : __desktopNextFrame;
-	}
-
 	private function __syncDesktopBounds():Void
 	{
 		final current = stage;
@@ -830,8 +829,8 @@ class Window #if !flash extends LimeWindow #end
 		if (event.contact == null && event.action == UP && __desktopPressedSinceFrame.remove(event.button) && !__drawingStage)
 		{
 			// A slow frame can leave both edges queued in one native turn.
-			// Let a due frame observe the press before delivering its release.
-			__advanceDesktopFrame();
+			// Let a frame observe the press before delivering its release.
+			@:privateAccess application.__runDesktopFrameNow();
 			if (stage != current) return;
 		}
 		current.__setMouseModifiers(event.control, event.alt, event.shift, event.command);
@@ -895,7 +894,7 @@ class Window #if !flash extends LimeWindow #end
 	{
 		__syncDesktopBounds();
 		if (stage == null) return false;
-		__sharedWindow.update.dispatch(delta);
+		// The application's update ran first, once for every window, through the primary window's host (lime's loop)
 		#if (openfl_flight_desktop_context_loss && openfl_flight_stage3d_wgpu_preview)
 		// An update listener can run before Winit has delivered a GPU-loss callback.
 		if (__desktopHost?.backend == FlightDesktopBackend.WINIT) __pollDesktopRenderContext();
@@ -1731,7 +1730,18 @@ class Window #if !flash extends LimeWindow #end
 
 	#if openfl_flight_native_host
 	private function __get_frameRate():Float return __frameRate;
-	private function __set_frameRate(value:Float):Float return __frameRate = value;
+	private function __set_frameRate(value:Float):Float
+	{
+		// As Lime's windows: a window's frame rate paces the application's loop
+		#if openfl_flight_desktop_window
+		#if (lime >= "8.4.0-rc.1")
+		@:privateAccess application.__setFrameRateFromWindow(value);
+		#else
+		@:privateAccess application.desktopFrameRate = value;
+		#end
+		#end
+		return __frameRate = value;
+	}
 	private function __get_fullscreen():Bool return __fullscreen;
 	private function __set_fullscreen(value:Bool):Bool
 	{

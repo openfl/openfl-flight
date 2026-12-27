@@ -15,7 +15,7 @@ class NativeAudioDeviceSuspendProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final device = AudioDevice.desktop;
 		check(device != null, "finding the desktop audio device");
 		#if harness_lime_audio_manager

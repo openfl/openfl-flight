@@ -22,7 +22,7 @@ class Scale9MapBench
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, title: "Scale9 map bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
+		final window = app.createWindow(cast {width: 32, height: 32, title: "Scale9 map bench", flightBackend: Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND")});
 		final bitmap = new BitmapData(16, 16, true, 0xFF336699);
 		final source = FlightDesktopGraphics.createShape();
 		final m = new Matrix();

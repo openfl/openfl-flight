@@ -24,7 +24,7 @@ class StageScale9BitmapStrokeProbe
 		final canvas = Browser.location.search.indexOf("canvas") >= 0;
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "Stage scale9 bitmap strokes",
 			width: 136,
 			height: 140,

@@ -50,7 +50,7 @@ class NativeCairoTextFieldProbe
 			return;
 		}
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo text",
 			width: WIDTH,
 			height: HEIGHT,

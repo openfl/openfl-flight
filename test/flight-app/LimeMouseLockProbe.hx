@@ -12,12 +12,12 @@ class LimeMouseLockProbe
 		#if borrow_openfl_window
 		final openfl = new openfl.display.Application();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
-		openfl.createWindow({title: "Lime Mouse Lock Probe", x: 50, y: 50, width: 150, height: 90, flightBackend: backend});
+		openfl.createWindow(cast {title: "Lime Mouse Lock Probe", x: 50, y: 50, width: 150, height: 90, flightBackend: backend});
 		final window = app.window;
 		if ((window.context.type == lime.graphics.RenderContextType.CUSTOM) != (backend == "winit"))
 			throw 'The Lime window did not borrow the requested $backend host.';
 		#else
-		final window = app.createWindow({title: "Lime Mouse Lock Probe", x: 50, y: 50, width: 150, height: 90});
+		final window = app.createWindow(cast {title: "Lime Mouse Lock Probe", x: 50, y: 50, width: 150, height: 90});
 		#end
 		final absolute:Array<Array<Float>> = [];
 		final relative:Array<Array<Float>> = [];

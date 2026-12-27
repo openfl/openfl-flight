@@ -43,7 +43,7 @@ class NativeStage3DWgpuBenchProbe
 		for (_ in 0...calls) flight.nativeapi.NativeFree.freeWgpuBuffer(null);
 		Sys.println('extern_call_ns ${round3((haxe.Timer.stamp() - start) * 1e9 / calls)}');
 		#end
-		final window = app.createWindow({width: SIZE, height: SIZE, title: "Stage3D WGPU bench", storageRoot: args[0], flightBackend: backend});
+		final window = app.createWindow(cast {width: SIZE, height: SIZE, title: "Stage3D WGPU bench", storageRoot: args[0], flightBackend: backend});
 		final layer = window.stage.stage3Ds[0];
 		layer.addEventListener(Event.CONTEXT3D_CREATE, _ -> {
 			final context = layer.context3D;

@@ -14,11 +14,11 @@ class LimeWgpuReadbackProbe
 		#end
 		final limeApp = new Application();
 		#if stock_lime_readback
-		final native = limeApp.createWindow({title: "Lime frame readback", width: 48, height: 32});
+		final native = limeApp.createWindow(cast {title: "Lime frame readback", width: 48, height: 32});
 		#else
 		final app = new openfl.display.Application();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
-		final desktop = app.createWindow({title: "Lime frame readback", width: 48, height: 32, flightBackend: backend});
+		final desktop = app.createWindow(cast {title: "Lime frame readback", width: 48, height: 32, flightBackend: backend});
 		final native = limeApp.window;
 		if ((native.context.type == RenderContextType.CUSTOM) != (backend == "winit"))
 			throw "The Lime window borrowed another renderer.";

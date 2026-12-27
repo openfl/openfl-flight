@@ -58,7 +58,7 @@ class NativeCairoFilterProbe
 		}
 
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: tinted ? "OpenFL Cairo tinted filters" : "OpenFL Cairo filters",
 			width: 190,
 			height: 68,

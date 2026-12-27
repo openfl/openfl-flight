@@ -18,7 +18,7 @@ class NativeSoundLoadingProbe
 		final base = Sys.args()[1];
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({width: 32, height: 32, storageRoot: Path.directory(path), flightBackend: backend});
+		final window = app.createWindow(cast {width: 32, height: 32, storageRoot: Path.directory(path), flightBackend: backend});
 
 		final local = Sound.fromFile(path);
 		checkDecoded(local);

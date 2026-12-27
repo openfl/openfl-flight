@@ -24,7 +24,7 @@ class NativeStage3DWgpuIndexedProbe
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({width: WIDTH, height: HEIGHT, title: "Stage3D indexed draws",
+		final window = app.createWindow(cast {width: WIDTH, height: HEIGHT, title: "Stage3D indexed draws",
 			storageRoot: Sys.args()[0], flightBackend: backend});
 		#if !(openfl_flight_desktop_stage3d_wgpu_draw && openfl_flight_stage3d_wgpu_preview)
 		if (backend == "winit")

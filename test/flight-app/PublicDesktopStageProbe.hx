@@ -38,7 +38,7 @@ class PublicDesktopStageProbe
 	{
 		final app = new Application();
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
-		final window = app.createWindow({title: "OpenFL Flight frame smoke", width: 160, height: 100,
+		final window = app.createWindow(cast {title: "OpenFL Flight frame smoke", width: 160, height: 100,
 			resizable: true, storageRoot: Sys.args()[1], flightBackend: backend, context: {background: 0x111111}});
 		final stage = window.stage;
 		final root = Lib.current;

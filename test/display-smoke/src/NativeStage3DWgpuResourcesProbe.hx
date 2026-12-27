@@ -38,7 +38,7 @@ class NativeStage3DWgpuResourcesProbe
 	{
 		final backend = Sys.getEnv("OPENFL_FLIGHT_TEST_BACKEND");
 		final app = new Application();
-		final window = app.createWindow({width: SIZE, height: SIZE, title: "Stage3D resource uploads",
+		final window = app.createWindow(cast {width: SIZE, height: SIZE, title: "Stage3D resource uploads",
 			storageRoot: Sys.args()[0], flightBackend: backend});
 		final layer = window.stage.stage3Ds[0];
 		var finished = false;

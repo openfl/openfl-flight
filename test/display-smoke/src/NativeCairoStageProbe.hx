@@ -19,7 +19,7 @@ class NativeCairoStageProbe
 		Sys.println(harness.CaptureProvenance.requireReference());
 		#end
 		final app = new Application();
-		final main = app.createWindow({
+		final main = app.createWindow(cast {
 			title: "OpenFL Cairo primary",
 			width: 80,
 			height: 60,

@@ -74,7 +74,7 @@ class NativeApplicationAutoExitProbe
 
 	static function openWindow(app:Application):Window
 	{
-		return app.createWindow({
+		return app.createWindow(cast {
 			title: "OpenFL automatic exit",
 			width: 128,
 			height: 96,

@@ -20,7 +20,7 @@ class NativeStage3DWgpuContextProbe
 	static function main():Void
 	{
 		final app = new Application();
-		final window = app.createWindow({width: WIDTH, height: HEIGHT, title: "Winit Stage3D context",
+		final window = app.createWindow(cast {width: WIDTH, height: HEIGHT, title: "Winit Stage3D context",
 			storageRoot: Sys.args()[0], flightBackend: "winit"});
 		final stage = window.stage;
 		final capture = @:privateAccess window.__desktopHost.captureOperations();

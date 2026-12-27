@@ -24,7 +24,7 @@ class NativeCairoClipBlendProbe
 		final clipContainer = true;
 		#end
 		final app = new Application();
-		final window = app.createWindow({
+		final window = app.createWindow(cast {
 			title: "OpenFL Cairo clip blend", width: 58, height: 44,
 			context: {hardware: false, background: BACKGROUND}, parameters: {}
 			#if openfl_flight_native_host
