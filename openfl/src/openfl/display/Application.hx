@@ -17,9 +17,8 @@ import flight.hostLime.HostLime as FlightHostLime;
 #end
 #end
 import openfl.events.Event;
-#if ((!lime_flight && lime) && !openfl_flight_native_host)
+#if !flash
 import lime.app.Application as LimeApplication;
-import lime.graphics.RenderContext;
 import lime.ui.WindowAttributes;
 #end
 #if ((sys || air) && (!flash_doc_gen || air_doc_gen))
@@ -51,7 +50,7 @@ import openfl.events.InvokeEvent;
 @:access(openfl.display.NativeWindowInitOptions)
 #end
 @SuppressWarnings("checkstyle:FieldDocComment")
-class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) extends LimeApplication #end
+class Application #if !flash extends LimeApplication #end
 {
 	#if openfl_flight_native_host
 	private var __desktopExitCode:Null<Int>;
@@ -61,64 +60,102 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 	@:noCompletion private static var __flightHost:FlightHost;
 	#end
 
-	#if ((!lime_flight && lime) && !openfl_flight_native_host)
-	public static var current(get, never):Application;
 
-	private static function get_current()
-	{
-		return cast(LimeApplication.current, Application);
-	}
-	#else
+	#if flash
 	public static var current:Application;
-
-	public var meta:Map<String, String> = new Map();
 	public var window:Window;
-	#if (openfl_flight_web || openfl_flight_native_host)
-	/** Mirrors the update event inherited from Lime when using the Flight host. **/
-	@:noCompletion public var onUpdate = new lime.app.Event<Int->Void>();
 	#end
 
-	@SuppressWarnings("checkstyle:Dynamic")
-	public function createWindow(attributes:Dynamic):Window
+	public function new()
+	{
+		#if !flash
+		super();
+		#else
+		if (current == null) current = this;
+		#end
+	}
+
+	#if !flash
+	// The running application as OpenFL's, which `lime.app.Application.current` is in an OpenFL application
+	@:noCompletion private static inline function __current():Application return cast LimeApplication.current;
+
+	public override function createWindow(attributes:WindowAttributes):Window
 	{
 		#if openfl_flight_native_host
-		var created = __createDesktopWindow(attributes);
+		final created = __createDesktopWindow(attributes);
 		var options = new NativeWindowInitOptions();
 		options.__window = created;
 		if (attributes != null && Reflect.hasField(attributes, "resizable")) options.resizable = Reflect.field(attributes, "resizable") == true;
 		new NativeWindow(options);
-		created.__publishSharedWindow(meta);
-		return created;
 		#else
-		var created = new Window(this, attributes);
-		if (window == null) window = created;
-		#if openfl_flight_web
-		created.__publishSharedWindow(meta);
+		final created = new Window(this, attributes);
 		#end
+		__addWindow(created);
 		return created;
-		#end
 	}
+
+	// Lists a window and, for the first, binds the application's window callbacks, as stock OpenFL's createWindow
+	// does; a NativeWindow that makes its own window adds it here too, once it is set up
+	@:noCompletion private function __addWindow(window:Window):Void
+	{
+		if (__windows.contains(window)) return;
+		__windows.push(window);
+		__windowByID.set(window.id, window);
+		window.onClose.add(__onWindowClose.bind(window), false, -10000);
+		if (__window == null)
+		{
+			__window = window;
+			window.onActivate.add(onWindowActivate);
+			window.onRenderContextLost.add(onRenderContextLost);
+			window.onRenderContextRestored.add(onRenderContextRestored);
+			window.onDeactivate.add(onWindowDeactivate);
+			window.onDropFile.add(onWindowDropFile);
+			window.onEnter.add(onWindowEnter);
+			window.onExpose.add(onWindowExpose);
+			window.onFocusIn.add(onWindowFocusIn);
+			window.onFocusOut.add(onWindowFocusOut);
+			window.onFullscreen.add(onWindowFullscreen);
+			window.onKeyDown.add(onKeyDown);
+			window.onKeyUp.add(onKeyUp);
+			window.onLeave.add(onWindowLeave);
+			window.onMinimize.add(onWindowMinimize);
+			window.onMouseDown.add(onMouseDown);
+			window.onMouseMove.add(onMouseMove);
+			window.onMouseMoveRelative.add(onMouseMoveRelative);
+			window.onMouseUp.add(onMouseUp);
+			window.onMouseWheel.add(onMouseWheel);
+			window.onMove.add(onWindowMove);
+			window.onRender.add(render);
+			window.onResize.add(onWindowResize);
+			window.onRestore.add(onWindowRestore);
+			window.onTextEdit.add(onTextEdit);
+			window.onTextInput.add(onTextInput);
+			onWindowCreate();
+		}
+		onCreateWindow.dispatch(window);
+	}
+	#end
+
 	#if openfl_flight_native_host
 	private function __createDesktopWindow(attributes:Dynamic):Window
 	{
-		final previous = current;
-		current = this;
+		final previous = LimeApplication.current;
+		@:privateAccess LimeApplication.current = this;
 		try
 		{
 			final created = new Window(this, attributes);
 			__desktopWindows.push(created);
-			if (window == null) window = created;
 			__desktopHasOpenedWindow = true;
 			return created;
 		}
 		catch (error:Dynamic)
 		{
-			current = previous;
+			@:privateAccess LimeApplication.current = previous;
 			throw error;
 		}
 	}
 
-	public function exec():Int
+	private function __execDesktop():Int
 	{
 		try
 		{
@@ -174,21 +211,9 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 	private function __forgetDesktopWindow(closed:Window):Void
 	{
 		__desktopWindows.remove(closed);
-		if (window == closed) window = __desktopWindows[0];
 	}
 	#end
-	#end
 
-	public function new()
-	{
-		#if ((!lime_flight && lime) && !openfl_flight_native_host)
-		super();
-		#else
-		if (current == null) current = this;
-		#end
-
-		// TODO (Flight): connect the application to Flight's display root.
-	}
 
 	#if !openfl_flight_native_host
 	@:noCompletion private static function __getFlightHost(application:Application):FlightHost
@@ -245,72 +270,10 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 	#end
 	#end
 
-	#if ((!lime_flight && lime) && !openfl_flight_native_host)
-	public override function createWindow(attributes:WindowAttributes):Window
-	{
-		var window = new Window(this, attributes);
 
-		__windows.push(window);
-		__windowByID.set(window.id, window);
-
-		window.onClose.add(__onWindowClose.bind(window), false, -10000);
-
-		if (__window == null)
-		{
-			__window = window;
-
-			#if (sys && !flash)
-			window.__attachFlightWindow();
-			#end
-
-			window.onActivate.add(onWindowActivate);
-			window.onRenderContextLost.add(onRenderContextLost);
-			window.onRenderContextRestored.add(onRenderContextRestored);
-			window.onDeactivate.add(onWindowDeactivate);
-			window.onDropFile.add(onWindowDropFile);
-			window.onEnter.add(onWindowEnter);
-			window.onExpose.add(onWindowExpose);
-			window.onFocusIn.add(onWindowFocusIn);
-			window.onFocusOut.add(onWindowFocusOut);
-			window.onFullscreen.add(onWindowFullscreen);
-			window.onKeyDown.add(onKeyDown);
-			window.onKeyUp.add(onKeyUp);
-			window.onLeave.add(onWindowLeave);
-			window.onMinimize.add(onWindowMinimize);
-			window.onMouseDown.add(onMouseDown);
-			window.onMouseMove.add(onMouseMove);
-			window.onMouseMoveRelative.add(onMouseMoveRelative);
-			window.onMouseUp.add(onMouseUp);
-			window.onMouseWheel.add(onMouseWheel);
-			window.onMove.add(onWindowMove);
-			window.onRender.add(render);
-			window.onResize.add(onWindowResize);
-			window.onRestore.add(onWindowRestore);
-			window.onTextEdit.add(onTextEdit);
-			window.onTextInput.add(onTextInput);
-
-			onWindowCreate();
-
-			#if (!flash && sys && (!flash_doc_gen || air_doc_gen))
-			var initOptions = new NativeWindowInitOptions();
-			initOptions.__window = cast __window;
-			new NativeWindow(initOptions);
-			#end
-		}
-
-		onCreateWindow.dispatch(window);
-
-		return window;
-	}
-
-	public override function render(context:RenderContext):Void
-	{
-		if (__window != null) cast(__window, Window).__renderFlight(context);
-	}
-
+	#if (!flash && sys && (!flash_doc_gen || air_doc_gen))
 	@:noCompletion override public function exec():Int
 	{
-		#if (!flash && sys && (!flash_doc_gen || air_doc_gen))
 		// wait for the first update to dispatch invoke event
 		// to ensure that the document class constructor has completed
 		onUpdate.add(function(delta:Int):Void
@@ -323,14 +286,17 @@ class Application #if ((!lime_flight && lime) && !openfl_flight_native_host) ext
 				NativeApplication.nativeApplication.dispatchEvent(invokeEvent);
 			}
 		}, true);
-		#end
-
+		#if openfl_flight_native_host
+		@:privateAccess LimeApplication.current = this;
+		return __execDesktop();
+		#else
 		return super.exec();
+		#end
 	}
 	#end
 
-	#if (openfl_flight_native_host || (!lime_flight && lime >= "8.1.0"))
-	@:noCompletion #if !openfl_flight_native_host override #end private function __checkForAllWindowsClosed():Void
+	#if !flash
+	@:noCompletion override private function __checkForAllWindowsClosed():Void
 	{
 		#if openfl_flight_native_host
 		if (__desktopWindows.length != 0 || __desktopExitCode != null || NativeApplication.nativeApplication.openedWindows.length != 0) return;

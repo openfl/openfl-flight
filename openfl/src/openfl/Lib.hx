@@ -802,7 +802,7 @@ class Lib
 	// Get & Set Methods
 	@:noCompletion private static function get_application():Application
 	{
-		return cast Application.current;
+		return @:privateAccess Application.__current();
 	}
 
 	@:noCompletion private static function get_current():MovieClip

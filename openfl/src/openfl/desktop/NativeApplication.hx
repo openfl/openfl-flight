@@ -392,7 +392,7 @@ class NativeApplication extends EventDispatcher
 	{
 		super();
 		#if !openfl_flight_native_host
-		__flightHost = Application.__getFlightHost(cast Application.current);
+		__flightHost = Application.__getFlightHost(cast Application.__current());
 		__flightApplication = FlightApplication.createApplication();
 		FlightApplication.enableApplicationLifecycleSignals(__flightApplication);
 		#end
@@ -404,7 +404,7 @@ class NativeApplication extends EventDispatcher
 	private function activate(window:NativeWindow = null):Void
 	{
 		#if openfl_flight_native_host
-		if (window == null && Application.current != null && Application.current.window != null) Application.current.window.focus();
+		if (window == null && Application.__current() != null && Application.__current().window != null) Application.__current().window.focus();
 		#else
 		if (__hasFlightAppFocusHost()) FlightApp.focusApp(cast __flightHost);
 		#end
@@ -432,7 +432,7 @@ class NativeApplication extends EventDispatcher
 	public function exit(code:Int = 0):Void
 	{
 		#if openfl_flight_native_host
-		if (Application.current != null) Application.current.__requestDesktopExit(code);
+		if (Application.__current() != null) Application.__current().__requestDesktopExit(code);
 		#elseif (!lime_flight && lime)
 		lime.system.System.exit(code);
 		#else

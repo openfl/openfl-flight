@@ -1713,7 +1713,7 @@ class NetStream extends EventDispatcher
 		time = __desktopVideoPosition;
 		#if openfl_flight_desktop_video_info
 		__desktopVideoRetainFrame = false;
-		final host = @:privateAccess Application.current?.window?.__desktopHost;
+		final host = @:privateAccess (cast Application.__current()?.window : openfl.display.Window)?.__desktopHost;
 		__desktopVideoPrimary = __desktopPlayback(host?.backend == FlightDesktopBackend.WINIT);
 		__scheduleDesktopVideoPoll();
 		#end

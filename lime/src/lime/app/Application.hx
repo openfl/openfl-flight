@@ -320,11 +320,11 @@ class Application extends Module
 	}
 	#end
 
-	#if (lime_stock_openfl && openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
-	// The host of a window stock OpenFL makes itself (`new openfl.display.Window(application, attributes)`), which
-	// opens no host of its own natively; as Lime's native window, one that cannot be opened ends the constructor
+	#if (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+	// The host of a window made with `new Window(application, attributes)`, as OpenFL's Window is made; as Lime's
+	// native window, one that cannot be opened ends the constructor
 	@:allow(lime.ui.Window)
-	private function __openStockWindowHost(attributes:WindowAttributes):WindowHost
+	private function __openWindowHost(attributes:WindowAttributes):WindowHost
 	{
 		__windowCreationError = null;
 		final desktop = openDesktopWindow(attributes);
@@ -632,6 +632,8 @@ class Application extends Module
 		if (current == this) current = null;
 	}
 
+	#end
+
 	@:noCompletion private function __checkForAllWindowsClosed():Void
 	{
 		if (__windows.length == 0) __exit(0);
@@ -642,11 +644,21 @@ class Application extends Module
 		if (__window == window && !window.onClose.canceled) onWindowClose();
 	}
 
+	// Attaches a window made with `new Window(application, attributes)`, as OpenFL's are; OpenFL's createWindow
+	// lists it and binds the primary window's events, as stock OpenFL's does
 	@:allow(lime.ui.Window)
-	private function __attachStockWindowHost(window:Window):Void
+	private function __attachWindowHost(window:Window):Void
 	{
 		final host = window.host;
-		host.update.subscribe(dispatchFrameUpdate);
+		#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+		if (displayOrientation == null) displayOrientation = lime._internal.flight.DesktopDisplayOrientation.watch();
+		#end
+		host.update.subscribe(deltaTime -> {
+			#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+			if (__window == window) displayOrientation?.drain((kind, index, orientation) -> __handleDisplayEvent(kind, index, orientation));
+			#end
+			dispatchFrameUpdate(deltaTime);
+		});
 		host.events.subscribeClose(() -> {
 			__windows.remove(window);
 			__windowByID.remove(window.id);
@@ -654,7 +666,15 @@ class Application extends Module
 			#if (lime >= "8.4.0-rc.1")
 			if (window.__menu != null) window.__menu.__windows.remove(window);
 			#end
-			__checkForAllWindowsClosed();
+			if (__windows.length == 0)
+			{
+				#if (openfl_flight_desktop_display_orientation && (hl || cpp))
+				displayOrientation?.close();
+				displayOrientation = null;
+				#end
+				// As stock Lime: OpenFL's override asks NativeApplication whether to exit
+				__checkForAllWindowsClosed();
+			}
 		});
 		#if (js && html5)
 		if (webRunning && !host.events.closed) host.operations.exec();
@@ -671,7 +691,6 @@ class Application extends Module
 		__desktopWindow(window)?.watchClose(() -> window.close());
 		#end
 	}
-	#end
 
 	#if (lime >= "8.4.0-rc.1" && !(js && html5))
 	@:noCompletion private function __pauseTimers():Void
@@ -782,7 +801,8 @@ class Application extends Module
 		#end
 		attachTouchCallbacks();
 		attachControllerCallbacks();
-		final window = new Window(this, #if lime_stock_openfl null, #end host);
+		@:privateAccess Window.bindingHost = host;
+		final window = new Window(this, null);
 		__windows.push(window);
 		__windowByID.set(window.id, window);
 		final primary = __window == null;

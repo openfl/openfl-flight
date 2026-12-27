@@ -29,8 +29,11 @@ import lime.utils.UInt8Array;
 import lime.graphics.opengl.GL;
 #end
 
-#if lime_stock_openfl
+// As stock Lime: the Stage is OpenFL's where OpenFL is compiled in
+#if openfl
 import openfl.display.Stage;
+#elseif flash
+import flash.display.Stage;
 #else
 typedef Stage = Dynamic;
 #end
@@ -421,32 +424,24 @@ class Window
 	private var primaryTouch:Touch;
 	#end
 
-	#if lime_stock_openfl
-	// The attributes the window was made with, as Lime keeps them; stock OpenFL's NativeWindow reads them
+	// The attributes the window was made with, as Lime keeps them; OpenFL's NativeWindow reads them
 	@:noCompletion private var __attributes:WindowAttributes;
-	#end
 
-	private function new(application:Application, #if lime_stock_openfl attributes:WindowAttributes, ?host:WindowHost #else host:WindowHost #end)
+	// The host Application.bind hands the window it makes for a host that is already open
+	private static var bindingHost:WindowHost;
+
+	@:noCompletion private function new(application:Application, attributes:WindowAttributes)
 	{
-		#if lime_stock_openfl
 		__attributes = attributes ?? {};
-		final createsHost = host == null;
-		#if (js && html5)
-		if (createsHost) host = lime._internal.backend.flight.LimeWebWindow.open(__attributes);
-		#else
-		// Natively, the application opens the desktop window its loop runs, as it does for createWindow
-		if (createsHost) host = application.__openStockWindowHost(__attributes);
-		#end
-		#end
 		this.application = application;
+		final createsHost = bindingHost == null;
+		final host = createsHost ? __openHost(__attributes) : bindingHost;
+		bindingHost = null;
 		this.host = host;
 		id = nextId++;
 		parameters = host.parameters;
 		element = host.element;
-		#if ((!lime_doc_gen || flash || openfl) && !lime_stock_openfl)
-		// Stock OpenFL's Window makes its own Stage after this constructor, as on Lime
-		stage = host.stage;
-		#end
+		// The Stage is made after this constructor, by OpenFL's Window, as on Lime
 		context = wrapContext(host.operations.context());
 		#if ((lime >= "8.4.0-rc.1") && openfl_flight_native_host && (hl || cpp))
 		// As Lime: what SDL made, as transparency can be refused
@@ -623,8 +618,21 @@ class Window
 		// The keyboard on the screen, from the browser's VirtualKeyboard API and visual viewport
 		__webScreenKeyboard = new lime._internal.backend.flight.WebScreenKeyboard(this);
 		#end
-		#if lime_stock_openfl
-		if (createsHost) application.__attachStockWindowHost(this);
+		if (createsHost) application.__attachWindowHost(this);
+	}
+
+	/**
+		Opens the host a new window runs on: the browser's, or a desktop window the application's loop runs.
+		OpenFL's Window opens its own, which draws its Stage, by overriding this.
+	**/
+	@:noCompletion private function __openHost(attributes:WindowAttributes):WindowHost
+	{
+		#if (js && html5 && (flight || flight_esm))
+		return lime._internal.backend.flight.LimeWebWindow.open(attributes);
+		#elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
+		return application.__openWindowHost(attributes);
+		#else
+		throw new haxe.Exception("Creating a Lime window requires the Flight desktop or browser host.");
 		#end
 	}
 
@@ -725,7 +733,23 @@ class Window
 		event.dispatch(touch);
 	}
 
+	// Whether a mouse event from the host is being dispatched, which OpenFL's Window tells from one an application
+	// dispatches on onMouseMove, onMouseDown or onMouseUp itself
+	@:noCompletion private var __dispatchingHostMouse = false;
+
 	private function dispatchMouse(mouse:WindowMouse):Void
+	{
+		final previous = __dispatchingHostMouse;
+		__dispatchingHostMouse = true;
+		try dispatchHostMouse(mouse) catch (error:haxe.Exception)
+		{
+			__dispatchingHostMouse = previous;
+			throw error;
+		}
+		__dispatchingHostMouse = previous;
+	}
+
+	private function dispatchHostMouse(mouse:WindowMouse):Void
 	{
 		#if (lime >= "8.4.0-rc.1")
 		@:privateAccess System.__noteUserInput();

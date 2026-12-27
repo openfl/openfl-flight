@@ -790,7 +790,7 @@ class Stage extends DisplayObjectContainer #if ((!lime_flight && lime) && !openf
 		this.window = window;
 		if (window != null)
 		{
-			application = window.application;
+			application = cast window.application;
 			stageWidth = window.width;
 			stageHeight = window.height;
 			__contentsScaleFactor = window.scale;
