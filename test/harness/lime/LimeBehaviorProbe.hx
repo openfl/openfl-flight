@@ -64,6 +64,7 @@ class LimeBehaviorProbe
 		observations.glExtensions = LimePackageBehavior.glExtensions(gl);
 
 		#if (hl || cpp)
+		observations.dataPointer = LimePackageBehavior.dataPointer(window.context);
 		observations.openal = LimePackageBehavior.openal();
 		observations.harfbuzz = LimePackageBehavior.harfbuzz();
 		observations.cairo = LimePackageBehavior.cairo();

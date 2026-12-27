@@ -22,6 +22,11 @@ import lime.media.vorbis.VorbisFile;
 import lime.net.curl.CURL;
 import lime.text.Font;
 import lime.text.harfbuzz.HBBuffer;
+import lime.graphics.RenderContext;
+import lime.graphics.opengl.GL;
+import lime.utils.ArrayBuffer;
+import lime.utils.BytePointer;
+import lime.utils.DataPointer;
 import lime.utils.UInt8Array;
 #elseif (js && html5)
 import lime.media.howlerjs.Howl;
@@ -71,6 +76,69 @@ class LimePackageBehavior
 	}
 
 	#if (hl || cpp)
+	/**
+		DataPointer's conversions and operators, and a raw native address (a number cast to DataPointer, as memory
+		from another native library arrives) used in GL calls. Addresses differ per run, so only their differences
+		and the bytes read through them are recorded.
+	**/
+	public static function dataPointer(context:RenderContext):Dynamic
+	{
+		final five:DataPointer = 5;
+		final two:DataPointer = 2;
+		final bytes = Bytes.ofHex("0102030405060708");
+		final fromBytes:DataPointer = bytes;
+		final fromData:DataPointer = bytes.getData();
+		final buffer:ArrayBuffer = bytes;
+		final fromBuffer:DataPointer = buffer;
+		final view = new UInt8Array(buffer, 2, 4);
+		final fromView:DataPointer = view;
+		final fromPointer:DataPointer = new BytePointer(bytes, 3);
+		final none:DataPointer = (null : Bytes);
+		final base:Float = fromBytes;
+		final difference = (pointer:DataPointer) -> (pointer : Float) - base;
+
+		final gl = context.gles2;
+		final pixels = Bytes.ofHex("102030ff405060ff");
+		final address:Float = (pixels : DataPointer);
+		final raw:DataPointer = cast address;
+		final texture = gl.createTexture();
+		gl.bindTexture(GL.TEXTURE_2D, texture);
+		gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.NEAREST);
+		gl.texParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, GL.NEAREST);
+		gl.texImage2D(GL.TEXTURE_2D, 0, GL.RGBA, 2, 1, 0, GL.RGBA, GL.UNSIGNED_BYTE, raw);
+		final framebuffer = gl.createFramebuffer();
+		gl.bindFramebuffer(GL.FRAMEBUFFER, framebuffer);
+		gl.framebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, texture, 0);
+		final complete = gl.checkFramebufferStatus(GL.FRAMEBUFFER) == GL.FRAMEBUFFER_COMPLETE;
+		final read = Bytes.alloc(8);
+		final readAddress:Float = (read : DataPointer);
+		gl.readPixels(0, 0, 2, 1, GL.RGBA, GL.UNSIGNED_BYTE, (cast readAddress : DataPointer));
+		gl.bindFramebuffer(GL.FRAMEBUFFER, null);
+		gl.deleteFramebuffer(framebuffer);
+		gl.deleteTexture(texture);
+
+		final vertices = gl.createBuffer();
+		gl.bindBuffer(GL.ARRAY_BUFFER, vertices);
+		final data = Bytes.alloc(64);
+		final dataAddress:Float = (data : DataPointer);
+		gl.bufferData(GL.ARRAY_BUFFER, 64, (cast dataAddress : DataPointer), GL.STATIC_DRAW);
+		final size = gl.getBufferParameteri(GL.ARRAY_BUFFER, GL.BUFFER_SIZE);
+		final offset:Float = 12;
+		gl.vertexAttribPointer(0, 2, GL.FLOAT, false, 16, (cast offset : DataPointer));
+		final attribOffset:Float = gl.getVertexAttribPointerv(0, GL.VERTEX_ATTRIB_ARRAY_POINTER);
+		gl.bindBuffer(GL.ARRAY_BUFFER, null);
+		gl.deleteBuffer(vertices);
+
+		return {
+			int: [(five : Float), (five + 3 : Float), (five - 2 : Float), (five + two : Float), (five - two : Float)],
+			compare: [five == 5, five != 4, five > 4, five >= 5, five < 6, five <= 5, five == two, five != two],
+			fromBytes: ([base != 0, difference(fromBytes + 4), difference(fromPointer), difference(fromView), difference(fromData),
+				difference(fromBuffer), fromBytes == fromData] : Array<Dynamic>),
+			none: ([(none : Float), none == 0] : Array<Dynamic>),
+			glRaw: ([complete, read.toHex(), size, attribOffset, gl.getError()] : Array<Dynamic>)
+		};
+	}
+
 	public static function openal():Dynamic
 	{
 		AudioManager.init();
