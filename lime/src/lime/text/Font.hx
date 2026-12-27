@@ -276,7 +276,6 @@ class Font
 		#end
 	}
 
-	#if lime_stock_openfl
 	@:noCompletion private function __copyFrom(other:Font):Void
 	{
 		if (other == null) return;
@@ -300,6 +299,7 @@ class Font
 		__fontID = other.__fontID;
 	}
 
+	#if lime_stock_openfl
 	// Lime reads a loaded face's names and metrics here; lime-flight reads them as the face is loaded (__fromBytes,
 	// __fromFile), so a font with a source has them already
 	@:noCompletion private function __initializeSource():Void {}

@@ -180,6 +180,8 @@ class HTML5WebSocket
 
 	public function ping(data:Bytes):Void {}
 
+	public function pong(data:Bytes):Void {}
+
 	public function send(data:Bytes, offset:Int, length:Int):Bool
 	{
 		if (!isConnected()) return false;

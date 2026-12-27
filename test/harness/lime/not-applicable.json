@@ -22,5 +22,49 @@
   {
     "case": "ui.WindowStateTest.testAnOpenGLWindowThatCantBeMadeFallsBackToSoftware",
     "reason": "LIME_TEST_FAIL_OPENGL_WINDOWS refuses Lime's own SDL_CreateWindow calls so its fallbacks run; lime-flight's windows are made by Flight's SDL host, and lime-flight has no Cairo or software window to fall back to, so the variable is not honored (review-29b61283)"
+  },
+  {
+    "case": "app.ApplicationEventTest.testATimerRunsOnceItIsDueAndIsLetGoOnceItStopped",
+    "reason": "takes timers through Lime's NativeTimers and calls NativeApplication.updateTimer directly; lime-flight's timers run in its own frame loop, which FrameLoopTest and TimerTest cover"
+  },
+  {
+    "case": "app.ApplicationEventTest.testAWindowThatChangedFullscreenIsExposedForTwoFrames",
+    "reason": "sets NativeWindow.__exposeFrames, a private counter of Lime's SDL window backend, which lime-flight's window backend does not have"
+  },
+  {
+    "case": "app.ApplicationEventTest.testOneThreadWatchesTheMainThreadsEvents",
+    "reason": "checks NativeApplication.__watchMainThreadEvents and its private watcher thread, which lime-flight does not have: Flight's host wakes the frame loop itself"
+  },
+  {
+    "case": "app.ApplicationEventTest.testAJoysticksEventsReachItUntilItIsDisconnected",
+    "reason": "fills Lime's NativeApplication.joystickEventInfo and calls handleJoystickEvent, as Lime's native code does; lime-flight's joystick events come from Flight's SDL host"
+  },
+  {
+    "case": "app.ApplicationEventTest.joystick",
+    "reason": "the helper of testAJoysticksEventsReachItUntilItIsDisconnected, left out with it"
+  },
+  {
+    "case": "media.AudioBufferReadSamplesTest.testReadingManyStreamsKeepsOnlyTheLastOnesOpen",
+    "reason": "counts the readers in AudioBuffer.__readers, Lime's private pool of open decoders, which lime-flight does not keep"
+  },
+  {
+    "case": "media.AudioBufferReadSamplesTest.testStreamsReadOnTwoThreadsAtOnceGiveTheirOwnSamples",
+    "reason": "reads AudioBuffer.__readers, Lime's private pool of open decoders, which lime-flight does not keep"
+  },
+  {
+    "case": "net.HTTPRequestRedirectTest.testAnOriginHasItsSchemesPort",
+    "reason": "calls NativeHTTPRequest.origin, a private helper of Lime's cURL backend, which lime-flight does not have"
+  },
+  {
+    "case": "net.HTTPSTest.testHTTPRequestChecksTheHostACertificateIsFor",
+    "reason": "drives Lime's cURL backend directly (HTTPRequest.__backend, its curl handle and CURLOPT_CAINFO) to trust a test certificate; lime-flight's HTTPRequest has no cURL handle"
+  },
+  {
+    "case": "net.HTTPSTest.loadTrusting",
+    "reason": "the helper of testHTTPRequestChecksTheHostACertificateIsFor, left out with it"
+  },
+  {
+    "case": "net.WebSocketTest.testSecureWebSocketsAreGivenHTTPRequestsAuthorities",
+    "reason": "compares NativeCFFI.lime_curl_get_certificates with NativeWebSocket.getTrustedCertificates, private bindings of Lime's cURL and WebSocket backends, which lime-flight does not have"
   }
 ]

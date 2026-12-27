@@ -1181,6 +1181,31 @@ class Application extends Module
 		return (value > 10000) ? 10000 : value;
 	}
 
+	// Lime 8.4's own readings of the frame timing a window's attributes would give, which its tests ask for
+	@:noCompletion private function __resolveFrameRate(attributes:WindowAttributes):Float
+	{
+		if (__frameConfigured) return __frameRate;
+		if (attributes != null && Reflect.hasField(attributes, "frameRate")) return __normalizeFrameRate(attributes.frameRate);
+		return __frameRate;
+	}
+
+	@:noCompletion private function __resolveVSyncMode(attributes:WindowAttributes):VSyncMode
+	{
+		if (__frameConfigured || __vsyncModeSet) return __vsyncMode;
+		if (attributes != null && Reflect.hasField(attributes, "context") && attributes.context != null)
+		{
+			final context = attributes.context;
+			if (Reflect.hasField(context, "vsyncMode") && context.vsyncMode != null) return context.vsyncMode;
+			if (Reflect.hasField(context, "vsync") && context.vsync) return VSyncMode.ON;
+		}
+		return __vsyncMode;
+	}
+
+	@:noCompletion private inline function __getFrameRate():Float
+	{
+		return __frameRate;
+	}
+
 	// No native host here has an application menu bar (macOS is not carried), so it is kept as a model only there;
 	// the browser shows it in the windows without a menu of their own, as Lime's HTML5 application does
 	@:noCompletion private function get_menu():lime.ui.Menu

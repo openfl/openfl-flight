@@ -32,40 +32,17 @@ class StackBlur
 	public static function blur(dest:Image, source:Image, sourceRect:Rectangle, destPoint:Vector2, blurX:Float, blurY:Float, quality:Int)
 	{
 		dest.copyPixels(source, sourceRect, destPoint);
-		// Blur the area copyPixels wrote. Lime 8.3.2's copyPixels clipped sourceRect in place, which this read;
-		// since Lime 8.4 it leaves the caller's rectangle alone, so the clipped size is worked out as 8.3.2 clipped it.
-		// Lime 8.4.0-rc.1 blurs the unclipped size (agents/lime-upstream.md)
-		var size = __copiedSize(dest, source, sourceRect, destPoint);
-		__stackBlurCanvasRGBA(dest, Std.int(size.x), Std.int(size.y), blurX, blurY, quality);
+		__stackBlurCanvasRGBA(dest, Std.int(sourceRect.width), Std.int(sourceRect.height), blurX, blurY, quality);
 	}
 
 	/**
 		The same blur for the alpha alone, for a filter that then gives every pixel one color (a glow, a drop
 		shadow): the three other channels are set to 0, which is a valid pixel premultiplied or not.
 	**/
-
-	// The size Lime 8.3.2's copyPixels left in sourceRect: clipped to the source, then to the destination
-	private static function __copiedSize(dest:Image, source:Image, sourceRect:Rectangle, destPoint:Vector2):Vector2
-	{
-		var width = sourceRect.width, height = sourceRect.height;
-		if (sourceRect.x + width > source.width) width = source.width - sourceRect.x;
-		if (sourceRect.y + height > source.height) height = source.height - sourceRect.y;
-		if (sourceRect.x < 0) width += sourceRect.x;
-		if (sourceRect.y < 0) height += sourceRect.y;
-		if (destPoint.x + width > dest.width) width = dest.width - destPoint.x;
-		if (destPoint.y + height > dest.height) height = dest.height - destPoint.y;
-		if (destPoint.x < 0) width += destPoint.x;
-		if (destPoint.y < 0) height += destPoint.y;
-		return new Vector2(width, height);
-	}
 	public static function blurAlpha(dest:Image, source:Image, sourceRect:Rectangle, destPoint:Vector2, blurX:Float, blurY:Float, quality:Int)
 	{
 		dest.copyPixels(source, sourceRect, destPoint);
-		// Blur the area copyPixels wrote. Lime 8.3.2's copyPixels clipped sourceRect in place, which this read;
-		// since Lime 8.4 it leaves the caller's rectangle alone, so the clipped size is worked out as 8.3.2 clipped it.
-		// Lime 8.4.0-rc.1 blurs the unclipped size (agents/lime-upstream.md)
-		var size = __copiedSize(dest, source, sourceRect, destPoint);
-		__stackBlurCanvasAlpha(dest, Std.int(size.x), Std.int(size.y), blurX, blurY, quality);
+		__stackBlurCanvasAlpha(dest, Std.int(sourceRect.width), Std.int(sourceRect.height), blurX, blurY, quality);
 	}
 
 	// __stackBlurCanvasRGBA without what it does to the red, green and blue channels: the alpha it writes is the same

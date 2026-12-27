@@ -164,6 +164,10 @@ public function testAWakeupEndsTheNextPoll():Void
 
 ## StackBlur blurs the unclipped rectangle after copyPixels
 
+**Fixed in Lime 8.4.0** (c67774fe, "Blur only the part of the source rect inside both
+images"): `gaussianBlur` now clips the rectangle before calling StackBlur, and lime-flight
+carries 8.4.0's `gaussianBlur` and `StackBlur` unchanged. The record below is kept for history.
+
 In Lime 8.4.0-rc.1, `Image.copyPixels` clips a copy of `sourceRect` and leaves
 the caller's rectangle alone. `StackBlur.blur` and `StackBlur.blurAlpha` still
 call `dest.copyPixels(source, sourceRect, destPoint)` and then blur

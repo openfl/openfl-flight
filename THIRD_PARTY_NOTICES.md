@@ -208,7 +208,7 @@ in `haxelib.json`.
 
 The pinned offline dependencies for the Lime 8.4.0-rc.1 test toolchain are
 native-desktop 1.2.2 and Emitter 2.0.0 (MIT), and native-ipc 1.0.0,
-StageWebView 1.1.2, wsproto 1.1.2, and CrossByte 1.0.1 (Apache License 2.0).
+StageWebView 1.1.2, wsproto 1.2.0, and CrossByte 1.0.1 (Apache License 2.0).
 The archived StageWebView package also includes a NOTICE file.
 [Dependency licenses and notices](test/harness/lime/vendor/notices)
 
@@ -311,8 +311,8 @@ and `Internal.h`, unchanged) and its `PROTOCOL.md`, under the Apache License
 `lime/native/local-socket` ports Lime 8.4.0-rc.1's `project/src/net/LocalSocket.cpp`
 to C (MIT, [License](test/harness/lime/vendor/lime-8.4.0)).
 
-`lime/src/wsproto` vendors wsproto 1.1.2's `src/wsproto`, unchanged, under the
-Apache License 2.0 ([License](test/harness/lime/vendor/notices/wsproto-1.1.2)).
+`lime/src/wsproto` vendors wsproto 1.2.0's `src/wsproto`, unchanged, under the
+Apache License 2.0 ([License](test/harness/lime/vendor/notices/wsproto-1.2.0)).
 Lime 8.4.0-rc.1 depends on it as a haxelib for `lime.net.WebSocket` and
 `WebSocketServer`. `lime/native/system` ports Lime 8.4.0-rc.1's
 `project/src/system/SecureRandom.cpp` to C (MIT,

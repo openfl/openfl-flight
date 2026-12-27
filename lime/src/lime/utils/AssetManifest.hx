@@ -72,4 +72,22 @@ class AssetManifest
 	{
 		return resolveManifestFile(path, rootPath);
 	}
+
+	/** Lime 8.4's root path for a manifest at `path`, which `Assets.loadLibrary` uses as stock's does **/
+	private static function __resolveRootPath(rootPath:String, path:String):String
+	{
+		if (rootPath != null) return rootPath;
+
+		var queryIndex = path.indexOf("?");
+		rootPath = queryIndex > -1 ? path.substr(0, queryIndex) : path;
+		rootPath = StringTools.replace(rootPath, "\\", "/");
+
+		while (StringTools.endsWith(rootPath, "/"))
+		{
+			if (rootPath == "/") return rootPath;
+			rootPath = rootPath.substr(0, rootPath.length - 1);
+		}
+
+		return StringTools.endsWith(rootPath, ".bundle") ? rootPath : haxe.io.Path.directory(rootPath);
+	}
 }
