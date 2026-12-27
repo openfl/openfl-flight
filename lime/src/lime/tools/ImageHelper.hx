@@ -1,7 +1,10 @@
 package lime.tools;
 
 import hxp.*;
-#if (lime && lime_cffi && !macro)
+#if (lime && lime_flight_tools && !macro)
+// lime-flight's tools run without a native library: their images are ToolImage, the part of Image this code uses
+import ToolImage as Image;
+#elseif (lime && lime_cffi && !macro)
 import lime.graphics.Image;
 import lime.graphics.ImageBuffer;
 import lime.utils.UInt8Array;
@@ -14,12 +17,17 @@ import sys.FileSystem;
 class ImageHelper
 {
 	public static function rasterizeSVG(path:String, width:Int, height:Int,
-			backgroundColor:Int = null):#if (lime && lime_cffi && !macro) Image #else Dynamic #end
+			backgroundColor:Int = null):#if (lime && (lime_cffi || lime_flight_tools) && !macro) Image #else Dynamic #end
 	{
 		// public static function rasterizeSVG (svg:Dynamic /*SVG*/, width:Int, height:Int, backgroundColor:Int = null):Image {
 
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		if (path == null) return null;
+
+		#if (lime_flight || lime_flight_tools)
+		var render = defaultIconRender(path, width, height);
+		if (render != null) return render;
+		#end
 
 		// An SVG sized only by its viewBox is drawn by svg.n at a default size, so most of the icon
 		// lands outside the image. Rasterize a copy given the viewBox's width and height instead.
@@ -40,6 +48,30 @@ class ImageHelper
 		return null;
 		#end
 	}
+
+	#if (lime && (lime_flight || lime_flight_tools) && (lime_cffi || lime_flight_tools) && !macro)
+	/**
+		Lime's default icon (templates/default/icon.svg) at a size Lime's tools write it, from the renders stock Lime
+		8.4.0's svg.n made of it (lime/tools/flight/default-icon), so a project without icons gets stock's icon with
+		no SVG drawn
+	**/
+	private static function defaultIconRender(path:String, width:Int, height:Int):Image
+	{
+		if (width != height) return null;
+		try
+		{
+			var lime = Haxelib.getPath(new Haxelib("lime"));
+			var render = Path.combine(lime, "tools/flight/default-icon/" + width + ".png");
+			var icon = Path.combine(lime, "templates/default/icon.svg");
+			if (!FileSystem.exists(render) || !FileSystem.exists(icon) || File.getContent(path) != File.getContent(icon)) return null;
+			return Image.fromFile(render);
+		}
+		catch (e:Dynamic)
+		{
+			return null;
+		}
+	}
+	#end
 
 	/**
 		Returns a temporary copy of the SVG at `path` with `width` and `height` taken from its
@@ -73,11 +105,43 @@ class ImageHelper
 	}
 
 	private static function rasterizeSVGFile(path:String, width:Int, height:Int,
-			backgroundColor:Int = null):#if (lime && lime_cffi && !macro) Image #else Dynamic #end
+			backgroundColor:Int = null):#if (lime && (lime_cffi || lime_flight_tools) && !macro) Image #else Dynamic #end
 	{
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		var temp = System.getTemporaryFile(".png");
 
+		#if (lime_flight || lime_flight_tools)
+		// lime-flight ships no svg.n: its image tool draws the SVG with the same svg library and drawing, built once
+		// against lime-flight's native library (lime/tools/flight/image-tool.mjs)
+		try
+		{
+			var tool = Path.combine(Haxelib.getPath(new Haxelib("lime")), "tools/flight/image-tool.mjs");
+			if (FileSystem.exists(tool))
+			{
+				System.runCommand("", "node", [tool, "process", path, Std.string(width), Std.string(height), temp], true, true);
+
+				if (FileSystem.exists(temp))
+				{
+					var image = Image.fromFile(temp);
+
+					try
+					{
+						FileSystem.deleteFile(temp);
+					}
+					catch (e:Dynamic) {}
+
+					if (image != null && image.buffer != null)
+					{
+						return image;
+					}
+				}
+			}
+		}
+		catch (e:Dynamic) {}
+
+		// lime-flight ships neither svg.n nor Batik
+		return null;
+		#else
 		try
 		{
 			System.runCommand("", "neko", [
@@ -184,6 +248,7 @@ class ImageHelper
 			}
 		}
 		#end
+		#end
 
 		return null;
 	}
@@ -213,10 +278,10 @@ class ImageHelper
 		return toReturn;
 	}
 
-	public static function resizeImage(image:#if (lime && lime_cffi && !macro) Image #else Dynamic #end, width:Int,
-			height:Int):#if (lime && lime_cffi && !macro) Image #else Dynamic #end
+	public static function resizeImage(image:#if (lime && (lime_cffi || lime_flight_tools) && !macro) Image #else Dynamic #end, width:Int,
+			height:Int):#if (lime && (lime_cffi || lime_flight_tools) && !macro) Image #else Dynamic #end
 	{
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		if (image == null) return null;
 
 		if (image.width == width && image.height == height)
@@ -239,7 +304,7 @@ class ImageHelper
 		return image;
 	}
 
-	#if (lime && lime_cffi && !macro)
+	#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 	// Each new pixel is the average of the source pixels it covers, in part at its edges, with each
 	// one's color weighted by its alpha, as premultiplied alpha averages, and given back without it
 	private static function __averageDown(image:Image, width:Int, height:Int):Image
@@ -300,7 +365,7 @@ class ImageHelper
 			}
 		}
 
-		return new Image(new ImageBuffer(UInt8Array.fromBytes(output), width, height), 0, 0, width, height);
+		return #if lime_flight_tools Image.fromRGBA(output, width, height) #else new Image(new ImageBuffer(UInt8Array.fromBytes(output), width, height), 0, 0, width, height) #end;
 	}
 
 	private static inline function __channel(value:Float):Int

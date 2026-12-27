@@ -10,7 +10,8 @@ import lime.math.Rectangle;
 #end
 class BMP
 {
-	public static function encode(image:Image, type:BMPType = null):Bytes
+	// lime-flight's tools encode icons with their ToolImage, the part of Image this uses
+	public static function encode(image:#if lime_flight_tools ToolImage #else Image #end, type:BMPType = null):Bytes
 	{
 		if (image.premultiplied || image.format != RGBA32)
 		{

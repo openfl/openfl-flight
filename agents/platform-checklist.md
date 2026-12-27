@@ -30,8 +30,10 @@ commands that check it on each machine.
 ## Not done
 
 - Windows HashLink from source (MSVC build of libhl, hl.exe and the hdlls).
-- Code signing, notarisation, icons in the bundle (`.icns`) and `.ico` resources: Lime's MacPlatform and
-  WindowsPlatform do these; FlightPlatform does not yet.
+- Code signing and notarisation: Lime's MacPlatform and WindowsPlatform do these; FlightPlatform does not yet.
+- The Windows icon in the executable: FlightPlatform writes `obj/ApplicationMain.ico` as stock does (2026-12-27), but
+  does not yet compile the resource script stock's hxcpp build embeds it with. The macOS bundle's `icon.icns` and its
+  `CFBundleIconFile` are written.
 - `lime deploy` and installers.
 - The SDL-only native overlays (gamepad extras, dialogs, native window) compile for the desktop OS through Flight's
   SDL; whether each builds on Windows and macOS is untested.

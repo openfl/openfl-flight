@@ -5841,6 +5841,38 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
   same-mixer-update case needs `lime_sdl_sound` and is classified with item 4. On hxcpp the two classes give the same results (17 of 18 assertions, the
   one failure being that case).
 
+## Icons in lime-flight's tools (2026-12-27)
+
+Lime's tools make icons through its native library and `svg.n`; lime-flight's tools run in Neko without a native
+library and ship no `svg.n`. Review ruling (2026-12-27): projects using Lime's default icon or a PNG get stock's icons
+on every target, including a first html5-only build, with no native build.
+
+- **PNG icons.** `lime/tools/ToolImage.hx` is the part of `Image` that `IconHelper`, `ImageHelper` and `BMP.encode`
+  use, in pure Haxe: PNG read and written with the carried `format` 3.8.0 (`format.png.Reader` and `Tools`, and the
+  inflate tools they need, added beside the writer), and `resize` as Lime 8.4.0's `ImageDataUtil.resize` without
+  CFFI. The tools compile Lime's icon code against it (`import ToolImage as Image` under `lime_flight_tools`). A
+  1024 px PNG resized down and a 48 px PNG resized up to the 192 px favicon match stock 8.4.0's pixel for pixel: no
+  resampling difference. JPEG icons need the native decoder and are not read.
+- **Lime's default icon.** `lime/templates/default/icon.svg` is carried with the template path Lime's `include.xml`
+  declares, and `lime/tools/flight/default-icon/<size>.png` holds stock 8.4.0's `svg.n` renders at every size its
+  tools write (favicon 192, Linux 256, the `.ico` members 16 to 768, the `.icns` members 16 to 1024).
+  `ImageHelper.rasterizeSVG` returns the render for that SVG. `test/flight-app/default-icon.mjs check <Export>`
+  compares a project's favicon, Linux `icon.png`, Windows `ApplicationMain.ico` and macOS `icon.icns` with the
+  fixture captured from stock's (`test/fixtures/lime-8.4.0-default-icon.json`): decoded pixels of PNG members, raw
+  bytes of the BMP and PackBits members.
+- **Custom SVG icons.** `lime/tools/flight/image-tool.mjs` builds `image-tool/ImageTool.hx` once (HashLink on x64,
+  hxcpp elsewhere) against the Flight desktop package and the svg 1.2.0 library Lime builds `svg.n` from
+  (`lime/tools/vendor/svg`), cached by its sources, and runs `svg.n`'s `process` command. An html5 build uses a
+  cached package only: with none, it writes no favicon and names `lime rebuild linux`. The drawing is openfl-flight's
+  `Graphics`, so it matches stock as far as that does (below). Lime's default icon drawn this way against stock's
+  `svg.n` (Cairo), after the command-order fix: at 192 px, 926 of 36,864 pixels differ by more than 8 levels and 92
+  by more than 32, all at edges (anti-aliasing, and the tips of the outline's miter-limit-100 corners); at 32 px, 124
+  and 9 of 1,024.
+- **FlightPlatform** writes them where stock's platforms do: the HTML5 favicon (linked from the page), Linux's
+  `icon.png` beside the application, the Windows `obj/ApplicationMain.ico` and the macOS bundle's `icon.icns` named by
+  `CFBundleIconFile`. Not done: embedding the `.ico` in a Windows executable (stock's resource script), see
+  `agents/platform-checklist.md`.
+
 ## Desktop Graphics paints in command order (2026-12-27)
 
 The desktop shape rasterizer (`lime/native/flight/desktop-shape-rasterizer`) painted every fill region of a shape,

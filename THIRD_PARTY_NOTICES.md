@@ -3,7 +3,7 @@
 ## Haxe File Formats
 
 The AMF codecs carried from OpenFL 9.5.2 include code from format. lime-flight's
-tools carry the format 3.8.0 modules they use (PNG writing, SWF and WAV
+tools carry the format 3.8.0 modules they use (PNG reading and writing, SWF and WAV
 reading, and the bit and deflate tools) in `lime/tools/support/format`.
 
 ```text
@@ -62,6 +62,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## SVG (openfl/svg)
+
+lime-flight's tools carry the `svg` haxelib 1.2.0 (https://github.com/openfl/svg, `format/svg`, `format/gfx` and
+`format/SVG.hx`, unchanged) in `lime/tools/vendor/svg`, as Lime's release builds its `svg.n` from it: the helper that
+draws SVG icons (`lime/tools/flight/image-tool`) renders them through it. MIT, Copyright (c) 2013-2026 Joshua
+Granick and other SVG contributors; the license is in `lime/tools/vendor/svg/LICENSE.md`.
 
 ## CrossByte
 
@@ -149,6 +156,11 @@ The command-line tools in `lime/tools` and the `lime.tools` package come from Li
 the native and HTML5 backends, come from Lime 8.4.0-rc.1 unchanged; the location
 calls in lime-flight's `NativeCFFI` follow its `GeolocationStub.cpp` and the
 event queue of its `Geolocation.cpp`.
+Lime's default icon, `lime/templates/default/icon.svg`, comes from Lime 8.4.0 unchanged, and
+`lime/tools/flight/default-icon` holds the PNGs Lime 8.4.0's own `svg.n` draws of it at each size Lime's
+tools write (16 to 1024), so lime-flight's tools write the same default icons without drawing the SVG.
+The pure Haxe image code lime-flight's tools make icons with (`lime/tools/ToolImage.hx`) follows Lime 8.4.0's
+`ImageDataUtil.resize` and `Image` methods.
 The 8.4 compatibility captures use the source and native libraries in the
 pinned release package.
 [Vendored Lime tests and MIT license](test/harness/lime/vendor/lime-8.4.0)

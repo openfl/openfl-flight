@@ -6,7 +6,7 @@ package lime.tools;
 // import openfl.geom.Rectangle;
 // import openfl.utils.ByteArray;
 // import format.SVG;
-#if format
+#if (format || lime_flight_tools)
 import format.png.Data;
 import format.png.Writer;
 #end
@@ -14,7 +14,12 @@ import haxe.io.Bytes;
 import haxe.io.BytesOutput;
 import hxp.*;
 import lime.tools.ImageHelper;
-#if (lime && lime_cffi && !macro)
+#if (lime && lime_flight_tools && !macro)
+// lime-flight's tools run without a native library: their images are ToolImage, the part of Image this code uses
+import ToolImage as Image;
+import lime.math.Rectangle;
+import lime.math.Vector2;
+#elseif (lime && lime_cffi && !macro)
 import lime.graphics.Image;
 import lime.math.Rectangle;
 import lime.math.Vector2;
@@ -47,7 +52,7 @@ class IconHelper
 
 	public static function createIcon(icons:Array<Icon>, width:Int, height:Int, targetPath:String):Bool
 	{
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		var icon = findMatch(icons, width, height);
 
 		if (icon != null && icon.size > 0 && Path.extension(icon.path) == "png")
@@ -93,7 +98,7 @@ class IconHelper
 	**/
  public static function createInsetIcon(icons:Array<Icon>, width:Int, height:Int, scale:Float, targetPath:String):Bool
 	{
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		if (canUseCache(targetPath, icons))
 		{
 			return true;
@@ -127,7 +132,7 @@ class IconHelper
 	**/
  public static function createOpaqueIcon(icons:Array<Icon>, width:Int, height:Int, targetPath:String, backgroundColor:Int = 0xFFFFFF):Bool
 	{
-		#if (lime && lime_cffi && !macro && format)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro && (format || lime_flight_tools))
 		// An icon cached by an earlier Lime has an alpha channel, so only an RGB one is kept
 		if (canUseCache(targetPath, icons) && isRGBPNG(targetPath))
 		{
@@ -200,7 +205,7 @@ class IconHelper
 
 	public static function createMacIcon(icons:Array<Icon>, targetPath:String):Bool
 	{
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		if (canUseCache(targetPath, icons))
 		{
 			return true;
@@ -289,7 +294,7 @@ class IconHelper
 
 	public static function createWindowsIcon(icons:Array<Icon>, targetPath:String):Bool
 	{
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		if (canUseCache(targetPath, icons))
 		{
 			return true;
@@ -466,7 +471,7 @@ class IconHelper
 	}
 
 	private static function getIconImage(icons:Array<Icon>, width:Int, height:Int,
-			backgroundColor:Int = null):#if (lime && lime_cffi && !macro) Image #else Dynamic #end
+			backgroundColor:Int = null):#if (lime && (lime_cffi || lime_flight_tools) && !macro) Image #else Dynamic #end
 	{
 		var icon = findMatch(icons, width, height);
 
@@ -488,7 +493,7 @@ class IconHelper
 
 		var extension = Path.extension(icon.path);
 
-		#if (lime && lime_cffi && !macro)
+		#if (lime && (lime_cffi || lime_flight_tools) && !macro)
 		var image:Image = null;
 		switch (extension)
 		{

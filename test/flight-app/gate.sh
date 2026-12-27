@@ -45,6 +45,8 @@ sh test/flight-app/check-stock-openfl-tools.sh "$PWD/openfl" html5
 sh test/flight-app/check-stock-openfl-tools.sh "$PWD/openfl" hl
 # Rebuilding one application, HashLink then hxcpp and both again, leaves the cached Flight package as it was built
 sh test/flight-app/check-native-cache-sequence.sh "$PWD/openfl" "$(haxelib libpath hxcpp)"
+# Lime's default icon on each target, as stock Lime 8.4.0's tools write it
+sh test/flight-app/check-default-icon.sh
 # Shared-cache pruning keeps entries another checkout may be using
 node test/flight-app/check-cache-pruning.mjs
 node test/harness/native-dns-loopback.mjs "${HAXE_COMMAND:-haxe}" -cp openfl/src -cp test/harness/probes --run DnsResolverProbe

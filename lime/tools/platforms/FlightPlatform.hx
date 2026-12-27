@@ -10,6 +10,8 @@ import lime.tools.ConfigHelper;
 import lime.tools.HTML5Helper;
 import lime.tools.HashlinkHelper;
 import lime.tools.HXProject;
+import lime.tools.Icon;
+import lime.tools.IconHelper;
 import lime.tools.Platform;
 import lime.tools.PlatformTarget;
 import sys.FileSystem;
@@ -33,6 +35,8 @@ class FlightPlatform extends PlatformTarget
 	// Flight's library under the name flight-hx gives it on the target (its include.xml)
 	final nativeLibrary:String;
 	var resolvedSdk:Null<String>;
+	// Whether this update wrote a favicon for the page
+	var favicon = false;
 	final runtime:String;
 	final executable:String;
 	final stockOpenFL:Bool;
@@ -124,6 +128,7 @@ class FlightPlatform extends PlatformTarget
 		System.mkdir(contentDirectory);
 		System.mkdir(executableDirectory);
 		if (runtime != "web" && project.target == MAC) writeInfoPlist();
+		writeIcons();
 		final assetPaths:Map<String, Map<String, String>> = new Map();
 		// Assets embedded on a native build, as Lime's ManifestResources embeds them: a class each, compiled into the
 		// application, and no file beside it (Lime's desktop and cpp targets)
@@ -245,7 +250,9 @@ class FlightPlatform extends PlatformTarget
 		// pixels the stage leaves transparent (a SUBTRACT blend, an alpha context) show black, not the page.
 		final backing = project.windows.length > 0 && project.windows[0].background != null ? " background: #000000;" : "";
 		final title = StringTools.htmlEscape(project.meta.title ?? project.app.file ?? "");
-		return '<!doctype html>\n<meta charset="utf-8">\n<title>$title</title>\n'
+		// Lime's HTML5 template links the favicon its platform writes
+		final icon = favicon ? '<link rel="shortcut icon" type="image/png" href="./favicon.png">\n' : "";
+		return '<!doctype html>\n<meta charset="utf-8">\n<title>$title</title>\n$icon'
 			+ '<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; } canvas { display: block;$backing }</style>\n'
 			+ '<body><script type="module" src="./app.mjs"></script></body>\n';
 	}
@@ -425,6 +432,38 @@ class FlightPlatform extends PlatformTarget
 	}
 
 	// A macOS bundle's Info.plist with the fields Lime's MacPlatform template fills from the project
+	/**
+		The icons Lime's platforms write, from the project's icons or Lime's default (templates/default/icon.svg): the
+		HTML5 favicon (192), Linux's icon.png beside the application (256), the Windows icon (obj/ApplicationMain.ico,
+		which stock Lime embeds in the executable) and the macOS bundle's icon.icns. lime-flight's tools make them
+		without a native library: PNG icons and Lime's default in pure Haxe, a custom SVG with lime-flight's image tool.
+		An html5 build never starts a native build for an icon: with no Flight desktop package cached yet, a custom
+		SVG gives no favicon and a notice.
+	**/
+	function writeIcons():Void
+	{
+		var icons = project.icons;
+		if (!IconHelper.hasIcons(icons)) icons = [new Icon(System.findTemplate(project.templatePaths, "default/icon.svg"))];
+		if (runtime == "web")
+		{
+			Sys.putEnv("LIME_FLIGHT_IMAGE_TOOL_CACHED_ONLY", "1");
+			favicon = IconHelper.createIcon(icons, 192, 192, Path.combine(bin, "favicon.png"));
+			Sys.putEnv("LIME_FLIGHT_IMAGE_TOOL_CACHED_ONLY", "0");
+			return;
+		}
+		switch (project.target)
+		{
+			case LINUX:
+				IconHelper.createIcon(icons, 256, 256, Path.combine(executableDirectory, "icon.png"));
+			case WINDOWS:
+				System.mkdir(Path.combine(targetDirectory, "obj"));
+				IconHelper.createWindowsIcon(icons, Path.combine(targetDirectory, "obj/ApplicationMain.ico"));
+			case MAC:
+				IconHelper.createMacIcon(icons, Path.combine(contentDirectory, "icon.icns"));
+			default:
+		}
+	}
+
 	function writeInfoPlist():Void
 	{
 		final escape = (value:String) -> StringTools.htmlEscape(value ?? "", true);
@@ -433,6 +472,7 @@ class FlightPlatform extends PlatformTarget
 			+ '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
 			+ '<plist version="1.0">\n<dict>\n'
 			+ '\t<key>CFBundleExecutable</key>\n\t<string>${escape(project.app.file)}</string>\n'
+			+ '\t<key>CFBundleIconFile</key>\n\t<string>icon.icns</string>\n'
 			+ '\t<key>CFBundleIdentifier</key>\n\t<string>${escape(identifier)}</string>\n'
 			+ '\t<key>CFBundleName</key>\n\t<string>${escape(project.meta.title ?? project.app.file)}</string>\n'
 			+ '\t<key>CFBundlePackageType</key>\n\t<string>APPL</string>\n'

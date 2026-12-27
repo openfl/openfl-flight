@@ -523,7 +523,9 @@ class Image
 	public function encode(format:ImageFileFormat = null, quality:Int = 90):Bytes
 	{
 		if (buffer == null || width <= 0 || height <= 0) return null;
+		#if !lime_flight_tools
 		if (format == BMP) return lime._internal.format.BMP.encode(this);
+		#end
 		final pixels = getPixels(rect, RGBA32);
 		#if (flight >= "0.6.0" && (hl || cpp))
 		// libpng and libjpeg-turbo with Lime's settings, as Lime 8.4 writes PNG and JPEG
