@@ -13,11 +13,26 @@ import openfl.geom.Matrix;
 @:noCompletion
 class FlightDesktopTiles
 {
+	// Registered sources by their inputs: HaxeFlixel gives every graphic its own FlxShader with the same GLSL, and each
+	// registration translates and stores the sources again (the native registry never frees one), so equal inputs share an id
+	static final registeredSources = new Map<String, Int>();
+
 	/**
 		Registers a shader's desktop sources natively and returns their id for `setShader`, or 0 if they could not be
 		registered. Each shader does this once per source, so a draw sends only its own values.
 	**/
 	public static function encodeShaderSources(source:String, vertex:String, tile:Bool, uniformNames:Array<String>, samplers:Array<String>):Int
+	{
+		final key = (tile ? "t" : "p") + uniformNames.length + "\x00" + uniformNames.join("\x00") + "\x01" + samplers.join("\x00") + "\x01"
+			+ (vertex == null ? "\x02" : vertex) + "\x01" + source;
+		final registered = registeredSources.get(key);
+		if (registered != null) return registered;
+		final id = registerShaderSources(source, vertex, tile, uniformNames, samplers);
+		if (id != 0) registeredSources.set(key, id);
+		return id;
+	}
+
+	static function registerShaderSources(source:String, vertex:String, tile:Bool, uniformNames:Array<String>, samplers:Array<String>):Int
 	{
 		final desktopVertex = vertex == null ? FlightWebShaderSource.paintVertex : FlightWebShaderSource.displayVertex(vertex, tile);
 		final desktopFragment = vertex != null ? FlightWebShaderSource.displayFragment(source, tile)
