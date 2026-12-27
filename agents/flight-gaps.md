@@ -21,6 +21,15 @@ naming why (`lime/tools/CommandLineTools.hx`), never building a file that
 cannot start. A Flight cppia host is not planned unless the user asks for it
 (review ruling, 2026-12-26).
 
+## Font.fontType of loaded and embedded fonts (Flash, 2026-12-27)
+
+- **Stock:** OpenFL 9.5.3 leaves `fontType` `null` on fonts from `Font.fromFile`, `fromBytes`, `loadFromFile` and
+  `Assets.getFont`.
+- **Here:** `FontType.EMBEDDED`, as Flash reports for fonts it embeds or registers ("Indicates that this is an
+  embedded font", `flash.text.FontType.EMBEDDED`). Text fields with `embedFonts` pick faces by it.
+- Everything else `openfl.text.Font` exposes now matches stock: it extends `lime.text.Font`, and name, ascender,
+  descender, height, unitsPerEM and numGlyphs are Lime's (`evidence/sweep/FontProbe.hx`, HashLink and hxcpp).
+
 ## BitmapData.image as a synced Lime Image (2026-12-27)
 
 - **Stock:** `BitmapData.image` is the pixel storage: a `lime.graphics.Image`, premultiplied BGRA32 on native targets.
