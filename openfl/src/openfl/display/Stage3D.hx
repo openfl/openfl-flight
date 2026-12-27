@@ -50,6 +50,7 @@ class Stage3D extends EventDispatcher
 	@:noCompletion private var __stage:Stage;
 	@:noCompletion private var __vertexBuffer:VertexBuffer3D;
 	@:noCompletion private var __width:Int;
+	@:noCompletion private var __pixelRatio:Float = 0;
 	@:noCompletion private var __x:Float;
 	@:noCompletion private var __y:Float;
 
@@ -249,7 +250,10 @@ class Stage3D extends EventDispatcher
 
 	@:noCompletion private function __resize(width:Int, height:Int):Void
 	{
-		if (width == __width && height == __height) return;
+		// OpenFL 9.5.3: a window scale change alone also refreshes the render transform
+		var pixelRatio = __stage.window == null ? 1.0 : __stage.window.scale;
+		if (width == __width && height == __height && pixelRatio == __pixelRatio) return;
+		__pixelRatio = pixelRatio;
 		__projectionTransform.copyRawDataFrom(new Vector<Float>([
 			2.0 / (width > 0 ? width : 1), 0.0, 0.0, 0.0,
 			0.0, -2.0 / (height > 0 ? height : 1), 0.0, 0.0,
