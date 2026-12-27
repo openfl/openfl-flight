@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	Describes one queue family on a Vulkan physical device.
 
@@ -42,4 +41,3 @@ class VKQueueFamilyInfo
 		return true;
 	}
 }
-#end

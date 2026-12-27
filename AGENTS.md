@@ -104,11 +104,10 @@ are deliberate.
 
 - **Library names emulate the libraries they replace (user decision, 2026-12-25).**
   openfl-flight's haxelib (`openfl/haxelib.json`) is named `openfl` with version
-  `9.5.2`, the API it provides, so `haxelib dev openfl <clone>/openfl` stands in
+  `9.5.3`, the release it tracks, so `haxelib dev openfl <clone>/openfl` stands in
   for OpenFL and `-D openfl` version checks pass. lime-flight's is `lime` with
-  the version of the Lime API mode it provides (8.3.2 now; 8.4.0 when the
-  default moves). Scripts register these directories under those names, never
-  under a renamed copy.
+  version `8.4.0`, the Lime API it provides. Scripts register these directories
+  under those names, never under a renamed copy.
 
 ## lime-flight (user decision, 2026-12-04)
 
@@ -116,11 +115,14 @@ are deliberate.
 8.3.2 to Lime 8.4. Upstream expects 8.4 final by Christmas 2026, with the API
 shape settled. Lime 8.4 ships a full unit test suite, which becomes the
 lime-flight behavior gate.
-- Track 8.4.0-rc.1 (982bb212) now, then re-pin to the 8.4.0 final release.
-- OpenFL stays 9.5.2. Upstream states that OpenFL 9.5 and Lime 8.4 work with
-  existing libraries such as HaxeFlixel, so the stock reference pair for
-  HaxeFlixel acceptance becomes OpenFL 9.5.2 with Lime 8.4.
-- The 8.3.2 snapshot and fixtures below remain until the 8.4 ones replace them.
+- **Pinned: Lime 8.4.0 (tag 2cc15bca) with OpenFL 9.5.3 (03bee7fd)** (review
+  ruling, 2026-12-26). lime-flight targets Lime 8.4 only: the 8.3.2 mode, its
+  snapshot, fixtures and guards are gone. The stock reference pair for every
+  comparison, HaxeFlixel included, is OpenFL 9.5.3 with Lime 8.4.0.
+- OpenFL 9.5.3 changes no public API from 9.5.2 (only Stage, Stage3D and
+  Context3D scale handling); the OpenFL Haxe-route snapshot is captured from
+  9.5.3. The npm route stays on the published `openfl` 9.5.2 package until
+  openfl-js publishes 9.5.3.
 - Coverage extensions and corrections to the Lime suite are prepared in
   `agents/lime-upstream.md` for the user to share upstream.
 
@@ -168,27 +170,28 @@ lime-flight behavior gate.
   `agents/openfl-upstream.md`, because upstream OpenFL is heading toward Flash
   behavior in 9.6 and later.
 
-`lime/` in this repo (lime-flight) is the Lime 8.3.2 public API implemented on Flight,
+`lime/` in this repo (lime-flight) is the Lime 8.4.0 public API implemented on Flight,
 with the same mandate as openfl-flight: match Lime's external contracts and
 behavior, while the internals are wholly Flight-based. It may be forked or pruned
 into its own repo once it is mature.
 
-- **Scope: the whole Lime 8.3.2 API** (user, 2026-12-04), measured by
-  `test/fixtures/lime-8.3.2-public-api.json`. HaxeFlixel and other framework
+- **Scope: the whole Lime 8.4.0 API** (user, 2026-12-04; retargeted
+  2026-12-14), measured by `test/fixtures/lime-8.4.0-public-api.json`. HaxeFlixel and other framework
   inventories don't limit scope; they mark the OpenFL↔Lime coupling points
   that must be right first.
-- **Contract.** The Lime 8.3.2 public API, including the `lime` command-line
+- **Contract.** The Lime 8.4.0 public API, including the `lime` command-line
   tools (`lime build/test/run/create`, `project.xml`/HXP, templates). It is
   verified by its own public API snapshot and fixtures captured against the
-  pinned Lime 8.3.2 release, with the same reference guard openfl-flight uses.
-- **Vendored tools.** Carry Lime 8.3.2's tools into `lime/tools`
+  pinned Lime 8.4.0 release, with the same reference guard openfl-flight uses,
+  and by Lime 8.4.0's own unit and tools test suites.
+- **Vendored tools.** Carry Lime 8.4.0's tools into `lime/tools`
   (MIT, recorded in THIRD_PARTY_NOTICES). Retarget them to produce Flight
   builds (web host, SDL/Winit desktop) instead of Lime NDLL builds. Record
   each carried piece in `agents/flight-gaps.md`, as for OpenFL code.
 - **Packaging.** It is its own haxelib (`lime/haxelib.json`) that
   provides the `lime` package and the defines Lime sets, so frameworks using
   `-lib lime` or `<haxelib name="lime"/>` resolve to it. Real Lime must never
-  share a classpath with it; reference capture uses the real 8.3.2 release
+  share a classpath with it; reference capture uses the real 8.4.0 release
   only, and the capture guard rejects lime-flight.
 - **Coupling (user decision, 2026-12-26).** openfl-flight depends on
   lime-flight, as stock OpenFL depends on Lime; lime-flight works alone.
@@ -203,7 +206,7 @@ into its own repo once it is mature.
   - `openfl.display.Window` extends `lime.ui.Window`, as in stock OpenFL.
 - **Acceptance.** Pinned HaxeFlixel and other Haxe frameworks that use OpenFL
   build and run with the `lime` tools from lime-flight, comparing against
-  real Lime 8.3.2 + OpenFL 9.5.2 the same way the AS3 gate does.
+  real Lime 8.4.0 + OpenFL 9.5.3 the same way the AS3 gate does.
 
 ## Ground rules
 

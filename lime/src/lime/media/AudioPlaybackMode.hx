@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 /**
 	How the application's sound plays beside other applications' audio, and
 	whether the Ring/Silent switch silences it. Only iOS has these choices.
@@ -32,4 +31,3 @@ package lime.media;
 	**/
 	var MEDIA = "media";
 }
-#end

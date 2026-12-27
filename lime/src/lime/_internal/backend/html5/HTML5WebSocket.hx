@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import js.html.CloseEvent;
@@ -249,4 +248,3 @@ class HTML5WebSocket
 		}
 	}
 }
-#end

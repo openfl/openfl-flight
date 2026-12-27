@@ -56,11 +56,9 @@ typedef RenderContextAttributes =
 	**/
 	@:optional var vsync:Bool;
 
-	#if (lime >= "8.4.0")
 	/**
 		The requested vertical-sync behavior for this context.
 		This supersedes the legacy `vsync` boolean when both are set.
 	**/
 	@:optional var vsyncMode:lime.app.VSyncMode;
-	#end
 }

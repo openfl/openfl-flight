@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 /**
 	The `AudioOutputDevice` class describes an audio output device, such as
 	speakers or headphones, that sound can play through.
@@ -39,4 +38,3 @@ class AudioOutputDevice
 		this.isDefault = isDefault;
 	}
 }
-#end

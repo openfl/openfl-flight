@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import js.Browser;
 import lime.net.LocalServer;
@@ -119,4 +118,3 @@ class HTML5LocalServer
 		}
 	}
 }
-#end

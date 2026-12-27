@@ -49,7 +49,6 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0")
 	function initTypedArray(view:ArrayBufferView)
 	{
 		byteOffset = 0;
@@ -69,35 +68,7 @@ class ArrayBufferView
 		}
 
 		return this;
-	}
-	#else
-	function initTypedArray(view:ArrayBufferView)
-	{
-		var srcData = view.buffer;
-		var srcLength = view.length;
-		var srcByteOffset = view.byteOffset;
-		var srcElementSize = view.bytesPerElement;
-		var elementSize = bytesPerElement;
-
-		// same species, so just blit the data
-		// in other words, it shares the same bytes per element etc
-		if (view.type == type)
-		{
-			cloneBuffer(srcData, srcByteOffset);
-		}
-		else
-		{
-			// see :note:1: below use FPHelper!
-			throw("unimplemented");
-		}
-
-		byteLength = bytesPerElement * srcLength;
-		byteOffset = 0;
-		length = srcLength;
-
-		return this;
-	}
-	#end // (typedArray)
+	} // (typedArray)
 
 	@:allow(lime.utils)
 	#if !no_typedarray_inline
@@ -156,7 +127,6 @@ class ArrayBufferView
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0")
 	public function set<T>(view:ArrayBufferView = null, array:Array<T> = null, offset:Int = 0):Void
 	{
 		if (view != null && array == null)
@@ -186,42 +156,11 @@ class ArrayBufferView
 			throw "Invalid .set call. either view, or array must be not-null.";
 		}
 	}
-	#else
-	public function set<T>(view:ArrayBufferView = null, array:Array<T> = null, offset:Int = 0):Void
-	{
-		if (view != null && array == null)
-		{
-			if (offset + view.length > this.length) {
-				throw TAError.RangeError;
-			}
-			if (bytesPerElement == view.bytesPerElement)
-			{
-				buffer.blit(toByteLength(offset), view.buffer, view.byteOffset, view.byteLength);
-			}
-			else
-			{
-				for (i in 0...view.length)
-				{
-					transferElement(view, i, this, offset + i);
-				}
-			}
-		}
-		else if (array != null && view == null)
-		{
-			copyFromArray(cast array, offset);
-		}
-		else
-		{
-			throw "Invalid .set call. either view, or array must be not-null.";
-		}
-	}
-	#end
 
 	// Internal TypedArray api
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0")
 	static function copyOf(view:ArrayBufferView):ArrayBufferView
 	{
 		var copy = new ArrayBufferView(null, view.type);
@@ -232,23 +171,12 @@ class ArrayBufferView
 		copy.buffer.blit(0, view.buffer, view.byteOffset, view.byteLength);
 		return copy;
 	}
-	#else
-	function cloneBuffer(src:ArrayBuffer, srcByteOffset:Int = 0)
-	{
-		var srcLength = src.length;
-		var cloneLength = srcLength - srcByteOffset;
-
-		buffer = new ArrayBuffer(cloneLength);
-		buffer.blit(0, src, srcByteOffset, cloneLength);
-	}
-	#end
 
 	@:generic
 	@:allow(lime.utils)
 	#if !no_typedarray_inline
 	inline
 	#end
-	#if (lime >= "8.4.0")
 	function subarray<T_subarray>(begin:Int, end:Null<Int> = null):T_subarray
 	{
 		// As in ECMAScript, negative indices count back from the end, and both
@@ -297,51 +225,6 @@ class ArrayBufferView
 
 		return cast view;
 	}
-	#else
-	function subarray<T_subarray>(begin:Int, end:Null<Int> = null):T_subarray
-	{
-		if (end == null) end = length;
-		var len = end - begin;
-		if (len < 0) len = 0;
-		if (len > this.length) len = this.length;
-		var byte_offset = toByteLength(begin) + byteOffset;
-
-		var view:ArrayBufferView = switch (type)
-		{
-			case Int8:
-				new Int8Array(buffer, byte_offset, len);
-
-			case Int16:
-				new Int16Array(buffer, byte_offset, len);
-
-			case Int32:
-				new Int32Array(buffer, byte_offset, len);
-
-			case Uint8:
-				new UInt8Array(buffer, byte_offset, len);
-
-			case Uint8Clamped:
-				new UInt8ClampedArray(buffer, byte_offset, len);
-
-			case Uint16:
-				new UInt16Array(buffer, byte_offset, len);
-
-			case Uint32:
-				new UInt32Array(buffer, byte_offset, len);
-
-			case Float32:
-				new Float32Array(buffer, byte_offset, len);
-
-			case Float64:
-				new Float64Array(buffer, byte_offset, len);
-
-			case None:
-				throw "subarray on a blank ArrayBufferView";
-		}
-
-		return cast view;
-	}
-	#end
 
 	#if !no_typedarray_inline
 	inline
@@ -414,7 +297,6 @@ class ArrayBufferView
 	// Non-spec
 	#if !no_typedarray_inline
 	#end
-	#if (lime >= "8.4.0")
 	function copyFromArray(array:Array< #if hl Dynamic #else Float #end>, offset:Int = 0)
 	{
 		var len = array.length;
@@ -522,183 +404,6 @@ class ArrayBufferView
 		if (fraction > 0.5) return whole + 1;
 		return (whole & 1) == 0 ? whole : whole + 1;
 	}
-	#else
-	function copyFromArray(array:Array<#if hl Dynamic #else Float #end>, offset:Int = 0)
-	{
-		// Ideally, native semantics could be used, like cpp.NativeArray.blit
-		var i = 0, len = array.length;
-
-		if (offset + len > this.length) {
-			throw TAError.RangeError;
-		}
-
-		switch (type)
-		{
-			case Int8:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setInt8(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setInt8(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Int16:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setInt16(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setInt16(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Int32:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setInt32(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setInt32(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Uint8:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setUint8(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setUint8(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Uint16:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setUint16(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setUint16(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Uint32:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setUint32(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setUint32(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Uint8Clamped:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					#if neko
-					var value = array[i];
-					if (value == null) value = 0;
-					ArrayBufferIO.setUint8Clamped(buffer, pos, Std.int(value));
-					#else
-					ArrayBufferIO.setUint8Clamped(buffer, pos, Std.int(array[i]));
-					#end
-					++i;
-				}
-			case Float32:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					ArrayBufferIO.setFloat32(buffer, pos, array[i]);
-					++i;
-				}
-			case Float64:
-				while (i < len)
-				{
-					var pos = (offset + i) * bytesPerElement;
-					ArrayBufferIO.setFloat64(buffer, pos, array[i]);
-					++i;
-				}
-
-			case None:
-				throw "copyFromArray on a base type ArrayBuffer";
-		}
-	}
-
-	static function transferElement(fromView:ArrayBufferView, fromIndex:Int, toView:ArrayBufferView, toIndex:Int):Void
-	{
-		var fromValue:Dynamic = null;
-		var fromPos = fromView.byteOffset + (fromIndex * fromView.bytesPerElement);
-		switch (fromView.type)
-		{
-			case Int8:
-				fromValue = ArrayBufferIO.getInt8(fromView.buffer, fromPos);
-			case Int16:
-				fromValue = ArrayBufferIO.getInt16(fromView.buffer, fromPos);
-			case Int32:
-				fromValue = ArrayBufferIO.getInt32(fromView.buffer, fromPos);
-			case Uint8:
-				fromValue = ArrayBufferIO.getUint8(fromView.buffer, fromPos);
-			case Uint16:
-				fromValue = ArrayBufferIO.getUint16(fromView.buffer, fromPos);
-			case Uint32:
-				fromValue = ArrayBufferIO.getUint32(fromView.buffer, fromPos);
-			case Uint8Clamped:
-				fromValue = ArrayBufferIO.getUint8(fromView.buffer, fromPos);
-			case Float32:
-				fromValue = ArrayBufferIO.getFloat32(fromView.buffer, fromPos);
-			case Float64:
-				fromValue = ArrayBufferIO.getFloat64(fromView.buffer, fromPos);
-			case None:
-				throw "transferElement on a base type ArrayBuffer";
-		}
-
-		var toPos = toView.byteOffset + (toIndex * toView.bytesPerElement);
-		switch (toView.type)
-		{
-			case Int8:
-				ArrayBufferIO.setInt8(toView.buffer, toPos, fromValue);
-			case Int16:
-				ArrayBufferIO.setInt16(toView.buffer, toPos, fromValue);
-			case Int32:
-				ArrayBufferIO.setInt32(toView.buffer, toPos, fromValue);
-			case Uint8:
-				ArrayBufferIO.setUint8(toView.buffer, toPos, fromValue);
-			case Uint16:
-				ArrayBufferIO.setUint16(toView.buffer, toPos, fromValue);
-			case Uint32:
-				ArrayBufferIO.setUint32(toView.buffer, toPos, fromValue);
-			case Uint8Clamped:
-				ArrayBufferIO.setUint8Clamped(toView.buffer, toPos, fromValue);
-			case Float32:
-				ArrayBufferIO.setFloat32(toView.buffer, toPos, fromValue);
-			case Float64:
-				ArrayBufferIO.setFloat64(toView.buffer, toPos, fromValue);
-			case None:
-				throw "transferElement on a base type ArrayBuffer";
-		}
-	}
-	#end
 } // ArrayBufferView
 
 #end // !js
@@ -774,7 +479,7 @@ abstract TypedArrayType(Int) from Int to Int
 	#if (haxe_ver >= 4.0) extern #else @:extern #end
 	inline
 	#end
-	public static function setUint8Clamped(buffer:ArrayBuffer, byteOffset:Int, value:#if (lime >= "8.4.0") Float #else UInt #end)
+	public static function setUint8Clamped(buffer:ArrayBuffer, byteOffset:Int, value:Float)
 	{
 		setUint8(buffer, byteOffset, _clamp(value));
 	}
@@ -1201,15 +906,9 @@ abstract TypedArrayType(Int) from Int to Int
 	// clamp a Int to a 0-255 Uint8 (for Uint8Clamped array)
 	static function _clamp(_in:Float):Int
 	{
-		#if (lime >= "8.4.0")
 		if (!(_in > 0)) return 0;
 		if (_in >= 255) return 255;
 		return Std.int(_in);
-		#else
-		var _out = Std.int(_in);
-		_out = _out > 255 ? 255 : _out;
-		return _out < 0 ? 0 : _out;
-		#end
 	} // _clamp
 }
 #else // #error "ArrayBufferIO is not used on js target, use DataView instead"

@@ -25,7 +25,6 @@ class AssetBundle
 
 	public static function fromBytes(bytes:Bytes):AssetBundle
 	{
-		#if (lime >= "8.4.0")
 		try
 		{
 			return __extractBundle(new BytesInput(bytes));
@@ -34,15 +33,11 @@ class AssetBundle
 		{
 			return null;
 		}
-		#else
-		return __extractBundle(new BytesInput(bytes));
-		#end
 	}
 
 	public static function fromFile(path:String):AssetBundle
 	{
 		#if sys
-		#if (lime >= "8.4.0")
 		try
 		{
 			return fromBytes(sys.io.File.getBytes(path));
@@ -52,16 +47,12 @@ class AssetBundle
 			return null;
 		}
 		#else
-		return fromBytes(sys.io.File.getBytes(path));
-		#end
-		#else
 		return null;
 		#end
 	}
 
 	public static function loadFromBytes(bytes:Bytes):Future<AssetBundle>
 	{
-		#if (lime >= "8.4.0")
 		try
 		{
 			return Future.withValue(__extractBundle(new BytesInput(bytes)));
@@ -70,9 +61,6 @@ class AssetBundle
 		{
 			return cast Future.withError("Not a zip file: " + Std.string(error));
 		}
-		#else
-		return Future.withValue(fromBytes(bytes));
-		#end
 	}
 
 	public static function loadFromFile(path:String):Future<AssetBundle>

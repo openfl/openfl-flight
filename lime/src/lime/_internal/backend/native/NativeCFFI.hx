@@ -35,7 +35,7 @@ class NativeCFFI
 	}
 	#end
 
-	#if (lime >= "8.4.0" && openfl_flight_desktop_window)
+	#if openfl_flight_desktop_window
 	/**
 		Pushes an event as SDL would queue it, which the application's loop then takes as it takes SDL's own, as
 		Lime's binding does for its suite. SDL 2's numbers are taken: display events (0x150, with `a` the display, `b`
@@ -135,7 +135,6 @@ class NativeCFFI
 		return false;
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Opens a capture device as stock's native call does, past `ALC.captureOpenDevice`, so Lime never learns the
 		size of its frames and refuses every read from it (lime#2748). Lime 8.4's ALCCaptureTest opens one this way.
@@ -184,9 +183,8 @@ class NativeCFFI
 	}
 
 	public static function lime_voice_capture_stop(handle:lime.system.CFFIPointer):Void {}
-	#end
 
-	#if (lime >= "8.4.0" && lime_vulkan)
+	#if lime_vulkan
 	/*
 		Lime 8.4's Vulkan calls, declared as Lime declares them, over its Vulkan code carried into lime/native/vulkan
 		(lime._internal.flight.VulkanNatives): hxcpp registers them in the application under Lime's names, and HashLink finds them
@@ -1054,7 +1052,7 @@ class NativeCFFI
 	}
 
 	#end
-	#elseif (lime >= "8.4.0")
+	#else
 	/*
 		Lime 8.4's Vulkan calls that its classes make outside the lime_vulkan guard, where lime-flight does not build
 		Vulkan: they answer as stock's natives do when Lime is built without lime-vulkan, and a window is never a
@@ -1155,7 +1153,7 @@ class NativeCFFI
 	}
 	#end
 
-	#if (lime >= "8.4.0" && lime_webview)
+	#if lime_webview
 	/** Runs the web engines' own work, as Lime's binding does, which Lime's suite calls while it waits on a view **/
 	public static function lime_web_view_process_events():Void
 	{
@@ -1200,7 +1198,6 @@ class NativeCFFI
 	}
 	#end
 
-	#if (lime >= "8.4.0")
 	/**
 		The clipboard's text as Lime's binding gives it, or null without any: the suite's ClipboardFormatTest reads it
 		through the binding on HashLink, to see that what each read copies is collected.
@@ -1238,7 +1235,6 @@ class NativeCFFI
 		return path;
 		#end
 	}
-	#end
 
 	#if (hl || cpp)
 	/**
@@ -1282,7 +1278,6 @@ class NativeCFFI
 		return data == null ? null : lime._internal.format.Deflate.decompress(data);
 	}
 
-	#if (lime >= "8.4.0")
 	// Lime 8.4's menus, tray icons and dock icon, which Lime's own backends (NativeMenu, NativeTrayIcon,
 	// NativeDockIcon) reach through these calls. No Flight desktop host has a native menu, tray icon or dock icon:
 	// on Linux, Lime 8.4 makes them with GTK, which lime-flight does not link (ruled), so they report what Lime's
@@ -1495,7 +1490,6 @@ class NativeCFFI
 		if (!~/^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?$/.match(lower)) return null;
 		return Std.parseFloat(text);
 	}
-	#end
 }
 #else
 /** Lime's classes import this on every target, as stock's NativeCFFI exists on every target **/

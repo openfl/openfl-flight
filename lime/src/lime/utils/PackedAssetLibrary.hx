@@ -70,7 +70,6 @@ import flash.media.Sound;
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Gets the sound `id` for streaming, from its bytes in the pack, and an
 		`AudioSource` decodes them as it plays rather than all at once. A
@@ -113,7 +112,6 @@ import flash.media.Sound;
 		return __whenPacked(id, function(bytes) return Future.withValue(AudioBuffer.fromBytesStream(bytes)));
 		#end
 	}
-	#end
 
 	public override function getBytes(id:String):Bytes
 	{
@@ -173,10 +171,6 @@ import flash.media.Sound;
 		}
 		else
 		{
-			#if !(lime >= "8.4.0")
-			if (type != "gzip" && type != "zip" && type != "deflate")
-				return packedData.getString(positions[id], lengths[id]);
-			#end
 			var bytes = __unpack(id);
 			return bytes == null ? null : bytes.getString(0, bytes.length);
 		}
@@ -184,7 +178,6 @@ import flash.media.Sound;
 
 	public override function isLocal(id:String, type:String):Bool
 	{
-		#if (lime >= "8.4.0")
 		// What the pack holds is read at once, but only while the pack is loaded
 		if (positions.exists(id))
 		{
@@ -192,9 +185,6 @@ import flash.media.Sound;
 		}
 
 		return super.isLocal(id, type);
-		#else
-		return true;
-		#end
 	}
 
 	public override function load():Future<AssetLibrary>
@@ -448,10 +438,6 @@ import flash.media.Sound;
 		}
 		else
 		{
-			#if !(lime >= "8.4.0")
-			if (type != "gzip" && type != "deflate")
-				return Future.withValue(packedData.getString(positions[id], lengths[id]));
-			#end
 			// Decompressed for every compressed type, "zip" included, as getText() does
 			return __whenPacked(id, function(bytes) return Future.withValue(bytes.getString(0, bytes.length)));
 		}
@@ -459,11 +445,9 @@ import flash.media.Sound;
 
 	public override function unload():Void
 	{
-		#if (lime >= "8.4.0")
 		super.unload();
 		packedData = null;
 		__packLoaded("The library was unloaded");
-		#end
 	}
 
 	// Tells what waits on the pack that it has loaded, or why it failed to
@@ -487,16 +471,11 @@ import flash.media.Sound;
 	// manifest gives, or that doesn't decompress
 	@:noCompletion private function __unpack(id:String):Bytes
 	{
-		#if (lime >= "8.4.0")
 		if (packedData == null || !positions.exists(id) || !lengths.exists(id)) return null;
 
 		var position:Int = positions[id];
 		var length:Int = lengths[id];
 		if (position < 0 || length < 0 || position > packedData.length - length) return null;
-		#else
-		var position:Int = positions[id];
-		var length:Int = lengths[id];
-		#end
 
 		var bytes = Bytes.alloc(length);
 		bytes.blit(0, packedData, position, length);
@@ -508,11 +487,7 @@ import flash.media.Sound;
 		}
 		catch (e:Dynamic)
 		{
-			#if (lime >= "8.4.0")
 			return null;
-			#else
-			throw e;
-			#end
 		}
 
 		return bytes;
@@ -536,9 +511,6 @@ import flash.media.Sound;
 	// as it does for an id the pack doesn't hold.
 	@:noCompletion private function __whenPacked<T>(id:String, read:Bytes->Future<T>):Future<T>
 	{
-		#if !(lime >= "8.4.0")
-		return read(__unpack(id));
-		#else
 		if (!positions.exists(id) || !lengths.exists(id))
 		{
 			return cast Future.withError("There is no asset with an ID of \"" + id + "\" in the pack");
@@ -570,7 +542,6 @@ import flash.media.Sound;
 		});
 
 		return result.future;
-		#end
 	}
 
 	@:noCompletion private override function __fromManifest(manifest:AssetManifest):Void

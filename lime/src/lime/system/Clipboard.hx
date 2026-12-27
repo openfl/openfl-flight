@@ -2,12 +2,10 @@ package lime.system;
 
 import lime._internal.flight.ClipboardText;
 import lime.app.Event;
-#if (lime >= "8.4.0")
 import haxe.io.Bytes;
 import lime.graphics.Image;
 #if (js && html5)
 import lime._internal.backend.html5.HTML5Clipboard;
-#end
 #end
 
 /**
@@ -37,7 +35,6 @@ class Clipboard
 	private static inline function get__text():String return ClipboardText.read();
 	#end
 
-	#if (lime >= "8.4.0")
 	// What setData has set since the last clear, which is all written at once, as the systems replace the
 	// whole clipboard when it is set
 	@:noCompletion private static var __items:Map<Int, Dynamic> = new Map();
@@ -50,7 +47,6 @@ class Clipboard
 	@:noCompletion private static final __urlTypes = ["text/x-moz-url"];
 	@:noCompletion private static final __fileTypes = ["text/uri-list", "x-special/gnome-copied-files"];
 	@:noCompletion private static final __imageTypes = ["image/png"];
-	#end
 	#end
 
 	private static function __init__():Void
@@ -68,7 +64,6 @@ class Clipboard
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Empties the clipboard, and forgets what `setData` set.
 	**/
@@ -435,7 +430,6 @@ class Clipboard
 		return buffer.toString();
 	}
 	#end
-	#end
 
 	private static function get_text():String
 	{
@@ -446,11 +440,9 @@ class Clipboard
 	private static function set_text(value:String):String
 	{
 		__attach();
-		#if (lime >= "8.4.0")
 		// Setting the text replaces the clipboard, and what setData set with it
 		__items = new Map();
 		if (value != null) __items.set(ClipboardFormat.TEXT, value);
-		#end
 		ClipboardText.write(value);
 		return value;
 	}

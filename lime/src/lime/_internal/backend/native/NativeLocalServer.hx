@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import lime.net.LocalServer;
 import lime.net.LocalSocket;
@@ -91,4 +90,3 @@ class NativeLocalServer
 		return handle != null;
 	}
 }
-#end

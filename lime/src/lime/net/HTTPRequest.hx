@@ -35,7 +35,6 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	public var timeout:Int;
 	public var uri:String;
 	public var userAgent:String;
-	#if (lime >= "8.4.0")
 	/**
 		Whether native targets check that an HTTPS server's certificate is valid
 		and issued for its address, against the system's trusted certificates.
@@ -44,7 +43,6 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		certificate; browsers and Flash always check.
 	**/
 	public var verifyCertificates:Bool = #if lime_insecure_https false #else true #end;
-	#end
 	public var withCredentials:Bool;
 	public var manageCookies:Bool;
 
@@ -159,12 +157,9 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			uploadProgress: uploading ? report : null,
 			// As curl, which Lime's native requests are made with: credentials go to the initial origin again
 			credentialsToInitialOrigin: true,
-			#if (lime >= "8.4.0")
 			verifyCertificates: verifyCertificates
-			#end
 		}, uploading ? (_, _) -> {} : report, response -> {
 			if (abort != cancelRequest) return;
-			#if (lime >= "8.4.0")
 			// A body of no stated length, as a chunked one, ends with a report of the bytes received as its total
 			final length = response.body == null ? 0 : (response.body : Bytes).length;
 			final received = reportedLoaded > 0 ? reportedLoaded : length;
@@ -173,18 +168,12 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 				report(received, received);
 				if (abort != cancelRequest) return;
 			}
-			#end
 			abort = null;
 			responseStatus = response.status;
 			if (enableResponseHeaders)
 				responseHeaders = [for (header in response.headers) new HTTPRequestHeader(header.name, header.value)];
 			final bytes:Bytes = response.body;
-			#if (lime >= "8.4.0")
 			settle(promise, bytes, response.ok, response.status > 0 ? 'Status ${response.status}' : response.statusText);
-			#else
-			// Stock Lime reads the error from its empty staging bytes before collecting the HTTP body.
-			settle(promise, bytes, response.ok, response.status > 0 ? "" : response.statusText);
-			#end
 		});
 		#else
 		final transport = new haxe.Http(request.url);
@@ -270,7 +259,7 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		if (!hasUserAgent && userAgent != null) Reflect.setField(fields, "User-Agent", userAgent);
 		#end
 		if (method == GET || method == HEAD) body = null;
-		#if (lime >= "8.4.0" && (hl || cpp))
+		#if (hl || cpp)
 		// A POST or PUT without content still says its length is 0 (RFC 9110 section 8.6), as curl sends it
 		else if (body == null && (method == POST || method == PUT)) body = Bytes.alloc(0);
 		#end
@@ -304,9 +293,7 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 	public var timeout:Int;
 	public var uri:String;
 	public var userAgent:String;
-	#if (lime >= "8.4.0")
 	public var verifyCertificates:Bool;
-	#end
 	public var withCredentials:Bool;
 	public var manageCookies:Bool;
 	public function cancel():Void;
@@ -327,16 +314,11 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 
 	override private function fromBytes(bytes:Bytes):T
 	{
-		#if (lime >= "8.4.0")
 		// A leading UTF-8 byte order mark marks the encoding and is not part of the text (the Encoding Standard)
 		final start = bytes.length >= 3 && bytes.get(0) == 0xEF && bytes.get(1) == 0xBB && bytes.get(2) == 0xBF ? 3 : 0;
 		return cast decodeUTF8(bytes, start);
-		#else
-		return cast bytes.toString();
-		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		The Encoding Standard's UTF-8 decode, as XMLHttpRequest's text and Lime 8.4's: each maximal invalid
 		subsequence becomes U+FFFD, and the text around it is kept.
@@ -410,7 +392,6 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		}
 		return text.toString();
 	}
-	#end
 
 	#if (js && flight_esm)
 	override private function emptyResponse():T return cast "";

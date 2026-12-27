@@ -17,10 +17,8 @@ import lime.media.openal._internal.SourceObjects.Source;
 #if openfl_flight_desktop_audio
 import lime._internal.flight.AudioDevice;
 #end
-#if (lime >= "8.4.0")
 import haxe.io.Bytes;
 import lime.media.openal._internal.CaptureBackend;
-#end
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -50,7 +48,6 @@ class ALC
 	public static inline var ENUMERATE_ALL_EXT:Int = 1;
 	public static inline var DEFAULT_ALL_DEVICES_SPECIFIER:Int = 0x1012;
 	public static inline var ALL_DEVICES_SPECIFIER:Int = 0x1013;
-	#if (lime >= "8.4.0")
 	/**
 		The name to read with `getStringList` for the names of the capture
 		devices, when `device` is `null`, or with `getString` for an open capture
@@ -107,7 +104,6 @@ class ALC
 		doesn't have the `ALC_SOFT_system_events` extension.
 	**/
 	public static inline var EVENT_NOT_SUPPORTED_SOFT:Int = 0x19DA;
-	#end
 
 	private static inline final DEVICE_NAME = "Flight";
 	private static inline final MAJOR_VERSION = 0x1000;
@@ -204,7 +200,6 @@ class ALC
 		handle.close();
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Returns `EVENT_SUPPORTED_SOFT` if OpenAL can report `eventType`, one of the
 		`EVENT_TYPE_*_SOFT` values, for `deviceType`, which is `PLAYBACK_DEVICE_SOFT`
@@ -216,7 +211,6 @@ class ALC
 		// Flight's playback devices and the capture devices report no system events (no ALC_SOFT_system_events)
 		return EVENT_NOT_SUPPORTED_SOFT;
 	}
-	#end
 
 	public static function getContextsDevice(context:ALContext):ALDevice
 	{
@@ -239,7 +233,6 @@ class ALC
 
 	public static function getError(device:ALDevice):Int
 	{
-		#if (lime >= "8.4.0")
 		final capture = Std.downcast((device : Dynamic), CaptureHandle);
 		if (capture != null)
 		{
@@ -249,7 +242,6 @@ class ALC
 			capture.error = NO_ERROR;
 			return held != NO_ERROR ? held : native;
 		}
-		#end
 		final handle = Std.downcast((device : Dynamic), DeviceHandle);
 		if (handle == null)
 		{
@@ -277,7 +269,6 @@ class ALC
 
 	public static function getIntegerv(device:ALDevice, param:Int, size:Int):Array<Int>
 	{
-		#if (lime >= "8.4.0")
 		final capture = Std.downcast((device : Dynamic), CaptureHandle);
 		if (capture != null)
 		{
@@ -289,7 +280,6 @@ class ALC
 			}
 			return [capture.device.getInteger(param)];
 		}
-		#end
 		#if openfl_flight_desktop_audio
 		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
 		if ((device : Dynamic) != null && handle == null) return [];
@@ -357,7 +347,6 @@ class ALC
 
 	public static function getString(device:ALDevice, param:Int):String
 	{
-		#if (lime >= "8.4.0")
 		final capture = Std.downcast((device : Dynamic), CaptureHandle);
 		if (capture != null) return capture.closed ? null : capture.device.getString(param);
 		if ((device : Dynamic) == null && (param == CAPTURE_DEVICE_SPECIFIER || param == CAPTURE_DEFAULT_DEVICE_SPECIFIER))
@@ -366,7 +355,6 @@ class ALC
 			final names = backend == null ? null : backend.strings(param);
 			return names == null || names.length == 0 ? null : names[0];
 		}
-		#end
 		#if openfl_flight_desktop_audio
 		final handle = (device : Dynamic) == null ? null : deviceHandle(device);
 		if ((device : Dynamic) != null && handle == null) return null;
@@ -391,7 +379,6 @@ class ALC
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Returns the strings OpenAL gives for `param`, one for each device when `device`
 		is `null` and `param` is `DEVICE_SPECIFIER`, `CAPTURE_DEVICE_SPECIFIER` or
@@ -572,7 +559,6 @@ class ALC
 
 		return channels * sampleSize;
 	}
-	#end
 
 	public static function makeContextCurrent(context:ALContext):Bool
 	{
@@ -638,7 +624,6 @@ class ALC
 		handle.updateSpatial();
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Moves the playback `device` to the output named `deviceName`, or to the
 		default output when `deviceName` is `null`, keeping its contexts, sources and
@@ -654,7 +639,6 @@ class ALC
 		// Flight's playback devices have no ALC_SOFT_reopen_device, so a device keeps its output, as without it
 		return false;
 	}
-	#end
 
 	public static function resumeDevice(device:ALDevice):Void
 	{
@@ -738,7 +722,6 @@ class ALC
 	#end
 }
 
-#if (lime >= "8.4.0")
 // A capture device, OpenAL Soft's own as stock records with it (CaptureBackend); playback devices are Flight's
 private class CaptureHandle extends ManagedHandle
 {
@@ -754,7 +737,6 @@ private class CaptureHandle extends ManagedHandle
 		this.frameSize = frameSize;
 	}
 }
-#end
 
 private class DeviceHandle extends ManagedHandle
 {

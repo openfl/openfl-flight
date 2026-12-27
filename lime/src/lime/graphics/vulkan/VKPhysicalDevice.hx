@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 #if (!lime_doc_gen || lime_cffi)
 import lime.system.CFFI;
@@ -196,4 +195,3 @@ class VKPhysicalDevice
 		return (counts & samples) != 0;
 	}
 }
-#end

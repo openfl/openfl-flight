@@ -1,6 +1,5 @@
 package lime.ui;
 
-#if (lime >= "8.4.0")
 
 /**
 	What a drop does with the data dragged, as chosen by the drop target
@@ -35,4 +34,3 @@ package lime.ui;
 
 	@:op(A & B) private static function and(a:DropAction, b:DropAction):DropAction;
 }
-#end

@@ -5,12 +5,9 @@ import sys.FileSystem;
 
 class AIRHelper
 {
-	public static function build(project:HXProject, workingDirectory:String, targetPlatform:Platform, #if (lime >= "8.4.0") targetPathWithoutExtension #else targetPath #end:String,
+	public static function build(project:HXProject, workingDirectory:String, targetPlatform:Platform, targetPathWithoutExtension:String,
 			applicationXML:String, files:Array<String>, fileDirectory:String = null):String
 	{
-		#if !(lime >= "8.4.0")
-		var targetPathWithoutExtension = targetPath;
-		#end
 		var airTarget = "bundle";
 
 		switch (targetPlatform)

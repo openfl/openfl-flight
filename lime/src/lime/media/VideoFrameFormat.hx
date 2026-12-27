@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 /**
 	The pixel layout of a decoded `VideoFrame`.
@@ -56,4 +55,3 @@ package lime.media;
 	**/
 	var ARGB = 4;
 }
-#end

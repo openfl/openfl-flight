@@ -1,6 +1,5 @@
 package lime.media.openal._internal;
 
-#if (lime >= "8.4.0")
 import haxe.io.Bytes;
 
 /**
@@ -34,4 +33,3 @@ interface CaptureDevice
 	function getString(param:Int):String;
 	function isExtensionPresent(name:String):Bool;
 }
-#end

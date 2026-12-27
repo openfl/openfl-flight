@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 /**
 	A camera that `CameraInput` can capture from.
@@ -46,4 +45,3 @@ class CameraInputDevice
 		this.isDefault = isDefault;
 	}
 }
-#end

@@ -20,7 +20,6 @@ class System
 
 	public static var applicationDirectory(get, never):String;
 	public static var applicationStorageDirectory(get, never):String;
-	#if (lime >= "8.4.0")
 	/**
 		The path to the directory where this application keeps files that can be
 		made again, such as downloads and decoded assets, which the system may
@@ -37,7 +36,6 @@ class System
 		It is `null` where there is no such directory, as on HTML5.
 	**/
 	public static var cacheDirectory(get, never):String;
-	#end
 	public static var desktopDirectory(get, never):String;
 	public static var deviceModel(get, never):String;
 	public static var deviceVendor(get, never):String;
@@ -46,7 +44,6 @@ class System
 	public static var endianness(get, never):Endian;
 	public static var fontsDirectory(get, never):String;
 	public static var numDisplays(get, never):Int;
-	#if (lime >= "8.4.0")
 	/**
 		The memory of this process that belongs to it alone and is held in
 		physical memory, in bytes. Unlike the garbage collector's figures, it
@@ -62,12 +59,10 @@ class System
 		It is `0` where the platform does not report it, as on HTML5.
 	**/
 	public static var privateMemory(get, never):Float;
-	#end
 	public static var platformLabel(get, never):String;
 	public static var platformName(get, never):String;
 	public static var platformVersion(get, never):String;
 	public static var userDirectory(get, never):String;
-	#if (lime >= "8.4.0")
 	/**
 		The time in milliseconds since the user last used the keyboard, the
 		mouse, a touch screen or a game controller.
@@ -83,7 +78,6 @@ class System
 
 	// When the user last gave this application input, in __getTimer's milliseconds; -1 before any
 	@:noCompletion private static var __lastUserInput:Float = -1;
-	#end
 
 	// When the application started, on the clock getTimer() counts from. haxe.Timer reads getTimer()'s clock, so this
 	// one does not read haxe.Timer
@@ -158,7 +152,6 @@ class System
 	}
 	#end
 
-	#if (lime >= "8.4.0")
 	/**
 		The space left for this user on the volume that holds `path`, in bytes,
 		or `-1` when it cannot be found. `path` can be a folder or a file, and
@@ -293,7 +286,6 @@ class System
 		}
 		return idleTime > 0 ? idleTime : 0;
 	}
-	#end
 
 	// Milliseconds since the application started, the clock of getTimer(), __getTimer() and Lime's haxe.Timer
 	@:noCompletion private static inline function __clock():Float

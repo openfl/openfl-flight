@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	One binding of a descriptor set layout.
 
@@ -21,4 +20,3 @@ class VKDescriptorSetLayoutBinding
 		this.descriptorCount = descriptorCount;
 	}
 }
-#end

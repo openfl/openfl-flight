@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 #if (lime_opengl || lime_opengles)
@@ -871,4 +870,3 @@ class VideoDecoder
 		#end
 	}
 }
-#end

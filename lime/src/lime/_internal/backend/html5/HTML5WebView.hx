@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import lime.ui.FocusDirection;
 import js.html.Element;
@@ -371,4 +370,3 @@ class HTML5WebView
 		frame.style.display = visible && parent.window != null ? "block" : "none";
 	}
 }
-#end

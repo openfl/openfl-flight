@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	One vertex attribute of a Vulkan graphics pipeline.
 
@@ -21,4 +20,3 @@ class VKVertexAttribute
 		this.offset = offset;
 	}
 }
-#end

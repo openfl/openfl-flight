@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import lime.app.Event;
@@ -221,4 +220,3 @@ class StorageVolume
 		return __unmount;
 	}
 }
-#end

@@ -1,6 +1,6 @@
 package lime.media.openal._internal;
 
-#if (lime >= "8.4.0" && lime_cffi && !macro)
+#if (lime_cffi && !macro)
 import haxe.io.Bytes;
 import lime.media.openal._internal.CaptureBackend;
 

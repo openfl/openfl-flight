@@ -25,9 +25,7 @@ import lime.ui.Touch;
 import lime.ui.Window;
 import lime.ui.WindowAttributes;
 import lime.utils.Preloader;
-#if (lime >= "8.4.0")
 import lime._internal.backend.flight.FramePacing;
-#end
 #if (js && html5 && flight_esm)
 import lime._internal.backend.flight.LimeWebWindow;
 #elseif (openfl_flight_native_host && openfl_flight_desktop_window && (hl || cpp))
@@ -42,14 +40,11 @@ import lime._internal.flight.DesktopLoopWindow;
 @:noDebug
 #end
 @:access(lime.ui.Window)
-#if (lime >= "8.4.0")
 @:access(lime.ui.Menu)
-#end
 class Application extends Module
 {
 	public static var current(default, null):Application;
 
-	#if (lime >= "8.4.0")
 	/**
 		Whether the application has its own menu bar, set using `menu`.
 
@@ -78,13 +73,11 @@ class Application extends Module
 	public var menu(get, set):lime.ui.Menu;
 
 	@:noCompletion private var __menu:lime.ui.Menu;
-	#end
 
 	/** The device's orientation. **/
 	public var deviceOrientation(get, never):Orientation;
 	public var meta:Map<String, String>;
 	public var modules(default, null):Array<IModule>;
-	#if (lime >= "8.4.0")
 	/**
 		Advanced frame pacing options for the current application.
 		On native targets, these settings apply to the shared
@@ -106,7 +99,6 @@ class Application extends Module
 		render loop and active windows.
 	**/
 	public var vsyncMode(get, set):VSyncMode;
-	#end
 	/** Milliseconds since the preceding update, including fractions. **/
 	public var frameDeltaTime(default, null):Float = 0;
 	/** Whole milliseconds since the preceding update, with rounding carried to the next update. **/
@@ -131,11 +123,10 @@ class Application extends Module
 	public var windows(get, null):Array<Window>;
 
 	private final __preloader:Preloader;
-	#if (lime >= "8.4.0" && !(js && html5))
+	#if !(js && html5)
 	// When the timers were paused, as a window was deactivated, in System.__getTimer() milliseconds; -1 while they run
 	@:noCompletion private var __timersPausedAt:Float = -1;
 	#end
-	#if (lime >= "8.4.0")
 	@:noCompletion private var __frameRate:Float = 60;
 	@:noCompletion private var __frameConfigured = false;
 	@:noCompletion private var __frameOptions:FrameOptions;
@@ -150,8 +141,7 @@ class Application extends Module
 	// What threads hand to the main thread is handed over in each update. Where frames come at
 	// an idle rate it is handed over between them as well, with no update or render, by this.
 	@:noCompletion private var __onDeliver = new Event<Void->Void>();
-	#end
-	#if ((hl || cpp) && lime >= "8.4.0")
+	#if (hl || cpp)
 	// The shape of Lime's native backend, whose handlers feed the windows' hosts as Flight's events do
 	@:noCompletion private var __backend:lime._internal.backend.native.NativeApplication;
 	#end
@@ -215,7 +205,7 @@ class Application extends Module
 		if (current == null) current = this;
 		meta = new Map();
 		modules = [];
-		#if ((hl || cpp) && lime >= "8.4.0")
+		#if (hl || cpp)
 		__backend = new lime._internal.backend.native.NativeApplication(this);
 		#end
 		AudioManager.init();
@@ -296,11 +286,9 @@ class Application extends Module
 	// Opens a desktop window the loop runs, or gives null with the reason in __windowCreationError
 	private function openDesktopWindow(attributes:WindowAttributes):LimeDesktopWindow
 	{
-		#if (lime >= "8.4.0")
 		__seedFrameConfiguration(attributes);
-		#end
 		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(),
-			value -> #if (lime >= "8.4.0") desktopFrameRate = __setFrameRateFromWindow(value) #else desktopFrameRate = value #end)
+			value -> desktopFrameRate = __setFrameRateFromWindow(value))
 		catch (error:DesktopWindowCreationError)
 		{
 			var detail = error.detail ?? error.message;
@@ -361,13 +349,8 @@ class Application extends Module
 	@:noCompletion private function __runDesktopFrameNow():Void
 	{
 		if (desktopWindows.length == 0) return;
-		#if (lime >= "8.4.0")
 		final now = __pacing.now();
 		desktopWindows[0].host.update.dispatch(now - desktopLastFrame);
-		#else
-		final now = haxe.Timer.stamp();
-		desktopWindows[0].host.update.dispatch((now - desktopLastFrame) * 1000);
-		#end
 		for (desktop in desktopWindows.copy()) desktop.render();
 		desktopLastFrame = now;
 	}
@@ -402,11 +385,7 @@ class Application extends Module
 		#if (js && html5 && (flight || flight_esm))
 		if (releaseAccelerometer == null && Reflect.hasField(js.Browser.window, "Accelerometer"))
 			releaseAccelerometer = BrowserAccelerometer.subscribe((x, y, z) -> {
-				#if (lime >= "8.4.0")
 				@:privateAccess accelerometer.__update(x, y, z);
-				#else
-				accelerometer.onUpdate.dispatch(x, y, z);
-				#end
 			});
 		#end
 		#if (js && html5 && flight_esm)
@@ -429,7 +408,6 @@ class Application extends Module
 		try
 		{
 			final events = sys.thread.Thread.current().events;
-			#if (lime >= "8.4.0")
 			// Paced as Lime 8.4's native loop is, by the frame profile, options and frame rate (FramePacing)
 			desktopLastFrame = __pacing.now();
 			// The idle callback runs once in each wait for a frame, and again while it asks to
@@ -462,7 +440,7 @@ class Application extends Module
 				}
 				final primary = desktopWindows[0];
 				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
-				#if (lime >= "8.4.0" && openfl_flight_desktop_clipboard_formats)
+				#if openfl_flight_desktop_clipboard_formats
 				// Drags over and out of windows, which X11 gives on a connection of their own
 				lime._internal.backend.flight.WindowDragDrop.pump(this);
 				#end
@@ -523,47 +501,6 @@ class Application extends Module
 				FramePacing.waitForEvents = null;
 				FramePacing.wake = null;
 			}
-			#else
-			desktopLastFrame = haxe.Timer.stamp();
-			var nextFrame = desktopLastFrame;
-			while (__desktopLoopExitCode() == null && (desktopWindows.length > 0 || __desktopLoopContinues()))
-			{
-				if (desktopWindows.length == 0)
-				{
-					// No window is open and the loop continues (__desktopLoopContinues): the main thread's events run,
-					// and the loop waits for the next
-					final next = events.progress();
-					if (__desktopLoopExitCode() != null || desktopWindows.length > 0) continue;
-					switch (next)
-					{
-						case Now:
-						case Never | AnyTime(null): events.wait();
-						case At(time) | AnyTime(time): events.wait(Math.max(0, time - Sys.time()));
-					}
-					continue;
-				}
-				final primary = desktopWindows[0];
-				for (desktop in desktopWindows.copy()) desktop.pump(desktop == primary);
-				#if (lime >= "8.4.0" && openfl_flight_desktop_clipboard_formats)
-				// Drags over and out of windows, which X11 gives on a connection of their own
-				lime._internal.backend.flight.WindowDragDrop.pump(this);
-				#end
-				events.progress();
-				final now = haxe.Timer.stamp();
-				if (desktopWindows.length == 0) continue;
-				if (now >= nextFrame)
-				{
-					// What a listener threw where the system would have dropped it comes out of the next update
-					lime._internal.backend.native.NativeApplication.throwDeferredException();
-					desktopWindows[0].host.update.dispatch((now - desktopLastFrame) * 1000);
-					for (desktop in desktopWindows.copy()) desktop.render();
-					desktopLastFrame = now;
-					nextFrame = desktopFrameRate > 0 ? now + 1 / desktopFrameRate : now;
-				}
-				final remaining = nextFrame - haxe.Timer.stamp();
-				if (remaining > 0 && desktopWindows.length > 0) Sys.sleep(Math.min(remaining, 0.008));
-			}
-			#end
 		}
 		catch (error:haxe.Exception)
 		{
@@ -575,7 +512,6 @@ class Application extends Module
 		return __desktopLoopExitCode() ?? 0;
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Runs the main thread's event loop, which runs every timer that is due, and returns when the next is due, in
 		the milliseconds of `FramePacing.now`
@@ -619,7 +555,6 @@ class Application extends Module
 		if (webViews != null) cap = Math.min(cap, Math.max(webViews(), poll));
 		return cap;
 	}
-	#end
 	#end
 
 	public function removeModule(module:IModule):Void
@@ -742,9 +677,7 @@ class Application extends Module
 			__windows.remove(window);
 			__windowByID.remove(window.id);
 			if (__window == window) __window = null;
-			#if (lime >= "8.4.0")
 			if (window.__menu != null) window.__menu.__windows.remove(window);
-			#end
 			if (__windows.length == 0)
 			{
 				#if (openfl_flight_desktop_display_orientation && (hl || cpp))
@@ -771,7 +704,7 @@ class Application extends Module
 		#end
 	}
 
-	#if (lime >= "8.4.0" && !(js && html5))
+	#if !(js && html5)
 	@:noCompletion private function __pauseTimers():Void
 	{
 		// In whole milliseconds, as Lime's timer counts them
@@ -803,7 +736,6 @@ class Application extends Module
 				onDisplayOrientationChange.dispatch(display, cast orientation);
 			case 1:
 				onDeviceOrientationChange.dispatch(cast orientation);
-			#if (lime >= "8.4.0")
 			case 2:
 				final connected = lime.system.System.getDisplay(display);
 				if (connected != null) lime.system.Display.onConnect.dispatch(connected);
@@ -811,7 +743,6 @@ class Application extends Module
 				lime.system.Display.onDisconnect.dispatch(display);
 			case 4:
 				lime.system.Display.onMove.dispatch(display);
-			#end
 			default:
 		}
 	}
@@ -1079,7 +1010,6 @@ class Application extends Module
 		window.onTextInput.add(onTextInput);
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Configure the frame pacing profile, optional pacing overrides,
 		and optional vertical-sync mode at runtime.
@@ -1172,7 +1102,7 @@ class Application extends Module
 		if (lock) __frameConfigured = true;
 		__pacing.configure(__frameProfile, __frameRate, __copyFrameOptions(__frameOptions));
 		__pacing.setVSyncMode(__vsyncMode);
-		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0")
+		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan)
 		// As Lime's lime_application_set_vsync_mode: every Vulkan window's next swapchain takes it at once
 		@:privateAccess lime._internal.backend.native.NativeCFFI.lime_flight_vulkan_set_vsync_mode(switch (__vsyncMode)
 		{
@@ -1250,9 +1180,7 @@ class Application extends Module
 	{
 		return (value > 10000) ? 10000 : value;
 	}
-	#end
 
-	#if (lime >= "8.4.0")
 	// No native host here has an application menu bar (macOS is not carried), so it is kept as a model only there;
 	// the browser shows it in the windows without a menu of their own, as Lime's HTML5 application does
 	@:noCompletion private function get_menu():lime.ui.Menu
@@ -1298,7 +1226,6 @@ class Application extends Module
 
 		return value;
 	}
-	#end
 
 	@:noCompletion private inline function get_window():Window return __window;
 	@:noCompletion private inline function get_windows():Array<Window> return __windows;

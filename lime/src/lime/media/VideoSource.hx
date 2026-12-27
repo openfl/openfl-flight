@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 import lime.app.Event;
@@ -535,5 +534,4 @@ class VideoSource
 @:noCompletion private typedef VideoSourceBackend = lime._internal.backend.html5.HTML5VideoSource;
 #else
 @:noCompletion private typedef VideoSourceBackend = lime._internal.backend.native.NativeVideoSource;
-#end
 #end

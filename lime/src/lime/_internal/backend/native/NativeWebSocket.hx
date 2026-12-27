@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 import lime.net.WebSocket;
@@ -359,4 +358,3 @@ class NativeWebSocket
 	}
 	#end
 }
-#end

@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 /**
 	The kinds of data the clipboard holds besides plain text, for
@@ -41,4 +40,3 @@ package lime.system;
 	**/
 	var IMAGE = 5;
 }
-#end

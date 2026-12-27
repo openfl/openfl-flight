@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 import haxe.io.Bytes;
 
@@ -107,4 +106,3 @@ class VKUploadRing
 		return Std.int((value + alignment - 1) / alignment) * alignment;
 	}
 }
-#end

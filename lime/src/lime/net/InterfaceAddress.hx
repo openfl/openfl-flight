@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 /**
 	An address assigned to a network interface.
@@ -41,4 +40,3 @@ class InterfaceAddress
 		this.prefixLength = prefixLength;
 	}
 }
-#end

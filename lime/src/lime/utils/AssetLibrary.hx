@@ -219,7 +219,6 @@ class AssetLibrary
 			return AudioBuffer.fromBytes(cast(Type.createInstance(type, []), Bytes));
 			#end
 		}
-		#if (lime >= "8.4.0")
 		else if (cachedBytes.exists(id))
 		{
 			// A bundle's sound, decoded the first time it is asked for. The bytes
@@ -228,7 +227,6 @@ class AssetLibrary
 			if (buffer != null) cachedAudioBuffers.set(id, buffer);
 			return buffer;
 		}
-		#end
 		else
 		{
 			var path = getPath(id);
@@ -239,7 +237,6 @@ class AssetLibrary
 		}
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Gets the sound `id` for streaming: an `AudioBuffer` that an `AudioSource`
 		decodes as it plays rather than all at once, as
@@ -340,7 +337,6 @@ class AssetLibrary
 			return AudioBuffer.loadFromFileStream(path);
 		}
 	}
-	#end
 
 	@:noCompletion private static function __isValidAudioBuffer(buffer:AudioBuffer):Bool
 	{
@@ -420,7 +416,6 @@ class AssetLibrary
 			return cast(Type.createInstance(type, []), Font);
 			#end
 		}
-		#if (lime >= "8.4.0")
 		else if (cachedBytes.exists(id))
 		{
 			// A bundle's font, decoded the first time it is asked for. Its bytes are
@@ -429,7 +424,6 @@ class AssetLibrary
 			if (font != null) cachedFonts.set(id, font);
 			return font;
 		}
-		#end
 		else
 		{
 			var path = getPath(id);
@@ -458,7 +452,6 @@ class AssetLibrary
 			return cast(Type.createInstance(type, []), Image);
 			#end
 		}
-		#if (lime >= "8.4.0")
 		else if (cachedBytes.exists(id))
 		{
 			// A bundle's image, decoded the first time it is asked for. Its bytes are
@@ -467,7 +460,6 @@ class AssetLibrary
 			if (image != null) cachedImages.set(id, image);
 			return image;
 		}
-		#end
 		else
 		{
 			var path = getPath(id);
@@ -518,11 +510,7 @@ class AssetLibrary
 	public function isLocal(id:String, type:String):Bool
 	{
 		#if sys
-		#if (lime >= "8.4.0")
 		return classTypes.exists(id) || exists(id, type);
-		#else
-		return true;
-		#end
 		#else
 		if (classTypes.exists(id))
 		{
@@ -539,10 +527,10 @@ class AssetLibrary
 				cachedImages.exists(id);
 
 			case MUSIC, SOUND:
-				cachedAudioBuffers.exists(id) #if (lime >= "8.4.0") || cachedBytes.exists(id) #end;
+				cachedAudioBuffers.exists(id) || cachedBytes.exists(id);
 
 			case FONT:
-				cachedFonts.exists(id) #if (lime >= "8.4.0") || cachedBytes.exists(id) #end;
+				cachedFonts.exists(id) || cachedBytes.exists(id);
 
 			default:
 				cachedBytes.exists(id) || cachedText.exists(id);
@@ -682,12 +670,10 @@ class AssetLibrary
 			#end
 			return Future.withValue(AudioBuffer.fromBytes(cast(Type.createInstance(type, []), Bytes)));
 		}
-		#if (lime >= "8.4.0")
 		else if (cachedBytes.exists(id))
 		{
 			return Future.withValue(getAudioBuffer(id));
 		}
-		#end
 		else
 		{
 			if (pathGroups.exists(id))
@@ -767,7 +753,6 @@ class AssetLibrary
 			return Future.withValue(font);
 			#end
 		}
-		#if (lime >= "8.4.0")
 		else if (cachedBytes.exists(id))
 		{
 			// Kept as getFont() keeps it, and failed, with nothing cached, when it doesn't decode
@@ -778,7 +763,6 @@ class AssetLibrary
 				return Future.withValue(font);
 			});
 		}
-		#end
 		else
 		{
 			var path = getPath(id);
@@ -849,12 +833,8 @@ class AssetLibrary
 		{
 			return Image.loadFromBytes(cachedBytes.get(id)).then(function(image)
 			{
-				#if (lime >= "8.4.0")
 				// Kept as getImage() keeps it, and failed, with nothing cached, when it doesn't decode
 				if (image == null) return cast Future.withError("The image \"" + id + "\" doesn't decode");
-				#else
-				cachedBytes.remove(id);
-				#end
 				cachedImages.set(id, image);
 				return Future.withValue(image);
 			});
@@ -925,10 +905,8 @@ class AssetLibrary
 		cachedImages = new Map<String, Image>();
 		cachedText = new Map<String, String>();
 		#end
-		#if (lime >= "8.4.0")
 		loaded = false;
 		promise = null;
-		#end
 	}
 
 	@:noCompletion private function __ifLoading<T>(loading:Promise<AssetLibrary>, handler:T->Void):T->Void
@@ -1107,29 +1085,18 @@ class AssetLibrary
 					type = asset.type;
 					switch (type)
 					{
-						#if (lime >= "8.4.0")
 						// Images, sounds and fonts are kept as bytes, and decoded when
 						// they are first asked for, or by load() when marked to preload
-						#elseif !web
-						case IMAGE:
-							cachedImages.set(id, Image.fromBytes(data));
-						case MUSIC, SOUND:
-							cachedAudioBuffers.set(id, AudioBuffer.fromBytes(data));
-						case FONT:
-							cachedFonts.set(id, Font.fromBytes(data));
-						#end
 						case TEXT:
 							cachedText.set(id, data != null ? Std.string(data) : null);
 						default:
 							cachedBytes.set(id, data);
 					}
 					types.set(id, asset.type);
-					#if (lime >= "8.4.0")
 					if (Reflect.hasField(asset, "preload"))
 					{
 						preload.set(id, Reflect.field(asset, "preload"));
 					}
-					#end
 				}
 				else
 				{
@@ -1219,9 +1186,7 @@ class AssetLibrary
 
 	@:noCompletion private static inline function __underBasePath(basePath:String, path:String):String
 	{
-		#if (lime >= "8.4.0")
 		if (@:privateAccess lime._internal.flight.AssetManifestCodec.absolutePath(path)) return path;
-		#end
 		return basePath + path;
 	}
 
@@ -1286,7 +1251,6 @@ class AssetLibrary
 			{
 				if (split[i] == "..")
 				{
-					#if (lime >= "8.4.0")
 					var last = newPath.length > 0 ? newPath[newPath.length - 1] : null;
 
 					if (last == null || last == "..")
@@ -1301,16 +1265,6 @@ class AssetLibrary
 					{
 						newPath.pop();
 					}
-					#else
-					if (i == 0 || newPath[i - 1] == "..")
-					{
-						newPath.push("..");
-					}
-					else
-					{
-						newPath.pop();
-					}
-					#end
 				}
 				else if (split[i] == ".")
 				{

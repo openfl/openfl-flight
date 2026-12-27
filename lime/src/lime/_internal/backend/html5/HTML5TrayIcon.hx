@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import lime.graphics.Image;
 import lime.ui.Menu;
@@ -23,4 +22,3 @@ class HTML5TrayIcon
 
 	public function setTooltip(value:String):Void {}
 }
-#end

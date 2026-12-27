@@ -25,7 +25,7 @@ import neko.vm.Thread;
 	Dot files and folders are left out, and folders that can't be read, as the
 	Node.js watcher Lime bundled until 8.4.0 left them out.
 **/
-#if !(lime >= "8.4.0") @:noCompletion #end
+
 class SourceWatcher
 {
 	/**
@@ -246,7 +246,7 @@ class SourceWatcher
 	A command `SourceWatcher` runs. A thread waits for it, as Neko can't ask a
 	process whether it has ended without waiting for it.
 **/
-#if !(lime >= "8.4.0") @:noCompletion #end
+
 class SourceWatcherRun
 {
 	/**

@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 import haxe.io.Bytes;
 #if (!lime_doc_gen || lime_cffi)
@@ -156,4 +155,3 @@ class VKBuffer
 		return memory != null && memory.download(bytes, memoryOffset, byteOffset, byteLength);
 	}
 }
-#end

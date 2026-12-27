@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 
@@ -126,5 +125,4 @@ class LocalServer
 @:noCompletion private typedef LocalServerBackend = lime._internal.backend.html5.HTML5LocalServer;
 #else
 @:noCompletion private typedef LocalServerBackend = lime._internal.backend.native.NativeLocalServer;
-#end
 #end

@@ -73,7 +73,7 @@ class HXProject extends Script
 		running it reads in `main`. A project made in that process takes it as its
 		`projectFilePath`.
 	**/
-	#if !(lime >= "8.4.0") @:noCompletion #end public static var _projectFilePath:String;
+ public static var _projectFilePath:String;
 	public static var _target:Platform;
 	public static var _targetFlags:Map<String, String>;
 	public static var _templatePaths:Array<String>;

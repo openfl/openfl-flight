@@ -1,7 +1,6 @@
 package lime.text.harfbuzz;
 
 #if (!lime_doc_gen || lime_harfbuzz)
-#if (lime >= "8.4.0")
 /**
 	An OpenType feature for `HB.shape()` to turn on or off, or set, over a
 	range of the buffer's clusters.
@@ -39,10 +38,4 @@ class HBFeature
 		this.end = end;
 	}
 }
-#else
-class HBFeature
-{
-	public function new() {}
-}
-#end
 #end

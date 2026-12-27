@@ -1726,7 +1726,6 @@ class AL
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		An integer property of a source, without the box `getSourcei` gives it
 		in, for the polling Lime's own sources do. Not for `AL.BUFFER`.
@@ -1741,7 +1740,6 @@ class AL
 		return 0;
 		#end
 	}
-	#end
 
 	public static function getSourcef(source:ALSource, param:Int):Float
 	{

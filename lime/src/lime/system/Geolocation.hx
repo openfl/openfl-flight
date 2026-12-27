@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import lime.app.Event;
@@ -203,5 +202,4 @@ class Geolocation
 @:noCompletion private typedef GeolocationBackend = lime._internal.backend.html5.HTML5Geolocation;
 #else
 @:noCompletion private typedef GeolocationBackend = lime._internal.backend.native.NativeGeolocation;
-#end
 #end

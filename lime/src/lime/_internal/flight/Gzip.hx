@@ -62,14 +62,8 @@ class Gzip
 			}
 			while (count == buffer.length);
 			if (input.readInt32() != crc.get() || input.readInt32() != size) return null;
-			#if (lime >= "8.4.0")
 			while (input.position < bytes.length && bytes.get(input.position) == 0) input.position++;
 			if (bytes.length - input.position < 18 || bytes.get(input.position) != 0x1f || bytes.get(input.position + 1) != 0x8b) break;
-			#elseif sys
-			break;
-			#else
-			while (input.position < bytes.length && bytes.get(input.position) == 0) input.position++;
-			#end
 		}
 		while (input.position < bytes.length);
 		return output.getBytes();

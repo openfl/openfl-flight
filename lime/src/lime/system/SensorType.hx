@@ -8,7 +8,6 @@ enum SensorType
 	**/
 	ACCELEROMETER;
 
-	#if (lime >= "8.4.0")
 	/**
 		Reports how fast the device turns around its x, y and z axes, in
 		radians per second. It starts disabled: set `Sensor.enabled` to start
@@ -16,5 +15,4 @@ enum SensorType
 		event on HTML5 where the browser has the Generic Sensor API.
 	**/
 	GYROSCOPE;
-	#end
 }

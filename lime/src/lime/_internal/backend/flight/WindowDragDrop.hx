@@ -1,6 +1,5 @@
 package lime._internal.backend.flight;
 
-#if (lime >= "8.4.0")
 import lime.app.Future;
 import lime.app.Promise;
 import lime.graphics.Image;
@@ -549,5 +548,4 @@ private class X11DragSource implements DragSource
 		return encoded;
 	}
 }
-#end
 #end

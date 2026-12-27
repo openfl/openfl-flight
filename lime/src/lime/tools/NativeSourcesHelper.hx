@@ -18,7 +18,7 @@ import sys.FileSystem;
 	A library without a `.git` folder, such as a haxelib release, is not checked, and neither
 	is a file without a record.
 **/
-#if !(lime >= "8.4.0") @:noCompletion #end
+
 class NativeSourcesHelper
 {
 	/**

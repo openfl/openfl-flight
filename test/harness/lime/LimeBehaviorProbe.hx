@@ -34,16 +34,12 @@ import lime.utils.UInt8Array;
 
 class LimeBehaviorProbe
 {
-	static inline final limeVersion = #if harness_lime_840 "8.4.0-rc.1" #else "8.3.2" #end;
+	static inline final limeVersion = "8.4.0";
 
 	static function main():Void
 	{
 		#if harness_lime_capture
-		#if harness_lime_840
-		harness.CaptureProvenance.requireLimeReference("8.4.0-rc.1");
-		#else
-		harness.CaptureProvenance.requireLimeReference();
-		#end
+		harness.CaptureProvenance.requireLimeReference("8.4.0");
 		#end
 		final observations:Dynamic = {
 			async: observeAsync(),

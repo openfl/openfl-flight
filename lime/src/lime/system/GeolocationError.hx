@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 /**
 	What went wrong, as `Geolocation.onError` dispatches it. The values are
@@ -22,4 +21,3 @@ package lime.system;
 	**/
 	public var POSITION_UNAVAILABLE = 2;
 }
-#end

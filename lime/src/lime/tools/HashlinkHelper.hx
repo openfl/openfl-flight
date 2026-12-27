@@ -52,11 +52,8 @@ class HashlinkHelper
 		}
 	}
 
-	public static function copyHashlink(project:HXProject, targetDirectory:String, applicationDirectory:String, executablePath:String, ?is64 = true #if (lime >= "8.4.0"), ?isArm = false #end)
+	public static function copyHashlink(project:HXProject, targetDirectory:String, applicationDirectory:String, executablePath:String, ?is64 = true, ?isArm = false)
 	{
-		#if !(lime >= "8.4.0")
-		var isArm = false;
-		#end
 		var platform = project.target;
 		var bindir = switch project.target
 		{

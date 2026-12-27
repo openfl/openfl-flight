@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	How many descriptors of one type a descriptor pool holds.
 
@@ -17,4 +16,3 @@ class VKDescriptorPoolSize
 		this.descriptorCount = descriptorCount;
 	}
 }
-#end

@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 import haxe.io.Bytes;
 import lime.app.Event;
 import lime.system.PermissionStatus;
@@ -345,5 +344,4 @@ class AudioInput
 @:noCompletion private typedef AudioInputBackend = lime._internal.backend.html5.HTML5AudioInput;
 #else
 @:noCompletion private typedef AudioInputBackend = lime._internal.backend.native.NativeAudioInput;
-#end
 #end

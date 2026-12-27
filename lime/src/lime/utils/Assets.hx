@@ -74,7 +74,6 @@ class Assets
 		{
 			switch (type)
 			{
-				#if (lime >= "8.4.0")
 				case BINARY:
 					var bytes = cache.bytes.get(id);
 					if (bytes != null) return bytes;
@@ -82,11 +81,6 @@ class Assets
 				case TEXT:
 					var text = cache.text.get(id);
 					if (text != null) return text;
-				#else
-				case BINARY, TEXT: // Not cached
-
-					useCache = false;
-				#end
 
 				case FONT:
 					var font = cache.font.get(id);
@@ -130,13 +124,11 @@ class Assets
 				{
 					var asset = symbol.library.getAsset(symbol.symbolName, type);
 
-					#if (lime >= "8.4.0")
 					if (asset == null)
 					{
 						Log.error(type + " asset \"" + id + "\" exists, but failed to load");
 						return null;
 					}
-					#end
 
 					if (useCache && cache.enabled)
 					{
@@ -175,7 +167,6 @@ class Assets
 		return cast getAsset(id, SOUND, useCache);
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 	 * Gets a sound that is decoded as it plays, rather than all at once
 	 * @usage		var music = Assets.getAudioBufferStream ("music.ogg");
@@ -227,7 +218,7 @@ class Assets
 		#end
 
 		return null;
-	}	#end
+	}
 
 	/**
 	 * Gets an instance of an embedded binary asset
@@ -235,9 +226,9 @@ class Assets
 	 * @param	id		The ID or asset path for the file
 	 * @return		A new Bytes object
 	 */
-	public static function getBytes(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):Bytes
+	public static function getBytes(id:String, useCache:Bool = false):Bytes
 	{
-		return cast getAsset(id, BINARY, #if (lime >= "8.4.0") useCache #else false #end);
+		return cast getAsset(id, BINARY, useCache);
 	}
 
 	/**
@@ -326,9 +317,9 @@ class Assets
 	 * @param	id		The ID or asset path for the file
 	 * @return		A new String object
 	 */
-	public static function getText(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):String
+	public static function getText(id:String, useCache:Bool = false):String
 	{
-		return getAsset(id, TEXT, #if (lime >= "8.4.0") useCache #else false #end);
+		return getAsset(id, TEXT, useCache);
 	}
 
 	public static function hasLibrary(name:String):Bool
@@ -378,9 +369,7 @@ class Assets
 
 			if (libraryItems != null)
 			{
-				#if (lime >= "8.4.0")
 				if (name != "default") libraryItems = [for (id in libraryItems) name + ":" + id];
-				#end
 				items = items.concat(libraryItems);
 			}
 		}
@@ -395,7 +384,6 @@ class Assets
 		{
 			switch (type)
 			{
-				#if (lime >= "8.4.0")
 				case BINARY:
 					var bytes = cache.bytes.get(id);
 					if (bytes != null) return Future.withValue(bytes);
@@ -403,11 +391,6 @@ class Assets
 				case TEXT:
 					var text = cache.text.get(id);
 					if (text != null) return Future.withValue(text);
-				#else
-				case BINARY, TEXT: // Not cached
-
-					useCache = false;
-				#end
 
 				case FONT:
 					var font = cache.font.get(id);
@@ -451,16 +434,12 @@ class Assets
 
 				if (useCache && cache.enabled)
 				{
-					#if (lime >= "8.4.0")
 					var destination = cache;
 					future.onComplete(function(asset)
 					{
 						if (asset != null && destination == cache && cache.enabled && getLibrary(symbol.libraryName) == symbol.library)
 							cache.set(id, type, asset);
 					});
-					#else
-					future.onComplete(function(asset) cache.set(id, type, asset));
-					#end
 				}
 
 				return future;
@@ -484,7 +463,6 @@ class Assets
 		return cast loadAsset(id, SOUND, useCache);
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 	 * Loads a sound that is decoded as it plays, rather than all at once
 	 * @param	id		The ID or asset path for the sound
@@ -527,11 +505,11 @@ class Assets
 		#else
 		return null;
 		#end
-	}	#end
+	}
 
-	public static function loadBytes(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):Future<Bytes>
+	public static function loadBytes(id:String, useCache:Bool = false):Future<Bytes>
 	{
-		return cast loadAsset(id, BINARY, #if (lime >= "8.4.0") useCache #else false #end);
+		return cast loadAsset(id, BINARY, useCache);
 	}
 
 	public static function loadFont(id:String, useCache:Bool = true):Future<Font>
@@ -595,11 +573,7 @@ class Assets
 				}
 			}).onError(function(error)
 			{
-				#if (lime >= "8.4.0")
 				promise.error('Unable to load asset library "$id" from bundle "${bundlePaths.get(id)}": ${Std.string(error)}. Verify that the bundle exists and is readable.');
-				#else
-				promise.error("There is no asset library with an ID of \"" + id + "\"");
-				#end
 			});
 		}
 		else
@@ -654,11 +628,7 @@ class Assets
 				}
 			}).onError(function(error)
 			{
-				#if (lime >= "8.4.0")
 				promise.error('Unable to load asset library "$id" from manifest "$path" (root "$rootPath"): ${Std.string(error)}. Verify that the manifest and its packaged assets exist relative to this path.');
-				#else
-					promise.error("There is no asset library with an ID of \"" + id + "\"");
-				#end
 			});
 		}
 		#end
@@ -666,9 +636,9 @@ class Assets
 		return promise.future;
 	}
 
-	public static function loadText(id:String #if (lime >= "8.4.0"), useCache:Bool = false #end):Future<String>
+	public static function loadText(id:String, useCache:Bool = false):Future<String>
 	{
-		return cast loadAsset(id, TEXT, #if (lime >= "8.4.0") useCache #else false #end);
+		return cast loadAsset(id, TEXT, useCache);
 	}
 
 	public static function registerLibrary(name:String, library:AssetLibrary):Void
@@ -716,7 +686,6 @@ class Assets
 		if (library != null)
 		{
 			cache.clear(name + ":");
-			#if (lime >= "8.4.0")
 			if (name == "default")
 			{
 				for (id in library.list(null))
@@ -728,7 +697,6 @@ class Assets
 					cache.text.remove(id);
 				}
 			}
-			#end
 			library.onChange.remove(library_onChange);
 			if (unload)
 			{

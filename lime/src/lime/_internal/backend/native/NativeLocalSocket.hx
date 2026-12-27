@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import lime.net.LocalSocket;
 import lime.net.LocalSocketError;
@@ -224,4 +223,3 @@ class NativeLocalSocket
 	#end
 }
 
-#end

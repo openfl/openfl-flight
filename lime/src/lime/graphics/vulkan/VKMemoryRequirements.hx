@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 
 /**
@@ -33,4 +32,3 @@ class VKMemoryRequirements
 		return new VKMemoryRequirements(VK.__makeHandle(data.size), VK.__makeHandle(data.alignment), data.memoryTypeBits);
 	}
 }
-#end

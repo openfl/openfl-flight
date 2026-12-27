@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import lime.net.WebSocketError;
 import lime.net.WebSocketServer;
@@ -40,4 +39,3 @@ class HTML5WebSocketServer
 		protocols = value;
 	}
 }
-#end

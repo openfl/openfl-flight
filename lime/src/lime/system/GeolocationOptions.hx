@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 /**
 	What `Geolocation.start` asks the device for.
@@ -22,4 +21,3 @@ typedef GeolocationOptions =
 	**/
 	@:optional var interval:Int;
 }
-#end

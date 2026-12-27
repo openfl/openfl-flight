@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 import haxe.Timer;
@@ -1879,4 +1878,3 @@ private typedef QueuedSound =
 	var data:Bytes;
 	var length:Int;
 }
-#end

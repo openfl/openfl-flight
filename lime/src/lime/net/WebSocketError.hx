@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 /**
 	Why a `WebSocket` could not connect, or why it ended, as its `onError`
@@ -55,4 +54,3 @@ package lime.net;
 	**/
 	public var CERTIFICATE_REJECTED = 6;
 }
-#end

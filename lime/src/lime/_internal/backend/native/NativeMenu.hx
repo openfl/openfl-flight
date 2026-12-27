@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 import haxe.io.BytesInput;
@@ -414,4 +413,3 @@ private typedef InstalledMenu =
 	var menu:Menu;
 	var items:Array<MenuItem>;
 }
-#end

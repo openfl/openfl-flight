@@ -44,20 +44,16 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		return HaxeBytes.alloc(length);
 	}
 
-	public function compress(algorithm:CompressionAlgorithm #if (lime >= "8.4.0"), level:Int = -1 #end):Bytes
+	public function compress(algorithm:CompressionAlgorithm, level:Int = -1):Bytes
 	{
-		#if (lime >= "8.4.0")
 		final deflateLevel = level == -1 ? #if js 6 #else 9 #end : Std.int(Math.max(0, Math.min(9, level)));
-		#else
-		final deflateLevel = 9;
-		#end
 		return switch (algorithm)
 		{
 			case DEFLATE: encodeDeflate(this, true, deflateLevel);
 			case ZLIB: encodeDeflate(this, false, deflateLevel);
 			case GZIP: Gzip.encode(this, encodeDeflate(this, true, deflateLevel), deflateLevel);
 			case LZMA:
-				#if (lime >= "8.4.0" && openfl_flight_native_host && (hl || cpp))
+				#if (openfl_flight_native_host && (hl || cpp))
 				// The LZMA SDK at Lime's preset, as Lime compresses, where Flight's encoder has no presets
 				lime._internal.flight.LzmaCompress.compress(this, level < -1 ? 0 : (level > 9 ? 9 : level));
 				#elseif (flight >= "0.6.0" && (js || hl || cpp))
@@ -72,33 +68,16 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 
 	public function decompress(algorithm:CompressionAlgorithm):Bytes
 	{
-		#if (js && flight_esm && flight >= "0.6.0" && !(lime >= "8.4.0"))
-		if (algorithm == ZLIB) return decodeWebZlib(this);
-		#end
 		try
 		{
 			return switch (algorithm)
 			{
 				case DEFLATE: decodeDeflate(this, true);
 				case ZLIB:
-					#if (lime >= "8.4.0")
 					decodeZlib(this);
-					#elseif openfl_flight_desktop_lime_zlib
-					final bytes = CompressionBuffers.decompressLimeZlib(this);
-					bytes != null && bytes.length == 0 ? #if cpp null #else Bytes.alloc(0) #end : bytes;
-					#else
-					decodeDeflate(this, false);
-					#end
 				case GZIP: Gzip.decode(this);
 				case LZMA:
-					#if (lime >= "8.4.0")
 					lime._internal.format.LZMADecoder.decode(this);
-					#elseif (flight >= "0.6.0" && (js || hl || cpp))
-					final input = CompressionBuffers.input(this);
-					CompressionBuffers.consume(#if js decompressLzma(input, 0, "Raw") #else decompressLzma(input, this.length, 0, CompressionFraming.Raw) #end);
-					#else
-					null;
-					#end
 				case null: null;
 			};
 		}
@@ -108,7 +87,6 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		}
 	}
 
-	#if (lime >= "8.4.0")
 	private static function decodeZlib(bytes:HaxeBytes):HaxeBytes
 	{
 		#if (js && flight_esm && flight >= "0.6.0")
@@ -121,7 +99,6 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		return haxe.zip.InflateImpl.run(new haxe.io.BytesInput(bytes));
 		#end
 	}
-	#end
 
 	#if (js && flight_esm && flight >= "0.6.0")
 	private static function decodeWebZlib(bytes:HaxeBytes):HaxeBytes
@@ -159,12 +136,12 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 
 	private static function encodeDeflate(bytes:HaxeBytes, raw:Bool, level:Int):HaxeBytes
 	{
-		#if (lime >= "8.4.0" && js && flight_esm)
+		#if (js && flight_esm)
 		return lime._internal.format.BrowserDeflate.encode(bytes, raw, level);
-		#elseif (lime >= "8.4.0" && openfl_flight_native_host && (hl || cpp))
+		#elseif (openfl_flight_native_host && (hl || cpp))
 		// zlib-ng, as Lime compresses, where HashLink's haxe.zip.Compress would need its fmt library
 		return lime._internal.flight.ZlibDeflate.deflate(bytes, level, raw);
-		#elseif (lime >= "8.4.0" && sys)
+		#elseif sys
 		final compressed = haxe.zip.Compress.run(bytes, level);
 		return raw ? compressed.sub(2, compressed.length - 6) : compressed;
 		#elseif (flight >= "0.6.0" && (js || hl || cpp))
@@ -214,7 +191,7 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 		{
 			final bytes = sys.io.File.getBytes(path);
 			// Lime 8.4 reads an empty file as empty Bytes, and null only for a file it can't read; 8.3.2 gave null
-			return #if (lime >= "8.4.0") fromBytes(bytes) #else bytes.length == 0 ? null : fromBytes(bytes) #end;
+			return fromBytes(bytes);
 		}
 		catch (_:haxe.Exception) {}
 		#end

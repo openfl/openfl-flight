@@ -2420,7 +2420,7 @@ class ProjectXMLParser extends HXProject
 	}
 }
 
-#if !(lime >= "8.4.0") @:noCompletion #end
+
 private typedef AssetsParent =
 {
 	var targetPath:String;

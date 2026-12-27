@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import lime.graphics.Image;
 import lime.ui.Menu;
@@ -64,4 +63,3 @@ class NativeDockIcon
 		#end
 	}
 }
-#end

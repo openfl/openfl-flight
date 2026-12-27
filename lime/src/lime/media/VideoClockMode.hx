@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 /**
 	How a `VideoSource` times its frames against its sound.
@@ -42,4 +41,3 @@ package lime.media;
 	**/
 	var MONOTONIC = 3;
 }
-#end

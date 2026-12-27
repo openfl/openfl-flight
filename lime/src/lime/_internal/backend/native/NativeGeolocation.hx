@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import lime.system.Geolocation;
@@ -184,4 +183,3 @@ class NativeGeolocation
 		}
 	}
 }
-#end

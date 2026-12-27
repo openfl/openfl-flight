@@ -1,8 +1,6 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 import lime.app.Event;
-#end
 #if openfl_flight_desktop_audio
 import lime._internal.flight.AudioDevice;
 import lime.media.openal.ALC;
@@ -19,7 +17,6 @@ class AudioManager
 	public static var context:AudioContext;
 	private static var defaultDevicePending = false;
 
-	#if (lime >= "8.4.0")
 	/**
 		The audio output device that sound plays through, or `null` when no
 		output is open or the platform does not name it. Native targets report
@@ -100,7 +97,6 @@ class AudioManager
 		// Only iOS has these categories, so elsewhere the mode is only kept, as Lime keeps it
 		return __playbackMode = value == null ? AudioPlaybackMode.SOLO_AMBIENT : value;
 	}
-	#end
 
 	#if openfl_flight_desktop_audio
 	@:allow(lime.media.AudioSource)
@@ -146,16 +142,12 @@ class AudioManager
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	// Whether output is paused, as while the application's window is deactivated
 	@:noCompletion public static var __suspended(default, null):Bool = false;
-	#end
 
 	public static function resume():Void
 	{
-		#if (lime >= "8.4.0")
 		__suspended = false;
-		#end
 		#if !lime_doc_gen
 		if (context != null && context.type == OPENAL)
 		{
@@ -196,17 +188,13 @@ class AudioManager
 
 		context = null;
 		defaultDevicePending = false;
-		#if (lime >= "8.4.0")
 		// The output init() opens next plays (Lime 8.4.0)
 		__suspended = false;
-		#end
 	}
 
 	public static function suspend():Void
 	{
-		#if (lime >= "8.4.0")
 		__suspended = true;
-		#end
 		#if !lime_doc_gen
 		if (context != null && context.type == OPENAL)
 		{

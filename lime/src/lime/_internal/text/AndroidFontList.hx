@@ -1,6 +1,5 @@
 package lime._internal.text;
 
-#if (lime >= "8.4.0")
 import haxe.io.Path;
 
 /**
@@ -268,4 +267,3 @@ import haxe.io.Path;
 		return false;
 	}
 }
-#end

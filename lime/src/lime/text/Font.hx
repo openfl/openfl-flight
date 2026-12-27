@@ -42,7 +42,6 @@ class Font
 	public var strikethroughThickness:Int = 0;
 	public var unitsPerEM:Int = 0;
 
-	#if (lime >= "8.4.0")
 	/**
 	 * Whether the font style is bold.
 	 */
@@ -135,7 +134,6 @@ class Font
 		return false;
 		#end
 	}
-	#end
 
 	@:noCompletion private var __fontPath:String;
 	// The font file's name, as Lime keeps it beside the path; stock OpenFL finds a registered font by either
@@ -167,7 +165,6 @@ class Font
 		return __decompose(true);
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 	 * Decomposes the font into outline data, keeping the glyph outlines unhinted, as
 	 * the font draws them.
@@ -178,7 +175,6 @@ class Font
 	{
 		return __decompose(false);
 	}
-	#end
 
 	@:noCompletion private function __decompose(forceAutoHint:Bool):NativeFontData
 	{
@@ -253,7 +249,6 @@ class Font
 		return font.__fromBytes(bytes) ? font : null;
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 	 * Creates a Font instance from a file path.
 	 *
@@ -262,13 +257,10 @@ class Font
 	 * @return A `Font` instance.
 	 */
 	public static function fromFile(path:String, faceIndex:Int = 0):Font
-	#else
-	public static function fromFile(path:String):Font
-	#end
 	{
 		if (path == null) return null;
 		final font = new Font();
-		return font.__fromFile(path #if (lime >= "8.4.0"), faceIndex #end) ? font : null;
+		return font.__fromFile(path, faceIndex) ? font : null;
 	}
 
 	@:noCompletion private function __fromFile(path:String, faceIndex:Int = 0):Bool
@@ -299,12 +291,10 @@ class Font
 		strikethroughPosition = other.strikethroughPosition;
 		strikethroughThickness = other.strikethroughThickness;
 		unitsPerEM = other.unitsPerEM;
-		#if (lime >= "8.4.0")
 		isBold = other.isBold;
 		isItalic = other.isItalic;
 		stemDarkening = other.stemDarkening;
 		if (other.stemDarkeningParameters != null) stemDarkeningParameters = other.stemDarkeningParameters;
-		#end
 		__fontPath = other.__fontPath;
 		__fontFaceIndex = other.__fontFaceIndex;
 		__fontID = other.__fontID;
@@ -315,7 +305,6 @@ class Font
 	@:noCompletion private function __initializeSource():Void {}
 	#end
 
-	#if (lime >= "8.4.0")
 	/**
 		Loads the installed font of the system's family `name`, such as `"Arial"`
 		or `"Noto Sans"`, found by any of the family's names. `bold` and `italic`
@@ -439,7 +428,6 @@ class Font
 		return fromFile(match.substr(separator + 1), index != null ? index : 0);
 	}
 	#end
-	#end
 
 	public static function loadFromBytes(bytes:Bytes):Future<Font>
 	{
@@ -520,7 +508,6 @@ class Font
 		return __renderGlyph(glyph, fontSize, 96, null, 0);
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 	 * Renders a specific glyph to an image using explicit FreeType load flags.
 	 *
@@ -538,7 +525,6 @@ class Font
 	{
 		return __renderGlyph(glyph, fontSize, dpi, loadFlags, subpixelX);
 	}
-	#end
 
 	@:noCompletion private function __renderGlyph(glyph:Glyph, fontSize:Int, dpi:Int, loadFlags:Null<Int>, subpixelX:Float):Image
 	{
@@ -563,11 +549,6 @@ class Font
 	{
 		#if (hl || cpp)
 		if (fontSize < 0 || glyphs == null) return null;
-		#if (hl && lime < "8.4.0")
-		// Lime 8.3's HashLink binding sizes the face and gives no atlas
-		nativeFace()?.setSize(fontSize, 96);
-		return null;
-		#end
 		final unique = new Map<Int, Bool>();
 		for (glyph in glyphs) unique.set(glyph, true);
 		final images = new Map<Int, Image>();
@@ -659,11 +640,9 @@ class Font
 				cmap = FontCmap.read(bytes);
 			}
 			else cmap = null;
-			#if (lime >= "8.4.0")
 			readStyle(face);
 			if (stemDarkening) face.setStemDarkening(true);
 			__setStemDarkeningParameters();
-			#end
 			name = family;
 			return true;
 			#else
@@ -721,14 +700,12 @@ class Font
 		underlineThickness = info[8];
 	}
 
-	#if (lime >= "8.4.0")
 	private function readStyle(face:NativeFreeTypeFont):Void
 	{
 		final style = face.styleFlags();
 		isItalic = (style & 1) != 0;
 		isBold = (style & 2) != 0;
 	}
-	#end
 
 	@:noCompletion private function __setSize(size:Int, dpi:Int = 72):Void
 	{

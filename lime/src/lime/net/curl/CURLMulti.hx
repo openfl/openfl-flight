@@ -112,7 +112,6 @@ class CURLMulti
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		Waits for activity on the transfers' sockets, as `wait()` does, until `timeoutMS` passes or
 		`wakeup()` is called from another thread. Unlike `wait()`, it waits the whole time even
@@ -130,7 +129,6 @@ class CURLMulti
 	{
 		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) state == null ? BAD_HANDLE : cast state.native.wakeup() #else cast 0 #end;
 	}
-	#end
 
 	public function wait(timeoutMS:Int):CURLMultiCode
 	{

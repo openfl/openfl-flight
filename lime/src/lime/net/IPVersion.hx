@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 /**
 	The version of the Internet Protocol an address belongs to.
@@ -16,4 +15,3 @@ package lime.net;
 	**/
 	var IPV6 = "IPv6";
 }
-#end

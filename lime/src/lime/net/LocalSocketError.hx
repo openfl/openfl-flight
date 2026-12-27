@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 /**
 	Why a `LocalSocket` could not connect, or why it ended, as its `onError`
@@ -54,4 +53,3 @@ package lime.net;
 	**/
 	public var INVALID_MESSAGE = 7;
 }
-#end

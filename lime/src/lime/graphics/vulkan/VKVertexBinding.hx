@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	One vertex buffer binding of a Vulkan graphics pipeline.
 
@@ -19,4 +18,3 @@ class VKVertexBinding
 		this.inputRate = inputRate;
 	}
 }
-#end

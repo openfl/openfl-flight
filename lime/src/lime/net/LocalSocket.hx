@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 import lime.utils.Bytes;
@@ -188,5 +187,4 @@ class LocalSocket
 @:noCompletion private typedef LocalSocketBackend = lime._internal.backend.html5.HTML5LocalSocket;
 #else
 @:noCompletion private typedef LocalSocketBackend = lime._internal.backend.native.NativeLocalSocket;
-#end
 #end

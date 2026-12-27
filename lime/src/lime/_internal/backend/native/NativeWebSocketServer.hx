@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import lime.net.WebSocket;
 import lime.net.WebSocketError;
@@ -126,4 +125,3 @@ class NativeWebSocketServer
 		#end
 	}
 }
-#end

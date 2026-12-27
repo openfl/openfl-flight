@@ -45,7 +45,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	#end
 	private final services:DesktopServices;
 	private var renderContext:RenderContext;
-	#if (lime_vulkan && lime >= "8.4.0")
+	#if lime_vulkan
 	// The native window Lime's Vulkan calls take, for a Vulkan window; null for an OpenGL one
 	private var vulkanWindow:lime.system.CFFIPointer;
 	#end
@@ -75,10 +75,10 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		#end
 		try
 		{
-			final transparent = #if (lime >= "8.4.0") attributes.transparent == true #else false #end;
+			final transparent = attributes.transparent == true;
 			final width = attributes.width ?? 800;
 			final height = attributes.height ?? 600;
-			#if (lime_vulkan && lime >= "8.4.0")
+			#if lime_vulkan
 			// A Vulkan window is one Flight neither draws nor presents to, so its own surface is the window's only one
 			final requestedContext:Dynamic = attributes.context ?? (transparent ? {} : null);
 			final vulkan = isVulkanContext(requestedContext);
@@ -100,14 +100,9 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
 			if (attributes.borderless == true) desktop.windowCommand(DECORATED, 0);
-			#if (lime >= "8.4.0")
 			// SDL 3 centers each coordinate not given on the display (SDL_CreateWindow), as Lime 8.4 leaves them
 			// undefined; Winit leaves it to the window manager, so the window is put there on every backend
 			placeOnDisplay(attributes.display ?? 0, attributes.x, attributes.y);
-			#else
-			if (attributes.x != null || attributes.y != null) move(attributes.x ?? bounds.x, attributes.y ?? bounds.y);
-			#end
-			#if (lime >= "8.4.0")
 			// The mode for exclusive fullscreen, as setting Window.displayMode gives it: with fullscreen, the window
 			// opens at it, and without, it is the mode the window takes when it goes fullscreen
 			if (attributes.displayMode != null)
@@ -120,17 +115,14 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 					pixelFormat: cast mode.pixelFormat
 				});
 			}
-			#end
 			// After the display, so a fullscreen window fills the display it was put on
 			if (attributes.fullscreen == true) desktop.windowCommand(FULLSCREEN, 1);
 			if (attributes.alwaysOnTop == true) desktop.setAlwaysOnTop(true);
-			#if (lime >= "8.4.0")
 			// An omitted appearance leaves the platform's default; one given is applied at once, as Lime's is
 			// As SDL does for stock Lime: an opaque window asks an X11 compositor to bypass it, unless the application
 			// keeps the compositor with lime-keep-compositor; a transparent window needs the compositor and never asks
 			desktop.setBypassCompositor(!transparent #if lime_keep_compositor && false #end);
 			if (attributes.appearance != null) desktop.setAppearance(attributes.appearance == lime.ui.WindowAppearance.DARK ? 2 : attributes.appearance == lime.ui.WindowAppearance.LIGHT ? 1 : 0);
-			#end
 			if (attributes.maximized == true) setPlacement(Maximized);
 			if (attributes.minimized == true) setPlacement(Minimized);
 			final gl = desktop.backend == SDL;
@@ -142,7 +134,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				if (context.colorDepth == null || context.colorDepth < 32) context.colorDepth = 32;
 			}
 			contextAttributes = context;
-			#if (lime_vulkan && lime >= "8.4.0")
+			#if lime_vulkan
 			if (vulkanWindow != null)
 			{
 				renderContext = new LimeVulkanContext(cast contextAttributes, vulkanWindow);
@@ -381,7 +373,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		#if openfl_flight_desktop_context_loss
 		if (!pollRenderContext()) return;
 		#end
-		#if (lime_vulkan && lime >= "8.4.0")
+		#if lime_vulkan
 		// A Vulkan window draws and presents through Lime's Vulkan calls; the window's OpenGL context is not used
 		if (vulkanWindow != null)
 		{
@@ -426,7 +418,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	**/
 	private function pollRenderContext():Bool
 	{
-		#if (lime_vulkan && lime >= "8.4.0")
+		#if lime_vulkan
 		// A Vulkan window's device is lost and remade through Lime's Vulkan calls, not as an OpenGL context
 		if (vulkanWindow != null) return true;
 		#end
@@ -460,7 +452,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		if (closing) return;
 		closing = true;
 		renderContext?.closeNativeGL();
-		#if (lime_vulkan && lime >= "8.4.0")
+		#if lime_vulkan
 		if (vulkanWindow != null)
 		{
 			@:privateAccess NativeCFFI.lime_flight_vulkan_window_destroy(vulkanWindow);
@@ -481,7 +473,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		if (failure != null) throw failure;
 	}
 
-	#if (lime_vulkan && lime >= "8.4.0")
+	#if lime_vulkan
 	/**
 		Whether a window's context is a `VULKAN` one, as Lime 8.4 decides it: one that names it, or, in an application
 		built with the `vulkan` define, one that names no type and does not ask for software rendering
@@ -522,7 +514,6 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	}
 	#end
 
-	#if (lime >= "8.4.0")
 	/**
 		Opens the window on display `index` of `System.getDisplay()`, centered unless `x` and `y` are given, as
 		Lime 8.4's `display` attribute does; a display that isn't connected means the primary one
@@ -539,7 +530,6 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		final current = desktop.getBounds();
 		move(x ?? area.x + Std.int((area.width - current.width) / 2), y ?? area.y + Std.int((area.height - current.height) / 2));
 	}
-	#end
 
 	private function move(x:Int, y:Int):Void
 	{

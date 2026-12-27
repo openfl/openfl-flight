@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 /**
 	How accurate the locations from `Geolocation` should be, from the finest
@@ -45,4 +44,3 @@ package lime.system;
 	**/
 	public var THREE_KILOMETERS = 5;
 }
-#end

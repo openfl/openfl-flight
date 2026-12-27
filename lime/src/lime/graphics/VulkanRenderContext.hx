@@ -1,6 +1,5 @@
 package lime.graphics;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 import lime.graphics.vulkan.VKRenderer;
 import lime.math.Vector2;
@@ -208,4 +207,3 @@ class VulkanRenderContext
 		return Int64.ofInt(0);
 	}
 }
-#end

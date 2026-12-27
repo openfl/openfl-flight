@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 /**
 	Which way a camera faces, from `CameraInputDevice.position`.
@@ -23,4 +22,3 @@ package lime.media;
 	**/
 	var UNKNOWN = "unknown";
 }
-#end

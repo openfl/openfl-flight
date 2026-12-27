@@ -1,15 +1,14 @@
 # Lime tools
 
-These are the Lime 8.4.0-rc.1 CLI sources, tag `8.4.0-rc.1` (`982bb212`), the commit the vendored
+These are the Lime 8.4.0 CLI sources, tag `8.4.0` (`2cc15bca`), the commit the vendored
 Lime 8.4 tests are pinned to in [`vendored-sources.json`](../../test/harness/vendored-sources.json).
 The public tool types live in [`src/lime/tools`](../src/lime/tools). The license is in
 [Third-party notices](../../THIRD_PARTY_NOTICES.md).
 
 lime-flight changes two things in them. `CommandLineTools` sends the Linux and HTML5 targets to
-`platforms/FlightPlatform.hx`, which builds Flight applications in place of Lime's NDLL builds.
-`lime.tools` keeps the Lime 8.3.2 public surface in the default 8.3.2 mode: its 8.4 additions carry
-`@:noCompletion` there, and the three changed signatures keep their 8.3.2 form. The launcher runs the
-tools in 8.4 mode.
+`platforms/FlightPlatform.hx`, which builds Flight applications in place of Lime's NDLL builds, and
+refuses the `zest` target with a message: it needs a prebuilt Zest (cppia) host, which Flight does not
+have (`agents/flight-gaps.md`).
 
 Build the haxelib launcher from the Lime package directory by running
 `haxe tools/run-flight.hxml`. Run `haxelib run lime` or put the `tools/lime`

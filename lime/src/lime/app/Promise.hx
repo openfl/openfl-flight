@@ -1,12 +1,10 @@
 package lime.app;
 
-#if (lime >= "8.4.0")
 import lime.system.ThreadPool;
 import lime.system.WorkOutput;
 import lime.system.WorkOutput.State;
 import lime.system.WorkOutput.ThreadMode;
 import lime.system.WorkOutput.WorkFunction;
-#end
 
 /**
 	`Promise` is an implementation of Futures and Promises, with the exception that
@@ -76,9 +74,7 @@ class Promise<T>
 		This will be `false` if the `Promise` has not been resolved with a completion or error state.
 	**/
 	public var isError(get, never):Bool;
-	#if (lime >= "8.4.0")
 	private var workID = -1;
-	#end
 
 	#if commonjs
 	private static function __init__()
@@ -107,30 +103,11 @@ class Promise<T>
 	**/
 	public function complete(data:T):Promise<T>
 	{
-		#if (lime >= "8.4.0")
 		settle(data, true);
-		#else
-		if (!future.isError)
-		{
-			future.isComplete = true;
-			future.value = data;
-
-			if (future.__completeListeners != null)
-			{
-				for (listener in future.__completeListeners)
-				{
-					listener(data);
-				}
-
-				future.__completeListeners = null;
-			}
-		}
-		#end
 
 		return this;
 	}
 
-	#if (lime >= "8.4.0")
 	/** Starts work asynchronously and forwards its progress and result to this promise. **/
 	public function completeAsync(doWork:WorkFunction<State->WorkOutput->Void>, ?state:State, ?mode:ThreadMode = MULTI_THREADED):Void
 	{
@@ -139,7 +116,6 @@ class Promise<T>
 		workID = PromiseWork.run(doWork, state, mode, complete, error, progress);
 		future.__waitingForWork = true;
 	}
-	#end
 
 	/**
 		Resolves this `Promise` with the complete, error and/or progress state
@@ -163,25 +139,7 @@ class Promise<T>
 	**/
 	public function error(msg:Dynamic):Promise<T>
 	{
-		#if (lime >= "8.4.0")
 		settle(msg, false);
-		#else
-		if (!future.isComplete)
-		{
-			future.isError = true;
-			future.error = msg;
-
-			if (future.__errorListeners != null)
-			{
-				for (listener in future.__errorListeners)
-				{
-					listener(msg);
-				}
-
-				future.__errorListeners = null;
-			}
-		}
-		#end
 
 		return this;
 	}
@@ -194,7 +152,6 @@ class Promise<T>
 	**/
 	public function progress(progress:Int, total:Int):Promise<T>
 	{
-		#if (lime >= "8.4.0")
 		if (!future.isError && !future.isComplete)
 		{
 			if (onMainThread()) notifyProgress(progress, total);
@@ -202,23 +159,10 @@ class Promise<T>
 				if (future.__listenersPending || (!future.isComplete && !future.isError)) notifyProgress(progress, total);
 			});
 		}
-		#else
-		if (!future.isError && !future.isComplete)
-		{
-			if (future.__progressListeners != null)
-			{
-				for (listener in future.__progressListeners)
-				{
-					listener(progress, total);
-				}
-			}
-		}
-		#end
 
 		return this;
 	}
 
-	#if (lime >= "8.4.0")
 	private inline function onMainThread():Bool
 	{
 		return #if html5 true #else ThreadPool.isMainThread() #end;
@@ -280,7 +224,6 @@ class Promise<T>
 			for (listener in future.__progressListeners) listener(loaded, total);
 		}
 	}
-	#end
 
 	// Get & Set Methods
 	@:noCompletion private inline function get_isComplete():Bool
@@ -294,7 +237,6 @@ class Promise<T>
 	}
 }
 
-#if (lime >= "8.4.0")
 @:access(lime.system.ThreadPool)
 @:noCompletion class PromiseWork
 {
@@ -396,4 +338,3 @@ class Promise<T>
 
 	static function get_active():Int return pool == null ? 0 : pool.activeJobs;
 }
-#end

@@ -91,7 +91,7 @@ class IconHelper
 		Creates a PNG icon of `width` by `height` with the icon drawn in the middle, at `scale` of the
 		size, and the rest transparent, as an Android adaptive icon's foreground wants a full icon.
 	**/
-	#if !(lime >= "8.4.0") @:noCompletion #end public static function createInsetIcon(icons:Array<Icon>, width:Int, height:Int, scale:Float, targetPath:String):Bool
+ public static function createInsetIcon(icons:Array<Icon>, width:Int, height:Int, scale:Float, targetPath:String):Bool
 	{
 		#if (lime && lime_cffi && !macro)
 		if (canUseCache(targetPath, icons))
@@ -125,7 +125,7 @@ class IconHelper
 		Creates a PNG icon of `width` by `height` drawn over `backgroundColor`, an RGB color, and
 		written without an alpha channel, as App Store Connect turns down an App Store icon with one.
 	**/
-	#if !(lime >= "8.4.0") @:noCompletion #end public static function createOpaqueIcon(icons:Array<Icon>, width:Int, height:Int, targetPath:String, backgroundColor:Int = 0xFFFFFF):Bool
+ public static function createOpaqueIcon(icons:Array<Icon>, width:Int, height:Int, targetPath:String, backgroundColor:Int = 0xFFFFFF):Bool
 	{
 		#if (lime && lime_cffi && !macro && format)
 		// An icon cached by an earlier Lime has an alpha channel, so only an RGB one is kept
@@ -395,7 +395,7 @@ class IconHelper
 		Whether `icons` has an icon for the application, as opposed to only an Android adaptive
 		icon's layers.
 	**/
-	#if !(lime >= "8.4.0") @:noCompletion #end public static function hasIcons(icons:Array<Icon>):Bool
+ public static function hasIcons(icons:Array<Icon>):Bool
 	{
 		for (icon in icons)
 		{

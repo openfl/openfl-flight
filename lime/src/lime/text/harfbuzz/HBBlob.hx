@@ -78,9 +78,8 @@ abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
 		#end
 	}
 
-	@:noCompletion private #if (lime < "8.4.0") inline #end function get_dataWritable():DataPointer
+	@:noCompletion private function get_dataWritable():DataPointer
 	{
-		#if (lime >= "8.4.0")
 		#if (lime_cffi && lime_harfbuzz && (hl || cpp) && !macro)
 		// hb_blob_get_data_writable(): none once the blob is immutable, and read-only data is copied first, the
 		// blob then reading the copy
@@ -95,10 +94,6 @@ abstract HBBlob(CFFIPointer) from CFFIPointer to CFFIPointer
 		return blob.data;
 		#else
 		return 0;
-		#end
-		#else
-		// Lime 8.3 exposes HarfBuzz's read accessor for both getters.
-		return get_data();
 		#end
 	}
 

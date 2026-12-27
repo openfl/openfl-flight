@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 /**
 	The `AudioInputDevice` class describes an audio capture device that can be
 	used with `AudioInput`.
@@ -38,4 +37,3 @@ class AudioInputDevice
 		this.isDefault = isDefault;
 	}
 }
-#end

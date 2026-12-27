@@ -11,10 +11,8 @@ import lime.system.Display;
 import lime.system.Sensor;
 import lime.system.System;
 import lime.ui.Window;
-#if (lime >= "8.4.0")
 import lime.ui.DragData;
 import lime.ui.DropAction;
-#end
 
 /**
 	The shape of Lime 8.4's native application backend (`Application.__backend`), internal, as Lime's own suite and
@@ -36,11 +34,9 @@ import lime.ui.DropAction;
 @:access(lime.app.Application)
 @:access(lime.system.Sensor)
 @:access(lime.ui.Window)
-#if (lime >= "8.4.0")
 @:access(lime.ui.DragData)
 @:access(lime.ui.MenuItem)
 @:access(lime._internal.backend.native.NativeWindow)
-#end
 class NativeApplication
 {
 	private var applicationEventInfo = new ApplicationEventInfo(UPDATE);
@@ -76,19 +72,16 @@ class NativeApplication
 	{
 		this.parent = parent;
 		handle = parent;
-		#if (lime >= "8.4.0" && openfl_flight_native_host)
+		#if openfl_flight_native_host
 		NativeCFFI.lime_geolocation_event_manager_register(handleGeolocationEvent, geolocationEventInfo);
 		#end
 	}
 
 	public function configureFrameTiming(profile:FrameProfile, frameRate:Float, options:FrameOptions):Void
 	{
-		#if (lime >= "8.4.0")
 		parent.__pacing.configure(profile, frameRate, options);
-		#end
 	}
 
-	#if (lime >= "8.4.0")
 	// The application menu bar installed natively: none, as no host here has one (NativeMenu.getSupport() is 0)
 	public function setMenu(menu:lime.ui.Menu):Void
 	{
@@ -140,7 +133,6 @@ class NativeApplication
 	**/
 	@:noCompletion @:allow(lime.app.Application) @:allow(lime._internal.backend.native.NativeCFFI) private static var __updateGeolocation:Void->Void = null;
 
-	#if (lime >= "8.4.0")
 	private function handleGeolocationEvent():Void
 	{
 		switch (geolocationEventInfo.type)
@@ -154,7 +146,6 @@ class NativeApplication
 					info.horizontalAccuracy, info.verticalAccuracy, info.speed, info.heading, info.timestamp));
 		}
 	}
-	#end
 
 	// Lime 8.4's, which dispatches each local socket event as it is polled (NativeLocalSocket.update). What a handler
 	// throws is thrown from the frame loop instead, as for menus and drags, so later events are still dispatched
@@ -255,27 +246,20 @@ class NativeApplication
 			}
 		}
 	}
-	#end
 
 	public function setVSyncMode(mode:VSyncMode):Void
 	{
-		#if (lime >= "8.4.0")
 		parent.__pacing.setVSyncMode(mode);
-		#end
 	}
 
 	public function requestFrame():Void
 	{
-		#if (lime >= "8.4.0")
 		parent.__pacing.request();
-		#end
 	}
 
 	public function requestDelivery():Void
 	{
-		#if (lime >= "8.4.0")
 		parent.__pacing.requestDelivery();
-		#end
 	}
 
 	private function __setIdleCallback(callback:Void->Void):Void
@@ -324,7 +308,6 @@ class NativeApplication
 		throw exception;
 	}
 
-	#if (lime >= "8.4.0")
 	// What the system lends of the drag being dispatched, as native-desktop's handler is given it
 	private var dragSource:lime._internal.backend.flight.DragSource;
 
@@ -418,7 +401,6 @@ class NativeApplication
 
 		info.action = (window.dropAction : Int) & (allowedActions : Int);
 	}
-	#end
 
 	private function handleApplicationEvent():Void
 	{
@@ -432,9 +414,7 @@ class NativeApplication
 			case TIMER:
 				throwDeferredException();
 				updateTimer();
-				#if (lime >= "8.4.0")
 				parent.__onDeliver.dispatch();
-				#end
 			case IDLE:
 				if (__idleCallback != null) __idleCallback();
 				// The loop reads the answer from deltaTime: below zero asks for another idle event before the frame
@@ -554,14 +534,8 @@ class NativeApplication
 
 	private function handleSensorEvent():Void
 	{
-		#if (lime >= "8.4.0")
 		final sensor = Sensor.sensorByID.get(sensorEventInfo.id);
 		if (sensor != null) sensor.__update(sensorEventInfo.x, sensorEventInfo.y, sensorEventInfo.z);
-		#else
-		// Lime 8.3.2 dispatches every reading to the sensor with the event's ID
-		for (sensor in Sensor.sensors)
-			if (sensor.id == sensorEventInfo.id) sensor.onUpdate.dispatch(sensorEventInfo.x, sensorEventInfo.y, sensorEventInfo.z);
-		#end
 	}
 
 	private function handleTextEvent():Void
@@ -625,17 +599,14 @@ class NativeApplication
 			case WINDOW_RESTORE: host.notifications.dispatch(Restore);
 			case WINDOW_SHOW: host.notifications.dispatch(Show);
 			case WINDOW_HIDE: host.notifications.dispatch(Hide);
-			#if (lime >= "8.4.0")
 			case WINDOW_SCREEN_KEYBOARD_SHOW:
 				window.__setScreenKeyboard(true, windowEventInfo.x, windowEventInfo.y, windowEventInfo.width, windowEventInfo.height);
 			case WINDOW_SCREEN_KEYBOARD_HIDE:
 				window.__setScreenKeyboard(false, 0, 0, 0, 0);
-			#end
 			default:
 		}
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		The keyboard on the screen, pushed as Lime's Android and UIKit code pushes it, for the window with the ID given,
 		or with 0, the window with the keyboard focus. It reaches the window on the loop's next pass, as SDL's queue
@@ -670,7 +641,6 @@ class NativeApplication
 		return false;
 		#end
 	}
-	#end
 
 	/** Runs the main thread's event loop, which runs every timer, as the desktop loop does each pass **/
 	private function updateTimer():Void

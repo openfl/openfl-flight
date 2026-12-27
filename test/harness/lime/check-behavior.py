@@ -114,7 +114,6 @@ def formatted(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lime-version", choices=["8.3.2", "8.4.0-rc.1"], default="8.3.2")
     # audio-decode: audio-decode/AudioDecodeProbe, Lime 8.4 on hl and cpp only
     parser.add_argument("--suite", choices=["behavior", "audio-decode"], default="behavior")
     parser.add_argument("mode", choices=["capture", "compare"])
@@ -129,7 +128,7 @@ def main():
             parser.error("Chromium capture needs the executable, browser bundle, and pinned Lime dependencies/howler.min.js.")
         howler = Path(command.pop()).read_bytes()
         if sha256(howler).hexdigest() != "84c169ae80723bc1dcaa08900196a2398701494d93ec658b24794e6828903741":
-            raise SystemExit(f"Lime {args.lime_version} Howler script digest mismatch.")
+            raise SystemExit("Lime 8.4.0 Howler script digest mismatch.")
     if not command or (args.target == "chromium" and len(command) != 2):
         parser.error("Supply a probe command, or the Chromium executable and browser bundle.")
     result = run_probe(args.target, command, howler, server=args.suite == "behavior")
@@ -137,15 +136,15 @@ def main():
         raise SystemExit(f"{args.mode} received the wrong probe build. Only a guarded Lime build may capture.")
     if result.get("target") != args.target:
         raise SystemExit(f"Expected {args.target} observations, got {result.get('target')}.")
-    if result.get("version", "8.3.2") != args.lime_version:
-        raise SystemExit(f"Expected Lime {args.lime_version} observations, got {result.get('version')}.")
+    if result.get("version") != "8.4.0":
+        raise SystemExit(f"Expected Lime 8.4.0 observations, got {result.get('version')}.")
     snapshot = formatted(result["observations"])
     if args.suite == "audio-decode":
-        if args.lime_version != "8.4.0-rc.1" or args.target not in ("hl", "cpp"):
-            parser.error("The audio-decode suite is Lime 8.4.0-rc.1 on hl or cpp.")
+        if args.target not in ("hl", "cpp"):
+            parser.error("The audio-decode suite is Lime 8.4.0 on hl or cpp.")
         directory = "lime-audio-decode-8.4.0"
     else:
-        directory = "lime-behavior" if args.lime_version == "8.3.2" else "lime-behavior-8.4.0"
+        directory = "lime-behavior-8.4.0"
     fixture = Path(__file__).resolve().parents[2] / "fixtures" / directory / f"{args.target}.json"
     if reference:
         fixture.parent.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,5 @@
 package lime._internal.backend.flight;
 
-#if (lime >= "8.4.0")
 import lime.system.ClipboardFormat;
 
 /**
@@ -12,4 +11,3 @@ interface DragSource
 	public function hasFormat(format:ClipboardFormat):Bool;
 	public function getData(format:ClipboardFormat):Dynamic;
 }
-#end

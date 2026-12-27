@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import lime.media.CameraInput;
@@ -288,4 +287,3 @@ class NativeCameraInput
 		}
 	}
 }
-#end

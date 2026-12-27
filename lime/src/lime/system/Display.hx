@@ -1,9 +1,7 @@
 package lime.system;
 
 import lime.math.Rectangle;
-#if (lime >= "8.4.0")
 import lime.app.Event;
-#end
 
 #if !lime_debug
 @:fileXml('tags="haxe,release"')
@@ -11,7 +9,6 @@ import lime.app.Event;
 #end
 class Display
 {
-	#if (lime >= "8.4.0")
 	/**
 		Dispatched when a display is connected, with the display.
 
@@ -45,7 +42,6 @@ class Display
 		is the one read at start-up, so no display event is dispatched there.
 	**/
 	public static var onMove(default, null) = new Event<Int->Void>();
-	#end
 
 	/**
 	 * The desktop area represented by this display, with the upper-leftmost display at 0,0,

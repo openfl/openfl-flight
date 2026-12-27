@@ -40,12 +40,10 @@ package lime.graphics;
 	**/
 	var WEBGL = "webgl";
 
-	#if (lime >= "8.4.0")
 	/**
 		Describes a Vulkan render context
 	**/
 	var VULKAN = "vulkan";
-	#end
 
 	/**
 		Describes a custom render context

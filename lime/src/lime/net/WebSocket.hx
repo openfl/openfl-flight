@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 import lime.utils.Bytes;
@@ -350,5 +349,4 @@ class WebSocket
 @:noCompletion private typedef WebSocketBackend = lime._internal.backend.html5.HTML5WebSocket;
 #else
 @:noCompletion private typedef WebSocketBackend = lime._internal.backend.native.NativeWebSocket;
-#end
 #end

@@ -23,10 +23,8 @@ class AudioBuffer
 	public var bitsPerSample:Int = 0;
 	public var channels:Int = 0;
 	public var data:UInt8Array;
-	#if (lime >= "8.4.0")
 	/** The length of the sound in milliseconds, or 0 where it is not known **/
 	public var duration(get, never):Float;
-	#end
 	public var sampleRate:Int = 0;
 	public var src(get, set):Dynamic;
 
@@ -77,7 +75,7 @@ class AudioBuffer
 		decoded = null;
 		load = null;
 		source = null;
-		#if (lime >= "8.4.0" && lime_cffi)
+		#if lime_cffi
 		data = null;
 		#if openfl_flight_desktop_audio
 		exposedPCM = null;
@@ -497,7 +495,6 @@ class AudioBuffer
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	/** A streamed buffer from compressed audio bytes: `data` stays null, and sources decode it as they play **/
 	public static function fromBytesStream(bytes:Bytes):AudioBuffer
 	{
@@ -660,7 +657,6 @@ class AudioBuffer
 		#end
 		return clip == null ? 0 : clip.duration;
 	}
-	#end
 
 	public static function fromVorbisFile(vorbisFile:#if lime_vorbis VorbisFile #else Dynamic #end):AudioBuffer
 	{
@@ -678,7 +674,7 @@ class AudioBuffer
 
 	public static function loadFromFile(path:String):Future<AudioBuffer>
 	{
-		#if ((hl || cpp) && !macro && lime >= "8.4.0")
+		#if ((hl || cpp) && !macro)
 		// A URL is downloaded, then decoded from its bytes, as Lime 8.4 does
 		if (path != null && ~/^https?:\/\//i.match(path))
 		{

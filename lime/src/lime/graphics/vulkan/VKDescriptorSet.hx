@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 #if (!lime_doc_gen || lime_cffi)
 import lime._internal.backend.native.NativeCFFI;
@@ -75,4 +74,3 @@ class VKDescriptorSet
 		return pool != null ? pool.device : null;
 	}
 }
-#end

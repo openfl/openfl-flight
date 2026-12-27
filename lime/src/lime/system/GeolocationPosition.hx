@@ -1,6 +1,5 @@
 package lime.system;
 
-#if (lime >= "8.4.0")
 
 /**
 	A location the device reported, from `Geolocation.onUpdate`. A value the
@@ -79,4 +78,3 @@ class GeolocationPosition
 		this.timestamp = timestamp;
 	}
 }
-#end

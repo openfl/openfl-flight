@@ -1,6 +1,5 @@
 package lime.ui;
 
-#if (lime >= "8.4.0")
 
 import lime.graphics.Image;
 
@@ -110,5 +109,4 @@ class DockIcon
 @:noCompletion private typedef DockIconBackend = lime._internal.backend.html5.HTML5DockIcon;
 #else
 @:noCompletion private typedef DockIconBackend = lime._internal.backend.native.NativeDockIcon;
-#end
 #end

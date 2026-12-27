@@ -167,9 +167,7 @@ class WorkOutput
 		#if !macro
 		if (event.event != EXIT && event.event != WORK && lime.app.Application.current != null)
 		{
-			#if (lime >= "8.4.0")
 			@:privateAccess lime.app.Application.current.__requestDelivery();
-			#end
 		}
 		#end
 	}

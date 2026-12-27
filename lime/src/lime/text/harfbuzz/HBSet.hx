@@ -324,17 +324,12 @@ private class HBSetState extends ManagedHandle
 		return index < bounds.length ? new Vector2(Math.max(firstValue, bounds[index]), bounds[index + 1] - 1) : null;
 	}
 
-	private static inline final firstValue = #if (lime >= "8.4.0") 0 #else 1 #end;
+	private static inline final firstValue = 0;
 
 	private inline function firstRangeAfterZero():Int
 	{
-		#if (lime >= "8.4.0")
 		// Lime 8.4 starts each stateless next call from HB_SET_VALUE_INVALID, before the first value, zero included
 		return 0;
-		#else
-		// The Lime 8.3.2 bindings start each stateless next call at code point zero.
-		return bounds.length > 0 && bounds[1] == 1 ? 2 : 0;
-		#end
 	}
 }
 #end

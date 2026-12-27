@@ -42,7 +42,7 @@ class CommandHelper
 		exits with an error and stops the tools, so xdg-open is run through the
 		shell instead, in the background, with its output discarded.
 	**/
-	#if !(lime >= "8.4.0") @:noCompletion #end public static function openURL(url:String):Void
+ public static function openURL(url:String):Void
 	{
 		if (System.hostPlatform == WINDOWS)
 		{

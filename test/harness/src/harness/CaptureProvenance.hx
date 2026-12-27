@@ -21,7 +21,7 @@ class CaptureProvenance {
 		return macro $v{resolved};
 	}
 
-	public static macro function requireLimeReference(version:String = "8.3.2"):ExprOf<String> {
+	public static macro function requireLimeReference(version:String = "8.4.0"):ExprOf<String> {
 		final resolved = requireLime(repositoryRoot(), version, Context.currentPos());
 		return macro $v{resolved};
 	}
@@ -33,7 +33,7 @@ class CaptureProvenance {
 	}
 
 	private static function requireLime(repo:String, version:String, position:Position):String {
-		if (version != "8.3.2" && version != "8.4.0-rc.1") {
+		if (version != "8.4.0") {
 			Context.fatalError('Lime fixture capture version is not pinned: ${version}', position);
 		}
 		final hasLimeFlight = Context.defined("lime_flight") || Context.getClassPath().exists(directory ->

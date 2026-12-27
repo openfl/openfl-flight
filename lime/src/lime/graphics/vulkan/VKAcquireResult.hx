@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	Result metadata from `vkAcquireNextImageKHR`.
 
@@ -23,4 +22,3 @@ class VKAcquireResult
 		return result == VK.SUCCESS || result == VK.SUBOPTIMAL_KHR;
 	}
 }
-#end

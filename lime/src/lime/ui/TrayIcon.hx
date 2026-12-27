@@ -1,6 +1,5 @@
 package lime.ui;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 import lime.graphics.Image;
@@ -207,5 +206,4 @@ class TrayIcon
 @:noCompletion private typedef TrayIconBackend = lime._internal.backend.html5.HTML5TrayIcon;
 #else
 @:noCompletion private typedef TrayIconBackend = lime._internal.backend.native.NativeTrayIcon;
-#end
 #end

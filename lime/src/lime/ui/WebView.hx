@@ -1,6 +1,5 @@
 package lime.ui;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 import lime.app.Future;
@@ -391,5 +390,4 @@ class WebView
 @:noCompletion private typedef WebViewBackend = lime._internal.backend.android.AndroidWebView;
 #else
 @:noCompletion private typedef WebViewBackend = lime._internal.backend.native.NativeWebView;
-#end
 #end

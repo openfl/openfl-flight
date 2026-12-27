@@ -181,7 +181,6 @@ class CURL
 		return #if (lime_cffi && lime_curl && (hl || cpp) && !macro) CurlNative.version() #else null #end;
 	}
 
-	#if (lime >= "8.4.0")
 	/**
 		What libcurl wrote to this handle's error buffer, which
 		`setOption(ERRORBUFFER, true)` turns on: why the last transfer failed,
@@ -197,7 +196,6 @@ class CURL
 		return null;
 		#end
 	}
-	#end
 
 	public static function versionInfo(type:CURLVersion):Dynamic
 	{

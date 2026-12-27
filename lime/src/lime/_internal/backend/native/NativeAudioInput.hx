@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 import haxe.io.Bytes;
 import haxe.Timer;
 import lime.media.AudioInput;
@@ -526,4 +525,3 @@ class NativeAudioInput
 		return devices;
 	}
 }
-#end

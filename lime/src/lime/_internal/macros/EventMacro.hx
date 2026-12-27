@@ -78,7 +78,6 @@ class EventMacro
 				args.push({name: argName, type: typeArgs[i].t.toComplexType()});
 			}
 
-			#if (lime >= "8.4.0")
 			var dispatchListeners = macro
 				{
 					var listeners = __listeners;
@@ -189,36 +188,6 @@ class EventMacro
 					$dispatchListeners;
 				};
 
-			#else
-			var dispatch = macro
-				{
-					canceled = false;
-
-					var listeners = __listeners;
-					var repeat = __repeat;
-					var i = 0;
-
-					while (i < listeners.length)
-					{
-						listeners[i]($a{argNames});
-
-						if (!repeat[i])
-						{
-							this.remove(cast listeners[i]);
-						}
-						else
-						{
-							i++;
-						}
-
-						if (canceled)
-						{
-							break;
-						}
-					}
-				}
-
-			#end
 			var i = 0;
 			var field;
 
@@ -226,7 +195,7 @@ class EventMacro
 			{
 				field = fields[i];
 
-				if (field.name == "__listeners" || field.name == "dispatch" #if (lime >= "8.4.0") || field.name == "__dispatchWithTimestamp" #end)
+				if (field.name == "__listeners" || field.name == "dispatch" || field.name == "__dispatchWithTimestamp")
 				{
 					fields.remove(field);
 				}
@@ -257,7 +226,6 @@ class EventMacro
 					pos: pos
 				});
 
-			#if (lime >= "8.4.0")
 			fields.push(
 				{
 					name: "__dispatchWithTimestamp",
@@ -276,7 +244,6 @@ class EventMacro
 					],
 					pos: pos
 				});
-			#end
 
 			var meta:Array<MetadataEntry> = [
 				{name: ":dox", params: [macro hide], pos: pos},

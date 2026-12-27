@@ -32,25 +32,19 @@ class AssetManifestCodec
 		}
 		else
 		{
-			#if (lime >= "8.4.0")
 			final source:Dynamic = try Json.parse(data) catch (_:Dynamic) null;
 			if (source == null)
 			{
 				null;
 			}
 			else
-			#else
-			final source:Dynamic = Json.parse(data);
-			#end
 			{
 				final manifest = create();
 				if (Reflect.hasField(source, "name")) manifest.name = source.name;
 				if (Reflect.hasField(source, "libraryType")) manifest.libraryType = source.libraryType;
 				if (Reflect.hasField(source, "rootPath")) manifest.rootPath = source.rootPath;
 				if (Reflect.hasField(source, "libraryArgs")) manifest.libraryArgs = source.libraryArgs;
-				#if (lime >= "8.4.0")
 				if (Reflect.hasField(source, "version")) manifest.version = source.version;
-				#end
 				if (Reflect.hasField(source, "assets"))
 				{
 					manifest.assets = Reflect.hasField(source, "version") && source.version <= 2 ? unserializeAssets(source.assets) : source.assets;
@@ -58,11 +52,7 @@ class AssetManifestCodec
 				if (rootPath != null && rootPath != "")
 				{
 					if (manifest.rootPath == null || manifest.rootPath == "") manifest.rootPath = rootPath;
-					#if (lime >= "8.4.0")
 					else if (!absolutePath(manifest.rootPath)) manifest.rootPath = rootPath + "/" + manifest.rootPath;
-					#else
-					else manifest.rootPath = rootPath + "/" + manifest.rootPath;
-					#end
 				}
 				manifest;
 			}
@@ -70,7 +60,6 @@ class AssetManifestCodec
 		#end
 	}
 
-	#if (lime >= "8.4.0")
 	// As Lime 8.4.0: under lime_asset_access a serialized asset list can name classes and enums, which the
 	// unserializer makes by name, so each is asked about as a class a manifest names for its library is
 	private static function unserializeAssets(assets:String):Dynamic
@@ -101,7 +90,6 @@ class AssetManifestCodec
 		final schemeEnd = path.indexOf("://");
 		return schemeEnd > 0 && ~/^[A-Za-z][A-Za-z0-9+.-]*$/.match(path.substr(0, schemeEnd));
 	}
-	#end
 
 	public static extern inline function serialize(manifest:ManifestFields):String
 	{

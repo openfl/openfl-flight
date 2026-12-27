@@ -1,6 +1,5 @@
 package lime.ui;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Application;
 import lime.app.Event;
@@ -346,4 +345,3 @@ class Menu
 		return __items.copy();
 	}
 }
-#end

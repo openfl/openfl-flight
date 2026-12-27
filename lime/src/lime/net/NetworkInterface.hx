@@ -1,6 +1,5 @@
 package lime.net;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import lime.app.Event;
@@ -194,4 +193,3 @@ class NetworkInterface
 		return __change;
 	}
 }
-#end

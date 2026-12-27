@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import haxe.Timer;
 import js.html.DivElement;
@@ -1030,4 +1029,3 @@ private class MenuPanel
 		if (index > -1) rows[index].classList.add("lime-menu-selected");
 	}
 }
-#end

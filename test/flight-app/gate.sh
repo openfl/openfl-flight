@@ -29,7 +29,7 @@ node scripts/check-user-build-env.mjs
 # The npm package's Haxe entry with the package build's own class paths and defines: it needs no npm reference, Royale
 # or AS3 setup, so the npm route's Haxe side runs on every machine (the full build below needs the reference)
 node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
-# Stock OpenFL 9.5.2 over lime-flight through the lime tools: the generated entry code must compile against stock
+# Stock OpenFL 9.5.3 over lime-flight through the lime tools: the generated entry code must compile against stock
 # OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
 # on HashLink and hxcpp
 if [ -n "${OPENFL_REFERENCE:-}" ]; then
@@ -37,7 +37,7 @@ if [ -n "${OPENFL_REFERENCE:-}" ]; then
   sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" hl
   sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" cpp "$(haxelib libpath hxcpp)"
 else
-  echo "SKIP stock OpenFL through lime-flight's tools: set OPENFL_REFERENCE to the stock OpenFL 9.5.2 haxelib directory"
+  echo "SKIP stock OpenFL through lime-flight's tools: set OPENFL_REFERENCE to the stock OpenFL 9.5.3 haxelib directory"
 fi
 # openfl-flight through the lime tools as an application project builds it, reading openfl's include.xml (the
 # builds above this use hxml and never read it): a stale haxelib in include.xml broke every HaxeFlixel build
@@ -161,14 +161,12 @@ xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
 SDL_VIDEO_FORCE_EGL=1 LD_LIBRARY_PATH="$out/stage3d-native/hl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
   xvfb-run -a "${FLIGHT_HL_RUNTIME:-hl}" "$out/stage3d-native/hl/app.hl" "$sdl_storage"
 SDL_VIDEO_FORCE_EGL=1 xvfb-run -a "$out/stage3d-native/cpp/NativeStage3DCommandsSmoke" "$sdl_storage"
-# Every lime-flight class in its default Lime 8.3.2 mode, with no lime version define
-node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app Lime832Compile "$out/lime-8.3.2-api" "" test/flight-app/lime-8.3.2-api.hxml
-# The same in the browser, with the HTML5 backend and without the native one, in Lime 8.3.2 mode and in Lime 8.4 mode,
-# each also as lime-flight's tools build it under stock OpenFL (lime-stock-openfl), whose code paths only that lane has
-for mode in 8.3.2:Lime832Compile 8.4:Lime84Compile; do
-  for lane in "" -stock; do
-    node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app "${mode#*:}" "$out/lime-${mode%%:*}-api-web$lane" "" "test/flight-app/lime-${mode%%:*}-api-web$lane.hxml"
-  done
+# Every lime-flight class, natively
+node lime/tools/flight/build-flight-app.mjs hl "$FLIGHT_DESKTOP_PACKAGE" test/flight-app Lime84Compile "$out/lime-8.4-api" "" test/flight-app/lime-8.4-api.hxml
+# The same in the browser, with the HTML5 backend and without the native one, also as lime-flight's tools build it
+# under stock OpenFL (lime-stock-openfl), whose code paths only that lane has
+for lane in "" -stock; do
+  node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app Lime84Compile "$out/lime-8.4-api-web$lane" "" "test/flight-app/lime-8.4-api-web$lane.hxml"
 done
 # HashLink's fmt library built from source beside an application that binds it, run on the HashLink runtime copied
 # beside it (lime/native/hashlink, which has no fmt of its own) with nothing else on the library path

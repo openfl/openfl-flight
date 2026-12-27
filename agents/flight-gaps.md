@@ -8,6 +8,19 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## Lime 8.4 zest target (unsupported)
+
+Lime 8.4.0 adds an experimental `zest` target: `lime build zest` (or a desktop
+target with `-zest`) compiles the project to a cppia script, packed into a
+`.zest` file that a prebuilt Zest host runs. lime-flight carries the tools code
+unchanged (`lime/src/lime/tools/ZestHelper.hx`, the platform and command-line
+handling), so the CLI, its help text and Lime 8.4.0's tools tests match stock.
+Flight has no cppia host, so running the target cannot work: with
+`lime_flight_tools`, any command given `zest` or `-zest` stops with an error
+naming why (`lime/tools/CommandLineTools.hx`), never building a file that
+cannot start. A Flight cppia host is not planned unless the user asks for it
+(review ruling, 2026-12-26).
+
 ## Window and Application over Lime on Flash (deferred)
 
 openfl's `Window` and `Application` extend `lime.ui.Window` and
@@ -1334,7 +1347,7 @@ run the matching behavior probes. See the [Haxe consumer route](../README.md).
 
 ## Lime 8.3.2 media and input device gaps
 
-The [Lime API snapshot](../test/fixtures/lime-8.3.2-public-api.json) records
+The Lime 8.3.2 API snapshot (since replaced by [the Lime 8.4.0 one](../test/fixtures/lime-8.4.0-public-api.json)) records
 736 `lime.media` declaration keys in the hxcpp profile and 708 in the
 JavaScript profile. Both record 63 keys for `Gamepad`, `GamepadAxis`,
 `GamepadButton`, `Joystick`, `JoystickHatPosition` and `Touch`. The hxcpp
@@ -1569,7 +1582,7 @@ events the Lime adapter uses.
 
 ## Lime 8.3.2 graphics and math gaps
 
-The [public API snapshot](../test/fixtures/lime-8.3.2-public-api.json) has
+The Lime 8.3.2 public API snapshot (since replaced by [the Lime 8.4.0 one](../test/fixtures/lime-8.4.0-public-api.json)) has
 3,389 `lime.graphics` and 205 `lime.math` declaration keys in the hxcpp
 profile, plus three secondary types across the two packages. The JavaScript
 profile has 1,781 graphics and 205 math keys. Native graphics includes 242
@@ -5567,7 +5580,7 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
 ## Lime 8.4 WebSockets (b30, 2026-12-22)
 
 - **WebSockets** (`lime/src/wsproto`). Lime 8.4's `WebSocket`, `WebSocketServer` and `WebSocketError` are carried from
-  stock, with their native and HTML5 backends. The native side is Haxe over wsproto 1.1.2 (Apache-2.0), which Lime
+  stock, with their native and HTML5 backends. The native side is Haxe over wsproto 1.2.0 (Apache-2.0), which Lime
   8.4 lists as a haxelib dependency. lime-flight vendors wsproto's sources unchanged into its own classpath rather
   than adding the dependency, so every build and gate that resolves lime-flight finds it without a second haxelib.
   A project that also lists `wsproto` gets whichever comes first on its classpath; the pin is the same version.

@@ -1,6 +1,5 @@
 package lime._internal.backend.native;
 
-#if (lime >= "8.4.0")
 
 import lime.ui.FocusDirection;
 import haxe.crypto.Base64;
@@ -513,4 +512,3 @@ class NativeWebView
 		#end
 	}
 }
-#end

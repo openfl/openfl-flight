@@ -391,9 +391,9 @@ without that check in the probe. Representative probes are listed below.
 | `lime.ui` | Guarded `LimeApplicationLifecycleProbe`, `LimeMouseLockProbe`, `LimeFileDialogProbe`, X11 and shared input probes. | Captured Window attributes and event dispatch. |
 | `lime.utils` | Guarded `LimeDataViewProbe`, `LimeDataPointerProbe` and `LimeRawDataPointerProbe`; paired asset and utility probes. | Captured library and manifest behavior, shared Bytes and views, and pointer conversions. |
 
-[Lime declaration snapshot](../test/fixtures/lime-8.3.2-public-api.json) · [Harness probes](../test/harness/probes) · [Graphics and input probes](../test/flight-app)
+[Lime declaration snapshot](../test/fixtures/lime-8.4.0-public-api.json) · [Harness probes](../test/harness/probes) · [Graphics and input probes](../test/flight-app)
 
-The standalone [behavior fixtures](../test/fixtures/lime-behavior) now cover
+The standalone [behavior fixtures](../test/fixtures/lime-behavior-8.4.0) now cover
 the framework-facing async, asset, byte-view, image, audio, system and
 clipboard paths. Both desktop runtimes and Chromium also capture Window and
 loopback HTTP behavior. The four target-specific captures match lime-flight.

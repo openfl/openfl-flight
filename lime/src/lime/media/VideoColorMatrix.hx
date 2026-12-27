@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 /**
 	The matrix that converts a video's YCbCr samples to RGB.
@@ -25,4 +24,3 @@ package lime.media;
 	**/
 	var BT2020 = 2;
 }
-#end

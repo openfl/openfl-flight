@@ -1,6 +1,6 @@
 package lime._internal.backend.flight;
 
-#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan && lime >= "8.4.0")
+#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan)
 import lime.system.CFFIPointer;
 
 /**

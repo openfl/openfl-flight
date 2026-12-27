@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 import lime.graphics.VulkanRenderContext;
 #if (!lime_doc_gen || lime_cffi)
@@ -52,4 +51,3 @@ class VKSurface
 		return Int64.make(high, low);
 	}
 }
-#end

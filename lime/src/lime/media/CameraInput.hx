@@ -1,6 +1,5 @@
 package lime.media;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 import lime.system.PermissionStatus;
@@ -236,5 +235,4 @@ class CameraInput
 @:noCompletion private typedef CameraInputBackend = lime._internal.backend.html5.HTML5CameraInput;
 #else
 @:noCompletion private typedef CameraInputBackend = lime._internal.backend.native.NativeCameraInput;
-#end
 #end

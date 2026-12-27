@@ -1,6 +1,5 @@
 package lime._internal.backend.html5;
 
-#if (lime >= "8.4.0")
 
 import haxe.io.Bytes;
 import js.Browser;
@@ -172,4 +171,3 @@ class HTML5Clipboard
 		return html;
 	}
 }
-#end

@@ -1,6 +1,5 @@
 package lime.ui;
 
-#if (lime >= "8.4.0")
 
 import lime.app.Event;
 
@@ -266,4 +265,3 @@ class MenuItem
 		return value;
 	}
 }
-#end

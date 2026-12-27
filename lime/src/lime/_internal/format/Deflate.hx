@@ -20,7 +20,7 @@ class Deflate
 	{
 		if (level < -1) level = 0;
 		if (level > 9) level = 9;
-		return (bytes : lime.utils.Bytes).compress(DEFLATE #if (lime >= "8.4.0"), level #end);
+		return (bytes : lime.utils.Bytes).compress(DEFLATE, level);
 	}
 
 	public static function decompress(bytes:Bytes):Bytes

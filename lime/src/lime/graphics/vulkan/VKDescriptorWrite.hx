@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 import haxe.Int64;
 
 /**
@@ -116,4 +115,3 @@ class VKDescriptorWrite
 		return true;
 	}
 }
-#end

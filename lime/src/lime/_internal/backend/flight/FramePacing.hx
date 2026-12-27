@@ -1,6 +1,5 @@
 package lime._internal.backend.flight;
 
-#if (lime >= "8.4.0")
 import lime.app.BusyWaitMode;
 import lime.app.FrameOptions;
 import lime.app.FrameProfile;
@@ -271,7 +270,6 @@ class FramePacing
 		#end
 	}
 }
-#end
 
 #if target.threaded
 private typedef RequestLock = sys.thread.Mutex;

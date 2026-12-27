@@ -1,6 +1,5 @@
 package lime.graphics.vulkan;
 
-#if (lime >= "8.4.0")
 /**
 	What a Vulkan graphics pipeline is made with.
 
@@ -125,4 +124,3 @@ class VKGraphicsPipelineInfo
 		return result;
 	}
 }
-#end
