@@ -1362,12 +1362,16 @@ class NativeCFFI
 
 	public static function lime_local_socket_event_manager_register(callback:Void->Void, eventObject:Dynamic):Void
 	{
+		#if (!macro && lime_cffi)
 		NativeLocalSocket.registerEvents(callback, eventObject);
+		#end
 	}
 
 	public static function lime_local_socket_update():Void
 	{
+		#if (!macro && lime_cffi)
 		NativeLocalSocket.update();
+		#end
 	}
 
 	// Lime 8.4's secure random source, which WebSockets take a client's masks and key from and Lime's suite calls

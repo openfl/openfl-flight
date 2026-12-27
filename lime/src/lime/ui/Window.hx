@@ -1569,11 +1569,6 @@ class Window
 		return __backend.drag.setDropTarget(value);
 	}
 
-	#if !(js && html5)
-	// Whether the fullscreen shortcut's key was released since it last toggled, as Lime's native application keeps
-	// it: a key held down repeats its press, and toggles once
-	@:noCompletion private static var __fullscreenShortcutReleased = true;
-
 	@:noCompletion private inline function get_textInputReturnKey():TextInputReturnKey
 	{
 		return __textInputReturnKey;
@@ -1609,6 +1604,11 @@ class Window
 
 		return value;
 	}
+
+	#if !(js && html5)
+	// Whether the fullscreen shortcut's key was released since it last toggled, as Lime's native application keeps
+	// it: a key held down repeats its press, and toggles once
+	@:noCompletion private static var __fullscreenShortcutReleased = true;
 
 	/**
 		The desktop fullscreen shortcut, as Lime's native application handles it after `onKeyDown`: Alt+Enter on
