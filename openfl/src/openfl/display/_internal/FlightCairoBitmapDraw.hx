@@ -338,14 +338,15 @@ class FlightCairoBitmapDraw
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
 		if (scrollRect != null) transform.translate(-scrollRect.x, -scrollRect.y);
-		final pixels = readPixels(destination);
+		final before = readPixels(destination);
 		var context:CairoImageContext;
 		try context = new CairoImageContext(destination.width, destination.height) catch (_:haxe.Exception) return false;
 		final wasVisible = source.visible;
 		if (!wasVisible) source.visible = true;
+		var after:Bytes = null;
 		try
 		{
-			context.replacePixels(pixels);
+			context.replacePixels(before);
 			if (clip != null)
 			{
 				context.rectangle(clip.x, clip.y, clip.width, clip.height);
@@ -359,7 +360,10 @@ class FlightCairoBitmapDraw
 				draw.drawNode(source, root, 1, NORMAL, false, worldColor);
 			else
 				draw.drawWithColorTransform(source, colorTransform);
-			context.copyPixels(pixels);
+			// The result goes to a buffer shared by every draw: it is filled only after this draw's nested draws ran,
+			// and written to the bitmap before anything else draws
+			after = drawnPixels(before.length);
+			context.copyPixels(after);
 		}
 		catch (error:Dynamic)
 		{
@@ -369,7 +373,9 @@ class FlightCairoBitmapDraw
 		}
 		if (!wasVisible) source.visible = false;
 		context.close();
-		writePixels(destination, pixels);
+		// What the draw changed is compared with the pixels it started from, not read from the bitmap again
+		if (destination.__bitmap != null && after.compare(before) != 0)
+			BitmapStorage.writeRegion(destination.__bitmap, new Rectangle(0, 0, destination.width, destination.height), after);
 		return true;
 	}
 
@@ -1405,6 +1411,16 @@ class FlightCairoBitmapDraw
 			throw error;
 		}
 		image.close();
+	}
+
+	static var drawn:Bytes;
+
+	// A buffer of exactly `length` bytes for a draw's result, kept between draws: Flixel's text borders draw a field
+	// into its bitmap up to eight times, and each result was a fresh allocation the size of the bitmap
+	private static function drawnPixels(length:Int):Bytes
+	{
+		if (drawn == null || drawn.length != length) drawn = Bytes.alloc(length);
+		return drawn;
 	}
 
 	private static function readPixels(bitmap:BitmapData):Bytes
