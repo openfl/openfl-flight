@@ -26,11 +26,31 @@ class DesktopDefines
 		final root = nativeDefine == null || nativeDefine == "" || nativeDefine == "1" ? flightRoot
 			: Path.normalize(sys.FileSystem.absolutePath(nativeDefine));
 		if (Context.defined("cpp") && root != flightRoot) addOverlayIncludes(Path.join([root, "native/include"]));
-		final provenance:Dynamic = haxe.Json.parse(sys.io.File.getContent(Path.join([root, "generated/externs/provenance.json"])));
+		final rebuild = "lime rebuild " + (switch (Sys.systemName()) { case "Mac": "mac"; case "Windows": "windows"; default: "linux"; });
+		final provenancePath = Path.join([root, "generated/externs/provenance.json"]);
+		if (!sys.FileSystem.exists(provenancePath))
+			Context.fatalError('${root} is not a Flight package. Remove -Dflight_native to use the one lime builds, or run ${rebuild}.', Context.currentPos());
+		final provenance:Dynamic = haxe.Json.parse(sys.io.File.getContent(provenancePath));
 		final patches:Array<Dynamic> = provenance.source.patches;
 		final patchNames = [for (patch in patches) patch.path];
+		// lime-flight runs only on its own Flight build (Flight, its two patches and the native overlays): a standard
+		// Flight binary has neither the patches nor the overlays
 		if (!patchNames.contains("patches/flight/openfl-desktop.patch"))
-			Context.fatalError("Register the patched OpenFL desktop Flight package with haxelib dev flight. See README.md.", Context.currentPos());
+			Context.fatalError('${root} is a standard Flight package. lime-flight runs only on its own Flight build, never the standard Flight '
+				+ 'binary: remove -Dflight_native to use the one lime builds, or run ${rebuild}.', Context.currentPos());
+		// The bindings come from the registered flight-hx and the binary from lime's package: both must come from the same
+		// Flight source and flight-hx patches, or the bindings do not match the library
+		if (root != flightRoot)
+		{
+			final bindings:Dynamic = haxe.Json.parse(sys.io.File.getContent(Path.join([flightRoot, "generated/externs/provenance.json"])));
+			final bindingPatches:Array<Dynamic> = bindings.source.patches;
+			final matches = bindings.source.commit == provenance.source.commit
+				&& Lambda.foreach(bindingPatches, binding -> Lambda.exists(patches, patch -> patch.path == binding.path && patch.sha256 == binding.sha256));
+			if (!matches)
+				Context.fatalError('The registered flight haxelib (${flightRoot}) is for Flight ${bindings.source.commit}, but lime-flight\'s '
+					+ 'Flight package (${root}) was built from Flight ${provenance.source.commit} with other flight-hx patches. Check out '
+					+ 'the flight-hx commit lime/tools/flight/flight-pin.mjs names in that clone, then run ${rebuild}.', Context.currentPos());
+		}
 
 		final flightHeader = Path.join([root, "native/include/flight_ffi.h"]);
 		final flightApi = sys.FileSystem.exists(flightHeader) ? sys.io.File.getContent(flightHeader) : "";
@@ -98,7 +118,7 @@ class DesktopDefines
 		{
 			final header = Path.join([root, 'native/include/openfl_desktop_${feature}.h']);
 			if (!sys.FileSystem.exists(header))
-				Context.fatalError('Patched desktop Flight package is missing ${header}. Rebuild it using README.md.', Context.currentPos());
+				Context.fatalError('lime-flight\'s Flight package is missing ${header}: it is out of date. Run ${rebuild}.', Context.currentPos());
 			Compiler.define('openfl_flight_desktop_${feature}');
 			if (feature == "gamepad")
 			{

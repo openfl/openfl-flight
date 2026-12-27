@@ -31,10 +31,12 @@ function openflSource() {
 const flight = path.resolve(packagePath);
 const output = path.resolve(outputPath);
 const manifest = JSON.parse(readFileSync(path.join(flight, 'haxelib.json'), 'utf8'));
-if (manifest.name !== 'flight' || manifest.version !== flightPackageVersion) throw new Error(`Use the pinned Flight ${flightPackageVersion} package`);
+if (manifest.name !== 'flight' || manifest.version !== flightPackageVersion) {
+  throw new Error(`${flight} is ${manifest.name} ${manifest.version}; use the package node lime/tools/flight/flight-native.mjs prints (flight ${flightPackageVersion})`);
+}
 const provenance = JSON.parse(readFileSync(path.join(flight, 'generated/externs/provenance.json'), 'utf8'));
 if (target !== 'web' && !provenance.source?.patches?.some(patch => patch.path === 'patches/flight/openfl-desktop.patch')) {
-  throw new Error('Use the Flight desktop package for native builds');
+  throw new Error(`${flight} is a standard Flight package; native builds use lime-flight's own, which node lime/tools/flight/flight-native.mjs prints (and builds when missing)`);
 }
 
 const args = [

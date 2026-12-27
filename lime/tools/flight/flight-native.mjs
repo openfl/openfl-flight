@@ -24,6 +24,8 @@ const option = name => {
   return index < 0 ? undefined : args[index + 1];
 };
 const needHashLink = args.includes('--hashlink');
+// The lime command that builds lime-flight's own Flight package on this machine
+const rebuildCommand = `lime rebuild ${{ darwin: 'mac', win32: 'windows' }[process.platform] ?? 'linux'}`;
 
 try {
   const prebuilt = option('--prebuilt');
@@ -71,11 +73,11 @@ async function ensure() {
       markCacheUsed(directory);
       return directory;
     }
-    if (args.includes('--cached-only')) throw new Error(`The cached Flight desktop package at ${directory} has changed (${changed}); the next Linux build makes it again.`);
+    if (args.includes('--cached-only')) throw new Error(`The cached Flight desktop package at ${directory} has changed (${changed}); run ${rebuildCommand} to make it again.`);
     process.stderr.write(`The cached Flight desktop package at ${directory} has changed (${changed}); building it again.\n`);
   }
   // --cached-only: a command that builds nothing (lime display) takes the cached package or none
-  if (args.includes('--cached-only')) throw new Error('No cached Flight desktop package yet; the first Linux build makes it.');
+  if (args.includes('--cached-only')) throw new Error(`No cached Flight desktop package yet; run ${rebuildCommand} once to build it.`);
 
   const headers = hashLinkInclude;
   // Every tool is checked before anything compiles; CMake (SDL's source build only) is the pinned one, fetched once
@@ -140,10 +142,10 @@ function checkFlightHx(flight) {
   if (!existsSync(manifest)) throw new Error(`No flight-hx clone at ${flight}: run haxelib dev flight <flight-hx clone>`);
   const commit = git(flight, ['rev-parse', 'HEAD']);
   if (commit !== flightHxCommit) {
-    throw new Error(`The registered flight-hx (${flight}) is at ${commit ?? 'an unknown commit'}; openfl-flight needs ${flightHxCommit}. ` +
+    throw new Error(`The registered flight-hx (${flight}) is at ${commit ?? 'an unknown commit'}; lime-flight needs ${flightHxCommit}. ` +
       `Run git -C ${flight} checkout ${flightHxCommit}, then npm ci and npm run rehydrate there.`);
   }
-  if (!existsSync(path.join(flight, 'node_modules/esbuild'))) throw new Error(`flight-hx's npm packages are missing: run npm ci in ${flight}`);
+  if (!existsSync(path.join(flight, 'node_modules/esbuild'))) throw new Error(`flight-hx's npm packages are missing: run npm ci in ${flight}, then ${rebuildCommand}`);
   const source = git(path.join(flight, '.dependencies/flight'), ['rev-parse', 'HEAD']);
   if (source !== flightSourceCommit) {
     throw new Error(`flight-hx's Flight source (${flight}/.dependencies/flight) is at ${source ?? 'nothing'}; it needs ${flightSourceCommit}. Run npm run rehydrate in ${flight}.`);
@@ -152,22 +154,24 @@ function checkFlightHx(flight) {
 
 function checkPackage(directory, hashLink, what) {
   const manifestPath = path.join(directory, 'haxelib.json');
-  if (!existsSync(manifestPath)) throw new Error(`${what} at ${directory} is not a Flight package (no haxelib.json)`);
+  if (!existsSync(manifestPath)) throw new Error(`${what} at ${directory} is not a Flight package (no haxelib.json). Remove -Dflight_native to use the one lime builds, or run ${rebuildCommand}.`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   if (manifest.name !== 'flight' || manifest.version !== flightPackageVersion) {
-    throw new Error(`${what} at ${directory} is ${manifest.name} ${manifest.version}; openfl-flight needs flight ${flightPackageVersion}`);
+    throw new Error(`${what} at ${directory} is ${manifest.name} ${manifest.version}; lime-flight needs its own build of flight ${flightPackageVersion}. Remove -Dflight_native to use the one lime builds, or run ${rebuildCommand}.`);
   }
   const provenancePath = path.join(directory, 'generated/externs/provenance.json');
   const provenance = existsSync(provenancePath) ? JSON.parse(readFileSync(provenancePath, 'utf8')) : null;
   if (provenance?.source?.commit !== flightSourceCommit) {
-    throw new Error(`${what} at ${directory} was built from Flight ${provenance?.source?.commit ?? 'unknown'}; openfl-flight needs ${flightSourceCommit}`);
+    throw new Error(`${what} at ${directory} was built from Flight ${provenance?.source?.commit ?? 'unknown'}; lime-flight needs ${flightSourceCommit}. Remove -Dflight_native to use the one lime builds, or run ${rebuildCommand}.`);
   }
   // From flight-hx 0.8.0 the clone's own provenance lists the desktop features too; only lime-flight's composed
   // package records the openfl-desktop patch it is built with.
   if (!provenance.source?.patches?.some(patch => patch.path === 'patches/flight/openfl-desktop.patch')) {
-    throw new Error(`${what} at ${directory} is not lime-flight's desktop package`);
+    throw new Error(`${what} at ${directory} is a standard Flight package. lime-flight runs only on its own Flight build ` +
+      `(Flight with lime-flight's patches and native overlays, one Flight per process), never the standard Flight binary. ` +
+      `Remove -Dflight_native to use the one lime builds, or run ${rebuildCommand}.`);
   }
-  if (hashLink && !hasHashLinkAdapter(directory)) throw new Error(`${what} at ${directory} has no HashLink adapter (flight.hdll)`);
+  if (hashLink && !hasHashLinkAdapter(directory)) throw new Error(`${what} at ${directory} has no HashLink adapter (flight.hdll). Run ${rebuildCommand} -hl.`);
   return directory;
 }
 
