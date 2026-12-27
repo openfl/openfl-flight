@@ -6,6 +6,7 @@ import hxp.Path;
 import hxp.System;
 import lime.tools.AssetHelper;
 import lime.tools.AssetType;
+import lime.utils.AssetManifest;
 import lime.tools.ConfigHelper;
 import lime.tools.HTML5Helper;
 import lime.tools.HashlinkHelper;
@@ -175,7 +176,7 @@ class FlightPlatform extends PlatformTarget
 		for (name in names)
 		{
 			final path = outputPath(haxeDirectory, name + ".json");
-			final manifest = AssetHelper.createManifest(project, name);
+			final manifest = withoutRuntimeFiles(AssetHelper.createManifest(project, name));
 			final copiedAssets = assetPaths.get(name);
 			{
 				for (entry in manifest.assets)
@@ -205,7 +206,7 @@ class FlightPlatform extends PlatformTarget
 			{
 				final library = [for (library in project.libraries) if (library.name == name) library][0];
 				if (library != null && library.type != null) continue;
-				final manifest = AssetHelper.createManifest(project, name == "default" ? null : name);
+				final manifest = withoutRuntimeFiles(AssetHelper.createManifest(project, name == "default" ? null : name));
 				var embed = manifest.assets.length == 0 || (library != null && library.embed == true);
 				if (!embed)
 				{
@@ -614,6 +615,17 @@ class FlightPlatform extends PlatformTarget
 		// so a null access throws instead of terminating the process.
 		if (build && project.debug && !result.contains("-debug")) result.push("-debug");
 		return result.join("\n");
+	}
+
+	/**
+		flight-hx's include.xml declares Flight's native library and its HashLink binding as binary assets, so they are
+		copied beside the application. They are runtime files, as Lime's ndlls, which no asset manifest lists.
+	**/
+	static function withoutRuntimeFiles(manifest:AssetManifest):AssetManifest
+	{
+		final runtimeFiles = ["libflight_ffi.so", "libflight_ffi.dylib", "flight_ffi.dll", "flight.hdll"];
+		manifest.assets = manifest.assets.filter(entry -> runtimeFiles.indexOf(Path.withoutDirectory(entry.id)) < 0);
+		return manifest;
 	}
 
 	static function outputPath(directory:String, relative:String, ?within:String):String
