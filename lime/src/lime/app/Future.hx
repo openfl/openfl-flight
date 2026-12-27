@@ -1,7 +1,7 @@
 package lime.app;
 
 #if (lime_threads && !html5 && target.threaded)
-import lime.app.Promise.PromiseWork;
+import lime._internal.app.PromiseWork;
 import lime.system.WorkOutput;
 #end
 
