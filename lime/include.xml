@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension>
+
+	<!-- As Lime 8.4.0's include.xml: lime setup installs hxcpp and the samples, and lime create lists the samples.
+		Builds read nothing else here; lime-flight's build settings come from its tools (FlightPlatform). -->
+	<haxelib name="libhxcpp" if="setup" />
+	<haxelib name="lime-samples" if="setup" />
+
+	<include haxelib="lime-samples" if="create" />
+
+</extension>

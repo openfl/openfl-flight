@@ -39,13 +39,26 @@ haxelib dev lime "$PWD/openfl-flight/lime"
 haxelib dev flight "$PWD/flight-hx"
 ```
 
-Then build and run an OpenFL or Lime project as with stock OpenFL:
+Install the `lime` and `openfl` commands as stock Lime and OpenFL do (each asks before installing its command, and
+prints the commands to run by hand if you answer no):
 
 ```sh
-haxelib run lime test html5
-haxelib run lime test linux -hl
-haxelib run lime test linux
+haxelib run lime setup
+haxelib run openfl setup
 ```
+
+Then create, build and run an OpenFL or Lime project as with stock OpenFL:
+
+```sh
+openfl create project MyProject
+cd MyProject
+lime test html5
+lime test linux -hl
+lime test linux
+```
+
+`lime --version` and `openfl --version` print 8.4.0 and 9.5.3, the releases these stand in for. Without the commands,
+`haxelib run lime …` works the same.
 
 Nothing else is set up by hand:
 

@@ -1,4 +1,3 @@
-import haxe.Json;
 import haxe.io.Path;
 import sys.FileSystem;
 import sys.io.File;
@@ -8,20 +7,10 @@ class FlightRunScript
 	static function main():Void
 	{
 		final root = Path.directory(Sys.programPath());
-		final manifest = Json.parse(File.getContent(Path.join([root, "haxelib.json"])));
 		final args = Sys.args();
 		// Haxelib runs the launcher from its package directory and appends the caller's cwd.
 		final caller = args.length > 0 && FileSystem.isDirectory(args[args.length - 1]) ? args.pop() : Sys.getCwd();
-		if (args.length == 0 || args[0] == "help" || args[0] == "--help")
-		{
-			Sys.println('Lime ${manifest.version} tools for Flight\nUsage: lime <command> <target> [options]');
-			return;
-		}
-		if (args[0] == "--version")
-		{
-			Sys.println(manifest.version);
-			return;
-		}
+		// Every command, help and --version included, goes to the tools, which print what Lime's own print
 
 		// The tools compile against lime-flight's own sources (lime/src, with CFFI off), the hxp and
 		// format modules they use, carried in tools/support, and the CrossByte and emitter modules that serve lime test

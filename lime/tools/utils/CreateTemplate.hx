@@ -130,6 +130,9 @@ class CreateTemplate
 		if (projectName != null && projectName != "")
 		{
 			var defines = new Map<String, Dynamic>();
+			// lime-flight: read as for the samples, with create defined, so the library's build-only dependencies (the
+			// flight-hx clone, whose include.xml names binaries a clone has not built) are not read
+			defines.set("create", 1);
 			var project = HXProject.fromHaxelib(new Haxelib(projectName), defines);
 
 			if (project != null)

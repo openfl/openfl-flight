@@ -1184,7 +1184,11 @@ class PlatformSetup
 
 		try
 		{
-			project = HXProject.fromHaxelib(new Haxelib("openfl"));
+			// lime-flight: read with setup defined, as setupHaxelib reads it, so openfl's build-only dependencies (the
+			// flight-hx clone, whose include.xml names binaries a clone has not built) are not read just to find a template
+			var defines = new Map<String, Dynamic>();
+			defines.set("setup", 1);
+			project = HXProject.fromHaxelib(new Haxelib("openfl"), defines);
 		}
 		catch (e:Dynamic) {}
 

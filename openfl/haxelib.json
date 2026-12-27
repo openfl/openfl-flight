@@ -7,7 +7,7 @@
     "flight",
     "cross"
   ],
-  "description": "The OpenFL 9.5.2 public API implemented on top of Flight.",
+  "description": "The OpenFL 9.5.3 public API implemented on top of Flight.",
   "version": "9.5.3",
   "classPath": "src",
   "releasenote": "Initial project scaffolding.",

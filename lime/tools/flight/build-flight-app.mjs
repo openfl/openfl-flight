@@ -39,7 +39,7 @@ if (target !== 'web' && !provenance.source?.patches?.some(patch => patch.path ==
 
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
-  ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.5.2'] : []),
+  ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.5.3'] : []),
   '-cp', path.join(root, 'src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`,
   '-main', main, '-dce', 'full',
