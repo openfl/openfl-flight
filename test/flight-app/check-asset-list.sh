@@ -1,6 +1,6 @@
 #!/bin/sh
-# A minimal OpenFL project with assets, built natively through lime-flight's tools: what openfl.utils.Assets.list() gives and what
-# its manifest/default.json lists must be what stock OpenFL 9.5.3 with Lime 8.4.0 gives (test/fixtures/lime-8.4.0-asset-list.json).
+# A minimal OpenFL project with assets, built natively through lime-flight's tools: what openfl.utils.Assets.list() and
+# lime.utils.Assets.list() give, as stock OpenFL registers its libraries with Lime's Assets, and what its manifest/default.json lists must be what stock OpenFL 9.5.3 with Lime 8.4.0 gives (test/fixtures/lime-8.4.0-asset-list.json).
 # Flight's own runtime files, which flight-hx declares as assets, must not appear in either.
 # Usage: check-asset-list.sh                       compare lime-flight with the fixture
 #        check-asset-list.sh capture <registry>    record the fixture from a haxelib registry holding stock OpenFL 9.5.3
@@ -43,6 +43,8 @@ class Main extends openfl.display.Sprite
 		super();
 		final list = openfl.utils.Assets.list();
 		list.sort(Reflect.compare);
+		final limeList = lime.utils.Assets.list();
+		limeList.sort(Reflect.compare);
 		final path = haxe.io.Path.join([lime.system.System.applicationDirectory, "manifest", "default.json"]);
 		final manifest:Array<String> = [];
 		if (sys.FileSystem.exists(path))
@@ -50,7 +52,7 @@ class Main extends openfl.display.Sprite
 			for (asset in lime.utils.AssetManifest.fromFile(path).assets) manifest.push(asset.id);
 			manifest.sort(Reflect.compare);
 		}
-		Sys.println("ASSET-LIST " + haxe.Json.stringify({list: list, manifestFile: sys.FileSystem.exists(path), manifest: manifest}));
+		Sys.println("ASSET-LIST " + haxe.Json.stringify({list: list, limeList: limeList, manifestFile: sys.FileSystem.exists(path), manifest: manifest}));
 		lime.system.System.exit(0);
 	}
 }
@@ -67,5 +69,5 @@ if [ "${1:-}" = capture ]; then
 fi
 expected=$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), sort_keys=True))' "$fixture")
 actual=$(echo "$result" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), sort_keys=True))')
-[ "$expected" = "$actual" ] || { echo "FAIL Assets.list and manifest/default.json differ from Lime 8.4.0"; echo " expected $expected"; echo " actual   $actual"; exit 1; }
-echo "PASS Assets.list and manifest/default.json match Lime 8.4.0"
+[ "$expected" = "$actual" ] || { echo "FAIL Assets.list and manifest/default.json differ from stock"; echo " expected $expected"; echo " actual   $actual"; exit 1; }
+echo "PASS openfl and lime Assets.list and manifest/default.json match stock"

@@ -1,4 +1,9 @@
 {
+  "limeList": [
+    "assets/hello.txt",
+    "assets/nested/data.txt",
+    "embedded.txt"
+  ],
   "list": [
     "assets/hello.txt",
     "assets/nested/data.txt",
