@@ -8,6 +8,17 @@ the capability that this adapter can compile against.
 
 Last updated: merged Flight team feedback with ByteArray/Timeline audit (2026-09-02).
 
+## Window and Application over Lime on Flash (deferred)
+
+openfl's `Window` and `Application` extend `lime.ui.Window` and
+`lime.app.Application` on every target except Flash, as stock OpenFL 9.5.2
+does when `lime` is defined. Stock also extends them in a Lime build for
+Flash, so on the flash and air API profiles openfl-flight's classes stand
+alone and lack the `close` and `createWindow` overrides. lime-flight is
+untested on Flash, so this is deferred until a Flash-target acceptance case
+exists (review ruling, 2026-12-26). The four entries are in
+`test/fixtures/openfl-public-api-allowlist.json`.
+
 ## Native window creation diagnostics
 
 Lime 8.4 reports the platform error when a first window fails and lets

@@ -192,7 +192,9 @@ into its own repo once it is mature.
   only, and the capture guard rejects lime-flight.
 - **Coupling (user decision, 2026-12-26).** openfl-flight depends on
   lime-flight, as stock OpenFL depends on Lime; lime-flight works alone.
-  - lime-flight never imports openfl packages.
+  - lime-flight mirrors stock Lime's `#if openfl` touch points (for example
+    `lime.ui.Window` importing `openfl.display.Stage`) and adds no others
+    (review ruling, 2026-12-26).
   - The Flight host and the native bindings live in lime-flight: gamepad,
     audio, cursors, dialogs, processes. Code openfl-flight alone needs stays in
     openfl; nothing is duplicated between them.

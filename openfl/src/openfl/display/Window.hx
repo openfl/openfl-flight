@@ -1671,6 +1671,24 @@ class Window #if !flash extends LimeWindow #end
 		#end
 	}
 
+	#if !flash
+	override public function close():Void
+	{
+		super.close();
+		if (onClose.canceled)
+		{
+			return;
+		}
+		if (stage == null)
+		{
+			// already closed
+			return;
+		}
+		// The host's close (__hostClose) has run and cleared the stage, or, while the stage is drawing, clears it
+		// once the frame ends. Removing the stage module follows once Stage is a Lime module.
+	}
+	#end
+
 	// The host's close, which lime.ui.Window's close calls
 	private function __hostClose():Void
 	{

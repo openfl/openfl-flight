@@ -147,18 +147,22 @@ function coverageTable(heading, entries) {
   ];
 }
 
-function openflProfiles() {
-  const js = ['-js', '/dev/null', '-D', 'html5'];
+// The Haxe surface is what a stock haxelib user sees: OpenFL over Lime, so every profile parses with lime defined,
+// on both sides (review ruling, 2026-12-26, following the user's 2026-12-26 decision that openfl depends on lime).
+// The Lime-free parse (lime: false) is kept only for the npm/openfl-js route, which stays Lime-free.
+function openflProfiles({ lime = true } = {}) {
+  const l = lime ? ['-D', 'lime'] : [];
+  const js = ['-js', '/dev/null', '-D', 'html5', ...l];
   const web = [...js, '-D', 'flight_esm', '-D', 'openfl_flight_web'];
-  const desktop = ['-D', 'desktop', '-D', 'openfl_flight_native_host', '-D', 'openfl_flight_desktop_text'];
+  const desktop = ['-D', 'desktop', ...l, '-D', 'openfl_flight_native_host', '-D', 'openfl_flight_desktop_text'];
   return {
     javascript: { reference: js, adapter: web },
-    hashlink: { reference: ['-hl', '/dev/null', '-D', 'desktop'], adapter: ['-hl', '/dev/null', ...desktop] },
-    hxcpp: { reference: ['-cpp', '/dev/null', '-D', 'desktop'], adapter: ['-cpp', '/dev/null', ...desktop] },
-    flash: { reference: ['-swf', '/dev/null'], adapter: ['-swf', '/dev/null'] },
-    air: { reference: ['-swf', '/dev/null', '-D', 'air'], adapter: ['-swf', '/dev/null', '-D', 'air'] },
+    hashlink: { reference: ['-hl', '/dev/null', '-D', 'desktop', ...l], adapter: ['-hl', '/dev/null', ...desktop] },
+    hxcpp: { reference: ['-cpp', '/dev/null', '-D', 'desktop', ...l], adapter: ['-cpp', '/dev/null', ...desktop] },
+    flash: { reference: ['-swf', '/dev/null', ...l], adapter: ['-swf', '/dev/null', ...l] },
+    air: { reference: ['-swf', '/dev/null', '-D', 'air', ...l], adapter: ['-swf', '/dev/null', '-D', 'air', ...l] },
     mobile: { reference: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'], adapter: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'] },
-    eval: { reference: ['--interp'], adapter: ['--interp'] },
+    eval: { reference: ['--interp', ...l], adapter: ['--interp', ...l] },
   };
 }
 
@@ -172,7 +176,7 @@ function writeOpenfl96Snapshot() {
   if (metadata.name !== 'openfl' || sourceSha256 !== pin.sourceSha256) {
     throw new Error(`OpenFL 9.6.0-dev source does not match ${pin.commit}`);
   }
-  const profiles = collectProfiles(openflProfiles(), source, 'reference');
+  const profiles = collectProfiles(openflProfiles({ lime: false }), source, 'reference');
   const reference = { version: '9.6.0-dev', commit: pin.commit, sourceSha256, profiles };
   const destination = path.join(repo, 'test/fixtures/openfl-9.6.0-dev-public-api.json');
   writeFileSync(destination, JSON.stringify(reference, null, 2) + '\n');
@@ -183,8 +187,9 @@ function writeOpenfl96Snapshot() {
 function checkHaxe(npmRoot) {
   const sourceDirectory = process.env.OPENFL_952_HAXELIB || findInstalledReference();
   const profiles = openflProfiles();
-  const js = profiles.javascript.reference;
-  const web = profiles.javascript.adapter;
+  const npmProfiles = openflProfiles({ lime: false });
+  const js = npmProfiles.javascript.reference;
+  const web = npmProfiles.javascript.adapter;
 
   let reference;
   if (sourceDirectory) {
