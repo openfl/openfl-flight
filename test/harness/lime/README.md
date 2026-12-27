@@ -65,6 +65,34 @@ Measured 2026-12-25 on Linux. Stock is the 8.4.0-rc.1 checkout running the same 
 The support directory does not change the results: the run with Lime 8.4.0's `src` as the support
 gives the same tests.
 
+### Lime 8.4.0 suite results (HashLink, 2026-12-27)
+
+The 8.4.0 suite as the lime gate, run once over the whole suite on SDL HashLink under Xvfb (`evidence/repin-840`
+beside the repo: `unit-stock-hl.log`, `unit-flight-hl.log`, `compare-flight-hl.txt`).
+
+- **Stock 8.4.0**: 2,853 pass, 12 fail, 40 skip. Its failures, by their messages (causes not investigated): the six
+  video-over-HTTP cases (`VideoNetworkTest` five, `VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying`:
+  "Cannot open http://127.0.0.1:…/video.mp4"); the two unresolvable-name cases (`CURLEasyTest` got no error,
+  `HTTPRequestTransferTest` got 403, as from this sandbox's proxy); `WindowOrderTest.testWindowsAreStackedAsAsked`
+  (Xvfb has no window manager); `StorageVolumeTest.testTheSystemVolumeIsListed` ("/ is not listed");
+  `VideoInputTest.testVideoSourceWithoutVideoPlaysToTheEnd` ("a second of sound played in 0 s", with
+  SDL_AUDIODRIVER=dummy); and `MediaMisuseTest.testPlayingTogetherWhatCannotPlayStartsTheRest`.
+- **lime-flight**: 2,550 of the 2,689 cases stock passes in the 188 classes compared, with 15 cases not applicable
+  (`not-applicable.json`, each with its reason) and `HTTPRequestTransferTest` and `AudioStreamVorbisFileTest` left
+  out because their setup calls Lime's native backend classes.
+  - 103 report nothing: the audio classes gated on `lime_sdl_sound` and `lime_audio_test_hooks` (below), and the two
+    classes left out.
+  - 36 fail. 30 of them are cases new in 8.4.0: `FrameConfigurationTest` (8, a frame profile set before the first
+    window), `WindowAttributesTest` (3, context defaults and vsync), `BytePointerTest` (2), the HTTP progress and
+    redirect cases (7), the idle-frame-rate sleep (2), `VideoSourceLoopTest` (2), `SystemOpenTest` (2, xdg-open),
+    and single cases of `WindowTest`, `ImageCopyTest`, `ImageFillTest`, `VideoTextureOpenGLTest`,
+    `ApplicationEventTest` and `HTTPRequestMethodsTest`. Six passed on 12-24: two SVG icon cases and the menu-bar
+    leak case report that their tool (Neko's svg.n, a menu bar) cannot run here; `ImagePixelTest`'s dirty-flag case,
+    `HTTPRequestRedirectTest.testARedirectLoopFails` and `AudioBufferLoadTest`'s long-decode case are open.
+- The first full runs ended in an X I/O error before finishing; both causes were lime-flight's and are fixed:
+  a display read quit SDL video and closed its X display, and a forked child that failed to exec (HashLink's
+  `process_run`) ran the window notices' destructor and closed the parent's X connection.
+
 ### Vendored utest suite
 
 `check-unit.py` makes a separate copy of the project with a structured reporter.
