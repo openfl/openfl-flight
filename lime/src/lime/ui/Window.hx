@@ -494,6 +494,13 @@ class Window
 		#if !lime_disable_window_scale_change
 		// The scale comes with the window's metrics, which change as it moves to a display with another scale
 		__scale = host.events.closed ? 1.0 : host.operations.measure().scale;
+		// As stock's backend, which reads the native window's position once it is made, then follows its moves
+		if (!host.events.closed && host.operations.position != null)
+		{
+			final position = host.operations.position();
+			logicalX = position.x;
+			logicalY = position.y;
+		}
 		function checkScale(current:Float):Void
 		{
 			if (current == __scale) return;
@@ -1286,7 +1293,7 @@ class Window
 
 	private function get_x():Int
 	{
-		// As stock's: the position the window was last moved to or reported, 0 until then
+		// As stock's: the position read when the window was made, then the one it last moved to
 		return logicalX;
 	}
 

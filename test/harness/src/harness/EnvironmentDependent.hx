@@ -50,6 +50,22 @@ class EnvironmentDependent {
 		if ((manufacturer == "OpenFL") != StringTools.startsWith(version, "OFL ")) throw 'capabilities.version "$version" and manufacturer "$manufacturer" disagree on naming the platform';
 	}
 
+	/**
+		Stock Lime centers a window opened without a position on its display, so where it opens depends on the
+		screen's size.
+	**/
+	private static function nativeWindow(actual:Dynamic):Void {
+		#if (hl || cpp)
+		final initial:Dynamic = Reflect.field(Reflect.field(actual, "window"), "initial");
+		final bounds = lime.system.System.getDisplay(0).bounds;
+		final x:Float = Reflect.field(initial, "x"), y:Float = Reflect.field(initial, "y");
+		final width:Float = Reflect.field(initial, "width"), height:Float = Reflect.field(initial, "height");
+		final centerX = bounds.x + Std.int((bounds.width - width) / 2), centerY = bounds.y + Std.int((bounds.height - height) / 2);
+		if (Math.abs(x - centerX) > 1 || Math.abs(y - centerY) > 1)
+			throw 'window.initial at $x, $y is not centered on the primary display (expected $centerX, $centerY)';
+		#end
+	}
+
 	/** Throws when a structural rule for a scenario with environment-dependent keys does not hold. **/
 	public static function verify(scenario:String, expected:Dynamic, actual:Dynamic):Void {
 		#if (harness_browser_esm || ((hl || cpp) && !harness_capture))
@@ -61,6 +77,8 @@ class EnvironmentDependent {
 				TextFlashRules.textFieldBehavior(expected, actual);
 			case "system/capabilities":
 				capabilities(actual);
+			case "desktop/native-window":
+				nativeWindow(actual);
 			default:
 				throw 'environment-dependent keys for $scenario have no structural rules';
 		}

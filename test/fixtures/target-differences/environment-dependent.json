@@ -55,6 +55,13 @@
         "fixture.capabilities.os",
         "fixture.capabilities.version"
       ]
+    },
+    "desktop/native-window": {
+      "reason": "Stock Lime 8.4.0 centers a window opened without a position on its display and reports that position once the window is made, as stock OpenFL 9.5.3's NativeWindow does (440, 398 for 400 by 228 on a 1280 by 1024 screen, measured on stock under Xvfb). The fixture's 0, 0 is the capture branch's literal: eval has no window. EnvironmentDependent.nativeWindow checks the window is centered on the primary display.",
+      "keys": [
+        "fixture.window.initial.x",
+        "fixture.window.initial.y"
+      ]
     }
   },
   "cpp": {
@@ -64,6 +71,13 @@
         "fixture.capabilities.manufacturer",
         "fixture.capabilities.os",
         "fixture.capabilities.version"
+      ]
+    },
+    "desktop/native-window": {
+      "reason": "Stock Lime 8.4.0 centers a window opened without a position on its display and reports that position once the window is made, as stock OpenFL 9.5.3's NativeWindow does (440, 398 for 400 by 228 on a 1280 by 1024 screen, measured on stock under Xvfb). The fixture's 0, 0 is the capture branch's literal: eval has no window. EnvironmentDependent.nativeWindow checks the window is centered on the primary display.",
+      "keys": [
+        "fixture.window.initial.x",
+        "fixture.window.initial.y"
       ]
     }
   }
