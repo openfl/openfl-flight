@@ -298,7 +298,8 @@ and `AudioStreamVorbisFileTest`, need one of two defines lime-flight leaves off:
 
 - `lime_sdl_sound`, which Lime defines where SDL_sound's decoders are built. lime-flight now decodes FLAC, AIFF and AU
   as stock does (`AudioBufferFormatTest` passes 82/82 when built with the define as an experiment; see Audio decode
-  comparison below), VOC and Shorten likewise, and refuses raw PCM as stock does, but not yet MOD, nor has it the SDL_sound
+  comparison below), VOC, Shorten and tracker modules (MOD, XM, IT, S3M and the rest, through libmodplug) likewise, and refuses raw
+  PCM as stock does, but it has not the SDL_sound
   bindings and backend internals the gated cases reach into (`lime_sdl_sound_*`, `AudioSource.__backend` and its OpenAL handles,
   `AudioBuffer.__getReader`, `AudioManager.outputDeviceCanReopen`), so defining it would claim formats it lacks and
   stop those classes compiling.
