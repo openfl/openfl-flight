@@ -19,6 +19,8 @@ const flight = path.resolve(flightArg);
 const reference = path.resolve(referenceArg);
 const output = path.resolve(outputArg);
 const manifest = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
+// JavaScript libraries Lime vendors, by the npm package the reference OpenFL 9.5.2 package depends on for the same code
+const limeVendoredLibraries = { 'pako.min.js': 'pako', 'howler.min.js': 'howler' };
 if (manifest.name !== 'openfl' || manifest.version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
 if (run('git', ['rev-parse', 'HEAD'], flight).trim() !== flightHxCommit
     || run('git', ['status', '--porcelain'], flight).trim()) throw new Error('Expected the clean, pinned Flight-hx checkout');
@@ -403,11 +405,15 @@ try {
     ], temporary);
     writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
     reports[name] = await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
+    // openfl depends on lime, as stock OpenFL does (2026-12-26), so Lime's Haxe classes compile into these runtimes as
+    // they do into stock's lib/_gen/lime and dist/openfl.js. The JavaScript files Lime vendors must be libraries the
+    // reference package also ships, as its own npm dependencies; anything else from Lime is a leak.
     const limeInputs = Object.keys(reports[name].inputs).filter(filename => /(?:^|[/\\])(?:lime|host-lime)(?:[/\\]|$)/iu.test(filename));
-    // The tree-shakeable ESM runtimes stay free of Lime so narrow consumers (Point, ByteArray) do not pull it in. The UMD
-    // bundle is the whole API, and openfl depends on lime as stock OpenFL does (2026-12-26), so it carries Lime's modules
-    // as stock's dist/openfl.js does.
-    if (limeInputs.length && name !== 'umd') throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
+    const unshipped = limeInputs.filter(filename => {
+      const dependency = limeVendoredLibraries[path.basename(filename)];
+      return dependency === undefined || !Object.hasOwn(manifest.dependencies ?? {}, dependency);
+    });
+    if (unshipped.length) throw new Error(`Lime inputs in ${name} that the OpenFL 9.5.2 package does not ship: ${unshipped.join(', ')}`);
   }
 
   const royaleEmbedRuntime = readFileSync(new URL('./royale/embed-runtime.js', import.meta.url), 'utf8');
