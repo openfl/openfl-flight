@@ -237,13 +237,9 @@ class AudioSource
 		location.w = value.w;
 		#if openfl_flight_native_host
 		spatialPosition.copyFrom(value);
-		final contextListener = listener ?? (disposed || buffer == null ? null : AudioManager.playbackListener());
-		if (contextListener != null && contextListener.distanceModel != AL.NONE)
-		{
-			// Lime's native AudioSource.position setter selects unattenuated positioning.
-			contextListener.distanceModel = AL.NONE;
-			contextListener.updateSpatial();
-		}
+		// The distance model is the context's, set to none once when AudioManager makes it, as stock does, so an
+		// application's own choice stays; the playback context is made here if no sound has made it yet
+		if (listener == null && !disposed && buffer != null) AudioManager.playbackListener();
 		updateSpatial();
 		#else
 		voice.position = {x: value.x, y: value.y, z: value.z, w: value.w};

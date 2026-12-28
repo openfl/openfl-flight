@@ -134,6 +134,9 @@ class AudioManager
 			return;
 		}
 		alc.processContext(current);
+		// As stock: sources are placed for panning, not distance, and the model belongs to the context, so it is set
+		// once here, and an application's own choice after stays
+		alc.distanceModel(alc.NONE);
 		final managed = context;
 		ALC.playbackListener().closing.subscribe(_ -> {
 			if (context == managed) defaultDevicePending = true;

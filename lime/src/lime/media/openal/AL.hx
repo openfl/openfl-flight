@@ -636,7 +636,8 @@ class AL
 	{
 		#if openfl_flight_native_host
 		final vector = listenerVector(param);
-		return vector == null ? [] : vectorValues(vector);
+		// A query OpenAL refuses gives zeros, as OpenAL Soft writes none of the values it was given, which Lime zeroes
+		return vector == null ? [0.0, 0.0, 0.0] : vectorValues(vector);
 		#else
 		return null;
 		#end
@@ -666,7 +667,7 @@ class AL
 			case ORIENTATION: copyValues(vectorValues(listener.forward).concat(vectorValues(listener.up)), count);
 			default:
 				setError(INVALID_ENUM);
-				[];
+				copyValues([], count);
 		}
 		#else
 		return null;
@@ -679,7 +680,7 @@ class AL
 		if (param == GAIN || param == METERS_PER_UNIT)
 		{
 			setError(INVALID_ENUM);
-			return [];
+			return count < 1 ? [] : [for (_ in 0...count) 0];
 		}
 		#end
 		final values = getListenerfv(param, count);
@@ -1095,6 +1096,11 @@ class AL
 
 	public static function deleteBuffer(buffer:ALBuffer):Void
 	{
+		#if openfl_flight_native_host
+		// As stock, which frees the buffer's handle and calls OpenAL only for one still live: deleting one already
+		// deleted is not an error the application sees
+		if (buffer == null || !isBuffer(buffer)) return;
+		#end
 		deleteBuffers([buffer]);
 	}
 
@@ -1490,6 +1496,11 @@ class AL
 
 	public static function deleteSource(source:ALSource):Void
 	{
+		#if openfl_flight_native_host
+		// As stock, which frees the source's handle and calls OpenAL only for one still live: deleting one already
+		// deleted is not an error the application sees
+		if (source == null || !isSource(source)) return;
+		#end
 		deleteSources([source]);
 	}
 
@@ -1820,7 +1831,7 @@ class AL
 	{
 		#if openfl_flight_native_host
 		final handle = requireSource(source);
-		if (handle == null) return [];
+		if (handle == null) return [0.0, 0.0, 0.0];
 		return switch (param)
 		{
 			case POSITION: vectorValues(handle.position);
@@ -1828,7 +1839,7 @@ class AL
 			case VELOCITY: vectorValues(handle.velocity);
 			default:
 				setError(INVALID_ENUM);
-				[];
+				[0.0, 0.0, 0.0];
 		}
 		#else
 		return null;
