@@ -114,6 +114,12 @@ class AudioSource
 	public function play():Void
 	{
 		if (disposed || buffer == null || voice.playing) return;
+		#if openfl_flight_native_host
+		// As stock Lime, whose source has no OpenAL handle where no output device opened (OpenAL Soft leaves out its
+		// null output): play does nothing, the time stays where it is and nothing completes. A later play, once an
+		// output has opened, plays
+		if (!lime._internal.flight.AudioDevice.desktop.isPlayable()) return;
+		#end
 		final selected = buffer;
 		final attempt = ++generation;
 		#if openfl_flight_native_host

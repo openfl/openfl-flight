@@ -585,6 +585,13 @@ class ALC
 			setError(INVALID_VALUE);
 			return null;
 		}
+		// As OpenAL Soft, which leaves out its null output unless asked for it, a machine with no working sound
+		// output has no device to open
+		if (!output.isPlayable())
+		{
+			setError(INVALID_VALUE);
+			return null;
+		}
 		if (devices.length == 0) releaseOutput = output.closing.subscribe(_ -> closeOutput());
 		final handle = new DeviceHandle();
 		devices.push(handle);

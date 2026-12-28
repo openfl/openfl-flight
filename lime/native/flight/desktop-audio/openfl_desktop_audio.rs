@@ -44,8 +44,38 @@ pub extern "C" fn openfl_desktop_audio_close(
         crate::openfl_desktop_audio_samples::forget_device(host, AudioDeviceHandle(device));
         (backend.destroy_device)(AudioDeviceHandle(device));
         DEVICE_RATES.lock().ok()?.remove(&(host.addr(), device));
+        AUDIO_STATUS.lock().ok()?.remove(&(host.addr(), device));
         Some(())
     });
+}
+
+/// The last status each output was read with on its host's thread, by host and device, for reads on other threads.
+static AUDIO_STATUS: std::sync::Mutex<std::collections::BTreeMap<(usize, i32), i32>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// 1 once the output is playing, 0 while SDL has yet to open it, and -1 when it could not be opened (no sound
+/// device) or the handle is unknown. Flight finds a service host only on the thread that made it; on any other
+/// thread this is the status last read on that one, or 0 if it has not been read there yet.
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_audio_status(host: *mut crate::FfiSdlServiceHostHandle, device: i32) -> i32 {
+    let key = (host.addr(), device);
+    let Some(entry) = crate::ffi_find_sdl_service_host(host.addr()) else {
+        return AUDIO_STATUS.lock().ok().and_then(|statuses| statuses.get(&key).copied()).unwrap_or(0);
+    };
+    let status = crate::ffi_sdl_service_operation(|| {
+        let owner = entry.host.try_borrow().ok()?;
+        let owner = owner.as_ref()?;
+        Some(match flight_host_sdl::get_sdl_service_audio_device_status(owner, AudioDeviceHandle(device)) {
+            flight_host_sdl::SdlAudioDeviceStatus::Ready => 1,
+            flight_host_sdl::SdlAudioDeviceStatus::Pending => 0,
+            _ => -1,
+        })
+    })
+    .unwrap_or(-1);
+    if let Ok(mut statuses) = AUDIO_STATUS.lock() {
+        statuses.insert(key, status);
+    }
+    status
 }
 
 #[unsafe(no_mangle)]

@@ -83,6 +83,20 @@ class AudioDevice
 		}
 		return device;
 	}
+	/**
+		Whether the output plays, as OpenAL Soft opens a device only where a playback backend works: false where SDL
+		could not open it, such as on a machine with no sound device. SDL opens it on the service host's next pump, so
+		an answer still pending is pumped for on the services' thread; elsewhere a pending output counts as playing.
+	**/
+	public function isPlayable():Bool
+	{
+		final handle = getHandle();
+		if (handle == 0) return false;
+		var status = DesktopAudioAbi.status(services, handle);
+		if (status == 0 && flight.HostSdlServices.pumpSdlServiceHost(services)) status = DesktopAudioAbi.status(services, handle);
+		return status >= 0;
+	}
+
 	/** Pauses or resumes mixing without consuming queued audio or moving any playback cursor. **/
 	public function setSuspended(suspended:Bool):Bool
 	{
@@ -107,6 +121,12 @@ class AudioDevice
 	public function pump():Void
 	{
 		if (device != 0) update.dispatch(this);
+	}
+
+	/** Whether a voice is fed on each pump, so a loop with no window to pump keeps pumping while it plays **/
+	public function needsPump():Bool
+	{
+		return device != 0 && !update.isEmpty();
 	}
 
 	public function openAuxiliarySlot():FlightDesktopAudioAuxiliarySlot
@@ -176,6 +196,9 @@ private extern class DesktopAudioAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_audio_close") #else @:native("openfl_desktop_audio_close") #end
 	static function close(host:SdlServiceHost, device:Int):Void;
+	#if hl @:hlNative("flight", "openfl_desktop_audio_status") #else @:native("openfl_desktop_audio_status") #end
+	static function status(host:SdlServiceHost, device:Int):Int;
+
 	#if hl @:hlNative("flight", "openfl_desktop_audio_set_suspended") #else @:native("openfl_desktop_audio_set_suspended") #end
 	static function setSuspended(host:SdlServiceHost, device:Int, suspended:Bool):Bool;
 
