@@ -2,12 +2,13 @@ package openfl.display;
 
 #if !flash
 import openfl.geom.Matrix;
-#if (!lime_flight && lime)
+#if lime
 import lime.graphics.cairo.Cairo;
 import lime.graphics.cairo.CairoOperator;
 import lime.graphics.CairoRenderContext;
 import lime.math.Matrix3;
-#elseif (openfl_flight_native_host && (hl || cpp))
+#end
+#if (openfl_flight_native_host && (hl || cpp))
 import lime._internal.flight.CairoImageContext;
 #end
 
@@ -19,24 +20,38 @@ import lime._internal.flight.CairoImageContext;
 class CairoRenderer extends DisplayObjectRenderer
 {
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var cairo:#if (!lime_flight && lime) CairoRenderContext #else Dynamic #end;
-	#if (!lime_flight && lime)
+	public var cairo:#if lime CairoRenderContext #else Dynamic #end;
+	#if lime
 	private final cairoMatrix = new Matrix3();
 	#end
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function new(cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end)
+	@:noCompletion private function new(cairo:#if lime Cairo #else Dynamic #end)
 	{
 		super();
-		this.cairo = cast cairo;
-		#if (!lime_flight && lime) __type = CAIRO; #else __type = "cairo"; #end
+		this.cairo = cairo;
+		#if lime __type = CAIRO; #else __type = "cairo"; #end
 	}
 
-	@SuppressWarnings("checkstyle:Dynamic")
-	public function applyMatrix(transform:Matrix, cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end = null):Void
+	#if (lime && openfl_flight_native_host && (hl || cpp))
+	// The renderer of a Cairo image context: Lime's Cairo over it, as stock's renderer holds the window's Cairo
+	@:noCompletion private static function __forContext(context:CairoImageContext):CairoRenderer
 	{
-		#if ((!lime_flight && lime) || (openfl_flight_native_host && (hl || cpp)))
-		final context = cairo == null ? this.cairo : cairo;
+		return new CairoRenderer(__wrap(null, context));
+	}
+
+	@:noCompletion private static function __wrap(cairo:Cairo, context:CairoImageContext):Cairo
+	{
+		return context == null ? null : @:privateAccess Cairo.bindWindowSurface(cairo, context);
+	}
+	#end
+
+	@SuppressWarnings("checkstyle:Dynamic")
+	public function applyMatrix(transform:Matrix, cairo:#if lime Cairo #else Dynamic #end = null):Void
+	{
+		#if lime
+		final context:Cairo = cairo == null ? this.cairo : cairo;
+		if (context == null) return;
 		final matrix = transform.clone();
 		if (context == this.cairo && __worldTransform != null) matrix.concat(__worldTransform);
 		if (__roundPixels)
@@ -44,7 +59,6 @@ class CairoRenderer extends DisplayObjectRenderer
 			matrix.tx = Math.round(matrix.tx);
 			matrix.ty = Math.round(matrix.ty);
 		}
-		#if (!lime_flight && lime)
 		cairoMatrix.a = matrix.a;
 		cairoMatrix.b = matrix.b;
 		cairoMatrix.c = matrix.c;
@@ -52,10 +66,6 @@ class CairoRenderer extends DisplayObjectRenderer
 		cairoMatrix.tx = matrix.tx;
 		cairoMatrix.ty = matrix.ty;
 		context.matrix = cairoMatrix;
-		#else
-		final target:CairoImageContext = cast context;
-		target.setMatrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
-		#end
 		#end
 	}
 
@@ -67,13 +77,14 @@ class CairoRenderer extends DisplayObjectRenderer
 		if (__overrideBlendMode != null) value = __overrideBlendMode;
 		if (__blendMode == value) return;
 		super.__setBlendMode(value);
-		__setBlendModeCairo(cast cairo, value);
+		__setBlendModeCairo(cairo, value);
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	@:noCompletion private function __setBlendModeCairo(cairo:#if (!lime_flight && lime) Cairo #else Dynamic #end, value:BlendMode):Void
+	@:noCompletion private function __setBlendModeCairo(cairo:#if lime Cairo #else Dynamic #end, value:BlendMode):Void
 	{
-		#if ((!lime_flight && lime) || (openfl_flight_native_host && (hl || cpp)))
+		#if lime
+		if (cairo == null) return;
 		final op = switch (value)
 		{
 			case ADD: 12;
@@ -86,11 +97,7 @@ class CairoRenderer extends DisplayObjectRenderer
 			case DIFFERENCE: 23;
 			default: 2;
 		};
-		#if (!lime_flight && lime)
-		cairo.setOperator(cast(op, CairoOperator));
-		#else
-		(cast cairo : CairoImageContext).setOperator(op);
-		#end
+		cairo.setOperator(cast op);
 		#end
 	}
 }

@@ -31,7 +31,7 @@ class FlightCairoStageFrame
 	{
 		renderContext = new RenderContext(RenderContextType.CAIRO, attributes);
 		renderContext.cairo = context;
-		renderer = new CairoRenderer(context);
+		renderer = @:privateAccess CairoRenderer.__forContext(context);
 	}
 
 	public function draw(stage:Stage, width:Int, height:Int, dirty:Bool):FlightNode
@@ -41,7 +41,7 @@ class FlightCairoStageFrame
 			final resized = new CairoImageContext(width, height);
 			renderContext.cairo.close();
 			renderContext.cairo = resized;
-			renderer.cairo = resized;
+			renderer.cairo = @:privateAccess CairoRenderer.__wrap(renderer.cairo, resized);
 			releaseBitmap();
 		}
 		if (sprite == null)

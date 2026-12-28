@@ -9,9 +9,10 @@ import openfl.display._internal.FlightDesktopOpenGLShaders;
 #end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
-#if (!lime_flight && lime)
+#if lime
 import lime.graphics.WebGLRenderContext;
 import lime.math.Matrix4;
+import lime.utils.Float32Array;
 #end
 
 #if !openfl_debug
@@ -23,12 +24,14 @@ import lime.math.Matrix4;
 class OpenGLRenderer extends DisplayObjectRenderer
 {
 	@SuppressWarnings("checkstyle:Dynamic")
-	public var gl:#if (!lime_flight && lime) WebGLRenderContext #else Dynamic #end;
+	public var gl:#if lime WebGLRenderContext #else Dynamic #end;
 
 	#if openfl_flight_web
 	private var __webShaders:FlightWebOpenGLShaders;
 	#elseif openfl_flight_native_host
 	private var __desktopShaders:FlightDesktopOpenGLShaders;
+	// The GL the desktop renderer draws through; gl is Lime's context over the same one, as stock's renderer holds
+	private var __nativeGl:openfl.display3D._internal.NativeStage3DGL;
 	#end
 	@:noCompletion private var __context3D:Context3D;
 	@:noCompletion private var __currentRenderTarget:BitmapData;
@@ -48,7 +51,7 @@ class OpenGLRenderer extends DisplayObjectRenderer
 		super();
 		__context3D = context;
 		__defaultRenderTarget = defaultRenderTarget;
-		#if (!lime_flight && lime)
+		#if lime
 		__type = OPENGL;
 		#end
 	}
@@ -95,14 +98,24 @@ class OpenGLRenderer extends DisplayObjectRenderer
 	}
 
 	@SuppressWarnings("checkstyle:Dynamic")
-	public function getMatrix(transform:Matrix):#if (!lime_flight && lime) Matrix4 #else Dynamic #end
+	public function getMatrix(transform:Matrix):#if lime Matrix4 #else Dynamic #end
 	{
 		#if openfl_flight_web
-		if (__webShaders != null) return __webShaders.getMatrix(transform);
+		if (__webShaders != null) return __matrix4(__webShaders.getMatrix(transform));
 		#elseif openfl_flight_native_host
-		if (__desktopShaders != null) return __desktopShaders.getMatrix(transform);
+		if (__desktopShaders != null) return __matrix4(__desktopShaders.getMatrix(transform));
 		#end
 		return null;
+	}
+
+	@SuppressWarnings("checkstyle:Dynamic")
+	@:noCompletion private static function __matrix4(values:Array<Float>):#if lime Matrix4 #else Dynamic #end
+	{
+		#if lime
+		return values == null ? null : new Matrix4(new Float32Array(values));
+		#else
+		return values;
+		#end
 	}
 
 	public function setShader(shader:Shader):Void

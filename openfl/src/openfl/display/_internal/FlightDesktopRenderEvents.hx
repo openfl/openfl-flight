@@ -116,7 +116,10 @@ class FlightDesktopRenderEvents
 	{
 		final renderer = new OpenGLRenderer(null);
 		renderer.__stage = stage;
-		renderer.gl = gl;
+		renderer.__nativeGl = gl;
+		// As stock's renderer: gl is Lime's context of the stage's window
+		final window:lime.ui.Window = stage.window;
+		renderer.gl = window != null && window.context != null ? window.context.webgl : null;
 		renderer.__desktopShaders = new FlightDesktopOpenGLShaders(gl);
 		return renderer;
 	}
@@ -151,7 +154,7 @@ class FlightDesktopRenderEvents
 				activeRenderer = cacheRenderers.get(cache);
 				if (activeRenderer == null)
 				{
-					activeRenderer = createRenderer(renderer.__stage, renderer.gl);
+					activeRenderer = createRenderer(renderer.__stage, renderer.__nativeGl);
 					cacheRenderers.set(cache, activeRenderer);
 				}
 				projection = readMatrix(values, 6);

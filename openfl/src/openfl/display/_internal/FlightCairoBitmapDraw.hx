@@ -291,7 +291,7 @@ class FlightCairoBitmapDraw
 		this.bitmapTarget = bitmapTarget;
 		this.rootSource = rootSource;
 		this.rootMatrix = rootMatrix;
-		this.renderer = renderer ?? new CairoRenderer(context);
+		this.renderer = renderer ?? @:privateAccess CairoRenderer.__forContext(context);
 		this.renderer.__worldTransform = worldTransform;
 		this.renderer.__overrideBlendMode = blend;
 		this.renderer.__allowSmoothing = smoothing;
@@ -974,7 +974,7 @@ class FlightCairoBitmapDraw
 			context.pushGroup();
 			try
 			{
-				renderer.__setBlendModeCairo(context, NORMAL);
+				renderer.__setBlendModeCairo(renderer.cairo, NORMAL);
 				renderer.applyMatrix(placement);
 				paintPixels(cache.pixels, cache.width, cache.height, alpha, smoothing);
 			}
