@@ -5964,3 +5964,11 @@ Stock OpenFL 9.5.3 over Lime completes these futures with the Lime library `load
 openfl.utils.AssetLibrary") and crashes hxcpp, and in the browser hands back the wrong class. openfl-flight completes
 them with the OpenFL library itself once its Lime library has loaded, which is what the declared type promises. Covered
 by `test/flight-app/AssetStartupProbe.hx` (checkFactory) on web, HashLink and hxcpp.
+
+## HashLink string map keys must not contain NUL (2026-12-28)
+
+HashLink's `Map<String, …>` hashes and compares a key only up to its first NUL, so keys joined with `"\x00"` collide
+there. The desktop shader-source cache (`FlightDesktopTiles.encodeShaderSources`) did this and gave different shaders
+one registration on HashLink (HaxeFlixel's BlendModeShaders drew black; hxcpp was unaffected); its fields are now
+separated with `"\x1f"`. Swept lime/ and openfl/: the remaining NULs are C-string terminators, a native file-dialog
+filter list, a web-only key and an MD5 input, none a HashLink map key. Don't join map keys with NUL.
