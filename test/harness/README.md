@@ -1,227 +1,126 @@
 # Compatibility harness
 
-The harness compiles the same scenario sources against either OpenFL 9.5.2 or
-openfl-flight. Run all commands from the repository root.
+The harness compiles the same scenario sources against stock OpenFL 9.5.3 with Lime 8.4.0, which captures the
+fixtures, or against openfl-flight, which compares with them. Run every command from the repository root.
 
-Capture reference fixtures with the pinned OpenFL release:
+## Comparing
 
-```sh
-haxe test/harness/capture.hxml
-```
-
-Fixture capture verifies both the OpenFL 9.5.2 and Lime 8.3.2 source
-trees. A source tree with a matching version string and different bytes
-cannot be used as the reference.
-
-To regenerate the Lime API snapshot from the pinned release, run
-`node scripts/check-public-api.mjs --lime-reference /path/to/lime-8.3.2 build/lime-api.txt --write-snapshot`.
-Use `--lime-api /path/to/lime-flight build/lime-api.txt` to compare a
-candidate against the snapshot.
-
-### Lime behavior fixtures
-
-Run the [Lime behavior suite](lime/README.md) to capture observations against
-the pinned Lime 8.3.2 release and compare lime-flight on eval, HashLink, hxcpp
-and Chromium. Its capture guard requires the original Lime source digest
-and does not require an OpenFL installation.
-
-Capture mode pins Lime 8.3.2, the release paired with OpenFL 9.5.2. Both
-haxelibs must be installed before running the command.
-Capture logs print the resolved OpenFL source path. Capture rejects the
-adapter checkout and packages without a matching OpenFL 9.5.2 manifest.
-Use an isolated haxelib registry when keeping the adapter dev registration
-active. When recorded, `test/harness/openfl-9.5.3-source.sha256` also
-pins the resolved source tree. See the
-[fixture provenance audit](../../agents/fixture-provenance.md) before
-regenerating any existing fixture.
-
-The interpreter capture skips `utils/byte-array-amf` because OpenFL 9.5.2
-cannot reliably copy the encoded bytes on that target. Capture it on HashLink.
+openfl-flight is compared on the three targets Flight 0.8.0 runs: the browser (ESM), HashLink and hxcpp. The gate
+(`test/flight-app/gate.sh`) runs all three with every scenario.
 
 ```sh
-haxe test/harness/common-base.hxml -lib lime:8.3.2 -lib openfl:9.5.2 \
-  -D harness_capture -D harness_scenario=utils/byte-array-amf -hl build/test/reference-amf.hl
-hl build/test/reference-amf.hl
+# HashLink and hxcpp, built with lime-flight's own Flight binary through lime/tools/flight/build-flight-app.mjs
+bash test/harness/compare-native.sh hl
+bash test/harness/compare-native.sh cpp
+# The browser, in Chromium with Flight's ESM build
+node test/harness/run-js-esm.mjs --flight-root "$(haxelib libpath flight)" --package all --browser /usr/bin/chromium
 ```
 
-Capture `utils/byte-array-lzma` with the reference Lime native codec. Make
-Lime's `lime.hdll` available on the HashLink library path.
+`compare-native.sh <hl|cpp> [define ...]` writes `harness.hxml` in `build/test/harness-<target>` (`HARNESS_OUT`
+names another directory) from `compare-hl.hxml` or `compare-cpp.hxml` and the given defines, builds it and runs it,
+HashLink on lime-flight's runtime under `xvfb-run -a` (`HARNESS_DISPLAY` replaces that). A run reports 128 entries and
+exits nonzero on any `FAIL` or `BLOCKED`. The executable accepts `--scenario name` to isolate a failing case.
+
+The eval interpreter, Neko and the plain JavaScript target are no longer compare targets: Flight 0.8.0 has no backend
+for them (`flight_hx.Package.configure()` accepts cpp, hl, or JavaScript with `flight_esm`). The interpreter still
+captures, as below.
+
+`harness_package` selects comma-separated groups at compile time and `harness_scenario` exact fixture names; excluded
+scenario classes are never loaded. Unknown selectors and empty intersections are compile errors, so a typo cannot
+produce a passing empty run. `all` removes the filter. On the native targets pass them as defines
+(`bash test/harness/compare-native.sh hl harness_scenario=geom/point`); the browser runner takes `--package` and
+`--scenario`. Groups normally match the fixture name's first component. `geom/perspective-projection` and
+`geom/transform` construct a Stage or Sprite and belong to `geom-display`.
+
+The browser runner packages Flight's consumer ZIP, compiles `compare-js-esm.hxml` with Flight's ESM generator, bundles
+it and compares batches in fresh Chromium processes, retrying unfinished cases in smaller batches. It needs `TMPDIR`
+short enough for Chromium's socket path. Chromium runs headless with `--enable-unsafe-swiftshader`, under `xvfb-run -a`
+when `DISPLAY` is unset (`HARNESS_BROWSER_XVFB=0` turns this off). `--out-dir` changes the `build/test/harness-esm`
+artifact directory. `HARNESS_DEFINES` adds `-D` defines; `harness_stack` prints the stack of a failing scenario and
+`harness_dump_actual` its result.
+
+## Capturing
+
+Fixtures are captured from stock OpenFL 9.5.3 with Lime 8.4.0, registered in a haxelib repository of their own (the
+capture guard rejects lime-flight and openfl-flight, and checks the stock sources' digests):
 
 ```sh
-haxe -cp test/harness/src -main harness.Main -lib lime:8.3.2 -lib openfl:9.5.2 \
-  -D lime_cffi -D harness_capture -D harness_scenario=utils/byte-array-lzma -hl build/test/reference-lzma.hl
-hl build/test/reference-lzma.hl
+HAXELIB_PATH=/path/to/stock-registry haxe test/harness/capture.hxml
 ```
 
-Compare openfl-flight with the committed fixtures:
+Capture rewrites the matching files under `test/fixtures/`; review every changed value before committing them, and
+see the [fixture provenance audit](../../agents/fixture-provenance.md). No fixture is edited by hand.
+
+The interpreter runs stock's Haxe code paths. Where stock HashLink takes Lime's native code instead, or the
+interpreter cannot produce a value, the fixture is captured on stock HashLink with Lime's prebuilt `lime.hdll`:
 
 ```sh
-haxe test/harness/compare.hxml
+haxe -cp test/harness/src -main harness.Main -lib lime:8.4.0 -lib openfl:9.5.3 \
+  -D lime_cffi -D harness_capture -D harness_scenario=utils/byte-array-lzma -hl build/test/reference.hl
+LD_LIBRARY_PATH=<lime 8.4.0>/ndll/Linux64:<hashlink> xvfb-run -a hl build/test/reference.hl
 ```
 
-Compare mode resolves `openfl.*` only from the repository's `src/` tree. A
-scenario for an OpenFL type that has not been implemented yet therefore fails at
-compile time instead of silently falling back to the reference OpenFL library.
+The 9.5.3/8.4.0 capture (2026-12-28) kept three fixtures as they were captured on 9.5.2/8.3.2, because the
+interpreter's values for them are not stock's: `filesystem/file`, `desktop/native-window` and `utils/byte-array`.
+Stock Lime 8.4.0 on HashLink confirms the kept values (`evidence/recapture-84/hl-stock`). `utils/byte-array-amf` is
+captured on HashLink, as the interpreter cannot copy the encoded bytes.
 
-Capture mode rewrites the matching files under `test/fixtures/`. Review those
-changes before committing them. Compare mode runs every scenario, reports each
-failure, and exits nonzero if any observed result differs.
+The browser overlays (`<scenario>.browser.json`) are captured from stock's HTML5 build in Chromium:
 
-Add scenarios to `harness.Scenarios`. Scenario code must use only the public
-`openfl.*` API and return JSON-compatible, deterministic data.
+```sh
+HAXELIB_PATH=/path/to/stock-registry node test/harness/capture-html5.mjs --browser /usr/bin/chromium --write
+```
 
-The reference system fixture initializes OpenFL's internal display root in
-capture mode. Compare mode reads the adapter's public Capabilities fallback
-values without loading a MovieClip.
+It captures every scenario that has an overlay, or those named, and writes only the fields each overlay already holds.
 
-The fixtures include OpenFL interp observations. Null can cross a non-nullable
-`Bool`, `Int` or `Float` member/return boundary, either from uninitialized storage
-or a nullable expression such as `Std.parseInt`. Interp can retain null where a
-static target yields false/zero. In compare mode on **cpp and hl only**, `static-defaults.json` lists the
-reviewed scenario IDs and exact result paths where fixture null may equal that
-member's primitive default. Each entry cites the OpenFL 9.5.2 member and source
-line proving both the declared primitive and the null source. The list never rewrites fixtures, initializes adapter fields, changes public
-types, normalizes other paths, or accepts nondefault values. Missing/extra fields
-still fail. New entries require the same source evidence and review approval.
+## Target differences
 
-On the browser lane, `test/fixtures/target-differences/environment-dependent.json`
-lists result paths whose values depend on the machine, such as text measured with
-the installed fallback for Times New Roman (Liberation Serif on one machine,
-DejaVu Serif on another). Any value passes for a listed path, and the scenario's
-structural rules must hold instead (`harness.TextFlashRules` for the TextField
-scenarios: autoSize width = textWidth + 4 with the fixture's anchors, letterSpacing
-between characters, and word wrap that fills each line as far as the measured widths
-allow). A scenario listed there without rules fails. The fixtures stay as captured.
+A target's comparison reads the fixture with its overlay (`.browser.json` or `.native.json`) over it, then permits the
+differences recorded under `test/fixtures/target-differences/`:
+
+- `flash-divergences.json`: where openfl-flight follows Flash over stock, each with the Flash reference in
+  `agents/flight-gaps.md` (`interp` is the fixture's value, `expected` the target's);
+- `observations.json`: stock's own value on that target where it differs from the interpreter's (`reference`);
+- `environment-dependent.json`: paths whose values depend on the machine or build, checked by structural rules in
+  `harness.EnvironmentDependent` instead (text measured with the installed fallback font in the browser; the
+  platform names stock puts in `Capabilities.manufacturer` and `os` only when the build defines them);
+- `static-defaults.json` (cpp and hl): reviewed paths where a fixture's interpreter null may equal the member's
+  primitive default, each citing the stock member and source line.
+
+After a re-capture, move the records onto the new fixtures with the tool, not by hand:
+
+```sh
+python3 test/harness/refresh-target-differences.py <revision with the previous fixtures> [--write]
+```
+
+A record whose `interp` equals the previous fixture's value takes the new one; a record whose target value now equals
+the fixture is removed; a record that matched neither is reported and left. The files keep their layout.
 
 Validate the comparison policy separately from Flight compatibility:
 
 ```sh
 haxe test/harness/static-defaults-test.hxml --interp
-haxe test/harness/static-defaults-test.hxml -cpp build/test/static-defaults
-./build/test/static-defaults/StaticDefaultsTest
 ```
 
-The C++ harness enables `HXCPP_CHECK_POINTER` and `HXCPP_STACK_TRACE`. Invalid null
-pointer operations then throw a catchable String (`Null Object Reference`) instead
-of terminating the process, so compare can report every scenario. Where that
-String matches the captured error class, no adapter guard is required. This is
-harness instrumentation, not a fixture change or a default-value equivalence.
+The C++ harness enables `HXCPP_CHECK_POINTER` and `HXCPP_STACK_TRACE`, so a null pointer operation throws a catchable
+String (`Null Object Reference`) and compare can report every scenario. Where that String matches the captured error
+class, no adapter guard is required.
 
-If this target already has objects built without these flags, clean its generated
-objects before rebuilding. Mixing an old hxcpp runtime with new stack-traced
-objects can fail to link `hx::ExceptionStackFrame`:
+The desktop fixture for `geom/transform` reads two fields from `geom/transform.native.json`, captured from stock's
+native renderer with `harness_native_transform_capture` and Lime Cairo. With the desktop gamepad bindings,
+`ui/game-input` sends synthetic controller records through the shared host signal, so it runs without a controller.
 
-```sh
-(cd build/test/harness-cpp && haxelib run hxcpp Build.xml clean)
-haxe test/harness/compare-cpp.hxml
-```
+Add scenarios to `harness.Scenarios`. Scenario code uses only the public `openfl.*` API and returns JSON-compatible,
+deterministic data. Run the registration checks with `python3 test/harness/registration_test.py`.
 
-## Incremental package compilation
+### Lime behavior fixtures
 
-The default target runs every scenario in registration order.
-`harness_package` selects comma-separated groups at compile time; excluded
-scenario classes are never loaded. `harness_scenario` selects exact fixture names
-and can be combined with the package selection. Unknown selectors and empty
-intersections are compile errors, so a typo cannot produce a passing empty run.
+The [Lime behavior suite](lime/README.md) captures observations against stock Lime 8.4.0 and compares lime-flight. Its
+capture guard requires the stock Lime source digest and does not need OpenFL.
 
-```sh
-haxe test/harness/compare.hxml -D harness_package=geom
-haxe test/harness/compare.hxml -D harness_package=geom,errors
-haxe test/harness/compare.hxml -D harness_scenario=geom/point
-```
-
-Groups normally match the fixture name's first component (`events`, `display`,
-`utils`, etc.). `geom` contains seven independent value scenarios: point,
-rectangle, matrix, vector3d, color-transform, matrix3d, and utils3d. The existing
-`geom/perspective-projection` and `geom/transform` fixtures construct a Stage or
-Sprite and belong to `geom-display` for selection purposes. Their names, bodies,
-fixtures, and positions in the full run are unchanged. Other package groups may
-also have cross-package dependencies; exact scenario selection supports gradual
-porting within them.
-
-The Flight 0.6 HashLink port target starts with the eight `geom` scenarios:
-
-```sh
-haxe test/harness/compare-hl.hxml
-haxe test/harness/compare-hl.hxml -D harness_package=errors
-haxe test/harness/compare-hl.hxml -D harness_scenario=geom/point
-haxe test/harness/compare-hl.hxml -D harness_package=all
-```
-
-`all` removes the corresponding filter when overriding an incremental target.
-
-Register the patched desktop SDK in a separate haxelib repository while the
-legacy pin remains in use. Both native comparisons accept
-`-D harness_package=all`, and the C++ target uses the full catalog by default.
-See [the native runtime guide](../../agents/flight-runtime.md) for the SDK and
-HashLink setup. The full HashLink run loads HashLink's standard `ssl.hdll`.
-On Linux, run desktop scenarios under Xvfb when a display server is unavailable.
-
-A full pinned run reports 126 entries, including the Flight LZMA case. Legacy
-eval registers 125 entries. A `BLOCKED` entry has a target API or scenario
-adapter prerequisite recorded in `ScenarioRegistration.hx`. Blocked entries
-remain in the count and cause a nonzero exit alongside comparison failures.
-The native executable accepts `--scenario name` after the executable or HL
-bytecode path to isolate a failing case. The compiler's legacy HashLink
-out-of-memory error occurs before bytecode generation, even with the legacy
-geometry selection. There is no scenario execution in that failing compile.
-Neko remains a legacy diagnostic target.
-
-The desktop fixture for `geom/transform` uses pixels from the guarded native
-OpenFL 9.5.2 renderer. Compile the reference scenario with
-`harness_native_transform_capture` and Lime Cairo enabled to capture the
-inherited color transforms and the composed color matrix. The native
-comparison reads those two fields from `geom/transform.native.json`.
-
-With the desktop gamepad bindings, `ui/game-input` sends synthetic controller
-records through the shared host signal. It checks the same public GameInput
-results as the reference fixture without a physical controller. The
-[desktop gamepad probes](../display-smoke/README.md#sdl-and-winit-gamepad-smoke)
-exercise SDL device delivery on both hosts.
-
-Run registration plumbing checks with `python3 test/harness/registration_test.py`.
-They compile the real registry/macro with inert scenarios and poison excluded
-classes to verify that filtering happens before typing.
-
-## Executing Flight 0.6 JavaScript
-
-With Haxe 4.3.7 and Node 22, prepare a clean Flight-hx checkout at
-`5211e828f101d53fba564bb78f27aa3d62178a62` using `npm ci` and
-`npm run rehydrate` there. Then, from this repository:
-
-```sh
-node test/harness/run-js-esm.mjs --flight-root /absolute/path/to/flight-hx
-```
-
-The runner packages and extracts Flight's extern-only consumer ZIP, compiles
-`compare-js-esm.hxml` with the official ESM generator, bundles the pinned real
-Flight TypeScript sources, and **executes** Node against the committed fixtures.
-It uses explicit installed-package paths from a neutral compile directory, so
-local legacy haxelib registrations stay intact. No native runtime is needed.
-The default selection is point, rectangle, matrix and vector3d. See the
-[comparison results](../../agents/flight-stack.md) for the default and
-expanded selections on each pin.
-JS uses strict fixture comparison; the cpp/hl null-default policy is disabled.
-From flight-hx 0.8.0 the Flight ESM generator emits Haxe 4's own enum layout,
-so the ESM configuration no longer sets `js-enums-as-arrays`.
-
-`--package` and `--scenario` override the corresponding selectors (and reset the
-other to `all` unless supplied). Use `--package all --browser /path/to/chromium`
-for the full browser catalog. The browser runner compares batches in fresh
-processes and retries unfinished cases in smaller batches. Browser-only or
-native-only capability gaps appear as `BLOCKED` in the log and result JSON.
-Chromium runs in its current headless mode with `--enable-unsafe-swiftshader`,
-so WebGL2 is available on machines without a GPU. When Chromium's GL needs an
-X display and `DISPLAY` is unset, the runner starts it under `xvfb-run -a` if
-that is installed; `HARNESS_BROWSER_XVFB=0` turns this off. The workspace
-Chromium uses ANGLE over Mesa GL, which needs a display. Without WebGL2,
-`display/bitmap-data` and `display/rendering-composition` fail with "Failed to
-get WebGL2 context".
-`--out-dir` changes the default `build/test/harness-esm` artifact directory,
-which contains the ZIP, extracted package, compiler/run logs, bundle, esbuild
-metafile and provenance/results JSON. The old `compare-js.hxml` remains a
-compile-only target. See [runtime notes](../../agents/flight-runtime.md#executing-the-adapter-harness-on-js-esm-2026-11-16)
-for exact setup, the harness-only Node I/O shim and HTML5 build scope.
+To regenerate the Lime API snapshot from the pinned release, run
+`node scripts/check-public-api.mjs --lime-reference /path/to/lime-8.4.0 build/lime-api.txt --write-snapshot`.
+Use `--lime-api /path/to/lime-flight build/lime-api.txt` to compare a candidate against the snapshot.
 
 ## Zlib failure probe
 

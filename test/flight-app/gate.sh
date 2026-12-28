@@ -32,6 +32,15 @@ node scripts/check-user-build-env.mjs
 # The npm package's Haxe entry with the package build's own class paths and defines: it needs no npm reference, Royale
 # or AS3 setup, so the npm route's Haxe side runs on every machine (the full build below needs the reference)
 node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
+# The compatibility harness, every scenario against the fixtures captured from stock OpenFL 9.5.3 with Lime 8.4.0, on
+# the three targets Flight runs (test/harness/README.md): HashLink and hxcpp through lime-flight's tools, and Chromium.
+# Chromium's socket path must fit in a short TMPDIR.
+HARNESS_OUT="$out/harness-hl" bash test/harness/compare-native.sh hl
+HARNESS_OUT="$out/harness-cpp" bash test/harness/compare-native.sh cpp
+harness_tmp=$(mktemp -d /tmp/hx.XXXXXX)
+TMPDIR="$harness_tmp" node test/harness/run-js-esm.mjs --flight-root "$FLIGHT_HX_ROOT" --package all \
+  --browser "${CHROMIUM:-chromium}" --out-dir "$out/harness-esm"
+rm -rf "$harness_tmp"
 # Stock OpenFL 9.5.3 over lime-flight through the lime tools: the generated entry code must compile against stock
 # OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
 # on HashLink and hxcpp
