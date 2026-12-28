@@ -1,6 +1,6 @@
 package openfl.utils._internal;
 
-#if !(!lime_flight && lime)
+#if !lime
 import haxe.PosInfos;
 
 #if !lime_debug
