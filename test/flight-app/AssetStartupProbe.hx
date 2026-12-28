@@ -105,7 +105,8 @@ class AssetStartupProbe
 	{
 		final id = "bitmap-reload:icon";
 		final manifest = new AssetManifest();
-		manifest.addBitmapData("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMQazzwHwAEXwJXkFzUjAAAAABJRU5ErkJggg==", "icon");
+		// A file, not a data URI: Lime adds its cache version to a browser asset's path
+		manifest.addBitmapData("assets/reload-icon.png", "icon");
 		Assets.registerLibrary("bitmap-reload", AssetLibrary.fromManifest(manifest));
 		Assets.loadBitmapData(id).onError(error -> throw error).onComplete(first -> {
 			if (first == null || first.getPixel32(0, 0) != 0xFF1681C0 || Assets.getBitmapData(id) != first)

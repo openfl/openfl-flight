@@ -22,6 +22,7 @@ const routes = new Map([
   ['/assets/preload.txt', 'text/plain'],
   ['/assets/lazy.txt', 'text/plain'],
   ['/assets/library.json', 'application/json'],
+  ['/assets/reload-icon.png', 'image/png'],
 ]);
 const assetRequests = [];
 const server = createServer(async (request, response) => {
