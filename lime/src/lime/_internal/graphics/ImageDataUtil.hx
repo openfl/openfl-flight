@@ -276,10 +276,12 @@ class ImageDataUtil
 
 			var dataView = new ImageDataView(image, rect);
 
-			var alphaTable = colorMatrix.getAlphaTable();
-			var redTable = colorMatrix.getRedTable();
-			var greenTable = colorMatrix.getGreenTable();
-			var blueTable = colorMatrix.getBlueTable();
+			// Tables of this call's own, as ColorMatrix's are shared, and Lime's native code, which takes this on its
+			// targets, transforms on any thread at once
+			var alphaTable = __colorTable(colorMatrix.alphaMultiplier, colorMatrix.alphaOffset, true);
+			var redTable = __colorTable(colorMatrix.redMultiplier, colorMatrix.redOffset, false);
+			var greenTable = __colorTable(colorMatrix.greenMultiplier, colorMatrix.greenOffset, false);
+			var blueTable = __colorTable(colorMatrix.blueMultiplier, colorMatrix.blueOffset, false);
 
 			var row, offset, pixel:RGBA = 0;
 
@@ -300,6 +302,18 @@ class ImageDataUtil
 
 		image.dirty = true;
 		image.version++;
+	}
+
+	// As ColorMatrix's tables: an alpha of 0 stays 0
+	private static function __colorTable(multiplier:Float, offset:Float, alpha:Bool):haxe.ds.Vector<Int>
+	{
+		var table = new haxe.ds.Vector<Int>(256);
+		for (i in 0...256)
+		{
+			var value = Math.floor(i * multiplier + offset + 0.0001);
+			table[i] = (alpha && i == 0) ? 0 : (value > 0xFF ? 0xFF : (value < 0 ? 0 : value));
+		}
+		return table;
 	}
 
 	public static function copyChannel(image:Image, sourceImage:Image, sourceRect:Rectangle, destPoint:Vector2, sourceChannel:ImageChannel,
@@ -1406,6 +1420,8 @@ class ImageDataUtil
 				_mask = mask;
 				_threshold = threshold;
 		}
+
+		if (!image.transparent) _color.a = 0xFF;
 
 		var _operation = switch (operation)
 		{
