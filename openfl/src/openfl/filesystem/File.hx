@@ -2369,26 +2369,27 @@ class File extends FileReference
 	}
 
 	#if (flight >= "0.6.0" && (hl || cpp))
-	private static var __nativeApplicationStoragePath:String;
-
+	// As stock, the directories are Lime's
 	private static inline function __nativeSpecialDirectory(kind:String):String
-		return lime._internal.flight.SystemPaths.specialDirectory(kind);
-
-	private static function __getNativeApplicationStorageDirectory():String
 	{
-		if (__nativeApplicationStoragePath == null)
+		return switch (kind)
 		{
-			__nativeApplicationStoragePath = lime._internal.flight.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
+			case "Documents": lime.system.System.documentsDirectory;
+			case "Desktop": lime.system.System.desktopDirectory;
+			case null: lime.system.System.userDirectory;
+			default: lime._internal.flight.SystemPaths.specialDirectory(kind);
 		}
-		return __nativeApplicationStoragePath;
 	}
+
+	private static inline function __getNativeApplicationStorageDirectory():String
+		return lime.system.System.applicationStorageDirectory;
 
 	#end
 
 	@:noCompletion private static function get_applicationDirectory():File
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
-		var path = Path.directory(Sys.programPath());
+		var path = lime.system.System.applicationDirectory;
 		#else
 		var host = __getFlightHost();
 		var appHost:FlightAppPathHost = cast host;

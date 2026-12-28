@@ -250,12 +250,13 @@ class SharedObject extends EventDispatcher
 	// FlxSave uses the OpenFL 9.5.2 path to discover and migrate older saves.
 	@:noCompletion private static function __getPath(localPath:String, name:String):String
 	{
-		#if (lime_flight || openfl_flight_native_host)
-		final root = lime._internal.flight.SystemPaths.applicationStorageDirectory(openfl.Lib.application?.meta);
+		#if lime
+		// As stock, from Lime's application storage directory
+		final root = haxe.io.Path.removeTrailingSlashes(lime.system.System.applicationStorageDirectory ?? "");
 		#else
 		return name + ".sol";
 		#end
-		#if (lime || lime_flight || openfl_flight_native_host)
+		#if lime
 		name = StringTools.replace(StringTools.replace(name, "//", "/"), "//", "/");
 		if (StringTools.startsWith(name, "/")) name = name.substr(1);
 		if (StringTools.endsWith(name, "/")) name = name.substr(0, name.length - 1);
