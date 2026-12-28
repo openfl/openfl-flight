@@ -15,5 +15,6 @@
   "native-ipc": {"repository": "https://github.com/DimensionscapeOrg/native-ipc", "version": "1.0.0", "haxelib": "https://lib.haxe.org/files/3.0/native-ipc-1,0,0.zip", "sha256": "87cd59ec3e2febbf7784e968e49e7ae8fd0284c1a65217cb5fa58a484b7bd75c", "license": "native-ipc/LICENSE"},
   "openal-soft": {"repository": "https://github.com/kcat/openal-soft", "commit": "7f9c6de1162b1d4604b9a2f8bcd6c53021566221", "license": "openal/COPYING"},
   "efsw": {"repository": "https://github.com/SpartanJ/efsw", "commit": "62f785c56b7a34f035193d4cb831921347b586b8", "license": "efsw/LICENSE"},
+  "libmodplug": {"repository": "https://github.com/icculus/SDL_sound", "commit": "502409fbbcad6b213d059a37b89084e315bca7f1", "path": "lime/native/modplug/libmodplug", "license": "public domain (each file's header); SDL_sound's LICENSE.txt (zlib) for its changes"},
   "stagewebview": {"repository": "https://github.com/dimensionscapeOrg/stagewebview", "version": "1.1.2", "haxelib": "https://lib.haxe.org/files/3.0/StageWebView-1,1,2.zip", "sha256": "148e4727c51ceff2caa8b7ef5a0ae37ed15a48c1c62c62ef38519fa1b60c9b5e", "license": "stagewebview/LICENSE"}
 }

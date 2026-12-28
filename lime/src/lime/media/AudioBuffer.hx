@@ -6,6 +6,7 @@ import lime._internal.flight.AudioVoice.AudioSampleSource;
 #end
 #if (openfl_flight_native_host && !(js && flight_esm))
 import lime._internal.format.ShortenDecoder;
+import lime._internal.flight.NativeModPlug;
 #end
 #if (openfl_flight_native_host || lime_vorbis)
 import lime.media.vorbis.VorbisFile;
@@ -121,6 +122,8 @@ class AudioBuffer
 		if (isVOC(bytes)) return fromVOCBytes(bytes);
 		// Shorten, which SDL_sound reads from bytes only when the magic number starts them
 		if (ShortenDecoder.isShorten(bytes)) return fromShortenBytes(bytes, 5);
+		// A tracker module, which Lime names from its header for SDL_sound's ModPlug decoder (#2557)
+		if (NativeModPlug.guess(bytes, bytes.length) != null) return fromModuleBytes(bytes);
 		#end
 		return make(() -> AudioClip.decode(bytes, true));
 	}
@@ -377,6 +380,13 @@ class AudioBuffer
 		return decoded == null ? null : pcmBuffer(decoded.channels, decoded.rate, decoded.samples);
 	}
 
+	/** A tracker module rendered whole, as SDL_sound's ModPlug decoder renders it for Lime (see NativeModPlug) **/
+	@:noCompletion private static function fromModuleBytes(bytes:Bytes):AudioBuffer
+	{
+		final samples = NativeModPlug.render(bytes);
+		return samples == null ? null : pcmBuffer(NativeModPlug.CHANNELS, NativeModPlug.SAMPLE_RATE, samples);
+	}
+
 	private static inline function isVOC(bytes:Bytes):Bool
 	{
 		return bytes.length >= 20 && bytes.getString(0, 19) == "Creative Voice File" && bytes.get(19) == 0x1A;
@@ -450,6 +460,16 @@ class AudioBuffer
 			}
 			if (decoded != null || (bytes != null && isVOC(bytes))) return decoded;
 		}
+		// A tracker module: Lime names a file from its first 20 bytes, then by its extension, and SDL_sound's ModPlug
+		// decoder takes the names it lists
+		final header = fileHeader(path, 20);
+		final named = header == null ? null : NativeModPlug.guess(header, header.length);
+		if (named != null || (signature != "fLaC" && NativeModPlug.EXTENSIONS.indexOf(haxe.io.Path.extension(path).toUpperCase()) > -1))
+		{
+			final bytes = try sys.io.File.getBytes(path) catch (_:haxe.Exception) null;
+			final decoded = bytes == null ? null : fromModuleBytes(bytes);
+			if (decoded != null) return decoded;
+		}
 		// SDL_sound searches a file named .shn for the Shorten magic number, and takes others only when they start with it
 		final shorten = haxe.io.Path.extension(path).toLowerCase() == "shn";
 		if (shorten || signature == ShortenDecoder.MAGIC)
@@ -463,6 +483,22 @@ class AudioBuffer
 	}
 
 	#if (openfl_flight_native_host && sys && !(js && flight_esm))
+	private static function fileHeader(path:String, length:Int):Bytes
+	{
+		try
+		{
+			final input = sys.io.File.read(path, true);
+			final bytes = Bytes.alloc(length);
+			final read = try input.readBytes(bytes, 0, length) catch (_:haxe.Exception) 0;
+			input.close();
+			return bytes.sub(0, read);
+		}
+		catch (_:haxe.Exception)
+		{
+			return null;
+		}
+	}
+
 	private static function fileSignature(path:String):String
 	{
 		try

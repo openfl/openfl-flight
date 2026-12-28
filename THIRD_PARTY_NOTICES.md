@@ -340,6 +340,12 @@ Lime 8.4.0-rc.1 depends on it as a haxelib for `lime.net.WebSocket` and
 `project/src/system/SecureRandom.cpp` to C (MIT,
 [License](test/harness/lime/vendor/lime-8.4.0)).
 
+`lime/native/modplug/libmodplug` vendors libmodplug as SDL_sound 2 carries it, at `502409fb`, the commit Lime
+8.4.0 pins (https://github.com/icculus/SDL_sound). libmodplug, by Olivier Lapicque and others, is in the public domain,
+as each file's header states. SDL_sound's changes to it are under the zlib License
+([License](lime/native/modplug/LICENSE-SDL_sound.txt)). The header standing in for SDL's (`SDL_sound_internal.h`
+there) and the binding are lime-flight's.
+
 `lime/native/thirdparty/efsw` vendors efsw at `62f785c5`, the commit Lime
 8.4.0-rc.1 pins (`include` and `src`, unchanged, without its test program),
 under the MIT License ([License](lime/native/thirdparty/efsw/LICENSE)), built

@@ -1077,7 +1077,13 @@ The image paths Lime serves through CFFI are served from Flight:
     coefficients than the header allows, a bit shift past its mu-law table), lime-flight refuses the sound. 13 Shorten
     fixtures match stock through `fromFile` and `fromBytes` on HashLink and hxcpp. Upstream candidate: Shorten in
     Flight's audio resources.
-  - Still to come: MOD (libmodplug at Lime's pin).
+  - **Flight gap (tracker modules):** Flight reads no MOD, XM, IT, S3M or the other module formats. lime-flight carries
+    libmodplug as SDL_sound 2 carries it, at the commit Lime 8.4.0 pins (`502409fb`), in `lime/native/modplug`, with a
+    header standing in for SDL's types and C library wrappers (each the C library's own function, as SDL's are, and
+    SDL_sound's random number generator). `NativeModPlug` renders a module whole with SDL_sound_modplug.c's settings at
+    the format Lime asks for (16-bit stereo, 44,100 Hz). A module is found as Lime 8.4.0's SDLSound.cpp finds one: from
+    bytes by its header (#2557), and from a file by its first 20 bytes, then by the extensions SDL_sound lists.
+    Upstream candidate: tracker modules in Flight's audio resources.
 - Lime 8.4 decodes its own images and sounds on a pool of their own, two threads, apart from the application's
   futures (lime #2527). lime-flight's shared `lime.app.Future.__decode` and `PromiseWork.runDecode` do the same,
   and `Image.loadFromBytes` and `loadFromFile` use them.
