@@ -15,20 +15,17 @@ import lime.utils.Preloader;
 class ManifestResources
 {
 	::if coupled::
-	public static function load(ready:Void->Void):Void
+	// As stock's ManifestResources gives its preloaded libraries to Lime's preloader
+	public static function preload(preloader:lime.utils.Preloader):Void
 	{
 		final names:Array<String> = ::libraries::;
-		var remaining = names.length;
-		if (remaining == 0)
-		{
-			ready();
-			return;
-		}
 		for (name in names) register(name);
-		for (name in names)
-			Assets.loadLibrary(name).onError(error -> throw error).onComplete(_ -> {
-				if (--remaining == 0) ready();
-			});
+		final startup:Array<String> = ::preload::;
+		for (name in startup)
+		{
+			final library = lime.utils.Assets.getLibrary(name);
+			if (library != null) preloader.addLibrary(library); else preloader.addLibraryName(name);
+		}
 	}
 	::else::
 	public static function init():Void

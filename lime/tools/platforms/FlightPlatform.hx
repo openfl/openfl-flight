@@ -266,7 +266,8 @@ class FlightPlatform extends PlatformTarget
 			attributes: Json.stringify(Json.stringify(attributes)),
 			metadata: metadata,
 			coupled: coupled,
-			stockOpenFL: stockOpenFL
+			stockOpenFL: stockOpenFL,
+			preloaderName: project.app.preloader ?? ""
 		});
 		File.saveContent(Path.combine(haxeDirectory, buildType + ".hxml"), hxml + "\n");
 		// The page is an update file, as Lime's HTML5Platform writes index.html from its template here: it carries the
