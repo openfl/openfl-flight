@@ -6003,3 +6003,22 @@ The Lime-free web AssetLibrary implements them over its own loaded assets. Capab
 return stock's npm values ("OpenFL HTML5", "HTML5") on that route, without compiling Lime's System into core.
 Haxe extern members that name a Lime type are left out, as stock's externs leave them out.
 
+## Lime CAIRO window on the desktop (2026-12-28)
+
+Lime 8.4 gives a desktop window whose context asks for `type: CAIRO`, or for `hardware: false`, a software context:
+`context.type` is `CAIRO`, `attributes.hardware` is false, and the application draws with `context.cairo` into an
+image the size of the window in pixels, which Lime shows through an SDL window surface (`WindowAttributesTest.
+testAContextKeepsWhatWasGiven`). lime-flight's desktop window gave every SDL window an OpenGL context.
+
+- `lime._internal.backend.flight.LimeCairoWindowSurface` holds the Cairo image (made again when the window's
+  size in pixels changes) and, after the frame, uploads it to a texture and blits it to the window's framebuffer
+  through the window's OpenGL context, since Flight's SDL host has a GL window and no window surface. Context
+  loss keeps the image and remakes the texture. `Window.readPixels` reads the image, as Lime's does.
+- Only an SDL window: a Winit window stays a custom context (stock OpenFL on Winit is out of scope, ruling
+  2026-12-23).
+- openfl-flight's own desktop host keeps its Cairo stage frame (`FlightCairoStageFrame`); this is the window
+  lime-flight opens alone and under stock OpenFL.
+- Checked: Lime 8.4.0's `ui.WindowAttributesTest` and `ui.WindowTest` on HashLink (23 cases, 107 assertions,
+  all pass), and a Lime-only probe (`hardware="false" context="cairo"`) on HashLink and hxcpp whose screen capture
+  shows the drawn quadrants in place and the right way up.
+
