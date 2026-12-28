@@ -1,7 +1,7 @@
 package openfl.utils;
 
 #if !flash
-#if (!lime_flight && lime)
+#if lime
 import lime.system.Endian as LimeEndian;
 #end
 
@@ -59,7 +59,7 @@ import lime.system.Endian as LimeEndian;
 	**/
 	public var LITTLE_ENDIAN = 1;
 
-	#if (!lime_flight && lime)
+	#if lime
 	@:from private static function fromLimeEndian(value:LimeEndian):Endian
 	{
 		return switch (value)
@@ -71,8 +71,8 @@ import lime.system.Endian as LimeEndian;
 	}
 	#end
 
-	// Stock OpenFL converts lime.system.Endian, so `var e:Endian = System.endianness` compiles. That
-	// conversion is matched here by constructor name, so openfl-flight never imports lime-flight.
+	#if !lime
+	// Without Lime, a byte order enum with Lime's constructor names converts by name
 	@:from private static function fromByteOrderEnum(value:EnumValue):Endian
 	{
 		if (value == null) return null;
@@ -83,6 +83,7 @@ import lime.system.Endian as LimeEndian;
 			default: throw new openfl.errors.ArgumentError("Endian cannot represent " + Type.enumConstructor(value));
 		}
 	}
+	#end
 
 	@:from private static function fromString(value:String):Endian
 	{
@@ -94,7 +95,7 @@ import lime.system.Endian as LimeEndian;
 		}
 	}
 
-	#if (!lime_flight && lime)
+	#if lime
 	@:to private function toLimeEndian():LimeEndian
 	{
 		return switch (cast this : Endian)
@@ -123,7 +124,7 @@ import lime.system.Endian as LimeEndian;
 	public var BIG_ENDIAN = "bigEndian";
 	public var LITTLE_ENDIAN = "littleEndian";
 
-	#if (!lime_flight && lime)
+	#if lime
 	@:from private static function fromLimeEndian(value:LimeEndian):Endian
 	{
 		return switch (value)
