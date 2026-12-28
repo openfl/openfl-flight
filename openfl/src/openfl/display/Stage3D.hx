@@ -16,7 +16,7 @@ import openfl.events.Event;
 import openfl.events.EventDispatcher;
 import openfl.geom.Matrix3D;
 import openfl.Vector;
-#if (!lime_flight && lime)
+#if lime
 import lime.graphics.RenderContext;
 import lime.graphics.RenderContextType;
 #end
@@ -177,7 +177,12 @@ class Stage3D extends EventDispatcher
 			return;
 		}
 		#end
-		final gl = window == null ? null : window.__openDesktopGl();
+		// As stock: the GL of the window's Lime render context, when it is an OpenGL one
+		final renderContext:RenderContext = window == null ? null : window.context;
+		final isGL = renderContext != null && (renderContext.type == OPENGL || renderContext.type == OPENGLES || renderContext.type == WEBGL);
+		var gl:openfl.display3D._internal.NativeStage3DGL = isGL ? cast renderContext.gl : null;
+		// Lime's context holds the GL it had when the window made it; the window's own is current
+		if (isGL && gl == null) gl = window.__openDesktopGl();
 		if (gl != null)
 		{
 			final next = new Context3D(__stage, null, this);
@@ -187,7 +192,7 @@ class Stage3D extends EventDispatcher
 			__dispatchCreate();
 			return;
 		}
-		#elseif (!lime_flight && lime)
+		#elseif lime
 		if (__stage.window != null)
 		{
 			var renderContext:RenderContext = __stage.window.context;
