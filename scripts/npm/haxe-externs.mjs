@@ -398,7 +398,9 @@ function generatedExtern(typeName, declarations, values, errors) {
   const members = Object.entries(declarations)
     .filter(([key, list]) => key.startsWith(typeName + '.') && !key.slice(typeName.length + 1).includes('.')
       && !isTypeDeclaration(list[0]))
-    .map(([key, list]) => [key.slice(typeName.length + 1), list[0]]);
+    .map(([key, list]) => [key.slice(typeName.length + 1), list[0]])
+    // A member naming a Lime type is left out, as stock's externs leave out Lime's types
+    .filter(([, declaration]) => !unresolvedTypes(declaration, typeName, declarations).length);
   const module = typeName.replaceAll('.', '/');
   let body;
   if (/^(?:enum )?abstract\b/u.test(header)) {
@@ -447,8 +449,19 @@ function referencedInterfaces(externs, declarations) {
 
 // The snapshot classes a declaration names that have neither an extern nor a JavaScript module. Interfaces
 // and enum abstracts are generated on demand, so they always count as expressible.
+// Type names in a declaration that the OpenFL snapshot does not declare: Lime's types (WindowAttributes, an imported
+// LimeAssetLibrary), which the npm package's Haxe externs cannot name, as stock's own externs leave them out.
+function unresolvedTypes(declaration, typeName, declarations) {
+  const ownPackage = typeName.split('.').slice(0, -1).join('.');
+  const parameters = new Set([...declaration.matchAll(/<\s*([A-Z]\w*)(?:\s*,\s*([A-Z]\w*))*\s*>\s*\(/gu)].flatMap(match => match.slice(1).filter(Boolean)));
+  const qualifiedLime = [...declaration.matchAll(/\blime(?:\s*\.\s*\w+)+/gu)].map(match => match[0].replace(/\s+/gu, ''));
+  return [...new Set([...qualifiedLime, ...[...declaration.matchAll(/(?<![\w.])([A-Z]\w*)\b/gu)].map(match => match[1])])].filter(name => name.startsWith('lime.') ||
+    !builtinTypes.has(name) && !standardTypes.has(name) && !parameters.has(name) && name.length > 1 && !/^[A-Z0-9_]+$/u.test(name)
+    && !declarations[`${ownPackage}.${name}`] && !resolveType(name, typeName, declarations));
+}
+
 function inexpressibleTypes(declaration, typeName, declarations, externs, modules) {
-  const missing = [];
+  const missing = [...unresolvedTypes(declaration, typeName, declarations)];
   for (const [, name] of declaration.matchAll(/(?<![\w.])([A-Z]\w*)\b/gu)) {
     if (builtinTypes.has(name) || standardTypes.has(name) || (/^[A-Z0-9_]+$/u.test(name) && name.length > 1)) continue;
     const resolved = resolveType(name, typeName, declarations);
@@ -519,7 +532,9 @@ export function completeExterns({ externs, declarations, secondaryTypes = [], op
           errors.push(`${typeName}.${name} is OpenFL 9.5.2 public API but the bundle lacks it (${present})`);
           continue;
         }
-        added.push(declaration);
+        // A published extern whose Lime parent is commented out (/*extends LimeAssetLibrary*/) has no parent to override
+        const hasParent = /\bextern\s+class\s+\w+[^{]*\bextends\b/u.test(source.replace(/\/\*[\s\S]*?\*\//gu, ''));
+        added.push(hasParent ? declaration : declaration.replace(/\boverride\s+/u, ''));
         report.added.push(`${typeName}.${name}`);
       }
       edits.sort((left, right) => right.start - left.start);

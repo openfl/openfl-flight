@@ -5972,3 +5972,34 @@ there. The desktop shader-source cache (`FlightDesktopTiles.encodeShaderSources`
 one registration on HashLink (HaxeFlixel's BlendModeShaders drew black; hxcpp was unaffected); its fields are now
 separated with `"\x1f"`. Swept lime/ and openfl/: the remaining NULs are C-string terminators, a native file-dialog
 filter list, a web-only key and an MD5 input, none a HashLink map key. Don't join map keys with NUL.
+
+## npm ESM: one Lime per page (review-d7e1b0a3, review-7242ce9e, 2026-12-28)
+
+openfl depends on lime as stock does, so Lime's classes compile into the npm package. The ESM route compiles
+separate runtimes, and a Lime class with state compiled into two of them is two Limes on one page (two
+`Application.current`, window hosts, gamepad lists). The chain is stock Lime's: `Sound` → Lime's audio →
+`lime.app.Future` → `lime.system.System` → `lime.app.Application` → `lime.ui.Window` (`#if openfl` imports
+`openfl.display.Stage`) → `openfl.Lib`, whose `__init__` always runs, so the display package is kept with it.
+
+- Media, input and the public extras (SharedObject, FileReference, Socket, Preloader, FPS, ExternalInterface,
+  PrintJob and others) are part of the display runtime. The ESM runtimes are core, geometry-2d, geometry-3d,
+  font and display.
+- Lime's font registry (`EmbeddedFonts`, `FontFamily`) is the font runtime's and display binds it.
+- `scripts/npm/build.mjs` fails if a Lime class with state (an `__init__`, or a non-inline static `var`/`final`
+  in its module) is registered in more than one runtime. It has no allow-list.
+
+Tree-shaking cost. A Sound, Keyboard, GameInput or SharedObject ESM import loads the display runtime: each
+measured 2,042,731 minified / 512,447 gzipped bytes at ba5119fc8's successor, the same as a Sprite import.
+Point (31,599 / 7,635) and ByteArray (156,492 / 41,340) consumers are unchanged. Stock's package has no ESM
+runtimes; its CommonJS `lib/` modules are per class, and `lib/openfl/media/Sound.js` pulls Lime's Application
+but not OpenFL's display package, since stock's `lime.ui.Window` erases the Stage type in JavaScript.
+
+Later end state (queued): a Lime owner runtime bound through the extern mechanism, as display binds the font
+registry here, so input, media and the extras can leave display again with one Lime.
+
+Also on this route: since the 9.5.3 snapshot (a9fc4e4f1) the JavaScript API lists AssetLibrary's members
+inherited from Lime (getText, getBytes, getFont, getAsset and their loaders), which stock's `.d.ts` declares.
+The Lime-free web AssetLibrary implements them over its own loaded assets. Capabilities.manufacturer and os
+return stock's npm values ("OpenFL HTML5", "HTML5") on that route, without compiling Lime's System into core.
+Haxe extern members that name a Lime type are left out, as stock's externs leave them out.
+

@@ -8,6 +8,7 @@ import openfl.utils._internal.FlightSWFLiteLibrary;
 #end
 import openfl.media.Sound;
 import openfl.text.Font;
+import openfl.utils.ByteArray.ByteArrayData;
 #end
 #if lime
 import lime.graphics.Image;
@@ -663,6 +664,62 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 		});
 		return promise.future;
 		#end
+	}
+	#end
+
+	#if (!lime && js && flight_esm)
+	// Lime's AssetLibrary members, which the OpenFL JavaScript API lists through AssetLibrary's Lime parent (stock's
+	// npm package declares them). As in Lime, the get methods return what is already loaded and the load methods load it.
+	public function getAsset(id:String, type:String):Dynamic
+	{
+		return __get(id, type);
+	}
+
+	public function getBytes(id:String):ByteArray
+	{
+		return __asBytes(__get(id, null));
+	}
+
+	public function getFont(id:String):Font
+	{
+		return Std.downcast(__get(id, cast AssetType.FONT), Font);
+	}
+
+	public function getText(id:String):String
+	{
+		return __asText(__get(id, null));
+	}
+
+	public function loadAsset(id:String, type:String):Future<Dynamic>
+	{
+		return exists(id, type) ? __load(id) : Future.withError("There is no asset of type \"" + type + "\" with an ID of \"" + id + "\"");
+	}
+
+	public function loadBytes(id:String):Future<ByteArray>
+	{
+		return __load(id).then(value -> Future.withValue(__asBytes(value)));
+	}
+
+	public function loadFont(id:String):Future<Font>
+	{
+		return loadAsset(id, cast AssetType.FONT).then(value -> Future.withValue(Std.downcast(value, Font)));
+	}
+
+	public function loadText(id:String):Future<String>
+	{
+		return __load(id).then(value -> Future.withValue(__asText(value)));
+	}
+
+	private static function __asBytes(value:Dynamic):ByteArray
+	{
+		if ((value is String)) return ByteArray.fromBytes(haxe.io.Bytes.ofString(value));
+		return (value is ByteArrayData) ? (value : ByteArray) : null;
+	}
+
+	private static function __asText(value:Dynamic):String
+	{
+		if ((value is String)) return value;
+		return (value is ByteArrayData) ? (value : ByteArray).toString() : null;
 	}
 	#end
 

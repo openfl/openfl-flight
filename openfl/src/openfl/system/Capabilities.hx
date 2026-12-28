@@ -662,6 +662,10 @@ import sys.io.Process;
 		#elseif lime
 		var name = System.platformName;
 		return "OpenFL" + (name != null ? " " + name : "");
+		#elseif js
+		// Lime's System.platformName on the web, which the Lime-free npm runtime does not compile (stock's npm package
+		// returns this)
+		return "OpenFL HTML5";
 		#else
 		return null;
 		#end
@@ -690,6 +694,9 @@ import sys.io.Process;
 		var label = System.platformLabel;
 		return label != null ? label : "";
 		#end
+		#elseif js
+		// Lime's System.platformLabel on the web (the name, with no version there), as stock's npm package returns
+		return "HTML5";
 		#else
 		return null;
 		#end

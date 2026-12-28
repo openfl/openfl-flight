@@ -76,7 +76,7 @@ import openfl.geom.Rectangle;
 #else
 import openfl.desktop.Clipboard;
 import openfl.events.Event;
-#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font)
 import openfl.events.GameInputEvent;
 #end
 import openfl.events.EventDispatcher;
@@ -107,7 +107,7 @@ import openfl.net.URLRequestHeader;
 import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
-#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font)
 import openfl.ui.Keyboard;
 import openfl.ui.GameInput;
 import openfl.ui.GameInputControl;
@@ -180,8 +180,11 @@ class OpenFLNpm {
 		api = {geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D}};
 		#elseif npm_esm_font
 		api = {text: fontExports()};
-		#elseif npm_esm_input
-		api = {events: {GameInputEvent: GameInputEvent}, ui: inputExports()};
+		// Lime's font registry is this runtime's; display binds it (scripts/npm/build.mjs sharedLime)
+		Reflect.setField(api, "__lime", {
+			"lime._internal.flight.EmbeddedFonts": lime._internal.flight.EmbeddedFonts,
+			"lime._internal.flight.FontFamily": lime._internal.flight.FontFamily
+		});
 		#elseif npm_esm_display
 		api = {
 			Lib: Lib,
@@ -192,12 +195,14 @@ class OpenFLNpm {
 			display: displayExports(),
 			display3D: display3DExports(),
 			filters: filterExports(),
-			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent,
-				UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
-			ui: {Mouse: Mouse, MouseCursor: mouseCursorExports()},
+			events: {FocusEvent: FocusEvent, GameInputEvent: GameInputEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent,
+				RenderEvent: RenderEvent, UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
+			ui: inputExports(),
 			text: {TextField: TextField, TextFormat: TextFormat, TextFormatAlign: textAlignExports()},
 			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary, AGALMiniAssembler: AGALMiniAssembler}
 		};
+		// The public extras are display's, so one page has one Lime
+		api = NpmPublicModules.add(api);
 		#else
 		#if !npm_esm_core
 		exposeGeometry3D();
@@ -363,7 +368,7 @@ class OpenFLNpm {
 
 	#end
 
-	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font)
 	private static function inputExports():Dynamic {
 		return {
 				Keyboard: Keyboard,
