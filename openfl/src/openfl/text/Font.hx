@@ -175,11 +175,7 @@ class Font #if lime extends LimeFont #end
 		if (bytes == null || bytes.length == 0) return null;
 		final font = __createEmbeddedFont(bytes);
 		// Lime's font reads the face, as stock's does, and registers it with Flight under its name, the family
-		#if lime
 		if (!@:privateAccess font.__fromBytes(bytes)) return null;
-		#else
-		if (!EmbeddedFonts.register(bytes, font.fontName)) return null;
-		#end
 		__desktopFontFamilies.set(font.fontName.toLowerCase(), true);
 		return font;
 		#else
@@ -245,9 +241,7 @@ class Font #if lime extends LimeFont #end
 		if (font != null)
 		{
 			font.__loadedPath = path;
-			#if lime
 			@:privateAccess font.__fontPath = path;
-			#end
 		}
 		#end
 		return font;

@@ -39,10 +39,16 @@ if (target !== 'web' && !provenance.source?.patches?.some(patch => patch.path ==
   throw new Error(`${flight} is a standard Flight package; native builds use lime-flight's own, which node lime/tools/flight/flight-native.mjs prints (and builds when missing)`);
 }
 
+// lime-flight as -lib lime gives it, and so as openfl-flight's haxelib, which depends on lime, has it: the lime define,
+// with lime's version, and lime's extraParams.hxml
+// lime's extraParams.hxml. The tools' project HXML has them already, as lime's tools write a haxelib's into it
+const limeVersion = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8')).version;
+const projectHasLime = projectHxml != null && projectHxml !== '' && /(^|\n)\s*-D\s+lime=/u.test(readFileSync(path.resolve(projectHxml), 'utf8'));
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
   ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.5.3'] : []),
-  '-cp', path.join(root, 'src'), '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
+  '-cp', path.join(root, 'src'), ...(projectHasLime ? [] : ['-D', `lime=${limeVersion}`, path.join(root, 'extraParams.hxml')]),
+  '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`,
   '-main', main, '-dce', 'full',
 ];
