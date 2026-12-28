@@ -1315,7 +1315,8 @@ class Window
 	private function set_frameRate(value:Float):Float
 	{
 		#if (js && html5)
-		if (application.window == this) host.operations.setFrameRate(browserHostFrameRate(value));
+		// A window no application holds yet sets its own rate, as stock's backend does for any window
+		if (application == null || application.window == this) host.operations.setFrameRate(browserHostFrameRate(value));
 		return value;
 		#else
 		return host.operations.setFrameRate(value);
