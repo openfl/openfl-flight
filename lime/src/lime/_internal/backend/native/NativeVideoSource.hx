@@ -1427,6 +1427,8 @@ class NativeVideoSource
 
 	@:noCompletion private function skipAudio(time:Float):Void
 	{
+		// An Int modulo by 0 traps on HashLink: a decoder that reports no channels has nothing to skip
+		if (blockAlign <= 0) return;
 		while (!audioDecoder.audioComplete)
 		{
 			var length = Std.int((time - audioOffset - audioDecoder.audioTime) * bytesPerSecond);
