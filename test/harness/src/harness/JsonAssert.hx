@@ -1,7 +1,29 @@
 package harness;
 
 class JsonAssert {
+	private static var differences:Array<String>;
+
+	/**
+		Compares a whole result and throws once with every differing path: the count, then one path per line, so
+		a difference cannot hide another one later in the same scenario.
+	**/
 	public static function equals(expected:Dynamic, actual:Dynamic, path:String = "fixture", scenario:String = null):Void {
+		final outer = differences;
+		differences = [];
+		try {
+			compare(expected, actual, path, scenario);
+		} catch (error:Dynamic) {
+			// An exception from the comparison itself, not a difference
+			differences = outer;
+			throw error;
+		}
+		final found = differences;
+		differences = outer;
+		if (found.length == 1) throw found[0];
+		if (found.length > 1) throw '${found.length} differing paths\n  ' + found.join("\n  ");
+	}
+
+	private static function compare(expected:Dynamic, actual:Dynamic, path:String, scenario:String):Void {
 		if (TargetDifferences.permits(scenario, path, expected, actual)) return;
 		if (EnvironmentDependent.permits(scenario, path)) return;
 
@@ -17,17 +39,19 @@ class JsonAssert {
 		if (Std.isOfType(expected, Array)) {
 			if (!Std.isOfType(actual, Array)) {
 				fail(path, expected, actual);
+				return;
 			}
 
 			var expectedArray:Array<Dynamic> = cast expected;
 			var actualArray:Array<Dynamic> = cast actual;
 
 			if (expectedArray.length != actualArray.length) {
-				throw '$path: expected ${expectedArray.length} items, got ${actualArray.length}';
+				differences.push('$path: expected ${expectedArray.length} items, got ${actualArray.length}');
+				return;
 			}
 
 			for (index in 0...expectedArray.length) {
-				equals(expectedArray[index], actualArray[index], '$path[$index]', scenario);
+				compare(expectedArray[index], actualArray[index], '$path[$index]', scenario);
 			}
 
 			return;
@@ -35,9 +59,6 @@ class JsonAssert {
 
 		if (isString(expected)) {
 			if (!isString(actual) || (expected : String) != (actual : String)) {
-				final compatibilityVersion = #if harness_browser_esm "WEB 32,0,0,0" #else "OFL 32,0,0,0" #end;
-				if (scenario == "system/capabilities" && path == "fixture.capabilities.version"
-					&& expected == "OFL 9,5,2,0" && actual == compatibilityVersion) return;
 				fail(path, expected, actual);
 			}
 
@@ -63,6 +84,7 @@ class JsonAssert {
 		if (Type.typeof(expected) == TObject) {
 			if (Type.typeof(actual) != TObject) {
 				fail(path, expected, actual);
+				return;
 			}
 
 			var expectedFields = Reflect.fields(expected);
@@ -71,11 +93,12 @@ class JsonAssert {
 			actualFields.sort(Reflect.compare);
 
 			if (expectedFields.join(",") != actualFields.join(",")) {
-				throw '$path: expected fields [${expectedFields.join(", ")}], got [${actualFields.join(", ")}]';
+				differences.push('$path: expected fields [${expectedFields.join(", ")}], got [${actualFields.join(", ")}]');
+				return;
 			}
 
 			for (field in expectedFields) {
-				equals(Reflect.field(expected, field), Reflect.field(actual, field), '$path.$field', scenario);
+				compare(Reflect.field(expected, field), Reflect.field(actual, field), '$path.$field', scenario);
 			}
 
 			return;
@@ -102,6 +125,6 @@ class JsonAssert {
 	}
 
 	private static function fail(path:String, expected:Dynamic, actual:Dynamic):Void {
-		throw '$path: expected ${Std.string(expected)}, got ${Std.string(actual)}';
+		differences.push('$path: expected ${Std.string(expected)}, got ${Std.string(actual)}');
 	}
 }

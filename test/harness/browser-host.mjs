@@ -65,9 +65,18 @@ export async function runBrowserCatalog(command, adapter, output) {
   const results = new Map();
   async function compare(scenarios) {
     const result = await runBrowser(command, adapter, output, scenarios);
+    // A failure's differing paths follow its line, indented; they stay with it
+    let last = null;
     for (const line of result.stdout.split('\n')) {
       const item = /^(PASS|FAIL|BLOCKED) ([^\s:]+)/u.exec(line);
-      if (item && scenarios.includes(item[2])) results.set(item[2], line);
+      if (item && scenarios.includes(item[2])) {
+        results.set(item[2], line);
+        last = item[2];
+      } else if (last && line.startsWith('  ') && results.get(last).startsWith('FAIL ')) {
+        results.set(last, results.get(last) + '\n' + line);
+      } else {
+        last = null;
+      }
     }
     const unfinished = scenarios.filter((name) => !results.has(name));
     if (unfinished.length === 0) return;

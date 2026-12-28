@@ -38,6 +38,11 @@ class StaticDefaultsTest {
 		check(!StaticDefaults.permits("utils/dictionary", "fixture.objectKeys.getKey2", null, 0), "Dictionary reference null stays null");
 		check(!StaticDefaults.permits("utils/dictionary", "fixture.basicUsage.getMissing", null, false), "Dictionary Int cannot become Bool");
 		check(!StaticDefaults.permits("utils/dictionary", "fixture.basicUsage.getA", null, 0), "Dictionary existing value path is not listed");
+		// Every differing path is reported, not only the first
+		var report = "";
+		try JsonAssert.equals({a: 1, b: [2, 3], c: {d: "x"}}, {a: 9, b: [2, 4], c: {d: "y"}}) catch (error:Dynamic) report = Std.string(error);
+		check(StringTools.startsWith(report, "3 differing paths\n"), "all differences counted");
+		for (path in ["fixture.a:", "fixture.b[1]:", "fixture.c.d:"]) check(report.indexOf("\n  " + path) >= 0, 'difference at $path listed');
 		Sys.println('PASS static-default policy ($checks checks; enabled=$enabled)');
 	}
 

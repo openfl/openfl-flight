@@ -19,7 +19,9 @@ node test/harness/run-js-esm.mjs --flight-root "$(haxelib libpath flight)" --pac
 `compare-native.sh <hl|cpp> [define ...]` writes `harness.hxml` in `build/test/harness-<target>` (`HARNESS_OUT`
 names another directory) from `compare-hl.hxml` or `compare-cpp.hxml` and the given defines, builds it and runs it,
 HashLink on lime-flight's runtime under `xvfb-run -a` (`HARNESS_DISPLAY` replaces that). A run reports 128 entries and
-exits nonzero on any `FAIL` or `BLOCKED`. The executable accepts `--scenario name` to isolate a failing case.
+exits nonzero on any `FAIL` or `BLOCKED`. A failing scenario reports every differing path, not only the first: its
+`FAIL` line gives the count, and each path follows on an indented line. The executable accepts `--scenario name` to
+isolate a failing case.
 
 The eval interpreter, Neko and the plain JavaScript target are no longer compare targets: Flight 0.8.0 has no backend
 for them (`flight_hx.Package.configure()` accepts cpp, hl, or JavaScript with `flight_esm`). The interpreter still
