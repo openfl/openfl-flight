@@ -175,6 +175,13 @@ class Application extends Module
 	// the screen timeout, as Lime starts SDL as the application is made
 	private var retainedServices:lime._internal.flight.DesktopServices;
 	private var retainedServicesClosed = false;
+	// The project's company and file name, which lime's ApplicationMain sets before it makes the application, so the
+	// desktop services (and with them the sound device) start as the application is made, as Lime 8.4.0's
+	// NativeApplication starts SDL and AudioManager opens its device there. The services' storage and preferences
+	// are named after them, so without them (an application made by other code) the services start with the first
+	// window or the first use, once the application's meta is set
+	@:noCompletion private static var __startupMeta:Map<String, String>;
+	private static inline var AUDIO_PUMP_SECONDS:Float = 0.01;
 	#end
 	#if (openfl_flight_native_host && (hl || cpp))
 	private var screenTimeoutAttached = false;
@@ -208,6 +215,9 @@ class Application extends Module
 		modules = [];
 		#if (hl || cpp)
 		__backend = new lime._internal.backend.native.NativeApplication(this);
+		#end
+		#if (openfl_flight_native_host && (hl || cpp))
+		__startDesktopServices();
 		#end
 		AudioManager.init();
 		#if (js && html5)
@@ -450,14 +460,19 @@ class Application extends Module
 				if (desktopWindows.length == 0)
 				{
 					// No window is open and the loop continues (__desktopLoopContinues): the main thread's events run,
-					// and the loop waits for the next
+					// and the loop waits for the next. Started services are pumped here, as a window pumps them, and
+					// while a voice is fed on each pump the wait is short enough to keep it fed
+					if (retainedServices != null && retainedServices.isStarted()) retainedServices.pump();
 					final next = events.progress();
 					if (__desktopLoopExitCode() != null || desktopWindows.length > 0) continue;
+					final feeding = lime._internal.flight.AudioDevice.desktop?.needsPump() == true;
 					switch (next)
 					{
 						case Now:
-						case Never | AnyTime(null): events.wait();
-						case At(time) | AnyTime(time): events.wait(Math.max(0, time - Sys.time()));
+						case Never | AnyTime(null): if (feeding) events.wait(AUDIO_PUMP_SECONDS) else events.wait();
+						case At(time) | AnyTime(time):
+							final wait = Math.max(0, time - Sys.time());
+							events.wait(feeding ? Math.min(wait, AUDIO_PUMP_SECONDS) : wait);
 					}
 					continue;
 				}
@@ -798,6 +813,15 @@ class Application extends Module
 	}
 
 	#if (openfl_flight_native_host && (hl || cpp))
+	private function __startDesktopServices():Void
+	{
+		final startup = __startupMeta;
+		if (startup == null || current != this || retainedServices != null) return;
+		final storage = lime._internal.flight.SystemPaths.applicationStorageDirectory(startup);
+		retainedServices = lime._internal.flight.DesktopServices.acquire(sys.FileSystem.absolutePath(storage), startup.get("file") ?? "MyApplication");
+		retainedServices.start();
+	}
+
 	/** The desktop services, held until the application exits, or null once it is exiting **/
 	@:allow(lime.system)
 	private function __retainDesktopServices():lime._internal.flight.DesktopServices

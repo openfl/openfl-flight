@@ -21,6 +21,10 @@ class ApplicationMain
 		final metadata = new Map<String, String>();
 		::foreach metadata::metadata.set(::key::, ::value::);
 		::end::
+		#if (openfl_flight_native_host && (hl || cpp))
+		// The application starts its desktop services and sound device as it is made, named after the project
+		@:privateAccess lime.app.Application.__startupMeta = metadata;
+		#end
 		::if coupled::
 		final application = new Application();
 		application.meta = metadata;

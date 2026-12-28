@@ -48,6 +48,11 @@ class DesktopServices
 		if (handle == null) throw new haxe.Exception("Flight could not create the SDL service host.");
 	}
 
+	public function isStarted():Bool
+	{
+		return started && isOpen();
+	}
+
 	public function isOpen():Bool
 	{
 		return current == this && users > 0;
