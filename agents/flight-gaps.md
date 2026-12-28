@@ -243,6 +243,12 @@ without insets in Flight's `TextLayoutResult`. Covered by OpenFL 9.6
 
 ## Blur kernels against the Lime 8.4 reference (review-0aa9413c)
 
+**No longer a divergence (2026-12-28).** Since the bitmap filter blurs take Lime 8.4.0's rectangle and
+premultiplied input (the section on the 9.5.3/8.4.0 re-capture), FlxSpriteFilters matches stock Lime 8.4.0 with
+OpenFL 9.5.3 within the 2% profile bound: 1.26% in the browser, 0.26% on SDL (HashLink and hxcpp) and 0.37% on
+Winit. Its known-divergence records are removed; stock OpenFL over lime-flight measures 0.72%. The text below is
+kept for history.
+
 The HaxeFlixel check compares openfl-flight with real Lime 8.4.0-rc.1 and OpenFL 9.5.2. Their filters blur with
 Lime's StackBlur; openfl-flight blurs with Flight's kernel, and Flash with its own box kernel, which matches
 neither. The two kernels give slightly different blurred alpha, and a glow's strength multiplies the difference.
