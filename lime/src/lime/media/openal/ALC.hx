@@ -592,7 +592,7 @@ class ALC
 			setError(INVALID_VALUE);
 			return null;
 		}
-		if (devices.length == 0) releaseOutput = output.closing.subscribe(_ -> closeOutput());
+		if (devices.length == 0) releaseOutput = output.closing.subscribe(_ -> lime.media.openal._internal.OpenALLock.run(closeOutput));
 		final handle = new DeviceHandle();
 		devices.push(handle);
 		updateOutput();

@@ -1,2 +1,4 @@
 --macro lime._internal.macros.FlightDefines.configure()
 --macro haxe.macro.Compiler.addMetadata("@:autoBuild(lime._internal.macros.AssetsMacro.embedBytes())", "haxe.io.Bytes")
+--macro haxe.macro.Compiler.addMetadata("@:build(lime._internal.macros.OpenALLockMacro.build())", "lime.media.openal.AL")
+--macro haxe.macro.Compiler.addMetadata("@:build(lime._internal.macros.OpenALLockMacro.build())", "lime.media.openal.ALC")

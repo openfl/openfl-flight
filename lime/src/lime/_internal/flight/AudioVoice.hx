@@ -36,6 +36,11 @@ typedef AudioSampleSource =
 class AudioVoice
 {
 	public final onComplete = new HostSignal<AudioVoice>();
+	/**
+		Runs what the desktop output's pump and closing do to this voice, where its owner keeps its state under a lock of
+		its own: OpenAL's sources hold OpenALLock, as other threads may call OpenAL. Null runs them as they come.
+	**/
+	public var guard:Null<(Void->Void)->Void> = null;
 	public var currentTime(get, set):Float;
 	public var gain(default, set):Float = 1;
 	public var pan(default, set):Float = 0;
@@ -177,8 +182,8 @@ class AudioVoice
 		}
 		#if openfl_flight_native_host
 		final output = AudioDevice.desktop;
-		disconnectPoll = output.update.subscribe(_ -> poll());
-		disconnectClosing = output.closing.subscribe(_ -> stop());
+		disconnectPoll = output.update.subscribe(_ -> guarded(poll));
+		disconnectClosing = output.closing.subscribe(_ -> guarded(stop));
 		#end
 		#end
 	}
@@ -481,9 +486,14 @@ class AudioVoice
 		startSamples(time >= regionEnd ? regionStart : Math.max(regionStart, time));
 	}
 
+	/**
+		Feeds the voice and takes what the output has played, as a pump does. OpenAL calls this on each query, so a
+		source's state follows its playback on any thread, as OpenAL Soft mixes on a thread of its own, also while the
+		thread that pumps the output is busy, as a test that waits for a source to stop is.
+	**/
 	public function refreshSamples():Void
 	{
-		if (sampleQueue != null && sampleSource.appendable == true) pumpSamples();
+		if (sampleQueue != null) pumpSamples();
 	}
 
 	public function setDirectFilter(gain:Float, gainLF:Float, gainHF:Float):Void
@@ -519,6 +529,12 @@ class AudioVoice
 	}
 
 
+	private inline function guarded(action:Void->Void):Void
+	{
+		if (guard == null) action();
+		else guard(action);
+	}
+
 	private function startSamples(start:Float):Void
 	{
 		closeSamples();
@@ -543,8 +559,8 @@ class AudioVoice
 		samplesProvided = 0;
 		samplesEnded = false;
 		playing = true;
-		disconnectSampleUpdate = output.update.subscribe(_ -> pumpSamples());
-		disconnectSampleClosing = output.closing.subscribe(_ -> stop());
+		disconnectSampleUpdate = output.update.subscribe(_ -> guarded(pumpSamples));
+		disconnectSampleClosing = output.closing.subscribe(_ -> guarded(stop));
 		pumpSamples();
 	}
 

@@ -242,6 +242,8 @@ class Source extends ManagedHandle
 	{
 		super();
 		this.listener = listener;
+		// The output's pump and closing reach the voice outside any OpenAL call, so they take OpenAL's lock
+		voice.guard = OpenALLock.run;
 		voice.onComplete.subscribe(_ -> stop());
 	}
 
