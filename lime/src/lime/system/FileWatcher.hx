@@ -29,6 +29,8 @@ class FileWatcher
 	// lime-flight: the watcher's id in lime._internal.flight.FileWatchers, whose native watcher exists only while it watches
 	@:noCompletion private var handle:Dynamic;
 	@:noCompletion private var __hasUpdate:Bool;
+	// The watchers that are watching something, while which the loop polls for their events
+	@:noCompletion private static var __watching = 0;
 	@:noCompletion private var __ids:Map<String, Int>;
 	// Given to each update, so the native watcher holds nothing that keeps this one (#2729)
 	@:noCompletion private var __onChange:Dynamic;
@@ -60,6 +62,7 @@ class FileWatcher
 				Application.current.onUpdate.add(this_onUpdate);
 				Application.current.__onDeliver.add(this_onDeliver);
 				__hasUpdate = true;
+				__watching++;
 
 				// Lime's watcher asks for a delivery between frames as it hears something; lime-flight's loop asks
 				// flighthost on each look for events
@@ -142,6 +145,8 @@ class FileWatcher
 				Application.current.onUpdate.remove(this_onUpdate);
 				Application.current.__onDeliver.remove(this_onDeliver);
 				__hasUpdate = false;
+				// With no watcher watching, the loop stops polling for them and can sleep again
+				if (--__watching == 0) lime._internal.backend.native.NativeApplication.__pollFileWatchers = null;
 			}
 
 			return true;

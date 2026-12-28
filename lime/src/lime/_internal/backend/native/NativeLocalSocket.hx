@@ -214,6 +214,11 @@ class NativeLocalSocket
 		}
 
 		dispatching = false;
+
+		// Once every socket and server is closed and what they left has been dispatched, the loop stops polling for
+		// them, so it can sleep again; the next socket or server opened asks again
+		if (!socketsByID.iterator().hasNext() && !@:privateAccess NativeLocalServer.serversByID.iterator().hasNext()
+			&& NativeApplication.__updateLocalSockets == update) NativeApplication.__updateLocalSockets = null;
 	}
 
 	private static inline function nullIfNone(id:Int):Dynamic
