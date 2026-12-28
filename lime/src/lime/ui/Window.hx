@@ -569,6 +569,8 @@ class Window
 				onExpose.dispatch();
 			}
 			onRender.dispatch(current);
+			// As Lime's loop: a canceled frame is not flipped onto the window
+			host.renderCanceled = onRender.canceled;
 		});
 		host.renderContextChanged.subscribe(value -> {
 			final current = wrapContext(value);
@@ -951,8 +953,10 @@ class Window
 		if (cairo != null)
 		{
 			if (4.0 * fullWidth * fullHeight > 0x7FFFFFFF) return null;
-			final source = Bytes.alloc(fullWidth * fullHeight * 4);
-			cairo.copyPixels(source);
+			// As Lime's SDL window, which reads its renderer: the frame last shown, so a canceled one is not seen
+			final shown = host.operations.shownPixels == null ? null : host.operations.shownPixels();
+			final source = shown != null && shown.length == fullWidth * fullHeight * 4 ? shown : Bytes.alloc(fullWidth * fullHeight * 4);
+			if (source != shown) cairo.copyPixels(source);
 			for (row in 0...rows)
 			{
 				final offset = ((Std.int(view.y) + row) * fullWidth + Std.int(view.x)) * 4;

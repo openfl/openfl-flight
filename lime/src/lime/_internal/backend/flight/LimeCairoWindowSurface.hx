@@ -48,6 +48,12 @@ class LimeCairoWindowSurface
 		return surface;
 	}
 
+	/** The bytes last copied to the window, which is what it shows, or null before the first **/
+	public function shownPixels():Null<Bytes>
+	{
+		return pixels;
+	}
+
 	/** Copies the image into the window's framebuffer; the window presents it **/
 	public function present():Bool
 	{

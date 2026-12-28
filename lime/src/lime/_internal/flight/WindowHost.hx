@@ -150,6 +150,8 @@ typedef WindowOperations =
 	final getVisible:Void->Bool;
 	final setVisible:Bool->Bool;
 	@:optional final position:Void->WindowPosition;
+	/** A software window's last shown frame, as R, G, B, A bytes the size of its image, or null before one is shown **/
+	@:optional final shownPixels:Void->Null<haxe.io.Bytes>;
 	@:optional final move:(Int, Int)->Void;
 	@:optional final focus:Void->Void;
 	@:optional final setSizeLimit:(Bool, Int, Int)->Bool;
@@ -227,6 +229,8 @@ class WindowHost
 	public final notifications = new HostSignal<WindowNotification>();
 	public final update = new HostSignal<Float>();
 	public final render = new HostSignal<RenderContext>();
+	/** Whether the last frame `render` gave was canceled, as `onRender.cancel()` does, so it is not shown **/
+	public var renderCanceled = false;
 	public final renderContextChanged = new HostSignal<RenderContext>();
 	public final keyboard = new HostSignal<WindowKey>();
 	public final fileDropped = new HostSignal<String>();

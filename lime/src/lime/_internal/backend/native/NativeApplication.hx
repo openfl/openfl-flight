@@ -521,8 +521,14 @@ class NativeApplication
 			switch (renderEventInfo.type)
 			{
 				case RENDER:
-					final context = window.host.operations.context();
-					if (context != null) window.host.render.dispatch(context);
+					// As Lime's: the window draws its frame and flips it, unless its onRender was canceled
+					final desktop = #if (openfl_flight_native_host && (hl || cpp)) parent.__desktopWindow(window) #else null #end;
+					if (desktop != null) desktop.render();
+					else
+					{
+						final context = window.host.operations.context();
+						if (context != null) window.host.render.dispatch(context);
+					}
 				case RENDER_CONTEXT_LOST:
 					if (window.context != null) window.host.renderContextChanged.dispatch(null);
 				case RENDER_CONTEXT_RESTORED:

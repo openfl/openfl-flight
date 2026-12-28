@@ -331,6 +331,7 @@ class Application extends Module
 
 	// The desktop window a window's host belongs to
 	@:allow(lime._internal.backend.flight.LimeWindowBackend)
+	@:allow(lime._internal.backend.native.NativeApplication)
 	private function __desktopWindow(window:Window):LimeDesktopWindow
 	{
 		for (desktop in desktopWindows) if (desktop.host == window.host) return Std.downcast(desktop, LimeDesktopWindow);

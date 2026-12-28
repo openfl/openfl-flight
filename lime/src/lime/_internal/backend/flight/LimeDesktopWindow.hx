@@ -156,6 +156,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 					return {width: current.width, height: current.height, scale: scale == null ? 1.0 : scale[0]};
 				},
 				context: () -> renderContext,
+				shownPixels: () -> cairoSurface?.shownPixels(),
 				getFrameRate: () -> frameRate,
 				setFrameRate: value -> {
 					setAppFrameRate(value);
@@ -372,7 +373,10 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		if (gl && !desktop.makeGlContextCurrent()) throw new haxe.Exception("Flight could not select the SDL render context.");
 		// A Cairo window's image follows the window's size in pixels, as Lime's window surface does
 		if (cairoSurface != null) renderContext.cairo = cairoSurface.resize(pixelWidth(), pixelHeight());
+		host.renderCanceled = false;
 		host.render.dispatch(renderContext);
+		// As Lime's loop, which flips a window's context only when its onRender was not canceled
+		if (host.renderCanceled) return;
 		if (cairoSurface != null && desktop.isOpen()) cairoSurface.present();
 		if (gl && desktop.isOpen() && !desktop.presentGl()) throw new haxe.Exception("Flight could not present the SDL frame.");
 	}
