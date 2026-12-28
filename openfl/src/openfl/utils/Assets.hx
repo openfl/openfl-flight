@@ -623,7 +623,7 @@ class Assets
 		}).onError(promise.error).onProgress(promise.progress);
 
 		return promise.future;
-		#elseif (js && flight_esm)
+		#elseif (!lime && js && flight_esm)
 		return cast __loadLibraryAsset(id, AssetType.IMAGE);
 		#else
 		return Future.withValue(getBitmapData(id, useCache));
@@ -707,7 +707,7 @@ class Assets
 			.onProgress(promise.progress);
 
 		return promise.future;
-		#elseif (js && flight_esm)
+		#elseif (!lime && js && flight_esm)
 		return cast __loadLibraryAsset(id, AssetType.FONT);
 		#else
 		return Future.withValue(getFont(id, useCache));
