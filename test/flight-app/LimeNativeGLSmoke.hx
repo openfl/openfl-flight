@@ -25,6 +25,10 @@ import lime.utils.UInt32Array;
 
 class LimeNativeGLSmoke
 {
+	/** The bytes a mapped GL range borrows (Lime 8.4 exposes only the address; the facade keeps the borrowed view) **/
+	private static function mappedBytes(pointer:DataPointer):haxe.io.Bytes
+		return @:privateAccess DataPointer.__bytesOf(pointer);
+
 	static function main():Void
 	{
 		#if harness_capture
@@ -103,7 +107,7 @@ class LimeNativeGLSmoke
 		other.close();
 		check(!second.isBuffer(secondBuffer) && gl.isBuffer(firstBuffer), "Closing a window must invalidate only its own GL objects.");
 		check(second.isContextLost() && !gl.isContextLost(), "Closing a window must report loss only for its retained context.");
-		check(secondMapping.bytes.length == 0, "Closing a context must invalidate the bytes borrowed from its mapped buffers.");
+		check(mappedBytes(secondMapping).length == 0, "Closing a context must invalidate the bytes borrowed from its mapped buffers.");
 		gl.deleteBuffer(firstBuffer);
 		#end
 		Sys.println("PASS native Lime GL object lifetime, typed bindings and buffer ranges");
@@ -324,9 +328,9 @@ class LimeNativeGLSmoke
 		check(mapped != noData, "Mapping a valid buffer range must return a pointer.");
 		#if !harness_capture
 		final alias = es3.getBufferPointerv(GL.ARRAY_BUFFER, 0x88BD); // BUFFER_MAP_POINTER
-		check(alias == mapped && mapped.bytes.toHex() == "22334455", "The driver and facade must expose the same mapped bytes.");
-		mapped.bytes.set(1, 0xaa);
-		alias.bytes.set(2, 0xbb);
+		check(alias == mapped && mappedBytes(mapped).toHex() == "22334455", "The driver and facade must expose the same mapped bytes.");
+		mappedBytes(mapped).set(1, 0xaa);
+		mappedBytes(alias).set(2, 0xbb);
 		#end
 		check(es3.unmapBuffer(GL.ARRAY_BUFFER), "The driver must release the mapped range.");
 		final bytes = Bytes.alloc(8);
@@ -334,14 +338,14 @@ class LimeNativeGLSmoke
 		#if harness_capture
 		check(bytes.toHex() == "0011223344556677", "Unmapping a read and write range must preserve untouched bytes.");
 		#else
-		check(mapped.bytes.length == 0 && alias.bytes.length == 0 && GL.getBufferPointerv(GL.ARRAY_BUFFER, 0x88BD) == noData
+		check(mappedBytes(mapped).length == 0 && mappedBytes(alias).length == 0 && GL.getBufferPointerv(GL.ARRAY_BUFFER, 0x88BD) == noData
 			&& bytes.toHex() == "001122aabb556677", "Unmapping must publish writes and invalidate every facade view.");
 		final replaced = es3.mapBufferRange(GL.ARRAY_BUFFER, noData, 8, 1);
 		es3.bufferData(GL.ARRAY_BUFFER, 4, Bytes.ofHex("01020304"), GL.STATIC_DRAW);
-		check(replaced.bytes.length == 0, "Replacing the data store must invalidate its previous mapping.");
+		check(mappedBytes(replaced).length == 0, "Replacing the data store must invalidate its previous mapping.");
 		final deleted = es3.mapBufferRange(GL.ARRAY_BUFFER, noData, 4, 1);
 		gl.deleteBuffer(buffer);
-		check(deleted.bytes.length == 0, "Deleting a buffer must invalidate its mapping.");
+		check(mappedBytes(deleted).length == 0, "Deleting a buffer must invalidate its mapping.");
 		#end
 		gl.deleteBuffer(buffer);
 		check(gl.getError() == GL.NO_ERROR, "Buffer mapping and queries must reach the driver without error.");

@@ -22,7 +22,7 @@ class AssetStartupProbe
 		manifest.assets[1].preload = false;
 		final library = AssetLibrary.fromBytes(ByteArray.fromBytes(Bytes.ofString(manifest.serialize())));
 		if (library == null || !library.exists("welcome", cast AssetType.TEXT)
-			|| library.exists("welcome", cast AssetType.IMAGE) || library.getPath("delayed") != root + "/lazy.txt"
+			|| library.exists("welcome", cast AssetType.IMAGE) || library.getPath("delayed").split("?")[0] != root + "/lazy.txt"
 			|| !library.list(cast AssetType.TEXT).contains("welcome"))
 			throw "The startup library did not resolve its manifest.";
 		final invalid = AssetLibrary.loadFromBytes(ByteArray.fromBytes(Bytes.ofString("{")));
@@ -34,7 +34,8 @@ class AssetStartupProbe
 		#end
 
 		Assets.loadLibrary("startup").onComplete(loaded -> {
-			if (loaded != library || !Assets.isLocal("startup:welcome", AssetType.TEXT)
+			// As stock OpenFL over Lime: the library resolves with the Lime library it wraps, which loadLibrary wraps again
+			if (@:privateAccess loaded.__proxy != @:privateAccess library.__proxy || !Assets.isLocal("startup:welcome", AssetType.TEXT)
 				|| Assets.getText("startup:welcome") != "OpenFL startup ✓\n")
 				throw "The registered startup library did not preload its text.";
 			#if js
@@ -45,10 +46,14 @@ class AssetStartupProbe
 			final first = Assets.loadBytes("startup:delayed");
 			final second = Assets.loadBytes("startup:delayed");
 			first.onError(error -> throw error).onComplete(bytes -> second.onError(error -> throw error).onComplete(other -> {
-				if (bytes != other || bytes.toString() != "deferred ü\n")
+				// As stock OpenFL over Lime, each request resolves with its own ByteArray over the loaded bytes
+				if (bytes.toString() != "deferred ü\n" || other.toString() != bytes.toString())
 					throw "Concurrent startup asset requests did not share the resolved data.";
 				Assets.unloadLibrary("startup");
-				if (Assets.exists("startup:welcome") || Assets.getText("startup:welcome") != null)
+				// As stock Lime, asking an unloaded library for an asset is an error (Log.error throws by default)
+				var unloadedText = "";
+				try unloadedText = Assets.getText("startup:welcome") catch (_:Dynamic) unloadedText = null;
+				if (Assets.exists("startup:welcome") || unloadedText != null)
 					throw "The unloaded startup library is still visible.";
 				Assets.loadText("startup:welcome").onComplete(_ -> throw "An unloaded library returned data.").onError(_ -> checkFactory(root));
 			}));
@@ -108,16 +113,19 @@ class AssetStartupProbe
 			first.setPixel32(0, 0, 0xFFAABBCC);
 			first.dispose();
 			Assets.cache.setBitmapData(id, first);
-			final second = Assets.getBitmapData(id);
-			if (second == null || second == first || second.getPixel32(0, 0) != 0xFF1681C0)
-				throw "A browser bitmap request did not restore the original decoded data.";
-			Assets.cache.removeBitmapData(id);
-			second.dispose();
-			Assets.loadBitmapData(id).onError(error -> throw error).onComplete(third -> {
-				if (third == null || third == second || third.getPixel32(0, 0) != 0xFF1681C0)
-					throw "An asynchronous browser bitmap request returned disposed data.";
-				Assets.unloadLibrary("bitmap-reload");
-				js.Browser.document.body.setAttribute("data-asset-startup", "pass");
+			// In the browser an image asset loads only asynchronously, as in stock Lime, so a disposed cached copy is
+			// replaced by the next load
+			Assets.loadBitmapData(id).onError(error -> throw error).onComplete(second -> {
+				if (second == null || second == first || second.getPixel32(0, 0) != 0xFF1681C0)
+					throw "A browser bitmap request did not restore the original decoded data.";
+				Assets.cache.removeBitmapData(id);
+				second.dispose();
+				Assets.loadBitmapData(id).onError(error -> throw error).onComplete(third -> {
+					if (third == null || third == second || third.getPixel32(0, 0) != 0xFF1681C0)
+						throw "An asynchronous browser bitmap request returned disposed data.";
+					Assets.unloadLibrary("bitmap-reload");
+					js.Browser.document.body.setAttribute("data-asset-startup", "pass");
+				});
 			});
 		});
 	}

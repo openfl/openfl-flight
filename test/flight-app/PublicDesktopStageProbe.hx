@@ -414,12 +414,16 @@ class PublicDesktopStageProbe
 			if (event.target != sprite || event.stageX != 85 || event.stageY != 28 || event.localX != 9 || event.localY != 8)
 				throw "The desktop click did not reach the transformed Sprite.";
 			clicked = true;
+			// As in stock Lime, exit dispatches Lime's onExit and then ends the process with the code.
+			app.onExit.add(code -> {
+				if (code != 29 || !presented || exiting) throw "The native exit request did not report its code, or dispatched EXITING.";
+				Sys.println('PASS public desktop Stage on $backend');
+			});
 			nativeApplication.exit(29);
 		});
 		haxe.Timer.delay(() -> window.resize(200, 120), 20);
-		if (app.exec() != 29 || !presented || !clicked || app.window != null) throw "The native exit request did not close the window and return its code.";
-		if (exiting) throw "The native exit request dispatched EXITING.";
-		Sys.println('PASS public desktop Stage on $backend');
+		app.exec();
+		throw "The native exit request returned instead of ending the process with its code.";
 	}
 
 	static function redSquare(x:Int):Shape

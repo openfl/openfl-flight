@@ -328,9 +328,9 @@ class NativeStage3DCommandsSmoke
 		final bitmap = new BitmapData(size, size, true, 0xff00ff00);
 		bitmap.setPixel32(0, 0, 0x80804020);
 		final rgba = Stage3DGL.bitmapPixels(bitmap, size, size, false);
-		final rgbaView:NativeArrayBufferView = #if lime rgba #else rgba.view #end;
+		final rgbaView:NativeArrayBufferView = rgba.view;
 		final bgra = Stage3DGL.bitmapPixels(bitmap, 1, 1, true);
-		final bgraView:NativeArrayBufferView = #if lime bgra #else bgra.view #end;
+		final bgraView:NativeArrayBufferView = bgra.view;
 		if (rgbaView.buffer.sub(0, 4).toHex() != "40201080" || bgraView.buffer.toHex() != "10204080")
 			throw "The shared Stage3D texture upload changed the premultiplied channels.";
 		bitmap.dispose();
@@ -358,7 +358,7 @@ class NativeStage3DCommandsSmoke
 		gl.bindVertexArray(vertexArray);
 		final positions = [-0.75, -0.75, 0.0, 1.0, 0.75, -0.75, 0.0, 1.0, 0.0, 0.75, 0.0, 1.0];
 		final vertices = UInt8Array.fromBytes(floats(positions));
-		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, vertexBuffer, #if lime vertices #else vertices.view #end, gl.STATIC_DRAW);
+		Stage3DGL.uploadBuffer(gl, gl.ARRAY_BUFFER, gl.ARRAY_BUFFER_BINDING, vertexBuffer, vertices.view, gl.STATIC_DRAW);
 		gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
 		gl.vertexAttribPointer(0, 4, 0x1406, false, 16, 0);
 		gl.enableVertexAttribArray(0);
@@ -371,7 +371,7 @@ class NativeStage3DCommandsSmoke
 			gl.enableVertexAttribArray(1);
 		}
 		final indices = UInt8Array.fromBytes(Bytes.ofHex("ffff000001000200ffff"), 2, 6);
-		Stage3DGL.uploadBuffer(gl, gl.ELEMENT_ARRAY_BUFFER, gl.ELEMENT_ARRAY_BUFFER_BINDING, indexBuffer, #if lime indices #else indices.view #end, gl.STATIC_DRAW);
+		Stage3DGL.uploadBuffer(gl, gl.ELEMENT_ARRAY_BUFFER, gl.ELEMENT_ARRAY_BUFFER_BINDING, indexBuffer, indices.view, gl.STATIC_DRAW);
 		gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
 
 		gl.viewport(0, 0, 32, 32);

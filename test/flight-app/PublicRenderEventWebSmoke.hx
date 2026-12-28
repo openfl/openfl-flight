@@ -64,7 +64,7 @@ class PublicRenderEventWebSmoke
 			renderer.applyAlpha(1);
 			renderer.applyColorTransform(event.objectColorTransform);
 			renderer.applyBitmapData(bitmap, false);
-			renderer.applyMatrix(renderer.getMatrix(event.objectMatrix));
+			renderer.applyMatrix(cast renderer.getMatrix(event.objectMatrix));
 			renderer.updateShader();
 			if (vertices == null)
 			{

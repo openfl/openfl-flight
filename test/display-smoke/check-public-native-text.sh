@@ -15,7 +15,9 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-mkdir "$work/storage" "$work/bin"
+mkdir "$work/storage" "$work/bin" "$work/xdg"
+# lime opens links through /usr/bin/xdg-open, as stock Lime 8.4.0 does. With no desktop and no scheme handler in
+# the empty XDG folders, xdg-open hands the URL to $BROWSER, this stub.
 cat > "$work/bin/xdg-open" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$#" "$@" > "$OPENFL_TEXT_LINK_RESULT.tmp"
@@ -24,7 +26,9 @@ EOF
 chmod +x "$work/bin/xdg-open"
 printf '%s\n' 1 'https://example.invalid/open?note=%E2%98%83&next=2' > "$work/expected-url"
 : > "$work/probe.log"
-SDL_VIDEO_DRIVER=x11 PATH="$work/bin:$PATH" DBUS_SESSION_BUS_ADDRESS="unix:path=$work/no-dbus" \
+env -u XDG_CURRENT_DESKTOP -u DESKTOP_SESSION -u KDE_FULL_SESSION -u GNOME_DESKTOP_SESSION_ID \
+  BROWSER="$work/bin/xdg-open" XDG_DATA_HOME="$work/xdg" XDG_DATA_DIRS="$work/xdg" XDG_CONFIG_HOME="$work/xdg" XDG_CONFIG_DIRS="$work/xdg" \
+  SDL_VIDEO_DRIVER=x11 PATH="$work/bin:$PATH" DBUS_SESSION_BUS_ADDRESS="unix:path=$work/no-dbus" \
   OPENFL_TEXT_LINK_RESULT="$work/opened-url" "$@" "$font" "$work/storage" > "$work/probe.log" 2>&1 &
 probe=$!
 window=

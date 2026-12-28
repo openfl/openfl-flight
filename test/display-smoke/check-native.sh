@@ -325,11 +325,17 @@ if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ]; then
 else
   xdotool mousemove --window "$window" 85 28 mousedown 1
 fi
-if ! wait "$probe"; then
+status=0
+wait "$probe" || status=$?
+probe=
+# The public Stage probe ends through NativeApplication.exit(29), which ends the process with that code as stock Lime does.
+expected=0
+if [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" = 1 ]; then expected=29; fi
+if [ "$status" != "$expected" ] || { [ "$expected" = 29 ] && ! grep -q '^PASS public desktop Stage' "$work/probe.log"; }; then
   cat "$work/probe.log" >&2
+  printf 'The probe exited with %s, expected %s\n' "$status" "$expected" >&2
   exit 1
 fi
-probe=
 if [ -n "${OPENFL_FLIGHT_TEST_BACKEND:-}" ] && [ "${OPENFL_FLIGHT_TEST_PUBLIC_STAGE:-}" != 1 ]; then
   xdotool mouseup 4
 fi
