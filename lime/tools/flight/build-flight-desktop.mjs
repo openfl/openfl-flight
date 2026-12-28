@@ -167,8 +167,10 @@ function extractZip(archive, output) {
     const local = data.readUInt32LE(entry + 42);
     const name = data.toString('utf8', entry + 46, entry + 46 + nameLength);
     entry += 46 + nameLength + extraLength + commentLength;
+    const inside = file => file === root || file.startsWith(root + path.sep);
     const target = path.resolve(root, name);
-    if (target !== root && !target.startsWith(root + path.sep)) throw new Error(`${archive} has an entry outside its directory: ${name}`);
+    if (path.isAbsolute(name) || /^[a-zA-Z]:|^[\\/]/.test(name) || !inside(target))
+      throw new Error(`${archive}: entry ${name} is absolute or outside the package directory`);
     if (name.endsWith('/')) {
       mkdirSync(target, { recursive: true });
       continue;
@@ -178,6 +180,15 @@ function extractZip(archive, output) {
     const content = method === 0 ? stored : method === 8 ? inflateRawSync(stored) : null;
     if (content === null) throw new Error(`${archive} uses zip method ${method} for ${name}`);
     mkdirSync(path.dirname(target), { recursive: true });
+    if ((mode & 0o170000) === 0o120000) {
+      // A symbolic link: its content is the link's target, which must stay inside the package directory
+      const link = content.toString('utf8');
+      if (path.isAbsolute(link) || !inside(path.resolve(path.dirname(target), link)))
+        throw new Error(`${archive}: entry ${name} links outside the package directory (${link})`);
+      rmSync(target, { force: true });
+      symlinkSync(link, target);
+      continue;
+    }
     writeFileSync(target, content);
     if (mode & 0o777) chmodSync(target, mode & 0o777);
   }
