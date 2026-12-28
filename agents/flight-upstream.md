@@ -1621,6 +1621,24 @@ for the remaining patches and their probe coverage.
   is made, retries without it if creation fails, and clears it after. It has no Lime or OpenFL names. lime-flight's
   use is recorded in `agents/flight-gaps.md` (Lime 8.4 OpenGL calls).
 
+### SDL service hosts reachable from one thread, where OpenAL is called from any (2026-12-28)
+
+- **Feedback: an SDL service host is found only on the thread that made it.** `flight-ffi`'s
+  `sdl_services_glue.rs` keeps the hosts in a `thread_local!` registry (`FFI_SDL_SERVICE_HOSTS`, of `Rc` entries),
+  so a call that looks a host up by handle from another thread finds nothing. OpenAL may be called from any thread,
+  and Lime's video source feeds its sound from a thread of its own; our sample-queue calls there failed as if the
+  device had failed, the voice stopped, and Lime 8.4's `VideoSourceTest` (`testRateKeepsTheSoundPlaying`) saw its
+  queued sound counted as played at once. The audio capabilities themselves are already thread-safe (their functions
+  are `Arc<dyn Fn + Send + Sync>` over the mixer's own locks, as SDL's audio thread uses them), so it is only the
+  lookup.
+- **What lime does instead:** the `desktop-audio-samples` overlay keeps each host's `HostAudioCapabilities` when it
+  is first used on the host's thread, and a stream call on another thread uses them; the device status, which needs
+  the host, is read only on its thread, and what was kept goes with the device, as a later host can reuse the
+  address. Recorded in `agents/flight-gaps.md` (Lime 8.4 sound from other threads).
+- **Ask:** a thread-safe handle to a host's audio capabilities (for example an `Arc` the host hands out, or a
+  `Send + Sync` registry for the audio facet), so a binding does not keep its own copy, and a stated rule for which
+  host calls may come from other threads.
+
 ## Flight d3f6ae64 re-pin (2026-12-24)
 
 Flight-hx 211d540c pins Flight develop d3f6ae64, 41 commits after bb3653c7, and carries no producer patches of its

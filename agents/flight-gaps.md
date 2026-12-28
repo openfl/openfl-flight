@@ -5913,6 +5913,31 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
   same-mixer-update case needs `lime_sdl_sound` and is classified with item 4. On hxcpp the two classes give the same results (17 of 18 assertions, the
   one failure being that case).
 
+## Lime 8.4 sound from other threads, with no device, and before exec (2026-12-28)
+
+- **Sound fed from another thread.** OpenAL may be called from any thread, and Lime 8.4's `VideoSource` feeds its
+  sound from a thread of its own. Flight's SDL service hosts are found only on the thread that made them
+  (`flight-ffi`'s thread-local host registry), so our sample-queue calls on that thread failed as if the device had,
+  the voice stopped, and the video saw every queued buffer counted as played at once (`VideoSourceTest`'s
+  `testRateKeepsTheSoundPlaying`, when a test before it had brought the device up).
+  - The `desktop-audio-samples` overlay keeps each host's audio capabilities when it is first used on the host's
+    thread; a stream call on another thread uses them (their functions take the mixer's own locks, as SDL's audio
+    thread does). The device's status is read only on its thread, and `openfl_desktop_audio_status` answers other
+    threads with the status last read there. Both are dropped with the device, as a later host can reuse the address.
+  - Lime-side overlay only; Flight is unpatched. The ask is in `agents/flight-upstream.md` (SDL service hosts
+    reachable from one thread).
+- **No output device.** OpenAL Soft leaves out its null output by default (`alc.cpp`), so where no playback backend
+  works stock Lime has no device: `ALC.openDevice` returns null with `ALC_INVALID_VALUE`, and an `AudioSource` gets no
+  OpenAL handle, so `play` does nothing and its time stays at 0. lime-flight does the same when Flight's SDL output did
+  not open: `ALC.openDevice` fails, and `AudioSource.play` does nothing. Stock OpenFL 9.5.3's `Sound.play` then
+  returns a channel whose position stays 0, measured on this machine (no sound device) against stock Lime 8.4.0 and
+  over lime-flight; openfl-flight's own `Sound.play` gives the same.
+- **Sound before `Application.exec`.** Stock Lime calls `AudioManager.init` in `NativeApplication`'s constructor, so
+  a sound played from an app's `Main` constructor reaches the device. Our device came up with the desktop services,
+  which started at `exec`. `ApplicationMain` now hands the project's company and file to `Application` before it is
+  constructed, the application starts its desktop services there, and a loop without a window pumps them, waiting
+  at most 10 ms while a streamed voice plays.
+
 ## Icons in lime-flight's tools (2026-12-27)
 
 Lime's tools make icons through its native library and `svg.n`; lime-flight's tools run in Neko without a native
