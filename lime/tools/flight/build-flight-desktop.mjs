@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
 
 const [flightPath, hashLinkPath, packagePath, ...options] = process.argv.slice(2);
@@ -137,12 +138,49 @@ if (hlInclude) {
   // The staged archive is self-contained. Release the Cargo build tree first.
   rmSync(checkout, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
-  run('unzip', ['-q', '-o', archive, '-d', output], temporary);
+  // Unpacked here rather than by an unzip command, which the README does not ask for and a clean system lacks
+  extractZip(archive, output);
   for (const {directory, name} of nativeBindings) {
     copyFileSync(path.join(directory, `${name}.h`), path.join(output, 'native/include', `${name}.h`));
   }
 } finally {
   rmSync(temporary, { recursive: true, force: true });
+}
+
+/** Extracts a zip archive (stored or deflated entries, as Flight's package-haxelib.mjs writes them), keeping Unix modes **/
+function extractZip(archive, output) {
+  const data = readFileSync(archive);
+  let end = data.length - 22;
+  while (end >= 0 && data.readUInt32LE(end) !== 0x06054b50) end--;
+  if (end < 0) throw new Error(`${archive} is not a zip archive`);
+  const count = data.readUInt16LE(end + 10);
+  let entry = data.readUInt32LE(end + 16);
+  const root = path.resolve(output);
+  for (let index = 0; index < count; index++) {
+    if (data.readUInt32LE(entry) !== 0x02014b50) throw new Error(`${archive} has a damaged central directory`);
+    const method = data.readUInt16LE(entry + 10);
+    const compressedSize = data.readUInt32LE(entry + 20);
+    const nameLength = data.readUInt16LE(entry + 28);
+    const extraLength = data.readUInt16LE(entry + 30);
+    const commentLength = data.readUInt16LE(entry + 32);
+    const mode = data.readUInt32LE(entry + 38) >>> 16;
+    const local = data.readUInt32LE(entry + 42);
+    const name = data.toString('utf8', entry + 46, entry + 46 + nameLength);
+    entry += 46 + nameLength + extraLength + commentLength;
+    const target = path.resolve(root, name);
+    if (target !== root && !target.startsWith(root + path.sep)) throw new Error(`${archive} has an entry outside its directory: ${name}`);
+    if (name.endsWith('/')) {
+      mkdirSync(target, { recursive: true });
+      continue;
+    }
+    const start = local + 30 + data.readUInt16LE(local + 26) + data.readUInt16LE(local + 28);
+    const stored = data.subarray(start, start + compressedSize);
+    const content = method === 0 ? stored : method === 8 ? inflateRawSync(stored) : null;
+    if (content === null) throw new Error(`${archive} uses zip method ${method} for ${name}`);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, content);
+    if (mode & 0o777) chmodSync(target, mode & 0o777);
+  }
 }
 
 function run(command, args, cwd, env = process.env) {
