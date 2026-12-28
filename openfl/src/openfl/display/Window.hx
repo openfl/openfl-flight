@@ -179,9 +179,19 @@ class Window #if !flash extends LimeWindow #end
 		// to them; what the host dispatches has reached it already
 		onMouseMove.add((x, y) -> {
 			if (!__dispatchingHostMouse) stage?.__queueMouseMove(x * scale, y * scale);
+			#if openfl_flight_native_host
+			else __runPendingHostPointer();
+			#end
 		});
 		onMouseDown.add((x, y, button) -> __onExplicitMouseButton(x, y, button, true));
 		onMouseUp.add((x, y, button) -> __onExplicitMouseButton(x, y, button, false));
+		#end
+		#if openfl_flight_native_host
+		// As stock OpenFL, where the Stage listens to these first: the host's mouse and keys reach the Stage from
+		// inside the window's Lime events, so a listener that cancels one before it keeps it from the Stage
+		onMouseWheel.add((_, _, _) -> if (__dispatchingHostMouse) __runPendingHostPointer());
+		onKeyDown.add((_, _) -> __runPendingHostKey());
+		onKeyUp.add((_, _) -> __runPendingHostKey());
 		#end
 		#if !flash
 		// As stock OpenFL: the stage is the window's Lime module, through which application updates reach it
@@ -637,8 +647,15 @@ class Window #if !flash extends LimeWindow #end
 
 	private function __onExplicitMouseButton(x:Float, y:Float, button:Int, pressed:Bool):Void
 	{
+		if (__dispatchingHostMouse)
+		{
+			#if openfl_flight_native_host
+			__runPendingHostPointer();
+			#end
+			return;
+		}
 		final currentStage = stage;
-		if (currentStage == null || __dispatchingHostMouse) return;
+		if (currentStage == null) return;
 		currentStage.__dispatchPendingMouseEvent();
 		if (stage != currentStage) return;
 		final count = __pointerClicks.get(button)?.count ?? 0;
@@ -750,7 +767,40 @@ class Window #if !flash extends LimeWindow #end
 		if (stage == current && fullscreenChanged) __sharedWindow.fullscreenChanged.dispatch(fullscreen);
 	}
 
+	// The host mouse event the window's Lime event being dispatched carries, which the Stage takes when that event
+	// reaches its listener
+	private var __pendingHostPointer:FlightDesktopPointerEvent;
+	private var __pendingHostKey:Void->Void;
+
 	private function __onDesktopPointer(event:FlightDesktopPointerEvent):Void
+	{
+		__pendingHostPointer = null;
+		// Lime dispatches these on the window right after this, from the same host event
+		if (event.contact == null) switch (event.action)
+		{
+			case MOVE, DOWN, UP, WHEEL:
+				__pendingHostPointer = event;
+				return;
+			default:
+		}
+		__handleDesktopPointer(event);
+	}
+
+	private function __runPendingHostPointer():Void
+	{
+		final event = __pendingHostPointer;
+		__pendingHostPointer = null;
+		if (event != null) __handleDesktopPointer(event);
+	}
+
+	private function __runPendingHostKey():Void
+	{
+		final handle = __pendingHostKey;
+		__pendingHostKey = null;
+		if (handle != null) handle();
+	}
+
+	private function __handleDesktopPointer(event:FlightDesktopPointerEvent):Void
 	{
 		if (event.action == ENTER) return;
 		__syncDesktopBounds();
@@ -930,9 +980,21 @@ class Window #if !flash extends LimeWindow #end
 		final type = down ? KeyboardEvent.KEY_DOWN : KeyboardEvent.KEY_UP;
 		final keyCode = openfl.ui._internal.FlightKeyCodes.toOpenFL(key.keyCode);
 		final charCode = openfl.ui.Keyboard.__getCharCode(keyCode, key.shift, false);
-		final hostCanceled = __publishWindowKey(down, key.keyCode, key.control, key.alt, key.shift, key.command);
-		if (stage != current) return;
-		final event = current.__dispatchKey(type, charCode, keyCode, key.location, key.control, key.alt, key.shift, key.command);
+		var event:KeyboardEvent = null;
+		__pendingHostKey = () -> {
+			if (stage == current) event = current.__dispatchKey(type, charCode, keyCode, key.location, key.control, key.alt, key.shift, key.command);
+		};
+		final hostCanceled = try __publishWindowKey(down, key.keyCode, key.control, key.alt, key.shift, key.command) catch (error:haxe.Exception)
+		{
+			__pendingHostKey = null;
+			throw error;
+		}
+		__pendingHostKey = null;
+		if (stage != current || event == null)
+		{
+			__suppressDesktopText = down && hostCanceled;
+			return;
+		}
 		__suppressDesktopText = down && (hostCanceled || event.isDefaultPrevented() || current.__cancelKeySignal
 			|| (stage == current && current.focus != null && current.focus.__editDesktopText(key)));
 	}

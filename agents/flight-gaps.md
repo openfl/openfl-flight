@@ -5941,3 +5941,12 @@ GL, Cairo and HarfBuzz layers hand Flight a buffer and an offset rather than an 
   `LimePackageBehavior.dataPointer` in the Lime behaviour probe, matched against Lime 8.4.0 on HashLink and hxcpp.
 - **Revisit** making it a Float address (review's option A: every consumer turns an address back into memory) if
   real code depends on the representation.
+
+## Stage input through Lime's window events (desktop)
+
+Stock OpenFL's Stage takes mouse and keys from its window's Lime events, as their first listener, so a listener added
+with a higher priority that cancels one keeps it from the Stage. On desktop, openfl-flight's Window now hands the
+host's mouse button, move and wheel events and its keys to the Stage from inside those Lime events, with the richer
+host data (click counts, touch origin, modifiers) the Lime arguments don't carry. Touch contacts, focus and the
+pointer leaving still reach the Stage from the host. The web route still feeds the Stage from the host before Lime's
+events are dispatched; moving it is the same change in `__onWebPointer`, `__onWebWheel` and the web key path.
