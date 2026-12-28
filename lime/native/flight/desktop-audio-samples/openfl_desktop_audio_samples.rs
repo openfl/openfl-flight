@@ -44,6 +44,11 @@ struct AuxiliarySlot {
 
 #[derive(Default)]
 struct SampleAudio {
+    /// Each host's audio capabilities, kept when it is first used on its own thread. Flight's service hosts are
+    /// found only on the thread that made them, but OpenAL may be called on any thread (a video's sound is fed
+    /// from one of its own), and the capabilities' functions reach the mixer through its own locks, as SDL's audio
+    /// thread does, so a call on another thread uses them.
+    capabilities: BTreeMap<usize, HostAudioCapabilities>,
     graphs: BTreeMap<(usize, i32), AudioMixerGraphHandle>,
     registered: Vec<usize>,
     slots: BTreeMap<(usize, i32), AuxiliarySlot>,
@@ -52,12 +57,21 @@ struct SampleAudio {
 
 static AUDIO: Mutex<Option<SampleAudio>> = Mutex::new(None);
 
+/// Runs `operation` with the host's audio capabilities: on the host's thread with the host itself, and on any
+/// other thread, once the host has been used on its own, with the capabilities kept then and no host.
 fn with_host<T>(
     host: *mut crate::FfiSdlServiceHostHandle,
-    operation: impl FnOnce(&SdlServiceHost, &HostAudioCapabilities, &mut SampleAudio) -> Option<T>,
+    operation: impl FnOnce(Option<&SdlServiceHost>, &HostAudioCapabilities, &mut SampleAudio) -> Option<T>,
 ) -> Option<T> {
+    let Some(entry) = crate::ffi_find_sdl_service_host(host.addr()) else {
+        return crate::ffi_sdl_service_operation(|| {
+            let mut audio = AUDIO.lock().ok()?;
+            let audio = audio.as_mut()?;
+            let capabilities = audio.capabilities.get(&host.addr())?.clone();
+            operation(None, &capabilities, audio)
+        });
+    };
     crate::ffi_sdl_service_operation(|| {
-        let entry = crate::ffi_find_sdl_service_host(host.addr())?;
         let owner = entry.host.try_borrow().ok()?;
         let owner = owner.as_ref()?;
         let mut audio = AUDIO.lock().ok()?;
@@ -68,14 +82,16 @@ fn with_host<T>(
             register_software_audio_effect_processor(mixer, SEND_KIND, Some(Arc::new(create_send_processor)));
             audio.registered.push(host.addr());
         }
-        operation(owner, flight_host_sdl::get_sdl_service_audio_capabilities(owner), audio)
+        let capabilities = flight_host_sdl::get_sdl_service_audio_capabilities(owner);
+        audio.capabilities.entry(host.addr()).or_insert_with(|| capabilities.clone());
+        operation(Some(owner), capabilities, audio)
     })
 }
 
 fn with_stream<T>(
     host: *mut crate::FfiSdlServiceHostHandle,
     stream: i32,
-    operation: impl FnOnce(&SdlServiceHost, &HostAudioCapabilities, &mut SampleStream, &BTreeMap<(usize, i32), AuxiliarySlot>) -> Option<T>,
+    operation: impl FnOnce(Option<&SdlServiceHost>, &HostAudioCapabilities, &mut SampleStream, &BTreeMap<(usize, i32), AuxiliarySlot>) -> Option<T>,
 ) -> Option<T> {
     with_host(host, |owner, capabilities, audio| {
         let state = audio.streams.get_mut(&(host.addr(), stream))?;
@@ -107,6 +123,8 @@ pub(crate) fn forget_device(host: *mut crate::FfiSdlServiceHostHandle, device: A
     let Ok(mut audio) = AUDIO.lock() else { return };
     let Some(audio) = audio.as_mut() else { return };
     audio.graphs.remove(&(host.addr(), device.0));
+    // A host's address can be reused by one made after it, so what was kept for it goes with its device
+    audio.capabilities.remove(&host.addr());
     audio.slots.retain(|(owner, _), slot| *owner != host.addr() || slot.device != device);
     audio.streams.retain(|(owner, _), stream| *owner != host.addr() || stream.device != device);
 }
@@ -275,10 +293,13 @@ pub extern "C" fn openfl_desktop_audio_samples_pending(
     stream: i32,
 ) -> i32 {
     with_stream(host, stream, |owner, capabilities, state, _| {
-        if matches!(
-            flight_host_sdl::get_sdl_service_audio_device_status(owner, state.device),
-            SdlAudioDeviceStatus::Failed(_) | SdlAudioDeviceStatus::Invalid
-        ) {
+        // The device's status is read on the host's thread; elsewhere a failed device shows there next
+        if let Some(owner) = owner
+            && matches!(
+                flight_host_sdl::get_sdl_service_audio_device_status(owner, state.device),
+                SdlAudioDeviceStatus::Failed(_) | SdlAudioDeviceStatus::Invalid
+            )
+        {
             return Some(-2);
         }
         let pending = (capabilities.stream.as_ref()?.get_stream_pending_length)(AudioSourceHandle(stream));
