@@ -557,11 +557,14 @@ class Assets
 		#if lime
 		return LimeAssets.list(cast type);
 		#else
+		// Lime's Assets.list: each library's items, named with the library's name outside the default library
 		var result:Array<String> = [];
-		for (library in registeredLibraries)
+		for (name => library in registeredLibraries)
 		{
 			var items = library.list(cast type);
-			if (items != null) result = result.concat(items);
+			if (items == null) continue;
+			if (name != "default") items = [for (id in items) name + ":" + id];
+			result = result.concat(items);
 		}
 		return result;
 		#end

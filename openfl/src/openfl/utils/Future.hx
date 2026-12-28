@@ -6,8 +6,9 @@ package openfl.utils;
 class Future<T>
 {
 	public var error(default, null):Dynamic;
-	public var isComplete(default, null):Bool;
-	public var isError(default, null):Bool;
+	// False until settled, as Lime 8.4.0's are, rather than unset (null in JavaScript)
+	public var isComplete(default, null):Bool = false;
+	public var isError(default, null):Bool = false;
 	public var value(default, null):T;
 
 	@:noCompletion private var __completeListeners:Array<T->Void>;

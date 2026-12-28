@@ -881,9 +881,11 @@ class BitmapData implements IBitmapDrawable
 		}
 		if (regionWidth <= 0 || regionHeight <= 0) return;
 
-		// Lime's full-image data copy transfers the stored bytes directly.
+		// Lime's full-image data copy transfers the stored bytes directly, as Lime 8.4.0 does only when that keeps an
+		// opaque image opaque: a transparent source into an opaque bitmap takes the general path
 		final wholeImage = !hasMask && (alphaPoint == null || sameMask) && left == 0 && top == 0 && destPoint.x == 0 && destPoint.y == 0
-			&& copyWidth == width && copyHeight == height && width == sourceBitmapData.width && height == sourceBitmapData.height;
+			&& copyWidth == width && copyHeight == height && width == sourceBitmapData.width && height == sourceBitmapData.height
+			&& (transparent || !sourceBitmapData.transparent);
 		final composite = mergeAlpha || (!transparent && !wholeImage && (useMask || sourceBitmapData.transparent));
 		if (!composite && !useMask
 			&& BitmapStorage.isPremultiplied(__bitmap) == BitmapStorage.isPremultiplied(sourceBitmapData.__bitmap))
