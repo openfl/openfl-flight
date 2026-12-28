@@ -316,9 +316,11 @@ try {
   // runtime that may import the owner binds to it instead of compiling a copy, so `instanceof` and `is`
   // agree whichever module made an instance (the pattern ColorTransform and Transform started).
   const runtimeDependencies = {
-    core: [], 'geometry-2d': [], 'geometry-3d': ['core'], input: ['core'], media: ['core'], font: ['core'],
-    display: ['core', 'geometry-2d', 'geometry-3d', 'input', 'media', 'font'],
-    public_extras: ['core', 'geometry-2d', 'geometry-3d', 'input', 'media', 'font', 'display'],
+    // Media is display's (review-d7e1b0a3): Sound reaches lime.app.Application through Lime's Future and System, as in
+    // stock Lime, so a separate media runtime would carry a second Lime. One page has one Lime this way.
+    core: [], 'geometry-2d': [], 'geometry-3d': ['core'], input: ['core'], font: ['core'],
+    display: ['core', 'geometry-2d', 'geometry-3d', 'input', 'font'],
+    public_extras: ['core', 'geometry-2d', 'geometry-3d', 'input', 'font', 'display'],
   };
   // Public modules a runtime earlier than their usual one already compiles, because it constructs them;
   // the later runtimes import them from it.
@@ -326,9 +328,8 @@ try {
     core: ['errors/EOFError', 'errors/Error', 'errors/IOError', 'errors/RangeError', 'errors/TypeError', 'events/HTTPStatusEvent',
       'events/IEventDispatcher', 'events/SecurityErrorEvent', 'net/URLLoader', 'net/URLRequestDefaults', 'utils/Future',
       'utils/IDataInput', 'utils/IDataOutput', 'utils/IExternalizable'],
-    media: ['events/SampleDataEvent'],
     font: ['text/TextFormat'],
-    display: ['display/FrameLabel', 'display/GraphicsBitmapFill', 'display/GraphicsEndFill', 'display/GraphicsGradientFill',
+    display: ['events/SampleDataEvent', 'display/FrameLabel', 'display/GraphicsBitmapFill', 'display/GraphicsEndFill', 'display/GraphicsGradientFill',
       'display/GraphicsPath', 'display/GraphicsQuadPath', 'display/GraphicsShaderFill', 'display/GraphicsSolidFill',
       'display/GraphicsStroke', 'display/GraphicsTrianglePath', 'display/IBitmapDrawable', 'display/IGraphicsData',
       'display/IGraphicsFill', 'display/IGraphicsPath', 'display/IGraphicsStroke', 'display/ITileContainer',
@@ -346,7 +347,7 @@ try {
       : group === 'geom' && geometry2D.has(name) ? 'geometry-2d'
       : group === 'geom' && geometry3D.has(name) ? 'geometry-3d'
       : group === 'display' || group.startsWith('display3D') || group === 'filters' || name === 'Clipboard' || displayGeometry.has(name) || displayUtilities.has(name) || displayMedia.has(name) || displayInput.has(name) || displayEvents.has(name) || displayText.has(name) ? 'display'
-      : group === 'text' ? 'font' : group === 'media' ? 'media' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core');
+      : group === 'text' ? 'font' : group === 'media' ? 'display' : group === 'ui' || name === 'GameInputEvent' ? 'input' : 'core');
   }
   // The public classes (not enums or functions) with the runtime that owns each and the Haxe type behind it.
   const publicClasses = [
@@ -484,12 +485,23 @@ try {
   }
   await compileWithSharedRuntime('geometry-3d', geometry3DTypes);
   await compileWithSharedRuntime('input', inputTypes);
-  await compileWithSharedRuntime('media', mediaTypes);
-  await compileWithSharedRuntime('display', displayTypes);
+  await compileWithSharedRuntime('display', [...displayTypes, ...mediaTypes]);
   // public_extras exposes only the extras it owns; the others are bound to their owning runtime.
   writeFileSync(path.join(temporary, 'NpmPublicModules.hx'), haxePublicModules(extraModules.filter(module =>
     !module.expression?.startsWith('NpmProperties.runtimeValue') || runtimeOwner(module.group, module.name) === 'public_extras')));
   await compileWithSharedRuntime('public_extras', classes);
+  // One page has one Lime (review-d7e1b0a3). A Lime class with state, compiled into two runtimes, would be two Limes:
+  // two Application.current values, window hosts and gamepad lists. Lime's stateless classes may repeat.
+  const limeRuntimes = new Map();
+  for (const module of Object.keys(runtimeDependencies)) {
+    for (const [, type] of readFileSync(path.join(output, `lib-esm/_gen/${module}.js`), 'utf8').matchAll(/\$hxClasses\["(lime\.[\w.]+)"\]/gu)) {
+      limeRuntimes.set(type, [...(limeRuntimes.get(type) ?? []), module]);
+    }
+  }
+  const statefulLime = [...limeRuntimes].filter(([type, modules]) => modules.length > 1 && limeTypeHasState(type));
+  if (statefulLime.length) {
+    throw new Error(`Lime classes with state compiled into more than one runtime:\n  ${statefulLime.map(([type, modules]) => `${type} in ${modules.join(', ')}`).join('\n  ')}`);
+  }
   // A public class compiled into a runtime other than its owner is a second class with the same name:
   // instances from one fail `instanceof` against the other. Fail the build instead.
   const duplicates = [];
@@ -653,8 +665,21 @@ module.exports = function() {
   rmSync(temporary, { recursive: true, force: true });
 }
 
+/** Whether a Lime class keeps state: an __init__, or a static var or final that is not inline, in its module **/
+function limeTypeHasState(type) {
+  const parts = type.split('.');
+  // A module's sub-type (lime.app._Event_Void, an enum abstract's _Impl_) is read from its module file
+  for (let length = parts.length; length > 1; length--) {
+    const filename = path.join(root, 'lime/src', ...parts.slice(0, length)) + '.hx';
+    if (!existsSync(filename)) continue;
+    const source = readFileSync(filename, 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '').replace(/\/\/[^\n]*/gu, '');
+    return /\bfunction\s+__init__\b/u.test(source) || /^\s*(?:@:[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|private|@:noCompletion)\s+)*static\s+(?:(?:public|private)\s+)?(?:var|final)\b/mu.test(source);
+  }
+  return false;
+}
+
 function assertConsumer(name, usedRuntime) {
-  if (usedRuntime('display') || usedRuntime('font') || usedRuntime('geometry-3d') || usedRuntime('media') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
+  if (usedRuntime('display') || usedRuntime('font') || usedRuntime('geometry-3d') || usedRuntime('input') || usedRuntime('geometry-2d') !== (name !== 'byte-array') || usedRuntime('core') !== (name !== 'geom')) {
     throw new Error(`Unexpected ESM runtime modules in the ${name} consumer`);
   }
 }

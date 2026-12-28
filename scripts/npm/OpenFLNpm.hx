@@ -92,7 +92,8 @@ import openfl.geom.Utils3D;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
-#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
+// Media is part of the display runtime, so a page has one Lime (Sound reaches lime.app.Application)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input)
 import openfl.media.ID3Info;
 import openfl.media.Sound;
 import openfl.media.SoundChannel;
@@ -181,14 +182,12 @@ class OpenFLNpm {
 		api = {text: fontExports()};
 		#elseif npm_esm_input
 		api = {events: {GameInputEvent: GameInputEvent}, ui: inputExports()};
-		#elseif npm_esm_media
-		api = {media: mediaExports()};
 		#elseif npm_esm_display
 		api = {
 			Lib: Lib,
 			desktop: {Clipboard: Clipboard},
 			geom: {ColorTransform: ColorTransform, Transform: Transform},
-			media: {Video: Video},
+			media: mediaExports(),
 			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
 			display3D: display3DExports(),
@@ -381,11 +380,11 @@ class OpenFLNpm {
 			};
 	}
 	#end
-	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input)
 	private static function mediaExports():Dynamic {
 		return {ID3Info: ID3Info, Sound: Sound, SoundChannel: SoundChannel, SoundLoaderContext: SoundLoaderContext,
 			SoundMixer: SoundMixer, SoundTransform: SoundTransform
-			#if !npm_esm_media , Video: Video #end
+			, Video: Video
 		};
 	}
 	#end
