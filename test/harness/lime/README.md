@@ -108,15 +108,15 @@ python3 test/harness/lime/check-unit.py prepare build/lime-unit/stock --referenc
 # In the generated stock project and its isolated haxelib registry:
 xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
 # Capture stdout in the stock log and repeat per target. Then, from the repository root:
-python3 test/harness/lime/check-unit.py prepare build/lime-unit/flight --stock-log "$STOCK_LOG" --native-audio
+python3 test/harness/lime/check-unit.py prepare build/lime-unit/flight --stock-log "$STOCK_LOG"
 # In the generated Flight project and its isolated haxelib registry:
 xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
 # After recording the Flight log, from the repository root:
 python3 test/harness/lime/check-unit.py compare "$STOCK_LOG" "$FLIGHT_LOG"
 ```
 
-`--native-audio` (native candidates only) defines `lime_sdl_sound` and `lime_openal` in the candidate test build, as
-Lime's native builds do. The suite compiles its audio classes only under them, and lime-flight's library reads
+A candidate build defines `lime_sdl_sound` and `lime_openal` by default, as Lime's native builds do; pass
+`--no-native-audio` for a browser candidate, since stock's HTML5 build defines neither. The suite compiles its audio classes only under them, and lime-flight's library reads
 neither define, so this is a test-build setting that changes which cases compile, not how lime-flight behaves
 (review ruling, 2026-12-27). Without it those cases report nothing.
 

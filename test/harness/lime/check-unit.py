@@ -260,7 +260,10 @@ def main():
     setup.add_argument("--classes", default=".", help="regular expression over registered test classes")
     setup.add_argument("--exclude", action="append", default=[], help="one named case omitted during recovery from a recorded crash")
     setup.add_argument("--stock-log", type=Path, help="register stock-passing test IDs only")
-    setup.add_argument("--native-audio", action="store_true", help="define lime_sdl_sound and lime_openal for a native candidate, as Lime's native builds do")
+    setup.add_argument("--no-native-audio", dest="native_audio", action="store_false",
+                       help="leave lime_sdl_sound and lime_openal undefined, as a browser candidate needs (stock's HTML5 build defines neither)")
+    setup.add_argument("--native-audio", dest="native_audio", action="store_true", help=argparse.SUPPRESS)
+    setup.set_defaults(native_audio=True)
     setup.set_defaults(action=prepare)
     gate = commands.add_parser("compare")
     gate.add_argument("stock_log", type=Path)
