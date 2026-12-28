@@ -37,7 +37,7 @@ import openfl.utils.Future;
 #if ((js && flight_esm) || (flight >= "0.6.0" && (hl || cpp)))
 import openfl.utils.Promise;
 #end
-#if (lime_flight || lime)
+#if lime
 import lime.media.AudioBuffer;
 #end
 #if openfl_flight_native_host
@@ -51,7 +51,7 @@ import openfl._internal.flight.NativeVorbisStream;
 #end
 @:access(openfl.media.SoundMixer)
 @:access(openfl.media.SoundChannel)
-#if lime_flight
+#if lime
 @:access(lime.media.AudioBuffer)
 #end
 class Sound extends EventDispatcher
@@ -64,7 +64,7 @@ class Sound extends EventDispatcher
 	public var url(default, null):String;
 
 	@:noCompletion private var __flightResource:FlightAudioResource;
-	#if lime_flight
+	#if lime
 	@:noCompletion private var __buffer:AudioBuffer;
 	#end
 	#if openfl_flight_native_host
@@ -126,19 +126,11 @@ class Sound extends EventDispatcher
 		__urlLoading = false;
 	}
 
-	#if (lime_flight || lime)
+	#if lime
 	public static function fromAudioBuffer(buffer:AudioBuffer):Sound
 	{
 		var sound = new Sound();
-		#if lime_flight
 		sound.__buffer = buffer;
-		#else
-		if (buffer != null && buffer.data != null)
-		{
-			var bytes:Bytes = cast buffer.data.buffer;
-			sound.__flightResource = __createFlightPCMResource(bytes, buffer.bitsPerSample, buffer.channels, buffer.sampleRate);
-		}
-		#end
 		return sound;
 	}
 	#end
@@ -455,7 +447,7 @@ class Sound extends EventDispatcher
 			channel.__audioSource.playSamples(__musicStream.source, offset, null);
 		}
 		#end
-		#if (lime_flight && (openfl_flight_native_host || (js && flight_esm)))
+		#if (lime && (openfl_flight_native_host || (js && flight_esm)))
 		else if (__buffer != null)
 		{
 			__playAudioBuffer(channel, startTime, loops);
@@ -476,7 +468,7 @@ class Sound extends EventDispatcher
 		return channel;
 	}
 
-	#if (openfl_flight_native_host || (lime_flight && (openfl_flight_native_host || (js && flight_esm))))
+	#if (openfl_flight_native_host || (lime && js && flight_esm))
 	private function __prepareBufferVoice(channel:SoundChannel, startTime:Float, loops:Int):Float
 	{
 		channel.__updateTransform();
@@ -492,7 +484,7 @@ class Sound extends EventDispatcher
 	}
 	#end
 
-	#if (lime_flight && (openfl_flight_native_host || (js && flight_esm)))
+	#if (lime && (openfl_flight_native_host || (js && flight_esm)))
 	private function __playAudioBuffer(channel:SoundChannel, startTime:Float, loops:Int):Void
 	{
 		final buffer = __buffer;
@@ -580,7 +572,7 @@ class Sound extends EventDispatcher
 
 	@:noCompletion private function __disposeResource():Void
 	{
-		#if lime_flight
+		#if lime
 		if (__buffer != null)
 		{
 			for (channel in SoundMixer.__soundChannels.copy())
@@ -680,7 +672,7 @@ class Sound extends EventDispatcher
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static function __defer(callback:Void->Void):Void
 	{
-		#if (clay || (!lime_flight && lime) || js)
+		#if (clay || js)
 		callback();
 		#else
 		haxe.Timer.delay(callback, 0);
@@ -697,12 +689,6 @@ class Sound extends EventDispatcher
 		#elseif (clay && sys)
 		__netHost = cast FlightHostClay.createClayHost();
 		__netHostResolved = true;
-		#elseif ((!lime_flight && lime) && sys)
-		if (LimeApplication.current != null)
-		{
-			__netHost = cast FlightHostLime.createLimeHost(LimeApplication.current);
-			__netHostResolved = true;
-		}
 		#else
 		__netHostResolved = true;
 		#end
@@ -739,7 +725,7 @@ class Sound extends EventDispatcher
 		#if openfl_flight_native_host
 		if (__musicStream != null) return Std.int(__musicStream.source.duration);
 		#end
-		#if lime_flight
+		#if lime
 		if (__buffer != null)
 		{
 			#if openfl_flight_native_host
