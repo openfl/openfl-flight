@@ -23,7 +23,8 @@ class FlightDesktopTiles
 	**/
 	public static function encodeShaderSources(source:String, vertex:String, tile:Bool, uniformNames:Array<String>, samplers:Array<String>):Int
 	{
-		final key = (tile ? "t" : "p") + uniformNames.length + "\x00" + uniformNames.join("\x00") + "\x01" + samplers.join("\x00") + "\x01"
+		// No NUL separators: HashLink's string map hashes and compares a key only up to its first NUL
+		final key = (tile ? "t" : "p") + uniformNames.length + "\x1f" + uniformNames.join("\x1f") + "\x01" + samplers.join("\x1f") + "\x01"
 			+ (vertex == null ? "\x02" : vertex) + "\x01" + source;
 		final registered = registeredSources.get(key);
 		if (registered != null) return registered;
