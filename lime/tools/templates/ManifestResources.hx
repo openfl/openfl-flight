@@ -44,9 +44,12 @@ class ManifestResources
 	{
 		final library = lime.utils.Assets.getLibrary(name);
 		if (library == null) return;
+		// An OpenFL library made from a manifest wraps the Lime library that loads and caches its assets
+		final proxy:lime.utils.AssetLibrary = (library is AssetLibrary) ? @:privateAccess (cast library : AssetLibrary).__proxy : null;
+		final loaded = proxy != null ? proxy : library;
 		for (id in library.list("FONT"))
 		{
-			if (!@:privateAccess library.cachedFonts.exists(id)) continue;
+			if (!@:privateAccess loaded.cachedFonts.exists(id)) continue;
 			final font = Assets.getFont(name + ":" + id, false);
 			if (font != null && font.fontType == FontType.EMBEDDED) @:privateAccess font.__registerAssetFont();
 		}
