@@ -5956,3 +5956,11 @@ host's mouse button, move and wheel events and its keys to the Stage from inside
 host data (click counts, touch origin, modifiers) the Lime arguments don't carry. Touch contacts, focus and the
 pointer leaving still reach the Stage from the host. The web route still feeds the Stage from the host before Lime's
 events are dispatched; moving it is the same change in `__onWebPointer`, `__onWebWheel` and the web key path.
+
+## AssetLibrary.loadFromFile and loadFromManifest complete with the OpenFL library (2026-12-28)
+
+Stock OpenFL 9.5.3 over Lime completes these futures with the Lime library `load()` gives (its proxy), cast to
+`openfl.utils.AssetLibrary`. That cast fails at runtime on HashLink ("Can't cast lime.utils.AssetLibrary to
+openfl.utils.AssetLibrary") and crashes hxcpp, and in the browser hands back the wrong class. openfl-flight completes
+them with the OpenFL library itself once its Lime library has loaded, which is what the declared type promises. Covered
+by `test/flight-app/AssetStartupProbe.hx` (checkFactory) on web, HashLink and hxcpp.

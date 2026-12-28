@@ -441,7 +441,9 @@ class AssetLibrary #if lime extends LimeAssetLibrary #end
 
 		if (library != null)
 		{
-			return library.load().then(function(library)
+			// The OpenFL library, once its Lime library has loaded: stock completes with the Lime library load() gives,
+			// which its cast can't make an OpenFL one (HashLink throws, hxcpp crashes)
+			return library.load().then(function(_)
 			{
 				return Future.withValue(cast library);
 			});
