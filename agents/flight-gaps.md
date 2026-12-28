@@ -5989,7 +5989,7 @@ separate runtimes, and a Lime class with state compiled into two of them is two 
   in its module) is registered in more than one runtime. It has no allow-list.
 
 Tree-shaking cost. A Sound, Keyboard, GameInput or SharedObject ESM import loads the display runtime: each
-measured 2,042,731 minified / 512,447 gzipped bytes at ba5119fc8's successor, the same as a Sprite import.
+measured 2,042,731 minified / 512,447 gzipped bytes at b610827a5, the same as a Sprite import.
 Point (31,599 / 7,635) and ByteArray (156,492 / 41,340) consumers are unchanged. Stock's package has no ESM
 runtimes; its CommonJS `lib/` modules are per class, and `lib/openfl/media/Sound.js` pulls Lime's Application
 but not OpenFL's display package, since stock's `lime.ui.Window` erases the Stage type in JavaScript.
