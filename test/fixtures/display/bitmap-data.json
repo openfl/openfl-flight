@@ -1,12 +1,4 @@
 {
-  "textureAlias": {
-    "transparent": true,
-    "readable": false,
-    "height": 2,
-    "nullSource": true,
-    "sameTexture": true,
-    "width": 3
-  },
   "colorBounds": {
     "absent": {
       "x": 0,
@@ -82,8 +74,8 @@
   },
   "pixelRoundtrip": [
     0,
-    2131631662,
-    -2136355859,
+    2131763248,
+    -2136224273,
     -1
   ],
   "applyBlurFilter": {
@@ -97,11 +89,11 @@
   },
   "lockUnlock": [
     -15654349,
-    -2143005594,
-    -2143005594,
+    -2143005082,
+    -2143005082,
     0,
-    -2143005594,
-    -2143005594
+    -2143005082,
+    -2143005082
   ],
   "perlinNoise": {
     "seedChangesOutput": true,
@@ -146,6 +138,14 @@
       ]
     }
   },
+  "textureAlias": {
+    "transparent": true,
+    "readable": false,
+    "height": 2,
+    "nullSource": true,
+    "sameTexture": true,
+    "width": 3
+  },
   "getSetPixel": {
     "pixel": 16746496
   },
@@ -175,22 +175,22 @@
     "atThreshold": false
   },
   "colorTransformPixels": [
-    1350769158,
+    1350965770,
     -15720400
   ],
   "applyColorMatrixFilter": [
-    1350769158,
-    -1893459673
+    1350965770,
+    -1893393625
   ],
   "merge": {
     "endpoints": [
-      -2136399123,
+      -2136267537,
       -5561617
     ],
     "mixed": [
       1081114879,
-      1616406592,
-      -1623234715
+      1616538181,
+      -1623168921
     ]
   },
   "getSetPixel32": {
@@ -272,7 +272,7 @@
     "equalPixels": [
       0,
       0,
-      -2143014366,
+      -2143013854,
       0
     ],
     "equalChanged": 1
@@ -312,11 +312,11 @@
     "width": 2
   },
   "copyChannel": {
-    "translucent": 1611669671,
+    "translucent": 1611669674,
     "opaque": -15720278
   },
   "copyPixels": {
-    "merged": -1066783936,
+    "merged": -1066652864,
     "basic": [
       16777216,
       16777216,
@@ -327,10 +327,10 @@
       -16777165,
       16777216,
       16777216,
-      1430410342,
-      1719043993,
+      1430606950,
+      1719175065,
       16777216
     ],
-    "opaque": -2139086784
+    "opaque": -12578784
   }
 }

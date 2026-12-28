@@ -1,10 +1,10 @@
 {
   "constants": {
+    "unknownImageDecodingPolicyIsNull": true,
     "imageDecodingPolicy": [
       "onDemand",
       "onLoad"
     ],
-    "unknownImageDecodingPolicyIsNull": true,
     "security": [
       "localTrusted",
       "localWithFile",
@@ -46,17 +46,17 @@
   "security": {
     "exactSettings": null,
     "sandboxTypeIsNull": true,
-    "currentDomainStable": true,
-    "stubCallsDoNotThrow": true
+    "stubCallsDoNotThrow": true,
+    "currentDomainStable": true
   },
   "applicationDomain": {
-    "disabledMembersAbsent": true,
     "knownDefinitionMatches": true,
     "missingDefinitionIsNull": true,
     "hasKnownDefinition": true,
     "hasMissingDefinition": false,
     "childParentIsCurrent": true,
-    "currentParentIsNull": true
+    "currentParentIsNull": true,
+    "disabledMembersAbsent": true
   },
   "capabilities": {
     "hasAudioEncoder": false,
@@ -81,7 +81,7 @@
     "hasIME": false,
     "hasPrinting": false,
     "hasStreamingVideo": false,
-    "version": "OFL 9,5,2,0",
+    "version": "OFL 9,5,3,0",
     "manufacturer": "OpenFL",
     "hasMP3": false,
     "screenColor": "color",
@@ -95,7 +95,6 @@
     "hasAccessibility": false
   },
   "loaderContext": {
-    "disabledMembersAbsent": true,
     "defaults": {
       "allowCodeImport": true,
       "applicationDomainIsNull": true,
@@ -103,6 +102,7 @@
       "allowLoadBytesCodeExecution": true,
       "securityDomainIsNull": true
     },
+    "disabledMembersAbsent": true,
     "custom": {
       "allowCodeImport": true,
       "applicationDomainMatches": true,
@@ -113,13 +113,13 @@
   },
   "system": {
     "totalMemoryNonNegative": true,
+    "processMethodsPresent": true,
     "useCodePageMutable": true,
     "totalMemoryNumberIsFloat": false,
     "totalMemoryIsInt": true,
     "totalMemoryIsIntOrUInt": true,
     "gcDoesNotThrow": true,
     "totalMemoryNumberNonNegative": true,
-    "useCodePageDefault": false,
-    "processMethodsPresent": true
+    "useCodePageDefault": false
   }
 }

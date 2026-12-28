@@ -17,18 +17,18 @@
     "port65535Connected": false
   },
   "lifecycleAndUTF8": {
-    "pendingAfterWrite": 17,
     "readBack": "flight socket ✓",
     "connectedAfterOpen": true,
     "connectedAfterClose": false,
+    "emptyFlushError": null,
     "availableBeforeRead": 17,
+    "pendingAfterEmptyFlush": 0,
+    "pendingAfterWrite": 17,
     "availableAfterRead": 0,
     "eventsBeforeLocalClose": [
       "connect",
       "close"
     ],
-    "pendingAfterEmptyFlush": 0,
-    "emptyFlushError": null,
     "eventsAfterLocalClose": [
       "connect",
       "close"

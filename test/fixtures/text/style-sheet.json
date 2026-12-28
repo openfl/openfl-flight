@@ -1,5 +1,4 @@
 {
-  "clearNames": [],
   "quotedDeclarations": {
     "family": "a;b, serif",
     "names": [
@@ -8,6 +7,7 @@
     "color": "#223344",
     "image": "url(\"asset;a"
   },
+  "clearNames": [],
   "aliasing": {
     "clearReplacesCachedArray": true,
     "clearNames": [],

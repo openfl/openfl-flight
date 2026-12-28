@@ -1,27 +1,27 @@
 {
   "startupInfo": {
+    "executableSameReference": true,
     "defaults": {
+      "workingDirectoryIsNull": true,
       "argumentsIsNull": true,
-      "executableIsNull": true,
-      "workingDirectoryIsNull": true
+      "executableIsNull": true
     },
+    "workingDirectorySameReference": true,
     "arguments": [
       "--flight",
       "value with spaces"
     ],
-    "argumentsSameReference": true,
-    "executableSameReference": true,
-    "workingDirectorySameReference": true
+    "argumentsSameReference": true
   },
   "process": {
-    "closeInputDidNotThrow": true,
     "constructionType": "openfl.desktop.NativeProcess",
-    "exitDidNotThrow": true,
+    "standardErrorAvailable": true,
+    "closeInputDidNotThrow": true,
+    "runningBeforeStart": false,
+    "standardInputAvailable": true,
+    "standardOutputAvailable": true,
     "isSupported": true,
     "isSupportedIsBool": true,
-    "runningBeforeStart": false,
-    "standardErrorAvailable": true,
-    "standardInputAvailable": true,
-    "standardOutputAvailable": true
+    "exitDidNotThrow": true
   }
 }

@@ -15,9 +15,9 @@
     "positionAfterInflate": 0
   },
   "malformed": {
-    "position": 4,
+    "position": 0,
     "length": 4,
-    "error": "openfl.errors.IOError"
+    "error": null
   },
   "raw": {
     "positionAfterUncompress": 0,

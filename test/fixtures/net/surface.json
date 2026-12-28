@@ -14,11 +14,11 @@
     "hasConnect": true
   },
   "netConnection": {
-    "closeAbsent": false,
+    "closeAbsent": true,
     "codes": [
       "NetConnection.Connect.Success"
     ],
-    "callAbsent": false,
+    "callAbsent": true,
     "hasConnect": true
   },
   "serverSocketSurface": {

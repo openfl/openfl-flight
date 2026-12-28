@@ -37,12 +37,6 @@
     "paste": false,
     "clear": false
   },
-  "systemLifecycle": {
-    "systemPauseDidNotThrow": true,
-    "available": true,
-    "systemResumeDidNotThrow": true,
-    "sameForSingleton": true
-  },
   "defaultApplication": {
     "setDidNotThrow": true,
     "removeDidNotThrow": true,
@@ -56,5 +50,11 @@
     "menu": false,
     "defaultApplication": false
   },
-  "idleAboveMaximumThrows": true
+  "idleAboveMaximumThrows": true,
+  "systemLifecycle": {
+    "systemPauseDidNotThrow": true,
+    "available": true,
+    "systemResumeDidNotThrow": true,
+    "sameForSingleton": true
+  }
 }

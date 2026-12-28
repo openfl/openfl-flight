@@ -1,6 +1,7 @@
 {
   "completedBody": {
     "connected": false,
+    "responseStatus": null,
     "bytesAvailable": 3,
     "readBack": [
       1,
@@ -10,8 +11,7 @@
     "events": [
       "progress",
       "complete"
-    ],
-    "responseStatus": null
+    ]
   },
   "defaults": {
     "connected": false,
@@ -37,26 +37,6 @@
     "body": "flight=true",
     "timeoutMs": 1250,
     "userAgent": "openfl-flight-stream"
-  },
-  "loadStart": {
-    "connectedAfterLoad": false,
-    "bytesAvailableAfterClose": 0,
-    "connectedAfterClose": false,
-    "events": []
-  },
-  "primitiveReads": {
-    "availableAtEnd": 0,
-    "float": 12.5,
-    "int": -123456789,
-    "utf8": "flight"
-  },
-  "dataInput": {
-    "endian": 0,
-    "availableAtEnd": 0,
-    "second": -1,
-    "first": 258,
-    "objectEncoding": 10,
-    "availableAfterFirst": 1
   },
   "progressLifecycle": {
     "endianSetUnavailable": true,
@@ -85,5 +65,25 @@
       }
     ],
     "endianUnavailable": true
+  },
+  "loadStart": {
+    "connectedAfterLoad": false,
+    "bytesAvailableAfterClose": 0,
+    "connectedAfterClose": false,
+    "events": []
+  },
+  "primitiveReads": {
+    "availableAtEnd": 0,
+    "float": 12.5,
+    "int": -123456789,
+    "utf8": "flight"
+  },
+  "dataInput": {
+    "endian": 0,
+    "availableAtEnd": 0,
+    "second": -1,
+    "first": 258,
+    "objectEncoding": 10,
+    "availableAfterFirst": 1
   }
 }

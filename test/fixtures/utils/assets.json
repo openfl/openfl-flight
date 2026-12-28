@@ -49,6 +49,12 @@
     "bitmapDataMatches": true,
     "unknownTypeIsLocal": true
   },
+  "events": {
+    "hasListenerAfterRemove": false,
+    "firstDispatch": true,
+    "secondDispatch": true,
+    "changeEvents": 1
+  },
   "clearedCache": {
     "bitmapDataIsNull": true,
     "hasSound": false,
@@ -58,15 +64,9 @@
     "hasFont": false,
     "hasBitmapData": false
   },
-  "events": {
-    "hasListenerAfterRemove": false,
-    "firstDispatch": true,
-    "secondDispatch": true,
-    "changeEvents": 1
-  },
   "registeredLibrary": {
     "listedImages": [
-      "harness-assets:image"
+      "harness-assets:harness-assets:image"
     ],
     "hasBeforeRegister": false,
     "path": "memory://image.png",

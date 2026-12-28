@@ -1,30 +1,30 @@
 {
-  "constructionDidNotThrow": true,
-  "constructionType": "openfl.printing.PrintJob",
-  "defaults": {
-    "orientationIsNull": true,
-    "pageHeight": null,
-    "pageWidth": null,
-    "paperHeight": null,
-    "paperWidth": null
-  },
-  "isSupported": false,
-  "isSupportedIsBool": true,
-  "isSupportedMatchesTarget": true,
-  "lifecycle": {
-    "addPageDidNotThrow": true,
-    "sendDidNotThrow": true,
-    "startDidNotThrow": true,
-    "startResult": false,
-    "unsupportedNoOp": true
-  },
-  "options": {
-    "bitmapConstructor": true,
-    "defaultConstructor": false,
-    "mutableRoundTrip": true
-  },
   "orientations": {
     "landscape": "landscape",
     "portrait": "portrait"
-  }
+  },
+  "constructionType": "openfl.printing.PrintJob",
+  "defaults": {
+    "paperHeight": null,
+    "paperWidth": null,
+    "pageHeight": null,
+    "pageWidth": null,
+    "orientationIsNull": true
+  },
+  "options": {
+    "mutableRoundTrip": true,
+    "bitmapConstructor": true,
+    "defaultConstructor": false
+  },
+  "constructionDidNotThrow": true,
+  "isSupportedMatchesTarget": true,
+  "lifecycle": {
+    "addPageDidNotThrow": true,
+    "unsupportedNoOp": true,
+    "startDidNotThrow": true,
+    "startResult": false,
+    "sendDidNotThrow": true
+  },
+  "isSupported": false,
+  "isSupportedIsBool": true
 }

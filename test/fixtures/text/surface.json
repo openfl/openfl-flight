@@ -25,18 +25,6 @@
     },
     "invalidated": false
   },
-  "htmlStyles": {
-    "text": "Hi\nthere\n",
-    "last": {
-      "align": null,
-      "italic": null
-    },
-    "first": {
-      "color": 1193046,
-      "align": 0,
-      "bold": true
-    }
-  },
   "htmlFormatRanges": {
     "text": "A\n• B\n",
     "blockIndent": 2,
@@ -52,6 +40,18 @@
       13
     ],
     "leading": 3
+  },
+  "htmlStyles": {
+    "text": "Hi\nthere\n",
+    "last": {
+      "align": null,
+      "italic": null
+    },
+    "first": {
+      "color": 1193046,
+      "align": 0,
+      "bold": true
+    }
   },
   "formatRanges": {
     "color": null,

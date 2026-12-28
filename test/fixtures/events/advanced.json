@@ -4,6 +4,10 @@
     "log": "move:5:5,out,rollOut,move:5:5,wheel:3",
     "wheelCanceled": true
   },
+  "nullDispatch": {
+    "displayObject": true,
+    "dispatcher": true
+  },
   "mouseTransitions": {
     "relatedAllNull": true,
     "log": [
@@ -156,9 +160,5 @@
   "focusRoute": {
     "log": "stage-first:new,stage-second,new-in:old",
     "focus": "new"
-  },
-  "nullDispatch": {
-    "displayObject": true,
-    "dispatcher": true
   }
 }

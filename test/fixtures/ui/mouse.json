@@ -1,8 +1,8 @@
 {
   "cursorRestored": true,
-  "cursorRegistrationAbsent": true,
   "updateAfterEventDoesNotThrow": true,
   "hideDoesNotThrow": true,
+  "cursorRegistrationAbsent": true,
   "nullCursorReadBack": "auto",
   "mouseEvent": {
     "shiftKey": true,

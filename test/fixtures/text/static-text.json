@@ -1,10 +1,10 @@
 {
-  "text": null,
-  "textReadable": true,
-  "emptyDefault": true,
   "constructorIsPublic": false,
-  "cannotConstructPublicly": true,
+  "text": null,
   "typeName": "openfl.text.StaticText",
+  "emptyDefault": true,
+  "textReadable": true,
+  "cannotConstructPublicly": true,
   "display": {
     "root": true,
     "alpha": 1,

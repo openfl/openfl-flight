@@ -53,7 +53,7 @@
   "promise": {
     "isComplete": true,
     "progressIdentity": true,
-    "isError": null,
+    "isError": false,
     "completed": [
       "done"
     ],

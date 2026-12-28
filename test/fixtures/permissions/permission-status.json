@@ -1,26 +1,26 @@
 {
-  "unknown": "unknown",
-  "allDistinct": true,
-  "granted": "granted",
-  "denied": "denied",
-  "onlyWhenInUse": "onlyWhenInUse",
-  "constants": {
-    "denied": "denied",
+  "construction": {
+    "invalidIsNull": true,
+    "matchesConstants": true,
+    "unknown": "unknown",
     "granted": "granted",
+    "denied": "denied",
     "onlyWhenInUse": "onlyWhenInUse"
   },
-  "construction": {
-    "denied": "denied",
+  "constants": {
     "granted": "granted",
-    "onlyWhenInUse": "onlyWhenInUse",
-    "unknown": "unknown",
-    "invalidIsNull": true,
-    "matchesConstants": true
+    "denied": "denied",
+    "onlyWhenInUse": "onlyWhenInUse"
   },
+  "unknown": "unknown",
+  "allDistinct": true,
   "statusValues": [
     "denied",
     "granted",
     "onlyWhenInUse",
     "unknown"
-  ]
+  ],
+  "granted": "granted",
+  "denied": "denied",
+  "onlyWhenInUse": "onlyWhenInUse"
 }
