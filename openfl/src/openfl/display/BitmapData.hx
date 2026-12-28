@@ -348,13 +348,22 @@ class BitmapData implements IBitmapDrawable
 				pixels[(dy + row) * destination.width + dx + column] = convertToStraight ? __unpremultiplyFilterCopy(pixel) : pixel;
 				#else
 				pixels[(dy + row) * destination.width + dx + column] = rawCopy ? BitmapStorage.read(source.__bitmap, x + column, y + row)
-					: __argbToFlight(source.getPixel32(x + column, y + row), false);
+					: __premultiplyFilterCopy(__argbToFlight(source.getPixel32(x + column, y + row), false));
 				#end
 			}
 		}
 
-		// The reference blurs a packed prefix sized by the clipped copy rectangle.
-		BitmapFilterBlur.apply(pixels, copyWidth, copyHeight, blurX, blurY, quality);
+		// As Lime 8.4.0's gaussianBlur, the clipped copy rectangle is blurred as an image of its own where it
+		// lands (Lime 8.3.2 blurred the buffer's first copyWidth * copyHeight pixels instead)
+		final part = [for (row in 0...copyHeight) for (column in 0...copyWidth) pixels[(dy + row) * destination.width + dx + column]];
+		BitmapFilterBlur.apply(part, copyWidth, copyHeight, blurX, blurY, quality);
+		for (row in 0...copyHeight)
+		{
+			for (column in 0...copyWidth)
+			{
+				pixels[(dy + row) * destination.width + dx + column] = part[row * copyWidth + column];
+			}
+		}
 		#if (js && html5)
 		destination.__replaceBitmap(BitmapStorage.create(destination.width, destination.height, 0));
 		#end
@@ -366,6 +375,21 @@ class BitmapData implements IBitmapDrawable
 			}
 		}
 	}
+
+	#if !openfl_flight_native_host
+	// Lime 8.4.0's gaussianBlur blurs the colors premultiplied, rounded to the nearest value, and the blur's last
+	// pass unmultiplies them (Lime 8.3.2 blurred the straight colors)
+	private static function __premultiplyFilterCopy(pixel:Int):Int
+	{
+		final alpha = pixel & 0xFF;
+		if (alpha == 0xFF) return pixel;
+		if (alpha == 0) return 0;
+		final red = Math.round((pixel >>> 24) * alpha / 255);
+		final green = Math.round((pixel >>> 16 & 0xFF) * alpha / 255);
+		final blue = Math.round((pixel >>> 8 & 0xFF) * alpha / 255);
+		return (red << 24) | (green << 16) | (blue << 8) | alpha;
+	}
+	#end
 
 	#if openfl_flight_native_host
 	private static function __unpremultiplyFilterCopy(pixel:Int):Int

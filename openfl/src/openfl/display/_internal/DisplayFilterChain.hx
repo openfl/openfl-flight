@@ -215,8 +215,13 @@ class DisplayFilterChain
 				pixels[(dy + row) * width + dx + column] = rawCopy ? pixel : unpremultiplyCopy(pixel);
 			}
 		}
-		// The reference blurs a packed prefix sized by the clipped copy rectangle.
-		BitmapFilterBlur.apply(pixels, copyWidth, copyHeight, blurX, blurY, quality);
+		// As Lime 8.4.0's gaussianBlur, the clipped copy rectangle is blurred as an image of its own where it
+		// lands (Lime 8.3.2 blurred the buffer's first copyWidth * copyHeight pixels instead)
+		final part = [for (row in 0...copyHeight) for (column in 0...copyWidth) pixels[(dy + row) * width + dx + column]];
+		BitmapFilterBlur.apply(part, copyWidth, copyHeight, blurX, blurY, quality);
+		for (row in 0...copyHeight)
+			for (column in 0...copyWidth)
+				pixels[(dy + row) * width + dx + column] = part[row * copyWidth + column];
 		for (index in 0...pixels.length)
 			pixels[index] = premultiplyNative(pixels[index]);
 		return pixels;

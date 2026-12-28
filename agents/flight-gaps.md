@@ -146,8 +146,9 @@ The compile-time `openfl` define identifies the OpenFL library version.
 [ActionScript Capabilities reference](https://airsdk.dev/reference/actionscript/3.0/flash/system/Capabilities.html#version)
 
 The recorded fixture divergence is `system/capabilities`, at
-`fixture.capabilities.version`. The pinned OpenFL 9.5.2 capture records
-`OFL 9,5,2,0` and the Flight comparison requires `OFL 32,0,0,0`.
+`fixture.capabilities.version`. The pinned OpenFL 9.5.3 capture records
+`OFL 9,5,3,0`; the browser comparison requires `WEB 32,0,0,0`, and HashLink and
+hxcpp the build's platform prefix with `32,0,0,0`.
 The npm smoke checks `WEB 32,0,0,0`. Starling uses `playerType` in the diagnostic
 for an unavailable hardware rendering context and `isDebugger` for additional
 validation. The existing values satisfy those paths.
@@ -6040,3 +6041,31 @@ HTML5 reference (`display/rendering-composition`, `bitmapDraw.cached`), draw the
 the cache rectangle, the source's bounds plus one pixel rounded out. `BitmapData.__fillCacheBackground` paints that
 rectangle under the capture, as `PortableBitmapDraw.drawCache` does. Rotated and skewed draws keep the capture alone.
 Migration candidate: a capture in Flight that renders a cached root through its cache.
+
+## Fixtures re-captured on OpenFL 9.5.3 with Lime 8.4.0 (2026-12-28)
+
+The harness fixtures were re-captured from stock OpenFL 9.5.3 with Lime 8.4.0 (test/harness/README.md). Where stock
+changed and openfl-flight keeps Flash's behavior, the difference is a recorded Flash divergence:
+
+- **ByteArray malformed compressed data** (`utils/byte-array-compression`, `fixture.malformed`). Stock Lime 8.4.0
+  returns from `uncompress` on data that does not decompress, with no error, on the interpreter and on HashLink.
+  openfl-flight throws `IOError` #2058 with the bytes, length and position restored, as Flash does (the section on
+  ByteArray decompression above, [AIR runtime error 2058](https://airsdk.dev/reference/actionscript/3.0/runtimeErrors.html)).
+  `utils/byte-array` keeps its 9.5.2 capture: the interpreter's UTF read-back and `zeroMemory` values are not
+  stock's, and stock HashLink gives the kept ones.
+- **NetConnection.call and close** (`net/surface`, `fixture.netConnection.callAbsent` and `closeAbsent`). Stock
+  OpenFL 9.5.2 and 9.5.3 both comment the two methods out; openfl-flight has them as Flash API, listed in the
+  public API allow-list. The 9.5.2 capture recorded them present, which the source rules out; that capture likely
+  resolved the adapter (the version-shadowing risk in `agents/fixture-provenance.md`).
+- **BitmapData.applyFilter with a null source** (`filters/properties`, `fixture.nullArguments.sourceBitmapData`).
+  Stock 9.5.3 returns silently; openfl-flight throws `TypeError` #2007, as Flash does for a null argument
+  ([ActionScript BitmapData.applyFilter](https://airsdk.dev/reference/actionscript/3.0/flash/display/BitmapData.html#applyFilter())).
+- **Capabilities.version** keeps Flash Player `32,0,0,0` (Flash Player compatibility version, above). The fixture
+  now records `OFL 9,5,3,0`. On HashLink and hxcpp the platform prefix, `manufacturer` and `os` follow the build's
+  platform define as stock's do, so they are environment-dependent records checked together by
+  `harness.EnvironmentDependent`.
+
+Lime 8.4.0's `ImageDataUtil.gaussianBlur` blurs the clipped copy rectangle as an image of its own where it lands;
+Lime 8.3.2 blurred the buffer's first width × height pixels. `BitmapData.applyFilter` and the display filter cache
+now blur the same rectangle (BitmapData.__applyBitmapBlur, DisplayFilterChain.blurCache), which moves the
+drop shadow pixels to stock HashLink's values.

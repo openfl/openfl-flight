@@ -508,12 +508,18 @@ class Window
 			checkScale(metrics.scale);
 		});
 		host.moved.subscribe(position -> {
+			logicalX = position.x;
+			logicalY = position.y;
 			onMove.dispatch(position.x, position.y);
 			if (!host.events.closed) checkScale(host.operations.measure().scale);
 		});
 		#else
 		host.resized.subscribe(metrics -> onResize.dispatch(metrics.width, metrics.height));
-		host.moved.subscribe(position -> onMove.dispatch(position.x, position.y));
+		host.moved.subscribe(position -> {
+			logicalX = position.x;
+			logicalY = position.y;
+			onMove.dispatch(position.x, position.y);
+		});
 		#end
 		host.fullscreenChanged.subscribe(fullscreen -> {
 			// A window that enters or leaves fullscreen is exposed in the next frames
@@ -1280,7 +1286,8 @@ class Window
 
 	private function get_x():Int
 	{
-		return host.operations.position == null ? logicalX : host.operations.position().x;
+		// As stock's: the position the window was last moved to or reported, 0 until then
+		return logicalX;
 	}
 
 	private function set_x(value:Int):Int
@@ -1291,7 +1298,7 @@ class Window
 
 	private function get_y():Int
 	{
-		return host.operations.position == null ? logicalY : host.operations.position().y;
+		return logicalY;
 	}
 
 	private function set_y(value:Int):Int
