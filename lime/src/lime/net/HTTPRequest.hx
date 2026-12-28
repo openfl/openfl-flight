@@ -135,16 +135,27 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 		final transport = new NativeURLRequest();
 		function cancelRequest():Void transport.cancel();
 		abort = cancelRequest;
-		// A POST reports its upload, as Lime's does on every target; other requests report their download
-		final uploading = method == POST && request.body != null;
+		// As Lime 8.4's native requests: progress is the larger of the upload and the download, and a total the body
+		// passes, as a chunked one's, is 0 until the end
+		var uploadLoaded = 0;
+		var uploadTotal = 0;
+		var downloadLoaded = 0;
+		var downloadTotal = 0;
 		var reportedLoaded = 0;
 		var reportedTotal = 0;
 		function report(loaded:Int, total:Int):Void
 		{
-			if (abort != cancelRequest) return;
+			if (abort != cancelRequest || (loaded == reportedLoaded && total == reportedTotal)) return;
 			reportedLoaded = loaded;
 			reportedTotal = total;
 			promise.progress(loaded, total);
+		}
+		function reportTransfer():Void
+		{
+			final loaded = uploadLoaded > downloadLoaded ? uploadLoaded : downloadLoaded;
+			var total = uploadTotal > downloadTotal ? uploadTotal : downloadTotal;
+			if (loaded > total) total = 0;
+			report(loaded, total);
 		}
 		transport.start({
 			url: request.url,
@@ -154,18 +165,27 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			timeoutMs: timeout,
 			redirect: followRedirects ? "follow" : "manual",
 			manageCookies: manageCookies,
-			uploadProgress: uploading ? report : null,
+			uploadProgress: (loaded, total) -> {
+				uploadLoaded = loaded;
+				uploadTotal = total;
+				reportTransfer();
+			},
 			// As curl, which Lime's native requests are made with: credentials go to the initial origin again
 			credentialsToInitialOrigin: true,
 			verifyCertificates: verifyCertificates
-		}, uploading ? (_, _) -> {} : report, response -> {
+		}, (loaded, total) -> {
+			downloadLoaded = loaded;
+			downloadTotal = total;
+			reportTransfer();
+		}, response -> {
 			if (abort != cancelRequest) return;
-			// A body of no stated length, as a chunked one, ends with a report of the bytes received as its total
-			final length = response.body == null ? 0 : (response.body : Bytes).length;
-			final received = reportedLoaded > 0 ? reportedLoaded : length;
-			if (!uploading && received > 0 && (reportedLoaded != received || reportedTotal != received))
+			// The last report has every byte: the body as it was decoded, or the upload where that is larger
+			if (response.ok)
 			{
-				report(received, received);
+				var loaded = response.body == null ? 0 : (response.body : Bytes).length;
+				if (uploadLoaded > loaded) loaded = uploadLoaded;
+				if (uploadTotal > loaded) loaded = uploadTotal;
+				report(loaded, loaded);
 				if (abort != cancelRequest) return;
 			}
 			abort = null;
@@ -229,7 +249,7 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			}
 		}
 		final fields:Dynamic = #if js js.lib.Object.create(null) #else {} #end;
-		var mimeType = contentType;
+		var mimeType:String = null;
 		#if sys
 		var hasUserAgent = false;
 		#end
@@ -238,7 +258,7 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 			final name = header.name.toLowerCase();
 			if (name == "content-type")
 			{
-				if (contentType == null) mimeType = header.value;
+				mimeType = header.value;
 			}
 			else
 			{
@@ -250,6 +270,9 @@ private class AbstractHTTPRequest<T> implements _IHTTPRequest
 				Reflect.setField(fields, header.name, previous == null ? header.value : previous + ", " + header.value);
 			}
 		}
+		// As Lime: a request has its type from the start, so a header given for the data is used over that one, and
+		// a type the application set is used over the header
+		if (contentType != null && (mimeType == null || contentType != "application/x-www-form-urlencoded")) mimeType = contentType;
 		if (mimeType == null && body != null)
 			mimeType = data == null ? "application/x-www-form-urlencoded" : "application/octet-stream";
 		if (mimeType != null) Reflect.setField(fields, "Content-Type", mimeType);

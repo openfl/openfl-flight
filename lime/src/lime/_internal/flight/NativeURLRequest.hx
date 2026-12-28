@@ -101,13 +101,18 @@ class NativeURLRequest
 		var body = request.body;
 		var dropContentHeaders = false;
 		var crossOrigin = false;
+		// RFC 9110 section 10.1.3: a redirected request says where it came from, as curl's CURLOPT_AUTOREFERER, which
+		// Lime sets, has it do
+		var referer:String = null;
 		for (_ in 0...MAX_REDIRECTS + 1)
 		{
 			if (cancellation.isCancelled()) throw new haxe.Exception("Request cancelled");
-			var response = send(url, method, body, request, progress, crossOrigin, dropContentHeaders, credentials);
+			var response = send(url, method, body, request, progress, crossOrigin, dropContentHeaders, credentials, referer);
 			var location = getHeader(response.headers, "location");
 			if (request.redirect != "follow" || location == null || !isRedirect(response.status)) return response;
 			var target = redirectURL(url, location);
+			final fragment = url.indexOf("#");
+			referer = fragment < 0 ? url : url.substr(0, fragment);
 			// Credentials go only to the initial origin. curl, and so Lime, compares each request with the initial
 			// URL, so a redirect back to it sends them again; Fetch drops them for good once a redirect leaves it.
 			crossOrigin = request.credentialsToInitialOrigin == true ? origin(target) != initial : crossOrigin || origin(url) != origin(target);
@@ -124,7 +129,7 @@ class NativeURLRequest
 	}
 
 	private function send(url:String, method:String, body:Dynamic, request:NativeURLRequestOptions, progress:Int->Int->Void,
-			crossOrigin:Bool, dropContentHeaders:Bool, credentials:String):NativeURLResponse
+			crossOrigin:Bool, dropContentHeaders:Bool, credentials:String, ?referer:String):NativeURLResponse
 	{
 		var schemeEnd = url.indexOf(":");
 		url = url.substring(0, schemeEnd).toLowerCase() + url.substr(schemeEnd);
@@ -143,6 +148,7 @@ class NativeURLRequest
 		var explicitAuthorization = false;
 		var explicitContentType = false;
 		var explicitAccept = false;
+		var explicitReferer = false;
 		for (name in Reflect.fields(request.headers))
 		{
 			var value:String = Reflect.field(request.headers, name);
@@ -164,12 +170,15 @@ class NativeURLRequest
 					explicitContentType = true;
 				case "accept":
 					explicitAccept = true;
+				case "referer":
+					explicitReferer = true;
 				default:
 			}
 			// Curl sends a header given with no value only when it ends in a semicolon
 			lines.push(value == "" ? name + ";" : name + ": " + value);
 		}
 		if (credentials != null && !explicitAuthorization && !crossOrigin) lines.push("Authorization: " + credentials);
+		if (referer != null && !explicitReferer) lines.push("Referer: " + referer);
 		if (request.manageCookies && !explicitCookie)
 		{
 			var cookie = NativeCookieJar.header(host, path, secure);
@@ -244,7 +253,8 @@ class NativeURLRequest
 					request.uploadProgress(Std.int(sent), Std.int(curl.progress(true, 2)));
 				}
 				var loaded = curl.progress(true, 1);
-				if (loaded != reportedLoaded && loaded > 0)
+				// Only the body the load gives is downloaded: not that of a redirect on the way, nor a HEAD's
+				if (loaded != reportedLoaded && loaded > 0 && method != "HEAD" && !leadsElsewhere(request, headerText.toString()))
 				{
 					reportedLoaded = loaded;
 					progress(Std.int(loaded), Std.int(curl.progress(true, 0)));
@@ -384,6 +394,18 @@ class NativeURLRequest
 		var prefix = ~/^https?:\/\/[^\/?#]+/i;
 		if (!prefix.match(url)) throw new haxe.Exception("Invalid HTTP redirect target");
 		return prefix.matched(0);
+	}
+
+	// Whether the last response's headers so far are those of a redirect that is followed, whose body is dropped
+	private static function leadsElsewhere(request:NativeURLRequestOptions, headers:String):Bool
+	{
+		if (request.redirect != "follow") return false;
+		final lower = headers.toLowerCase();
+		final start = lower.lastIndexOf("http/");
+		if (start < 0) return false;
+		final last = lower.substr(start);
+		final status = Std.parseInt(last.substr(last.indexOf(" ") + 1, 3));
+		return status != null && isRedirect(status) && last.indexOf("\nlocation:") >= 0;
 	}
 
 	private static function isRedirect(status:Int):Bool
