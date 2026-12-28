@@ -84,8 +84,9 @@ the errors and core events do. Each runtime keeps the classes it owns whole.
 The build fails if a public class is compiled into any runtime other than its
 owner. The consumer build checks that each narrow entry retains only its
 expected runtime module. The esbuild metafiles in `bundle-report.json` also
-check for Lime inputs. Point and ByteArray consumers omit Font, input, audio
-and 3D geometry code.
+check that the tree-shakeable runtimes have no Lime inputs; the UMD bundle,
+which is the whole API, carries Lime as stock's `dist/openfl.js` does. Point and
+ByteArray consumers omit Font, input, audio and 3D geometry code.
 
 | ESM consumer | Minified bytes | Gzip bytes |
 | --- | ---: | ---: |

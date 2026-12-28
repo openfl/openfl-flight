@@ -404,7 +404,10 @@ try {
     writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
     reports[name] = await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
     const limeInputs = Object.keys(reports[name].inputs).filter(filename => /(?:^|[/\\])(?:lime|host-lime)(?:[/\\]|$)/iu.test(filename));
-    if (limeInputs.length) throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
+    // The tree-shakeable ESM runtimes stay free of Lime so narrow consumers (Point, ByteArray) do not pull it in. The UMD
+    // bundle is the whole API, and openfl depends on lime as stock OpenFL does (2026-12-26), so it carries Lime's modules
+    // as stock's dist/openfl.js does.
+    if (limeInputs.length && name !== 'umd') throw new Error(`Lime inputs in ${name}: ${limeInputs.join(', ')}`);
   }
 
   const royaleEmbedRuntime = readFileSync(new URL('./royale/embed-runtime.js', import.meta.url), 'utf8');
