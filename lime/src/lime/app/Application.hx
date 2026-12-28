@@ -282,9 +282,32 @@ class Application extends Module
 	}
 
 	#if (openfl_flight_native_host && (hl || cpp))
+	// As Lime 8.4's native window: the context attributes a window has are what it was given, with the defaults of
+	// what it wasn't, and the vertical sync it starts with
+	@:noCompletion private function __fillContextAttributes(attributes:WindowAttributes):Void
+	{
+		final context:lime.graphics.RenderContextAttributes = attributes.context != null ? attributes.context : {};
+		attributes.context = context;
+		final vsyncMode = __resolveVSyncMode(attributes);
+		final transparent = attributes.transparent == true;
+		if (!Reflect.hasField(context, "antialiasing")) context.antialiasing = 0;
+		if (transparent) context.background = null;
+		else if (!Reflect.hasField(context, "background")) context.background = 0;
+		if (!Reflect.hasField(context, "colorDepth")) context.colorDepth = transparent ? 32 : 24;
+		else if (transparent && context.colorDepth < 32) context.colorDepth = 32;
+		if (!Reflect.hasField(context, "depth")) context.depth = true;
+		if (!Reflect.hasField(context, "hardware")) context.hardware = true;
+		if (!Reflect.hasField(context, "stencil")) context.stencil = true;
+		if (!Reflect.hasField(context, "vsyncMode") || context.vsyncMode == null) context.vsyncMode = vsyncMode;
+		context.vsync = vsyncMode != VSyncMode.OFF;
+		if (context.type == lime.graphics.RenderContextType.CAIRO) context.hardware = false;
+	}
+
 	// Opens a desktop window the loop runs, or gives null with the reason in __windowCreationError
 	private function openDesktopWindow(attributes:WindowAttributes):LimeDesktopWindow
 	{
+		attributes = attributes ?? {};
+		__fillContextAttributes(attributes);
 		__seedFrameConfiguration(attributes);
 		final desktop = try new LimeDesktopWindow(attributes ?? {}, meta, () -> runDesktop(),
 			value -> desktopFrameRate = __setFrameRateFromWindow(value))
@@ -1097,6 +1120,8 @@ class Application extends Module
 		__frameOptions = __normalizeFrameOptions(options, __frameOptions);
 		__vsyncMode = (vsyncMode != null) ? vsyncMode : __vsyncMode;
 		if (lock) __frameConfigured = true;
+		// An application made without its constructor has no pacing, as stock's has no backend
+		if (__pacing == null) return;
 		__pacing.configure(__frameProfile, __frameRate, __copyFrameOptions(__frameOptions));
 		__pacing.setVSyncMode(__vsyncMode);
 		#if (openfl_flight_native_host && (hl || cpp) && lime_vulkan)
