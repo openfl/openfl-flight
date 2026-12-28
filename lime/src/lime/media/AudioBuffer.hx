@@ -437,11 +437,14 @@ class AudioBuffer
 	}
 	#end
 
-	public static function fromFile(path:String):AudioBuffer
+	#if (openfl_flight_native_host && sys && !(js && flight_esm))
+	/**
+		The files decoded here rather than by Flight: Ogg Vorbis through libvorbis (see fromVorbisBytes), WAV, AIFF, AU
+		and VOC. `handled` is false for any other file, and for one of these Flight may still read. Only bytes and
+		samples are touched, so a worker can run it.
+	**/
+	@:noCompletion private static function decodeFile(path:String):{handled:Bool, buffer:AudioBuffer}
 	{
-		if (path == null) return null;
-		#if (openfl_flight_native_host && sys && !(js && flight_esm))
-		// An Ogg Vorbis file decodes as its bytes do, through libvorbis (see fromVorbisBytes)
 		final signature = fileSignature(path);
 		// A file named .au without the .snd header is 8 kHz mu-law, as SDL_sound takes it from the extension alone
 		final headerlessAU = signature != "RIFF" && signature != "FORM" && signature != ".snd" && signature != "OggS"
@@ -458,8 +461,19 @@ class AudioBuffer
 				case "Crea": fromVOCBytes(bytes);
 				default: fromAUBytes(bytes, headerlessAU);
 			}
-			if (decoded != null || (bytes != null && isVOC(bytes))) return decoded;
+			if (decoded != null || (bytes != null && isVOC(bytes))) return {handled: true, buffer: decoded};
 		}
+		return {handled: false, buffer: null};
+	}
+	#end
+
+	public static function fromFile(path:String):AudioBuffer
+	{
+		if (path == null) return null;
+		#if (openfl_flight_native_host && sys && !(js && flight_esm))
+		final decodedHere = decodeFile(path);
+		if (decodedHere.handled) return decodedHere.buffer;
+		final signature = fileSignature(path);
 		// A tracker module: Lime names a file from its first 20 bytes, then by its extension, and SDL_sound's ModPlug
 		// decoder takes the names it lists
 		final header = fileHeader(path, 20);
@@ -715,6 +729,14 @@ class AudioBuffer
 		if (path != null && ~/^https?:\/\//i.match(path))
 		{
 			return new lime.net.HTTPRequest<Bytes>().load(path).then(bytes -> loadBuffer(fromBytes(bytes)));
+		}
+		#end
+		#if (openfl_flight_native_host && sys && !(js && flight_esm))
+		// The file is decoded on a worker, as Lime 8.4 decodes it, so a long sound doesn't hold the main thread; the
+		// buffer is finished on the main thread, and a file Flight reads is loaded there as before
+		if (path != null)
+		{
+			return Future.__decode(() -> decodeFile(path)).then(decoded -> loadBuffer(decoded.handled ? decoded.buffer : fromFile(path)));
 		}
 		#end
 		return loadBuffer(fromFile(path));
