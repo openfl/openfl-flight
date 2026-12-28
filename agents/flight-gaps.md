@@ -5926,6 +5926,12 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
     threads with the status last read there. Both are dropped with the device, as a later host can reuse the address.
   - Lime-side overlay only; Flight is unpatched. The ask is in `agents/flight-upstream.md` (SDL service hosts
     reachable from one thread).
+- **Output devices.** `AudioManager.outputDevices`, `currentOutputDevice` and `setOutputDevice` follow stock's
+  OpenAL Soft code over the devices lime's OpenAL lists. Flight's SDL host opens the system's default output and
+  offers no other, so the list is that one device, marked default; choosing it or following the default keeps the
+  sound with no change reported, and choosing a device that is not there leaves the sound on the default and returns
+  false, as stock. With no output that plays the list is empty, as OpenAL Soft's with no backend. Choosing another
+  real device needs device enumeration and selection from Flight's audio host: a Flight gap for a later item.
 - **One lock through OpenAL.** OpenAL Soft keeps its state under its own locks, so any thread may call it. Lime's
   OpenAL emulation had none: a device closed on the main thread while a worker fed one of its sources cleared the
   device's Int-keyed tables under the worker's lookup, which HashLink's runtime (`hl_hifind`) then divided by a bucket

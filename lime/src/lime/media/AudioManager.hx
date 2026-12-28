@@ -73,19 +73,72 @@ class AudioManager
 	**/
 	public static function setOutputDevice(device:AudioOutputDevice):Bool
 	{
-		// As Lime without OpenAL Soft (lime_openal), which names and chooses no device
+		#if openfl_flight_native_host
+		// As stock with OpenAL Soft: the device in use, or the default for null, is kept as it is, with no change
+		// reported. Flight's output is the system's default device, the one OpenAL lists, so a device that is not
+		// there leaves the sound on the default and is not chosen
+		if (context == null || context.type != OPENAL) return false;
+		final name = device != null ? device.id : null;
+		if (outputDeviceName() == null) playbackListener();
+		final current = outputDeviceName();
+		return current != null && (name == null || current == name);
+		#else
 		return false;
+		#end
 	}
 
 	@:noCompletion private static function get_currentOutputDevice():AudioOutputDevice
 	{
+		#if openfl_flight_native_host
+		// As stock: the device of the context sound plays through, named as OpenAL names it
+		final name = outputDeviceName();
+		return name == null ? null : new AudioOutputDevice(name, name, name == defaultOutputDeviceName());
+		#else
 		return null;
+		#end
 	}
 
 	@:noCompletion private static function get_outputDevices():Array<AudioOutputDevice>
 	{
+		#if openfl_flight_native_host
+		// As stock: the devices OpenAL lists, with the default marked, and none where there is no output, as OpenAL
+		// Soft lists none with no backend that can play
+		if (AudioDevice.desktop == null || !AudioDevice.desktop.isPlayable()) return [];
+		final defaultName = defaultOutputDeviceName();
+		final devices = [];
+		var hasDefault = false;
+		final names = ALC.isExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT") ? ALC.getStringList(null, ALC.ALL_DEVICES_SPECIFIER) : null;
+		for (name in (names == null || names.length == 0 ? ALC.getStringList(null, ALC.DEVICE_SPECIFIER) : names))
+		{
+			if (name == null || name.length == 0) continue;
+			final isDefault = name == defaultName;
+			hasDefault = hasDefault || isDefault;
+			devices.push(new AudioOutputDevice(name, name, isDefault));
+		}
+		if (!hasDefault && defaultName != null && defaultName.length > 0) devices.unshift(new AudioOutputDevice(defaultName, defaultName, true));
+		return devices;
+		#else
 		return [];
+		#end
 	}
+
+	#if openfl_flight_native_host
+	private static function outputDeviceName():String
+	{
+		if (context == null || context.type != OPENAL) return null;
+		final current = ALC.getCurrentContext();
+		final device = current == null ? null : ALC.getContextsDevice(current);
+		if (device == null) return null;
+		final name = ALC.getString(device, ALC.ALL_DEVICES_SPECIFIER);
+		return name == null || name.length == 0 ? ALC.getString(device, ALC.DEVICE_SPECIFIER) : name;
+	}
+
+	private static function defaultOutputDeviceName():String
+	{
+		final name = ALC.getString(null, ALC.DEFAULT_ALL_DEVICES_SPECIFIER);
+		return name == null || name.length == 0 ? ALC.getString(null, ALC.DEFAULT_DEVICE_SPECIFIER) : name;
+	}
+	#end
 
 	@:noCompletion private static function get_playbackMode():AudioPlaybackMode
 	{
