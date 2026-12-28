@@ -261,7 +261,10 @@ namespace lime {
 	void* VideoBackend::GetCurrentGLContext () {
 
 		// Lime makes its contexts current through SDL, which keeps track of them
-		#if defined (LIME_VIDEO_TEXTURES) && defined (LIME_SDL)
+		#if defined (LIME_VIDEO_TEXTURES) && defined (LIME_VIDEO_SDL_RUNTIME)
+		// lime-flight: SDL is Flight's host's, found at run time (graphics/opengl/OpenGLVideoBindings.cpp)
+		return VideoGLCurrentContext ();
+		#elif defined (LIME_VIDEO_TEXTURES) && defined (LIME_SDL)
 		return SDL_GL_GetCurrentContext ();
 		#else
 		return 0;
@@ -739,7 +742,7 @@ namespace lime {
 
 	int VideoDecoder::ReadTexture (double time) {
 
-		#if defined (LIME_VIDEO_TEXTURES) && defined (LIME_SDL)
+		#if defined (LIME_VIDEO_TEXTURES) && (defined (LIME_SDL) || defined (LIME_VIDEO_SDL_RUNTIME))
 		// With no OpenGL context current there is nowhere to put a frame's texture, so none is read yet: the OpenGL
 		// calls made without one crashed the application (#2715)
 		if (!VideoBackend::GetCurrentGLContext ()) return VIDEO_READ_NOT_READY;

@@ -31,6 +31,10 @@ int flighthost_video_read_audio(void *handle, unsigned char *data, int length);
 int flighthost_video_read_frame(void *handle, unsigned char *data, int length, double time);
 int flighthost_video_seek(void *handle, double time, int accurate);
 void flighthost_video_set_drop_late_frames(void *handle, int value);
+/* lime._internal.flight.GLShareGroups, while video is in use: the current OpenGL context is one of `group`'s, and
+   `group`'s last window has gone, so texture frames are freed on a context that shares them, as Lime does */
+void flighthost_video_gl_current_group(int group);
+void flighthost_video_gl_group_gone(int group);
 
 #ifdef __cplusplus
 }

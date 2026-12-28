@@ -198,7 +198,12 @@
 		<files id="flighthost-toolkit-video">
 			<compilerflag value="-I${NATIVE_TOOLKIT_PATH}/lime/media/video/include" />
 			<compilerflag value="-DLIME_VIDEO_GSTREAMER" if="linux" unless="android" />
+			<!-- Lime's TEXTURE frames: VideoDecoder.cpp uploads each frame to an OpenGL texture on the reading thread's
+			     context. lime-flight resolves those calls and SDL at run time (graphics/opengl), as Flight's host owns them -->
+			<compilerflag value="-DLIME_OPENGL" if="linux" unless="android" />
+			<compilerflag value="-DLIME_VIDEO_SDL_RUNTIME" if="linux" unless="android" />
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/VideoDecoder.cpp" />
+			<file name="${NATIVE_TOOLKIT_PATH}/lime/graphics/opengl/OpenGLVideoBindings.cpp" if="linux" unless="android" />
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/GStreamerVideoBackend.cpp" if="linux" unless="android" />
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/VideoDecoderApi.cpp" />
 			<file name="${NATIVE_TOOLKIT_PATH}/lime/media/video/CameraCapture.cpp" />
@@ -208,6 +213,7 @@
 		<target id="haxe">
 			<files id="flighthost-toolkit-video" />
 			<lib name="-lpthread" if="linux" />
+			<lib name="-ldl" if="linux" />
 			<lib name="-ldl" if="linux" />
 		</target>
 		<set name="FLIGHTHOST_TOOLKIT_VIDEO_LINKED" value="1" />

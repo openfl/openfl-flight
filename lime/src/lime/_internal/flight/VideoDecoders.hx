@@ -33,6 +33,17 @@ class VideoDecoders
 		#end
 	}
 
+	// Lime frees a decoder's texture frame on a context that shares it, by the groups its windows' contexts are in;
+	// lime-flight's windows number them (GLShareGroups), and say which is current from when a decoder is first made
+	private static function listenToShareGroups():Void
+	{
+		if (@:privateAccess GLShareGroups.listener != null) return;
+		// Wrapped, as hxcpp can't take a native extern function as a value
+		@:privateAccess GLShareGroups.listener = {current: group -> VideoAbi.glCurrentGroup(group), gone: group -> VideoAbi.glGroupGone(group)};
+		final current = @:privateAccess GLShareGroups.currentGroup();
+		if (current != null) VideoAbi.glCurrentGroup(current);
+	}
+
 	/** Whether the platform's media framework can be loaded **/
 	public static function isSupported():Bool
 	{
@@ -57,6 +68,7 @@ class VideoDecoders
 		final handle = VideoAbi.create();
 		#end
 		if (handle == null) return null;
+		listenToShareGroups();
 		final decoder = new VideoDecoders();
 		decoder.handle = handle;
 		return decoder;
@@ -210,5 +222,11 @@ private extern class VideoAbi
 
 	#if hl @:hlNative("flighthost_video", "set_drop_late_frames") #else @:native("flighthost_video_set_drop_late_frames") #end
 	static function setDropLateFrames(handle:VideoHandle, value:Bool):Void;
+
+	#if hl @:hlNative("flighthost_video", "gl_current_group") #else @:native("flighthost_video_gl_current_group") #end
+	static function glCurrentGroup(group:Int):Void;
+
+	#if hl @:hlNative("flighthost_video", "gl_group_gone") #else @:native("flighthost_video_gl_group_gone") #end
+	static function glGroupGone(group:Int):Void;
 }
 #end

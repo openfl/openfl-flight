@@ -5371,8 +5371,25 @@ environmental; both causes were ours. Both targets now pass all 127 scenarios.
   and, on Linux, its GStreamer backend, carried unchanged into the toolkit (`lime/native/thirdparty/lime/media/video`,
   library `video`). C entry points (`VideoDecoderApi.cpp`) replace its CFFI bindings and write the stream's details
   and each frame's as doubles. The header's backend selection keeps GStreamer only: Media Foundation, AVFoundation and
-  MediaCodec are not carried, so other platforms build without a backend and report video unsupported. It is built
-  without `LIME_VIDEO_TEXTURES`, so `TEXTURE` frames give no GL texture.
+  MediaCodec are not carried, so other platforms build without a backend and report video unsupported.
+- **Texture frames (2026-12-28, review-1be1f444).** On Linux the toolkit builds `VideoDecoder.cpp` with `LIME_OPENGL`,
+  so `TEXTURE` frames upload each frame to an OpenGL texture as stock does. Haxe needed no change: lime-flight's
+  desktop builds define `lime_opengl` as stock's do. Stock links OpenGL and asks SDL for its context; Flight's host
+  owns both, so lime-flight carries its own stand-ins in `lime/native/thirdparty/lime/graphics/opengl`:
+  - `OpenGL.h` and `OpenGLBindings.h` name the ten calls the decoder makes, which `OpenGLVideoBindings.cpp` resolves
+    at run time on the reading thread's context. It uses SDL's `SDL_GL_GetProcAddress` where Flight's host exports
+    it; the desktop package links SDL with hidden visibility, so it falls back to EGL, then GLX, as
+    `native/stage3d` does. `VideoDecoder.cpp`'s two SDL calls take that context under `LIME_VIDEO_SDL_RUNTIME`.
+  - `OpenGLShareGroups.h` keeps stock's `Get`, `Exists` and `Shares`. Stock records each context it makes; here
+    `lime._internal.flight.GLShareGroups` numbers the groups of desktop windows whose contexts share (Flight's SDL
+    host shares a new context with the one current). Once a decoder exists, each window says which group is current
+    when its context is made current, and the last window of a group says it has gone, so a texture given up on
+    another thread or after its window went is freed on a context that shares it, as stock does. Applications
+    without video don't link the video library for it.
+  - Checked on HashLink and hxcpp with Lime's `VideoTextureOpenGLTest` and a lime-flight probe
+    (`evidence/video-texture-84/VideoTextureLeakProbe.hx`). The probe opens a decoder, reads up to 100 frames and
+    closes it, ten times. It also closes one on another thread, and one after the window it read under has gone. No
+    texture stays alive.
 - **Loaded at run time.** As stock does, the backend loads glib, gobject, GStreamer, gstapp and gstvideo with `dlopen`
   as a decoder is made. Nothing of GStreamer's is linked, so an application starts without it and takes stock's
   no-decoder paths.

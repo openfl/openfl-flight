@@ -53,6 +53,8 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	private final contextAttributes:Dynamic;
 	// When to try restoring the SDL context after a loss, or null while it is not lost
 	private var restoreAfter:Null<Float>;
+	// The group of contexts its OpenGL context shares with (GLShareGroups), while it has one
+	private var shareGroup:Null<Int>;
 	private var bounds:FlightDesktopWindowBounds;
 	private var requestedPosition:WindowPosition;
 	private var fullscreen:Bool;
@@ -95,6 +97,8 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			#else
 			desktop = new DesktopWindow(title, width, height, visible, null, transparent);
 			#end
+			// The group of contexts this window's shares with, which SDL makes current, for video's texture frames
+			if (desktop.backend == SDL && desktop.hasRenderer) shareGroup = lime._internal.flight.GLShareGroups.contextMade();
 			bounds = desktop.getBounds();
 			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
@@ -136,7 +140,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			// As Lime: a context that asks for Cairo, or for no hardware, draws in software into a Cairo image the size
 			// of the window. Only an SDL window has the OpenGL context that shows it; Winit's stays a custom one
 			if (gl && context != null && (context.type == RenderContextType.CAIRO || context.hardware == false))
-				cairoSurface = new LimeCairoWindowSurface(() -> desktop.makeGlContextCurrent());
+				cairoSurface = new LimeCairoWindowSurface(selectGl);
 			#if lime_vulkan
 			if (vulkanWindow != null)
 			{
@@ -146,7 +150,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			else
 			#end
 			renderContext = cairoSurface != null ? cairoContext() : new RenderContext(gl ? RenderContextType.OPENGL : RenderContextType.CUSTOM,
-				cast contextAttributes, gl ? () -> desktop.makeGlContextCurrent() : null);
+				cast contextAttributes, gl ? selectGl : null);
 			host = new WindowHost(desktop.input.events, {
 				measure: () -> {
 					// The size the window's events last gave, as Lime keeps it, which resizing and fullscreen read again
@@ -370,7 +374,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		final gl = desktop.backend == SDL;
 		// The window's own context is current for its frame, as in Lime's loop
 		lime._internal.backend.native.NativeOpenGLRenderContext.selected = null;
-		if (gl && !desktop.makeGlContextCurrent()) throw new haxe.Exception("Flight could not select the SDL render context.");
+		if (gl && !selectGl()) throw new haxe.Exception("Flight could not select the SDL render context.");
 		// A Cairo window's image follows the window's size in pixels, as Lime's window surface does
 		if (cairoSurface != null) renderContext.cairo = cairoSurface.resize(pixelWidth(), pixelHeight());
 		host.renderCanceled = false;
@@ -386,7 +390,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	// window's context, and contextFlip, which presents it
 	public function makeContextCurrent():Void
 	{
-		if (desktop.isOpen() && desktop.backend == SDL) desktop.makeGlContextCurrent();
+		if (desktop.isOpen() && desktop.backend == SDL) selectGl();
 	}
 
 	public function presentContext():Void
@@ -441,6 +445,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			renderContext = null;
 			previous.closeNativeGL();
 			cairoSurface?.contextLost();
+			releaseShareGroup();
 			if (desktop.backend == SDL) restoreAfter = haxe.Timer.stamp();
 			host.renderContextChanged.dispatch(null);
 			return false;
@@ -454,10 +459,27 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			return false;
 		}
 		restoreAfter = null;
+		if (desktop.backend == SDL) shareGroup = lime._internal.flight.GLShareGroups.contextMade();
 		renderContext = cairoSurface != null ? cairoContext() : new RenderContext(RenderContextType.OPENGL, cast contextAttributes,
-			() -> desktop.makeGlContextCurrent());
+			selectGl);
 		host.renderContextChanged.dispatch(renderContext);
 		return renderContext != null && desktop.isOpen();
+	}
+
+	// Makes the window's OpenGL context current, for its frames and for every GL call made through it, and says which
+	// group of contexts is current (GLShareGroups)
+	private function selectGl():Bool
+	{
+		if (!desktop.makeGlContextCurrent()) return false;
+		if (shareGroup != null) lime._internal.flight.GLShareGroups.contextCurrent(shareGroup);
+		return true;
+	}
+
+	private function releaseShareGroup():Void
+	{
+		if (shareGroup == null) return;
+		lime._internal.flight.GLShareGroups.contextGone(shareGroup);
+		shareGroup = null;
 	}
 
 	public function close():Void
@@ -465,6 +487,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		if (closing) return;
 		closing = true;
 		renderContext?.closeNativeGL();
+		releaseShareGroup();
 		if (cairoSurface != null)
 		{
 			cairoSurface.close();

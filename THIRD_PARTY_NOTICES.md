@@ -358,7 +358,10 @@ with Lime's `project/lib/efsw-files.xml` (MIT).
 `project/include/media/VideoDecoder.h`, `project/src/media/video/VideoDecoder.cpp` and
 `project/src/media/video/GStreamerVideoBackend.cpp`, with `project/include/media/CameraCapture.h`,
 `project/src/media/CameraCapture.cpp` and `project/src/media/CameraCaptureGStreamer.cpp` (MIT,
-[License](test/harness/lime/vendor/lime-8.4.0)), with the header's choice of backend narrowed to GStreamer.
+[License](test/harness/lime/vendor/lime-8.4.0)), with the header's choice of backend narrowed to GStreamer, and
+`VideoDecoder.cpp`'s SDL context calls taking lime-flight's run-time lookup under `LIME_VIDEO_SDL_RUNTIME`.
+`lime/native/thirdparty/lime/graphics/opengl/OpenGLShareGroups.h` follows the interface of Lime 8.4.0's header of
+that name (MIT, same license); its `OpenGL.h`, `OpenGLBindings.h` and `OpenGLVideoBindings.cpp` are lime-flight's.
 GStreamer itself (LGPL-2.1-or-later) is not distributed or linked: the backend loads the system's GStreamer at run
 time, where it is installed.
 

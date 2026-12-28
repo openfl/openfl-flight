@@ -21,6 +21,18 @@ extern int lime_video_read_frame(void *decoder, unsigned char *data, int length,
 extern int lime_video_seek(void *decoder, double time, int accurate);
 extern void lime_video_set_drop_late_frames(void *decoder, int value);
 
+#if defined(__linux__) && !defined(__ANDROID__)
+/* Lime's record of window contexts for texture frames (native/thirdparty/lime/graphics/opengl/OpenGLVideoBindings.cpp) */
+extern void lime_video_gl_current_group(int group);
+extern void lime_video_gl_group_gone(int group);
+#else
+static void lime_video_gl_current_group(int group) { (void)group; }
+static void lime_video_gl_group_gone(int group) { (void)group; }
+#endif
+
+void flighthost_video_gl_current_group(int group) { lime_video_gl_current_group(group); }
+void flighthost_video_gl_group_gone(int group) { lime_video_gl_group_gone(group); }
+
 typedef struct
 {
 #ifdef OPENFL_HASHLINK
@@ -193,4 +205,8 @@ HL_PRIM void HL_NAME(set_drop_late_frames_hl)(vbyte *handle, bool value)
 	flighthost_video_set_drop_late_frames(handle, value ? 1 : 0);
 }
 DEFINE_PRIM_WITH_NAME(_VOID, set_drop_late_frames_hl, _BYTES _BOOL, set_drop_late_frames);
+HL_PRIM void HL_NAME(gl_current_group_hl)(int group) { flighthost_video_gl_current_group(group); }
+DEFINE_PRIM_WITH_NAME(_VOID, gl_current_group_hl, _I32, gl_current_group);
+HL_PRIM void HL_NAME(gl_group_gone_hl)(int group) { flighthost_video_gl_group_gone(group); }
+DEFINE_PRIM_WITH_NAME(_VOID, gl_group_gone_hl, _I32, gl_group_gone);
 #endif
