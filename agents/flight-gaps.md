@@ -5926,6 +5926,13 @@ fault in hxcpp 4.3.2's collector when several threads force collections at once,
     threads with the status last read there. Both are dropped with the device, as a later host can reuse the address.
   - Lime-side overlay only; Flight is unpatched. The ask is in `agents/flight-upstream.md` (SDL service hosts
     reachable from one thread).
+- **One lock through OpenAL.** OpenAL Soft keeps its state under its own locks, so any thread may call it. Lime's
+  OpenAL emulation had none: a device closed on the main thread while a worker fed one of its sources cleared the
+  device's Int-keyed tables under the worker's lookup, which HashLink's runtime (`hl_hifind`) then divided by a bucket
+  count of zero (SIGFPE, seen once in a 50-cycle race probe). `OpenALLock`, re-entrant, is held through every public
+  `AL` and `ALC` call (`OpenALLockMacro`, added by `extraParams.hxml`, so the public classes are unchanged), and through
+  the output's pump and closing where they reach OpenAL's own voices. `lime.media.AudioSource`'s voices stay outside
+  it, as their completion runs application code. A 200-cycle probe passed three times on HashLink and once on hxcpp.
 - **No output device.** OpenAL Soft leaves out its null output by default (`alc.cpp`), so where no playback backend
   works stock Lime has no device: `ALC.openDevice` returns null with `ALC_INVALID_VALUE`, and an `AudioSource` gets no
   OpenAL handle, so `play` does nothing and its time stays at 0. lime-flight does the same when Flight's SDL output did
