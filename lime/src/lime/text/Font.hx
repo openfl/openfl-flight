@@ -647,7 +647,8 @@ class Font
 			return true;
 			#else
 			final names = FontFamily.read(bytes, bytes.length);
-			final family = name ?? #if sys names?.fullName ?? #end names?.family ?? EmbeddedFonts.generatedName(bytes, bytes.length);
+			// The full name, as on native and as Lime's tools name a font asset (HXProject's fontName)
+			final family = name ?? names?.fullName ?? names?.family ?? EmbeddedFonts.generatedName(bytes, bytes.length);
 			#if (js && flight_esm)
 			final face = EmbeddedFonts.register(bytes, family);
 			if (face == null) return false;

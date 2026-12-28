@@ -580,6 +580,10 @@ class Font #if lime extends LimeFont #end
 			__flightFont = FlightFont.createFontResource(font.name);
 		else
 			__flightFont.family = font.name;
+		#if (js && flight_esm)
+		// The face the Lime font registered, which the browser renderer draws with
+		if (font.src != null) __flightFont.face = font.src;
+		#end
 		#end
 	}
 	#end

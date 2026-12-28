@@ -26,7 +26,29 @@ class ManifestResources
 			final library = lime.utils.Assets.getLibrary(name);
 			if (library != null) preloader.addLibrary(library); else preloader.addLibraryName(name);
 		}
+		#if js
+		// As stock's ManifestResources registers each font asset with OpenFL: in the browser a font is read when its
+		// library loads, so the loaded ones are registered when the preload completes, before the application starts
+		preloader.onComplete.add(function()
+		{
+			for (name in names) registerLoadedFonts(name);
+		}, false, 1);
+		#end
 	}
+
+	#if js
+	private static function registerLoadedFonts(name:String):Void
+	{
+		final library = lime.utils.Assets.getLibrary(name);
+		if (library == null) return;
+		for (id in library.list("FONT"))
+		{
+			if (!@:privateAccess library.cachedFonts.exists(id)) continue;
+			final font = Assets.getFont(name + ":" + id, false);
+			if (font != null && font.fontType == FontType.EMBEDDED) @:privateAccess font.__registerAssetFont();
+		}
+	}
+	#end
 	::else::
 	public static function init():Void
 	{
