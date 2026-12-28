@@ -15,6 +15,8 @@ import lime._internal.flight.NativeGLCommands;
 class LimeCairoWindowSurface
 {
 	public var surface(default, null):CairoImageContext;
+	/** The image's pixel memory, which the surface's data points at **/
+	public var storage(default, null):Bytes;
 
 	private final selectContext:Void->Bool;
 	private var gl:NativeGLCommands;
@@ -36,7 +38,11 @@ class LimeCairoWindowSurface
 		height = height < 1 ? 1 : height;
 		if (surface != null && surface.width == width && surface.height == height) return surface;
 		final previous = surface;
-		surface = new CairoImageContext(width, height);
+		// The image's memory is the window's, as Lime's window surface is: Cairo's ARGB32 rows, read through the
+		// surface's data, as stock's are
+		final stride = CairoImageContext.strideForWidth(0, width); // ARGB32
+		storage = Bytes.alloc(stride * height);
+		surface = new CairoImageContext(width, height, storage, 0, 0, stride);
 		if (previous != null) previous.close();
 		pixels = null;
 		return surface;
@@ -108,6 +114,7 @@ class LimeCairoWindowSurface
 		framebuffer = null;
 		if (surface != null) surface.close();
 		surface = null;
+		storage = null;
 		pixels = null;
 	}
 }

@@ -46,7 +46,10 @@ class Cairo
 		if (cairo.context != context)
 		{
 			cairo.context = context;
-			cairo.surface = new CairoSurface({context: context, data: null, format: cast context.surfaceFormat(), stride: context.surfaceStride()});
+			// The surface's data is its pixel memory where the window's image has one, as Lime's window surface gives
+			final backing:haxe.io.Bytes = @:privateAccess context.backing;
+			cairo.surface = new CairoSurface({context: context, data: backing == null ? null : (backing : lime.utils.DataPointer),
+				format: cast context.surfaceFormat(), stride: context.surfaceStride()});
 		}
 		return cairo;
 	}

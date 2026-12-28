@@ -951,7 +951,9 @@ class Window
 			if (!readGL(gl, Std.int(view.x), Std.int(fullHeight - view.y - view.height), columns, rows, pixels)) return null;
 		}
 		final buffer = new ImageBuffer(UInt8Array.fromBytes(pixels), columns, rows, 32, RGBA32);
-		buffer.premultiplied = cairo != null;
+		// As Lime 8.4.0's SDL window: the image is the window's bytes, and Lime's ImageBuffer says they are not
+		// premultiplied, a Cairo window's as well (its SDL renderer read gives Cairo's premultiplied bytes as they are)
+		buffer.premultiplied = false;
 		return new Image(buffer);
 		#else
 		return null;
