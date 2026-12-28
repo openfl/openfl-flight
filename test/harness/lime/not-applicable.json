@@ -346,5 +346,9 @@
   {
     "case": "media.OpenALTest.testAnOpenALSoftConfigThatChoosesHRTFDecides",
     "reason": "calls AudioManager.openALSoftConfigSetsHRTF, the private reading of OpenAL Soft's configuration in Lime's OpenAL backend, which lime-flight does not have (compiled only under lime_openalsoft)"
+  },
+  {
+    "case": "system.ResourceLeakTest.testMenuBarsSetAgainAndAgainKeepNothing",
+    "reason": "measures window menu bars only where Menu.isSupported; stock Lime 8.4.0 reports popup menus on Linux (getSupport 1, GTK 3 loaded at run time on X11), while lime-flight keeps Linux native menus unsupported (getSupport 0) by the user's 2026-12-21 ruling, with no GTK backend or run-time GTK load (agents/flight-gaps.md, Lime 8.4 menus and input events)"
   }
 ]

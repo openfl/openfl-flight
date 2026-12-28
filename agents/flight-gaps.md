@@ -5299,7 +5299,11 @@ in the overlap. A Flash Player capture is needed to resolve partial ALPHA.
   Linux only `ui.TrayIconTest.testTheEventsCarryThePositionAndButton` and
   `system.ResourceLeakTest.testTrayIconsMadeAndClosedKeepNothing` skip, as they do on a stock host without
   AppIndicator. `system.ResourceLeakTest.testMenuBarsSetAgainAndAgainKeepNothing` also passes without measuring,
-  as it checks `Menu.isSupported`; stock measures it on a host with GTK 3 and X11 (2026-12-23). An opt-in host capability is asked upstream ("Opt-in Linux popup and tray menus" in
+  as it checks `Menu.isSupported`; stock measures it on a host with GTK 3 and X11 (2026-12-23). Measured on stock Lime
+  8.4.0 (SDL HashLink, Xvfb, 2026-12-28): `Menu.isSupported` is `true` and `NativeMenu.getSupport()` is 1, popup only
+  (no window or application menus), through `libgtk-3.so.0` loaded with dlopen on X11 (it is 0 off X11). So stock runs
+  that case's measuring branch, which keeps nothing without window menus, and it is recorded as not applicable in
+  `test/harness/lime/not-applicable.json` (review ruling, 2026-12-28). An opt-in host capability is asked upstream ("Opt-in Linux popup and tray menus" in
   `flight-upstream.md`).
 - **Windows and macOS menus.** Lime builds them in native-desktop (Win32 and Cocoa). They are to be carried as stock
   does; not yet, as neither platform builds here. Until then the primitives above report no support there too.
