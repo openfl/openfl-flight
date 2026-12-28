@@ -1506,7 +1506,7 @@ class Window
 	private inline function get_maxWidth():Int return Std.int(host.maximumSize?.width ?? 0x7FFFFFFF);
 	private inline function get_maxHeight():Int return Std.int(host.maximumSize?.height ?? 0x7FFFFFFF);
 	private inline function get_title():String return host.operations.getTitle();
-	private inline function set_title(value:String):String return host.operations.setTitle(value);
+	private inline function set_title(value:String):String return host.operations.setTitle(value ?? "");
 	private inline function get_visible():Bool return host.operations.getVisible();
 	private inline function set_visible(value:Bool):Bool return host.operations.setVisible(value);
 	@:noCompletion private function get_vsyncMode():VSyncMode

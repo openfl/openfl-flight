@@ -232,7 +232,9 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				setTextInputRect: bounds -> desktop.setTextInputRect(bounds),
 				resize: (width, height) -> {
 					desktop.resize(width, height);
-					if (desktop.isOpen()) bounds = desktop.getBounds();
+					// As Lime's window, which takes the size it asks for at once: the window system's event, which
+					// can come later, gives the size it settles on
+					if (desktop.isOpen()) bounds = {x: bounds.x, y: bounds.y, width: width, height: height};
 				},
 				close: () -> close(),
 				exec: exec,
