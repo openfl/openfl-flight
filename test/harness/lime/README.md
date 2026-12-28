@@ -105,15 +105,21 @@ listen on loopback.
 
 ```sh
 python3 test/harness/lime/check-unit.py prepare build/lime-unit/stock --reference
-# In the generated stock project and its isolated haxelib registry:
-xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
+# In the generated stock project and its isolated haxelib registry, with OpenAL Soft's null output:
+ALSOFT_DRIVERS=null xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
 # Capture stdout in the stock log and repeat per target. Then, from the repository root:
 python3 test/harness/lime/check-unit.py prepare build/lime-unit/flight --stock-log "$STOCK_LOG"
-# In the generated Flight project and its isolated haxelib registry:
-xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
+# In the generated Flight project and its isolated haxelib registry, with SDL's dummy output:
+SDL_AUDIO_DRIVER=dummy xvfb-run -a haxelib run lime test linux -hl -release -Dtravis
 # After recording the Flight log, from the repository root:
 python3 test/harness/lime/check-unit.py compare "$STOCK_LOG" "$FLIGHT_LOG"
 ```
+
+Both runs have an audio output that plays, so the audio cases are exercised on both sides (review ruling,
+2026-12-28). A machine with no working sound output gives stock no device at all: OpenAL Soft leaves out its null
+output unless `ALSOFT_DRIVERS` names it, and the audio cases then pass without playing. `ALSOFT_DRIVERS=null` gives
+stock OpenAL Soft's null output, which mixes in real time without a sound card; `SDL_AUDIO_DRIVER=dummy` gives
+lime-flight, whose output is Flight's SDL host, SDL's equivalent. Neither variable reaches the other's library.
 
 A candidate build defines `lime_sdl_sound` and `lime_openal` by default, as Lime's native builds do; pass
 `--no-native-audio` for a browser candidate, since stock's HTML5 build defines neither. The suite compiles its audio classes only under them, and lime-flight's library reads
