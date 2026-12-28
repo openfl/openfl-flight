@@ -59,9 +59,6 @@ import openfl.utils.Object;
 import lime.graphics.Image;
 import lime.graphics.cairo.CairoImageSurface;
 #end
-#if (!lime_flight && lime)
-import lime.graphics.cairo.CairoImageSurface;
-#end
 #if (js && html5)
 import js.html.CanvasElement;
 #end
@@ -134,7 +131,7 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private var __scrollRect:Rectangle;
 	@:noCompletion private var __texture:TextureBase;
 	private var __textureVersion:Null<Float>;
-	#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+	#if (lime && lime_cairo && flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private var __cairoView:openfl.display._internal.BitmapCairoView;
 	#end
 	@:noCompletion private var __transform:Matrix;
@@ -979,7 +976,7 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private inline function __releaseCairoView():Void
 	{
-		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+		#if (lime && lime_cairo && flight >= "0.6.0" && (hl || cpp))
 		if (__cairoView != null) __cairoView.detach();
 		__cairoView = null;
 		#end
@@ -1285,7 +1282,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decodeBase64(base64)) ?? new BitmapData(0, 0, true, 0);
-		#elseif ((!lime_flight && lime) && !(js && html5))
+		#elseif (lime && !(js && html5))
 		return fromImage(Image.fromBase64(base64, type)) ?? new BitmapData(0, 0, true, 0);
 		#else
 		return null;
@@ -1296,7 +1293,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decode(bytes), rawAlpha) ?? new BitmapData(0, 0, true, 0);
-		#elseif ((!lime_flight && lime) && !(js && html5))
+		#elseif (lime && !(js && html5))
 		final image = Image.fromBytes(bytes);
 		if (image != null && image.buffer != null && rawAlpha != null)
 		{
@@ -1331,7 +1328,7 @@ class BitmapData implements IBitmapDrawable
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
 		return __fromNativeImage(NativeImageCodecs.decodeFile(path));
-		#elseif ((!lime_flight && lime) && !(js && html5))
+		#elseif (lime && !(js && html5))
 		return fromImage(Image.fromFile(path));
 		#else
 		return null;
@@ -1375,7 +1372,7 @@ class BitmapData implements IBitmapDrawable
 	}
 	#end
 
-	#if (lime_flight || lime)
+	#if lime
 	public static function fromImage(image:Image, transparent:Bool = true):BitmapData
 	{
 		if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return null;
@@ -1530,7 +1527,7 @@ class BitmapData implements IBitmapDrawable
 	@SuppressWarnings("checkstyle:Dynamic")
 	@:dox(hide) public function getSurface():#if lime CairoImageSurface #else Dynamic #end
 	{
-		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+		#if (lime && lime_cairo && flight >= "0.6.0" && (hl || cpp))
 		if (!readable || __bitmap == null || width == 0 || height == 0) return null;
 		if (__cairoView == null) __cairoView = new openfl.display._internal.BitmapCairoView(this);
 		else __cairoView.exchange();
@@ -1548,7 +1545,7 @@ class BitmapData implements IBitmapDrawable
 		if (!__isValid || context == null) return null;
 		final current = __texture != null && __texture.__context == context;
 		if (!readable || __bitmap == null) return current ? __texture : null;
-		#if (lime_flight && lime_cairo && flight >= "0.6.0" && (hl || cpp))
+		#if (lime && lime_cairo && flight >= "0.6.0" && (hl || cpp))
 		if (__cairoView != null) __cairoView.exchange();
 		#end
 
@@ -1560,7 +1557,7 @@ class BitmapData implements IBitmapDrawable
 		final version:Null<Float> = #if openfl_flight_native_host FlightBitmap.getVersion(__bitmap) #elseif js __bitmap.version #else null #end;
 		if (version == null || version != __textureVersion)
 		{
-			#if (openfl_power_of_two && ((!lime_flight && lime) || (js && html5) || openfl_flight_native_host))
+			#if (openfl_power_of_two && ((js && html5) || openfl_flight_native_host))
 			if (__texture.__glTexture != null)
 			{
 				// Keep the logical RectangleTexture size. The bitmap quad uses
