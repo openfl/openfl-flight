@@ -22,7 +22,9 @@ class FlightDefines
 		// OpenAL Soft's capture, only for an application that captures. Lime's tools define tools for the
 		// application's build too, so this comes first
 		if ((Context.defined("hl") || Context.defined("cpp")) && !Context.defined("nocffi")) CaptureMacro.register();
-		if (Context.defined("tools") || Context.defined("flash")) return;
+		// A build through lime's tools (FlightPlatform) has the platform's defines already, as stock Lime's include.xml
+		// gives them; it sets lime-native or lime-html5 beside tools. Any other build, tools defined or not, gets them here
+		if ((Context.defined("tools") && (Context.defined("lime-native") || Context.defined("lime-html5"))) || Context.defined("flash")) return;
 
 		if (Context.defined("js"))
 		{

@@ -41,13 +41,14 @@ if (target !== 'web' && !provenance.source?.patches?.some(patch => patch.path ==
 
 // lime-flight as -lib lime gives it, and so as openfl-flight's haxelib, which depends on lime, has it: the lime define,
 // with lime's version, and lime's extraParams.hxml
-// lime's extraParams.hxml. The tools' project HXML has them already, as lime's tools write a haxelib's into it
+// lime's extraParams.hxml, and the tools define lime's command-line tools set (Assets reads it). The tools' project
+// HXML has them already, as lime's tools write a haxelib's into it
 const limeVersion = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8')).version;
 const projectHasLime = projectHxml != null && projectHxml !== '' && /(^|\n)\s*-D\s+lime=/u.test(readFileSync(path.resolve(projectHxml), 'utf8'));
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
   ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.5.3'] : []),
-  '-cp', path.join(root, 'src'), ...(projectHasLime ? [] : ['-D', `lime=${limeVersion}`, path.join(root, 'extraParams.hxml')]),
+  '-cp', path.join(root, 'src'), ...(projectHasLime ? [] : ['-D', `lime=${limeVersion}`, '-D', `tools=${limeVersion}`, path.join(root, 'extraParams.hxml')]),
   '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`,
   '-main', main, '-dce', 'full',
@@ -65,7 +66,9 @@ try {
     run(process.execPath, [path.join(root, 'tools/flight/bundle-flight-html5.mjs'), entry, path.join(output, 'app.mjs')], compilerDirectory);
     writeFileSync(path.join(output, 'index.html'), '<!doctype html>\n<meta charset="utf-8">\n<title>OpenFL app</title>\n<body><script type="module" src="./app.mjs"></script></body>\n');
   } else {
-    args.push('-D', 'desktop', '-D', 'openfl_flight_native_host');
+    // The platform define lime's tools set for the target (HXProject), which Lime's own code reads (System.openFile)
+    const platformDefine = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux';
+    args.push('-D', 'desktop', '-D', platformDefine, '-D', 'openfl_flight_native_host');
     prepareFlightRuntimeMacro(flight, compilerDirectory);
     args.push('-cp', compilerDirectory);
     // The desktop capabilities come from the one detector (lime._internal.flight.DesktopDefines), which openfl-flight's
