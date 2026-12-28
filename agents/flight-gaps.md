@@ -6031,3 +6031,12 @@ testAContextKeepsWhatWasGiven`). lime-flight's desktop window gave every SDL win
   all pass), and a Lime-only probe (`hardware="false" context="cairo"`) on HashLink and hxcpp whose screen capture
   shows the drawn quadrants in place and the right way up.
 
+
+## Browser draw of a cached source's opaqueBackground (2026-12-28)
+
+`BitmapData.draw` in the browser captures what the portable path refuses (vector content) through Flight's scene
+renderer, which draws the source as the cache root's content without its cache. Flash, and stock OpenFL's recorded
+HTML5 reference (`display/rendering-composition`, `bitmapDraw.cached`), draw the cache: its `opaqueBackground` fills
+the cache rectangle, the source's bounds plus one pixel rounded out. `BitmapData.__fillCacheBackground` paints that
+rectangle under the capture, as `PortableBitmapDraw.drawCache` does. Rotated and skewed draws keep the capture alone.
+Migration candidate: a capture in Flight that renders a cached root through its cache.

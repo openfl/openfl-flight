@@ -2554,7 +2554,9 @@ class BitmapData implements IBitmapDrawable
 		}
 		capture.restore();
 		restoreNode();
-		return fromCanvas(canvasText ? __textCaptureCanvas : __captureCanvas);
+		final captured = fromCanvas(canvasText ? __textCaptureCanvas : __captureCanvas);
+		if (captured != null && source.cacheAsBitmap && source.opaqueBackground != null) __fillCacheBackground(captured, source, matrix);
+		return captured;
 		#else
 		return null;
 		#end
@@ -2564,6 +2566,32 @@ class BitmapData implements IBitmapDrawable
 	{
 		return source.__objectTransform != null && !(@:privateAccess source.__objectTransform.__colorTransform.__isDefault(false));
 	}
+
+	#if openfl_flight_web
+	/**
+		Paints a drawn cacheAsBitmap source's opaqueBackground under its capture. The capture renders the cache root as
+		content, while Flash draws its cache: the background fills the cache's own rectangle, its bounds plus one pixel
+		rounded out, as the portable path's cache does (PortableBitmapDraw.drawCache).
+	**/
+	@:noCompletion private static function __fillCacheBackground(captured:BitmapData, source:DisplayObject, matrix:Matrix):Void
+	{
+		final placement = matrix == null ? new Matrix() : matrix;
+		// Rotated and skewed caches cover a rotated rectangle, which the capture's own pixels cannot place
+		if (placement.b != 0 || placement.c != 0) return;
+		final basis = placement.clone();
+		basis.tx = basis.ty = 0;
+		final bounds = new Rectangle();
+		source.__getFilterBounds(bounds, basis);
+		final left = (bounds.x > 0 ? Math.ceil(bounds.x) : Math.floor(bounds.x)) + Math.round(placement.tx);
+		final top = (bounds.y > 0 ? Math.ceil(bounds.y) : Math.floor(bounds.y)) + Math.round(placement.ty);
+		final area = new Rectangle(left, top, Math.ceil(bounds.width + 1), Math.ceil(bounds.height + 1)).intersection(captured.rect);
+		if (area.isEmpty()) return;
+		final background = new BitmapData(Std.int(area.width), Std.int(area.height), true, 0xFF000000 | source.opaqueBackground);
+		background.copyPixels(captured, area, new Point(), null, null, true);
+		captured.copyPixels(background, background.rect, new Point(area.x, area.y));
+		background.dispose();
+	}
+	#end
 
 	#if cpp @:unreflective #end
 	@:noCompletion private function __drawBitmapDisplayTree(destination:FlightBitmapHandle, source:DisplayObject, parentMatrix:Matrix, parentAlpha:Float,
