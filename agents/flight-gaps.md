@@ -980,8 +980,17 @@ The image paths Lime serves through CFFI are served from Flight:
   lime-flight ends the file at that marker and decodes again. Upstream candidate: the same in Flight's decoder.
 - Carried from Lime 8.4 unchanged: the BMP encoder (rows padded to four bytes, icon AND masks to 32 bits), the
   `RGBA`, `ARGB` and `BGRA` premultiply and unmultiply rounding, `ImageBuffer.clone`, and `Image.copyChannel`,
-  `resize`, `scroll` and `setPixel`. `RGBA` keeps Flight's `PixelAlpha.multiplier16` table where 8.4 still uses
-  its 16-bit table.
+  `resize`, `scroll` and `setPixel`. `RGBA` keeps the `__alpha16` table 8.4 declares, but, as 8.4, no premultiply
+  reads it.
+- **Premultiply rounding as Lime 8.4.0 (2026-12-28).** Lime 8.4.0 premultiplies each channel as
+  `(c * a + 127) / 255` and unmultiplies as `(c * 255 + a / 2) / a`, at most 255, in `RGBA.hx` and in its native
+  `RGBA.h` (fill, filters), where 8.3.2 truncated through a 16-bit table. openfl-flight's `BitmapData`
+  (`setPixel32`, `fillRect`, `colorTransform`, filter writes, straight-alpha regions) and the `desktop-bitmap`
+  overlay's transfers and composite (`BitmapData.draw` of a bitmap) used the 8.3.2 table. They now round as 8.4.0,
+  through `PixelAlpha.multiply`/`unmultiply` and `premultiply_channel` in the overlay. Probe
+  (`evidence/sweep/ImageProbe.hx`, hl): `setPixel32(1, 0, 0x21FF6543)` reads `21FF6446` and draws `21FF6446`, as
+  stock OpenFL 9.5.3 on Lime 8.4.0, where it read `21FF643E` and drew `21FF5D3E`. Flash also stores premultiplied
+  pixels; no fixture or Flash reference here pins the low bits, so stock decides.
 
 - **Flight feedback (JPEG rounding):** Flight's JPEG decoder gives different pixel values from libjpeg-turbo,
   Lime's decoder, so `graphics.ImageDecodeOutputTest`'s pinned outputs (CRCs of libjpeg-turbo's pixels) differed

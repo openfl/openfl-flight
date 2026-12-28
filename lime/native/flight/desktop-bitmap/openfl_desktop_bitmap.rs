@@ -67,13 +67,21 @@ fn pixel_rows(bitmap: &Bitmap, region: &BitmapRegion, columns: usize, rows: usiz
     (end <= bitmap.data.len()).then_some((start, stride, length))
 }
 
+// Lime 8.4.0's unmultiply: rounded to the nearest, and at most 255
 #[inline]
 fn straight_channel(value: u8, alpha: u8) -> f32 {
     if alpha == 0 || alpha == 255 {
         f32::from(value)
     } else {
-        (f64::from(value) * (255.0 / f64::from(alpha))).round().min(255.0) as f32
+        let alpha = u32::from(alpha);
+        ((u32::from(value) * 255 + (alpha >> 1)) / alpha).min(255) as f32
     }
+}
+
+// Lime 8.4.0's premultiply: each channel rounded to the nearest
+#[inline]
+fn premultiply_channel(color: u8, alpha: u8) -> u8 {
+    ((u32::from(color) * u32::from(alpha) + 127) / 255) as u8
 }
 
 fn straight_channels() -> &'static [[u8; 256]; 256] {
@@ -119,12 +127,11 @@ fn composite_pixel(dest: &mut [u8; 4], source: &[u8; 4], opaque: bool) {
         return;
     }
     let alpha = if opaque { 255 } else { (output_alpha * 255.0).round() as u8 };
-    let scale = (u32::from(alpha) * 65536).div_ceil(255);
     for (dest, source) in dest[..3].iter_mut().zip(&source[..3]) {
         let s = straight_channel(*source, source_alpha);
         let d = straight_channel(*dest, dest_alpha);
         let result = ((s * sa + d * da * (1.0 - sa)) / output_alpha).round() as u8;
-        *dest = ((u32::from(result) * scale) >> 16) as u8;
+        *dest = if alpha == 255 { result } else { premultiply_channel(result, alpha) };
     }
     dest[3] = alpha;
 }
@@ -251,10 +258,9 @@ fn transfer_row(dest: &mut [u8], source: &[u8], transfer: BitmapTransfer) {
         BitmapTransfer::Premultiplied => {
             for [red, green, blue, alpha] in dest.as_chunks_mut::<4>().0 {
                 if *alpha == 255 { continue; }
-                let scale = (u32::from(*alpha) * 65536).div_ceil(255);
-                *red = ((u32::from(*red) * scale) >> 16) as u8;
-                *green = ((u32::from(*green) * scale) >> 16) as u8;
-                *blue = ((u32::from(*blue) * scale) >> 16) as u8;
+                *red = premultiply_channel(*red, *alpha);
+                *green = premultiply_channel(*green, *alpha);
+                *blue = premultiply_channel(*blue, *alpha);
             }
         }
         BitmapTransfer::Opaque => {
@@ -314,8 +320,7 @@ fn round_byte(value: f32) -> u8 {
 
 #[inline]
 fn premultiply_sampled(color: u8, alpha: u8) -> u8 {
-    let scale = (u32::from(alpha) * 65536).div_ceil(255);
-    ((u32::from(color) * scale) >> 16) as u8
+    premultiply_channel(color, alpha)
 }
 
 #[inline]

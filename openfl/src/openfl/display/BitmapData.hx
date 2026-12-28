@@ -760,10 +760,9 @@ class BitmapData implements IBitmapDrawable
 			if (na == 0) r = g = b = 0;
 			else if (na != 255)
 			{
-				final k = lime._internal.flight.PixelAlpha.multiplier16(na);
-				r = (r * k) >> 16;
-				g = (g * k) >> 16;
-				b = (b * k) >> 16;
+				r = lime._internal.flight.PixelAlpha.multiply(r, na);
+				g = lime._internal.flight.PixelAlpha.multiply(g, na);
+				b = lime._internal.flight.PixelAlpha.multiply(b, na);
 			}
 			bytes.set(at, r);
 			bytes.set(at + 1, g);
@@ -2219,10 +2218,9 @@ class BitmapData implements IBitmapDrawable
 				{
 					final alpha = pixels.get(offset + 3);
 					if (alpha == 0xFF) continue;
-					final scale = PixelAlpha.multiplier16(alpha);
-					pixels.set(offset, (pixels.get(offset) * scale) >> 16);
-					pixels.set(offset + 1, (pixels.get(offset + 1) * scale) >> 16);
-					pixels.set(offset + 2, (pixels.get(offset + 2) * scale) >> 16);
+					pixels.set(offset, PixelAlpha.multiply(pixels.get(offset), alpha));
+					pixels.set(offset + 1, PixelAlpha.multiply(pixels.get(offset + 1), alpha));
+					pixels.set(offset + 2, PixelAlpha.multiply(pixels.get(offset + 2), alpha));
 				}
 			}
 		}
@@ -2646,21 +2644,20 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (alpha == 0) return 0;
 		if (alpha == 0xFF) return component;
-		var alpha16 = PixelAlpha.multiplier16(alpha);
-		return (component * alpha16) >> 16;
+		// Rounded to the nearest, as Lime 8.4.0 premultiplies
+		return lime._internal.flight.PixelAlpha.multiply(component, alpha);
 	}
 
 	#if (openfl_flight_native_host || (lime_cffi && !js))
 	private static function __premultiplyNativePixel(pixel:Int):Int
 	{
-		// Lime's native fill and image filtering use a fixed-point multiplier with a one-byte bias.
+		// Lime 8.4.0's native fill and image filtering round each channel to the nearest
 		final alpha = pixel & 0xFF;
 		if (alpha == 0) return 0;
 		if (alpha == 0xFF) return pixel;
-		final multiplier = (alpha + 1) * 257;
-		final red = ((pixel >>> 24) * multiplier) >>> 16;
-		final green = ((pixel >>> 16 & 0xFF) * multiplier) >>> 16;
-		final blue = ((pixel >>> 8 & 0xFF) * multiplier) >>> 16;
+		final red = lime._internal.flight.PixelAlpha.multiply(pixel >>> 24, alpha);
+		final green = lime._internal.flight.PixelAlpha.multiply(pixel >>> 16 & 0xFF, alpha);
+		final blue = lime._internal.flight.PixelAlpha.multiply(pixel >>> 8 & 0xFF, alpha);
 		return (red << 24) | (green << 16) | (blue << 8) | alpha;
 	}
 	#end
@@ -2678,12 +2675,8 @@ class BitmapData implements IBitmapDrawable
 
 	@:noCompletion private static function __unpremultiplyComponent(component:Int, alpha:Int):Int
 	{
-		#if openfl_flight_native_host
-		// Lime's RGBA reader multiplies by the reciprocal before rounding the channel.
-		return Std.int(Math.min(255, Math.round(component * (255.0 / alpha))));
-		#else
-		return Std.int(Math.min(255, Math.round(component * 255 / alpha)));
-		#end
+		// Rounded to the nearest, as Lime 8.4.0's RGBA reader unmultiplies
+		return lime._internal.flight.PixelAlpha.unmultiply(component, alpha);
 	}
 
 	@:noCompletion private function __wholeRegion(rect:Rectangle, left:Int, top:Int, regionWidth:Int, regionHeight:Int):Bool

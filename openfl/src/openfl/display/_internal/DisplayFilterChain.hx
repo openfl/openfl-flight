@@ -236,14 +236,13 @@ class DisplayFilterChain
 
 	private static function premultiplyNative(pixel:Int):Int
 	{
-		// Lime's native fill and image filtering use a fixed-point multiplier with a one-byte bias.
+		// Lime 8.4.0's native fill and image filtering round each channel to the nearest
 		final alpha = pixel & 0xFF;
 		if (alpha == 0) return 0;
 		if (alpha == 0xFF) return pixel;
-		final multiplier = (alpha + 1) * 257;
-		final red = ((pixel >>> 24) * multiplier) >>> 16;
-		final green = ((pixel >>> 16 & 0xFF) * multiplier) >>> 16;
-		final blue = ((pixel >>> 8 & 0xFF) * multiplier) >>> 16;
+		final red = lime._internal.flight.PixelAlpha.multiply(pixel >>> 24, alpha);
+		final green = lime._internal.flight.PixelAlpha.multiply(pixel >>> 16 & 0xFF, alpha);
+		final blue = lime._internal.flight.PixelAlpha.multiply(pixel >>> 8 & 0xFF, alpha);
 		return (red << 24) | (green << 16) | (blue << 8) | alpha;
 	}
 
