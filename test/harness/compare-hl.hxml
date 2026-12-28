@@ -1,10 +1,6 @@
-test/harness/common-base.hxml
--cp openfl/src
--cp lime/src
--lib flight
---macro openfl.utils._internal.ExtraParamsMacro.include()
+# The harness's defines for a native compare, which test/harness/compare-native.sh passes to lime's app builder
+# (lime/tools/flight/build-flight-app.mjs) with lime-flight's own Flight package
+-D desktop
 -D openfl
 -D harness_compare
--dce full
--D harness_package=geom
--hl build/test/harness-hl.hl
+--macro openfl.utils._internal.ExtraParamsMacro.include()

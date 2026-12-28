@@ -473,16 +473,13 @@ class EventAdvancedScenario
 
 	private static function setWindowSize(stage:Stage, width:Int, height:Int):Void
 	{
-		#if openfl_flight_native_host
-		// ScenarioWindow has no desktop host to acknowledge a resize request.
-		@:privateAccess stage.window.__width = width;
-		@:privateAccess stage.window.__height = height;
-		#elseif harness_capture
+		#if harness_capture
 		Reflect.setField(stage.window, "__width", width);
 		Reflect.setField(stage.window, "__height", height);
 		#else
-		stage.window.width = width;
-		stage.window.height = height;
+		// ScenarioWindow's host reports the size set here, with no resize request to acknowledge
+		@:privateAccess stage.window.__width = width;
+		@:privateAccess stage.window.__height = height;
 		#end
 	}
 

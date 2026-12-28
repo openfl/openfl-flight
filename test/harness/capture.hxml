@@ -1,4 +1,4 @@
 test/harness/common.hxml
--lib lime:8.3.2
--lib openfl:9.5.2
+-lib lime:8.4.0
+-lib openfl:9.5.3
 -D harness_capture

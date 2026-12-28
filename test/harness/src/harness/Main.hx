@@ -59,6 +59,13 @@ class Main {
 			} catch (error:Dynamic) {
 				failures++;
 				Host.println('FAIL ${scenario.name}: ${Std.string(error)}');
+				// Where the failure is an exception rather than a fixture difference, where it was thrown
+				#if harness_stack
+				#if js
+				if (error != null && untyped error.stack != null) Host.println('STACK ${scenario.name} ' + untyped error.stack);
+				#end
+				Host.println('STACK ${scenario.name} ' + haxe.CallStack.toString(haxe.CallStack.exceptionStack()));
+				#end
 				// Lists every differing path when a fixture change, such as a Flash divergence, touches many fields.
 				#if harness_dump_actual
 				if (actual != null) Host.println('ACTUAL ${scenario.name} ${haxe.Json.stringify(actual)}');

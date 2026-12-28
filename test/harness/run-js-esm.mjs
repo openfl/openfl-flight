@@ -82,6 +82,8 @@ function hxml(file, root) {
   return args;
 }
 const args = hxml(path.join(adapter, 'test/harness/compare-js-esm.hxml'), adapter);
+// HARNESS_DEFINES adds defines for a diagnostic run, such as harness_stack
+for (const define of (process.env.HARNESS_DEFINES ?? '').split(/[\s,]+/u).filter(Boolean)) args.push('-D', define);
 const neutral = mkdtempSync(path.join(os.tmpdir(), 'openfl-flight-esm-'));
 try {
   run(haxe, args, neutral, path.join(output, 'compile.log'));

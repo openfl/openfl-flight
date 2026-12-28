@@ -1,11 +1,8 @@
-test/harness/common-base.hxml
--cp openfl/src
--cp lime/src
--lib flight
---macro openfl.utils._internal.ExtraParamsMacro.include()
+# The hxcpp compare's defines: compare-hl.hxml's, with null pointer checks that throw a catchable error and stack
+# traces, so a compare reports every scenario. test/harness/compare-native.sh passes them to lime's app builder
+-D desktop
 -D openfl
 -D harness_compare
--dce full
 -D HXCPP_CHECK_POINTER
 -D HXCPP_STACK_TRACE
--cpp build/test/harness-cpp
+--macro openfl.utils._internal.ExtraParamsMacro.include()

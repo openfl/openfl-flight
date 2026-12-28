@@ -19,6 +19,9 @@ class SystemScenario {
 		if (internalLib != null && Reflect.field(internalLib, "current") == null) {
 			Reflect.setField(internalLib, "current", new MovieClip());
 		}
+		// A scenario's stage leaves Lib.current on it, with a window that has no backend to report a display
+		var current:MovieClip = internalLib == null ? null : Reflect.field(internalLib, "current");
+		if (current != null && current.parent != null) current.parent.removeChild(current);
 	}
 	#end
 
