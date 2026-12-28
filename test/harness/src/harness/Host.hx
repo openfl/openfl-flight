@@ -71,7 +71,10 @@ class Host {
 	}
 
 	public static function writeText(path:String, content:String):Void {
-		#if harness_browser_esm
+		#if (harness_browser_esm && harness_capture)
+		// A capture in the browser hands each fixture to its runner (test/harness/capture-html5.mjs) through the log
+		println('FIXTURE $path ' + haxe.Json.stringify(content));
+		#elseif harness_browser_esm
 		throw "Browser fixture runner only supports comparison";
 		#elseif (js && harness_node_esm)
 		NodeFs.writeFileSync(path, content);
@@ -81,7 +84,9 @@ class Host {
 	}
 
 	public static function createDirectory(path:String):Void {
-		#if harness_browser_esm
+		#if (harness_browser_esm && harness_capture)
+		// The runner writes the files
+		#elseif harness_browser_esm
 		throw "Browser fixture runner only supports comparison";
 		#elseif (js && harness_node_esm)
 		NodeFs.mkdirSync(path);

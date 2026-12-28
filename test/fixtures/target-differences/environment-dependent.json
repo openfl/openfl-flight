@@ -46,5 +46,25 @@
         "fixture.metrics.textWidth"
       ]
     }
+  },
+  "hl": {
+    "system/capabilities": {
+      "reason": "Stock OpenFL names the platform in Capabilities.manufacturer, os and the version prefix only when the build defines it: stock Lime 8.4.0 tools builds give \"OpenFL Linux\", the kernel name and release and LNX, an hxml build \"OpenFL\", an empty os and OFL (evidence/recapture-84). openfl-flight reports Flash Player 32,0,0,0 as the version (agents/flight-gaps.md, Flash Player compatibility version). EnvironmentDependent.capabilities checks the three agree.",
+      "keys": [
+        "fixture.capabilities.manufacturer",
+        "fixture.capabilities.os",
+        "fixture.capabilities.version"
+      ]
+    }
+  },
+  "cpp": {
+    "system/capabilities": {
+      "reason": "Stock OpenFL names the platform in Capabilities.manufacturer, os and the version prefix only when the build defines it: stock Lime 8.4.0 tools builds give \"OpenFL Linux\", the kernel name and release and LNX, an hxml build \"OpenFL\", an empty os and OFL (evidence/recapture-84). openfl-flight reports Flash Player 32,0,0,0 as the version (agents/flight-gaps.md, Flash Player compatibility version). EnvironmentDependent.capabilities checks the three agree.",
+      "keys": [
+        "fixture.capabilities.manufacturer",
+        "fixture.capabilities.os",
+        "fixture.capabilities.version"
+      ]
+    }
   }
 }
