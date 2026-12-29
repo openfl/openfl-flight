@@ -64,6 +64,25 @@ class FlightGeometryScope
 		return current;
 	}
 
+	/**
+		How many native values this thread's scope holds and how many calls are open on it, for the test that a throwing
+		call gives back what it took (test/geom-scope).
+	**/
+	public static function stats():{values:Int, open:Int}
+	{
+		#if target.threaded
+		var current = scopes.value;
+		#else
+		var current = scope;
+		#end
+		if (current == null) return {values: 0, open: 0};
+		return {
+			values: current.matrices.length + current.rectangles.length + current.vectors2.length + current.vectors3.length
+				+ current.vectors4.length,
+			open: Std.int(current.marks.length / 5)
+		};
+	}
+
 	public function close():Void
 	{
 		vector4Count = marks.pop();

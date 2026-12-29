@@ -687,38 +687,41 @@ private class Geometry
 		setMatrix(out, native.a, native.b, native.c, native.d, native.tx, native.ty);
 	}
 
+	// The scope's manual open and close below take no closure, as these run per sprite per frame (Flixel). Nothing
+	// between them may throw, or the scope's marks would stay pushed and every later call on the thread would take a
+	// fresh native slot: operands are read before open, the result after close.
 	private static function update(out:Matrix, source:Matrix, operation:Int, x:Float = 0, y:Float = 0):Void
 	{
-		// Called per sprite per frame by Flixel, so without a closure
+		if (operation < 0 || operation > 3) throw "Invalid native Matrix operation";
+		var sa = source.a; var sb = source.b; var sc = source.c; var sd = source.d; var stx = source.tx; var sty = source.ty;
 		var scope = NativeScope.open();
-		var native = from(scope, source);
-		var nativeOut = from(scope, source);
+		var native = scope.matrix(sa, sb, sc, sd, stx, sty);
+		var nativeOut = scope.matrix(sa, sb, sc, sd, stx, sty);
 		switch (operation)
 		{
 			case 0: flightRotateMatrix(nativeOut, native, x);
 			case 1: flightScaleMatrix(nativeOut, native, x, y);
 			case 2: flightTranslateMatrix(nativeOut, native, x, y);
-			case 3: flightTranslateMatrixByVectorXy(nativeOut, native, x, y);
-			default:
-				scope.close();
-				throw "Invalid native Matrix operation";
+			default: flightTranslateMatrixByVectorXy(nativeOut, native, x, y);
 		}
-		copyTo(out, nativeOut);
+		var ra = nativeOut.a; var rb = nativeOut.b; var rc = nativeOut.c; var rd = nativeOut.d; var rtx = nativeOut.tx; var rty = nativeOut.ty;
 		scope.close();
+		setMatrix(out, ra, rb, rc, rd, rtx, rty);
 	}
 
 	public static function multiplyMatrix(out:Matrix, a:Matrix, b:Matrix):Void
 	{
-		var scope = NativeScope.open();
-		// Snapshot both Haxe operands before allocating or mutating the output.
+		// Snapshot both Haxe operands before opening the scope or mutating the output (see update).
 		var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
 		var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
+		var scope = NativeScope.open();
 		var nativeA = scope.matrix(aa, ab, ac, ad, atx, aty);
 		var nativeB = scope.matrix(ba, bb, bc, bd, btx, bty);
 		var nativeOut = scope.matrix(1, 0, 0, 1, 0, 0);
 		flightMultiplyMatrix(nativeOut, nativeA, nativeB);
-		copyTo(out, nativeOut);
+		var ra = nativeOut.a; var rb = nativeOut.b; var rc = nativeOut.c; var rd = nativeOut.d; var rtx = nativeOut.tx; var rty = nativeOut.ty;
 		scope.close();
+		setMatrix(out, ra, rb, rc, rd, rtx, rty);
 	}
 
 	public static function equalsMatrix(a:Matrix, b:Matrix):Bool
@@ -735,12 +738,15 @@ private class Geometry
 
 	public static function inverseMatrix(out:Matrix, source:Matrix):Bool
 	{
+		// Operands before open, the result after close (see update)
+		var sa = source.a; var sb = source.b; var sc = source.c; var sd = source.d; var stx = source.tx; var sty = source.ty;
 		var scope = NativeScope.open();
-		var native = from(scope, source);
-		var nativeOut = from(scope, source);
+		var native = scope.matrix(sa, sb, sc, sd, stx, sty);
+		var nativeOut = scope.matrix(sa, sb, sc, sd, stx, sty);
 		var result = flightInverseMatrix(nativeOut, native);
-		copyTo(out, nativeOut);
+		var ra = nativeOut.a; var rb = nativeOut.b; var rc = nativeOut.c; var rd = nativeOut.d; var rtx = nativeOut.tx; var rty = nativeOut.ty;
 		scope.close();
+		setMatrix(out, ra, rb, rc, rd, rtx, rty);
 		return result;
 	}
 

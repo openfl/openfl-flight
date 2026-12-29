@@ -38,6 +38,9 @@ node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
 # Chromium's socket path must fit in a short TMPDIR.
 HARNESS_OUT="$out/harness-hl" bash test/harness/compare-native.sh hl
 HARNESS_OUT="$out/harness-cpp" bash test/harness/compare-native.sh cpp
+# A geom call that throws gives back the pooled Flight values it took (FlightGeometryScope), on both native targets
+GEOM_SCOPE_OUT="$out/geom-scope-hl" bash test/geom-scope/run.sh hl
+GEOM_SCOPE_OUT="$out/geom-scope-cpp" bash test/geom-scope/run.sh cpp
 harness_tmp=$(mktemp -d /tmp/hx.XXXXXX)
 TMPDIR="$harness_tmp" node test/harness/run-js-esm.mjs --flight-root "$FLIGHT_HX_ROOT" --package all \
   --browser "${CHROMIUM:-chromium}" --out-dir "$out/harness-esm"
