@@ -31,7 +31,7 @@ case $mode in
 			--lime84 "$SUITE_LIME84" --openfl-archive "$SUITE_PINS/openfl-9.5.3-source.tar.gz" \
 			--utest-archive "$SUITE_PINS/utest-1.13.2.zip" \
 			--library "hxp=${SUITE_HXP:-$SUITE_PINS/hxp.zip}" --library "format=${SUITE_FORMAT:-$SUITE_PINS/format.zip}" \
-			--library "hxcpp=$SUITE_HXCPP" --chromium "$CHROMIUM" --flight-sdk "$FLIGHT_WEB_PACKAGE" \
+			--library "hxcpp=$SUITE_HXCPP" --chromium "$CHROMIUM" \
 			--flight-hx "$FLIGHT_HX_ROOT" --stock-results "$STOCK_CHROMIUM_RESULTS"
 		;;
 	demos)

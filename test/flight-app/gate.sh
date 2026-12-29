@@ -5,6 +5,7 @@ set -eu
 : "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
 : "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
+: "${SUITE_PINS:?Set SUITE_PINS to the directory of OpenFL suite archives pinned in test/harness/vendored-sources.json}"
 
 cd "$(dirname "$0")/../.."
 # The gate takes the three registrations a user makes (README, Get started): openfl and lime from this clone and
@@ -41,6 +42,17 @@ harness_tmp=$(mktemp -d /tmp/hx.XXXXXX)
 TMPDIR="$harness_tmp" node test/harness/run-js-esm.mjs --flight-root "$FLIGHT_HX_ROOT" --package all \
   --browser "${CHROMIUM:-chromium}" --out-dir "$out/harness-esm"
 rm -rf "$harness_tmp"
+# Lime 8.4.0's own unit suite on lime-flight, every case stock passes in the committed stock results (recorded with
+# OpenAL Soft's null output), on HashLink and hxcpp with SDL's dummy output, so audio plays on both sides
+LIME_UNIT_OUT="$out/lime-unit-hl" bash test/harness/lime/gate-unit.sh hl
+LIME_UNIT_OUT="$out/lime-unit-cpp" bash test/harness/lime/gate-unit.sh cpp
+# OpenFL 9.5.3's own utest suite, every project, against the committed stock results of the matching runtime:
+# openfl-flight on SDL HashLink, SDL hxcpp and Chromium, and stock OpenFL over lime-flight in Chromium (the npm route
+# runs below, once the package is built)
+bash test/harness/openfl-suite/gate-suite.sh flight-sdl-hl "$out/openfl-suite-hl"
+bash test/harness/openfl-suite/gate-suite.sh flight-sdl-cpp "$out/openfl-suite-cpp"
+$browser_display bash test/harness/openfl-suite/gate-suite.sh flight-chromium "$out/openfl-suite-chromium"
+$browser_display bash test/harness/openfl-suite/gate-suite.sh flight-lime-chromium "$out/openfl-suite-lime-chromium"
 # Stock OpenFL 9.5.3 over lime-flight through the lime tools: the generated entry code must compile against stock
 # OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
 # on HashLink and hxcpp
@@ -385,6 +397,7 @@ node scripts/npm/build.mjs "$FLIGHT_HX_ROOT" "$OPENFL_NPM_REFERENCE" "$out/npm"
 npm_api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/npm-public-api-diff.txt" --npm-artifact "$out/npm" || npm_api_status=$?
 node scripts/npm/smoke.cjs "$out/npm"
+OPENFL_FLIGHT_NPM="$out/npm" $browser_display bash test/harness/openfl-suite/gate-suite.sh flight-npm-esm "$out/openfl-suite-npm"
 node scripts/npm/build-swc.mjs "$out/npm"
 $browser_display node scripts/npm/check-royale.mjs "$out/npm"
 $browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \

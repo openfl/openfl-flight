@@ -3,7 +3,7 @@
 The two [vendored test trees](vendor) are byte copies of their upstream
 `tests/` directories. [Source pins](../vendored-sources.json) record the
 OpenFL source archives, utest, and the stock Lime 8.4 release and dependencies.
-The runner checks the archives and the installed Lime 8.3.2 source digest.
+The runner checks each archive against its pinned hash.
 Each build checks the actual OpenFL, Lime, and utest class paths. The runner
 copies the selected projects to disposable directories. A wrapper includes
 the original `project.xml` and supplies a deterministic output directory and
@@ -31,11 +31,21 @@ python3 "$suite" 9.5.3 stock-hl build/openfl-suite/geom-stock geom \
   --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP"
 
 python3 "$suite" 9.5.3 flight-sdl-hl build/openfl-suite/geom-flight geom \
-  --lime84 "$SUITE_LIME84" --flight-sdk "$SUITE_FLIGHT_DESKTOP" \
+  --lime84 "$SUITE_LIME84" --flight-hx "$FLIGHT_HX_ROOT" \
   --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
   --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP" \
   --stock-results build/openfl-suite/geom-stock/results.json
 ```
+
+The gate runs every 9.5.3 project with `gate-suite.sh <route> <output>` on `flight-sdl-hl`, `flight-sdl-cpp`,
+`flight-chromium`, `flight-lime-chromium` and `flight-npm-esm`, each against the stock results committed in
+`stock/9.5.3-stock-<runtime>.json` (the browser routes pair with `stock-chromium`). Those are this runner's
+`results.json` from a stock route over every project, regenerated only on a re-pin. `SUITE_PINS` names the directory
+of pinned archives; Flight routes take the flight-hx clone registered as `flight` (`--flight-hx`, default
+`FLIGHT_HX_ROOT`), from which lime-flight's tools build their own Flight binary, as for any application, and a Flight
+HashLink export runs on the runtime lime-flight ships beside it. A project stock gives no usable report on is listed but does
+not gate, since stock passes nothing there: `functional` does not build on any 9.5.3 route, and `nativewindow` exits
+before reporting in Chromium.
 
 The native route names cover `stock-hl`, `stock-cpp`, `flight-sdl-hl`,
 `flight-sdl-cpp`, `flight-winit-hl` and `flight-winit-cpp`. Browser route names

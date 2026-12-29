@@ -251,6 +251,17 @@ def compare(args):
         raise SystemExit(1)
 
 
+def record(args):
+    # The stock results the gate compares against, one LIME_UNIT row per case with the environment's skips already
+    # folded in, so the committed file is the stock behaviour and nothing else (regenerated only on a re-pin)
+    rows = records(args.stock_log)
+    lines = [PREFIX + json.dumps(row, sort_keys=True) for _, row in sorted(rows.items())]
+    lines.append(PREFIX + json.dumps({"complete": True}))
+    args.output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    states = Counter(row["state"] for row in rows.values())
+    print(f"Recorded {len(rows)} stock results in {args.output}: " + ", ".join(f"{n} {state}" for state, n in sorted(states.items())))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -270,6 +281,10 @@ def main():
     gate.add_argument("flight_log", type=Path, nargs="?")
     gate.add_argument("--classes", default=".", help="regular expression over tested classes")
     gate.set_defaults(action=compare)
+    keep = commands.add_parser("record", help="write a stock log's results in the form committed for the gate")
+    keep.add_argument("stock_log", type=Path)
+    keep.add_argument("output", type=Path)
+    keep.set_defaults(action=record)
     args = parser.parse_args()
     args.action(args)
 

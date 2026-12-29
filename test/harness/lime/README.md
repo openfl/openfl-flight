@@ -115,6 +115,24 @@ SDL_AUDIO_DRIVER=dummy xvfb-run -a haxelib run lime test linux -hl -release -Dtr
 python3 test/harness/lime/check-unit.py compare "$STOCK_LOG" "$FLIGHT_LOG"
 ```
 
+The gate runs this as `test/harness/lime/gate-unit.sh <hl|cpp>`, against the stock results committed in
+`stock/lime-8.4.0-hl.log` and `stock/lime-8.4.0-cpp.log`. Those are recorded from full stock runs with
+`check-unit.py record <stock log> <output>`, which keeps one result per case with the environment's skips folded in,
+and are regenerated only on a re-pin, as fixtures are. The script exits non-zero when a stock-passing case fails or
+reports nothing, unless `not-applicable.json` lists it.
+
+Stock's hxcpp run cannot get past these cases on this machine, so its reference is a run prepared without them
+(`--exclude` for each case, and `--classes '^(?!graphics\.ImageFlatPrimTest$)'` for the class), and they have no
+stock result (2026-12-28):
+
+- segmentation fault: `net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread` and
+  `media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone` (both pass on stock HashLink and stay
+  gated there);
+- no further result for 86 minutes, three times, in three cases of `graphics.ImageFlatPrimTest`
+  (`testUnmultiplyAlphaGivesWhatTheObjectPrimGives`, `testThresholdGivesWhatTheObjectPrimGives` and, with those two
+  excluded, `testSetPixelsGivesWhatTheObjectPrimGives`), so the class is left out;
+- "Memory exhausted": `net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`, as in the recovery run below.
+
 Both runs have an audio output that plays, so the audio cases are exercised on both sides (review ruling,
 2026-12-28). A machine with no working sound output gives stock no device at all: OpenAL Soft leaves out its null
 output unless `ALSOFT_DRIVERS` names it, and the audio cases then pass without playing. `ALSOFT_DRIVERS=null` gives

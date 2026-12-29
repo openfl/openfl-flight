@@ -203,3 +203,28 @@ it ends the suite on hxcpp. Proposal: on hxcpp, let one thread force the
 collections, or run the case in its own child process as proposed under
 "Isolate native collection tests", until hxcpp collects safely from several
 threads at once.
+
+## Stock Lime 8.4.0's suite stops on hxcpp
+
+On Linux with hxcpp, stock Lime 8.4.0's own suite ends in a segmentation fault
+in two cases, each time it reaches them (2026-12-28, SDL's dummy audio output
+and OpenAL Soft's null output, as `test/harness/lime/README.md` runs it):
+
+- `net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread`
+- `media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone`
+
+Others stop it another way. `graphics.ImageFlatPrimTest` gives no further
+result for 86 minutes in `testUnmultiplyAlphaGivesWhatTheObjectPrimGives`; with
+that case excluded it stalls in `testThresholdGivesWhatTheObjectPrimGives`, and
+with both excluded in `testSetPixelsGivesWhatTheObjectPrimGives`.
+`net.CURLEasyTest.testPostFieldsLastUntilTheTransfer` ends the run with
+"Memory exhausted" in its forced collections. The reference run leaves out the
+three cases and the image class.
+
+The two segfaulting cases pass on stock HashLink. Both involve collection: a transfer on another
+thread while the collector runs, and OpenAL objects deleted and then finalized
+later. No backtrace was taken (no debugger on this machine), so the crashing
+frame is unknown. The gate's reference run excludes them
+(`check-unit.py prepare --exclude`), so the hxcpp suite reaches the cases after
+them. Proposal: run each in its own child process, as proposed under "Isolate
+native collection tests", and look at the finalizers both rely on.

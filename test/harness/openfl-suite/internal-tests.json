@@ -481,5 +481,90 @@
     "member": "readPixels",
     "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp"],
     "reason": "requires openfl.display.Window to be a lime.ui.Window (readPixels returning a Lime Image); openfl-flight supports that relationship only through a shared base type when an acceptance target needs it, and none does"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_image",
+    "member": "image",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "bitmapdata",
+    "file": "src/BitmapDataTest.hx",
+    "case": "BitmapDataTest.test_fromImage",
+    "member": "fromImage",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "filesystem",
+    "file": "src/FileTest.hx",
+    "case": "FileTest",
+    "kind": "class",
+    "member": "openfl.events.FileListEvent",
+    "routes": ["flight-npm-esm"],
+    "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "socket",
+    "file": "src/DatagramSocketTest.hx",
+    "case": "DatagramSocketTest",
+    "kind": "class",
+    "member": "openfl.net.DatagramSocket",
+    "routes": ["flight-npm-esm"],
+    "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "displayobject",
+    "file": "src/InteractiveObjectTest.hx",
+    "case": "InteractiveObjectTest",
+    "kind": "class",
+    "member": "lime.ui.Touch",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window and lime.ui.Touch input)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "textfield",
+    "file": "src/TextFieldRestrictTest.hx",
+    "case": "TextFieldRestrictTest",
+    "kind": "class",
+    "member": "openfl.text._internal.TextEngine",
+    "routes": ["flight-npm-esm"],
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_mouseDownAndMouseUpEventAtSamePosition",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_mouseDownMouseMoveAndMouseUpEvent",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.5.3",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_setSelectionBetweenMouseDownAndMouseUp",
+    "member": "window",
+    "routes": ["flight-npm-esm"],
+    "reason": "requires Lime (Stage.window)"
   }
 ]

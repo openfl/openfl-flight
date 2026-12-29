@@ -39,8 +39,9 @@ def arguments():
     parser.add_argument("--utest-archive", type=Path, required=True, help="pinned utest 1.13.2 zip")
     parser.add_argument("--library", action="append", default=[], metavar="NAME=PATH",
                         help="local Haxelib dependency root, repeat for hxcpp, hxp, format and target dependencies")
-    parser.add_argument("--flight-sdk", type=Path, help="extracted Flight SDK for the selected target")
-    parser.add_argument("--flight-hx", type=Path, help="pinned Flight-hx checkout for browser builds")
+    parser.add_argument("--flight-hx", type=Path, default=os.environ.get("FLIGHT_HX_ROOT"),
+                        help="the pinned flight-hx clone registered as flight, as a user registers it; lime-flight's "
+                             "tools build Flight's desktop binary from it (default FLIGHT_HX_ROOT)")
     parser.add_argument("--npm-reference", type=Path, help="pinned OpenFL 9.5.2 npm archive for Haxe externs")
     parser.add_argument("--npm-package", type=Path, help="built OpenFL npm package containing lib-esm")
     parser.add_argument("--stock-results", type=Path, help="paired stock results.json")
@@ -88,7 +89,17 @@ def prepare(options, work):
     if stock or options.route == "flight-lime-chromium":
         archive_check(options.openfl_archive, PINS[EDITIONS[options.edition]]["sha256"])
         with tarfile.open(options.openfl_archive) as source:
-            source.extractall(root, members=(entry for entry in source if entry.name.split("/")[0] != "tests"), filter="data")
+            # GitHub's source archives hold one top folder (openfl-9.5.3/); the library is what is inside it
+            top = {entry.name.split("/")[0] for entry in source}
+            prefix = top.pop() + "/" if len(top) == 1 else ""
+            members = []
+            for entry in source:
+                name = entry.name.removeprefix(prefix)
+                if not name or name == entry.name and prefix or name.split("/")[0] == "tests":
+                    continue
+                entry.name = name
+                members.append(entry)
+            source.extractall(root, members=members, filter="data")
     elif npm:
         archive_check(options.npm_reference, PINS["OpenFL suite npm reference"]["sha256"])
         if not options.npm_package or not options.flight_hx:
@@ -136,18 +147,20 @@ def prepare(options, work):
     env = os.environ.copy()
     env.update(HAXELIB_PATH=str(registry),
                SDL_AUDIODRIVER="dummy", SDL_AUDIO_DRIVER="dummy", SDL_VIDEODRIVER="x11", SDL_VIDEO_DRIVER="x11")
-    if options.route.endswith("-hl"):
+    if stock and options.route.endswith("-hl"):
+        # Stock runs on the HashLink Lime ships. lime-flight's HashLink export carries its own runtime (libhl and the
+        # launcher beside the application), as any lime-flight application does, so a Flight route adds none.
         runtime = lime84 / "templates/bin/hl/Linux64"
         for name in ("PATH", "LD_LIBRARY_PATH"):
             env[name] = os.pathsep.join([str(runtime), *filter(None, [env.get(name)])])
     if not stock and not npm:
-        if options.flight_sdk is None:
-            raise ValueError("Pass --flight-sdk for Flight routes")
-        sdk = options.flight_sdk.resolve()
-        register(registry, "flight", sdk)
-        env["FLIGHT_DESKTOP_HAXELIB"] = str(sdk)
-        if options.flight_hx:
-            env["FLIGHT_HX_ROOT"] = str(options.flight_hx.resolve())
+        # The three registrations a user makes: openfl and lime from this clone, flight the pinned flight-hx clone.
+        # lime-flight's tools build their own Flight binary from it, as for any application (no separate SDK).
+        if options.flight_hx is None:
+            raise ValueError("Pass --flight-hx (or set FLIGHT_HX_ROOT) for Flight routes")
+        flight_hx = Path(options.flight_hx).resolve()
+        register(registry, "flight", flight_hx)
+        env["FLIGHT_HX_ROOT"] = str(flight_hx)
     if npm and not (options.npm_package / "lib/openfl/Lib.hx").is_file():
         raise ValueError("The npm package has no Haxe externs; rebuild it with scripts/npm/build.mjs")
     # The npm route compiles against the Haxe externs the built package ships, derived from the checked archive.
@@ -530,8 +543,10 @@ def main():
             else:
                 strip_internal_tests(root / "tests" / name, name, internals)
                 result = run_project(options, root / "tests" / name, roots, env, output)
+            stock_usable = True
             if paired:
                 stock = paired["projects"][name]
+                stock_usable = stock.get("reported") and not stock.get("reportError")
                 if options.route == "flight-npm-esm" and result["buildExit"]:
                     result["comparisonUnavailable"] = "Project did not build against the npm ESM package"
                 elif stock.get("reported") and not stock.get("reportError"):
@@ -539,11 +554,13 @@ def main():
                                                     build_defines(root / "tests" / name))
                     failed |= bool(result["comparison"]["failures"])
                 else:
+                    # Stock passes nothing here to hold Flight to (it does not build or
+                    # report on this route), so the project is shown but does not gate.
                     result["comparisonUnavailable"] = "Stock produced no usable utest report"
-                    failed = True
-            failed |= bool(result["buildExit"] or result.get("reportError"))
-            if not result.get("reported"):
-                failed |= bool(result.get("runtimeExit"))
+            if stock_usable:
+                failed |= bool(result["buildExit"] or result.get("reportError"))
+                if not result.get("reported"):
+                    failed |= bool(result.get("runtimeExit"))
             summary["projects"][name] = result
             (output / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
             passed = sum(case["status"] == "pass" for case in result["cases"])
