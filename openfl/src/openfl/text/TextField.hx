@@ -165,7 +165,27 @@ class TextField extends InteractiveObject
 	#if openfl_flight_native_host
 	private final __desktopTextOwner:FlightDesktopNodeOwner;
 	@:noCompletion @:unreflective private var __flightText(get, never):FlightRichText;
-	@:unreflective private inline function get___flightText():FlightRichText return __desktopTextOwner.node;
+	// Any read of the node first sends the formats a change left pending (see __syncFlightFormats)
+	@:unreflective private inline function get___flightText():FlightRichText
+	{
+		if (__flightFormatsPending) __flushFlightFormats();
+		return __desktopTextOwner.node;
+	}
+	// Formats changed since they were last sent to the node. A field takes several format and text changes in a row
+	// (HaxeFlixel sets the default format, then each range, then the text), and each sent all its formats and laid the
+	// text out again; now they go once, when the node is next read or the stage renders
+	@:noCompletion private var __flightFormatsPending = false;
+	@:noCompletion private static var __pendingFlightFormats:Array<TextField> = [];
+
+	// Sends every field's pending formats; the stage calls it before it renders, as rendering reads the nodes natively
+	@:noCompletion private static function __flushPendingFlightFormats():Void
+	{
+		if (__pendingFlightFormats.length == 0) return;
+		final fields = __pendingFlightFormats;
+		__pendingFlightFormats = [];
+		for (field in fields)
+			if (field.__flightFormatsPending) field.__flushFlightFormats();
+	}
 	#else
 	@:noCompletion private var __flightText:FlightRichText;
 	#end
@@ -1022,6 +1042,10 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private function __syncFlightContent():Void
 	{
+		#if openfl_flight_native_host
+		// The formats are sent again for the new text below, so none are sent for the old
+		__flightFormatsPending = false;
+		#end
 		setRichTextMultiline(__flightText, __effectiveMultiline());
 		#if openfl_flight_native_host
 		FlightDesktopText.write(__flightText, __text);
@@ -1038,6 +1062,28 @@ class TextField extends InteractiveObject
 	{
 		__hasTextLinks = Lambda.exists(__formatByCharacter, format -> format.url != null && format.url != "");
 		#if openfl_flight_native_host
+		if (!__flightFormatsPending)
+		{
+			__flightFormatsPending = true;
+			__pendingFlightFormats.push(this);
+		}
+		__fontRegistryRevision = Font.__registryRevision;
+		__setRenderDirty();
+		#else
+		setRichTextDefaultTextFormat(__flightText, __toFlightTextFormat(__textFormat));
+		clearRichTextFormatRanges(__flightText);
+		__forEachFormatRun((start, end, format) -> setRichTextFormatRange(__flightText, __toFlightTextFormat(format), start, end));
+		__syncFlightWrappedTrailingWhitespace();
+		__fontRegistryRevision = Font.__registryRevision;
+		__setRenderDirty();
+		#end
+	}
+
+	#if openfl_flight_native_host
+	@:noCompletion private function __flushFlightFormats():Void
+	{
+		__flightFormatsPending = false;
+		final node = __desktopTextOwner.node;
 		final ranges:Array<Array<Dynamic>> = [];
 		__forEachFormatRun((start, end, format) -> ranges.push([start, end, __toFlightTextFormat(format)]));
 		// HaxeFlixel sets a field's properties one at a time, and about half the syncs then repeat the formats the node
@@ -1045,18 +1091,13 @@ class TextField extends InteractiveObject
 		final formats = FlightDesktopText.encodeFormats(__toFlightTextFormat(__textFormat), ranges);
 		if (formats != __flightFormatsSent)
 		{
-			FlightDesktopText.setEncodedFormats(__flightText, formats);
+			FlightDesktopText.setEncodedFormats(node, formats);
 			__flightFormatsSent = formats;
 		}
-		#else
-		setRichTextDefaultTextFormat(__flightText, __toFlightTextFormat(__textFormat));
-		clearRichTextFormatRanges(__flightText);
-		__forEachFormatRun((start, end, format) -> setRichTextFormatRange(__flightText, __toFlightTextFormat(format), start, end));
-		#end
 		__syncFlightWrappedTrailingWhitespace();
 		__fontRegistryRevision = Font.__registryRevision;
-		__setRenderDirty();
 	}
+	#end
 
 	// Flash keeps the space at an automatic wrap in justified text and hangs it elsewhere. Flight holds
 	// the choice per node, so a field with any justified run keeps the space on every line.

@@ -51,6 +51,7 @@ private typedef Element = Dynamic;
 @:noDebug
 #end
 @:access(openfl.display.DisplayObject)
+@:access(openfl.text.TextField)
 @:access(openfl.display.Graphics)
 @:access(openfl.display.InteractiveObject)
 @:access(openfl.display.LoaderInfo)
@@ -1032,12 +1033,19 @@ class Stage extends DisplayObjectContainer implements IModule
 
 	private function __prepareRender(preserveForCairo:Bool):Bool
 	{
+		#if openfl_flight_native_host
+		// Text fields send the formats changed since their last read now, as rendering reads their nodes natively
+		openfl.text.TextField.__flushPendingFlightFormats();
+		#end
 		if (!__renderDirty) return false;
 		__clearRenderDirty(preserveForCairo);
 		if (__invalidated)
 		{
 			__invalidated = false;
 			__broadcastEvent(new Event(Event.RENDER));
+			#if openfl_flight_native_host
+			openfl.text.TextField.__flushPendingFlightFormats();
+			#end
 		}
 		return true;
 	}
