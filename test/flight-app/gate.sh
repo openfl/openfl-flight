@@ -45,6 +45,9 @@ GEOM_SCOPE_OUT="$out/geom-scope-cpp" bash test/geom-scope/run.sh cpp
 # deferred format sync), on a stage and never on one
 TEXT_FORMAT_DRAW_OUT="$out/text-format-draw-hl" bash test/text-format-draw/run.sh hl
 TEXT_FORMAT_DRAW_OUT="$out/text-format-draw-cpp" bash test/text-format-draw/run.sh cpp
+# An application build has lime-openalsoft and not lime-openal, and Lime's OpenAL Soft API compiles in it
+OPENALSOFT_DEFINE_OUT="$out/openalsoft-define-hl" bash test/openalsoft-define/run.sh hl
+OPENALSOFT_DEFINE_OUT="$out/openalsoft-define-cpp" bash test/openalsoft-define/run.sh cpp
 harness_tmp=$(mktemp -d /tmp/hx.XXXXXX)
 TMPDIR="$harness_tmp" node test/harness/run-js-esm.mjs --flight-root "$FLIGHT_HX_ROOT" --package all \
   --browser "${CHROMIUM:-chromium}" --out-dir "$out/harness-esm"
