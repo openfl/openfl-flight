@@ -155,7 +155,12 @@ class FlightDesktopText
 
 	// As Json.stringify writes a number: non-finite values as null
 	static function writeNumber(buffer:StringBuf, value:Float):Void
-		buffer.add(Math.isFinite(value) ? Std.string(value) : "null");
+	{
+		// Sizes, colors and margins are mostly whole: those are written as Ints, which Std.string writes the same way
+		// for a whole Float, without formatting a double
+		if (value == Math.ffloor(value) && value >= -2147483648.0 && value <= 2147483647.0) buffer.add(Std.int(value));
+		else buffer.add(Math.isFinite(value) ? Std.string(value) : "null");
+	}
 
 	// As Json.stringify quotes a string
 	static function writeString(buffer:StringBuf, value:String):Void

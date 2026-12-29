@@ -523,8 +523,22 @@ class Font #if lime extends LimeFont #end
 		return loaded;
 	}
 
+	// What __desktopTextFamily chose for each family and style. Its answer depends only on the families found, which
+	// __desktopFontFamilies keeps for the run, and text fields ask on every format change
+	@:noCompletion private static var __desktopTextFamilies:Map<String, String> = new Map();
+
 	@:allow(openfl.text.TextField)
 	@:noCompletion private static function __desktopTextFamily(family:String, bold:Bool, italic:Bool):String
+	{
+		final key = (bold ? "b" : "-") + (italic ? "i" : "-") + family;
+		final known = __desktopTextFamilies.get(key);
+		if (known != null) return known;
+		final chosen = __chooseDesktopTextFamily(family, bold, italic);
+		__desktopTextFamilies.set(key, chosen);
+		return chosen;
+	}
+
+	@:noCompletion private static function __chooseDesktopTextFamily(family:String, bold:Bool, italic:Bool):String
 	{
 		// Only the device font names pick their own class. Any other family that is not registered, embedded or
 		// installed falls back to the _serif set, as in OpenFL 9.5.2's TextEngine and Flash's missing device fonts.
