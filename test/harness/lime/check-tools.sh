@@ -20,7 +20,7 @@ work=$(cd "$work" && pwd)
 root="$work/lime-root"
 rm -rf -- "$root"
 mkdir -p "$root/tests/tools/bin"
-for name in haxelib.json src tools run.n extraParams.hxml; do ln -s "$repo/lime/$name" "$root/$name"; done
+for name in haxelib.json include.xml src tools run.n extraParams.hxml; do ln -s "$repo/lime/$name" "$root/$name"; done
 ln -s "$LIME_84_SOURCE/templates" "$root/templates"
 ln -s "$tests/tools/fixtures" "$root/tests/tools/fixtures"
 ln -s "$tests/unit" "$root/tests/unit"

@@ -32,33 +32,45 @@ matches it on both (2026-12-25).
 
 ### Tools tests
 
-`check-tools.sh` runs Lime 8.4.0's tools tests (`vendor/lime-8.4.0/tests/tools`, 577 tests)
-against lime-flight's tools, built as the `lime` command builds them. lime-flight ships no `templates`
-folder, so the run takes stock's from `LIME_84_SOURCE`, beside lime-flight's own files.
+`check-tools.sh` runs Lime 8.4.0's tools tests (`vendor/lime-8.4.0/tests/tools`, 875 tests run)
+against lime-flight's tools, built as the `lime` command builds them, in a folder laid out as the lime haxelib
+(lime-flight's `haxelib.json`, `include.xml`, `src`, `tools`, `run.n` and `extraParams.hxml`). lime-flight
+carries only `templates/default/icon.svg` of Lime's templates, so the run takes stock's `templates` folder
+from `LIME_84_SOURCE`.
 
 ```sh
 LIME_84_SOURCE=<Lime 8.4.0 checkout or release> \
   sh test/harness/lime/check-tools.sh build/lime-tools
 ```
 
-Measured 2026-12-25 on Linux. Stock is the 8.4.0-rc.1 checkout running the same tests on its own tools.
+Measured 2026-12-29 on Linux. Stock is the Lime 8.4.0 checkout (2cc15bca) running the same tests on its own
+tools, built as its `tests/tools/test.hxml` builds them (no native library, as Lime's CI runs them).
 
-| | Assertions | Passing | Tests failing |
-| --- | ---: | ---: | ---: |
-| Stock Lime 8.4.0 | 2,014 | 2,009 | 4 |
-| lime-flight | 1,803 | 1,744 | 56 |
+| | Passing assertions | Failing assertions | Errors | Tests failing |
+| --- | ---: | ---: | ---: | ---: |
+| Stock Lime 8.4.0 | 3,577 | 8 | 0 | 6 |
+| lime-flight | 3,306 | 8 | 51 | 57 |
 
 - Both fail the same three: `BuildEnvironmentTest.testABuildWithAnHxcppThatIsNotLibhxcppWarns` and the two
   `ElectronOutputTest` cases.
-- Stock alone fails `CommandLineTest.testAMainClassInASourcePathIsFound`.
-- The 53 that only lime-flight fails read Lime's own repository rather than running the tools: its CI
-  workflow (`WorkflowTest`, 24), native C++ and Objective-C sources and build lists (`DesktopSourceTest` 11,
-  `VulkanSourceTest` 6, `AndroidSourceTest` 2, `NativeBuildFlagsTest` 2, `NativeFilesTest` 1), and its
+- Stock alone fails three `CommandLineTest` cases: `testAMainClassInASourcePathIsFound` and the two
+  `testDisplayReads...ProjectFile...` cases.
+- 53 that only lime-flight fails read Lime's own repository rather than running the tools: its CI workflow
+  (`WorkflowTest`, 24), native C++ and Objective-C sources and build lists (`DesktopSourceTest` 13,
+  `VulkanSourceTest` 6, `NativeBuildFlagsTest` 3, `AndroidSourceTest` 2, `NativeFilesTest` 1), and its
   changelog and Android extension files (`ChangelogTest` 1, `WindowsOutputTest` 2, `AndroidOutputTest` 1).
-  Three more `DesktopSourceTest` cases read source text: lime-flight's own `NativeApplication`, stock's
-  `templates/haxe/ApplicationMain.hx`, and the 8.4 doc comments on `Display.bounds` and `DisplayMode`, which
-  lime-flight's `Display` does not have yet. Those errors stop each test early, which is why fewer
-  assertions run.
+  Those errors stop each test early, which is why fewer assertions run.
+- `PackedLibraryTest.testPackedAssetsAreNotCopiedToTheOutputFolder` finds `favicon.png` beside the pack in an
+  html5 output. lime-flight's tools draw Lime's default icon without a native library (review ruling,
+  2026-12-27), so an html5 update with no icons writes the favicon stock's release writes
+  (`test/flight-app/check-default-icon.sh`). Stock passes only because its test process cannot draw the
+  icon: built without its native library it has no SVG drawing, and built with it (`test-native.hxml`) its
+  `svg.n` is looked for in the test's own haxelib folders, which hold none, so it writes no favicon either way.
+- Fixed on 2026-12-29: the `ZestTargetTest` cases that read what the tools say before lime-flight refuses the
+  target (`ZestHelper.refuse` now says stock's library, host and application id errors first), the
+  `HXProjectTest` cases that read a `<template path>` file from an html5 output (`FlightPlatform` now writes
+  template assets), and `HaxeThreeSourceTest` (no `#if` asks `target.threaded` inside a condition).
+
 - `OpenURLTest.testOpeningDoesNotWaitForXdgOpen` can error in its teardown, while the stand-in `xdg-open` it
   starts is still writing; it passed on the other runs, and `CommandHelper` is stock's.
 
