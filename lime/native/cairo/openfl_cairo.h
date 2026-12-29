@@ -15,6 +15,8 @@ int openfl_cairo_surface_format(void *context);
 int openfl_cairo_surface_width(void *context);
 int openfl_cairo_surface_height(void *context);
 int openfl_cairo_surface_stride(void *context);
+unsigned char *openfl_cairo_surface_data(void *context);
+void openfl_cairo_mark_dirty(void *context);
 int openfl_cairo_stride_for_width(int format, int width);
 void openfl_cairo_close(void *context);
 void openfl_cairo_flush(void *context);

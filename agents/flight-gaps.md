@@ -6118,6 +6118,26 @@ testAContextKeepsWhatWasGiven`). lime-flight's desktop window gave every SDL win
   all pass), and a Lime-only probe (`hardware="false" context="cairo"`) on HashLink and hxcpp whose screen capture
   shows the drawn quadrants in place and the right way up.
 
+## BitmapData.draw through Cairo in place (2026-12-29)
+
+`BitmapData.draw` of a display object on the desktop host draws with Cairo (`FlightCairoBitmapDraw`). It read the whole
+bitmap into new bytes, copied them into a new Cairo surface, drew, copied the surface out into a second buffer, compared
+it with the first and wrote it all back: four full copies and a compare a draw.
+
+- The `desktop-bitmap` overlay now fills the surface's own memory from the bitmap (`openfl_desktop_bitmap_to_cairo`)
+  and writes it back in one pass that compares as it goes and marks the bitmap changed only where a pixel differs
+  (`openfl_desktop_bitmap_from_cairo`), so an unchanged bitmap keeps its version and texture as before. Pixels
+  convert as `openfl_cairo_replace_pixels` and `copy_pixels` convert them (premultiplied, native-endian ARGB32), for
+  RGBA and BGRA storage.
+- lime's Cairo gives the surface's memory (`openfl_cairo_surface_data`, after a flush) and marks it dirty
+  (`openfl_cairo_mark_dirty`).
+- A surface that cannot be filled in place (not ARGB32, or not the bitmap's size) keeps the copies.
+- Measured on Transitions (Flixel), A/B on one tree, best of three, two rounds: HashLink 54.7/54.8 fps with the copies
+  and 55.0/55.4 in place; hxcpp 57.1/57.1 and 57.2/56.9, so no change there. Against stock: HashLink -4.1%,
+  hxcpp -2.2%.
+- Checked: test/text-format-draw on HashLink and hxcpp, and OpenFL 9.5.3's bitmapdata, displayobject, filters,
+  graphics, stage, textfield and tilemap projects on SDL HashLink and SDL hxcpp, all matching stock.
+
 ## Lime's OpenGL window fallback on the desktop (2026-12-29)
 
 Lime 8.4's `SDLWindow` tries an OpenGL window with the pixel format asked for, then with a basic one (8-bit color,

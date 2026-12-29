@@ -535,3 +535,74 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_read_encoded(bytes: *const Box<[u
 pub unsafe extern "C" fn openfl_desktop_bitmap_free_encoded(bytes: *mut Box<[u8]>) {
     if !bytes.is_null() { drop(unsafe { Box::from_raw(bytes) }); }
 }
+
+// BitmapData.draw through Cairo: a bitmap's pixels go straight into a Cairo ARGB32 surface's memory and back, with no
+// copies between them. Cairo stores a premultiplied pixel as a native-endian 32-bit word, alpha high, as
+// openfl_cairo_replace_pixels and openfl_cairo_copy_pixels convert it.
+fn cairo_rows(bitmap: &Bitmap, stride: i32, width: i32, height: i32) -> Option<(usize, usize, usize)> {
+    if width <= 0 || height <= 0 || width as u32 != bitmap.width || height as u32 != bitmap.height { return None; }
+    let width = width as usize;
+    let height = height as usize;
+    let stride = usize::try_from(stride).ok()?;
+    if stride < width.checked_mul(4)? || bitmap.data.len() != width.checked_mul(height)?.checked_mul(4)? { return None; }
+    Some((width, height, stride))
+}
+
+#[inline]
+fn rgba_order(format: flight_sdk::texture::PixelFormat) -> [usize; 4] {
+    match format {
+        flight_sdk::texture::PixelFormat::Bgra8Unorm => [2, 1, 0, 3],
+        _ => [0, 1, 2, 3],
+    }
+}
+
+/// Fills the Cairo surface memory at `target` with the bitmap's premultiplied pixels. False when the sizes differ.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_to_cairo(bitmap: *const Ref<Bitmap>, target: *mut u8, stride: i32, width: i32, height: i32) -> bool {
+    let Some(bitmap) = (unsafe { bitmap.as_ref() }) else { return false; };
+    if target.is_null() { return false; }
+    let bitmap = bitmap.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some((width, height, stride)) = cairo_rows(&bitmap, stride, width, height) else { return false; };
+    let [r, g, b, a] = rgba_order(bitmap.format);
+    let surface = unsafe { std::slice::from_raw_parts_mut(target, (height - 1) * stride + width * 4) };
+    for row in 0..height {
+        let input = &bitmap.data[row * width * 4..(row + 1) * width * 4];
+        let output = &mut surface[row * stride..row * stride + width * 4];
+        for (pixel, word) in input.as_chunks::<4>().0.iter().zip(output.as_chunks_mut::<4>().0) {
+            let argb = (u32::from(pixel[a]) << 24) | (u32::from(pixel[r]) << 16) | (u32::from(pixel[g]) << 8) | u32::from(pixel[b]);
+            *word = argb.to_ne_bytes();
+        }
+    }
+    true
+}
+
+/// Writes the Cairo surface memory at `source` back into the bitmap, which is marked changed only when a pixel differs.
+/// 1 when it changed, 0 when it did not, -1 when the sizes differ.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_from_cairo(bitmap: *const Ref<Bitmap>, source: *const u8, stride: i32, width: i32, height: i32) -> i32 {
+    let Some(bitmap) = (unsafe { bitmap.as_ref() }) else { return -1; };
+    if source.is_null() { return -1; }
+    let mut bitmap = bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some((width, height, stride)) = cairo_rows(&bitmap, stride, width, height) else { return -1; };
+    let [r, g, b, a] = rgba_order(bitmap.format);
+    let surface = unsafe { std::slice::from_raw_parts(source, (height - 1) * stride + width * 4) };
+    let mut changed = false;
+    for row in 0..height {
+        let input = &surface[row * stride..row * stride + width * 4];
+        let output = &mut bitmap.data[row * width * 4..(row + 1) * width * 4];
+        for (word, pixel) in input.as_chunks::<4>().0.iter().zip(output.as_chunks_mut::<4>().0) {
+            let argb = u32::from_ne_bytes(*word);
+            let mut drawn = [0u8; 4];
+            drawn[r] = (argb >> 16) as u8;
+            drawn[g] = (argb >> 8) as u8;
+            drawn[b] = argb as u8;
+            drawn[a] = (argb >> 24) as u8;
+            if *pixel != drawn {
+                *pixel = drawn;
+                changed = true;
+            }
+        }
+    }
+    if changed { invalidate_bitmap(&mut bitmap); }
+    i32::from(changed)
+}

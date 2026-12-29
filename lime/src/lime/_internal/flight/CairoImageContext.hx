@@ -17,6 +17,9 @@ private typedef FtFontPointer = cpp.Star<cpp.Void>;
 private typedef HbBytePointer = cpp.RawPointer<cpp.UInt8>;
 #end
 
+/** The memory of an ARGB32 image surface: premultiplied, native-endian 32-bit words, `surfaceStride()` bytes a row. **/
+typedef CairoSurfacePixels = #if hl hl.Bytes #else cpp.Star<cpp.UInt8> #end;
+
 /** Owns a Cairo image surface and its drawing context. **/
 @:noCompletion
 @:keep
@@ -89,6 +92,14 @@ class CairoImageContext
 	public function forGroupTarget():CairoImageContext return new CairoImageContext(width, height, null, 0, 0, 0, this, true);
 	public function surfaceFormat():Int return CairoAbi.surfaceFormat(requireHandle());
 	public function surfaceStride():Int return CairoAbi.surfaceStride(requireHandle());
+
+	/**
+		The surface's own memory, flushed, so its pixels can be read or written in place; null for a surface that is not
+		ARGB32 or is in error. After writing to it, call `markDirty()` before drawing again.
+	**/
+	public function surfaceData():Null<CairoSurfacePixels> return CairoAbi.surfaceData(requireHandle());
+
+	public function markDirty():Void CairoAbi.markDirty(requireHandle());
 	public function flush():Void
 	{
 		CairoAbi.flush(requireHandle());
@@ -1175,6 +1186,12 @@ private extern class CairoAbi
 
 	#if hl @:hlNative("openfl_cairo", "surface_stride") #else @:native("openfl_cairo_surface_stride") #end
 	static function surfaceStride(context:CairoHandle):Int;
+
+	#if hl @:hlNative("openfl_cairo", "surface_data") #else @:native("openfl_cairo_surface_data") #end
+	static function surfaceData(context:CairoHandle):CairoSurfacePixels;
+
+	#if hl @:hlNative("openfl_cairo", "mark_dirty") #else @:native("openfl_cairo_mark_dirty") #end
+	static function markDirty(context:CairoHandle):Void;
 
 	#if hl @:hlNative("openfl_cairo", "push_group") #else @:native("openfl_cairo_push_group") #end
 	static function pushGroup(context:CairoHandle):Void;

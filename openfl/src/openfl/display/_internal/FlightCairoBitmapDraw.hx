@@ -314,15 +314,18 @@ class FlightCairoBitmapDraw
 		transform.invert();
 		if (matrix != null) transform.concat(matrix);
 		if (scrollRect != null) transform.translate(-scrollRect.x, -scrollRect.y);
-		final before = readPixels(destination);
 		var context:CairoImageContext;
 		try context = new CairoImageContext(destination.width, destination.height) catch (_:haxe.Exception) return false;
+		// The bitmap's pixels go straight into the surface's memory and come back the same way after the draw, with
+		// no copies between: the copies remain only for a surface that cannot be filled in place
+		final inPlace = destination.__bitmap != null && NativeBitmapOperations.toCairo(destination.__bitmap, context);
+		final before = inPlace ? null : readPixels(destination);
 		final wasVisible = source.visible;
 		if (!wasVisible) source.visible = true;
 		var after:Bytes = null;
 		try
 		{
-			context.replacePixels(before);
+			if (inPlace) context.markDirty() else context.replacePixels(before);
 			if (clip != null)
 			{
 				context.rectangle(clip.x, clip.y, clip.width, clip.height);
@@ -336,10 +339,19 @@ class FlightCairoBitmapDraw
 				draw.drawNode(source, root, 1, NORMAL, false, worldColor);
 			else
 				draw.drawWithColorTransform(source, colorTransform);
-			// The result goes to a buffer shared by every draw: it is filled only after this draw's nested draws ran,
-			// and written to the bitmap before anything else draws
-			after = drawnPixels(before.length);
-			context.copyPixels(after);
+			if (inPlace)
+			{
+				// Written back only where a pixel changed, so an unchanged bitmap keeps its version and its texture
+				context.flush();
+				NativeBitmapOperations.fromCairo(destination.__bitmap, context);
+			}
+			else
+			{
+				// The result goes to a buffer shared by every draw: it is filled only after this draw's nested draws
+				// ran, and written to the bitmap before anything else draws
+				after = drawnPixels(before.length);
+				context.copyPixels(after);
+			}
 		}
 		catch (error:Dynamic)
 		{
@@ -350,7 +362,7 @@ class FlightCairoBitmapDraw
 		if (!wasVisible) source.visible = false;
 		context.close();
 		// What the draw changed is compared with the pixels it started from, not read from the bitmap again
-		if (destination.__bitmap != null && after.compare(before) != 0)
+		if (!inPlace && destination.__bitmap != null && after.compare(before) != 0)
 			BitmapStorage.writeRegion(destination.__bitmap, new Rectangle(0, 0, destination.width, destination.height), after);
 		return true;
 	}

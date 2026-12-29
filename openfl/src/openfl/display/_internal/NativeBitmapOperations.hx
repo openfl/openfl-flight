@@ -203,6 +203,27 @@ class NativeBitmapOperations
 		else buffer.add(haxe.Json.stringify(value));
 	}
 
+	#if openfl_flight_native_host
+	/** Fills the Cairo surface with the bitmap's pixels in place. False when the surface is not ARGB32 or not its size. **/
+	public static function toCairo(bitmap:BitmapHandle, context:lime._internal.flight.CairoImageContext):Bool
+	{
+		final data = context.surfaceData();
+		if (bitmap == null || data == null) return false;
+		return BitmapAbi.toCairo(bitmap, cast data, context.surfaceStride(), context.width, context.height);
+	}
+
+	/**
+		Writes the Cairo surface back into the bitmap in place; the bitmap is marked changed only when a pixel differs. 1
+		when it changed, 0 when not, -1 when the surface does not fit it.
+	**/
+	public static function fromCairo(bitmap:BitmapHandle, context:lime._internal.flight.CairoImageContext):Int
+	{
+		final data = context.surfaceData();
+		if (bitmap == null || data == null) return -1;
+		return BitmapAbi.fromCairo(bitmap, cast data, context.surfaceStride(), context.width, context.height);
+	}
+	#end
+
 	private static inline function pointer(bytes:Bytes):BitmapBytes
 	{
 		return #if hl bytes.getData().bytes #else cpp.Pointer.ofArray(bytes.getData()).raw #end;
@@ -220,6 +241,14 @@ private extern class BitmapAbi
 	#if openfl_flight_native_host
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_version") #else @:native("openfl_desktop_bitmap_version") #end
 	static function getVersion(bitmap:BitmapHandle):Int;
+	#end
+
+	#if openfl_flight_native_host
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_to_cairo") #else @:native("openfl_desktop_bitmap_to_cairo") #end
+	static function toCairo(bitmap:BitmapHandle, target:BitmapBytes, stride:Int, width:Int, height:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_from_cairo") #else @:native("openfl_desktop_bitmap_from_cairo") #end
+	static function fromCairo(bitmap:BitmapHandle, source:BitmapBytes, stride:Int, width:Int, height:Int):Int;
 	#end
 
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_operation") #else @:native("openfl_desktop_bitmap_operation") #end

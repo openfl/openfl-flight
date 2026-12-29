@@ -1389,6 +1389,23 @@ void openfl_cairo_flush(void *handle)
     image->surface_flush(image->surface);
 }
 
+/* An ARGB32 image surface's own memory, flushed, for code that reads or writes its pixels in place
+   (BitmapData.draw): NULL for another format or a surface in error. A caller that writes marks it dirty. */
+unsigned char *openfl_cairo_surface_data(void *handle)
+{
+    OpenflCairo *image = handle;
+    if (!image || image->image_surface_get_format(image->surface) != 0 || image->status(image->context) != 0)
+        return NULL;
+    image->surface_flush(image->surface);
+    return image->image_surface_get_data(image->surface);
+}
+
+void openfl_cairo_mark_dirty(void *handle)
+{
+    OpenflCairo *image = handle;
+    image->surface_mark_dirty(image->surface);
+}
+
 void openfl_cairo_set_source_surface(void *handle, void *source_handle, double x, double y)
 {
     OpenflCairo *image = handle;
@@ -1782,6 +1799,8 @@ DEFINE_PRIM(_I32, surface_format, _BYTES);
 DEFINE_PRIM(_I32, surface_width, _BYTES);
 DEFINE_PRIM(_I32, surface_height, _BYTES);
 DEFINE_PRIM(_I32, surface_stride, _BYTES);
+DEFINE_PRIM(_BYTES, surface_data, _BYTES);
+DEFINE_PRIM(_VOID, mark_dirty, _BYTES);
 DEFINE_PRIM(_I32, stride_for_width, _I32 _I32);
 DEFINE_PRIM(_VOID, close, _BYTES);
 DEFINE_PRIM(_BOOL, copy_ft_glyph, _BYTES _BYTES _I32);
