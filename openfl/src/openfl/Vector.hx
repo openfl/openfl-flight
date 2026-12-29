@@ -2092,21 +2092,37 @@ abstract Vector<T>(IVector<T>)
 }
 #else
 @SuppressWarnings("checkstyle:FieldDocComment")
+// The element type picks the constructor, as on OpenFL's Haxe route, so a Vector<Int>, Vector<Float> or Vector<Bool>
+// fills the elements it grows by with 0 or false, as Flash does: the npm vector is a JavaScript array, which carries
+// no element type of its own. Not inline, as OpenFL's Haxe route on JavaScript: an inline @:to is not resolved for
+// an abstract over Int such as UInt
+@:multiType(T)
 abstract Vector<T>(VectorData<T>) from VectorData<T>
 {
 	public var fixed(get, set):Bool;
 	public var length(get, set):Int;
 
-	public function new(?length:Int, ?fixed:Bool, ?array:Array<T>):Void
+	public function new(?length:Int, ?fixed:Bool, ?array:Array<T>):Void;
+
+	@:to @:noCompletion private static function toBoolVector<T:Bool>(t:VectorData<T>, length:Int, fixed:Bool, array:Array<T>):VectorData<T>
 	{
-		if (array != null)
-		{
-			this = VectorData.ofArray(array);
-		}
-		else
-		{
-			this = new VectorData(length, fixed);
-		}
+		return VectorData.__create(length, fixed, array, false);
+	}
+
+	@:to @:noCompletion private static function toIntVector<T:Int>(t:VectorData<T>, length:Int, fixed:Bool, array:Array<T>):VectorData<T>
+	{
+		return VectorData.__create(length, fixed, array, 0);
+	}
+
+	@:to @:noCompletion private static function toFloatVector<T:Float>(t:VectorData<T>, length:Int, fixed:Bool, array:Array<T>):VectorData<T>
+	{
+		return VectorData.__create(length, fixed, array, 0);
+	}
+
+	@SuppressWarnings("checkstyle:Dynamic")
+	@:to @:noCompletion private static function toNullVector<T:Null<Dynamic>>(t:VectorData<T>, length:Int, fixed:Bool, array:Array<T>):VectorData<T>
+	{
+		return VectorData.__create(length, fixed, array, null);
 	}
 
 	public inline function concat(?a:Vector<T>):Vector<T>
@@ -2118,19 +2134,19 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 		// return cast this.concat (cast a);
 		// An omitted argument must not reach Array.prototype.concat, which would append null.
-		if (a == null) return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call")(this));
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call")(this, a));
+		if (a == null) return VectorData.__like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call")(this)));
+		return VectorData.__like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.call")(this, a)));
 	}
 
 	public inline function copy():Vector<T>
 	{
 		// return cast this.copy ();
-		return VectorData.ofArray(cast this);
+		return VectorData.__like(this, VectorData.ofArray(cast this));
 	}
 
 	public function filter(callback:T->Bool):Vector<T>
 	{
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.filter.call")(this, callback));
+		return VectorData.__like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.filter.call")(this, callback)));
 	}
 
 	@:arrayAccess public inline function get(index:Int):T
@@ -2250,7 +2266,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	public inline function slice(startIndex:Int = 0, endIndex:Null<Int> = 16777215):Vector<T>
 	{
 		// return cast this.slice (pos, end);
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.slice.call")(this, startIndex, endIndex));
+		return VectorData.__like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.slice.call")(this, startIndex, endIndex)));
 	}
 
 	public inline function sort(f:T->T->Int):Void
@@ -2262,7 +2278,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	public inline function splice(pos:Int, len:Int):Vector<T>
 	{
 		// return cast this.splice (pos, len);
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.splice.call")(this, pos, len));
+		return VectorData.__like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.splice.call")(this, pos, len)));
 	}
 
 	public inline function toString():String
@@ -2327,6 +2343,10 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	public var fixed:Bool;
 	public var length(get, set):Int;
 
+	// What a grown vector's new elements hold: 0 or false for a Vector<Int>, Vector<Float> or Vector<Bool>, as in
+	// Flash, and otherwise undefined (read as null). A property of the array that is not enumerated
+	@:noCompletion public var __default:Dynamic;
+
 	@:noCompletion private var __tempIndex:Int;
 
 	@:noCompletion private static function __init__()
@@ -2363,6 +2383,7 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 			get_length: { value: p.get_length },
 			set_length: { value: p.set_length },
 			fixed: { writable: true },
+			__default: { writable: true, value: undefined },
 		}
 		// Royale converts an OpenFL vector to a typed AS3 vector by slicing it
 		// and installing native vector properties on the copy.
@@ -2378,6 +2399,8 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 		_VectorDataDescriptor.constructor.value = _VectorData;
 		_VectorData.__name__ = ref.__name__;
 		_VectorData.ofArray = ref.ofArray;
+		_VectorData.__create = ref.__create;
+		_VectorData.__like = ref.__like;
 		$hxClasses['openfl.VectorData'] = _VectorData;
 		_VectorData.prototype = Array.prototype
 		{1}(_VectorData);
@@ -2387,6 +2410,29 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	public function new(?length:Int, ?fixed:Bool, ?array:VectorData<T>)
 	{
 		construct(this, length, fixed);
+	}
+
+	/** A vector made by Vector's constructor for an element type whose elements start as `elementDefault` **/
+	@:noCompletion public static function __create<T>(length:Null<Int>, fixed:Null<Bool>, array:Array<T>, elementDefault:Dynamic):VectorData<T>
+	{
+		if (array != null)
+		{
+			final data:VectorData<T> = ofArray(array);
+			if (elementDefault != null) data.__default = elementDefault;
+			return data;
+		}
+		final data = new VectorData<T>();
+		if (elementDefault != null) data.__default = elementDefault;
+		if (length != null && length > 0) data.length = length;
+		data.fixed = (fixed == true);
+		return data;
+	}
+
+	/** `result`, a vector made from `source`'s elements, with `source`'s element default **/
+	@:noCompletion public static function __like<T>(source:Dynamic, result:VectorData<T>):VectorData<T>
+	{
+		if (source != null && result != null && source.__default != null) result.__default = source.__default;
+		return result;
 	}
 
 	@:noCompletion private function construct(instance:Dynamic, ?length:Int, ?fixed:Bool)
@@ -2409,17 +2455,17 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 
 	public function concat(?a:Vector<T>):VectorData<T>
 	{
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.apply(this, arguments)"));
+		return __like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.concat.apply(this, arguments)")));
 	}
 
 	public function copy():VectorData<T>
 	{
-		return VectorData.ofArray(cast this);
+		return __like(this, VectorData.ofArray(cast this));
 	}
 
 	public function filter(callback:T->Bool):Vector<T>
 	{
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.filter.call (this, callback)"));
+		return __like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.filter.call (this, callback)")));
 	}
 
 	public function get(index:Int):T
@@ -2553,14 +2599,14 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	public function slice(startIndex:Int = 0, endIndex:Null<Int> = null):VectorData<T>
 	{
 		if (endIndex == null) endIndex = 16777215;
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.slice.call (this, startIndex, endIndex)"));
+		return __like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.slice.call (this, startIndex, endIndex)")));
 	}
 
 	public function sort(f:T->T->Int):Void {}
 
 	public function splice(pos:Int, len:Int):VectorData<T>
 	{
-		return VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.splice.apply(this, arguments)"));
+		return __like(this, VectorData.ofArray(untyped #if haxe4 js.Syntax.code #else __js__ #end ("Array.prototype.splice.apply(this, arguments)")));
 	}
 
 	public function toString():String
@@ -2586,7 +2632,12 @@ abstract Vector<T>(VectorData<T>) from VectorData<T>
 	{
 		if (!fixed)
 		{
-			untyped #if haxe4 js.Syntax.code #else __js__ #end ("this").length = value;
+			final self:Dynamic = untyped #if haxe4 js.Syntax.code #else __js__ #end ("this");
+			final current:Int = self.length;
+			self.length = value;
+			// Flash fills the elements a vector grows by with its element type's default
+			final elementDefault:Dynamic = self.__default;
+			if (elementDefault != null) for (i in current...value) self[i] = elementDefault;
 
 			// var current = untyped #if haxe4 js.Syntax.code #else __js__ #end ("this").length;
 

@@ -753,14 +753,60 @@ export function vectorModule(published) {
   published = published.replace(setLength, `\t@:noCompletion private inline function set_length(value:Int):Int
 \t{
 \t\tif (this.fixed && value != this.length) throw new openfl.errors.RangeError("Error #1126: Cannot change the length of a fixed Vector.");
-\t\treturn this.length = value;
+\t\tfinal current = this.length;
+\t\tthis.length = value;
+\t\tfinal elementDefault:Dynamic = untyped this.__default;
+\t\tif (elementDefault != null) for (i in current...value) this[i] = elementDefault;
+\t\treturn value;
 \t}
 `);
   // 9.5.2's constructor defaults length to 0 and fixed to false; the published one passes null through.
-  const constructor = '\tpublic function new(?length:Int, ?fixed:Bool, ?array:Array<T>):Void\n';
+  // Flash fills the elements a Vector.<int>, Vector.<uint>, Vector.<Number> or Vector.<Boolean> grows by with 0
+  // or false. The npm vector is a JavaScript array with no element type, so, as on OpenFL's Haxe route, the
+  // element type picks the constructor (@:multiType), which gives the array its default (VectorData.__create),
+  // and the length setter fills with it. The @:to functions are not inline, as on OpenFL's Haxe route on
+  // JavaScript: an inline one is not resolved for an abstract over Int such as UInt.
+  const constructor = `\tpublic function new(?length:Int, ?fixed:Bool, ?array:Array<T>):Void
+\t{
+\t\tif (array != null)
+\t\t{
+\t\t\tthis = VectorData.ofArray(array);
+\t\t}
+\t\telse
+\t\t{
+\t\t\tthis = new VectorData(length, fixed);
+\t\t}
+\t}
+`;
   if (published.split(constructor).length !== 2) throw new Error('The published Vector constructor changed shape');
+  const head = 'abstract Vector<T>(VectorData<T>) from VectorData<T>\n';
+  if (published.split(head).length !== 2) throw new Error('The published Vector declaration changed shape');
+  const to = (name, constraint, value) => `\t@:to @:noCompletion private static function ${name}<T:${constraint}>(t:VectorData<T>, length:Null<Int>, fixed:Null<Bool>, array:Array<T>):VectorData<T>
+\t{
+\t\treturn VectorData.__create(length, fixed, array, ${value});
+\t}
+`;
+  // Methods that make a vector from this one's elements keep its element default
+  const like = (text) => text.replace(/return (cast )?VectorData\.ofArray\((.*)\);$/m, 'return $1VectorData.__like(this, VectorData.ofArray($2));');
+  for (const method of ['concat', 'copy', 'slice', 'splice', 'filter']) {
+    const start = published.indexOf(`\tpublic inline function ${method}(`);
+    if (start < 0) throw new Error(`The published Vector ${method} changed shape`);
+    const end = published.indexOf('\n\t}\n', start) + 4;
+    const body = published.slice(start, end);
+    const kept = method === 'concat' ? body.split('\n').map(line => like(line)).join('\n') : like(body);
+    if (kept === body) throw new Error(`The published Vector ${method} makes no array`);
+    published = published.slice(0, start) + kept + published.slice(end);
+  }
+  const ofArray = '\tpublic static function ofArray<T>(a:Array<T>):VectorData<T>;\n';
+  if (published.split(ofArray).length !== 2) throw new Error('The published VectorData ofArray changed shape');
+  published = published.replace(ofArray, ofArray
+    + '\t@:noCompletion public static function __create<T>(length:Null<Int>, fixed:Null<Bool>, array:Array<T>, elementDefault:Dynamic):VectorData<T>;\n'
+    + '\t@:noCompletion public static function __like<T>(source:Dynamic, result:VectorData<T>):VectorData<T>;\n');
   return published
-    .replace(constructor, '\tpublic function new(length:Null<Int> = 0, fixed:Null<Bool> = false, array:Array<T> = null):Void\n')
+    .replace(head, '@:multiType(T)\n' + head)
+    .replace(constructor, '\tpublic function new(length:Null<Int> = 0, fixed:Null<Bool> = false, array:Array<T> = null):Void;\n\n'
+      + to('toBoolVector', 'Bool', 'false') + '\n' + to('toIntVector', 'Int', '0') + '\n' + to('toFloatVector', 'Float', '0') + '\n'
+      + '\t@SuppressWarnings("checkstyle:Dynamic")\n' + to('toNullVector', 'Null<Dynamic>', 'null'))
     .replace(push, `\t#if (haxe_ver >= 4.2)
 \toverload extern public inline function push(value:T):Int
 \t{

@@ -172,13 +172,15 @@ build time, keeping the published files and their documentation:
   keys are compared by identity (weakly when asked), as in Flash. The published
   extern stored entries on a plain object, where two objects collided.
 
-**Known npm limitation: vector element defaults.** Flash fills a grown
-`Vector.<int>` and `Vector.<Number>` with 0 and `Vector.<Boolean>` with false.
-On npm a vector is a JavaScript array, and `new Vector<Int>(10)`, like
-`Vector.<int>` from openfljs, carries no element type at runtime, so new
-elements are `undefined` (read as null). Haxe consumers could get the defaults
-from a `@:multiType` extern that picks a filling constructor per element type,
-as OpenFL's own Haxe Vector does; that is not implemented.
+**Vector element defaults.** Flash fills a grown `Vector.<int>`,
+`Vector.<uint>` and `Vector.<Number>` with 0 and `Vector.<Boolean>` with false.
+On npm a vector is a JavaScript array with no element type, so the Haxe extern
+picks the constructor by element type (`@:multiType`, as OpenFL's own Haxe
+Vector does). The constructor records the default on the array as a
+non-enumerated `__default` (`VectorData.__create`), the length setter fills with
+it, and copy, concat, filter, slice and splice keep it (`VectorData.__like`).
+A vector made from JavaScript or AS3 carries no element type, so its new
+elements are still `undefined`.
 
 Every extern module must then type-check, and the build writes what changed to
 `haxe-externs-report.json` beside the package. Further substitution:
