@@ -258,15 +258,10 @@ abstract Bytes(HaxeBytes) from HaxeBytes to HaxeBytes
 			return result;
 		}
 
-		final address:Float = backing == null ? data : DataPointer.externalAddress(backing);
-		if (address == 0) return result;
-		#if hl
-		final pointer = hl.Bytes.fromAddress(haxe.Int64.fromFloat(address));
-		result.getData().bytes.blit(0, pointer, 0, length);
-		#else
-		final destination = cpp.Pointer.ofArray(result.getData()).raw;
-		untyped __cpp__("memcpy({0}, reinterpret_cast<const void *>(static_cast<uintptr_t>({1})), {2})", destination, address, length);
-		#end
+		// A native address, kept whole (DataPointer holds it as an Int64)
+		final source = DataPointer.__bytesOf(cast data, length);
+		if (source == null) return result;
+		result.blit(0, source, 0, length);
 		return result;
 	}
 	#end

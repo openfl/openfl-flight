@@ -23,7 +23,9 @@ abstract DataPointer(Dynamic)
 	#if (cpp && !cppia && !doc_gen)
 	@:generic @:from @:noCompletion public static inline function fromPointer<T>(pointer:Pointer<T>):DataPointer
 	{
-		return fromAddress(untyped __cpp__("static_cast<double>(reinterpret_cast<uintptr_t>({0}))", pointer.ptr));
+		final high:Int = untyped __cpp__("(int)((unsigned long long)(uintptr_t){0} >> 32)", pointer.ptr);
+		final low:Int = untyped __cpp__("(int)(unsigned int)(uintptr_t){0}", pointer.ptr);
+		return fromNativeAddress(haxe.Int64.make(high, low));
 	}
 	#end
 
@@ -62,7 +64,38 @@ abstract DataPointer(Dynamic)
 	@:from @:noCompletion private static function fromInt(value:Int):DataPointer return cast new BytePointerData(null, value);
 
 	private static function fromAddress(address:Float, ?owner:Dynamic):DataPointer
+		return fromNativeAddress(decodeNumber(address), owner);
+
+	private static function fromNativeAddress(address:haxe.Int64, ?owner:Dynamic):DataPointer
 		return address == 0 ? fromInt(0) : cast new NativeAddress(address, owner);
+
+	/**
+		The number an address is as a DataPointer, as Lime 8.4.0 gives it (project/include/utils/DataPointer.h): the
+		address itself below 2^53, and for an address with its top byte set, as the heap gives on 64-bit Android from
+		Android 11, the bits of a double from 2^53 up that keep every bit of it. The address itself is kept as an Int64,
+		so a tagged one keeps its low bits through offsets and comparisons.
+	**/
+	private static function encodeNumber(address:haxe.Int64):Float
+	{
+		final high = address.high;
+		final low = address.low;
+		final lowValue:Float = low < 0 ? low + 4294967296.0 : low;
+		if ((high >>> 21) == 0 || ((high >>> 20) & 0xF) != 0)
+		{
+			final highValue:Float = high < 0 ? high + 4294967296.0 : high;
+			return highValue * 4294967296.0 + lowValue;
+		}
+		return haxe.io.FPHelper.i64ToDouble(low, 0x43400000 + (((high >>> 24) << 20) | (high & 0xFFFFF)));
+	}
+
+	// The address encodeNumber gave a number for
+	private static function decodeNumber(number:Float):haxe.Int64
+	{
+		if (number < 9007199254740992.0) return haxe.Int64.fromFloat(number);
+		final bits = haxe.io.FPHelper.doubleToI64(number);
+		final value = bits.high - 0x43400000;
+		return haxe.Int64.make(((value >>> 20) << 24) | (value & 0xFFFFF), bits.low);
+	}
 
 	/**
 		The pointer as a BytePointerData. A number cast to DataPointer is a native address: calls that take data read
@@ -75,7 +108,7 @@ abstract DataPointer(Dynamic)
 		if (value == null) return null;
 		if (Std.isOfType(value, BytePointerData)) return value;
 		final number:Float = value;
-		return number == 0 ? null : new NativeAddress(number, null);
+		return number == 0 ? null : new NativeAddress(decodeNumber(number), null);
 	}
 
 	/** The buffer a call reads or writes: a native address is viewed as length bytes from it **/
@@ -107,17 +140,21 @@ abstract DataPointer(Dynamic)
 		final data = __data(pointer);
 		if (data == null) return 0;
 		final nativeAddress = Std.downcast(data, NativeAddress);
-		return nativeAddress == null ? data.offset : Std.int(nativeAddress.address);
+		return nativeAddress == null ? data.offset : nativeAddress.address.low;
 	}
 
-	private static function addressBytes(address:Float, length:Int):Bytes
+	private static function addressBytes(address:haxe.Int64, length:Int):Bytes
 	{
 		#if hl
-		final view = hl.Bytes.fromAddress(haxe.Int64.fromFloat(address));
+		final view = hl.Bytes.fromAddress(address);
 		return new Bytes(view, length);
 		#else
+		final high = address.high;
+		final low = address.low;
 		final view:Array<cpp.UInt8> = [];
-		cpp.NativeArray.setUnmanagedData(view, cpp.ConstPointer.fromRaw(untyped __cpp__("(unsigned char *)(uintptr_t)({0})", address)), length);
+		cpp.NativeArray.setUnmanagedData(view, cpp.ConstPointer.fromRaw(untyped __cpp__(
+			"(unsigned char *)(uintptr_t)(((unsigned long long)(unsigned int){0} << 32) | (unsigned long long)(unsigned int){1})", high,
+			low)), length);
 		return Bytes.ofData(cast view);
 		#end
 	}
@@ -127,7 +164,7 @@ abstract DataPointer(Dynamic)
 		final data = __data(cast this);
 		if (data == null) return 0;
 		final nativeAddress = Std.downcast(data, NativeAddress);
-		if (nativeAddress != null) return nativeAddress.address;
+		if (nativeAddress != null) return encodeNumber(nativeAddress.address);
 		if (data.bytes == null) return data.offset;
 		#if hl
 		final address = data.bytes.b.address();
@@ -145,7 +182,7 @@ abstract DataPointer(Dynamic)
 	private static function externalAddress(pointer:BytePointerData):Float
 	{
 		final nativeAddress = Std.downcast(pointer, NativeAddress);
-		return nativeAddress == null ? 0 : nativeAddress.address;
+		return nativeAddress == null ? 0 : encodeNumber(nativeAddress.address);
 	}
 
 	@:op(A + B) private static function add(pointer:DataPointer, offset:Int):DataPointer
@@ -153,7 +190,7 @@ abstract DataPointer(Dynamic)
 		final data = __data(pointer);
 		if (data == null) return fromInt(0);
 		final nativeAddress = Std.downcast(data, NativeAddress);
-		if (nativeAddress != null) return fromAddress(nativeAddress.address + offset, nativeAddress.owner);
+		if (nativeAddress != null) return fromNativeAddress(haxe.Int64.add(nativeAddress.address, haxe.Int64.ofInt(offset)), nativeAddress.owner);
 		return cast new BytePointerData(data.bytes, data.offset + offset);
 	}
 
@@ -207,11 +244,11 @@ abstract DataPointer(Dynamic)
 
 private class NativeAddress extends BytePointerData
 {
-	public final address:Float;
+	public final address:haxe.Int64;
 	// Keep a CFFI extension's handle alive while any derived address needs it.
 	public final owner:Dynamic;
 
-	public function new(address:Float, owner:Dynamic)
+	public function new(address:haxe.Int64, owner:Dynamic)
 	{
 		super(null, 0);
 		this.address = address;
