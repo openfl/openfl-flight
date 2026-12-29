@@ -204,6 +204,19 @@ collections, or run the case in its own child process as proposed under
 "Isolate native collection tests", until hxcpp collects safely from several
 threads at once.
 
+Rechecked on 2026-12-29 (review-f0cab074), with `graphics.OpenGLTest` run alone in release:
+
+- Stock Lime 8.4.0 (final) crashes in this case 2 times out of 2, as lime-flight does, 3 times out of 3.
+- A release build with `-D HXCPP_GC_VERIFY` crashes the same way and reports nothing first. Debug builds, and
+  release builds with `HXCPP_STACK_TRACE`/`HXCPP_STACK_LINE`, pass: they change the timing.
+- With no GL in the main loop (allocations only), lime-flight still crashes. With one collecting thread, the
+  whole class passes.
+- The program with no Lime (`evidence/hxcpp-gc-run-threads/Main.hx` beside the repo, Haxe 4.3.7,
+  hxcpp 4.3.2) crashes 3 of 3 runs with three threads and 3 of 3 with two, with or without
+  `HXCPP_GC_GENERATIONAL` and with `HXCPP_GC_VERIFY`; with one thread, 2 of 2 runs end cleanly.
+- In a full suite run the case usually passes, because the earlier classes leave a different heap and timing.
+  The gate keeps the case on that basis and does not run the class alone on hxcpp until hxcpp is fixed.
+
 ## Stock Lime 8.4.0's suite stops on hxcpp
 
 On Linux with hxcpp, stock Lime 8.4.0's own suite ends in a segmentation fault
