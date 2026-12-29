@@ -217,6 +217,78 @@ Rechecked on 2026-12-29 (review-f0cab074), with `graphics.OpenGLTest` run alone 
 - In a full suite run the case usually passes, because the earlier classes leave a different heap and timing.
   The gate keeps the case on that basis and does not run the class alone on hxcpp until hxcpp is fixed.
 
+### For hxcpp: forced collections from several threads at once crash
+
+To file with HaxeFoundation/hxcpp as is. Haxe 4.3.7, hxcpp 4.3.2, Linux x86_64, release build
+(`haxe -main Main -cpp out`, then `./out/Main <threads>`). Each of N threads loops on `cpp.vm.Gc.run(true)`
+while the main thread allocates small objects for 2 seconds.
+
+| Threads | Build | Result |
+| ---: | --- | --- |
+| 3 | default | segmentation fault, 3 of 3 runs |
+| 2 | default | segmentation fault, 3 of 3 runs |
+| 1 | default | clean exit, 2 of 2 runs (about 2 million objects, 34,000 to 39,000 collections) |
+| 3 | `-D HXCPP_GC_GENERATIONAL` | segmentation fault, 3 of 3 runs |
+| 3 | `-D HXCPP_GC_VERIFY` | segmentation fault, 1 of 1 run, nothing reported first |
+
+The crash frame seen earlier is `GlobalAllocator::MarkAll` inside `hx::InternalCollect`, on one of the collecting
+threads. Debug builds, and release builds with `HXCPP_STACK_TRACE` and `HXCPP_STACK_LINE`, did not crash.
+
+```haxe
+import sys.thread.Deque;
+import sys.thread.Thread;
+
+// Three threads run a full collection over and over while the main thread allocates, as Lime 8.4.0's
+// OpenGLTest.testGLObjectsStayRegisteredWhileOtherThreadsCollect does, with no Lime and no GL
+class Main
+{
+	static function main()
+	{
+		var threads = Std.parseInt(Sys.args()[0] ?? "3");
+		var running = [true];
+		var finished = new Deque<Int>();
+		for (i in 0...threads)
+		{
+			Thread.create(function()
+			{
+				var collections = 0;
+				while (running[0])
+				{
+					var garbage = [for (j in 0...500) [j, j + 1, j + 2]];
+					garbage = null;
+					cpp.vm.Gc.run(true);
+					collections++;
+				}
+				finished.add(collections);
+			});
+		}
+		var live:Array<{a:Array<Int>, b:String}> = [];
+		var made = 0;
+		var end = haxe.Timer.stamp() + 2;
+		while (haxe.Timer.stamp() < end)
+		{
+			for (i in 0...16)
+			{
+				var a = [made, made + 1, made + 2];
+				var b = "object " + made;
+				made++;
+				if (i % 4 == 0) live.push({a: a, b: b});
+			}
+			while (live.length > 96) live.shift();
+		}
+		running[0] = false;
+		var stopped = 0, collections = 0;
+		var deadline = haxe.Timer.stamp() + 5;
+		while (stopped < threads && haxe.Timer.stamp() < deadline)
+		{
+			var count:Null<Int> = finished.pop(false);
+			if (count != null) { collections += count; stopped++; } else Sys.sleep(0.01);
+		}
+		Sys.println('made $made, $stopped of $threads threads stopped after $collections collections');
+	}
+}
+```
+
 ## Stock Lime 8.4.0's suite stops on hxcpp
 
 On Linux with hxcpp, stock Lime 8.4.0's own suite ends in a segmentation fault
