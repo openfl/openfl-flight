@@ -19,6 +19,8 @@ class LimeCairoWindowSurface
 	public var storage(default, null):Bytes;
 
 	private final selectContext:Void->Bool;
+	// Where the window has no OpenGL context, as after Lime's fallback, the image is shown through this instead
+	private final presentSoftware:(Bytes, Int, Int)->Bool;
 	private var gl:NativeGLCommands;
 	private var texture:Null<Int>;
 	private var framebuffer:Null<Int>;
@@ -26,9 +28,10 @@ class LimeCairoWindowSurface
 	private var textureHeight = 0;
 	private var pixels:Bytes;
 
-	public function new(selectContext:Void->Bool)
+	public function new(selectContext:Void->Bool, ?presentSoftware:(Bytes, Int, Int)->Bool)
 	{
 		this.selectContext = selectContext;
+		this.presentSoftware = presentSoftware;
 	}
 
 	/** The Cairo image for a window of this size in pixels, made again when the size changes **/
@@ -58,6 +61,15 @@ class LimeCairoWindowSurface
 	public function present():Bool
 	{
 		if (surface == null) return false;
+		if (presentSoftware != null)
+		{
+			final width = surface.width;
+			final height = surface.height;
+			if (pixels == null || pixels.length != width * height * 4) pixels = Bytes.alloc(width * height * 4);
+			surface.flush();
+			surface.copyPixels(pixels);
+			return presentSoftware(pixels, width, height);
+		}
 		if (gl == null) gl = new NativeGLCommands(selectContext);
 		gl.makeCurrent();
 		final width = surface.width;

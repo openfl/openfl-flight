@@ -16,6 +16,11 @@ HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_without_renderer)(vbyte *
 }
 DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_without_renderer, _BYTES);
 
+HL_PRIM void HL_NAME(openfl_desktop_window_request_sdl_antialias)(vbyte *options, bool antialias) {
+    openfl_desktop_window_request_sdl_antialias(options, antialias);
+}
+DEFINE_PRIM(_VOID, openfl_desktop_window_request_sdl_antialias, _BYTES _BOOL);
+
 // The wait blocks the main thread, so it is marked blocking for the collector, which would otherwise wait for it
 HL_PRIM bool HL_NAME(openfl_desktop_wait_events)(int timeout_ms) {
     hl_blocking(true);
@@ -143,6 +148,11 @@ HL_PRIM bool HL_NAME(openfl_desktop_window_set_icon)(const vbyte *geometry, cons
     return openfl_desktop_window_set_icon((const DesktopWindowGeometry *)geometry, pixels, length, width, height);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_window_set_icon, _BYTES _BYTES _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_window_present_pixels)(const vbyte *geometry, const vbyte *pixels, int length, int width, int height) {
+    return openfl_desktop_window_present_pixels((const DesktopWindowGeometry *)geometry, pixels, length, width, height);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_window_present_pixels, _BYTES _BYTES _I32 _I32 _I32);
 
 HL_PRIM bool HL_NAME(openfl_desktop_window_mouse_lock)(const vbyte *geometry) {
     return openfl_desktop_window_mouse_lock((const DesktopWindowGeometry *)geometry);

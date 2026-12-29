@@ -21,6 +21,7 @@ uint32_t openfl_desktop_pump_winit_host(void *host);
 bool openfl_desktop_open_url(const uint8_t *url, uint32_t length);
 void openfl_desktop_window_request_sdl_stencil(void *options);
 void openfl_desktop_window_request_sdl_without_renderer(void *options);
+void openfl_desktop_window_request_sdl_antialias(void *options, bool antialias);
 /* Waits up to timeout_ms for SDL's next event, leaving it queued, or for openfl_desktop_wake_events; true if one came */
 bool openfl_desktop_wait_events(int32_t timeout_ms);
 /* Waits up to timeout_ms for the Winit host's next event, leaving it queued, or for openfl_desktop_wake_events */
@@ -55,6 +56,7 @@ bool openfl_desktop_window_read_presentation_pixels(const DesktopWindowGeometry 
     int32_t width, int32_t height, uint8_t *output, int32_t length);
 /* Loads width * height straight RGBA octets, four per pixel. */
 bool openfl_desktop_window_set_icon(const DesktopWindowGeometry *geometry, const uint8_t *pixels, int32_t length, int32_t width, int32_t height);
+bool openfl_desktop_window_present_pixels(const DesktopWindowGeometry *geometry, const uint8_t *pixels, int32_t length, int32_t width, int32_t height);
 bool openfl_desktop_window_mouse_lock(const DesktopWindowGeometry *geometry);
 bool openfl_desktop_window_set_mouse_lock(const DesktopWindowGeometry *geometry, bool enabled);
 bool openfl_desktop_window_text_input_area(const DesktopWindowGeometry *geometry, int32_t x, int32_t y, int32_t width, int32_t height);

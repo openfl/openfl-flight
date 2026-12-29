@@ -79,11 +79,14 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			final transparent = attributes.transparent == true;
 			final width = attributes.width ?? 800;
 			final height = attributes.height ?? 600;
+			// The pixel format Lime tries first has the samples its antialiasing asks for
+			final asked:Dynamic = attributes.context;
+			final antialias = asked != null && asked.antialiasing != null && asked.antialiasing > 0;
 			#if lime_vulkan
 			// A Vulkan window is one Flight neither draws nor presents to, so its own surface is the window's only one
 			final requestedContext:Dynamic = attributes.context ?? (transparent ? {} : null);
 			final vulkan = isVulkanContext(requestedContext);
-			desktop = new DesktopWindow(title, width, height, visible, null, transparent, !vulkan);
+			desktop = new DesktopWindow(title, width, height, visible, null, transparent, !vulkan, antialias, true);
 			if (vulkan)
 			{
 				vulkanWindow = createVulkanWindow(transparent);
@@ -91,11 +94,11 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				if (vulkanWindow == null && !desktop.hasRenderer)
 				{
 					desktop.destroy();
-					desktop = new DesktopWindow(title, width, height, visible, null, transparent);
+					desktop = new DesktopWindow(title, width, height, visible, null, transparent, true, antialias, true);
 				}
 			}
 			#else
-			desktop = new DesktopWindow(title, width, height, visible, null, transparent);
+			desktop = new DesktopWindow(title, width, height, visible, null, transparent, true, antialias, true);
 			#end
 			// The group of contexts this window's shares with, which SDL makes current, for video's texture frames
 			if (desktop.backend == SDL && desktop.hasRenderer) shareGroup = lime._internal.flight.GLShareGroups.contextMade();
@@ -136,10 +139,17 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				context.background = null;
 				if (context.colorDepth == null || context.colorDepth < 32) context.colorDepth = 32;
 			}
-			contextAttributes = context;
+			// A window drawn in software after Lime's fallback has a Cairo context even where none was described
+			contextAttributes = context ?? (desktop.software ? {} : null);
 			// As Lime: a context that asks for Cairo, or for no hardware, draws in software into a Cairo image the size
 			// of the window. Only an SDL window has the OpenGL context that shows it; Winit's stays a custom one
-			if (gl && context != null && (context.type == RenderContextType.CAIRO || context.hardware == false))
+			if (desktop.software)
+			{
+				// As Lime where no OpenGL window can be made: the window draws in software, its image shown through SDL's
+				// window surface, and its context is a Cairo one whatever was asked for
+				cairoSurface = new LimeCairoWindowSurface(selectGl, (pixels, width, height) -> desktop.presentPixels(pixels, width, height));
+			}
+			else if (gl && context != null && (context.type == RenderContextType.CAIRO || context.hardware == false))
 				cairoSurface = new LimeCairoWindowSurface(selectGl);
 			#if lime_vulkan
 			if (vulkanWindow != null)

@@ -6118,6 +6118,27 @@ testAContextKeepsWhatWasGiven`). lime-flight's desktop window gave every SDL win
   all pass), and a Lime-only probe (`hardware="false" context="cairo"`) on HashLink and hxcpp whose screen capture
   shows the drawn quadrants in place and the right way up.
 
+## Lime's OpenGL window fallback on the desktop (2026-12-29)
+
+Lime 8.4's `SDLWindow` tries an OpenGL window with the pixel format asked for, then with a basic one (8-bit color,
+24-bit depth, 8-bit stencil, no samples), and where neither can be made, without OpenGL, drawn in software through
+an SDL window surface with a `CAIRO` context. `LIME_TEST_FAIL_OPENGL_WINDOWS=<n>` refuses the first n OpenGL tries
+of the process so its tests run these fallbacks (`ui.WindowStateTest`). lime-flight's windows took Flight's one
+pixel format and had no fallback.
+
+- `DesktopWindow.openSdl` makes the same three tries through Flight's SDL host options: the first asks for 4 samples
+  where Lime's `antialiasing` asks for any (`openfl_desktop_window_request_sdl_antialias`), the second for none,
+  both with the stencil buffer lime-flight always asks for, and the third opens the window with no renderer (the
+  host's caller-presents backend). It reads `LIME_TEST_FAIL_OPENGL_WINDOWS` as stock does, in release builds too.
+- A window opened by the third try is `software`: `LimeDesktopWindow` gives it a `CAIRO` context and a
+  `LimeCairoWindowSurface` that shows its image through SDL's window surface (`openfl_desktop_window_present_pixels`:
+  `SDL_GetWindowSurface`, a blit from the R, G, B, A image, `SDL_UpdateWindowSurface`) instead of a GL texture.
+- Linux, as stock without `-Dsoftware-gl`: there is no software OpenGL retry, so after both formats are refused the
+  window has no OpenGL. Stock's ANGLE, Android and iOS ES 2.0 retries are not lime-flight targets.
+- Only an SDL window: a Winit window has no OpenGL to fall back from.
+- Lime's windows only. openfl-flight's own desktop host (`FlightDesktopHost`) draws with Flight's renderer, so it
+  makes the two OpenGL tries and stops there, as before.
+
 
 ## Browser draw of a cached source's opaqueBackground (2026-12-28)
 

@@ -42,6 +42,16 @@ pub unsafe extern "C" fn openfl_desktop_window_request_sdl_stencil(
     attributes.stencil.get_or_insert(true);
 }
 
+/// Asks for a multisampled framebuffer (4 samples), or none, as Lime's `antialiasing` window attribute asks: the pixel
+/// format Lime tries first, before its basic one without samples.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_request_sdl_antialias(
+    options: *mut flight_host_sdl::SdlHostOptions, antialias: bool,
+) {
+    let Some(options) = (unsafe { options.as_mut() }) else { return };
+    options.gl_context_options.get_or_insert_default().antialias = Some(antialias);
+}
+
 /// Makes the SDL window transparent where the platform composites windows (Lime's `transparent` window attribute),
 /// through Flight's host option, which also gives its GL framebuffer an alpha channel.
 #[unsafe(no_mangle)]
@@ -105,6 +115,9 @@ unsafe extern "C" {
     fn SDL_CreateSurfaceFrom(width: i32, height: i32, format: u32, pixels: *mut c_void, pitch: i32) -> *mut c_void;
     fn SDL_DestroySurface(surface: *mut c_void);
     fn SDL_SetWindowIcon(window: *mut c_void, icon: *mut c_void) -> bool;
+    fn SDL_GetWindowSurface(window: *mut c_void) -> *mut c_void;
+    fn SDL_BlitSurface(source: *mut c_void, source_rect: *const c_void, destination: *mut c_void, destination_rect: *const c_void) -> bool;
+    fn SDL_UpdateWindowSurface(window: *mut c_void) -> bool;
     fn SDL_ShowCursor() -> bool;
     fn SDL_HideCursor() -> bool;
     fn SDL_WarpMouseInWindow(window: *mut c_void, x: f32, y: f32);
@@ -334,6 +347,22 @@ impl DesktopWindowGeometry {
         applied
     }
 
+    // A window opened without a renderer shows a software image through SDL's window surface, as Lime's window does
+    // where no OpenGL window can be made. The pixels are R, G, B, A bytes, top row first.
+    fn present_pixels(&self, pixels: &[u8], width: i32, height: i32, pitch: i32) -> bool {
+        if self.winit { return false; }
+        let Some(window) = self.sdl_window() else { return false };
+        let target = unsafe { SDL_GetWindowSurface(window) };
+        if target.is_null() { return false; }
+        // SDL_PIXELFORMAT_RGBA32 is the format with R, G, B, A bytes in memory.
+        let format = if cfg!(target_endian = "little") { 0x16762004 } else { 0x16462004 };
+        let source = unsafe { SDL_CreateSurfaceFrom(width, height, format, pixels.as_ptr().cast_mut().cast(), pitch) };
+        if source.is_null() { return false; }
+        let copied = unsafe { SDL_BlitSurface(source, std::ptr::null(), target, std::ptr::null()) };
+        unsafe { SDL_DestroySurface(source) };
+        copied && unsafe { SDL_UpdateWindowSurface(window) }
+    }
+
     fn screens(&self) -> Option<Vec<ScreenInfo>> {
         with_window_host(self.native_window, self.winit, |host| {
             let mut screens = Vec::new();
@@ -472,6 +501,18 @@ pub unsafe extern "C" fn openfl_desktop_window_set_icon(
     if pitch.checked_mul(height) != Some(length) { return false; }
     let pixels = unsafe { std::slice::from_raw_parts(pixels, length as usize) };
     geometry.set_icon(pixels, width, height, pitch)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_window_present_pixels(
+    geometry: *const DesktopWindowGeometry, pixels: *const u8, length: i32, width: i32, height: i32,
+) -> bool {
+    let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
+    if pixels.is_null() || length <= 0 || width <= 0 || height <= 0 { return false; }
+    let Some(pitch) = width.checked_mul(4) else { return false };
+    if pitch.checked_mul(height) != Some(length) { return false; }
+    let pixels = unsafe { std::slice::from_raw_parts(pixels, length as usize) };
+    geometry.present_pixels(pixels, width, height, pitch)
 }
 
 #[unsafe(no_mangle)]

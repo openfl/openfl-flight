@@ -86,6 +86,12 @@ class FlightDesktopWindowGeometry
 		DesktopWindowAbi.requestSdlWithoutRenderer(options);
 	}
 
+	/** A multisampled framebuffer (4 samples), or none, as Lime's `antialiasing` window attribute asks **/
+	private static function requestSdlAntialias(options:flight.SdlHostOptions, antialias:Bool):Void
+	{
+		DesktopWindowAbi.requestSdlAntialias(options, antialias);
+	}
+
 	public static function openURL(value:String):Bool
 	{
 		if (value == null || value == "") return false;
@@ -220,6 +226,14 @@ class FlightDesktopWindowGeometry
 		final text = Bytes.ofString(value == null ? "" : value);
 		final data:RecordPointer = text.length == 0 ? null : #if hl text.getData() #else cpp.Pointer.arrayElem(text.getData(), 0).ptr #end;
 		return DesktopWindowAbi.title(geometry, data, text.length);
+	}
+
+	/** Shows R, G, B, A pixels, top row first, in a window opened without a renderer, through SDL's window surface **/
+	private function presentPixels(pixels:Bytes, width:Int, height:Int):Bool
+	{
+		if (pixels == null || pixels.length != width * height * 4) return false;
+		final data:RecordPointer = #if hl pixels.getData() #else cpp.Pointer.arrayElem(pixels.getData(), 0).ptr #end;
+		return DesktopWindowAbi.presentPixels(geometry, data, pixels.length, width, height);
 	}
 
 	private function setIcon(pixels:Bytes, width:Int, height:Int):Void
@@ -423,6 +437,12 @@ private extern class DesktopWindowAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_window_request_sdl_without_renderer") #else @:native("openfl_desktop_window_request_sdl_without_renderer") #end
 	static function requestSdlWithoutRenderer(options:flight.SdlHostOptions):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_request_sdl_antialias") #else @:native("openfl_desktop_window_request_sdl_antialias") #end
+	static function requestSdlAntialias(options:flight.SdlHostOptions, antialias:Bool):Void;
+
+	#if hl @:hlNative("flight", "openfl_desktop_window_present_pixels") #else @:native("openfl_desktop_window_present_pixels") #end
+	static function presentPixels(geometry:GeometryHandle, pixels:RecordPointer, length:Int, width:Int, height:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_open_url") #else @:native("openfl_desktop_open_url") #end
 	static function openURL(url:RecordPointer, length:Int):Bool;

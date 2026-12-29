@@ -35,6 +35,13 @@ class DesktopWindow
 	public var appLoop(default, null):flight.WinitHostAppLoopCapability;
 	/** False for a window opened without a renderer: no GL context on SDL, no WGPU surface on Winit **/
 	public var hasRenderer(default, null):Bool = true;
+	/**
+		True for an SDL window that asked for OpenGL and was opened without it, as Lime's is where no OpenGL window can
+		be made: it shows a software image through `presentPixels`
+	**/
+	public var software(default, null):Bool = false;
+	private var antialias:Bool;
+	private var softwareFallback:Bool;
 	private var windowGeometry:FlightDesktopWindowGeometry;
 	private var canCloseWindow:Void->Bool;
 
@@ -44,8 +51,10 @@ class DesktopWindow
 		(a Vulkan one); where the host can't open one, the window has its renderer as usual (see `hasRenderer`)
 	**/
 	public function new(title:String, width:Int, height:Int, visible:Bool, ?backend:FlightDesktopBackend, transparent:Bool = false,
-			renderer:Bool = true)
+			renderer:Bool = true, antialias:Bool = false, softwareFallback:Bool = false)
 	{
+		this.antialias = antialias;
+		this.softwareFallback = softwareFallback;
 		if (width <= 0 || height <= 0) throw new haxe.Exception("The native window requires positive dimensions.");
 		this.backend = backend ?? #if openfl_flight_winit FlightDesktopBackend.WINIT #else FlightDesktopBackend.SDL #end;
 		hasRenderer = renderer;
@@ -136,8 +145,8 @@ class DesktopWindow
 	public inline function isFullscreen():Bool return windowGeometry != null && windowGeometry.isFullscreen();
 
 	public inline function watchWgpuLoss(state:flight.WgpuRenderState):Void windowGeometry?.watchWgpuLoss(state);
-	public inline function pollContextLoss():Bool return windowGeometry != null && windowGeometry.pollContextLoss();
-	public inline function restoreGl():Bool return windowGeometry != null && windowGeometry.restoreGl();
+	public inline function pollContextLoss():Bool return !software && windowGeometry != null && windowGeometry.pollContextLoss();
+	public inline function restoreGl():Bool return !software && windowGeometry != null && windowGeometry.restoreGl();
 	#if openfl_flight_test_context_loss
 	public inline function forceContextLoss():Bool return windowGeometry != null && windowGeometry.forceContextLoss();
 	#end
@@ -194,10 +203,25 @@ class DesktopWindow
 
 	/** Selects the SDL context used by both native Context3D and the display-list pass. **/
 	public function makeGlContextCurrent():Bool
-		return sdlWindow != null && flight.HostSdl.makeSdlHostGlContextCurrent(sdlGlContext());
+		return sdlWindow != null && !software && flight.HostSdl.makeSdlHostGlContextCurrent(sdlGlContext());
 
 	public function presentGl():Bool
-		return sdlWindow != null && flight.HostSdl.presentSdlHostGl(sdlGlContext());
+		return sdlWindow != null && !software && flight.HostSdl.presentSdlHostGl(sdlGlContext());
+
+	/** Shows R, G, B, A pixels, top row first, in a `software` window **/
+	public function presentPixels(pixels:haxe.io.Bytes, width:Int, height:Int):Bool
+		return software && windowGeometry != null && windowGeometry.presentPixels(pixels, width, height);
+
+	private static var refusedOpenGLWindows = 0;
+
+	private static function refuseOpenGLWindowForTest():Bool
+	{
+		final value = Sys.getEnv("LIME_TEST_FAIL_OPENGL_WINDOWS");
+		final count = value == null ? null : Std.parseInt(value);
+		if (count == null || refusedOpenGLWindows >= count) return false;
+		refusedOpenGLWindows++;
+		return true;
+	}
 
 	/** Frees the borrowed native handles. The caller delivers the final input close event after teardown. **/
 	public function destroy():Void
@@ -276,15 +300,36 @@ class DesktopWindow
 		DesktopWindowHostsAbi.wakeEvents();
 	}
 
+	/**
+		As Lime's SDLWindow: an OpenGL window is tried with the pixel format asked for, then with the basic one (8-bit
+		color, a 24-bit depth and 8-bit stencil buffer, no samples), and where neither can be made, without OpenGL, drawn
+		in software (`software`), for a caller that can draw it (`softwareFallback`: Lime's window, through a Cairo
+		image; openfl-flight's host draws only with Flight's renderer). LIME_TEST_FAIL_OPENGL_WINDOWS=<n> refuses the first n OpenGL tries of the process, as
+		Lime 8.4.0 reads it, so its tests run these fallbacks
+	**/
 	private function openSdl(title:String, width:Int, height:Int, visible:Bool, transparent:Bool):Void
 	{
-		var options = flight.HostSdl.createSdlHostOptions(title, width, height, visible);
-		FlightDesktopWindowGeometry.requestSdlStencil(options);
-		if (transparent) FlightDesktopWindowGeometry.requestSdlTransparent(options);
-		if (!hasRenderer) FlightDesktopWindowGeometry.requestSdlWithoutRenderer(options);
-		sdlWindow = DesktopWindowHosts.createSdlHost(options);
-		flight.HostSdl.freeSdlHostOptions(options);
-		if (sdlWindow != null) return;
+		// 0 the format asked for, 1 the basic one, 2 without OpenGL; a window asked for without a renderer is tried once
+		final tries = !hasRenderer ? [3] : softwareFallback ? [0, 1, 2] : [0, 1];
+		for (attempt in tries)
+		{
+			final openGL = attempt < 2;
+			if (openGL && refuseOpenGLWindowForTest()) continue;
+			var options = flight.HostSdl.createSdlHostOptions(title, width, height, visible);
+			if (attempt < 3) FlightDesktopWindowGeometry.requestSdlStencil(options);
+			if (openGL) FlightDesktopWindowGeometry.requestSdlAntialias(options, attempt == 0 && antialias);
+			if (transparent) FlightDesktopWindowGeometry.requestSdlTransparent(options);
+			if (!openGL) FlightDesktopWindowGeometry.requestSdlWithoutRenderer(options);
+			sdlWindow = DesktopWindowHosts.createSdlHost(options);
+			flight.HostSdl.freeSdlHostOptions(options);
+			if (sdlWindow == null) continue;
+			if (attempt == 2)
+			{
+				hasRenderer = false;
+				software = true;
+			}
+			return;
+		}
 
 		#if hl
 		var reason = flight.HostSdl.explainSdlHostFailure();
