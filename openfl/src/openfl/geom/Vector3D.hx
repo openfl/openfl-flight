@@ -759,46 +759,5 @@ private class Geometry
 	}
 }
 
-@:unreflective
-private class NativeScope
-{
-	private var releases:Array<Void->Void> = [];
-	public function new() {}
-
-	public function vector3(x:Float, y:Float, z:Float):FlightVector3
-	{
-		var value = flightCreateVector3(x, y, z);
-		releases.push(() -> flightFreeVector3(value));
-		return value;
-	}
-
-	public function vector4(x:Float, y:Float, z:Float, w:Float):FlightVector4
-	{
-		var value = flightCreateVector4(x, y, z, w);
-		releases.push(() -> flightFreeVector4(value));
-		return value;
-	}
-
-	private function close():Void
-	{
-		while (releases.length > 0) releases.pop()();
-	}
-
-	public static function run<T>(operation:NativeScope->T):T
-	{
-		var scope = new NativeScope();
-		var result:T;
-		try
-		{
-			result = operation(scope);
-		}
-		catch (error:Dynamic)
-		{
-			scope.close();
-			throw error;
-		}
-		scope.close();
-		return result;
-	}
-}
+private typedef NativeScope = openfl.geom._internal.FlightGeometryScope;
 #end

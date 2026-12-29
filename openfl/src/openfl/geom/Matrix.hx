@@ -689,35 +689,36 @@ private class Geometry
 
 	private static function update(out:Matrix, source:Matrix, operation:Int, x:Float = 0, y:Float = 0):Void
 	{
-		NativeScope.run(function(scope) {
-			var native = from(scope, source);
-			var nativeOut = from(scope, source);
-			switch (operation)
-			{
-				case 0: flightRotateMatrix(nativeOut, native, x);
-				case 1: flightScaleMatrix(nativeOut, native, x, y);
-				case 2: flightTranslateMatrix(nativeOut, native, x, y);
-				case 3: flightTranslateMatrixByVectorXy(nativeOut, native, x, y);
-				default: throw "Invalid native Matrix operation";
-			}
-			copyTo(out, nativeOut);
-			return 0;
-		});
+		// Called per sprite per frame by Flixel, so without a closure
+		var scope = NativeScope.open();
+		var native = from(scope, source);
+		var nativeOut = from(scope, source);
+		switch (operation)
+		{
+			case 0: flightRotateMatrix(nativeOut, native, x);
+			case 1: flightScaleMatrix(nativeOut, native, x, y);
+			case 2: flightTranslateMatrix(nativeOut, native, x, y);
+			case 3: flightTranslateMatrixByVectorXy(nativeOut, native, x, y);
+			default:
+				scope.close();
+				throw "Invalid native Matrix operation";
+		}
+		copyTo(out, nativeOut);
+		scope.close();
 	}
 
 	public static function multiplyMatrix(out:Matrix, a:Matrix, b:Matrix):Void
 	{
-		NativeScope.run(function(scope) {
-			// Snapshot both Haxe operands before allocating or mutating the output.
-			var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
-			var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
-			var nativeA = scope.matrix(aa, ab, ac, ad, atx, aty);
-			var nativeB = scope.matrix(ba, bb, bc, bd, btx, bty);
-			var nativeOut = scope.matrix(1, 0, 0, 1, 0, 0);
-			flightMultiplyMatrix(nativeOut, nativeA, nativeB);
-			copyTo(out, nativeOut);
-			return 0;
-		});
+		var scope = NativeScope.open();
+		// Snapshot both Haxe operands before allocating or mutating the output.
+		var aa = a.a; var ab = a.b; var ac = a.c; var ad = a.d; var atx = a.tx; var aty = a.ty;
+		var ba = b.a; var bb = b.b; var bc = b.c; var bd = b.d; var btx = b.tx; var bty = b.ty;
+		var nativeA = scope.matrix(aa, ab, ac, ad, atx, aty);
+		var nativeB = scope.matrix(ba, bb, bc, bd, btx, bty);
+		var nativeOut = scope.matrix(1, 0, 0, 1, 0, 0);
+		flightMultiplyMatrix(nativeOut, nativeA, nativeB);
+		copyTo(out, nativeOut);
+		scope.close();
 	}
 
 	public static function equalsMatrix(a:Matrix, b:Matrix):Bool
@@ -734,13 +735,13 @@ private class Geometry
 
 	public static function inverseMatrix(out:Matrix, source:Matrix):Bool
 	{
-		return NativeScope.run(function(scope) {
-			var native = from(scope, source);
-			var nativeOut = from(scope, source);
-			var result = flightInverseMatrix(nativeOut, native);
-			copyTo(out, nativeOut);
-			return result;
-		});
+		var scope = NativeScope.open();
+		var native = from(scope, source);
+		var nativeOut = from(scope, source);
+		var result = flightInverseMatrix(nativeOut, native);
+		copyTo(out, nativeOut);
+		scope.close();
+		return result;
 	}
 
 	public static function rotateMatrix(out:Matrix, source:Matrix, angle:Float):Void
@@ -867,53 +868,5 @@ private class Geometry
 	}
 }
 
-@:unreflective
-private class NativeScope
-{
-	private var releases:Array<Void->Void> = [];
-	public function new() {}
-
-	public function vector2(x:Float, y:Float):FlightVector2
-	{
-		var value = flightCreateVector2(x, y);
-		releases.push(() -> flightFreeVector2(value));
-		return value;
-	}
-
-	public function vector3(x:Float, y:Float, z:Float):FlightVector3
-	{
-		var value = flightCreateVector3(x, y, z);
-		releases.push(() -> flightFreeVector3(value));
-		return value;
-	}
-
-	public function matrix(a:Float, b:Float, c:Float, d:Float, tx:Float, ty:Float):FlightMatrix
-	{
-		var value = flightCreateMatrix(a, b, c, d, tx, ty);
-		releases.push(() -> flightFreeMatrix(value));
-		return value;
-	}
-
-	private function close():Void
-	{
-		while (releases.length > 0) releases.pop()();
-	}
-
-	public static function run<T>(operation:NativeScope->T):T
-	{
-		var scope = new NativeScope();
-		var result:T;
-		try
-		{
-			result = operation(scope);
-		}
-		catch (error:Dynamic)
-		{
-			scope.close();
-			throw error;
-		}
-		scope.close();
-		return result;
-	}
-}
+private typedef NativeScope = openfl.geom._internal.FlightGeometryScope;
 #end
