@@ -770,8 +770,8 @@ class AL
 			case INVALID_VALUE: "Invalid Value";
 			case INVALID_OPERATION: "Invalid Operation";
 			case OUT_OF_MEMORY: "Out of Memory";
-			// OpenAL Soft's own, as stock Lime's OpenAL is OpenAL Soft (lime-openalsoft): the version is the one vendored in
-			// lime/native/thirdparty/openal (custom/openal/build/version.h), which capture links
+			// What stock Lime 8.4.0 reports, whose OpenAL is OpenAL Soft (lime-openalsoft): read from a stock 8.4.0 HashLink
+			// application with ALSOFT_DRIVERS=null as "OpenAL Community", "OpenAL Soft" and "1.1 ALSOFT 1.25.2"
 			case VENDOR if (ALC.current != null): "OpenAL Community";
 			case VERSION if (ALC.current != null): "1.1 ALSOFT 1.25.2";
 			case RENDERER if (ALC.current != null): "OpenAL Soft";
