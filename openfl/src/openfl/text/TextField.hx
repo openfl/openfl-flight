@@ -173,7 +173,8 @@ class TextField extends InteractiveObject
 	}
 	// Formats changed since they were last sent to the node. A field takes several format and text changes in a row
 	// (HaxeFlixel sets the default format, then each range, then the text), and each sent all its formats and laid the
-	// text out again; now they go once, when the node is next read or the stage renders
+	// text out again; now they go once, when the node is next read or the stage renders. The list below keeps each
+	// changed field until then: a program with no stage that changes many fields and never reads them grows it
 	@:noCompletion private var __flightFormatsPending = false;
 	@:noCompletion private static var __pendingFlightFormats:Array<TextField> = [];
 

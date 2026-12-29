@@ -41,6 +41,10 @@ HARNESS_OUT="$out/harness-cpp" bash test/harness/compare-native.sh cpp
 # A geom call that throws gives back the pooled Flight values it took (FlightGeometryScope), on both native targets
 GEOM_SCOPE_OUT="$out/geom-scope-hl" bash test/geom-scope/run.sh hl
 GEOM_SCOPE_OUT="$out/geom-scope-cpp" bash test/geom-scope/run.sh cpp
+# BitmapData.draw of a text field draws the formats just set on it, with no stage render between (TextField's
+# deferred format sync), on a stage and never on one
+TEXT_FORMAT_DRAW_OUT="$out/text-format-draw-hl" bash test/text-format-draw/run.sh hl
+TEXT_FORMAT_DRAW_OUT="$out/text-format-draw-cpp" bash test/text-format-draw/run.sh cpp
 harness_tmp=$(mktemp -d /tmp/hx.XXXXXX)
 TMPDIR="$harness_tmp" node test/harness/run-js-esm.mjs --flight-root "$FLIGHT_HX_ROOT" --package all \
   --browser "${CHROMIUM:-chromium}" --out-dir "$out/harness-esm"
