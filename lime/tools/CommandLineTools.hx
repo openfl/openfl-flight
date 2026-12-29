@@ -628,6 +628,12 @@ class CommandLineTools
 		{
 			var platform:PlatformTarget = null;
 
+			#if lime_flight_tools
+			// lime-flight cannot run a zest file (ZestHelper.refuse): it stops here, once the project is read, after what
+			// stock's tools say first about the project and its zest library
+			if (targetFlags.exists("zest")) ZestHelper.refuse(project);
+			#end
+
 			switch (project.target)
 			{
 				case ANDROID:
@@ -1688,15 +1694,6 @@ class CommandLineTools
 		{
 			Log.error("The zest target runs on this machine's own platform: use \"lime " + command + " zest\", without naming another");
 		}
-
-		#if lime_flight_tools
-		if (targetFlags.exists("zest"))
-		{
-			// The zest target compiles the project to a cppia script that a prebuilt Zest host runs. Flight has no cppia
-			// host, so lime-flight cannot run one: it says so rather than building something that cannot start
-			Log.error("The zest target is not supported by lime-flight: it needs a prebuilt Zest (cppia) host, and Flight has none. Build for \"" + System.hostPlatform + "\" instead");
-		}
-		#end
 
 		if (targetFlags.exists("zest") && (command == "build" || command == "test"))
 		{

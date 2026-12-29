@@ -17,8 +17,12 @@ unchanged (`lime/src/lime/tools/ZestHelper.hx`, the platform and command-line
 handling), so the CLI, its help text and Lime 8.4.0's tools tests match stock.
 Flight has no cppia host, so running the target cannot work: with
 `lime_flight_tools`, any command given `zest` or `-zest` stops with an error
-naming why (`lime/tools/CommandLineTools.hx`), never building a file that
-cannot start. A Flight cppia host is not planned unless the user asks for it
+naming why (`ZestHelper.refuse`, called once the project is read), never
+building a file that cannot start. It first says what stock's tools say
+before they build (an `.hxp` project, a missing `zest` or `zest-openfl`
+library, no host for this machine, a `<meta package>` that is no application
+id), in their order, so Lime 8.4.0's `ZestTargetTest` reads the same messages
+(2026-12-29). A Flight cppia host is not planned unless the user asks for it
 (review ruling, 2026-12-26).
 
 ## Font.fontType of loaded and embedded fonts (Flash, 2026-12-27)

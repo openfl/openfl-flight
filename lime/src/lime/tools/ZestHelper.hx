@@ -491,12 +491,7 @@ class ZestHelper
 	private static function descriptorOf(project:HXProject, zest:ZestLayout, main:String, window:Dynamic):Dynamic
 	{
 		var id = project.meta.packageName;
-
-		if (!isApplicationId(id))
-		{
-			Log.error("The zest target takes the application's id from <meta package>, which is two or more words joined by '.', each a letter followed by letters, digits or '_', at most 255 characters, the first word not the name of a Windows device (con, prn, aux, nul, com1 to com9, lpt1 to lpt9), and \""
-				+ id + "\" is not");
-		}
+		requireApplicationId(id);
 
 		var descriptor:Dynamic = {
 			id: id,
@@ -599,6 +594,31 @@ class ZestHelper
 	/**
 		The descriptor's rule for an application's id.
 	**/
+	private static function requireApplicationId(id:String):Void
+	{
+		if (!isApplicationId(id))
+		{
+			Log.error("The zest target takes the application's id from <meta package>, which is two or more words joined by '.', each a letter followed by letters, digits or '_', at most 255 characters, the first word not the name of a Windows device (con, prn, aux, nul, com1 to com9, lpt1 to lpt9), and \""
+				+ id + "\" is not");
+		}
+	}
+
+	#if lime_flight_tools
+	/**
+		lime-flight's tools stop any zest command here. The zest target compiles the project to a cppia script that a
+		prebuilt Zest host runs, and Flight has no cppia host, so lime-flight says so rather than build a file that
+		cannot start (review ruling, 2026-12-26). It first says what stock's tools would about the project and its zest
+		library (missing library, no host for this machine, an application id that is not one), in the order they do.
+	**/
+	public static function refuse(project:HXProject):Void
+	{
+		new ZestLayout(project);
+		requireApplicationId(project.meta.packageName);
+		Log.error("The zest target is not supported by lime-flight: it needs a prebuilt Zest (cppia) host, and Flight has none. Build for \""
+			+ System.hostPlatform + "\" instead");
+	}
+	#end
+
 	private static function isApplicationId(id:String):Bool
 	{
 		if (id == null || id.length > 255 || !~/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.match(id))
