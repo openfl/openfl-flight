@@ -38,8 +38,11 @@ class NativeImageCodec
 	{
 		if (bytes == null || bytes.length == 0) return null;
 		// The header first, then the pixels straight into their buffer, so a decode holds one copy of them, as Lime's
+		// Every argument is made before the collector is left free: nothing may be allocated inside a GC-free zone
+		final source = pointer(bytes);
+		final length = bytes.length;
 		enterNative();
-		final result = ImageCodecAbi.decode(pointer(bytes), bytes.length, format, 0);
+		final result = ImageCodecAbi.decode(source, length, format, 0);
 		exitNative();
 		if (result == null) return null;
 		final width = ImageCodecAbi.info(result, 0);
@@ -51,8 +54,10 @@ class NativeImageCodec
 		{
 			if (width <= 0 || height <= 0 || width > Std.int(0x7fffffff / 4 / height)) return null;
 			pixels = Bytes.alloc(width * height * 4);
+			final target = pointer(pixels);
+			final size = pixels.length;
 			enterNative();
-			final decoded = ImageCodecAbi.decodeInto(pointer(bytes), bytes.length, format, pointer(pixels), pixels.length);
+			final decoded = ImageCodecAbi.decodeInto(source, length, format, target, size);
 			exitNative();
 			if (decoded == 0) return null;
 		}
@@ -66,8 +71,10 @@ class NativeImageCodec
 		final needed = stride * (height - 1) + width * 4;
 		if (offset + needed > pixels.length) return null;
 		final source = offset == 0 ? pixels : pixels.sub(offset, needed);
+		final data = pointer(source);
+		final lossy = jpeg ? 1 : 0;
 		enterNative();
-		final result = ImageCodecAbi.encode(pointer(source), width, height, stride, jpeg ? 1 : 0, quality);
+		final result = ImageCodecAbi.encode(data, width, height, stride, lossy, quality);
 		exitNative();
 		return result == null ? null : take(result);
 	}
