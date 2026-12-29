@@ -1069,14 +1069,27 @@ class ImageDataUtil
 		if (data == null || !image.buffer.transparent) return;
 
 		{
-			var format = image.buffer.format;
-			var length = Std.int(data.length / 4);
-			var pixel:RGBA = 0;
-
-			for (i in 0...length)
+			// RGBA's multiplyAlpha on each pixel, on the bytes in place: the color channels are the three that are not
+			// alpha in every format, so the order does not matter. A pixel with no alpha becomes 0, an opaque one stays
+			var alphaIndex = image.buffer.format == PixelFormat.ARGB32 ? 0 : 3;
+			var length = data.length - data.length % 4;
+			var i = 0;
+			while (i < length)
 			{
-				pixel.readUInt8(data, i * 4, format, false);
-				pixel.writeUInt8(data, i * 4, format, true);
+				var alpha = data[i + alphaIndex];
+				if (alpha == 0)
+				{
+					data[i] = 0;
+					data[i + 1] = 0;
+					data[i + 2] = 0;
+					data[i + 3] = 0;
+				}
+				else if (alpha != 0xFF)
+				{
+					for (channel in 0...4)
+						if (channel != alphaIndex) data[i + channel] = RGBA.__multiply(data[i + channel], alpha);
+				}
+				i += 4;
 			}
 		}
 
