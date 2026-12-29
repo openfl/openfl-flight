@@ -165,6 +165,8 @@ class Application extends Module
 	private var desktopRunning = false;
 	// When the loop last ran a frame, as FramePacing.now (Lime 8.4) or haxe.Timer.stamp counts it
 	private var desktopLastFrame = 0.0;
+	// When the last update ran, which its delta time is measured from; desktopLastFrame is where it was due
+	private var desktopLastUpdate = 0.0;
 	private var desktopFrameRate = 60.0;
 	#end
 	#if (openfl_flight_native_host && (hl || cpp))
@@ -383,9 +385,10 @@ class Application extends Module
 	{
 		if (desktopWindows.length == 0) return;
 		final now = __pacing.now();
-		desktopWindows[0].host.update.dispatch(now - desktopLastFrame);
+		desktopWindows[0].host.update.dispatch(now - desktopLastUpdate);
 		for (desktop in desktopWindows.copy()) desktop.render();
 		desktopLastFrame = now;
+		desktopLastUpdate = now;
 	}
 
 	// The host of a window made with `new Window(application, attributes)`, as OpenFL's Window is made; as Lime's
@@ -443,6 +446,7 @@ class Application extends Module
 			final events = sys.thread.Thread.current().events;
 			// Paced as Lime 8.4's native loop is, by the frame profile, options and frame rate (FramePacing)
 			desktopLastFrame = __pacing.now();
+			desktopLastUpdate = desktopLastFrame;
 			// The idle callback runs once in each wait for a frame, and again while it asks to
 			var idleDue = true;
 			// Where the host can wait for its events, the loop waits for them as Lime's does, and other threads end
@@ -514,10 +518,15 @@ class Application extends Module
 					lime._internal.backend.native.NativeApplication.throwDeferredException();
 					runEvents(events);
 					if (desktopWindows.length == 0) continue;
-					desktopWindows[0].host.update.dispatch(now - desktopLastFrame);
+					desktopWindows[0].host.update.dispatch(now - desktopLastUpdate);
 					for (desktop in desktopWindows.copy()) desktop.render();
-					// A frame that ran long is not made up for with a burst: the next is due a frame after this one
-					desktopLastFrame = now;
+					// As Lime's SDLApplication::AdvanceNextUpdate: a frame keeps the place it was due at, so frames that
+					// start a little late (a wait ends on a whole millisecond, after the wake) stay evenly apart. One
+					// that starts a whole period late, or with no rate, starts the count afresh: nothing is made up
+					// for with a burst, and the next is a whole period away.
+					final period = __pacing.rate(seen);
+					desktopLastFrame = period > 0 && now - due < 1000 / period ? due : now;
+					desktopLastUpdate = now;
 					idleDue = true;
 				}
 				else if (desktopWindows.length > 0)
