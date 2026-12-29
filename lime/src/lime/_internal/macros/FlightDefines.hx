@@ -65,6 +65,10 @@ class FlightDefines
 				Compiler.define(define);
 			if (Context.defined("flight") && (Context.defined("hl") || Context.defined("cpp")))
 				Compiler.define("lime-vorbis");
+			// lime-openalsoft, as stock's include.xml defines it on desktop (see FlightPlatform), and lime-openal stays out
+			if (Context.defined("desktop") && !Context.defined("static_link") && !Context.defined("lime-mojoal")
+				&& !Context.defined("winrt"))
+				Compiler.define("lime-openalsoft");
 		}
 		else
 		{

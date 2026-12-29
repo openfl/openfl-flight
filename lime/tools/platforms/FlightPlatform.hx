@@ -585,6 +585,14 @@ class FlightPlatform extends PlatformTarget
 		if (runtime != "web" && !project.defines.exists("no-webview") && !project.defines.exists("lime-no-webview")
 			&& !project.haxedefs.exists("no-webview") && !project.haxedefs.exists("lime-no-webview"))
 			kept.push("lime-webview");
+		// lime-openalsoft, as Lime 8.4's include.xml defines it for Windows, Linux, macOS and Android unless static_link,
+		// lime-mojoal or winrt is set: Lime's OpenAL here presents and behaves as OpenAL Soft (lime.media.openal). Stock
+		// defines lime-openal with it; lime-flight leaves that out, as playback stays on Flight's mixer (12-19 ruling)
+		final definedHere = name -> project.defines.exists(name) || project.haxedefs.exists(name);
+		final platformTarget = project.target;
+		if (runtime != "web" && (platformTarget == LINUX || platformTarget == WINDOWS || platformTarget == MAC || platformTarget == ANDROID) && !definedHere("static_link")
+			&& !definedHere("lime-mojoal") && !definedHere("winrt"))
+			kept.push("lime-openalsoft");
 		// lime-vulkan, as Lime 8.4's include.xml defines it: for hxcpp on Linux, and for any native build with the
 		// vulkan define, unless no-vulkan or lime-no-vulkan is set. Lime's Vulkan code is carried in lime/native/vulkan
 		// (lime._internal.flight.VulkanNatives), over the Vulkan loader the system has, which it opens at run time as SDL does

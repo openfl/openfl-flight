@@ -264,12 +264,22 @@ class AL
 	public static inline var FILTER_LOWPASS:Int = 0x0001;
 	public static inline var FILTER_HIGHPASS:Int = 0x0002;
 	public static inline var FILTER_BANDPASS:Int = 0x0003;
+	#if lime_openalsoft
+	/* AL_SOFT_direct_channels extension */
+	public static inline var DIRECT_CHANNELS_SOFT:Int = 0x1033;
+	/* AL_SOFT_direct_channels_remix extension */
+	public static inline var DROP_UNMATCHED_SOFT:Int = 0x0001;
+	public static inline var REMIX_UNMATCHED_SOFT:Int = 0x0002;
+	#end
 	#if openfl_flight_native_host
 	@:alEnum private static inline final SOURCE_DISTANCE_MODEL:Int = 0x0200;
 	@:alEnum private static inline final STEREO_ANGLES:Int = 0x1030;
+	#if !lime_openalsoft
+	// Public with lime_openalsoft, as stock declares them only for OpenAL Soft
 	@:alEnum private static inline final DIRECT_CHANNELS_SOFT:Int = 0x1033;
 	@:alEnum private static inline final DROP_UNMATCHED_SOFT:Int = DirectChannelMode.Drop;
 	@:alEnum private static inline final REMIX_UNMATCHED_SOFT:Int = DirectChannelMode.Remix;
+	#end
 	@:alEnum private static inline final FORMAT_QUAD8:Int = 0x1204;
 	@:alEnum private static inline final FORMAT_QUAD16:Int = 0x1205;
 	@:alEnum private static inline final FORMAT_QUAD32:Int = 0x1206;
@@ -760,9 +770,11 @@ class AL
 			case INVALID_VALUE: "Invalid Value";
 			case INVALID_OPERATION: "Invalid Operation";
 			case OUT_OF_MEMORY: "Out of Memory";
-			case VENDOR if (ALC.current != null): "Flight";
-			case VERSION if (ALC.current != null): "1.1";
-			case RENDERER if (ALC.current != null): "Flight shared audio mixer";
+			// OpenAL Soft's own, as stock Lime's OpenAL is OpenAL Soft (lime-openalsoft): the version is the one vendored in
+			// lime/native/thirdparty/openal (custom/openal/build/version.h), which capture links
+			case VENDOR if (ALC.current != null): "OpenAL Community";
+			case VERSION if (ALC.current != null): "1.1 ALSOFT 1.25.2";
+			case RENDERER if (ALC.current != null): "OpenAL Soft";
 			case EXTENSIONS if (ALC.current != null): SAMPLE_EXTENSIONS;
 			default:
 				setError(INVALID_ENUM);

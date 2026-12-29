@@ -75,6 +75,27 @@ that link a program pass without the library and SDL still loads each one at run
 cache key covers both header folders. Upstream: SDL or `sdl3-sys` could carry these headers for its dlopen
 backends (SDL already carries the Khronos ones in `src/video/khronos`).
 
+## lime-openalsoft without lime-openal (review-4d46396d, 2026-12-28)
+
+Lime 8.4.0's `include.xml` defines `lime-openalsoft` on Windows, Linux, macOS and Android (unless `static_link`,
+`lime-mojoal` or `winrt`), and `lime-openal` whenever `lime-openalsoft` is set. lime-flight defines
+`lime-openalsoft` under the same conditions (`FlightPlatform` for builds through the tools, `FlightDefines` for any
+other build) and leaves `lime-openal` undefined, as the 12-19 and 12-22 rulings keep playback on Flight's mixer.
+- Differs from stock: user code under `lime_openal`, and stock OpenFL's `Sound` path through Lime's AL, stay off
+  natively. Turning `lime-openal` on belongs to the undecided native story for stock OpenFL over lime-flight.
+- With `lime-openalsoft`, Lime's OpenAL presents as OpenAL Soft, as stock's does: `AL.getString` gives
+  "OpenAL Community", "OpenAL Soft" and "1.1 ALSOFT 1.25.2" (the OpenAL Soft vendored in
+  `lime/native/thirdparty/openal`). `AL.DIRECT_CHANNELS_SOFT`, `DROP_UNMATCHED_SOFT` and `REMIX_UNMATCHED_SOFT` are
+  public, as stock declares them under `lime_openalsoft`. `AudioManager` carries stock's `contextAttributes`,
+  `getContextAttributes` and `openALSoftConfigSetsHRTF` (ask OpenAL Soft for no HRTF unless its configuration chooses
+  it); Flight's playback devices name no `ALC_SOFT_HRTF`, so Lime's context is made with no attributes.
+- Code under `lime_openalsoft` that assumes `lime_openal`: none reachable. Stock's `AudioManager` and
+  `NativeAudioSource` guards are not in lime-flight's versions, and `NativeVideoSource`'s use AL calls declared
+  without `lime_openal`. `test/openalsoft-define` (gate, hl and cpp) builds an application with the define pair and
+  checks it.
+- Lime's suite: the OpenAL Soft cases (`OpenALSandbox.isOpenALSoft`) now run instead of passing untested, and pass on
+  hl and cpp against the stock run with `ALSOFT_DRIVERS=null`.
+
 ## Native window creation diagnostics
 
 Lime 8.4 reports the platform error when a first window fails and lets

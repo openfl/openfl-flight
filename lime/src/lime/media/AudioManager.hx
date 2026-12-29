@@ -180,7 +180,12 @@ class AudioManager
 		final alc = context.openal;
 		final device = alc.openDevice();
 		if (device == null) return;
+		#if (lime_openalsoft && sys)
+		contextAttributes = getContextAttributes(device);
+		final current = alc.createContext(device, contextAttributes);
+		#else
 		final current = alc.createContext(device);
+		#end
 		if (current == null || !alc.makeContextCurrent(current))
 		{
 			alc.closeDevice(device);
@@ -244,6 +249,9 @@ class AudioManager
 
 		context = null;
 		defaultDevicePending = false;
+		#if (openfl_flight_native_host && lime_openalsoft && sys)
+		contextAttributes = null;
+		#end
 		// The output init() opens next plays (Lime 8.4.0)
 		__suspended = false;
 	}
@@ -270,4 +278,91 @@ class AudioManager
 		}
 		#end
 	}
+
+	#if (openfl_flight_native_host && lime_openalsoft && sys)
+	private static inline var ALC_HRTF_SOFT:Int = 0x1992;
+
+	// The attributes Lime's own context was made with, as stock 8.4.0 keeps them
+	private static var contextAttributes:Array<Int>;
+
+	// As stock 8.4.0: OpenAL Soft turns HRTF on for headphones by itself, so Lime's own context asks it not to. The
+	// attributes of a context override OpenAL Soft's configuration files, so where one of them chooses HRTF, it is left
+	// to them
+	private static function getContextAttributes(device:lime.media.openal.ALDevice):Array<Int>
+	{
+		if (ALC.isExtensionPresent(device, "ALC_SOFT_HRTF") && !openALSoftConfigSetsHRTF())
+		{
+			return [ALC_HRTF_SOFT, ALC.FALSE, 0];
+		}
+
+		return null;
+	}
+
+	// Carried from stock 8.4.0: whether a configuration file OpenAL Soft reads, from where OpenAL Soft 1.25 looks for
+	// them (ReadALConfig() in alc/alconfig.cpp), sets `hrtf` or `stereo-encoding`
+	private static function openALSoftConfigSetsHRTF():Bool
+	{
+		var files = [];
+
+		function add(directory:String, name:String):Void
+		{
+			if (directory != null && directory != "") files.push(haxe.io.Path.join([directory, name]));
+		}
+
+		var programDirectory = null;
+
+		try
+		{
+			programDirectory = haxe.io.Path.directory(Sys.programPath());
+		}
+		catch (e:Dynamic) {}
+
+		#if windows
+		add(Sys.getEnv("APPDATA"), "alsoft.ini");
+		add(programDirectory, "alsoft.ini");
+		#else
+		add("/etc/openal", "alsoft.conf");
+
+		var configDirectories = Sys.getEnv("XDG_CONFIG_DIRS");
+
+		for (directory in (configDirectories != null ? configDirectories : "/etc/xdg").split(":"))
+		{
+			add(directory, "alsoft.conf");
+		}
+
+		#if mac
+		add(programDirectory, "../Resources/.alsoftrc");
+		#end
+
+		var home = Sys.getEnv("HOME");
+		add(home, ".alsoftrc");
+
+		var configHome = Sys.getEnv("XDG_CONFIG_HOME");
+		if (configHome != null) add(configHome, "alsoft.conf");
+		else add(home, ".config/alsoft.conf");
+
+		add(programDirectory, "alsoft.conf");
+		#end
+
+		var path = Sys.getEnv("ALSOFT_CONF");
+		if (path != null && path != "") files.push(path);
+
+		// In any section, from the start of a line, with a value before any comment
+		var option = ~/^(hrtf|stereo-encoding)[ \t]*=[ \t]*[^ \t\r\n#]/m;
+
+		for (file in files)
+		{
+			try
+			{
+				if (sys.FileSystem.exists(file) && !sys.FileSystem.isDirectory(file) && option.match(sys.io.File.getContent(file)))
+				{
+					return true;
+				}
+			}
+			catch (e:Dynamic) {}
+		}
+
+		return false;
+	}
+	#end
 }
