@@ -56,6 +56,9 @@ rm -rf "$harness_tmp"
 # OpenAL Soft's null output), on HashLink and hxcpp with SDL's dummy output, so audio plays on both sides
 LIME_UNIT_OUT="$out/lime-unit-hl" bash test/harness/lime/gate-unit.sh hl
 LIME_UNIT_OUT="$out/lime-unit-cpp" bash test/harness/lime/gate-unit.sh cpp
+# Lime 8.4.0's tools tests on lime-flight's tools, every test stock's own tools pass in the committed stock result,
+# with stock's templates, utest, hxp and format from the pinned archives
+LIME_TOOLS_OUT="$out/lime-tools" bash test/harness/lime/gate-tools.sh
 # OpenFL 9.5.3's own utest suite, every project, against the committed stock results of the matching runtime:
 # openfl-flight on SDL HashLink, SDL hxcpp and Chromium, and stock OpenFL over lime-flight in Chromium (the npm route
 # runs below, once the package is built)

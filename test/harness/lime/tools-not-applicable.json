@@ -1,0 +1,218 @@
+[
+  {
+    "case": "AndroidOutputTest.testExtensionGradleSettingsAreAssignedWithAnEqualsSign",
+    "reason": "reads Lime's Android extension Gradle files (dependencies/extension-api); lime-flight has no Android target"
+  },
+  {
+    "case": "AndroidSourceTest.testAJavaExceptionFromAMemberCallIsClearedAndEveryLocalFrameIsPopped",
+    "reason": "reads Lime's native JNI C++ source (project/src/system/JNI.cpp); lime-flight has no Android target"
+  },
+  {
+    "case": "AndroidSourceTest.testTheJNIEnvironmentIsGivenWhole",
+    "reason": "reads Lime's native JNI C++ source (project/src/system/JNI.cpp); lime-flight has no Android target"
+  },
+  {
+    "case": "ChangelogTest.testThe840NotesNameEachChangeAProjectMeets",
+    "reason": "reads Lime's CHANGELOG.md, which lime-flight's lime folder does not have"
+  },
+  {
+    "case": "DesktopSourceTest.testAConnectedDisplayIsNotLookedUpByALateIndex",
+    "reason": "reads Lime's NativeApplication.hx DISPLAY_CONNECT case together with project/src/backend/sdl/SDLApplication.cpp; lime-flight has neither in that shape (its display handler is Application.__handleDisplayEvent, fed by the desktop-display overlay). The behavior it guards is reported to review separately (2026-12-29)"
+  },
+  {
+    "case": "DesktopSourceTest.testADragOnWindowsKeepsTheFrameLoopAndIsDocumented",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testAMessageDuringTheSwapDrawsNoFrameInsideTheCurrentOne",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testASoftwareWindowsPixelsAreGivenAsADataPointer",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testAWindowsDestructorLeavesTheApplicationsStateAlone",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testGamepadSensorsAndLightsHaveADriverOrSayWhereTheyWork",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testHighDPIAndTheFirstWindowsCheckDoNotNeedLimesTemplate",
+    "reason": "looks in src/lime for the Windows high-DPI flag and first-window check that Lime's templates/haxe/ApplicationMain.hx sets; lime-flight's tools build only for the host and lime-flight has no Windows backend of its own (Flight's SDL host makes the window)"
+  },
+  {
+    "case": "DesktopSourceTest.testMacOSDisplayEventsAreSentOrDocumentedAsNot",
+    "reason": "lists Lime's native Cocoa sources (project/src/backend/sdl), which lime-flight does not carry"
+  },
+  {
+    "case": "DesktopSourceTest.testMacOSSafeAreaInsetsCheckTheScreenIndex",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testTheCustomCursorIsOnePerWindowOrDocumentedAsTheApplications",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testTheDisplayDrivenFrameGateHasSlack",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testTheIOSOpenGLES3CheckLeavesNoContextBehind",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "DesktopSourceTest.testTheReleaseAfterADragReachesSDLsButtonState",
+    "reason": "reads Lime's native SDL/Cocoa/iOS C++ and Objective-C backend sources (project/src, project/lib), which lime-flight does not carry: its desktop backend is Flight's"
+  },
+  {
+    "case": "NativeBuildFlagsTest.testHarfBuzzIsBuiltThreadSafe",
+    "reason": "reads Lime's native library build lists (project/lib/*-files.xml), which lime-flight does not carry: lime-flight builds Flight's package and its own overlays"
+  },
+  {
+    "case": "NativeBuildFlagsTest.testPixmanKeepsItsFastPathCacheForEachThread",
+    "reason": "reads Lime's native library build lists (project/lib/*-files.xml), which lime-flight does not carry: lime-flight builds Flight's package and its own overlays"
+  },
+  {
+    "case": "NativeBuildFlagsTest.testZlibUsesTheNEONLoadsOfAndroidsCompiler",
+    "reason": "reads Lime's native library build lists (project/lib/*-files.xml), which lime-flight does not carry: lime-flight builds Flight's package and its own overlays"
+  },
+  {
+    "case": "NativeFilesTest.testEveryFileTheSDLBuildNamesIsThere",
+    "reason": "reads Lime's native SDL build list (project/lib/sdl-files.xml), which lime-flight does not carry"
+  },
+  {
+    "case": "PackedLibraryTest.testPackedAssetsAreNotCopiedToTheOutputFolder",
+    "reason": "finds favicon.png beside the pack in an html5 output. lime-flight's tools draw Lime's default icon with no native library (review ruling 2026-12-27), as a stock release's update writes it (test/flight-app/check-default-icon.sh); stock passes only because its test process cannot draw the icon (review ruling 2026-12-29)"
+  },
+  {
+    "case": "VulkanSourceTest.testNoPreprocessorTestIsOnAProvisionalExtension",
+    "reason": "reads Lime's native Vulkan C++ sources (project/src), which lime-flight does not carry: its Vulkan path is Flight's"
+  },
+  {
+    "case": "VulkanSourceTest.testNoPreprocessorTestIsOnAVulkanEnumValue",
+    "reason": "reads Lime's native Vulkan C++ sources (project/src), which lime-flight does not carry: its Vulkan path is Flight's"
+  },
+  {
+    "case": "VulkanSourceTest.testNonDispatchableHandlesAreNotCastThroughUintptr",
+    "reason": "reads Lime's native Vulkan C++ sources (project/src), which lime-flight does not carry: its Vulkan path is Flight's"
+  },
+  {
+    "case": "VulkanSourceTest.testTheRendererFaultHookIsOnlyInTestBuilds",
+    "reason": "reads Lime's native Vulkan C++ sources (project/src), which lime-flight does not carry: its Vulkan path is Flight's"
+  },
+  {
+    "case": "VulkanSourceTest.testTheRendererMakesItsSurfaceAgainOnceItIsLost",
+    "reason": "reads Lime's native Vulkan C++ sources (project/src), which lime-flight does not carry: its Vulkan path is Flight's"
+  },
+  {
+    "case": "VulkanSourceTest.testTheVulkanAPISaysItIsExperimental",
+    "reason": "reads Lime's native Vulkan C++ sources (project/src), which lime-flight does not carry: its Vulkan path is Flight's"
+  },
+  {
+    "case": "WindowsOutputTest.testACppBuildLeavesTheIconBesideTheExecutableOrTheChangelogSaysItNoLongerDoes",
+    "reason": "passes when a Windows build behaves so or Lime's CHANGELOG.md says otherwise; lime-flight has no CHANGELOG.md, and its tools build only for the host (FlightPlatform)"
+  },
+  {
+    "case": "WindowsOutputTest.testAResourceFileFromLime83WithoutAnIconIsWarnedAboutOrTheChangelogSaysWhatToAdd",
+    "reason": "passes when a Windows build behaves so or Lime's CHANGELOG.md says otherwise; lime-flight has no CHANGELOG.md, and its tools build only for the host (FlightPlatform)"
+  },
+  {
+    "case": "WorkflowTest.testALinuxJobGivesTheDisplayARefreshRate",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testALinuxJobGivesTheTestsTwoDisplays",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testAnAndroidEmulatorCrashIsSymbolizedAndKept",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testEachSuiteRunsOnThePlatformsItCovers",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testEveryStepThatRunsTestsHasATimeout",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testEverySuiteInTestsRunsInCI",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testGatedTestsRunInSomeJob",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testHashLinkForAppleSiliconIsBuiltPackagedAndUsed",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testMacOSRunsTheOpenGLTestsWithAContextOnEachTarget",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testMobileTargetsRunTheUnitTestsAndTVOSIsBuilt",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheHashLinkRuntimeForAppleSiliconIsCheckedAndCanBeCrossBuilt",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheJobsWithASwapThatWaitsSayTheyHaveOne",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheLinuxJobsGiveTheTestsAWindowManagerAndATray",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheLinuxStepPast24Point8DaysHasTimeForTheSuiteAndTheStepsAfterItRun",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheMacOSJobsStepsRunAfterAStepFails",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheMacOSJobsTurnAppNapOff",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheMouseLockTestRunsInSomeJob",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testThePackageWaitsOnTheNativesAndNotTheTests",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheSoftwareGLFallbackRunsUnforcedInSomeJob",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheUnitTestsAreSoakedOnASchedule",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheUnitTestsRunOnHTML5InAHeadlessBrowser",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheVulkanSmokeTestRunsOnHashLinkAndWindows",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testTheVulkanSmokeTestRunsOnMacOSAndIsBuiltForIOSWithMoltenVK",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  },
+  {
+    "case": "WorkflowTest.testWindowsRunsTheOpenGLTestsWithAContextOnEachTarget",
+    "reason": "reads Lime's own CI workflow (.github/workflows), which lime-flight's lime folder does not have; lime-flight's CI is this repository's"
+  }
+]

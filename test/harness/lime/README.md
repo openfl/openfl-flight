@@ -43,6 +43,28 @@ LIME_84_SOURCE=<Lime 8.4.0 checkout or release> \
   sh test/harness/lime/check-tools.sh build/lime-tools
 ```
 
+The gate runs it through `gate-tools.sh`, which takes stock's templates and the tests' utest, hxp and format from the
+pinned archives in `SUITE_PINS` and compares the run with the committed stock result,
+`stock/lime-8.4.0-tools.json`. It fails when a test stock's tools pass fails or does not run here, unless
+`tools-not-applicable.json` lists it with its reason (the tests that read Lime's own repository, and
+`PackedLibraryTest`'s favicon, below).
+
+```sh
+SUITE_PINS=<pinned archives> bash test/harness/lime/gate-tools.sh
+```
+
+The stock result is recorded from Lime 8.4.0's own tools running the same tests, built as its `tests/tools/test.hxml`
+builds them, from a Lime 8.4.0 checkout (2cc15bca) registered as `lime`:
+
+```sh
+cd <Lime 8.4.0>/tests/tools
+haxe -main ToolsTestMain -neko bin/tools-tests.n -D lime -cp src -cp ../../src -cp ../../tools \
+  -cp ../../tools/platforms -lib format -lib hxp -lib utest
+neko bin/tools-tests.n > stock-tools.log
+python3 <this repository>/test/harness/lime/check-tools.py record stock-tools.log \
+  <this repository>/test/harness/lime/stock/lime-8.4.0-tools.json
+```
+
 Measured 2026-12-29 on Linux. Stock is the Lime 8.4.0 checkout (2cc15bca) running the same tests on its own
 tools, built as its `tests/tools/test.hxml` builds them (no native library, as Lime's CI runs them).
 
