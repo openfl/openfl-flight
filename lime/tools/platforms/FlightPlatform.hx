@@ -136,7 +136,16 @@ class FlightPlatform extends PlatformTarget
 		final embedded:Array<Dynamic> = [];
 		for (asset in project.assets)
 		{
-			if (asset.type == AssetType.TEMPLATE) continue;
+			if (asset.type == AssetType.TEMPLATE)
+			{
+				// As Lime's platforms (copyProjectAssets): a <template path> file is written into the output with the
+				// template values filled in, never embedded or listed in a manifest
+				if (asset.targetPath == null) continue;
+				final target = outputPath(contentDirectory, asset.targetPath, bin);
+				System.mkdir(Path.directory(target));
+				AssetHelper.copyAsset(asset, target, project.templateContext);
+				continue;
+			}
 			if (runtime != "web" && asset.embed == true)
 			{
 				final source = StringTools.replace(FileSystem.fullPath(asset.sourcePath), "\\", "/");
