@@ -2117,9 +2117,39 @@ class NativeGLCommands
 				final out = Bytes.alloc(16);
 				NativeGLAbi.getBlendColor(pointer(out));
 				[for (channel in 0...4) out.getFloat(channel * 4)];
+			case 0x0D52, 0x0D53, 0x0D54, 0x0D55, 0x0D56, 0x0D57: // RED_BITS to ALPHA_BITS, DEPTH_BITS, STENCIL_BITS
+				framebufferBits(parameter);
 			default:
 				getInteger(parameter);
 		};
+	}
+
+	/**
+		The bits a channel has in the framebuffer drawn to, as Lime reads them from its compatibility context and WebGL
+		answers them: Flight's context is a core one, where RED_BITS to STENCIL_BITS are no longer parameters, so they are
+		read from the attachment of the bound draw framebuffer, the window's own where none is bound. 0 where there is no
+		such attachment
+	**/
+	private function framebufferBits(parameter:Int):Int
+	{
+		final DRAW_FRAMEBUFFER = 0x8CA9;
+		final windowFramebuffer = getInteger(0x8CA6) == 0; // DRAW_FRAMEBUFFER_BINDING
+		final attachment = switch (parameter)
+		{
+			case 0x0D56: windowFramebuffer ? 0x1801 : 0x8D00; // DEPTH, DEPTH_ATTACHMENT
+			case 0x0D57: windowFramebuffer ? 0x1802 : 0x8D20; // STENCIL, STENCIL_ATTACHMENT
+			default:
+				if (!windowFramebuffer) 0x8CE0; // COLOR_ATTACHMENT0
+				else switch (getInteger(0x0C01)) // DRAW_BUFFER
+				{
+					case 0x0404, 0x0400: 0x0400; // FRONT, FRONT_LEFT
+					default: 0x0402; // BACK_LEFT
+				}
+		};
+		// FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE: NONE has no size to ask for
+		if (getFramebufferAttachmentParameteri(DRAW_FRAMEBUFFER, attachment, 0x8CD0) == 0) return 0;
+		// FRAMEBUFFER_ATTACHMENT_RED_SIZE to ALPHA_SIZE, DEPTH_SIZE, STENCIL_SIZE follow the same order
+		return getFramebufferAttachmentParameteri(DRAW_FRAMEBUFFER, attachment, 0x8212 + (parameter - 0x0D52));
 	}
 
 	public inline function getAttribLocation(program:Int, name:String):Int
