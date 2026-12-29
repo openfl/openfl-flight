@@ -1,8 +1,10 @@
 package lime.app;
 
-#if (lime_threads && !html5 && target.threaded)
+#if (lime_threads && !html5)
+#if target.threaded
 import lime._internal.app.PromiseWork;
 import lime.system.WorkOutput;
+#end
 #end
 
 /**
@@ -79,7 +81,8 @@ import lime.system.WorkOutput;
 		isError = false;
 		if (work != null)
 		{
-			#if (lime_threads && !html5 && target.threaded)
+			#if (lime_threads && !html5)
+			#if target.threaded
 			if (useThreads)
 			{
 				__waitingForWork = true;
@@ -89,6 +92,7 @@ import lime.system.WorkOutput;
 				FutureWork.run(work, promise);
 			}
 			else
+			#end
 			#end
 			{
 				try
@@ -236,7 +240,8 @@ import lime.system.WorkOutput;
 	**/
 	public function ready(waitTime:Int = -1):Future<T>
 	{
-		#if (lime_threads && !html5 && target.threaded)
+		#if (lime_threads && !html5)
+		#if target.threaded
 		if (isComplete || isError)
 		{
 			return this;
@@ -255,6 +260,9 @@ import lime.system.WorkOutput;
 
 			return this;
 		}
+		#else
+		return this;
+		#end
 		#else
 		return this;
 		#end
@@ -338,13 +346,17 @@ import lime.system.WorkOutput;
 	**/
 	@:noCompletion public static function __decode<T>(work:Void->T):Future<T>
 	{
-		#if (lime_threads && !html5 && target.threaded)
+		#if (lime_threads && !html5)
+		#if target.threaded
 		final promise = new Promise<T>();
 		final future = new Future<T>();
 		promise.future = future;
 		future.__waitingForWork = true;
 		PromiseWork.runDecode(@:privateAccess FutureWork.runJob, cast work, promise.complete, promise.error);
 		return future;
+		#else
+		return new Future(work, true);
+		#end
 		#else
 		return new Future(work, true);
 		#end
@@ -377,7 +389,8 @@ import lime.system.WorkOutput;
 	}
 }
 
-#if (lime_threads && !html5 && target.threaded)
+#if (lime_threads && !html5)
+#if target.threaded
 /**
 	The class that handles asynchronous `work` functions passed to `new Future()`.
 **/
@@ -417,4 +430,5 @@ import lime.system.WorkOutput;
 	@:noCompletion private static inline function set_maxThreads(value:Int):Int return maxThreads = PromiseWork.maxThreads = value;
 	@:noCompletion private static inline function get_activeJobs():Int return PromiseWork.active;
 }
+#end
 #end

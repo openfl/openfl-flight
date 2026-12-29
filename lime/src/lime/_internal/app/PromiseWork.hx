@@ -19,8 +19,10 @@ import lime.system.WorkOutput.WorkFunction;
 		return new lime.app.Promise<T>();
 	#end
 
-	#if (lime_threads && !html5 && target.threaded)
+	#if (lime_threads && !html5)
+	#if target.threaded
 	public static final settlement = new sys.thread.Mutex();
+	#end
 	#end
 	static final receivers = new Map<Int, {complete:Dynamic->Dynamic, error:Dynamic->Dynamic, progress:Int->Int->Dynamic}>();
 	static final decodeReceivers = new Map<Int, {complete:Dynamic->Dynamic, error:Dynamic->Dynamic, progress:Int->Int->Dynamic}>();

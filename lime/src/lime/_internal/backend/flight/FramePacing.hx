@@ -75,7 +75,8 @@ class FramePacing
 	**/
 	private static function watchMainThreadEvents():Void
 	{
-		#if (target.threaded && sys)
+		#if sys
+		#if target.threaded
 		if (eventWatcher != null) return;
 		final events = sys.thread.Thread.current().events;
 		eventWatcher = sys.thread.Thread.create(function()
@@ -91,6 +92,7 @@ class FramePacing
 				if (waiting && wake != null) wake();
 			}
 		});
+		#end
 		#end
 	}
 

@@ -25,9 +25,13 @@ package haxe;
 // lime-flight's haxe.Timer, as Lime 8.4 ships one (MIT). Without lime_cffi it is Haxe's own class, below unchanged
 // from Haxe 4.3.7's standard library (MIT). With lime_cffi it is Lime's contract on Flight's loop.
 #if (!lime_cffi || macro)
-#if (target.threaded && !cppia)
+// Each (target.threaded && !cppia) of Haxe's own Timer is asked as target.threaded alone, inside or after cppia, which
+// Haxe 3 can parse (Lime 8.4.0's HaxeThreeSourceTest)
+#if target.threaded
+#if !cppia
 import sys.thread.Thread;
 import sys.thread.EventLoop;
+#end
 #end
 
 /**
@@ -52,7 +56,9 @@ import sys.thread.EventLoop;
 class Timer {
 	#if (flash || js)
 	private var id:Null<Int>;
-	#elseif (target.threaded && !cppia)
+	#elseif cppia
+	private var event:MainLoop.MainEvent;
+	#elseif target.threaded
 	var thread:Thread;
 	var eventHandler:EventHandler;
 	#else
@@ -79,7 +85,14 @@ class Timer {
 		#elseif js
 		var me = this;
 		id = untyped setInterval(function() me.run(), time_ms);
-		#elseif (target.threaded && !cppia)
+		#elseif cppia
+		var dt = time_ms / 1000;
+		event = MainLoop.add(function() {
+			@:privateAccess event.nextRun += dt;
+			run();
+		});
+		event.delay(dt);
+		#elseif target.threaded
 		thread = Thread.current();
 		eventHandler = thread.events.repeat(() -> this.run(), time_ms);
 		#else
@@ -110,7 +123,12 @@ class Timer {
 		untyped clearInterval(id);
 		#end
 		id = null;
-		#elseif (target.threaded && !cppia)
+		#elseif cppia
+		if (event != null) {
+			event.stop();
+			event = null;
+		}
+		#elseif target.threaded
 		thread.events.cancel(eventHandler);
 		#else
 		if (event != null) {

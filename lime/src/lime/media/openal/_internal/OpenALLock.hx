@@ -9,21 +9,27 @@ package lime.media.openal._internal;
 @:noCompletion
 class OpenALLock
 {
-	#if (openfl_flight_native_host && target.threaded)
+	#if openfl_flight_native_host
+	#if target.threaded
 	private static final mutex = new sys.thread.Mutex();
+	#end
 	#end
 
 	public static inline function acquire():Void
 	{
-		#if (openfl_flight_native_host && target.threaded)
+		#if openfl_flight_native_host
+		#if target.threaded
 		mutex.acquire();
+		#end
 		#end
 	}
 
 	public static inline function release():Void
 	{
-		#if (openfl_flight_native_host && target.threaded)
+		#if openfl_flight_native_host
+		#if target.threaded
 		mutex.release();
+		#end
 		#end
 	}
 

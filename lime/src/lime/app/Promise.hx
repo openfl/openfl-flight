@@ -172,8 +172,10 @@ class Promise<T>
 	private function settle(outcome:Dynamic, succeeded:Bool):Void
 	{
 		final main = onMainThread();
-		#if (lime_threads && !html5 && target.threaded)
+		#if (lime_threads && !html5)
+		#if target.threaded
 		PromiseWork.settlement.acquire();
+		#end
 		#end
 		final pending = !future.isComplete && !future.isError;
 		if (pending)
@@ -190,8 +192,10 @@ class Promise<T>
 				future.isError = true;
 			}
 		}
-		#if (lime_threads && !html5 && target.threaded)
+		#if (lime_threads && !html5)
+		#if target.threaded
 		PromiseWork.settlement.release();
+		#end
 		#end
 		if (!pending) return;
 		if (main) notifyOutcome();
