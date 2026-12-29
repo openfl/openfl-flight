@@ -38,7 +38,9 @@ class NativeImageCodec
 	{
 		if (bytes == null || bytes.length == 0) return null;
 		// The header first, then the pixels straight into their buffer, so a decode holds one copy of them, as Lime's
+		enterNative();
 		final result = ImageCodecAbi.decode(pointer(bytes), bytes.length, format, 0);
+		exitNative();
 		if (result == null) return null;
 		final width = ImageCodecAbi.info(result, 0);
 		final height = ImageCodecAbi.info(result, 1);
@@ -49,7 +51,10 @@ class NativeImageCodec
 		{
 			if (width <= 0 || height <= 0 || width > Std.int(0x7fffffff / 4 / height)) return null;
 			pixels = Bytes.alloc(width * height * 4);
-			if (ImageCodecAbi.decodeInto(pointer(bytes), bytes.length, format, pointer(pixels), pixels.length) == 0) return null;
+			enterNative();
+			final decoded = ImageCodecAbi.decodeInto(pointer(bytes), bytes.length, format, pointer(pixels), pixels.length);
+			exitNative();
+			if (decoded == 0) return null;
 		}
 		return {width: width, height: height, transparent: transparent, pixels: pixels};
 	}
@@ -61,7 +66,9 @@ class NativeImageCodec
 		final needed = stride * (height - 1) + width * 4;
 		if (offset + needed > pixels.length) return null;
 		final source = offset == 0 ? pixels : pixels.sub(offset, needed);
+		enterNative();
 		final result = ImageCodecAbi.encode(pointer(source), width, height, stride, jpeg ? 1 : 0, quality);
+		exitNative();
 		return result == null ? null : take(result);
 	}
 
@@ -77,6 +84,23 @@ class NativeImageCodec
 		final copied = length == 0 ? 0 : ImageCodecAbi.copy(result, pointer(bytes), length);
 		ImageCodecAbi.free(result);
 		return copied == length ? bytes : null;
+	}
+
+	// As Lime's image codecs leave the collector free while they work (gc_enter_blocking): a decode or encode on a worker
+	// thread does not hold a collection on another thread until it ends. The buffers it reads and writes are passed as
+	// raw pointers, which hxcpp's collector does not move
+	private static inline function enterNative():Void
+	{
+		#if cpp
+		cpp.vm.Gc.enterGCFreeZone();
+		#end
+	}
+
+	private static inline function exitNative():Void
+	{
+		#if cpp
+		cpp.vm.Gc.exitGCFreeZone();
+		#end
 	}
 
 	private static inline function pointer(bytes:Bytes):BytePointer
