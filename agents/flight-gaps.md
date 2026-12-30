@@ -2360,9 +2360,11 @@ fallback then waits for another thread's one-time setup of a static compositor w
 compiler kept the read out of the loop (`_cairo_image_spans_compositor_get`: `jmp` to itself), so a thread that came
 while another was setting it up spun forever. Lime's `CairoWorkerTest.testWrapperLookupsOnSeveralThreadsWhileTheCollectorFinalizes`
 hit it on hxcpp: its copy of the application has four workers make their first image surfaces at once, the spinning
-worker never reached a safe point, and the main thread's collection waited on it (1 hang in 20 runs, and run times from
-3 to 48 s). Found by sampling each thread's instruction pointer with ptrace; the evidence is in
-`evidence/cairo-worker-hang/`. All other carried native configurations match 8.4.0 final.
+worker never reached a safe point, and the main thread's collection waited on it (1 hang in 20 runs). Found by sampling
+each thread's instruction pointer with ptrace; the evidence is in `evidence/cairo-worker-hang/`. All other carried
+native configurations match 8.4.0 final. The same case's slow runs (median 11.3 s against stock's 3.2 s, one class
+built alone, 2 of 40 past its 60 s limit) were the Public Suffix List, held from startup and marked by each of the
+test's back-to-back collections; read on first use, the case matches stock (40 of 40, median 3.17 s).
 
 - `CairoImageContext` uses Cairo linked into the binding and owns an image surface and
   drawing context. It provides path, clipping and paint operations and exposes
@@ -3116,7 +3118,9 @@ adapter does not add a new method for it.
   applies cookie domain, path, expiry and secure matching. Explicit
   `Cookie` headers take precedence. Native domain-cookie scoping uses a bundled
   Public Suffix List snapshot dated 2025-03-28 with ICANN and private rules,
-  wildcard rules, exceptions, and internationalized A-labels. `NativeCookiePublicSuffixSmoke`
+  wildcard rules, exceptions, and internationalized A-labels (9,751 rules, read on the first domain check: held
+  from startup, the map was marked by every hxcpp garbage collection in every application, and made Lime's
+  `CairoWorkerTest`, which collects back to back, three to four times slower than stock). `NativeCookiePublicSuffixSmoke`
   checks rejection at a public suffix and the host-only rule for an exact
   public-suffix origin. [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html#section-5)
 

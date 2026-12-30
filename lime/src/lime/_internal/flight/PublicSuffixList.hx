@@ -5,10 +5,14 @@ package lime._internal.flight;
 class PublicSuffixList
 {
 	#if !macro
-	private static final rules = readRules();
+	// Read on first use: the list has nearly 10,000 rules, and a map of them held from startup is marked by every
+	// garbage collection on hxcpp, in every application, whether or not it ever stores a cookie. Two threads that read
+	// it at once each build the same map, and either is kept.
+	private static var rules:Map<String, Bool>;
 
 	public static function isPublicSuffix(domain:String):Bool
 	{
+		if (rules == null) rules = readRules();
 		final dot = domain.indexOf(".");
 		var suffix = domain;
 		while (true)
