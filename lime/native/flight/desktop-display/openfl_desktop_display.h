@@ -13,6 +13,8 @@ DisplayOrientationEvents *openfl_desktop_display_watch_orientation(void);
    3 disconnected, 4 moved) as three little-endian 32-bit integers. */
 bool openfl_desktop_display_take_orientation(const DisplayOrientationEvents *pending, uint8_t *destination);
 bool openfl_desktop_display_push_event(int32_t kind, int32_t display, int32_t data);
+/* As openfl_desktop_display_push_event, naming the display by its SDL ID. */
+bool openfl_desktop_display_push_sdl_event(int32_t kind, uint32_t display, int32_t data);
 void openfl_desktop_display_unwatch_orientation(DisplayOrientationEvents *pending);
 
 typedef struct FlightSdlServiceHost FlightSdlServiceHost;

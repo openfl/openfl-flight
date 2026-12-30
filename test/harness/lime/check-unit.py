@@ -14,6 +14,11 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 UPSTREAM = HERE / "vendor/lime-8.4.0/tests/unit"
+# lime-flight's own cases, beside Lime's: behaviour stock gets right in its own backend that Lime's suite does not
+# reach on lime-flight's. Candidate runs register the selected ones, and compare gates every one of their cases.
+FLIGHT_CASES = HERE / "flight-cases"
+FLIGHT_CASE_CLASSES = {".".join(path.relative_to(FLIGHT_CASES).with_suffix("").parts): path
+                       for path in sorted(FLIGHT_CASES.rglob("*Test.hx"))}
 # The OpenFL suite runner's method removal, shared rather than copied
 sys.dont_write_bytecode = True
 _suite_spec = importlib.util.spec_from_file_location("openfl_suite_run", HERE.parent / "openfl-suite/run.py")
@@ -102,7 +107,8 @@ def prepare(args):
 
 """)
 
-    if not selected:
+    flight_cases = [] if args.reference else [case for case in FLIGHT_CASE_CLASSES if re.search(args.classes, case)]
+    if not selected and not flight_cases:
         raise SystemExit("No classes match the requested pattern.")
 
     # A class whose every case needs Lime's own backend (a not-applicable entry naming the class) is left out of the
@@ -134,11 +140,19 @@ def prepare(args):
 \t\t#end
 \n""")
     main = add_before(main, "\t\tReport.create(runner);", "\t\tLimeUnitReport.attach(runner);\n")
+    if flight_cases:
+        main = add_before(main, "\t\tLimeUnitReport.attach(runner);", "".join(
+            f"\t\tif (!TestChild.isChild()) runner.addCase(new {case}());\n" for case in flight_cases))
     shutil.copytree(UPSTREAM, args.project, dirs_exist_ok=True)
     (args.project / "src/TestMain.hx").write_text(main, encoding="utf-8")
     if not args.reference:
         strip_not_applicable(args.project, selected)
     shutil.copyfile(HERE / "LimeUnitReport.hx", args.project / "src/LimeUnitReport.hx")
+    for case in flight_cases:
+        target = args.project / "src" / FLIGHT_CASE_CLASSES[case].relative_to(FLIGHT_CASES)
+        if target.exists():
+            raise SystemExit(f"The flight case {case} has the name of one of Lime's test classes.")
+        shutil.copyfile(FLIGHT_CASE_CLASSES[case], target)
     manifest = args.project / "project.xml"
     xml = manifest.read_text(encoding="utf-8")
     xml = xml.replace('<app file="TestMain" main="TestMain" />', '<app file="TestMain" main="TestMain" path="bin" />', 1)
@@ -152,7 +166,8 @@ def prepare(args):
         xml = add_before(xml, "\t<source path=\"src\" />", '\t<haxedef name="lime" value="8.4.0" />\n'
             + ('\t<haxedef name="lime_sdl_sound" />\n\t<haxedef name="lime_openal" />\n' if args.native_audio else ""))
     manifest.write_text(xml, encoding="utf-8")
-    print(f"Prepared {len(selected)} classes and {sum(len(cases[cls]) for cls in selected)} distinct test declarations in {args.project}")
+    print(f"Prepared {len(selected)} classes and {sum(len(cases[cls]) for cls in selected)} distinct test declarations in {args.project}"
+          + (f", and lime-flight's own {', '.join(flight_cases)}" if flight_cases else ""))
 
 
 def strip_not_applicable(project, selected):
@@ -233,11 +248,27 @@ def compare(args):
                 failures.append(name + " — " + ("; ".join(outcome["detail"]) if outcome else "no candidate result"))
         else:
             count[row["state"]] += 1
+    own = []
+    # lime-flight's own cases have no stock result: every one of a selected class's cases must pass
+    for case in sorted(case for case in FLIGHT_CASE_CLASSES if re.search(args.classes, case)):
+        if not args.flight_log:
+            continue
+        rows = {name: row for name, row in flight.items() if name.rpartition(".")[0] == case}
+        passed = sum(row["state"] == "pass" for row in rows.values())
+        own.append(f"| `{case}` (lime-flight's own) | {passed}/{len(rows)} | — | — | — |")
+        if not rows:
+            failures.append(case + " — no candidate result")
+        failures.extend(f"{name} — " + "; ".join(row["detail"]) for name, row in sorted(rows.items()) if row["state"] != "pass")
+        counts.setdefault(case, Counter())["gate"] += len(rows)
     print("| Test class | Flight pass / stock pass | Not applicable | Stock fail | Stock skip |")
     print("| --- | ---: | ---: | ---: | ---: |")
     for name, count in sorted(counts.items()):
+        if name in FLIGHT_CASE_CLASSES:
+            continue
         matched = count["matched"] if args.flight_log else "—"
         print(f'| `{name}` | {matched}/{count["gate"]} | {count["n/a"]} | {count["fail"]} | {count["skip"]} |')
+    for line in own:
+        print(line)
     for name in sorted(name for name in stock if name in NOT_APPLICABLE and stock[name]["state"] == "pass"):
         print(f"- Not applicable `{name}` — {NOT_APPLICABLE[name]}")
     for name, row in stock.items():

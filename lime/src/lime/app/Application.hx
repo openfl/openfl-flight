@@ -787,6 +787,9 @@ class Application extends Module
 			case 1:
 				onDeviceOrientationChange.dispatch(cast orientation);
 			case 2:
+				// The index is the connected display's as its event is read (DesktopDisplayOrientation): the display
+				// overlay keeps a connect's SDL ID and finds its index then, and drops one that has gone again, as stock's
+				// SDLApplication finds the display by what it is, so a display leaving in the same pump moves nothing
 				final connected = lime.system.System.getDisplay(display);
 				if (connected != null) lime.system.Display.onConnect.dispatch(connected);
 			case 3:

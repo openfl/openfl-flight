@@ -49,6 +49,9 @@ class DesktopDisplayOrientation
 	/** Pushes a display event of Lime's `kind` for a Lime display index, as SDL would queue it, for Lime's suite **/
 	public static function push(kind:Int, display:Int, data:Int):Bool return DisplayOrientationAbi.push(kind, display, data);
 
+	/** As push, naming the display by its SDL ID, for lime-flight's own cases **/
+	public static function pushSdl(kind:Int, display:Int, data:Int):Bool return DisplayOrientationAbi.pushSdl(kind, display, data);
+
 	public function close():Void
 	{
 		if (pending == null) return;
@@ -70,6 +73,9 @@ private extern class DisplayOrientationAbi
 
 	#if hl @:hlNative("flight", "openfl_desktop_display_push_event") #else @:native("openfl_desktop_display_push_event") #end
 	static function push(kind:Int, display:Int, data:Int):Bool;
+
+	#if hl @:hlNative("flight", "openfl_desktop_display_push_sdl_event") #else @:native("openfl_desktop_display_push_sdl_event") #end
+	static function pushSdl(kind:Int, display:Int, data:Int):Bool;
 
 	#if hl @:hlNative("flight", "openfl_desktop_display_unwatch_orientation") #else @:native("openfl_desktop_display_unwatch_orientation") #end
 	static function unwatch(pending:OrientationHandle):Void;

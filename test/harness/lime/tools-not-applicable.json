@@ -17,7 +17,7 @@
   },
   {
     "case": "DesktopSourceTest.testAConnectedDisplayIsNotLookedUpByALateIndex",
-    "reason": "reads Lime's NativeApplication.hx DISPLAY_CONNECT case together with project/src/backend/sdl/SDLApplication.cpp; lime-flight has neither in that shape (its display handler is Application.__handleDisplayEvent, fed by the desktop-display overlay). The behavior it guards is reported to review separately (2026-12-29)"
+    "reason": "reads Lime's NativeApplication.hx DISPLAY_CONNECT case together with project/src/backend/sdl/SDLApplication.cpp; lime-flight has neither in that shape (its display handler is Application.__handleDisplayEvent, fed by the desktop-display overlay). The behavior it guards is lime-flight's too: the overlay keeps a connect's SDL ID and finds the display's index as the event is read, checked by the flight case system.DisplayConnectFlightTest (2026-12-30)"
   },
   {
     "case": "DesktopSourceTest.testADragOnWindowsKeepsTheFrameLoopAndIsDocumented",

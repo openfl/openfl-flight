@@ -189,6 +189,15 @@ neither define, so this is a test-build setting that changes which cases compile
 Helpers that nothing left calls are removed with them, so a helper only removed cases used does not keep Lime's
 backend in the build.
 
+`flight-cases/` holds lime-flight's own test classes, in Lime's package layout (`flight-cases/system/
+DisplayConnectFlightTest.hx` is `system.DisplayConnectFlightTest`), for behaviour stock gets right in its own backend
+that Lime's suite cannot reach on lime-flight's. A candidate project copies and registers the ones `--classes`
+selects (a reference project never does), and `compare` lists them as lime-flight's own and gates every one of their
+cases: a case that fails or a selected class that reports nothing fails the gate. A flight case may not take the name
+of one of Lime's test classes. The first is the display connect case (review-9fd933c4, 2026-12-30): two connects in
+one pump and a connect for a display that has gone again, which stock's SDLApplication handles by finding the
+connected display by what it is (Lime's `DesktopSourceTest.testAConnectedDisplayIsNotLookedUpByALateIndex`).
+
 Use `linux` without `-hl` for hxcpp. For Chromium, build or test `html5`
 with `-Dtravis`, then pass the URL of the served output to
 `run-unit-chromium.mjs`. Set `CHROMIUM` to the browser executable. For eval,

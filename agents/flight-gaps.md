@@ -6205,3 +6205,19 @@ Lime 8.4.0's `ImageDataUtil.gaussianBlur` blurs the clipped copy rectangle as an
 Lime 8.3.2 blurred the buffer's first width × height pixels. `BitmapData.applyFilter` and the display filter cache
 now blur the same rectangle (BitmapData.__applyBitmapBlur, DisplayFilterChain.blurCache), which moves the
 drop shadow pixels to stock HashLink's values.
+
+## Lime display connect by SDL ID (review-9fd933c4, 2026-12-30)
+
+Lime 8.4's `SDLApplication` finds a connected display by what it is (name and bounds recorded by an event watch)
+when it dispatches the event, so `Display.onConnect` gets the right display though another display left in the same
+refresh, and none for a display that has gone again. lime-flight's `desktop-display` overlay gave each display event
+the display's index as SDL queued it, and `Application.__handleDisplayEvent` read `System.getDisplay` of that index
+later, when the queue is drained: stale once a display listed before it is removed in the same pump.
+
+- The overlay now keeps a connect's SDL ID (SDL3 IDs are stable) and finds its index as the queue is read, dropping
+  a connect whose display is no longer listed. Disconnects and moves keep the index as the event comes, as stock's.
+- The test hook `lime_application_test_push_event` pushes a connect of a listed Lime index with its SDL ID, so it
+  takes the same way; `openfl_desktop_display_push_sdl_event` pushes an SDL ID, for lime-flight's own case.
+- Checked by `test/harness/lime/flight-cases/system/DisplayConnectFlightTest.hx` (two connects in one pump and one
+  for an unlisted ID) with Lime 8.4.0's `system.DisplayTest`, on HashLink and hxcpp. Xvfb cannot add or remove a
+  display, so the reordering itself is not exercised; the case checks the ID path.

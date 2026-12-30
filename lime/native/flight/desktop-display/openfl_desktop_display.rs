@@ -29,10 +29,20 @@ struct SdlDisplayEvent {
 
 type SdlEventWatch = unsafe extern "C" fn(*mut c_void, *const u32) -> bool;
 
-/// The display events SDL gave, in order, as (Lime's display event type, Lime display index, orientation), and the
-/// displays as SDL last listed them, which give a display's index as the event comes: one that was removed is no
-/// longer in SDL's list by the time the queue is read
-pub struct DisplayOrientationEvents(Mutex<(VecDeque<(i32, i32, i32)>, Vec<u32>)>);
+/// Which display an event names. A removed or moved display is named by its Lime index as the event comes, since one
+/// that was removed is no longer in SDL's list by the time the queue is read. A connected display is named by its SDL
+/// ID and given its index as the queue is read, as stock Lime finds it by what it is (SDLApplication's
+/// FindConnectedDisplay): an index taken as the event comes is stale once a display before it goes in the same pump,
+/// and a display that has gone again by then is not connected
+#[derive(Clone, Copy)]
+enum QueuedDisplay {
+    Index(i32),
+    Connected(u32),
+}
+
+/// The display events SDL gave, in order, as (Lime's display event type, the display, orientation), and the
+/// displays as SDL last listed them, which give a display's index as the event comes
+pub struct DisplayOrientationEvents(Mutex<(VecDeque<(i32, QueuedDisplay, i32)>, Vec<u32>)>);
 
 #[derive(Clone, Copy, Default, PartialEq)]
 #[repr(C)]
@@ -154,14 +164,16 @@ unsafe extern "C" fn watch_orientation(data: *mut c_void, event: *const u32) -> 
         let (queue, displays) = &mut *state;
         // SDL3 names displays by stable IDs, while Lime dispatches the display's SDL2 index
         let index = if event.display & 0xC000_0000 == LIME_DISPLAY_INDEX {
-            Some((event.display & 0xFFFF) as i32)
+            Some(QueuedDisplay::Index((event.display & 0xFFFF) as i32))
+        } else if kind == 2 {
+            Some(QueuedDisplay::Connected(event.display))
         } else {
             let mut found = displays.iter().position(|&id| id == event.display);
             if found.is_none() {
                 *displays = sdl_displays();
                 found = displays.iter().position(|&id| id == event.display);
             }
-            found.map(|index| index as i32)
+            found.map(|index| QueuedDisplay::Index(index as i32))
         };
         if let Some(index) = index {
             queue.push_back((kind, index, if kind == 0 { event.data1 } else { 0 }));
@@ -176,6 +188,20 @@ unsafe extern "C" fn watch_orientation(data: *mut c_void, event: *const u32) -> 
 /// then takes it as it takes SDL's own.
 #[unsafe(no_mangle)]
 pub extern "C" fn openfl_desktop_display_push_event(kind: i32, display: i32, data: i32) -> bool {
+    if !(0..=0xFFFF).contains(&display) { return false; }
+    // A connected display Lime can read is pushed with its SDL ID, as SDL gives it, so it takes the same way
+    let connected = if kind == 2 { sdl_displays().get(display as usize).copied() } else { None };
+    push_display_event(kind, connected.unwrap_or(LIME_DISPLAY_INDEX | display as u32), data)
+}
+
+/// Pushes a display event naming an SDL display ID, for lime-flight's own cases: a connect for an ID no longer listed
+/// is a display that has gone again before the application reads the event
+#[unsafe(no_mangle)]
+pub extern "C" fn openfl_desktop_display_push_sdl_event(kind: i32, display: u32, data: i32) -> bool {
+    push_display_event(kind, display, data)
+}
+
+fn push_display_event(kind: i32, display: u32, data: i32) -> bool {
     unsafe extern "C" { fn SDL_PushEvent(event: *mut c_void) -> bool; }
     let event_type = match kind {
         0 => SDL_EVENT_DISPLAY_ORIENTATION,
@@ -184,7 +210,6 @@ pub extern "C" fn openfl_desktop_display_push_event(kind: i32, display: i32, dat
         4 => SDL_EVENT_DISPLAY_MOVED,
         _ => return false,
     };
-    if !(0..=0xFFFF).contains(&display) { return false; }
     if unsafe { SDL_WasInit(SDL_INIT_VIDEO) } == 0 {
         if std::env::var_os("OPENFL_FLIGHT_DEBUG_PUSH").is_some() { eprintln!("openfl_desktop_display_push_event: SDL video is not initialized"); }
         return false;
@@ -192,7 +217,7 @@ pub extern "C" fn openfl_desktop_display_push_event(kind: i32, display: i32, dat
     // An SDL_Event is a 128-byte union
     let mut event = [0u8; 128];
     let display_event = SdlDisplayEvent {
-        event_type, reserved: 0, timestamp: 0, display: LIME_DISPLAY_INDEX | display as u32, data1: data, data2: 0,
+        event_type, reserved: 0, timestamp: 0, display, data1: data, data2: 0,
     };
     unsafe { std::ptr::write_unaligned(event.as_mut_ptr().cast::<SdlDisplayEvent>(), display_event) };
     let pushed = unsafe { SDL_PushEvent(event.as_mut_ptr().cast()) };
@@ -224,7 +249,17 @@ pub unsafe extern "C" fn openfl_desktop_display_take_orientation(
     let Some(pending) = (unsafe { pending.as_ref() }) else { return false };
     if destination.is_null() { return false; }
     let Ok(mut state) = pending.0.lock() else { return false };
-    let Some((kind, index, orientation)) = state.0.pop_front() else { return false };
+    let (kind, index, orientation) = loop {
+        let Some((kind, display, orientation)) = state.0.pop_front() else { return false };
+        match display {
+            QueuedDisplay::Index(index) => break (kind, index, orientation),
+            QueuedDisplay::Connected(id) => {
+                if let Some(index) = sdl_displays().iter().position(|&listed| listed == id) {
+                    break (kind, index as i32, orientation);
+                }
+            }
+        }
+    };
     let bytes = unsafe { std::slice::from_raw_parts_mut(destination, 12) };
     bytes[..4].copy_from_slice(&index.to_le_bytes());
     bytes[4..8].copy_from_slice(&orientation.to_le_bytes());

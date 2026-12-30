@@ -49,3 +49,8 @@ HL_PRIM bool HL_NAME(openfl_desktop_display_push_event)(int kind, int display, i
     return openfl_desktop_display_push_event(kind, display, data);
 }
 DEFINE_PRIM(_BOOL, openfl_desktop_display_push_event, _I32 _I32 _I32);
+
+HL_PRIM bool HL_NAME(openfl_desktop_display_push_sdl_event)(int kind, int display, int data) {
+    return openfl_desktop_display_push_sdl_event(kind, (uint32_t)display, data);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_display_push_sdl_event, _I32 _I32 _I32);
