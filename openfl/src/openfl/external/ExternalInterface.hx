@@ -322,7 +322,10 @@ import openfl.Lib;
 		final window:openfl.display.Window = cast Lib.application?.window;
 		if (window == null) return null;
 		final element:js.html.Element = Reflect.field(@:privateAccess window.__attributes, "element");
-		return element ?? (@:privateAccess window.__webWindow)?.canvas;
+		// The window's Flight host, read without display's FlightWebWindow type: canvas is Lime's (WebWindowHost), and
+		// naming FlightWebWindow would compile a copy of it into the npm runtime that holds ExternalInterface
+		final host:lime._internal.flight.WebWindowHost = Reflect.field(window, "__webWindow");
+		return element ?? host?.canvas;
 		#else
 		final window = Lib.application?.window;
 		if (window == null) return null;

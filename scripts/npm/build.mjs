@@ -687,6 +687,18 @@ try {
     }
   }
   if (crossedEnums.length) throw new Error(`A value from core compared with a runtime's own copy of core's enum:\n  ${crossedEnums.join('\n  ')}`);
+  // Every generated $-prefixed name a runtime uses must be declared or imported in it: a reference to a class the
+  // runtime does not compile (public_extras once named display's FlightWebFrame) throws only when that code runs
+  const undeclaredNames = [];
+  const generatedFiles = [
+    ...readdirSync(path.join(output, 'lib-esm/_gen')).filter(file => file.endsWith('.js')).sort()
+      .map(file => [`lib-esm/_gen/${file}`, readFileSync(path.join(output, 'lib-esm/_gen', file), 'utf8')]),
+    ['the UMD bundle\'s Haxe output', umdSource],
+  ];
+  for (const [file, source] of generatedFiles) {
+    for (const [name, line] of undeclaredIdentifiers(source)) undeclaredNames.push(`${name} in ${file}:${line}`);
+  }
+  if (undeclaredNames.length) throw new Error(`Generated names used but not declared or imported:\n  ${undeclaredNames.join('\n  ')}`);
   // A public class compiled into a runtime other than its owner is a second class with the same name:
   // instances from one fail `instanceof` against the other. Fail the build instead.
   const duplicates = [];
@@ -892,6 +904,81 @@ function classMembers(source, include) {
 **/
 function limeTypeBindable(type) {
   return existsSync(path.join(root, 'lime/src', `${type.replaceAll('.', '/')}.hx`));
+}
+
+/**
+  The $-prefixed names a generated JavaScript file uses without declaring or importing them, with the line of each first
+  use. Strings, template literals, regular expressions and comments are skipped; declarations are var, let, const,
+  function and class, function, catch and arrow parameters, and import bindings. For unminified output only.
+**/
+function undeclaredIdentifiers(source) {
+  const text = codeOnly(source);
+  const declared = new Set();
+  for (const [, name] of text.matchAll(/\b(?:var|let|const|function|class)\s+(\$[\w$]*)/gu)) declared.add(name);
+  for (const [, list] of text.matchAll(/(?:function\s*[\w$]*|catch)\s*\(([^)]*)\)/gu)) {
+    for (const [name] of list.matchAll(/\$[\w$]*/gu)) declared.add(name);
+  }
+  for (const [, list] of text.matchAll(/\(([^()]*)\)\s*=>/gu)) {
+    for (const [name] of list.matchAll(/\$[\w$]*/gu)) declared.add(name);
+  }
+  for (const [, name] of text.matchAll(/(?<![\w$.])(\$[\w$]*)\s*=>/gu)) declared.add(name);
+  for (const [, list] of text.matchAll(/^import\s+([^;]*?)\s+from\s/gmu)) {
+    for (const [name] of list.matchAll(/\$[\w$]*/gu)) declared.add(name);
+  }
+  const named = new Map();
+  for (const match of text.matchAll(/(?<![\w$.])(\$[\w$]*)/gu)) {
+    const name = match[1];
+    if (name === '$' || declared.has(name) || named.has(name)) continue;
+    // An object key ({ $x: 1 }) is not a reference
+    if (/^\s*:/u.test(text.slice(match.index + name.length)) && /[{,]\s*$/u.test(text.slice(Math.max(0, match.index - 40), match.index))) continue;
+    named.set(name, text.slice(0, match.index).split('\n').length);
+  }
+  return named;
+}
+
+/** JavaScript source with strings, template literals, regular expressions and comments blanked (lines kept) **/
+function codeOnly(source) {
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const c = source[i];
+    const next = source[i + 1];
+    if (c === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') { out += ' '; i++; }
+    } else if (c === '/' && next === '*') {
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) { out += source[i] === '\n' ? '\n' : ' '; i++; }
+      out += '  ';
+      i += 2;
+    } else if (c === '/' && /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\breturn|\btypeof)\s*$/u.test(out.slice(-40))) {
+      // A regular expression literal: to its closing slash, past escapes and character classes
+      out += c;
+      i++;
+      let inClass = false;
+      while (i < source.length && (inClass || source[i] !== '/') && source[i] !== '\n') {
+        if (source[i] === '\\') { out += '  '; i += 2; continue; }
+        if (source[i] === '[') inClass = true;
+        else if (source[i] === ']') inClass = false;
+        out += ' ';
+        i++;
+      }
+      out += '/';
+      i++;
+    } else if (c === '"' || c === "'" || c === '`') {
+      out += c;
+      i++;
+      while (i < source.length && source[i] !== c) {
+        if (source[i] === '\\') { out += '  '; i += 2; continue; }
+        out += source[i] === '\n' ? '\n' : ' ';
+        i++;
+      }
+      out += c;
+      i++;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
 }
 
 /** A call into core compared with a runtime's own enum constant ($ValueType.TObject), either way round **/

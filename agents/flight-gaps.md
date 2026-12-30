@@ -6141,8 +6141,16 @@ Lime's pako (157,000: three copies) and Flight's bundled packages (~200,000). Tw
 
 The lime runtime's member list stays the UMD bundle's: the UMD compiles exactly the classes the ESM runtimes keep whole,
 so its Lime members are their union, and the lime runtime's excess was pako and the standard library, not Lime members.
-Flight's bundled packages still repeat in each runtime (host-web about 80,000 bytes unminified); sharing them needs
-the runtimes bundled together with code splitting, which is not done.
+Next size lever, not done (review-e98ea32c): Flight's bundled JavaScript packages still repeat in each runtime that uses
+them (unminified, beyond the first copy, in a typical app: host-web about 80,000 bytes per runtime, media-web 39,000,
+signals 24,000, input 22,000). Each runtime is bundled on its own, so each carries its own copy, and with it its own
+module state. Bundling the runtimes together with esbuild's code splitting would give each package one shared chunk.
+
+The build also fails if a generated file names a `$`-prefixed identifier it neither declares nor imports, across every
+`lib-esm/_gen` file and the UMD bundle's Haxe output (review-e98ea32c). It found one: public_extras compiled a partial
+copy of display's FlightWebWindow, whose constructor named FlightWebFrame, which public_extras did not compile.
+ExternalInterface's `window.__webWindow?.canvas` was what pulled it in; it now reads the field untyped as Lime's
+WebWindowHost, which declares `canvas`.
 
 Tree-shaking, measured at 2026-12-30 (minified / gzipped bytes, esbuild): the typical app 1,852,695 / 470,275, a Sprite
 import 1,852,601 / 470,208, a Sound import 519,240 / 129,975 (core, lime, media) and a Keyboard or GameInput import
