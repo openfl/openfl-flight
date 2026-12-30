@@ -50,7 +50,10 @@ try {
   const [status] = await once(probe, 'exit');
   if (status !== 0) throw new Error('The Lime-free browser application smoke failed');
   if (probeMode === '--asset-startup') {
-    assert.deepEqual(assetRequests, ['/assets/preload.txt', '/assets/lazy.txt', '/assets/library.json']);
+    // As stock Lime 8.4.0, each of the probe's two concurrent loadBytes calls fetches the file (Bytes.loadFromFile);
+    // the image is fetched by the bitmap reload check
+    assert.deepEqual(assetRequests,
+      ['/assets/preload.txt', '/assets/lazy.txt', '/assets/lazy.txt', '/assets/library.json', '/assets/reload-icon.png']);
   }
 } finally {
   server.close();
