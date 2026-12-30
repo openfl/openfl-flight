@@ -6078,7 +6078,7 @@ one registration on HashLink (HaxeFlixel's BlendModeShaders drew black; hxcpp wa
 separated with `"\x1f"`. Swept lime/ and openfl/: the remaining NULs are C-string terminators, a native file-dialog
 filter list, a web-only key and an MD5 input, none a HashLink map key. Don't join map keys with NUL.
 
-## npm ESM: one Lime per page (review-d7e1b0a3, review-7242ce9e, 2026-12-28)
+## npm ESM: one Lime per page (review-d7e1b0a3, review-7242ce9e, 2026-12-28; lime runtime 2026-12-30)
 
 openfl depends on lime as stock does, so Lime's classes compile into the npm package. The ESM route compiles
 separate runtimes, and a Lime class with state compiled into two of them is two Limes on one page (two
@@ -6086,21 +6086,33 @@ separate runtimes, and a Lime class with state compiled into two of them is two 
 `lime.app.Future` → `lime.system.System` → `lime.app.Application` → `lime.ui.Window` (`#if openfl` imports
 `openfl.display.Stage`) → `openfl.Lib`, whose `__init__` always runs, so the display package is kept with it.
 
-- Media, input and the public extras (SharedObject, FileReference, Socket, Preloader, FPS, ExternalInterface,
-  PrintJob and others) are part of the display runtime. The ESM runtimes are core, geometry-2d, geometry-3d,
-  font and display.
-- Lime's font registry (`EmbeddedFonts`, `FontFamily`) is the font runtime's and display binds it.
-- `scripts/npm/build.mjs` fails if a Lime class with state (an `__init__`, or a non-inline static `var`/`final`
-  in its module) is registered in more than one runtime. It has no allow-list.
+- A lime runtime (`lib-esm/_gen/lime.js`) compiles Lime's classes once and exports every Lime class it holds as
+  `api.__lime`. Font, input, media, display and public_extras bind them through the extern mechanism that binds public
+  classes, so a page has one Lime. That includes stateless classes: a copy's instances lack the members the lime
+  runtime's code calls on them (each runtime keeps only what it uses), which broke every browser suite project
+  (`HostRenderContext.get_version`) when only classes with state were bound. Only a module's secondary types (the
+  `@:generic` `Event` specialisations display builds) repeat, as a type path cannot name them; core, below lime, keeps
+  two static helpers (compression buffers, the asset manifest codec).
+- Its classes and members are read from the UMD bundle, which compiles every public class: the Lime classes there
+  with their own module, each with the members the bundle has, so the lime runtime keeps what any runtime uses and drops the
+  rest. The build fails if another runtime names a static or prototype member of a bound class that it left out.
+- It names no OpenFL class. `lime.ui.Window`'s `stage` field is typed OpenFL's `Stage`; the lime, font, input and
+  media runtimes compile with an empty extern `Stage` first on the class path (type only), so they do not load
+  OpenFL's display package, and the build fails if their code names it. `Window.hx` is stock's.
+- Media and input are their own runtimes again (on core and lime). The public extras (SharedObject, FileReference,
+  Socket, Preloader, FPS, ExternalInterface, PrintJob and others) are public_extras, which depends on display: Preloader
+  and FPS are display objects and others use the Stage.
+- `scripts/npm/build.mjs` fails if a Lime class with its own module is compiled into a runtime that binds lime. It has
+  no allow-list.
 
-Tree-shaking cost. A Sound, Keyboard, GameInput or SharedObject ESM import loads the display runtime: each
-measured 2,042,731 minified / 512,447 gzipped bytes at b610827a5, the same as a Sprite import.
-Point (31,599 / 7,635) and ByteArray (156,492 / 41,340) consumers are unchanged. Stock's package has no ESM
-runtimes; its CommonJS `lib/` modules are per class, and `lib/openfl/media/Sound.js` pulls Lime's Application
-but not OpenFL's display package, since stock's `lime.ui.Window` erases the Stage type in JavaScript.
-
-Later end state (queued): a Lime owner runtime bound through the extern mechanism, as display binds the font
-registry here, so input, media and the extras can leave display again with one Lime.
+Tree-shaking, measured at 2026-12-30 (minified / gzipped bytes, esbuild): a Sound import 681,379 / 178,056 (core,
+lime, media) and a Keyboard or GameInput import 608,737 / 153,955 (core, lime, input), from 2,042,731 / 512,447
+when they loaded display. A Sprite import costs more than before (it was 2,042,731 / 512,447): display now loads the
+lime, input and media runtimes, each with its own Haxe standard library. A SharedObject import loads display with the
+extras. Point (33,015 / 8,130) and ByteArray
+(157,315 / 41,529) consumers are unchanged. Stock's package has no ESM runtimes; its CommonJS `lib/` modules are per
+class, and `lib/openfl/media/Sound.js` pulls Lime's Application but not OpenFL's display package, since stock's
+`lime.ui.Window` erases the Stage type in JavaScript.
 
 Also on this route: since the 9.5.3 snapshot (a9fc4e4f1) the JavaScript API lists AssetLibrary's members
 inherited from Lime (getText, getBytes, getFont, getAsset and their loaders), which stock's `.d.ts` declares.

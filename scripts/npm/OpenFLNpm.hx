@@ -1,3 +1,27 @@
+#if npm_esm_lime
+/**
+	The lime runtime: Lime's classes for the page, compiled once. The other ESM runtimes bind its classes with state
+	(scripts/npm/build.mjs), so a page has one Lime, as with stock's one bundle: one Application.current, window host,
+	gamepad list and font registry. It names no OpenFL class (lime.ui.Window's Stage is a type only here).
+**/
+class OpenFLNpm {
+	public static var api(default, null):Dynamic;
+
+	public static function main():Void {
+		// The roots build.mjs lists (limeRuntimeTypes); reflection makes Haxe emit its class table, which this runtime exports
+		NpmLime.roots();
+		Type.resolveClass("lime.app.Application");
+		final classes:haxe.DynamicAccess<Dynamic> = js.Syntax.code("typeof $hxClasses === \"undefined\" ? {} : $hxClasses");
+		final lime:haxe.DynamicAccess<Dynamic> = {};
+		for (name in classes.keys()) if (StringTools.startsWith(name, "lime.")) lime[name] = classes[name];
+		// Shared with the other runtimes' class tables (openfl.utils._internal.JsClassReflection, which keeps the
+		// first runtime's class for a name), so Type.resolveClass finds Lime's classes from this runtime
+		final registry:haxe.DynamicAccess<Dynamic> = js.Syntax.code("globalThis[Symbol.for(\"openfl.classes\")] || (globalThis[Symbol.for(\"openfl.classes\")] = Object.create(null))");
+		for (name in lime.keys()) if (!registry.exists(name)) registry[name] = lime[name];
+		api = {__lime: lime};
+	}
+}
+#else
 import openfl.desktop.ClipboardFormats;
 import openfl.desktop.ClipboardTransferMode;
 import openfl.globalization.LastOperationStatus;
@@ -76,7 +100,7 @@ import openfl.geom.Rectangle;
 #else
 import openfl.desktop.Clipboard;
 import openfl.events.Event;
-#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 import openfl.events.GameInputEvent;
 #end
 import openfl.events.EventDispatcher;
@@ -92,8 +116,7 @@ import openfl.geom.Utils3D;
 import openfl.geom.Point;
 import openfl.geom.Rectangle;
 import openfl.geom.Vector3D;
-// Media is part of the display runtime, so a page has one Lime (Sound reaches lime.app.Application)
-#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
 import openfl.media.ID3Info;
 import openfl.media.Sound;
 import openfl.media.SoundChannel;
@@ -107,7 +130,7 @@ import openfl.net.URLRequestHeader;
 import openfl.text.Font;
 import openfl.text.FontStyle;
 import openfl.text.FontType;
-#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font)
+#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 import openfl.ui.Keyboard;
 import openfl.ui.GameInput;
 import openfl.ui.GameInputControl;
@@ -180,29 +203,26 @@ class OpenFLNpm {
 		api = {geom: {Matrix3D: Matrix3D, Utils3D: Utils3D, Vector3D: Vector3D}};
 		#elseif npm_esm_font
 		api = {text: fontExports()};
-		// Lime's font registry is this runtime's; display binds it (scripts/npm/build.mjs sharedLime)
-		Reflect.setField(api, "__lime", {
-			"lime._internal.flight.EmbeddedFonts": lime._internal.flight.EmbeddedFonts,
-			"lime._internal.flight.FontFamily": lime._internal.flight.FontFamily
-		});
+		#elseif npm_esm_input
+		api = {events: {GameInputEvent: GameInputEvent}, ui: inputExports()};
+		#elseif npm_esm_media
+		api = {media: mediaExports()};
 		#elseif npm_esm_display
 		api = {
 			Lib: Lib,
 			desktop: {Clipboard: Clipboard},
 			geom: {ColorTransform: ColorTransform, Transform: Transform},
-			media: mediaExports(),
+			media: {Video: Video},
 			net: {NetConnection: NetConnection, NetStream: NetStream},
 			display: displayExports(),
 			display3D: display3DExports(),
 			filters: filterExports(),
-			events: {FocusEvent: FocusEvent, GameInputEvent: GameInputEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent,
-				RenderEvent: RenderEvent, UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
-			ui: inputExports(),
+			events: {FocusEvent: FocusEvent, KeyboardEvent: KeyboardEvent, MouseEvent: MouseEvent, RenderEvent: RenderEvent,
+				UncaughtErrorEvent: UncaughtErrorEvent, UncaughtErrorEvents: UncaughtErrorEvents},
+			ui: {Mouse: Mouse, MouseCursor: mouseCursorExports()},
 			text: {TextField: TextField, TextFormat: TextFormat, TextFormatAlign: textAlignExports()},
 			utils: {getTimer: Lib.getTimer, Assets: Assets, AssetLibrary: AssetLibrary, AGALMiniAssembler: AGALMiniAssembler}
 		};
-		// The public extras are display's, so one page has one Lime
-		api = NpmPublicModules.add(api);
 		#else
 		#if !npm_esm_core
 		exposeGeometry3D();
@@ -368,7 +388,7 @@ class OpenFLNpm {
 
 	#end
 
-	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_media && !npm_esm_display)
 	private static function inputExports():Dynamic {
 		return {
 				Keyboard: Keyboard,
@@ -385,11 +405,11 @@ class OpenFLNpm {
 			};
 	}
 	#end
-	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input)
+	#if (!npm_geometry_2d && !npm_esm_geometry_3d && !npm_esm_core && !npm_esm_font && !npm_esm_input && !npm_esm_display)
 	private static function mediaExports():Dynamic {
 		return {ID3Info: ID3Info, Sound: Sound, SoundChannel: SoundChannel, SoundLoaderContext: SoundLoaderContext,
 			SoundMixer: SoundMixer, SoundTransform: SoundTransform
-			, Video: Video
+			#if !npm_esm_media , Video: Video #end
 		};
 	}
 	#end
@@ -647,3 +667,4 @@ class OpenFLNpm {
 
 	#end
 }
+#end

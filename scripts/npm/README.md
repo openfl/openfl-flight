@@ -76,14 +76,26 @@ Each public class has one owning ESM runtime (`lib-esm/_gen/<runtime>.js`): its
 deep module exports that runtime's class, and every runtime that depends on the
 owner binds to it instead of compiling a copy, so `instanceof` holds whichever
 module created an instance. Runtimes depend only on earlier ones: core;
-geometry-2d (Point, Matrix, Rectangle, with no dependency); geometry-3d
-(Matrix3D, Utils3D, Vector3D, which share core's `Vector`); font (on core);
-and display, which also holds media, input and the public extras, so a page
-has one Lime: each of them reaches Lime's state (`lime.app.Application`
-through Lime's `Future` and `System`, the gamepad hosts), and a runtime
-compiled separately would carry a second copy. The build fails if a Lime class
-with state (an `__init__`, or a static `var`/`final`) is compiled into more than
-one runtime; Lime's font registry is font's, and display binds it. A class an earlier runtime
+lime; geometry-2d (Point, Matrix, Rectangle, with no dependency); geometry-3d
+(Matrix3D, Utils3D, Vector3D, which share core's `Vector`); font, input and
+media (each on core and lime); display; and public_extras, which needs
+display (Preloader and FPS are display objects).
+
+The lime runtime holds Lime for the page. Font, input, media and display each
+reach Lime's state (`lime.app.Application` through Lime's `Future` and
+`System`, the gamepad hosts, the font registry), and a copy compiled into each
+would be a second Lime. The lime runtime compiles Lime's classes once, and the
+others bind them by the extern mechanism that binds public classes, through its
+`api.__lime`: stateless ones too, since a copy keeps only the members its own
+runtime uses and the lime runtime calls others on its instances. Which
+classes and members it keeps is read from the UMD bundle, which compiles every
+public class, so it keeps what any runtime uses. It names no OpenFL class:
+`lime.ui.Window` types its `stage` as OpenFL's `Stage` (`#if openfl`, as
+stock's), and the lime, font, input and media runtimes compile with an empty
+extern `Stage` in its place, which their code must not use. The build fails if
+a Lime class with its own module is compiled into a runtime that binds lime, if another
+runtime names a static or prototype member of a bound Lime class that the lime
+runtime left out, or if the lime runtime names OpenFL. A class an earlier runtime
 already constructs belongs to it (`runtimeOwnerOverrides` in `build.mjs`), as
 the errors and core events do. Each runtime keeps the classes it owns whole.
 The build fails if a public class is compiled into any runtime other than its
@@ -93,8 +105,9 @@ check Lime's inputs against the reference: openfl depends on lime as stock
 does, so Lime's Haxe classes compile in as they do into stock's `lib/_gen/lime`
 and `dist/openfl.js`, and a JavaScript file Lime vendors (pako, howler) is
 allowed only where the OpenFL 9.5.2 package depends on the same library. Point
-and ByteArray consumers omit Font, input, audio and 3D geometry code. A Sound,
-Keyboard or SharedObject import loads the display runtime (see
+and ByteArray consumers omit Font, input, audio and 3D geometry code. Sound and
+Keyboard consumers load core, lime and media or input, and no display; the build
+checks both. A SharedObject import loads display with the public extras (see
 `agents/flight-gaps.md`, "npm ESM: one Lime per page").
 
 | ESM consumer | Minified bytes | Gzip bytes |
