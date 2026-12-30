@@ -98,9 +98,20 @@ export async function runBrowserCatalog(command, adapter, output) {
   const pass = lines.filter((line) => line.startsWith('PASS ')).length;
   const blocked = lines.filter((line) => line.startsWith('BLOCKED ')).length;
   const fail = names.length - pass - blocked;
+  // The browser's blockers are declared (ScenarioRegistration.browserBlocker) and listed in browser-blocked.json: the
+  // catalog passes when nothing fails and the blocked set is exactly that list
+  const declared = JSON.parse(readFileSync(path.join(adapter, 'test/harness/browser-blocked.json'), 'utf8')).blocked;
+  const blockedNames = lines.filter((line) => line.startsWith('BLOCKED ')).map((line) => /^BLOCKED ([^\s:]+)/u.exec(line)[1]);
+  const unlisted = blockedNames.filter((name) => !declared.includes(name));
+  const running = declared.filter((name) => !blockedNames.includes(name));
+  const notes = [
+    ...unlisted.map((name) => `BLOCKED ${name} is not in test/harness/browser-blocked.json`),
+    ...running.map((name) => `${name} is in test/harness/browser-blocked.json but was not blocked: remove it from the list`),
+  ];
   return {
-    status: fail + blocked > 0 ? 1 : 0,
-    stdout: lines.join('\n') + `\n${pass} passed, ${fail} failed, ${blocked} blocked\n`,
+    status: fail > 0 || notes.length > 0 ? 1 : 0,
+    stdout: lines.join('\n') + `\n${pass} passed, ${fail} failed, ${blocked} blocked (${declared.length} listed)\n` +
+      notes.map((note) => note + '\n').join(''),
   };
 }
 
