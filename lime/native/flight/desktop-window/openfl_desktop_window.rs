@@ -1061,6 +1061,18 @@ pub unsafe extern "C" fn openfl_desktop_window_resize(
     let Some(geometry) = (unsafe { geometry.as_ref() }) else { return false };
     return std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         (geometry.host.geometry.as_ref().unwrap().set_size)(&geometry.window, width as f32, height as f32);
+        // Flight queues the change for its next pump, and SDL 3 applies it asynchronously on X11. An SDL window is
+        // given it now and waited for, as SDL 2 did for Lime, so the window system's resize reaches the next pump
+        // rather than a later one. Flight's queued change then finds it applied.
+        if let Some(sdl) = geometry.sdl_window() {
+            unsafe extern "C" {
+                fn SDL_SetWindowSize(window: *mut c_void, w: i32, h: i32) -> bool;
+                fn SDL_SyncWindow(window: *mut c_void) -> bool;
+            }
+            if unsafe { SDL_SetWindowSize(sdl, width, height) } {
+                let _ = unsafe { SDL_SyncWindow(sdl) };
+            }
+        }
     }))
     .is_ok();
 }

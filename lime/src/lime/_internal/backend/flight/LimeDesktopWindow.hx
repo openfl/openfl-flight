@@ -56,6 +56,10 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	// The group of contexts its OpenGL context shares with (GLShareGroups), while it has one
 	private var shareGroup:Null<Int>;
 	private var bounds:FlightDesktopWindowBounds;
+	// The size the window system last reported. A resize takes its size at once, as Lime's window does, and the
+	// window system's report of the size, whenever it comes, is still the window's resize event
+	private var reportedWidth = 0;
+	private var reportedHeight = 0;
 	private var requestedPosition:WindowPosition;
 	private var fullscreen:Bool;
 	private var placement:WindowPlacement = Normal;
@@ -103,6 +107,7 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 			// The group of contexts this window's shares with, which SDL makes current, for video's texture frames
 			if (desktop.backend == SDL && desktop.hasRenderer) shareGroup = lime._internal.flight.GLShareGroups.contextMade();
 			bounds = desktop.getBounds();
+			reportSize();
 			fullscreen = desktop.isFullscreen();
 			desktop.windowCommand(RESIZABLE, attributes.resizable == true ? 1 : 0);
 			if (attributes.borderless == true) desktop.windowCommand(DECORATED, 0);
@@ -198,7 +203,11 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 				getFullscreen: () -> desktop.isFullscreen(),
 				setFullscreen: value -> {
 					if (desktop.isFullscreen() != value) desktop.windowCommand(FULLSCREEN, value ? 1 : 0);
-					if (desktop.isOpen()) bounds = desktop.getBounds();
+					if (desktop.isOpen())
+					{
+						bounds = desktop.getBounds();
+						reportSize();
+					}
 					final now = desktop.isFullscreen();
 					// As Lime's window, which dispatches as it sets: entering is onFullscreen, and leaving restores the
 					// window. The pump sees the state already set, and does not dispatch it again.
@@ -338,6 +347,12 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 	/** Whether the loop can wait for this window's events (`DesktopWindow.waitForEvents`) **/
 	public function waitsForEvents():Bool return desktop.waitsForEvents();
 
+	private inline function reportSize():Void
+	{
+		reportedWidth = bounds.width;
+		reportedHeight = bounds.height;
+	}
+
 	/** Waits up to `milliseconds` for this window's next event (`DesktopWindow.waitForEvents`) **/
 	public function waitForEvents(milliseconds:Float):Void desktop.waitForEvents(milliseconds);
 
@@ -353,8 +368,11 @@ class LimeDesktopWindow implements lime._internal.flight.DesktopLoopWindow
 		final previous = bounds;
 		bounds = desktop.getBounds();
 		requestedPosition = null;
-		if (bounds.width != previous.width || bounds.height != previous.height)
+		if (bounds.width != reportedWidth || bounds.height != reportedHeight)
+		{
+			reportSize();
 			host.resized.dispatch({width: bounds.width, height: bounds.height, scale: 1});
+		}
 		if (bounds.x != previous.x || bounds.y != previous.y)
 			host.moved.dispatch({x: bounds.x, y: bounds.y});
 		final nextFullscreen = desktop.isFullscreen();
