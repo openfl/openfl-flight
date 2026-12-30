@@ -1,9 +1,12 @@
 #!/bin/sh
 set -eu
 
-: "${ROYALE_HOME:?Set ROYALE_HOME to the Apache Royale royale-asjs directory}"
-: "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
-: "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
+# ROYALE_HOME (the Apache Royale royale-asjs directory) runs the SWC and AS3 steps, which then need
+# OPENFL_AS3_SAMPLES (the openfl-samples-as3 checkout) and OPENFL_AS3_GENERATOR (the generator-openfl checkout)
+if [ -n "${ROYALE_HOME:-}" ]; then
+  : "${OPENFL_AS3_SAMPLES:?Set OPENFL_AS3_SAMPLES to the openfl-samples-as3 checkout}"
+  : "${OPENFL_AS3_GENERATOR:?Set OPENFL_AS3_GENERATOR to the generator-openfl checkout}"
+fi
 : "${OPENFL_NPM_REFERENCE:?Set OPENFL_NPM_REFERENCE to the extracted openfl@9.5.2 package}"
 : "${SUITE_PINS:?Set SUITE_PINS to the directory of OpenFL suite archives pinned in test/harness/vendored-sources.json}"
 
