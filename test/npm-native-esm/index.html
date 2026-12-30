@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>npm native ESM</title>
+<style>body { margin: 0; background: #222; }</style>
+</head>
+<body>
+<script type="module">
+// The npm package's ESM modules loaded by the browser itself, with no bundler: the typical app's imports
+const started = performance.now();
+const data = document.body.dataset;
+try {
+  const [{ default: Stage }, { default: Sprite }, { default: TextField }, { default: Sound }, { default: Keyboard }, { default: Event }] = await Promise.all([
+    import('/package/lib-esm/openfl/display/Stage.js'),
+    import('/package/lib-esm/openfl/display/Sprite.js'),
+    import('/package/lib-esm/openfl/text/TextField.js'),
+    import('/package/lib-esm/openfl/media/Sound.js'),
+    import('/package/lib-esm/openfl/ui/Keyboard.js'),
+    import('/package/lib-esm/openfl/events/Event.js'),
+  ]);
+  data.imported = String(performance.now() - started);
+  if (Keyboard.A !== 65 || typeof Sound !== 'function') throw new Error('The imported classes are not usable');
+  const stage = new Stage(160, 100, 0x336699);
+  document.body.appendChild(stage.element);
+  const box = new Sprite();
+  box.graphics.beginFill(0xffcc00);
+  box.graphics.drawRect(0, 0, 40, 40);
+  stage.addChild(box);
+  const label = new TextField();
+  label.text = 'native ESM';
+  stage.addChild(label);
+  stage.addEventListener(Event.ENTER_FRAME, function first() {
+    stage.removeEventListener(Event.ENTER_FRAME, first);
+    const resources = performance.getEntriesByType('resource').filter(entry => entry.name.includes('/package/'));
+    data.firstFrame = String(performance.now() - started);
+    data.requests = String(resources.length);
+    data.transferred = String(resources.reduce((total, entry) => total + entry.encodedBodySize, 0));
+    data.ready = 'true';
+  });
+} catch (error) {
+  data.error = String(error?.stack ?? error);
+}
+</script>
+</body>
+</html>

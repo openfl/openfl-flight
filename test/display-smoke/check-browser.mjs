@@ -61,6 +61,7 @@ const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageContact = process.argv[3] === '--public-stage-contact';
 const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
 const npmSharedHost = process.argv[3] === '--npm-shared-host';
+const npmNativeEsm = process.argv[3] === '--npm-native-esm';
 const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
@@ -315,6 +316,15 @@ try {
         targeted: true, bubbles: false, cancelable: false });
     }
     console.log('PASS Stage browser zoom, backing scale, and event properties');
+  } else if (npmNativeEsm) {
+    // The npm package's lib-esm loaded by the browser with no bundler: request count and time to the first frame
+    await until(async () => {
+      const error = await evaluate('document.body?.dataset.error ?? null');
+      if (error) throw new Error(`The native ESM page failed to load: ${error}`);
+      return evaluate("document.body?.dataset.ready === 'true'");
+    }, 'native ESM page first frame', 60000);
+    const metrics = JSON.parse(await evaluate('JSON.stringify(document.body.dataset)'));
+    console.log(`NATIVE-ESM requests=${metrics.requests} bytes=${metrics.transferred} imported_ms=${Math.round(Number(metrics.imported))} first_frame_ms=${Math.round(Number(metrics.firstFrame))}`);
   } else if (npmSharedHost) {
     // The npm ESM package's display, input and media runtimes on one page share the Flight host the lime runtime set up
     const failed = () => evaluate('document.body?.dataset.error ?? null');
