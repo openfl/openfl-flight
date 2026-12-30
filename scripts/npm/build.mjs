@@ -724,6 +724,9 @@ module.exports = function() {
     // Media and input bind the lime runtime's Lime and leave display out (review-d7e1b0a3)
     sound: "import Sound from 'openfl/lib-esm/openfl/media/Sound.js'; console.log(new Sound());",
     keyboard: "import Keyboard from 'openfl/lib-esm/openfl/ui/Keyboard.js'; console.log(Keyboard.A);",
+    // Reported, not budgeted: a display consumer, and a typical app's display, text, sound and input (review-0a67f77e)
+    sprite: "import Sprite from 'openfl/lib-esm/openfl/display/Sprite.js'; console.log(new Sprite());",
+    typical: "import Sprite from 'openfl/lib-esm/openfl/display/Sprite.js'; import TextField from 'openfl/lib-esm/openfl/text/TextField.js'; import Sound from 'openfl/lib-esm/openfl/media/Sound.js'; import Keyboard from 'openfl/lib-esm/openfl/ui/Keyboard.js'; console.log(new Sprite(), new TextField(), new Sound(), Keyboard.A);",
   })) {
     const result = await build({
       stdin: { contents: source, resolveDir: temporary }, bundle: true, write: false, minify: true, metafile: true,
@@ -794,6 +797,12 @@ function limeTypeHasState(type) {
 }
 
 function assertConsumer(name, usedRuntime) {
+  if (name === 'sprite' || name === 'typical') {
+    if (!['core', 'geometry-2d', 'lime', 'input', 'media', 'display'].every(usedRuntime)) {
+      throw new Error(`The ${name} consumer is missing a runtime it needs`);
+    }
+    return;
+  }
   if (name === 'sound' || name === 'keyboard') {
     const own = name === 'sound' ? 'media' : 'input';
     if (!usedRuntime('lime') || !usedRuntime(own) || ['display', 'font', 'public_extras', name === 'sound' ? 'input' : 'media'].some(usedRuntime)) {
