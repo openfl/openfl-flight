@@ -2355,6 +2355,9 @@ class BitmapData implements IBitmapDrawable
 			return;
 		}
 		#end
+		// First, as in __writeImage: getPixels reads __bitmap, whose getter would otherwise write an image whose version
+		// moved (a new image's transparent setter moves it) back over the bitmap before reading it
+		__imageVersion = __image.version;
 		final pixels = getPixels(rect);
 		__image.setPixels(__image.rect, (pixels : haxe.io.Bytes), lime.graphics.PixelFormat.ARGB32, lime.system.Endian.BIG_ENDIAN);
 		__markImageSynced();
