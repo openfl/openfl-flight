@@ -216,6 +216,8 @@ Rechecked on 2026-12-29 (review-f0cab074), with `graphics.OpenGLTest` run alone 
   `HXCPP_GC_GENERATIONAL` and with `HXCPP_GC_VERIFY`; with one thread, 2 of 2 runs end cleanly.
 - In a full suite run the case usually passes, because the earlier classes leave a different heap and timing.
   The gate keeps the case on that basis and does not run the class alone on hxcpp until hxcpp is fixed.
+- Until hxcpp is fixed, when the gate's hxcpp suite ends in a segmentation fault with this case running, `gate-unit.sh` reruns
+  the suite once without the case and reports it as not run on hxcpp for that gate run (review-31d43c3c).
 
 ### For hxcpp: forced collections from several threads at once crash
 

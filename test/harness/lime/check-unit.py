@@ -235,9 +235,13 @@ def compare(args):
     flight = records(args.flight_log) if args.flight_log else {}
     counts = defaultdict(Counter)
     failures = []
+    not_run = []
     for name, row in stock.items():
         count = counts[name.rpartition(".")[0]]
-        if row["state"] == "pass" and (name in NOT_APPLICABLE or name.rpartition(".")[0] in NOT_APPLICABLE_CLASSES):
+        if row["state"] == "pass" and name in args.not_run:
+            # Left out of a rerun after the known fault: not run, so neither a pass nor a failure
+            not_run.append(name)
+        elif row["state"] == "pass" and (name in NOT_APPLICABLE or name.rpartition(".")[0] in NOT_APPLICABLE_CLASSES):
             count["n/a"] += 1
         elif row["state"] == "pass":
             count["gate"] += 1
@@ -274,6 +278,8 @@ def compare(args):
     for name, row in stock.items():
         if row["state"] != "pass":
             print(f'- Stock {row["state"]} `{name}` — {"; ".join(row["detail"])}')
+    for name in not_run:
+        print(f"- Not run `{name}` — KNOWN hxcpp 4.3.2 fault (agents/lime-upstream.md), suite rerun without it")
     for name in failures:
         print(f"- Flight {name}")
     if not counts or not sum(count["gate"] for count in counts.values()):
@@ -311,6 +317,7 @@ def main():
     gate.add_argument("stock_log", type=Path)
     gate.add_argument("flight_log", type=Path, nargs="?")
     gate.add_argument("--classes", default=".", help="regular expression over tested classes")
+    gate.add_argument("--not-run", action="append", default=[], help="a stock-passing case the run left out, reported as not run")
     gate.set_defaults(action=compare)
     keep = commands.add_parser("record", help="write a stock log's results in the form committed for the gate")
     keep.add_argument("stock_log", type=Path)

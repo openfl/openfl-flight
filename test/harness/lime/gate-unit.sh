@@ -26,4 +26,26 @@ status=0
 ) > "$log" 2>&1 || status=$?
 grep -E "^(assertations|successes|errors|failures):" "$log" || true
 [ "$status" = 0 ] || echo "The Lime suite exited $status (log: $log); the comparison below gates it"
-python3 "$here/check-unit.py" compare "$stock" "$log" --classes "$classes"
+# hxcpp 4.3.2's collector can crash when several threads force collections at once, as this case's threads do, for
+# stock Lime too (agents/lime-upstream.md). When the suite ends in that segmentation fault with this case running,
+# it runs once more without the case, which is then reported as not run; any other crash is a failure.
+known=graphics.OpenGLTest.testGLObjectsStayRegisteredWhileOtherThreadsCollect
+not_run=()
+if [ "$target" = cpp ] && [ "$status" != 0 ] && grep -q "^Segmentation fault" "$log" \
+	&& [ "$(grep '^Running ' "$log" | tail -n 1)" = "Running $known" ] && ! grep -q '"complete": *true' "$log"; then
+	echo "KNOWN hxcpp 4.3.2 fault (agents/lime-upstream.md): $known, suite rerun without it"
+	mv "$log" "$out.crashed.log"
+	rm -rf "$out"
+	python3 "$here/check-unit.py" prepare "$out" --stock-log "$stock" --classes "$classes" --exclude "$known"
+	status=0
+	(
+		cd "$out"
+		export SDL_AUDIO_DRIVER=dummy
+		unset ALSOFT_DRIVERS WAYLAND_DISPLAY WAYLAND_SOCKET
+		timeout "${LIME_UNIT_TIMEOUT:-5400}" ${LIME_UNIT_DISPLAY:-xvfb-run -a} haxelib run lime test linux $flag -release -Dtravis
+	) > "$log" 2>&1 || status=$?
+	grep -E "^(assertations|successes|errors|failures):" "$log" || true
+	[ "$status" = 0 ] || echo "The Lime suite's rerun exited $status (log: $log); the comparison below gates it"
+	not_run=(--not-run "$known")
+fi
+python3 "$here/check-unit.py" compare "$stock" "$log" --classes "$classes" "${not_run[@]}"
