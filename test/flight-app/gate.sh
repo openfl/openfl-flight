@@ -417,6 +417,8 @@ $browser_display node test/npm-shared-host/run.mjs "$FLIGHT_HX_ROOT" "$out/npm" 
 # The same package loaded by the browser with no bundler: it must load and render; the module request count and the time
 # to the first frame it prints are information
 $browser_display node test/npm-native-esm/run.mjs "$out/npm" 1
+# The SWC and the AS3 acceptance checks compile with Apache Royale, which needs Java
+if [ -n "${ROYALE_HOME:-}" ]; then
 node scripts/npm/build-swc.mjs "$out/npm"
 $browser_display node scripts/npm/check-royale.mjs "$out/npm"
 $browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
@@ -427,6 +429,9 @@ $browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$
   features/events/CreatingAMainLoop features/events/CreatingCustomEvents \
   features/events/HandlingKeyboardEvents features/events/HandlingMouseEvents \
   features/media/PlayingSound features/media/PlayingVideo features/text/AddingText generator-openfl/as3
+else
+  echo "SKIP openfl.swc, Royale and the AS3 samples: set ROYALE_HOME (and JAVA_HOME, OPENFL_AS3_SAMPLES, OPENFL_AS3_GENERATOR)"
+fi
 if [ "$api_status" -ne 0 ]; then exit "$api_status"; fi
 if [ "$lime_api_status" -ne 0 ]; then exit "$lime_api_status"; fi
 exit "$npm_api_status"
