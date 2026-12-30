@@ -6141,10 +6141,23 @@ Lime's pako (157,000: three copies) and Flight's bundled packages (~200,000). Tw
 
 The lime runtime's member list stays the UMD bundle's: the UMD compiles exactly the classes the ESM runtimes keep whole,
 so its Lime members are their union, and the lime runtime's excess was pako and the standard library, not Lime members.
-Next size lever, not done (review-e98ea32c): Flight's bundled JavaScript packages still repeat in each runtime that uses
-them (unminified, beyond the first copy, in a typical app: host-web about 80,000 bytes per runtime, media-web 39,000,
-signals 24,000, input 22,000). Each runtime is bundled on its own, so each carries its own copy, and with it its own
-module state. Bundling the runtimes together with esbuild's code splitting would give each package one shared chunk.
+One copy of Flight per page (review-f131e81e). Each runtime used to bundle the Flight packages it reached, so a page
+loading display with media or input had up to six copies of a package, each with its own module state: host-web's
+window registry (`_records`, `_handles`), app's window backends, the input ingress, the audio decode context, media's
+channel runtime, signals' slot counter, net's guard. No user-visible failure came of it on the npm route: the window
+lime's WebWindowHost registers is reached only through lime (fullscreen, title and focus go through WebWindowHost's own
+host-web), and the one display call into its own copy with that window, `Window.x` on the web, moves nothing in a
+browser with either copy. It held only because of which runtime happened to make each call, so each Flight source file
+the runtimes reach is now one module, `lib-esm/_gen/flight/<package>/<file>.js` (1,342 files, 79 packages), compiled
+alone with its imports pointing at the others (`writeFlightModules` in `lime/tools/flight/flight-web-bundle.mjs`). Every
+runtime imports those, so a page has one copy of each; Flight declares its packages side-effect free, and the modules
+keep that, so a consumer's bundler still drops the files nothing uses. That also took out the repeated code: a typical
+app is 1,768,459 / 443,238 bytes (was 1,852,695 / 470,275), Sound 494,594 / 121,475 (519,240 / 129,975), Keyboard
+487,657 / 119,599 (497,352 / 122,329); Point and ByteArray are unchanged. The build fails if any runtime bundles Flight
+source instead of importing its module (with media built the old way, it fails naming
+`packages/entity/src/types.ts`). `test/npm-shared-host` is one page loading the display, input and media runtimes
+through the package's deep modules: a key reaches the stage, a generated sound plays while the stage renders, and
+fullscreen enters and exits; `test/flight-app/gate.sh` runs it in Chromium after the npm suite.
 
 The build also fails if a generated file names a `$`-prefixed identifier it neither declares nor imports, across every
 `lib-esm/_gen` file and the UMD bundle's Haxe output (review-e98ea32c). It found one: public_extras compiled a partial

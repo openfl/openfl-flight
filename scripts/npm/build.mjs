@@ -308,6 +308,9 @@ try {
   const entry = path.join(temporary, 'entry.mjs');
   const runtime = path.join(temporary, 'flight-bundled.mjs');
   const bundleFlightJs = await createOpenflFlightBundler(flight);
+  // The @flighthq specifiers the ESM runtimes import; each Flight source file they reach becomes one module,
+  // lib-esm/_gen/flight/<package>/<file>.js (flightModulePath)
+  const flightUsed = new Set();
   const { build } = await import(pathToFileURL(path.join(flight, 'node_modules/esbuild/lib/main.js')));
   const reports = {};
   const referenceModules = path.join(reference, 'lib/openfl');
@@ -422,7 +425,11 @@ try {
       ...(define ? ['-D', define] : []), '-main', 'OpenFLNpm', '-js', entry,
     ], temporary);
     writeFileSync(entry, withHaxeRuntime(readFileSync(entry, 'utf8')) + '\nexport default $OpenFLNpm.api;\n');
-    reports[name] = await bundleFlightJs({ entry, outfile: runtime, platform: 'browser' });
+    // The UMD bundle holds everything; each ESM runtime imports Flight's packages from lib-esm/_gen/flight
+    reports[name] = await bundleFlightJs({
+      entry, outfile: runtime, platform: 'browser',
+      flightModules: name === 'umd' ? null : { path: specifier => `./flight/${bundleFlightJs.flightModulePath(specifier)}`, used: flightUsed },
+    });
     // openfl depends on lime, as stock OpenFL does (2026-12-26), so Lime's Haxe classes compile into these runtimes as
     // they do into stock's lib/_gen/lime and dist/openfl.js. The JavaScript files Lime vendors must be libraries the
     // reference package also ships, as its own npm dependencies; anything else from Lime is a leak.
@@ -628,6 +635,20 @@ try {
   writeFileSync(path.join(temporary, 'NpmPublicModules.hx'), haxePublicModules(extraModules.filter(module =>
     !module.expression?.startsWith('NpmProperties.runtimeValue') || runtimeOwner(module.group, module.name) === 'public_extras')));
   await compileWithSharedRuntime('public_extras', classes);
+  // One copy of each Flight package for the page (review-f131e81e). Bundled into each runtime, a package's module state
+  // (host-web's window registry, the input ingress, the audio context) was per runtime, and stayed consistent only
+  // because of which runtime made each call. Each Flight source file the runtimes reach is now one module, with its
+  // imports pointing at the others, so every runtime shares it; and as Flight declares its packages side-effect free,
+  // a consumer's bundler still leaves out the files nothing uses (agents/flight-gaps.md).
+  for (const [file, contents] of await bundleFlightJs.writeFlightModules([...flightUsed])) put(`lib-esm/_gen/flight/${file}`, contents);
+  // Flight source reaches a page only through those modules: no runtime bundles any
+  for (const [name, report] of Object.entries(reports)) {
+    if (name === 'umd' || !report?.outputs) continue;
+    const emitted = Object.values(report.outputs).flatMap(out => Object.entries(out.inputs).filter(([, { bytesInOutput }]) => bytesInOutput > 0).map(([input]) => input));
+    const flightSource = emitted.find(input => /[/\\]flight[/\\]packages[/\\]/u.test(input));
+    if (flightSource) throw new Error(`The ${name} runtime bundles Flight source ${flightSource}; it must import its module`);
+  }
+
   // One page has one Lime (review-d7e1b0a3). A Lime class compiled into another runtime would be a second copy: with
   // state, a second Lime (two Application.current values, window hosts and gamepad lists); without, a copy whose
   // instances lack the members the lime runtime's code calls on them (each runtime keeps only what it uses). Every Lime

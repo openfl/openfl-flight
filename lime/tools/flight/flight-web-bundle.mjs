@@ -102,10 +102,29 @@ export async function createOpenflFlightBundler(flightHx) {
       });
     },
   };
-  return async function bundle({ entry, outfile, platform = 'browser' }) {
+  // With flightModules, each @flighthq package stays an import of its own module (flightModules.path(specifier)) instead
+  // of being bundled in, and the specifiers are collected in flightModules.used. The npm ESM runtimes use this so a page
+  // holds one copy of each Flight package, and so of its module state (window and input registries, audio channels).
+  function flightModuleResolver(flightModules) {
+    return {
+      name: 'openfl-flight-esm-modules',
+      setup(builder) {
+        builder.onResolve({ filter: /^@flighthq\// }, ({ path: specifier }) => {
+          resolveFlightModule(specifier);
+          flightModules.used.add(specifier);
+          // The generated code imports every Flight package by namespace; an import nothing reads is dropped, as it was
+          // when the package was bundled in, rather than kept as a bare import of the module
+          return { path: flightModules.path(specifier), external: true, sideEffects: false };
+        });
+      },
+    };
+  }
+
+  async function bundle({ entry, outfile, platform = 'browser', flightModules = null }) {
     const result = await build({
       entryPoints: [entry], outfile, bundle: true, format: 'esm', platform,
-      treeShaking: true, metafile: true, logLevel: 'silent', plugins: [resolver],
+      treeShaking: true, metafile: true, logLevel: 'silent',
+      plugins: flightModules ? [flightModuleResolver(flightModules), resolver] : [resolver],
     });
     // Stock OpenFL 9.5.2 ExternalInterface.call resolves the callee with js.Lib.eval(functionName), a
     // direct eval in the page's scope, as in Flash. That one site is expected; any other warning fails.
@@ -113,5 +132,54 @@ export async function createOpenflFlightBundler(flightHx) {
       && /\beval\(functionName\)/.test(warning.location?.lineText ?? '')));
     if (warnings.length) throw new Error(warnings.map(warning => warning.text).join('\n'));
     return result.metafile;
+  }
+  // Flight's sources as one module per file (<package>/<file>.js), for the npm ESM runtimes to share
+  const packagesRoot = path.join(source, 'packages');
+  function modulePath(filename) {
+    const [name, src, ...rest] = path.relative(packagesRoot, filename).split(path.sep);
+    if (src !== 'src' || !rest.length) throw new Error(`Not a Flight package source: ${filename}`);
+    return `${name}/${rest.join('/').replace(/\.ts$/u, '.js')}`;
+  }
+  function resolveRelative(directory, specifier) {
+    const base = path.resolve(directory, specifier.replace(/\.js$/u, '.ts'));
+    const found = [base, `${base}.ts`, path.join(base, 'index.ts')].find(candidate => existsSync(candidate) && candidate.endsWith('.ts'));
+    if (!found) throw new Error(`Unresolved Flight import ${specifier} from ${directory}`);
+    return found;
+  }
+  bundle.flightModulePath = specifier => modulePath(resolveFlightModule(specifier));
+  // Every module the given @flighthq specifiers reach, as [path, contents], each compiled alone with its imports
+  // rewritten to the other modules' relative paths
+  bundle.writeFlightModules = async function (specifiers) {
+    const pending = specifiers.map(resolveFlightModule);
+    const written = new Map();
+    while (pending.length) {
+      const filename = pending.pop();
+      const target = modulePath(filename);
+      if (written.has(target)) continue;
+      const imports = {
+        name: 'openfl-flight-esm-module-imports',
+        setup(builder) {
+          builder.onResolve({ filter: /.*/ }, ({ path: specifier, kind, resolveDir }) => {
+            if (kind === 'entry-point') return undefined;
+            let resolved;
+            if (specifier.startsWith('@flighthq/')) resolved = resolveFlightModule(specifier);
+            else if (specifier.startsWith('.')) resolved = resolveRelative(resolveDir, specifier);
+            else throw new Error(`Flight source ${filename} imports ${specifier}, which is not a Flight module`);
+            pending.push(resolved);
+            let relative = path.posix.relative(path.posix.dirname(target), modulePath(resolved));
+            if (!relative.startsWith('.')) relative = `./${relative}`;
+            return { path: relative, external: true, sideEffects: false };
+          });
+        },
+      };
+      const result = await build({
+        entryPoints: [filename], bundle: true, format: 'esm', platform: 'browser', write: false,
+        logLevel: 'silent', plugins: [imports, resolver],
+      });
+      if (result.warnings.length) throw new Error(result.warnings.map(warning => warning.text).join('\n'));
+      written.set(target, result.outputFiles[0].text);
+    }
+    return written;
   };
+  return bundle;
 }

@@ -411,6 +411,9 @@ npm_api_status=0
 node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" "$out/npm-public-api-diff.txt" --npm-artifact "$out/npm" || npm_api_status=$?
 node scripts/npm/smoke.cjs "$out/npm"
 OPENFL_FLIGHT_NPM="$out/npm" $browser_display bash test/harness/openfl-suite/gate-suite.sh flight-npm-esm "$out/openfl-suite-npm"
+# One page loading the display, input and media runtimes: keyboard, a sound while the stage renders, and fullscreen all
+# reach the one copy of Flight's host state the page has
+$browser_display node test/npm-shared-host/run.mjs "$FLIGHT_HX_ROOT" "$out/npm" "$out/npm-shared-host"
 node scripts/npm/build-swc.mjs "$out/npm"
 $browser_display node scripts/npm/check-royale.mjs "$out/npm"
 $browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \

@@ -112,16 +112,19 @@ checks both. A SharedObject import loads display with the public extras (see
 
 | ESM consumer | Runtime files the bundler sees | Minified bytes | Gzip bytes |
 | --- | --- | ---: | ---: |
-| Point from geometry barrel | geometry-2d | 33,027 | 8,134 |
-| ByteArray deep import | core | 166,624 | 43,934 |
-| Point and ByteArray | core, geometry-2d | 200,074 | 51,907 |
-| Keyboard deep import | core, lime, input | 497,352 | 122,329 |
-| Sound deep import | core, lime, media | 519,240 | 129,975 |
-| Sprite deep import | core, lime, geometry-2d, geometry-3d, font, input, media, display | 1,852,601 | 470,208 |
-| Sprite, TextField, Sound and Keyboard | the same as Sprite | 1,852,695 | 470,275 |
+| Point from geometry barrel | geometry-2d | 33,033 | 8,140 |
+| ByteArray deep import | core | 166,636 | 43,951 |
+| Point and ByteArray | core, geometry-2d | 200,010 | 51,897 |
+| Keyboard deep import | core, lime, input | 487,657 | 119,599 |
+| Sound deep import | core, lime, media | 494,594 | 121,475 |
+| Sprite deep import | core, lime, geometry-2d, geometry-3d, font, input, media, display | 1,768,365 | 443,146 |
+| Sprite, TextField, Sound and Keyboard | the same as Sprite | 1,768,459 | 443,238 |
 
 A deep module (`lib-esm/openfl/<package>/<Class>.js`) imports its owner runtime, and each runtime imports the runtimes it
 binds, so a bundler sees exactly the runtime files in the table's second column: the owner's chain, and nothing else.
+Flight's code is not in any runtime: each Flight source file a runtime uses is one module under
+`lib-esm/_gen/flight/<package>/`, which every runtime imports, so a page has one copy of Flight's state (its window
+registry, input listeners, audio context), and the bundler keeps only the files the page uses.
 Every display class (Sprite, TextField, Stage, Bitmap) loads the whole display runtime and the runtimes before it, so any
 display import costs the same. Core also holds the page's one copy of the Haxe classes a type path names (the
 standard library, OpenFL's and Lime's internals): it exports them as `__core`, and every later runtime binds them, so a

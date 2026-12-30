@@ -60,6 +60,7 @@ const publicStage = process.argv[3] === '--public-stage';
 const publicStageTouch = process.argv[3] === '--public-stage-touch';
 const publicStageContact = process.argv[3] === '--public-stage-contact';
 const publicStageFullscreen = process.argv[3] === '--public-stage-fullscreen';
+const npmSharedHost = process.argv[3] === '--npm-shared-host';
 const publicStageZoom = process.argv[3] === '--public-stage-zoom';
 const publicClipboard = process.argv[3] === '--public-clipboard';
 const renderEvent = process.argv[3] === '--public-render-event';
@@ -95,7 +96,7 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   ...(stage3D ? ['--disable-background-networking', '--disable-component-update'] : []),
   ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader || stage3D?.swiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(stage3D && url.startsWith('file:') ? ['--allow-file-access-from-files'] : []),
-  ...(limeAudio ? ['--autoplay-policy=no-user-gesture-required'] : []),
+  ...(limeAudio || npmSharedHost ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), startupUrl
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = new Promise(resolve => {
@@ -314,6 +315,42 @@ try {
         targeted: true, bubbles: false, cancelable: false });
     }
     console.log('PASS Stage browser zoom, backing scale, and event properties');
+  } else if (npmSharedHost) {
+    // The npm ESM package's display, input and media runtimes on one page share the Flight host the lime runtime set up
+    const failed = () => evaluate('document.body?.dataset.error ?? null');
+    const state = () => evaluate('JSON.stringify(document.body?.dataset ?? null)');
+    const ready = async (check, description) => {
+      try {
+        await until(async () => {
+          const error = await failed();
+          if (error) throw new Error(error);
+          return evaluate(check);
+        }, description);
+      } catch (error) {
+        throw new Error(`${error.message} Page state: ${await state()}`);
+      }
+    };
+    await ready("document.body?.dataset.ready === 'true' && Number(document.body.dataset.frames) > 2", 'npm page rendering');
+    await evaluate("document.querySelector('canvas').focus()");
+    const keyA = { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65 };
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...keyA, text: 'a' });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...keyA });
+    await ready("document.body.dataset.key === 'a'", 'input runtime keyboard on the stage');
+    await ready("document.body.dataset.sound === 'playing'", 'media runtime sound while the stage renders');
+    const position = await until(() => evaluate(`(() => {
+      const button = document.getElementById('fullscreen-button');
+      if (!button) return null;
+      const bounds = button.getBoundingClientRect();
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    })()`), 'fullscreen button');
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...position, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...position, button: 'left', clickCount: 1 });
+    await ready("document.body.dataset.fullscreen === 'entered'", 'display runtime fullscreen through the shared window registry');
+    await evaluate('document.exitFullscreen()');
+    await ready("document.body.dataset.fullscreen === 'pass'", 'display runtime fullscreen exit');
+    const frames = Number(await evaluate('document.body.dataset.frames'));
+    await until(async () => Number(await evaluate('document.body.dataset.frames')) > frames, 'stage still rendering');
+    console.log('PASS npm ESM display, input and media share one Flight host: keyboard, sound while rendering, fullscreen');
   } else if (publicStageFullscreen) {
     const position = await until(() => evaluate(`(() => {
       const button = document.getElementById('fullscreen-button');
