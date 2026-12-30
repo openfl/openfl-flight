@@ -76,7 +76,7 @@ Each public class has one owning ESM runtime (`lib-esm/_gen/<runtime>.js`): its
 deep module exports that runtime's class, and every runtime that depends on the
 owner binds to it instead of compiling a copy, so `instanceof` holds whichever
 module created an instance. Runtimes depend only on earlier ones: core;
-lime; geometry-2d (Point, Matrix, Rectangle, with no dependency); geometry-3d
+lime (on core); geometry-2d (Point, Matrix, Rectangle, with no dependency); geometry-3d
 (Matrix3D, Utils3D, Vector3D, which share core's `Vector`); font, input and
 media (each on core and lime); display; and public_extras, which needs
 display (Preloader and FPS are display objects).
@@ -113,18 +113,22 @@ checks both. A SharedObject import loads display with the public extras (see
 | ESM consumer | Runtime files the bundler sees | Minified bytes | Gzip bytes |
 | --- | --- | ---: | ---: |
 | Point from geometry barrel | geometry-2d | 33,027 | 8,134 |
-| ByteArray deep import | core | 157,324 | 41,532 |
-| Point and ByteArray | core, geometry-2d | 190,762 | 49,535 |
-| Keyboard deep import | core, lime, input | 608,737 | 153,955 |
-| Sound deep import | core, lime, media | 681,379 | 178,056 |
-| Sprite deep import | core, lime, geometry-2d, geometry-3d, font, input, media, display | 2,281,101 | 587,180 |
-| Sprite, TextField, Sound and Keyboard | the same as Sprite | 2,281,195 | 587,221 |
+| ByteArray deep import | core | 166,624 | 43,934 |
+| Point and ByteArray | core, geometry-2d | 200,074 | 51,907 |
+| Keyboard deep import | core, lime, input | 497,352 | 122,329 |
+| Sound deep import | core, lime, media | 519,240 | 129,975 |
+| Sprite deep import | core, lime, geometry-2d, geometry-3d, font, input, media, display | 1,852,601 | 470,208 |
+| Sprite, TextField, Sound and Keyboard | the same as Sprite | 1,852,695 | 470,275 |
 
 A deep module (`lib-esm/openfl/<package>/<Class>.js`) imports its owner runtime, and each runtime imports the runtimes it
 binds, so a bundler sees exactly the runtime files in the table's second column: the owner's chain, and nothing else.
 Every display class (Sprite, TextField, Stage, Bitmap) loads the whole display runtime and the runtimes before it, so any
-display import costs the same. Each runtime carries its own copy of the Haxe standard library classes it uses (about
-26,000 minified bytes for lime, input or media; `agents/flight-gaps.md`, "npm ESM: one Lime per page").
+display import costs the same. Core also holds the page's one copy of the Haxe classes a type path names (the
+standard library, OpenFL's and Lime's internals): it exports them as `__core`, and every later runtime binds them, so a
+runtime uses core's class table and type markers and carries only its own classes, plus Type, HxOverrides and
+js.Boot, which every output needs its own of (`agents/flight-gaps.md`,
+"npm ESM: one Lime per page"). The build caps the Sound, Keyboard and typical-app consumers as well as Point and
+ByteArray.
 
 The build caps the Point consumer at 40,000 minified bytes and 10,000 gzipped
 bytes and the ByteArray consumer at 170,000 minified bytes and 46,000

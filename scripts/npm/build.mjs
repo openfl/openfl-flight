@@ -1,6 +1,6 @@
 import { brotliCompressSync, gzipSync } from 'node:zlib';
-import { spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -19,12 +19,14 @@ const flight = path.resolve(flightArg);
 const reference = path.resolve(referenceArg);
 const output = path.resolve(outputArg);
 const manifest = JSON.parse(readFileSync(path.join(reference, 'package.json'), 'utf8'));
+// The Haxe standard library the build compiles with (HAXE_STD_PATH, or the std folder beside the haxe executable)
+const haxeStd = process.env.HAXE_STD_PATH ?? path.join(path.dirname(realpathSync(execFileSync('sh', ['-c', `command -v ${process.env.HAXE_COMMAND ?? 'haxe'}`], { encoding: 'utf8' }).trim())), 'std');
 // Public OpenFL classes whose OpenFL 9.5.2 API lists members they inherit from their Lime parent, as in stock OpenFL.
 // (Font, Window and AssetManifest also extend Lime classes, but the API lists none of their Lime members.)
 const limeParents = { 'openfl.display.Application': 'lime.app.Application', 'openfl.utils.AssetLibrary': 'lime.utils.AssetLibrary' };
 // The lime runtime holds Lime's classes with state for every other ESM runtime to bind (review-d7e1b0a3), so a page has one
 // Lime (one Application.current, window host, gamepad list, font registry). Which classes and members it keeps is read
-// from the UMD bundle, which compiles every public class (limeMembers).
+// from the UMD bundle, which compiles every public class (classMembers).
 // JavaScript libraries Lime vendors, by the npm package the reference OpenFL 9.5.2 package depends on for the same code
 const limeVendoredLibraries = { 'pako.min.js': 'pako', 'howler.min.js': 'howler' };
 if (manifest.name !== 'openfl' || manifest.version !== '9.5.2') throw new Error('Expected the OpenFL 9.5.2 npm reference');
@@ -325,7 +327,9 @@ try {
     // Media, input, font and display reach Lime's state (lime.app.Application through Future and System, as in stock
     // Lime; the gamepad hosts; the font registry), and each binds the lime runtime's, so a page has one Lime
     // (review-d7e1b0a3). The lime runtime names no OpenFL class.
-    core: [], lime: [], 'geometry-2d': [], 'geometry-3d': ['core'], font: ['core', 'lime'], input: ['core', 'lime'],
+    // Core's Haxe classes (the standard library, OpenFL's and Lime's internals) are bound by every runtime after it,
+    // lime included, so a page compiles each once (review-78c6f101).
+    core: [], lime: ['core'], 'geometry-2d': [], 'geometry-3d': ['core'], font: ['core', 'lime'], input: ['core', 'lime'],
     media: ['core', 'lime'], display: ['core', 'geometry-2d', 'geometry-3d', 'lime', 'font', 'input', 'media'],
     public_extras: ['core', 'geometry-2d', 'geometry-3d', 'lime', 'font', 'input', 'media', 'display'],
   };
@@ -434,7 +438,8 @@ try {
   const dictionaryRuntime = readFileSync(new URL('./royale/dictionary-runtime.js', import.meta.url), 'utf8');
   // Lib is a root module, outside the package groups; the UMD namespace exposes all of its statics.
   await compile('umd', [...new Set([...types, ...classes, 'openfl.Lib', 'openfl.utils.Future'])], 'npm_public_extras');
-  const limeUse = limeMembers(readFileSync(runtime, 'utf8'));
+  const umdSource = readFileSync(runtime, 'utf8');
+  const limeUse = classMembers(umdSource, type => type.startsWith('lime.') && limeTypeBindable(type));
   for (const minify of [false, true]) {
     const filename = `dist/openfl${minify ? '.min' : ''}.js`;
     const { outputFiles } = await build({
@@ -475,8 +480,71 @@ try {
     throw new Error('The 2D geometry runtime uses Vector3D at run time; import it from geometry-3d');
   }
   put('lib-esm/_gen/geometry-2d.js', readFileSync(runtime));
-  await compile('esm-core', [...types.filter(type => !geometry2DTypes.includes(type) && !geometry3DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type) && !displayTypes.includes(type)), 'openfl.utils.Future'], 'npm_esm_core');
-  put('lib-esm/_gen/core.js', readFileSync(runtime));
+  const coreKept = [...types.filter(type => !geometry2DTypes.includes(type) && !geometry3DTypes.includes(type) && type !== 'openfl.text.Font' && !inputTypes.includes(type) && !mediaTypes.includes(type) && !displayTypes.includes(type)), 'openfl.utils.Future'];
+  // Core's Haxe classes that a type path names (each in its own module: the standard library, OpenFL's and Lime's
+  // internals) are the page's one copy. Core keeps each whole as far as the UMD bundle, which compiles every public
+  // class, uses it, so a later runtime that binds one finds every member it uses; a kept member can bring in another
+  // class, so this repeats until core's set is stable.
+  const publicTypes = new Set(publicClasses.map(({ type }) => type));
+  const coreSharedIn = source => [...source.matchAll(/^var \$(\w+) = \$hx(?:Classes|Enums)\["([\w.]+)"\]/gmu)].map(([, , type]) => type)
+    // HxOverrides and js.Boot are the compiler's helpers for each output: generated code names them directly ($js_Boot)
+    // rather than through a binding. Type returns ValueType, which Type.hx declares beside it, so no type path binds it:
+    // each runtime keeps both, or a later runtime would compare core's ValueType.TObject with its own and never match
+    .filter(type => !publicTypes.has(type) && !/^(?:OpenFLNpm|Npm\w*|HxOverrides|js\.Boot|Type)$/u.test(type) && sharedTypeBindable(type));
+  let coreShared = [];
+  writeFileSync(path.join(temporary, 'NpmCore.hx'), 'class NpmCore {\n  public static function table():Dynamic return {};\n}\n');
+  await compile('esm-core', coreKept, 'npm_esm_core');
+  for (let pass = 0; ; pass++) {
+    const found = coreSharedIn(readFileSync(runtime, 'utf8'));
+    if (pass > 0 && found.every(type => coreShared.includes(type))) break;
+    if (pass > 4) throw new Error('Core\'s shared classes did not settle');
+    coreShared = [...new Set([...coreShared, ...found])].sort();
+    const use = classMembers(umdSource, type => coreShared.includes(type));
+    writeFileSync(path.join(temporary, 'NpmCore.hx'), `class NpmCore {
+  public static function table():Dynamic {
+    final roots:Array<Dynamic> = [${coreShared.join(', ')}];
+    final classes:haxe.DynamicAccess<Dynamic> = js.Syntax.code("typeof $hxClasses === \\"undefined\\" ? {} : $hxClasses");
+    final table:haxe.DynamicAccess<Dynamic> = {};
+    for (name in classes.keys()) table[name] = classes[name];
+    final enums:haxe.DynamicAccess<Dynamic> = js.Syntax.code("typeof $hxEnums === \\"undefined\\" ? {} : $hxEnums");
+    for (name in enums.keys()) table[name] = enums[name];
+    // One class and enum table and one set of type markers for the page, so the shared Std, Type and js.Boot see
+    // every runtime's classes and recognise every runtime's Int, Dynamic, Class and Enum (useCoreTables)
+    table["$hx"] = js.Syntax.code("{ classes: $hxClasses, enums: $hxEnums, Int: $Int, Dynamic: $Dynamic, Class: $Class, Enum: $Enum }");
+    js.Syntax.code("void {0}", roots);
+    return table;
+  }
+}
+`);
+    writeFileSync(path.join(temporary, 'NpmCoreKeep.hx'), `class NpmCoreKeep {
+  public static function use():Void {
+    ${[...use].flatMap(([type, { instance, statics }]) => [
+      ...[...instance].map(field => `haxe.macro.Compiler.addMetadata("@:keep", "${type}", "${field}", false);`),
+      ...[...statics].map(field => `haxe.macro.Compiler.addMetadata("@:keep", "${type}", "${field}", true);`),
+    ]).join('\n    ')}
+  }
+}
+`);
+    await compile('esm-core', coreKept, 'npm_esm_core', {}, [], ['NpmCoreKeep.use()']);
+  }
+  const coreSource = readFileSync(runtime, 'utf8');
+  coreShared = coreSharedIn(coreSource).sort();
+  put('lib-esm/_gen/core.js', coreSource);
+  // How a runtime after core binds core's shared classes
+  const coreBinding = type => `openflCore_${type.replaceAll('.', '_')}`;
+  // A runtime after core registers its classes and enums in core's tables and uses core's type markers: the shared
+  // Type.resolveClass reads one table, and the shared js.Boot compares a type against core's Int, Dynamic, Class and Enum
+  const coreTables = { hxClasses: 'classes', hxEnums: 'enums', Int: 'Int', Dynamic: 'Dynamic', Class: 'Class', Enum: 'Enum' };
+  function useCoreTables(module, source, variable) {
+    let replaced = 0;
+    const result = source.replace(/^var \$(hxClasses|hxEnums|Int|Dynamic|Class|Enum) = \{\};$/gmu, (_, name) => {
+      replaced++;
+      return `var $${name} = ${variable}.__core["$hx"].${coreTables[name]};`;
+    });
+    if (!/^var \$hxClasses = /mu.test(source)) throw new Error(`The ${module} runtime declares no class table`);
+    if (/^var \$(hxClasses|hxEnums|Int|Dynamic|Class|Enum) = (?!\{\};)/mu.test(source) || !replaced) throw new Error(`The ${module} runtime declares its tables in an unexpected form`);
+    return result;
+  }
   // lime.ui.Window names OpenFL's Stage (`#if openfl`, as stock's) as its stage field's type. The lime runtime compiles
   // with an empty extern Stage first on its class path, so OpenFL's display package (and openfl.Lib, whose __init__
   // would keep all of it) is not loaded, and the generated code must not name it.
@@ -502,8 +570,11 @@ try {
   }
 }
 `);
-  await compile('esm-lime', [], 'npm_esm_lime', {}, [limeOnly], ['NpmLimeKeep.use()']);
+  const limeCore = coreShared.filter(type => !type.startsWith('openfl.'));
+  await compile('esm-lime', [], 'npm_esm_lime', Object.fromEntries(limeCore.map(type => [type, coreBinding(type)])), [limeOnly], ['NpmLimeKeep.use()']);
   const limeSource = readFileSync(runtime, 'utf8');
+  const limePrefix = ['import openflRuntime0 from "./core.js";',
+    ...limeCore.map(type => `const ${coreBinding(type)} = openflRuntime0.__core[${JSON.stringify(type)}];`)];
   if (limeSource.includes('openflLimeTypeOnlyStage')) throw new Error('The lime runtime uses OpenFL\'s Stage at run time');
   const openflInLime = [...new Set([...limeSource.matchAll(/\$hxClasses\["(openfl\.[\w.]+)"\]/gu)].map(([, type]) => type))];
   if (openflInLime.length) throw new Error(`OpenFL classes in the lime runtime: ${openflInLime.join(', ')}`);
@@ -511,9 +582,9 @@ try {
   const limeShared = [...new Set([...limeSource.matchAll(/\$hxClasses\["(lime\.[\w.]+)"\]/gu)].map(([, type]) => type))]
     .filter(limeTypeBindable);
   for (const type of limeUse.keys()) {
-    if (!limeShared.includes(type)) throw new Error(`The lime runtime does not register ${type}`);
+    if (!limeShared.includes(type) && !coreShared.includes(type)) throw new Error(`Neither the lime runtime nor core registers ${type}`);
   }
-  put('lib-esm/_gen/lime.js', limeSource);
+  put('lib-esm/_gen/lime.js', [...limePrefix, useCoreTables('lime', limeSource, 'openflRuntime0')].join('\n'));
   // Font's ByteArray is core's (openfl.text.Font binds it by this name).
   await compileWithSharedRuntime('font', ['openfl.text.Font', 'openfl.text.TextFormat'],
     ['const $openflFontByteArray = openflRuntime0.utils.ByteArray;']);
@@ -529,6 +600,10 @@ try {
         externs[type] = binding;
         bindings.push(`const ${binding} = ${variable}.${[group, name].filter(Boolean).join('.')};`);
       }
+      for (const type of dependency === 'core' ? coreShared : []) {
+        externs[type] = coreBinding(type);
+        bindings.push(`const ${coreBinding(type)} = ${variable}.__core[${JSON.stringify(type)}];`);
+      }
       for (const type of dependency === 'lime' ? limeShared : []) {
         const binding = `openflShared_${type.replaceAll('.', '_')}`;
         externs[type] = binding;
@@ -542,7 +617,8 @@ try {
     await compile(`esm-${module}`, kept, `npm_esm_${module.replaceAll('-', '_')}`, externs, typeOnlyStage ? [limeOnly] : []);
     const source = readFileSync(runtime, 'utf8');
     if (typeOnlyStage && source.includes('openflLimeTypeOnlyStage')) throw new Error(`The ${module} runtime uses OpenFL's Stage at run time`);
-    put(`lib-esm/_gen/${module}.js`, [...imports, ...prefix, ...bindings, source].join('\n'));
+    const coreIndex = runtimeDependencies[module].indexOf('core');
+    put(`lib-esm/_gen/${module}.js`, [...imports, ...prefix, ...bindings, coreIndex < 0 ? source : useCoreTables(module, source, `openflRuntime${coreIndex}`)].join('\n'));
   }
   await compileWithSharedRuntime('geometry-3d', geometry3DTypes);
   await compileWithSharedRuntime('input', inputTypes);
@@ -569,20 +645,48 @@ try {
   }
   // A runtime that binds a Lime class names its statics and, through super calls, its prototype: each must be a member
   // the lime runtime kept
-  const limeVariables = new Map([...limeSource.matchAll(/^var \$(\w+) = \$hxClasses\["(lime\.[\w.]+)"\]/gmu)].map(([, variable, type]) => [type, variable]));
-  const limeBindings = new Map(limeShared.map(type => [`openflShared_${type.replaceAll('.', '_')}`, type]));
-  const limeKept = new Set([...limeSource.matchAll(/^\$(\w+)\.((?:prototype\.)?\w+) = /gmu)].map(([, variable, member]) => `${variable}.${member}`));
-  const missingLime = [];
-  for (const module of Object.keys(runtimeDependencies).filter(module => runtimeDependencies[module].includes('lime'))) {
-    const source = readFileSync(path.join(output, `lib-esm/_gen/${module}.js`), 'utf8');
-    for (const [, binding, prototype = '', field] of source.matchAll(/\b(openflShared_lime\w*)\.(prototype\.)?([A-Za-z_]\w*)/gu)) {
-      const type = limeBindings.get(binding);
-      // A constructor's super call is the class's own call
-      if (!type || field === 'prototype' || (!prototype && (field === 'call' || field === 'apply')) || /^__(?:name|super|interfaces|properties)__$/u.test(field)) continue;
-      if (!limeKept.has(`${limeVariables.get(type)}.${prototype}${field}`)) missingLime.push(`${type}${prototype ? '#' : '.'}${field} in ${module}`);
+  // and likewise each of core's shared classes a later runtime binds
+  const sharedOwners = [
+    { name: 'the lime runtime', source: limeSource, bindings: new Map(limeShared.map(type => [`openflShared_${type.replaceAll('.', '_')}`, type])), pattern: /\b(openflShared_lime\w*)\.(prototype\.)?([A-Za-z_]\w*)/gu },
+    { name: 'core', source: coreSource, bindings: new Map(coreShared.map(type => [coreBinding(type), type])), pattern: /\b(openflCore_\w+)\.(prototype\.)?([A-Za-z_]\w*)/gu },
+  ];
+  const missingShared = [];
+  for (const { name, source: ownerSource, bindings, pattern } of sharedOwners) {
+    const variables = new Map([...ownerSource.matchAll(/^var \$(\w+) = \$hxClasses\["([\w.]+)"\]/gmu)].map(([, variable, type]) => [type, variable]));
+    const enumTypes = new Set([...ownerSource.matchAll(/^var \$\w+ = \$hxEnums\["([\w.]+)"\]/gmu)].map(([, type]) => type));
+    const kept = new Set([...ownerSource.matchAll(/^\$(\w+)(\.prototype)?(?:\.(\w+)|\["(\w+)"\]) = /gmu)]
+      .map(([, variable, prototype = '', dotted, quoted]) => `${variable}${prototype}.${dotted ?? quoted}`));
+    for (const module of Object.keys(runtimeDependencies)) {
+      if (!existsSync(path.join(output, `lib-esm/_gen/${module}.js`))) continue;
+      const source = readFileSync(path.join(output, `lib-esm/_gen/${module}.js`), 'utf8');
+      for (const [, binding, prototype = '', field] of source.matchAll(pattern)) {
+        const type = bindings.get(binding);
+        // A constructor's super call is the class's own call
+        if (!type || enumTypes.has(type) || field === 'prototype' || (!prototype && (field === 'call' || field === 'apply')) || /^__(?:name|super|interfaces|properties)__$/u.test(field)) continue;
+        if (!kept.has(`${variables.get(type)}.${prototype}${field}`)) missingShared.push(`${type}${prototype ? '#' : '.'}${field} in ${module} (${name} left it out)`);
+      }
     }
   }
-  if (missingLime.length) throw new Error(`Lime members other runtimes use that the lime runtime left out:\n  ${[...new Set(missingLime)].join('\n  ')}`);
+  if (missingShared.length) throw new Error(`Members of bound classes their owner left out:\n  ${[...new Set(missingShared)].join('\n  ')}`);
+  const outsideCore = [];
+  for (const module of Object.keys(runtimeDependencies).filter(module => runtimeDependencies[module].includes('core'))) {
+    for (const [, type] of readFileSync(path.join(output, `lib-esm/_gen/${module}.js`), 'utf8').matchAll(/^var \$\w+ = \$hx(?:Classes|Enums)\["([\w.]+)"\]/gmu)) {
+      if (coreShared.includes(type)) outsideCore.push(`${type} in ${module}`);
+    }
+  }
+  if (outsideCore.length) throw new Error(`Core's shared classes compiled again outside core:\n  ${[...new Set(outsideCore)].join('\n  ')}`);
+  // An enum declared beside another type (ValueType in Type.hx) cannot be bound, so a later runtime may hold its own
+  // copy; a value core returns is then core's, and comparing it with the runtime's own constant never matches
+  const coreEnums = new Set([...coreSource.matchAll(/^var \$\w+ = \$hxEnums\["([\w.]+)"\]/gmu)].map(([, type]) => type));
+  const crossedEnums = [];
+  for (const module of Object.keys(runtimeDependencies).filter(module => runtimeDependencies[module].includes('core'))) {
+    const source = readFileSync(path.join(output, `lib-esm/_gen/${module}.js`), 'utf8');
+    for (const [, variable, type] of source.matchAll(/^var \$(\w+) = \$hxEnums\["([\w.]+)"\]/gmu)) {
+      if (!coreEnums.has(type)) continue;
+      if (crossedEnumPattern(variable).test(source)) crossedEnums.push(`${type} in ${module}`);
+    }
+  }
+  if (crossedEnums.length) throw new Error(`A value from core compared with a runtime's own copy of core's enum:\n  ${crossedEnums.join('\n  ')}`);
   // A public class compiled into a runtime other than its owner is a second class with the same name:
   // instances from one fail `instanceof` against the other. Fail the build instead.
   const duplicates = [];
@@ -724,7 +828,7 @@ module.exports = function() {
     // Media and input bind the lime runtime's Lime and leave display out (review-d7e1b0a3)
     sound: "import Sound from 'openfl/lib-esm/openfl/media/Sound.js'; console.log(new Sound());",
     keyboard: "import Keyboard from 'openfl/lib-esm/openfl/ui/Keyboard.js'; console.log(Keyboard.A);",
-    // Reported, not budgeted: a display consumer, and a typical app's display, text, sound and input (review-0a67f77e)
+    // A display consumer (reported), and a typical app's display, text, sound and input (budgeted; review-0a67f77e)
     sprite: "import Sprite from 'openfl/lib-esm/openfl/display/Sprite.js'; console.log(new Sprite());",
     typical: "import Sprite from 'openfl/lib-esm/openfl/display/Sprite.js'; import TextField from 'openfl/lib-esm/openfl/text/TextField.js'; import Sound from 'openfl/lib-esm/openfl/media/Sound.js'; import Keyboard from 'openfl/lib-esm/openfl/ui/Keyboard.js'; console.log(new Sprite(), new TextField(), new Sound(), Keyboard.A);",
   })) {
@@ -740,6 +844,11 @@ module.exports = function() {
     const budget = {
       geom: { bytes: 40_000, gzip: 10_000 },
       'byte-array': { bytes: 170_000, gzip: 46_000 },
+      // Below the single-runtime bundle every import loaded before the lime runtime (2,044,606 minified, 512,964 gzipped
+      // for the typical app), with Sound and Keyboard leaving display out (review-78c6f101)
+      sound: { bytes: 540_000, gzip: 135_000 },
+      keyboard: { bytes: 520_000, gzip: 127_000 },
+      typical: { bytes: 1_900_000, gzip: 480_000 },
     }[name];
     if (budget && (bytes.length > budget.bytes || gzip > budget.gzip)) {
       throw new Error(`${name} consumer exceeds its budget: ${bytes.length} minified bytes, ${gzip} gzipped`);
@@ -757,18 +866,20 @@ module.exports = function() {
   lime runtime keeps of each, so a runtime that binds one finds every member it uses. Module-private and generated types
   are left out, as a type path cannot name them.
 **/
-function limeMembers(source) {
-  const types = new Map([...source.matchAll(/^var \$(\w+) = \$hxClasses\["(lime\.[\w.]+)"\]/gmu)].map(([, variable, type]) => [variable, type]));
+function classMembers(source, include) {
+  const types = new Map([...source.matchAll(/^var \$(\w+) = \$hxClasses\["([\w.]+)"\]/gmu)].map(([, variable, type]) => [variable, type]));
   const generated = new Set(['__name__', '__super__', '__interfaces__', '__properties__', '__isInterface__', '__meta__', '__class__', '__rtti']);
   const members = new Map();
-  for (const [, variable, prototype, field] of source.matchAll(/^\$(\w+)\.(prototype\.)?(\w+) = /gmu)) {
+  // A reserved word is assigned by its string ($Type["typeof"] = ...)
+  for (const [, variable, prototype, dotted, quoted] of source.matchAll(/^\$(\w+)(\.prototype)?(?:\.(\w+)|\["(\w+)"\]) = /gmu)) {
+    const field = dotted ?? quoted;
     const type = types.get(variable);
-    if (!type || generated.has(field) || !limeTypeBindable(type)) continue;
+    if (!type || generated.has(field) || !include(type)) continue;
     if (!members.has(type)) members.set(type, { instance: new Set(), statics: new Set() });
     members.get(type)[prototype ? 'instance' : 'statics'].add(field);
   }
   for (const type of new Set(types.values())) {
-    if (!members.has(type) && limeTypeBindable(type)) {
+    if (!members.has(type) && include(type)) {
       members.set(type, { instance: new Set(), statics: new Set() });
     }
   }
@@ -781,6 +892,21 @@ function limeMembers(source) {
 **/
 function limeTypeBindable(type) {
   return existsSync(path.join(root, 'lime/src', `${type.replaceAll('.', '/')}.hx`));
+}
+
+/** A call into core compared with a runtime's own enum constant ($ValueType.TObject), either way round **/
+function crossedEnumPattern(variable) {
+  return new RegExp(String.raw`openflCore_\w+(?:\.\w+)+\([^;\n]*\)\s*[!=]==?\s*\$${variable}\.|\$${variable}\.\w+\s*[!=]==?\s*openflCore_`, 'u');
+}
+
+/**
+  Whether core's class can be bound by its type path: one declared in its own module, in the Haxe standard library
+  (with its JavaScript overrides), OpenFL, Lime, Flight's bindings or this build's own sources
+**/
+function sharedTypeBindable(type) {
+  const file = `${type.replaceAll('.', '/')}.hx`;
+  return [path.join(haxeStd, 'js/_std'), haxeStd, path.join(root, 'openfl/src'), path.join(root, 'lime/src'), path.join(flight, 'lib')]
+    .some(directory => existsSync(path.join(directory, file)));
 }
 
 /** Whether a Lime class keeps state: an __init__, or a static var or final that is not inline, in its module **/

@@ -6116,12 +6116,40 @@ separate runtimes, and a Lime class with state compiled into two of them is two 
 - `scripts/npm/build.mjs` fails if a Lime class with its own module is compiled into a runtime that binds lime. It has
   no allow-list.
 
-Tree-shaking, measured at 2026-12-30 (minified / gzipped bytes, esbuild): a Sound import 681,379 / 178,056 (core,
-lime, media) and a Keyboard or GameInput import 608,737 / 153,955 (core, lime, input), from 2,042,731 / 512,447
-when they loaded display. A Sprite import costs more than before (it was 2,042,731 / 512,447): display now loads the
-lime, input and media runtimes, each with its own Haxe standard library. A SharedObject import loads display with the
-extras. Point (33,015 / 8,130) and ByteArray
-(157,315 / 41,529) consumers are unchanged. Stock's package has no ESM runtimes; its CommonJS `lib/` modules are per
+Core's Haxe classes are shared the same way (review-78c6f101). The lime runtime alone made a typical app (Sprite,
+TextField, Sound, Keyboard) 11.6% bigger than the single bundle every import loaded before (2,281,195 / 587,221 minified /
+gzipped, from 2,044,606 / 512,964). The repeats across its runtimes were, unminified beyond the first copy: Haxe's
+standard library (~360,000), OpenFL's internals (225,000: the AMF readers, JsClassReflection, the ByteArray abstract),
+Lime's pako (157,000: three copies) and Flight's bundled packages (~200,000). Two changes:
+
+- Every class core compiles that a type path names (the standard library with its JavaScript overrides, OpenFL's,
+  Lime's and Flight's bindings) is the page's one copy: core exports its class table as `__core`, and every later
+  runtime, lime included (lime now depends on core), binds those classes as it binds lime's. Core keeps each one as far
+  as the UMD bundle uses it, repeating until the set is stable, and the build fails if a later runtime names a static
+  or prototype member core left out, or compiles a shared class again. Core's enums are shared the same way. Core also
+  exports its class and enum tables and its Int, Dynamic, Class and Enum markers, and every later runtime uses those
+  instead of its own: the shared Std and js.Boot compare a type against core's markers, so without this
+  `Lib.getQualifiedClassName(Sprite)` returned null, and the shared `Type.resolveClass` would not see a later runtime's
+  classes. Three stay in each runtime: HxOverrides and js.Boot, the compiler's per-output helpers, which generated code
+  names directly, and Type, whose ValueType is declared in Type.hx beside it and so cannot be bound (a later runtime
+  would otherwise compare core's `ValueType.TObject` with its own and never match, as URLRequest's data check did). The
+  build fails if a later runtime compares a value from core with its own copy of one of core's enums. `describeType`'s XML (JsClassDescription) moved out of JsClassReflection, so core does not
+  carry it for display.
+- Lime's vendored pako and howler resolve as side-effect free (`lime/tools/flight/flight-web-bundle.mjs`): the ESM
+  generator imports a bound class's private `@:jsImport` extern whether or not it is used, and esbuild now drops an
+  import nothing reads.
+
+The lime runtime's member list stays the UMD bundle's: the UMD compiles exactly the classes the ESM runtimes keep whole,
+so its Lime members are their union, and the lime runtime's excess was pako and the standard library, not Lime members.
+Flight's bundled packages still repeat in each runtime (host-web about 80,000 bytes unminified); sharing them needs
+the runtimes bundled together with code splitting, which is not done.
+
+Tree-shaking, measured at 2026-12-30 (minified / gzipped bytes, esbuild): the typical app 1,852,695 / 470,275, a Sprite
+import 1,852,601 / 470,208, a Sound import 519,240 / 129,975 (core, lime, media) and a Keyboard or GameInput import
+497,352 / 122,329 (core, lime, input). The build caps the typical app at 1,900,000 / 480,000, Sound at 540,000 / 135,000
+and Keyboard at 520,000 / 127,000. A SharedObject import loads display with the extras. Point (33,027 / 8,134) is
+unchanged; ByteArray (166,624 / 43,934, from 157,324 / 41,532) carries the members of core's shared classes the other
+runtimes use, within its 170,000 / 46,000 cap. Stock's package has no ESM runtimes; its CommonJS `lib/` modules are per
 class, and `lib/openfl/media/Sound.js` pulls Lime's Application but not OpenFL's display package, since stock's
 `lime.ui.Window` erases the Stage type in JavaScript.
 

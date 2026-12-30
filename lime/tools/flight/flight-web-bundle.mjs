@@ -85,11 +85,14 @@ export async function createOpenflFlightBundler(flightHx) {
   const resolver = {
     name: 'openfl-flight-esm',
     setup(builder) {
+      // Lime's vendored libraries are UMD modules whose only side effect is the global they set for script tags: an
+      // import nothing reads (a bound class's private extern, which the ESM generator imports whether used or not)
+      // drops them, so a runtime that binds Lime's deflate does not carry its own pako
       builder.onResolve({ filter: /^@openfl\/lime-howler$/ }, () => ({
-        path: path.join(limeSource(), 'lime/media/howlerjs/howler.min.js'),
+        path: path.join(limeSource(), 'lime/media/howlerjs/howler.min.js'), sideEffects: false,
       }));
       builder.onResolve({ filter: /^@openfl\/lime-pako$/ }, () => ({
-        path: path.join(limeSource(), 'lime/_internal/format/pako.min.js'),
+        path: path.join(limeSource(), 'lime/_internal/format/pako.min.js'), sideEffects: false,
       }));
       builder.onResolve({ filter: /^@flighthq\// }, ({ path: specifier }) => ({ path: resolveFlightModule(specifier) }));
       builder.onLoad({ filter: /\.ts$/ }, ({ path: filename }) => {

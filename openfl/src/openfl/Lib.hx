@@ -334,7 +334,7 @@ class Lib
 	public static function describeType(value:Dynamic):Xml
 	{
 		#if (js && openfljs)
-		return openfl.utils._internal.JsClassReflection.describe(value, getQualifiedClassName(value));
+		return openfl.utils._internal.JsClassDescription.describe(value, getQualifiedClassName(value));
 		#else
 		notImplemented();
 		return null;
