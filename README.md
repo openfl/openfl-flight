@@ -40,9 +40,11 @@ haxelib dev flight "$PWD/flight-hx"
 ```
 
 Install the `lime` and `openfl` commands as stock Lime and OpenFL do (each asks before installing its command, and
-prints the commands to run by hand if you answer no):
+prints the commands to run by hand if you answer no). As with a `haxelib dev` copy of stock Lime, setup needs the
+`lime-samples` haxelib installed first; it installs libhxcpp itself:
 
 ```sh
+haxelib install lime-samples
 haxelib run lime setup
 haxelib run openfl setup
 ```
