@@ -190,7 +190,8 @@ class Scenarios {
 			},
 			{
 				name: "display3d/core",
-				run: harness.scenarios.Display3DScenario.run
+				run: harness.scenarios.Display3DScenario.run,
+				runAsync: harness.scenarios.Display3DScenario.runAsync
 			},
 			{
 				name: "display3d/eager-slots",
@@ -518,7 +519,8 @@ class Scenarios {
 			},
 			{
 				name: "utils/timer",
-				run: harness.scenarios.TimerScenario.run
+				run: harness.scenarios.TimerScenario.run,
+				runAsync: harness.scenarios.TimerScenario.runAsync
 			}
 		];
 	}

@@ -3,7 +3,9 @@ package harness.scenarios;
 import openfl.display.BitmapDataChannel;
 import openfl.display.BlendMode;
 import openfl.display.CapsStyle;
+#if sys
 import openfl.display.FocusDirection;
+#end
 import openfl.display.GradientType;
 import openfl.display.GraphicsPathCommand;
 import openfl.display.GraphicsPathWinding;
@@ -11,9 +13,13 @@ import openfl.display.InterpolationMethod;
 import openfl.display.JPEGEncoderOptions;
 import openfl.display.JointStyle;
 import openfl.display.LineScaleMode;
+#if sys
+// FocusDirection and the NativeWindow values are sys-only, as in stock OpenFL 9.5.3 (`#if (!flash && sys)`): the browser
+// overlay holds stock HTML5's constants and conversions without them
 import openfl.display.NativeWindowDisplayState;
 import openfl.display.NativeWindowSystemChrome;
 import openfl.display.NativeWindowType;
+#end
 import openfl.display.PNGEncoderOptions;
 import openfl.display.PixelSnapping;
 import openfl.display.ShaderParameterType;
@@ -36,8 +42,7 @@ class DisplayValueScenario
 		jpeg.quality = -17;
 		png.fastCompression = true;
 
-		return {
-			constants: {
+		var constants:Dynamic = {
 				bitmapDataChannel: [BitmapDataChannel.RED, BitmapDataChannel.GREEN, BitmapDataChannel.BLUE, BitmapDataChannel.ALPHA],
 				blendMode: strings([
 					BlendMode.ADD, BlendMode.ALPHA, BlendMode.DARKEN, BlendMode.DIFFERENCE, BlendMode.ERASE,
@@ -45,7 +50,6 @@ class DisplayValueScenario
 					BlendMode.NORMAL, BlendMode.OVERLAY, BlendMode.SCREEN, BlendMode.SHADER, BlendMode.SUBTRACT
 				]),
 				capsStyle: strings([CapsStyle.NONE, CapsStyle.ROUND, CapsStyle.SQUARE]),
-				focusDirection: strings([FocusDirection.BOTTOM, FocusDirection.NONE, FocusDirection.TOP]),
 				gradientType: strings([GradientType.LINEAR, GradientType.RADIAL]),
 				graphicsPathCommand: [
 					GraphicsPathCommand.NO_OP, GraphicsPathCommand.MOVE_TO, GraphicsPathCommand.LINE_TO,
@@ -56,13 +60,6 @@ class DisplayValueScenario
 				interpolationMethod: strings([InterpolationMethod.LINEAR_RGB, InterpolationMethod.RGB]),
 				jointStyle: strings([JointStyle.BEVEL, JointStyle.MITER, JointStyle.ROUND]),
 				lineScaleMode: strings([LineScaleMode.HORIZONTAL, LineScaleMode.NONE, LineScaleMode.NORMAL, LineScaleMode.VERTICAL]),
-				nativeWindowDisplayState: strings([
-					NativeWindowDisplayState.NORMAL, NativeWindowDisplayState.MAXIMIZED, NativeWindowDisplayState.MINIMIZED
-				]),
-				nativeWindowSystemChrome: strings([
-					NativeWindowSystemChrome.ALTERNATE, NativeWindowSystemChrome.NONE, NativeWindowSystemChrome.STANDARD
-				]),
-				nativeWindowType: strings([NativeWindowType.LIGHTWEIGHT, NativeWindowType.NORMAL, NativeWindowType.UTILITY]),
 				pixelSnapping: strings([PixelSnapping.ALWAYS, PixelSnapping.AUTO, PixelSnapping.NEVER]),
 				shaderParameterType: strings([
 					ShaderParameterType.BOOL, ShaderParameterType.BOOL2, ShaderParameterType.BOOL3, ShaderParameterType.BOOL4,
@@ -90,7 +87,20 @@ class DisplayValueScenario
 					StageScaleMode.EXACT_FIT, StageScaleMode.NO_BORDER, StageScaleMode.NO_SCALE, StageScaleMode.SHOW_ALL
 				]),
 				triangleCulling: strings([TriangleCulling.NEGATIVE, TriangleCulling.NONE, TriangleCulling.POSITIVE])
-			},
+		};
+		#if sys
+		constants.focusDirection = strings([FocusDirection.BOTTOM, FocusDirection.NONE, FocusDirection.TOP]);
+		constants.nativeWindowDisplayState = strings([
+			NativeWindowDisplayState.NORMAL, NativeWindowDisplayState.MAXIMIZED, NativeWindowDisplayState.MINIMIZED
+		]);
+		constants.nativeWindowSystemChrome = strings([
+			NativeWindowSystemChrome.ALTERNATE, NativeWindowSystemChrome.NONE, NativeWindowSystemChrome.STANDARD
+		]);
+		constants.nativeWindowType = strings([NativeWindowType.LIGHTWEIGHT, NativeWindowType.NORMAL, NativeWindowType.UTILITY]);
+		#end
+
+		return {
+			constants: constants,
 			conversions: testConversions(),
 			encoders: {
 				defaults: encoderDefaults,
@@ -107,15 +117,11 @@ class DisplayValueScenario
 	{
 		var blendUnknown:BlendMode = "unknown";
 		var capsUnknown:CapsStyle = "unknown";
-		var focusUnknown:FocusDirection = "unknown";
 		var gradientUnknown:GradientType = "unknown";
 		var windingUnknown:GraphicsPathWinding = "unknown";
 		var interpolationUnknown:InterpolationMethod = "unknown";
 		var jointUnknown:JointStyle = "unknown";
 		var lineScaleUnknown:LineScaleMode = "unknown";
-		var windowStateUnknown:NativeWindowDisplayState = "unknown";
-		var windowChromeUnknown:NativeWindowSystemChrome = "unknown";
-		var windowTypeUnknown:NativeWindowType = "unknown";
 		var pixelUnknown:PixelSnapping = "unknown";
 		var parameterUnknown:ShaderParameterType = "unknown";
 		var precisionUnknown:ShaderPrecision = "unknown";
@@ -132,10 +138,13 @@ class DisplayValueScenario
 
 		return {
 			unknownStringsBecomeNull: [
-				blendUnknown == null, capsUnknown == null, focusUnknown == null, gradientUnknown == null,
+				blendUnknown == null, capsUnknown == null, #if sys (("unknown" : FocusDirection) == null), #end gradientUnknown == null,
 				windingUnknown == null, interpolationUnknown == null, jointUnknown == null, lineScaleUnknown == null,
-				windowStateUnknown == null, windowChromeUnknown == null, windowTypeUnknown == null, pixelUnknown == null,
-				parameterUnknown == null, precisionUnknown == null, spreadUnknown == null, alignUnknown == null,
+				#if sys
+				(("unknown" : NativeWindowDisplayState) == null), (("unknown" : NativeWindowSystemChrome) == null),
+				(("unknown" : NativeWindowType) == null),
+				#end
+				pixelUnknown == null, parameterUnknown == null, precisionUnknown == null, spreadUnknown == null, alignUnknown == null,
 				displayStateUnknown == null, orientationUnknown == null, qualityUnknown == null, scaleUnknown == null,
 				cullingUnknown == null
 			],

@@ -100,13 +100,18 @@ export async function runBrowserCatalog(command, adapter, output) {
   const fail = names.length - pass - blocked;
   // The browser's blockers are declared (ScenarioRegistration.browserBlocker) and listed in browser-blocked.json: the
   // catalog passes when nothing fails and the blocked set is exactly that list
-  const declared = JSON.parse(readFileSync(path.join(adapter, 'test/harness/browser-blocked.json'), 'utf8')).blocked;
+  const listed = JSON.parse(readFileSync(path.join(adapter, 'test/harness/browser-blocked.json'), 'utf8')).blocked;
+  const declared = Object.keys(listed);
   const blockedNames = lines.filter((line) => line.startsWith('BLOCKED ')).map((line) => /^BLOCKED ([^\s:]+)/u.exec(line)[1]);
+  // Each blocked scenario's reason is the one the list gives
+  const misreasoned = lines.filter((line) => line.startsWith('BLOCKED ')).map((line) => /^BLOCKED ([^\s:]+): (.*)$/u.exec(line))
+    .filter((match) => match && Object.hasOwn(listed, match[1]) && listed[match[1]] !== match[2]).map((match) => match[1]);
   const unlisted = blockedNames.filter((name) => !declared.includes(name));
   const running = declared.filter((name) => !blockedNames.includes(name));
   const notes = [
     ...unlisted.map((name) => `BLOCKED ${name} is not in test/harness/browser-blocked.json`),
     ...running.map((name) => `${name} is in test/harness/browser-blocked.json but was not blocked: remove it from the list`),
+    ...misreasoned.map((name) => `BLOCKED ${name} gives a reason other than test/harness/browser-blocked.json's`),
   ];
   return {
     status: fail > 0 || notes.length > 0 ? 1 : 0,

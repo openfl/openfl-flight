@@ -1,5 +1,21 @@
 {
   "browser": {
+    "sensors/core": {
+      "fixture.accelerometer.isSupported": {
+        "interp": false,
+        "reference": true
+      }
+    },
+    "display3d/core": {
+      "fixture.context.supportsVideoTexture": {
+        "interp": false,
+        "reference": true
+      },
+      "fixture.context.resources.textures.videoCreationError": {
+        "interp": "Video textures are not supported on this platform",
+        "reference": null
+      }
+    },
     "integration/display-geom": {
       "fixture.shapeHitTest.corner.shape": {
         "interp": true,

@@ -61,6 +61,13 @@ class TextFlashRules {
 		equal("measurementLifecycle.formatted.textWidth", Math.max(measure("Hello", bold), measure("world", bold)), lifecycle.formatted.textWidth);
 	}
 
+	/** text/unmapped: the populated field (width 55, word wrap) measures its text, and the text fits inside its gutters **/
+	public static function textUnmapped(actual:Dynamic):Void {
+		final width:Float = actual.derivedProperties.populated.textWidth;
+		if (!(width > 0)) throw 'derivedProperties.populated.textWidth is $width: the text was not measured';
+		if (width > 55 - 4) throw 'derivedProperties.populated.textWidth is $width, wider than the wrapped field\'s 51';
+	}
+
 	public static function textFieldBehavior(expected:Dynamic, actual:Dynamic):Void {
 		// letterSpacing goes between characters, so 11 characters add 10 spacings
 		final text = "format size";

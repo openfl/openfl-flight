@@ -446,6 +446,9 @@ class Window #if !flash extends LimeWindow #end
 
 	private function __openWebStage3DFrame():FlightWebFrame
 	{
+		// A window with no web host (one that is not drawn) has no GL frame: Stage3D reports Context3D not available,
+		// as stock's does for a window whose render context is not WebGL
+		if (__webWindow == null) return null;
 		final frame = __webWindow.frame;
 		if (frame.context == null && frame.enableDomStage3D())
 		{

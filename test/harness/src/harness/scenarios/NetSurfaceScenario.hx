@@ -4,16 +4,20 @@ import openfl.Lib;
 import openfl.events.Event;
 import openfl.events.NetStatusEvent;
 import openfl.media.SoundTransform;
+#if sys
+// Not in stock OpenFL 9.5.3's HTML5 build: DatagramSocket and ServerSocket are `#if (!flash && !html5)`, SecureSocket
+// and IPVersion `#if sys`. Their parts are null in a browser build, as the browser overlay holds from stock HTML5
 import openfl.net.DatagramSocket;
+import openfl.net.IPVersion;
+import openfl.net.SecureSocket;
+import openfl.net.ServerSocket;
+#end
 import openfl.net.IDynamicPropertyOutput;
 import openfl.net.IDynamicPropertyWriter;
-import openfl.net.IPVersion;
 import openfl.net.NetConnection;
 import openfl.net.NetStream;
 import openfl.net.ObjectEncoding;
 import openfl.net.Responder;
-import openfl.net.SecureSocket;
-import openfl.net.ServerSocket;
 import openfl.net.URLRequest;
 import openfl.net.URLStream;
 import openfl.net.XMLSocket;
@@ -27,20 +31,21 @@ class NetSurfaceScenario
 			requestSurface: testRequestSurface(),
 			urlStreamObject: testURLStreamObject(),
 			xmlSocketSurface: testXMLSocketSurface(),
-			datagramSurface: testDatagramSurface(),
-			serverSocketSurface: testServerSocketSurface(),
-			serverSocketListeners: testServerSocketListeners(),
-			secureSocketSurface: testSecureSocketSurface(),
-			secureSocketBoundaries: testSecureSocketBoundaries(),
+			datagramSurface: #if sys testDatagramSurface() #else null #end,
+			serverSocketSurface: #if sys testServerSocketSurface() #else null #end,
+			serverSocketListeners: #if sys testServerSocketListeners() #else null #end,
+			secureSocketSurface: #if sys testSecureSocketSurface() #else null #end,
+			secureSocketBoundaries: #if sys testSecureSocketBoundaries() #else null #end,
 			netConnection: testNetConnection(),
 			responder: testResponder(),
 			netStream: testNetStream(),
 			encoding: testEncoding(),
 			dynamicProperties: testDynamicProperties(),
-			ipVersion: testIPVersion()
+			ipVersion: #if sys testIPVersion() #else null #end
 		};
 	}
 
+	#if sys
 	private static function testServerSocketListeners():Dynamic
 	{
 		var socket = new ServerSocket();
@@ -61,6 +66,7 @@ class NetSurfaceScenario
 			closeEventsAfterPollWasRemoved: closeEvents
 		};
 	}
+	#end
 
 	private static function testRequestSurface():Dynamic
 	{
@@ -87,7 +93,8 @@ class NetSurfaceScenario
 	private static function testXMLSocketSurface():Dynamic
 	{
 		var socket = new XMLSocket();
-		#if (hl || cpp)
+		// Keep the inspected methods reachable in a full-DCE build (the ESM harness too)
+		#if (hl || cpp || js)
 		final methods:Array<Dynamic> = [socket.close, socket.connect, socket.send];
 		for (method in methods)
 			if (!Reflect.isFunction(method)) throw "Missing native XMLSocket method";
@@ -102,6 +109,7 @@ class NetSurfaceScenario
 		};
 	}
 
+	#if sys
 	private static function testDatagramSurface():Dynamic
 	{
 		#if (hl || cpp)
@@ -121,7 +129,9 @@ class NetSurfaceScenario
 			hasClose: fields.indexOf("close") >= 0
 		};
 	}
+	#end
 
+	#if sys
 	private static function testServerSocketSurface():Dynamic
 	{
 		var socket = new ServerSocket();
@@ -133,7 +143,9 @@ class NetSurfaceScenario
 			localPort: socket.localPort
 		};
 	}
+	#end
 
+	#if sys
 	private static function testSecureSocketSurface():Dynamic
 	{
 		var socket = new SecureSocket();
@@ -143,7 +155,9 @@ class NetSurfaceScenario
 			certificateStatus: Std.string(socket.serverCertificateStatus)
 		};
 	}
+	#end
 
+	#if sys
 	private static function testSecureSocketBoundaries():Dynamic
 	{
 		var socket = new SecureSocket();
@@ -155,6 +169,7 @@ class NetSurfaceScenario
 			statusAfterRejectedPorts: Std.string(socket.serverCertificateStatus)
 		};
 	}
+	#end
 
 	private static function throws(operation:Void->Void):Bool
 	{
@@ -268,6 +283,7 @@ class NetSurfaceScenario
 		return {name: output.name, value: output.value};
 	}
 
+	#if sys
 	private static function testIPVersion():Dynamic
 	{
 		return {
@@ -275,6 +291,7 @@ class NetSurfaceScenario
 			ipv6: Std.string(IPVersion.IPV6)
 		};
 	}
+	#end
 }
 
 private class DynamicPropertyOutputProbe implements IDynamicPropertyOutput

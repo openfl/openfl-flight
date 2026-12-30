@@ -1,8 +1,11 @@
 package harness.scenarios;
 
 import openfl.events.Event;
+#if sys
+// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): the browser overlay holds stock HTML5's values without it
 import openfl.media.AudioPlaybackMode;
 import openfl.media.CameraPosition;
+#end
 import openfl.media.Sound;
 import openfl.media.SoundChannel;
 import openfl.media.SoundMixer;
@@ -106,8 +109,8 @@ class MediaSurfaceScenario
 	private static function testConstants():Dynamic
 	{
 		return {
-			audio: [Std.string(AudioPlaybackMode.AMBIENT), Std.string(AudioPlaybackMode.MEDIA), Std.string(AudioPlaybackMode.VOICE)],
-			camera: [Std.string(CameraPosition.BACK), Std.string(CameraPosition.FRONT), Std.string(CameraPosition.UNKNOWN)]
+			audio: #if sys [Std.string(AudioPlaybackMode.AMBIENT), Std.string(AudioPlaybackMode.MEDIA), Std.string(AudioPlaybackMode.VOICE)] #else null #end,
+			camera: #if sys [Std.string(CameraPosition.BACK), Std.string(CameraPosition.FRONT), Std.string(CameraPosition.UNKNOWN)] #else null #end
 		};
 	}
 }

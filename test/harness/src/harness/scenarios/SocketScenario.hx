@@ -22,8 +22,8 @@ class SocketScenario
 			}),
 			connected: socket.connected,
 			endian: socket.endian,
-			objectEncoding: socket.objectEncoding,
-			secure: socket.secure,
+			objectEncoding: orNull(socket.objectEncoding),
+			secure: orNull(socket.secure),
 			timeout: socket.timeout
 		};
 
@@ -48,7 +48,8 @@ class SocketScenario
 		};
 
 		return {
-			amfCompatibility: testAMFCompatibility(),
+			// Drives the native socket stock injects (sys.net.Socket): null in a browser build, as stock HTML5's overlay holds
+			amfCompatibility: #if sys testAMFCompatibility() #else null #end,
 			constructorGuards: {
 				portZeroConnected: new Socket("example.invalid", 0).connected,
 				port65535Connected: new Socket("example.invalid", 65535).connected
@@ -56,11 +57,13 @@ class SocketScenario
 			defaults: defaults,
 			disconnectedErrors: disconnectedErrors,
 			invalidPorts: invalidPorts,
-			lifecycleAndUTF8: testLifecycleAndUTF8(),
+			// Drives the native socket stock injects (sys.net.Socket): null in a browser build, as stock HTML5's overlay holds
+			lifecycleAndUTF8: #if sys testLifecycleAndUTF8() #else null #end,
 			mutation: mutation
 		};
 	}
 
+	#if sys
 	private static function testLifecycleAndUTF8():Dynamic
 	{
 		var events:Array<String> = [];
@@ -97,7 +100,9 @@ class SocketScenario
 			readBack: readBack
 		};
 	}
+	#end
 
+	#if sys
 	private static function testAMFCompatibility():Dynamic
 	{
 		var socket = prepareSocket();
@@ -113,7 +118,9 @@ class SocketScenario
 			writeError: writeError
 		};
 	}
+	#end
 
+	#if sys
 	private static function prepareSocket():Socket
 	{
 		var socket = new Socket();
@@ -124,7 +131,9 @@ class SocketScenario
 		@:privateAccess socket.__socket = new sys.net.Socket();
 		return socket;
 	}
+	#end
 
+	#if sys
 	private static function setUTF8Input(socket:Socket):Void
 	{
 		var input = new ByteArray();
@@ -138,7 +147,9 @@ class SocketScenario
 		@:privateAccess socket.__output = new ByteArray();
 		@:privateAccess socket.__output.endian = socket.endian;
 	}
+	#end
 
+	#if sys
 	private static function closePreparedSocket(socket:Socket):Void
 	{
 		#if harness_capture
@@ -152,6 +163,13 @@ class SocketScenario
 		#else
 		socket.close();
 		#end
+	}
+	#end
+
+	// A literal null: a JavaScript field left undefined would drop the key from the fixture
+	private static function orNull(value:Dynamic):Dynamic
+	{
+		return value == null ? null : value;
 	}
 
 	private static function didThrow(operation:Void->Void):Bool

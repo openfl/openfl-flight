@@ -1,0 +1,12 @@
+{
+  "dnsResolver": null,
+  "deviceRotation": null,
+  "fileList": null,
+  "geolocation": null,
+  "invoke": null,
+  "nativeProcessExit": null,
+  "nativeWindowBounds": null,
+  "nativeWindowDisplayState": null,
+  "outputProgress": null,
+  "screenMouse": null
+}

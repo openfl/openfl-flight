@@ -6078,6 +6078,17 @@ one registration on HashLink (HaxeFlixel's BlendModeShaders drew black; hxcpp wa
 separated with `"\x1f"`. Swept lime/ and openfl/: the remaining NULs are C-string terminators, a native file-dialog
 filter list, a web-only key and an MD5 input, none a HashLink map key. Don't join map keys with NUL.
 
+## Stage3D render transform (review-ffb06414, 2026-12-30)
+
+`Stage3D.__updateRenderTransform` composes the projection and the stage position in Haxe `Float` on every target, as
+stock OpenFL 9.5.3's `Matrix3D` does, instead of through Flight's `Matrix4`. Flight's matrices are Float32 on the web,
+so a browser render transform rounded each entry to single precision and differed from stock HTML5's in the low digits
+(`display3d/core` in Chromium). Native targets give the same values either way. A future Flight Float64 matrix option
+could take this back.
+
+A window with no web host (the harness's empty instance) has no GL frame: `Window.__openWebStage3DFrame` returns null,
+so `requestContext3D` reports the context unavailable as stock does, instead of throwing inside the timer callback.
+
 ## npm ESM: one Lime per page (review-d7e1b0a3, review-7242ce9e, 2026-12-28; lime runtime 2026-12-30)
 
 openfl depends on lime as stock does, so Lime's classes compile into the npm package. The ESM route compiles

@@ -1,0 +1,30 @@
+{
+  "netStream": {
+    "defaults": {
+      "bufferTime": null,
+      "checkPolicyFile": null,
+      "clientIsSelf": false,
+      "initialVolume": 1,
+      "initialPan": 0,
+      "bytesLoaded": null,
+      "bytesTotal": null,
+      "objectEncoding": null
+    },
+    "transform": {
+      "volume": 0.4,
+      "pan": -0.2,
+      "copiedInput": true
+    },
+    "speed": 1,
+    "timeAfterClose": 0,
+    "appendBytesAbsent": true,
+    "appendBytesActionAbsent": true,
+    "publishAbsent": true
+  },
+  "datagramSurface": null,
+  "serverSocketSurface": null,
+  "serverSocketListeners": null,
+  "secureSocketSurface": null,
+  "secureSocketBoundaries": null,
+  "ipVersion": null
+}

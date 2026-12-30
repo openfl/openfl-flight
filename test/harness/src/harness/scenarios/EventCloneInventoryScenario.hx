@@ -1,34 +1,39 @@
 package harness.scenarios;
 
+#if sys
+// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): in a browser build their cases report null, as the browser
+// overlay holds from stock HTML5
 import openfl.display.NativeWindowDisplayState;
+import openfl.events.DNSResolverEvent;
+import openfl.events.DeviceRotationEvent;
+import openfl.events.FileListEvent;
+import openfl.events.GeolocationEvent;
+import openfl.events.InvokeEvent;
+import openfl.events.NativeProcessExitEvent;
+import openfl.events.NativeWindowBoundsEvent;
+import openfl.events.NativeWindowDisplayStateEvent;
+import openfl.events.OutputProgressEvent;
+import openfl.events.ScreenMouseEvent;
+import openfl.net.dns.ARecord;
+#end
 import openfl.display.Sprite;
 import openfl.display.StageOrientation;
 import openfl.events.AccelerometerEvent;
 import openfl.events.ActivityEvent;
 import openfl.events.AsyncErrorEvent;
 import openfl.events.ContextMenuEvent;
-import openfl.events.DNSResolverEvent;
 import openfl.events.DataEvent;
 import openfl.events.DatagramSocketDataEvent;
-import openfl.events.DeviceRotationEvent;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
-import openfl.events.FileListEvent;
 import openfl.events.FocusEvent;
 import openfl.events.GameInputEvent;
-import openfl.events.GeolocationEvent;
 import openfl.events.HTTPStatusEvent;
 import openfl.events.IOErrorEvent;
-import openfl.events.InvokeEvent;
 import openfl.events.MouseEvent;
-import openfl.events.NativeProcessExitEvent;
-import openfl.events.NativeWindowBoundsEvent;
-import openfl.events.NativeWindowDisplayStateEvent;
 import openfl.events.NetStatusEvent;
-import openfl.events.OutputProgressEvent;
 import openfl.events.PermissionEvent;
 import openfl.events.SampleDataEvent;
-import openfl.events.ScreenMouseEvent;
 import openfl.events.SecurityErrorEvent;
 import openfl.events.ServerSocketConnectEvent;
 import openfl.events.StageOrientationEvent;
@@ -37,8 +42,9 @@ import openfl.events.TimerEvent;
 import openfl.events.TouchEvent;
 import openfl.events.UncaughtErrorEvent;
 import openfl.events.VideoTextureEvent;
+#if sys
 import openfl.geom.Rectangle;
-import openfl.net.dns.ARecord;
+#end
 import openfl.permissions.PermissionStatus;
 import openfl.utils.ByteArray;
 
@@ -56,39 +62,65 @@ class EventCloneInventoryScenario
 		var related = new Sprite();
 		var bytes = new ByteArray();
 		bytes.writeByte(7);
+		#if sys
 		var quaternion:Array<Float> = [1, 2, 3, 4];
+		#end
+		#if sys
 		var record = new ARecord();
 		record.name = "record";
+		#end
 		var info:Dynamic = {code: "ok"};
+		#if sys
 		var before = new Rectangle(1, 2, 3, 4);
 		var after = new Rectangle(5, 6, 7, 8);
+		#end
 		var dynamicError:Dynamic = {message: "boom"};
 		var cases:Array<CloneInput> = [
 			{name: "accelerometer", create: () -> new AccelerometerEvent("sample", true, true, 1.5, 2.5, 3.5, 4.5), fields: ["timestamp", "accelerationX", "accelerationY", "accelerationZ"]},
 			{name: "activity", create: () -> new ActivityEvent("activity", true, true, true), fields: ["activating"]},
 			{name: "asyncError", create: () -> new AsyncErrorEvent("async", true, true, "text", dynamicError), fields: ["text", "error"]},
 			{name: "contextMenu", create: () -> new ContextMenuEvent("menu", true, true, related, related), fields: ["mouseTarget", "contextMenuOwner"]},
+			#if sys
 			{name: "dnsResolver", create: () -> new DNSResolverEvent("dns", true, true, "host", [record]), fields: ["host", "resourceRecords"]},
+			#end
 			{name: "data", create: () -> new DataEvent("data", true, true, "payload"), fields: ["data"]},
 			{name: "datagram", create: () -> new DatagramSocketDataEvent("datagram", true, true, "src", 10, "dst", 20, bytes), fields: ["srcAddress", "srcPort", "dstAddress", "dstPort", "data"]},
+			#if sys
 			{name: "deviceRotation", create: () -> new DeviceRotationEvent("rotation", true, true, 1.5, 2.5, 3.5, 4.5, quaternion), fields: ["timestamp", "roll", "pitch", "yaw", "quaternion"]},
+			#end
 			{name: "error", create: () -> new ErrorEvent("error", true, true, "text", 12), fields: ["text", "errorID"]},
+			#if sys
 			{name: "fileList", create: () -> new FileListEvent("files", [], true, true), fields: ["files"]},
+			#end
 			{name: "focus", create: () -> new FocusEvent("focus", true, true, related, true, 9), fields: ["relatedObject", "shiftKey", "keyCode"]},
 			{name: "gameInput", create: () -> new GameInputEvent("game", true, true, null), fields: ["device"]},
+			#if sys
 			{name: "geolocation", create: () -> new GeolocationEvent("geo", true, true, 1, 2, 3, 4, 5, 6, 7, 8), fields: ["latitude", "longitude", "altitude", "horizontalAccuracy", "verticalAccuracy", "speed", "heading", "timestamp"]},
+			#end
 			{name: "httpStatus", create: () -> new HTTPStatusEvent("http", true, true, 302, true), fields: ["status", "redirected", "responseURL", "responseHeaders"]},
 			{name: "ioError", create: () -> new IOErrorEvent("io", true, true, "text", 13), fields: ["text", "errorID"]},
+			#if sys
 			{name: "invoke", create: () -> new InvokeEvent("invoke", true, true, null, ["a", "b"]), fields: ["currentDirectory", "arguments", "reason"]},
+			#end
 			{name: "mouse", create: () -> new MouseEvent("mouse", true, true, 3, 4, related, true, true, true, true, 5, true, true, 2), fields: ["localX", "localY", "clickCount", "__updateAfterEventFlag"]},
+			#if sys
 			{name: "nativeProcessExit", create: () -> new NativeProcessExitEvent("exit", true, true, 14), fields: ["exitCode"]},
+			#end
+			#if sys
 			{name: "nativeWindowBounds", create: () -> new NativeWindowBoundsEvent("bounds", true, true, before, after), fields: ["beforeBounds", "afterBounds"]},
+			#end
+			#if sys
 			{name: "nativeWindowDisplayState", create: () -> new NativeWindowDisplayStateEvent("state", true, true, NativeWindowDisplayState.NORMAL, NativeWindowDisplayState.MAXIMIZED), fields: ["beforeDisplayState", "afterDisplayState"]},
+			#end
 			{name: "netStatus", create: () -> new NetStatusEvent("net", true, true, info), fields: ["info"]},
+			#if sys
 			{name: "outputProgress", create: () -> new OutputProgressEvent("output", true, true, 15, 16), fields: ["bytesPending", "bytesTotal"]},
+			#end
 			{name: "permission", create: () -> new PermissionEvent("permission", true, true, PermissionStatus.GRANTED), fields: ["status"]},
 			{name: "sampleData", create: () -> new SampleDataEvent("sample", true, true), fields: ["data", "position"]},
+			#if sys
 			{name: "screenMouse", create: () -> new ScreenMouseEvent("screen", true, true, 17, 18, true, true, true, true, true, true), fields: ["screenX", "screenY", "ctrlKey", "altKey", "shiftKey", "buttonDown", "commandKey", "controlKey"]},
+			#end
 			{name: "securityError", create: () -> new SecurityErrorEvent("security", true, true, "text", 19), fields: ["text", "errorID"]},
 			{name: "serverSocket", create: () -> new ServerSocketConnectEvent("server", true, true, null), fields: ["socket"]},
 			{name: "stageOrientation", create: () -> new StageOrientationEvent("orientation", true, true, StageOrientation.DEFAULT, StageOrientation.ROTATED_LEFT), fields: ["beforeOrientation", "afterOrientation"]},
@@ -149,6 +181,9 @@ class EventCloneInventoryScenario
 				fields: fields
 			});
 		}
+		#if !sys
+		for (name in ["dnsResolver", "deviceRotation", "fileList", "geolocation", "invoke", "nativeProcessExit", "nativeWindowBounds", "nativeWindowDisplayState", "outputProgress", "screenMouse"]) Reflect.setField(result, name, null);
+		#end
 		return result;
 	}
 

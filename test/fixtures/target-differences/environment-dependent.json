@@ -1,5 +1,11 @@
 {
   "browser": {
+    "text/unmapped": {
+      "reason": "Text measured with the browser's installed fallback for the default Times New Roman font, so the width differs by machine (stock HTML5 measured 48.97 here). The eval fixture measures text as 0. Checked instead by TextFlashRules.textUnmapped: the populated, word-wrapped field's textWidth is positive and fits inside its 55px width less the 2px gutters on each side.",
+      "keys": [
+        "fixture.derivedProperties.populated.textWidth"
+      ]
+    },
     "text/text-field": {
       "reason": "Text measured with the browser's installed fallback for the default Times New Roman font, so values differ by machine (Liberation Serif, DejaVu Serif). The eval fixtures measure text as 0. Checked instead by TextFlashRules: autoSize width = textWidth + 4 for LEFT, CENTER and RIGHT, with the fixture's anchors; word wrap fills each line as far as measured widths allow.",
       "keys": [

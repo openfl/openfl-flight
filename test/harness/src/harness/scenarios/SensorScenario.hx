@@ -2,8 +2,11 @@ package harness.scenarios;
 
 import openfl.events.AccelerometerEvent;
 import openfl.sensors.Accelerometer;
+#if sys
+// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): the browser overlay holds stock HTML5's values without it
 import openfl.sensors.DeviceRotation;
 import openfl.sensors.Geolocation;
+#end
 
 class SensorScenario
 {
@@ -39,15 +42,15 @@ class SensorScenario
 				unrelatedListenerCalls: unrelatedListenerCalls,
 				updates: updates
 			},
-			deviceRotation: {
+			deviceRotation: #if !sys null #else {
 				constructorError: errorClass(function():Void
 				{
 					new DeviceRotation();
 				}),
 				isSupported: DeviceRotation.isSupported,
 				plainClass: Type.getSuperClass(DeviceRotation) == null
-			},
-			geolocation: {
+			} #end,
+			geolocation: #if !sys null #else {
 				accuracyConstants: [
 					Geolocation.LOCATION_ACCURACY_BEST,
 					Geolocation.LOCATION_ACCURACY_BEST_FOR_NAVIGATION,
@@ -62,7 +65,7 @@ class SensorScenario
 				}),
 				isSupported: Geolocation.isSupported,
 				plainClass: Type.getSuperClass(Geolocation) == null
-			}
+			} #end
 		};
 	}
 

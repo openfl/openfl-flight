@@ -1,38 +1,42 @@
 package harness.scenarios;
 
+#if sys
+// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): in a browser build their entries report null, as the
+// browser overlay holds from stock HTML5
+import openfl.events.DNSResolverEvent;
+import openfl.events.DeviceRotationEvent;
+import openfl.events.FileListEvent;
+import openfl.events.GeolocationEvent;
+import openfl.events.InvokeEvent;
+import openfl.events.NativeProcessExitEvent;
+import openfl.events.NativeWindowBoundsEvent;
+import openfl.events.NativeWindowDisplayStateEvent;
+import openfl.events.OutputProgressEvent;
+import openfl.events.ScreenMouseEvent;
+import openfl.filesystem.File;
+#end
 import openfl.events.AccelerometerEvent;
 import openfl.events.ActivityEvent;
 import openfl.events.AsyncErrorEvent;
 import openfl.events.ContextMenuEvent;
-import openfl.events.DNSResolverEvent;
 import openfl.events.DataEvent;
 import openfl.events.DatagramSocketDataEvent;
-import openfl.events.DeviceRotationEvent;
 import openfl.events.ErrorEvent;
 import openfl.events.Event;
 import openfl.events.EventPhase;
 import openfl.events.EventType;
-import openfl.events.FileListEvent;
-import openfl.filesystem.File;
 import openfl.events.FocusEvent;
 import openfl.events.FullScreenEvent;
 import openfl.events.GameInputEvent;
-import openfl.events.GeolocationEvent;
 import openfl.events.HTTPStatusEvent;
 import openfl.events.IOErrorEvent;
-import openfl.events.InvokeEvent;
 import openfl.events.KeyboardEvent;
 import openfl.events.MouseEvent;
-import openfl.events.NativeProcessExitEvent;
-import openfl.events.NativeWindowBoundsEvent;
-import openfl.events.NativeWindowDisplayStateEvent;
 import openfl.events.NetStatusEvent;
-import openfl.events.OutputProgressEvent;
 import openfl.events.PermissionEvent;
 import openfl.events.ProgressEvent;
 import openfl.events.RenderEvent;
 import openfl.events.SampleDataEvent;
-import openfl.events.ScreenMouseEvent;
 import openfl.events.SecurityErrorEvent;
 import openfl.events.ServerSocketConnectEvent;
 import openfl.events.StageOrientationEvent;
@@ -75,7 +79,9 @@ class EventPublicSurfaceScenario
 		var typed:EventType<Event> = Event.CHANGE;
 		var asString:String = typed;
 		var fromString:EventType<Event> = asString;
+		#if sys
 		var unusualType:EventType<DeviceRotationEvent> = GeolocationEvent.UPDATE;
+		#end
 
 		return {
 			base: [
@@ -95,17 +101,18 @@ class EventPublicSurfaceScenario
 				contextMenu: [ContextMenuEvent.MENU_ITEM_SELECT, ContextMenuEvent.MENU_SELECT],
 				data: [DataEvent.DATA, DataEvent.UPLOAD_COMPLETE_DATA],
 				datagram: [DatagramSocketDataEvent.DATA],
-				deviceRotation: [DeviceRotationEvent.UPDATE],
-				dnsResolver: [DNSResolverEvent.LOOKUP],
+				deviceRotation: #if sys [DeviceRotationEvent.UPDATE] #else null #end,
+				dnsResolver: #if sys [DNSResolverEvent.LOOKUP] #else null #end,
 				error: [ErrorEvent.ERROR],
-				fileList: [FileListEvent.DIRECTORY_LISTING, FileListEvent.SELECT_MULTIPLE],
+				fileList: #if sys [FileListEvent.DIRECTORY_LISTING, FileListEvent.SELECT_MULTIPLE] #else null #end,
 				focus: [FocusEvent.FOCUS_IN, FocusEvent.FOCUS_OUT, FocusEvent.KEY_FOCUS_CHANGE, FocusEvent.MOUSE_FOCUS_CHANGE],
 				fullScreen: [FullScreenEvent.FULL_SCREEN, FullScreenEvent.FULL_SCREEN_INTERACTIVE_ACCEPTED],
 				gameInput: [GameInputEvent.DEVICE_ADDED, GameInputEvent.DEVICE_REMOVED, GameInputEvent.DEVICE_UNUSABLE],
-				geolocation: [GeolocationEvent.UPDATE],
+				geolocation: #if sys [GeolocationEvent.UPDATE] #else null #end,
 				httpStatus: [HTTPStatusEvent.HTTP_RESPONSE_STATUS, HTTPStatusEvent.HTTP_STATUS],
-				ioError: [IOErrorEvent.IO_ERROR, IOErrorEvent.STANDARD_OUTPUT_IO_ERROR, IOErrorEvent.STANDARD_ERROR_IO_ERROR],
-				invoke: [InvokeEvent.INVOKE],
+				// The standard stream types are sys-only in stock (`#if (haxe4 && sys)`)
+				ioError: [IOErrorEvent.IO_ERROR #if sys, IOErrorEvent.STANDARD_OUTPUT_IO_ERROR, IOErrorEvent.STANDARD_ERROR_IO_ERROR #end],
+				invoke: #if sys [InvokeEvent.INVOKE] #else null #end,
 				keyboard: [KeyboardEvent.KEY_DOWN, KeyboardEvent.KEY_UP],
 				mouse: [
 					MouseEvent.CLICK, MouseEvent.DOUBLE_CLICK, MouseEvent.MIDDLE_CLICK, MouseEvent.MIDDLE_MOUSE_DOWN,
@@ -114,31 +121,31 @@ class EventPublicSurfaceScenario
 					MouseEvent.RIGHT_CLICK, MouseEvent.RIGHT_MOUSE_DOWN, MouseEvent.RIGHT_MOUSE_UP,
 					MouseEvent.ROLL_OUT, MouseEvent.ROLL_OVER
 				],
-				nativeProcessExit: [NativeProcessExitEvent.EXIT],
-				nativeWindowBounds: [
+				nativeProcessExit: #if sys [NativeProcessExitEvent.EXIT] #else null #end,
+				nativeWindowBounds: #if sys [
 					NativeWindowBoundsEvent.MOVING, NativeWindowBoundsEvent.MOVE,
 					NativeWindowBoundsEvent.RESIZING, NativeWindowBoundsEvent.RESIZE
-				],
-				nativeWindowDisplayState: [
+				] #else null #end,
+				nativeWindowDisplayState: #if sys [
 					NativeWindowDisplayStateEvent.DISPLAY_STATE_CHANGING,
 					NativeWindowDisplayStateEvent.DISPLAY_STATE_CHANGE
-				],
+				] #else null #end,
 				netStatus: [NetStatusEvent.NET_STATUS],
-				outputProgress: [OutputProgressEvent.OUTPUT_PROGRESS],
+				outputProgress: #if sys [OutputProgressEvent.OUTPUT_PROGRESS] #else null #end,
 				permission: [PermissionEvent.PERMISSION_STATUS],
 				progress: [
-					ProgressEvent.PROGRESS, ProgressEvent.SOCKET_DATA,
-					ProgressEvent.STANDARD_OUTPUT_DATA, ProgressEvent.STANDARD_ERROR_DATA
+					ProgressEvent.PROGRESS, ProgressEvent.SOCKET_DATA
+					#if sys, ProgressEvent.STANDARD_OUTPUT_DATA, ProgressEvent.STANDARD_ERROR_DATA #end
 				],
 				render: [
 					RenderEvent.CLEAR_DOM, RenderEvent.RENDER_CAIRO, RenderEvent.RENDER_CANVAS,
 					RenderEvent.RENDER_DOM, RenderEvent.RENDER_OPENGL
 				],
 				sampleData: [SampleDataEvent.SAMPLE_DATA],
-				screenMouse: [
+				screenMouse: #if sys [
 					ScreenMouseEvent.CLICK, ScreenMouseEvent.MOUSE_DOWN, ScreenMouseEvent.MOUSE_UP,
 					ScreenMouseEvent.RIGHT_CLICK, ScreenMouseEvent.RIGHT_MOUSE_DOWN, ScreenMouseEvent.RIGHT_MOUSE_UP
-				],
+				] #else null #end,
 				securityError: [SecurityErrorEvent.SECURITY_ERROR],
 				serverSocket: [ServerSocketConnectEvent.CONNECT],
 				stageOrientation: [StageOrientationEvent.ORIENTATION_CHANGE, StageOrientationEvent.ORIENTATION_CHANGING],
@@ -157,7 +164,7 @@ class EventPublicSurfaceScenario
 				fromStringEquals: fromString == Event.CHANGE,
 				equality: typed == Event.CHANGE,
 				inequality: typed != Event.COMPLETE,
-				unusualGeolocationType: unusualType
+				unusualGeolocationType: #if sys unusualType #else null #end
 			}
 		};
 	}
@@ -170,21 +177,31 @@ class EventPublicSurfaceScenario
 			entry("activity", () -> new ActivityEvent("default"), ["activating"]),
 			entry("asyncError", () -> new AsyncErrorEvent("default"), ["text", "error", "errorID"]),
 			entry("contextMenu", () -> new ContextMenuEvent("default"), ["mouseTarget", "contextMenuOwner", "isMouseTargetInaccessible"]),
+			#if sys
 			entry("dnsResolver", () -> new DNSResolverEvent("default"), ["host", "resourceRecords"]),
+			#end
 			entry("data", () -> new DataEvent("default"), ["data"]),
 			entry("datagram", () -> new DatagramSocketDataEvent("default"), ["srcAddress", "srcPort", "dstAddress", "dstPort", "data"]),
+			#if sys
 			entry("deviceRotation", () -> new DeviceRotationEvent("default"), ["timestamp", "roll", "pitch", "yaw", "quaternion"]),
+			#end
 			entry("error", () -> new ErrorEvent("default"), ["text", "errorID"]),
+			#if sys
 			entry("fileList", () -> new FileListEvent("default", []), ["files"]),
+			#end
 			entry("focus", () -> new FocusEvent("default"), ["relatedObject", "shiftKey", "keyCode", "isRelatedObjectInaccessible"]),
 			entry("fullScreen", () -> new FullScreenEvent("default"), ["fullScreen", "interactive", "activating"]),
 			entry("gameInput", () -> new GameInputEvent("default"), ["device"]),
+			#if sys
 			entry("geolocation", () -> new GeolocationEvent("default"), [
 				"latitude", "longitude", "altitude", "horizontalAccuracy", "verticalAccuracy", "speed", "heading", "timestamp"
 			]),
+			#end
 			entry("httpStatus", () -> new HTTPStatusEvent("default"), ["status", "redirected", "responseURL", "responseHeaders"]),
 			entry("ioError", () -> new IOErrorEvent("default"), ["text", "errorID"]),
+			#if sys
 			entry("invoke", () -> new InvokeEvent("default", false, false, null, []), ["currentDirectory", "arguments", "reason"]),
+			#end
 			entry("keyboard", () -> new KeyboardEvent("default"), [
 				"charCode", "keyCode", "keyLocation", "ctrlKey", "altKey", "shiftKey", "controlKey", "commandKey"
 			]),
@@ -192,18 +209,28 @@ class EventPublicSurfaceScenario
 				"localX", "localY", "relatedObject", "ctrlKey", "altKey", "shiftKey", "buttonDown", "delta",
 				"commandKey", "controlKey", "clickCount", "isRelatedObjectInaccessible"
 			]),
+			#if sys
 			entry("nativeProcessExit", () -> new NativeProcessExitEvent("default"), ["exitCode"]),
+			#end
+			#if sys
 			entry("nativeWindowBounds", () -> new NativeWindowBoundsEvent("default"), ["beforeBounds", "afterBounds"]),
+			#end
+			#if sys
 			entry("nativeWindowDisplayState", () -> new NativeWindowDisplayStateEvent("default"), ["beforeDisplayState", "afterDisplayState"]),
+			#end
 			entry("netStatus", () -> new NetStatusEvent("default"), ["info"]),
+			#if sys
 			entry("outputProgress", () -> new OutputProgressEvent("default"), ["bytesPending", "bytesTotal"]),
+			#end
 			entry("permission", () -> new PermissionEvent("default"), ["status"]),
 			entry("progress", () -> new ProgressEvent("default"), ["bytesLoaded", "bytesTotal"]),
 			entry("render", () -> new RenderEvent("default"), ["objectMatrix", "objectColorTransform", "renderer"]),
 			entry("sampleData", () -> new SampleDataEvent("default"), ["data", "position"]),
+			#if sys
 			entry("screenMouse", () -> new ScreenMouseEvent("default"), [
 				"screenX", "screenY", "ctrlKey", "altKey", "shiftKey", "buttonDown", "commandKey", "controlKey"
 			]),
+			#end
 			entry("securityError", () -> new SecurityErrorEvent("default"), ["text", "errorID"]),
 			entry("serverSocket", () -> new ServerSocketConnectEvent("default"), ["socket"]),
 			entry("stageOrientation", () -> new StageOrientationEvent("default"), ["beforeOrientation", "afterOrientation"]),
@@ -233,9 +260,14 @@ class EventPublicSurfaceScenario
 				fields: fields
 			});
 		}
+		#if !sys
+		for (name in ["dnsResolver", "deviceRotation", "fileList", "geolocation", "invoke", "nativeProcessExit", "nativeWindowBounds", "nativeWindowDisplayState", "outputProgress", "screenMouse"]) Reflect.setField(result, name, null);
+		#end
 
+		#if sys
 		var fileList:Array<File> = [];
 		var fileListEvent = new FileListEvent("files", fileList);
+		#end
 		var data = new ByteArray();
 		data.writeByte(7);
 		var datagram = new DatagramSocketDataEvent("data", false, false, "source", 1, "destination", 2, data);
@@ -249,7 +281,7 @@ class EventPublicSurfaceScenario
 		mutable.data = "changed";
 
 		Reflect.setField(result, "ownership", {
-			fileListRetained: fileListEvent.files == fileList,
+			fileListRetained: #if sys fileListEvent.files == fileList #else null #end,
 			datagramDataRetained: datagram.data == data,
 			netInfoRetained: net.info == info,
 			sampleDataDistinct: sampleA.data != sampleB.data,
@@ -269,6 +301,9 @@ class EventPublicSurfaceScenario
 			var event = input.create();
 			Reflect.setField(result, input.name, event.toString());
 		}
+		#if !sys
+		for (name in ["dnsResolver", "deviceRotation", "fileList", "geolocation", "invoke", "nativeProcessExit", "nativeWindowBounds", "nativeWindowDisplayState", "outputProgress", "screenMouse"]) Reflect.setField(result, name, null);
+		#end
 		var formatted = new DataEvent("quoted", true, true, "some text");
 		Reflect.setField(result, "formatToString", formatted.formatToString("CustomEvent", "type", "bubbles", "cancelable", "data"));
 		return result;
@@ -363,7 +398,9 @@ class EventPublicSurfaceScenario
 
 	private static function value(input:Dynamic):Dynamic
 	{
-		if (input == null || (input is String) || (input is Bool) || (input is Int)) return input;
+		// A literal null: a JavaScript field left undefined would drop the key from the fixture
+		if (input == null) return null;
+		if ((input is String) || (input is Bool) || (input is Int)) return input;
 		if ((input is Float)) return Math.isNaN(input) ? "NaN" : input;
 		if (Reflect.hasField(input, "endian") && Reflect.hasField(input, "position") && Reflect.hasField(input, "length"))
 		{

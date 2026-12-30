@@ -1,5 +1,8 @@
 {
   "browser": {
+    "events/public-surface": {
+      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
+    },
     "filters/strength": {
       "fixture.glow.blurred": {"interp": false, "expected": true},
       "fixture.dropShadow.blurred": {"interp": false, "expected": true}
@@ -72,9 +75,6 @@
       "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
       "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
       "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
-    },
-    "display3d/core": {
-      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
     },
     "events/redispatch": {
       "fixture.nested.sameInstance": {"interp": true, "expected": false},

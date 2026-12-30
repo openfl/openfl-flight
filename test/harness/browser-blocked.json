@@ -1,25 +1,14 @@
 {
-  "_comment": "Scenarios the Chromium ESM catalog reports BLOCKED (ScenarioRegistration.browserBlocker). The catalog passes only when no scenario fails and the blocked set is exactly this list, so a new blocker, or one that now runs, changes this file in review.",
-  "blocked": [
-    "desktop/application-identity",
-    "desktop/native-application",
-    "desktop/native-process",
-    "desktop/native-window",
-    "display/screen-window",
-    "display/value-types",
-    "display3d/core",
-    "display3d/eager-slots",
-    "events/clone-inventory",
-    "events/public-surface",
-    "filesystem/file",
-    "filesystem/file-stream",
-    "media/surface",
-    "net/datagram-socket",
-    "net/socket-basics",
-    "net/surface",
-    "sensors/core",
-    "text/stage-text",
-    "text/unmapped",
-    "utils/timer"
-  ]
+  "_comment": "Scenarios the Chromium ESM catalog reports BLOCKED (ScenarioRegistration.browserBlocker), each with its reason: only those built on a type stock OpenFL 9.5.3's HTML5 build does not have. The catalog passes only when no scenario fails and the blocked set and reasons are exactly this list, so a new blocker, or one that now runs, changes this file in review.",
+  "blocked": {
+    "desktop/application-identity": "openfl.desktop.NativeApplication is sys-only in stock OpenFL 9.5.3 (desktop/NativeApplication.hx: #if (!flash && sys)), so stock HTML5 has no application identity",
+    "desktop/native-application": "openfl.desktop.NativeApplication is sys-only in stock OpenFL 9.5.3 (desktop/NativeApplication.hx: #if (!flash && sys))",
+    "desktop/native-process": "openfl.desktop.NativeProcess is sys-only in stock OpenFL 9.5.3 (desktop/NativeProcess.hx: #if (haxe4 && !flash && sys))",
+    "desktop/native-window": "openfl.display.NativeWindow is sys-only in stock OpenFL 9.5.3 (display/NativeWindow.hx: #if (!flash && sys))",
+    "display/screen-window": "openfl.display.Screen and NativeApplication are sys-only in stock OpenFL 9.5.3 (display/Screen.hx, desktop/NativeApplication.hx: #if (!flash && sys))",
+    "filesystem/file": "openfl.filesystem.File is sys-only in stock OpenFL 9.5.3 (filesystem/File.hx: #if (!flash && sys))",
+    "filesystem/file-stream": "openfl.filesystem.FileStream is sys-only in stock OpenFL 9.5.3 (filesystem/FileStream.hx: #if (haxe4 && !flash && sys))",
+    "net/datagram-socket": "openfl.net.DatagramSocket is not in stock OpenFL 9.5.3's HTML5 build (net/DatagramSocket.hx: #if (!flash && !html5))",
+    "text/stage-text": "openfl.text.StageText is sys-only in stock OpenFL 9.5.3 (text/StageText.hx: #if (!flash && sys))"
+  }
 }

@@ -1,19 +1,23 @@
 package harness.scenarios;
 
 import openfl.text.AntiAliasType;
+#if sys
+// StageText's values are sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): stageValues is null in a browser build,
+// as the browser overlay holds from stock HTML5
 import openfl.text.AutoCapitalize;
-import openfl.text.FontStyle;
-import openfl.text.FontType;
-import openfl.text.GridFitType;
 import openfl.text.ReturnKeyLabel;
 import openfl.text.SoftKeyboardType;
 import openfl.text.StageTextClearButtonMode;
+import openfl.text.engine.FontPosture;
+import openfl.text.engine.FontWeight;
+#end
+import openfl.text.FontStyle;
+import openfl.text.FontType;
+import openfl.text.GridFitType;
 import openfl.text.TextField;
 import openfl.text.TextFieldAutoSize;
 import openfl.text.TextFieldType;
 import openfl.text.TextFormatAlign;
-import openfl.text.engine.FontPosture;
-import openfl.text.engine.FontWeight;
 
 class TextUnmappedScenario
 {
@@ -21,7 +25,7 @@ class TextUnmappedScenario
 	{
 		return {
 			coreValues: testCoreValues(),
-			stageValues: testStageValues(),
+			stageValues: #if sys testStageValues() #else null #end,
 			passiveProperties: testPassiveProperties(),
 			derivedProperties: testDerivedProperties(),
 			condenseAndPassword: testCondenseAndPassword(),
@@ -49,6 +53,7 @@ class TextUnmappedScenario
 		};
 	}
 
+	#if sys
 	private static function testStageValues():Dynamic
 	{
 		return {
@@ -80,6 +85,7 @@ class TextUnmappedScenario
 			fontWeight: fontWeightValues([FontWeight.BOLD, FontWeight.NORMAL])
 		};
 	}
+	#end
 
 	private static function testPassiveProperties():Dynamic
 	{
@@ -195,18 +201,30 @@ class TextUnmappedScenario
 	}
 
 	private static function antiAliasValues(input:Array<AntiAliasType>):Array<Dynamic> return [for (item in input) antiAliasValue(item)];
+	#if sys
 	private static function autoCapitalizeValues(input:Array<AutoCapitalize>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#end
 	private static function fontStyleValues(input:Array<FontStyle>):Array<Dynamic> return [for (item in input) value(item, item)];
 	private static function fontTypeValues(input:Array<FontType>):Array<Dynamic> return [for (item in input) value(item, item)];
 	private static function gridFitValues(input:Array<GridFitType>):Array<Dynamic> return [for (item in input) gridFitValue(item)];
 	private static function autoSizeValues(input:Array<TextFieldAutoSize>):Array<Dynamic> return [for (item in input) value(item, item)];
 	private static function fieldTypeValues(input:Array<TextFieldType>):Array<Dynamic> return [for (item in input) value(item, item)];
 	private static function alignValues(input:Array<TextFormatAlign>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#if sys
 	private static function returnKeyValues(input:Array<ReturnKeyLabel>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#end
+	#if sys
 	private static function softKeyboardValues(input:Array<SoftKeyboardType>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#end
+	#if sys
 	private static function clearButtonValues(input:Array<StageTextClearButtonMode>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#end
+	#if sys
 	private static function fontPostureValues(input:Array<FontPosture>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#end
+	#if sys
 	private static function fontWeightValues(input:Array<FontWeight>):Array<Dynamic> return [for (item in input) value(item, item)];
+	#end
 
 	private static function antiAliasValue(input:AntiAliasType):Dynamic return input == null ? null : value(input, input);
 	private static function gridFitValue(input:GridFitType):Dynamic return input == null ? null : value(input, input);

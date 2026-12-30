@@ -84,25 +84,27 @@ class ScenarioRegistration {
 
 	private static function browserBlocker(name:String):Null<String> {
 		if (!(Context.defined("js") && Context.defined("flight_esm"))) return null;
+		// Only scenarios built on a type stock OpenFL 9.5.3's HTML5 build does not have; the reasons are
+		// test/harness/browser-blocked.json's, which the browser catalog checks
 		return switch (name) {
-			case "desktop/application-identity", "desktop/native-application", "desktop/native-process", "desktop/native-window":
-				"Requires native desktop application, window or process APIs";
-			case "display/screen-window", "display/value-types":
-				"Requires native Screen and window value types";
-			case "display3d/core", "display3d/eager-slots":
-				"Requires the native display host and Stage3D scenario adapters";
-			case "events/clone-inventory", "events/public-surface":
-				"Includes native DNS, file or device events";
-			case "filesystem/file", "filesystem/file-stream":
-				"Requires native filesystem access";
-			case "media/surface", "sensors/core":
-				"Includes native audio or device types";
-			case "net/datagram-socket", "net/socket-basics", "net/surface":
-				"Requires system socket APIs";
-			case "text/stage-text", "text/unmapped":
-				"Includes native StageText types";
-			case "utils/timer":
-				"Requires an asynchronous timer comparison in ESM";
+			case "desktop/application-identity":
+				"openfl.desktop.NativeApplication is sys-only in stock OpenFL 9.5.3 (desktop/NativeApplication.hx: #if (!flash && sys)), so stock HTML5 has no application identity";
+			case "desktop/native-application":
+				"openfl.desktop.NativeApplication is sys-only in stock OpenFL 9.5.3 (desktop/NativeApplication.hx: #if (!flash && sys))";
+			case "desktop/native-process":
+				"openfl.desktop.NativeProcess is sys-only in stock OpenFL 9.5.3 (desktop/NativeProcess.hx: #if (haxe4 && !flash && sys))";
+			case "desktop/native-window":
+				"openfl.display.NativeWindow is sys-only in stock OpenFL 9.5.3 (display/NativeWindow.hx: #if (!flash && sys))";
+			case "display/screen-window":
+				"openfl.display.Screen and NativeApplication are sys-only in stock OpenFL 9.5.3 (display/Screen.hx, desktop/NativeApplication.hx: #if (!flash && sys))";
+			case "filesystem/file":
+				"openfl.filesystem.File is sys-only in stock OpenFL 9.5.3 (filesystem/File.hx: #if (!flash && sys))";
+			case "filesystem/file-stream":
+				"openfl.filesystem.FileStream is sys-only in stock OpenFL 9.5.3 (filesystem/FileStream.hx: #if (haxe4 && !flash && sys))";
+			case "net/datagram-socket":
+				"openfl.net.DatagramSocket is not in stock OpenFL 9.5.3's HTML5 build (net/DatagramSocket.hx: #if (!flash && !html5))";
+			case "text/stage-text":
+				"openfl.text.StageText is sys-only in stock OpenFL 9.5.3 (text/StageText.hx: #if (!flash && sys))";
 			default:
 				null;
 		};

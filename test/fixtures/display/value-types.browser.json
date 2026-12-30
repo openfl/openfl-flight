@@ -1,0 +1,166 @@
+{
+  "constants": {
+    "bitmapDataChannel": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "blendMode": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+    ],
+    "capsStyle": [
+      "0",
+      "1",
+      "2"
+    ],
+    "gradientType": [
+      "0",
+      "1"
+    ],
+    "graphicsPathCommand": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "graphicsPathWinding": [
+      "0",
+      "1"
+    ],
+    "interpolationMethod": [
+      "0",
+      "1"
+    ],
+    "jointStyle": [
+      "0",
+      "1",
+      "2"
+    ],
+    "lineScaleMode": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "pixelSnapping": [
+      "0",
+      "1",
+      "2"
+    ],
+    "shaderParameterType": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20"
+    ],
+    "shaderPrecision": [
+      "0",
+      "1"
+    ],
+    "spreadMethod": [
+      "0",
+      "1",
+      "2"
+    ],
+    "stageAlign": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "stageDisplayState": [
+      "0",
+      "1",
+      "2"
+    ],
+    "stageOrientation": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "stageQuality": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "stageScaleMode": [
+      "0",
+      "1",
+      "2",
+      "3"
+    ],
+    "triangleCulling": [
+      "0",
+      "1",
+      "2"
+    ]
+  },
+  "conversions": {
+    "unknownStringsBecomeNull": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "caseSensitive": {
+      "blend": null,
+      "caps": null
+    },
+    "stageAlignNormalizesCharacters": "TR"
+  }
+}

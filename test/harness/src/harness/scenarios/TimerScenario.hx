@@ -5,6 +5,45 @@ import openfl.utils.Timer;
 
 class TimerScenario {
 	public static function run():Dynamic {
+		var result = base();
+		var singleRepeat:Dynamic = null;
+		var infiniteRepeat:Dynamic = null;
+		testSingleRepeat(function(value) singleRepeat = value);
+		testInfiniteRepeat(function(value) infiniteRepeat = value);
+		result.singleRepeat = singleRepeat;
+		result.infiniteRepeat = infiniteRepeat;
+		return result;
+	}
+
+	// A browser cannot pump its timers synchronously: the same steps, each continuing when its timer has fired
+	public static function runAsync(done:Dynamic->Void, fail:Dynamic->Void):Void {
+		#if (js && !nodejs)
+		asyncFail = fail;
+		var result = base();
+		testSingleRepeat(function(singleRepeat) {
+			result.singleRepeat = singleRepeat;
+			testInfiniteRepeat(function(infiniteRepeat) {
+				result.infiniteRepeat = infiniteRepeat;
+				done(result);
+			});
+		});
+		#else
+		var result:Dynamic = null;
+		try {
+			result = run();
+		} catch (error:Dynamic) {
+			fail(error);
+			return;
+		}
+		done(result);
+		#end
+	}
+
+	#if (js && !nodejs)
+	private static var asyncFail:Dynamic->Void;
+	#end
+
+	private static function base():Dynamic {
 		var timer = new Timer(25, 3);
 		var initial = describe(timer);
 
@@ -20,12 +59,12 @@ class TimerScenario {
 			initial: initial,
 			updated: updated,
 			unlimited: unlimited,
-			singleRepeat: testSingleRepeat(),
-			infiniteRepeat: testInfiniteRepeat()
+			singleRepeat: null,
+			infiniteRepeat: null
 		};
 	}
 
-	private static function testSingleRepeat():Dynamic {
+	private static function testSingleRepeat(then:Dynamic->Void):Void {
 		var timer = new Timer(1, 1);
 		var eventTypes:Array<String> = [];
 		var counts:Array<Int> = [];
@@ -47,11 +86,11 @@ class TimerScenario {
 		var runningAfterStart = timer.running;
 		timer.start();
 		var runningAfterSecondStart = timer.running;
-		pumpUntil(function():Bool return completeCount == 1);
+		pumpUntil(function():Bool return completeCount == 1, function():Void {
 		var afterCompletion = describe(timer);
 		timer.reset();
 
-		return {
+		then({
 			delayIsMinimum: timer.delay,
 			runningBeforeStart: runningBeforeStart,
 			runningAfterStart: runningAfterStart,
@@ -63,10 +102,11 @@ class TimerScenario {
 			afterCompletion: afterCompletion,
 			currentCountAfterReset: timer.currentCount,
 			runningAfterReset: timer.running
-		};
+		});
+		});
 	}
 
-	private static function testInfiniteRepeat():Dynamic {
+	private static function testInfiniteRepeat(then:Dynamic->Void):Void {
 		var timer = new Timer(1, 0);
 		var eventTypes:Array<String> = [];
 		var counts:Array<Int> = [];
@@ -82,11 +122,11 @@ class TimerScenario {
 		var runningAfterStart = timer.running;
 		timer.start();
 		var runningAfterSecondStart = timer.running;
-		pumpUntil(function():Bool return counts.length == 3);
+		pumpUntil(function():Bool return counts.length == 3, function():Void {
 		var afterStop = describe(timer);
 		timer.reset();
 
-		return {
+		then({
 			runningAfterStart: runningAfterStart,
 			runningAfterSecondStart: runningAfterSecondStart,
 			eventTypes: eventTypes,
@@ -94,11 +134,24 @@ class TimerScenario {
 			completeCount: completeCount,
 			afterStop: afterStop,
 			currentCountAfterReset: timer.currentCount
-		};
+		});
+		});
 	}
 
-	private static function pumpUntil(done:Void->Bool):Void {
+	private static function pumpUntil(done:Void->Bool, then:Void->Void):Void {
 		var deadline = haxe.Timer.stamp() + 1;
+		#if (js && !nodejs)
+		function poll():Void {
+			if (done()) {
+				then();
+			} else if (haxe.Timer.stamp() >= deadline) {
+				asyncFail("Timer scenario timed out");
+			} else {
+				haxe.Timer.delay(poll, 2);
+			}
+		}
+		poll();
+		#else
 		while (!done()) {
 			if (haxe.Timer.stamp() >= deadline) throw "Timer scenario timed out";
 			Sys.sleep(0.002);
@@ -107,6 +160,8 @@ class TimerScenario {
 			sys.thread.Thread.current().events.progress();
 			#end
 		}
+		then();
+		#end
 	}
 
 	private static function describe(timer:Timer):Dynamic {

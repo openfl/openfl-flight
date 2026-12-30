@@ -55,6 +55,33 @@ class Display3DScenario {
 	}
 
 	public static function run():Dynamic {
+		var result:Dynamic = null;
+		build(function(value) result = value);
+		return result;
+	}
+
+	// A browser cannot pump Stage3D's context request synchronously: the same steps, continuing when its events arrive
+	public static function runAsync(done:Dynamic->Void, fail:Dynamic->Void):Void {
+		#if (js && !nodejs)
+		asyncFail = fail;
+		build(done);
+		#else
+		var result:Dynamic = null;
+		try {
+			result = run();
+		} catch (error:Dynamic) {
+			fail(error);
+			return;
+		}
+		done(result);
+		#end
+	}
+
+	#if (js && !nodejs)
+	private static var asyncFail:Dynamic->Void;
+	#end
+
+	private static function build(then:Dynamic->Void):Void {
 		var stage = createStage(320, 240);
 		if (Lib.current != null && Lib.current.parent == stage) stage.removeChild(Lib.current);
 		var first = stage.stage3Ds[0];
@@ -63,7 +90,7 @@ class Display3DScenario {
 		first.x = 12.5;
 		first.y = -3.25;
 		first.visible = false;
-		var acquisition = captureAcquisition(stage, stage.stage3Ds[2]);
+		captureAcquisition(stage, stage.stage3Ds[2], function(acquisition:Dynamic):Void {
 		var context = createContext(stage);
 		var contextDefaults = captureContext(context);
 		#if harness_capture
@@ -79,7 +106,7 @@ class Display3DScenario {
 		context.dispose(false);
 		context.dispose(false);
 
-		return {
+		then({
 			stage3D: {
 				count: stage.stage3Ds.length,
 				distinct: first != second,
@@ -186,10 +213,11 @@ class Display3DScenario {
 					Std.string(Context3DWrapMode.REPEAT_U_CLAMP_V)
 				]
 			}
-		};
+		});
+		});
 	}
 
-	private static function captureAcquisition(stage:Stage, stage3D:Stage3D):Dynamic {
+	private static function captureAcquisition(stage:Stage, stage3D:Stage3D, then:Dynamic->Void):Void {
 		var events:Array<String> = [];
 		stage3D.addEventListener(Event.CONTEXT3D_CREATE, function(_) events.push(Event.CONTEXT3D_CREATE));
 		stage3D.addEventListener(ErrorEvent.ERROR, function(event:ErrorEvent) events.push('${event.type}:${event.text}'));
@@ -200,7 +228,7 @@ class Display3DScenario {
 		Reflect.setField(stage, "__renderer", renderer);
 		#end
 		stage3D.requestContext3D(Context3DRenderMode.AUTO, Context3DProfile.STANDARD);
-		pumpUntil(function() return events.length == 1);
+		pumpUntil(function() return events.length == 1, function():Void {
 		var firstRequest = {
 			contextIsNull: stage3D.context3D == null,
 			events: events.copy()
@@ -209,19 +237,32 @@ class Display3DScenario {
 			Context3DProfile.STANDARD_EXTENDED,
 			Context3DProfile.BASELINE
 		]));
-		pumpUntil(function() return events.length == 2);
-
-		return {
+		pumpUntil(function() return events.length == 2, function():Void {
+		then({
 			firstRequest: firstRequest,
 			matchingProfiles: {
 				contextIsNull: stage3D.context3D == null,
 				events: events
 			}
-		};
+		});
+		});
+		});
 	}
 
-	private static function pumpUntil(done:Void->Bool):Void {
+	private static function pumpUntil(done:Void->Bool, then:Void->Void):Void {
 		var deadline = haxe.Timer.stamp() + 1;
+		#if (js && !nodejs)
+		function poll():Void {
+			if (done()) {
+				then();
+			} else if (haxe.Timer.stamp() >= deadline) {
+				asyncFail("Stage3D request timed out");
+			} else {
+				haxe.Timer.delay(poll, 2);
+			}
+		}
+		poll();
+		#else
 		while (!done()) {
 			if (haxe.Timer.stamp() >= deadline) throw "Stage3D request timed out";
 			Sys.sleep(0.002);
@@ -230,6 +271,8 @@ class Display3DScenario {
 			#end
 			@:privateAccess haxe.MainLoop.tick();
 		}
+		then();
+		#end
 	}
 
 	private static function captureContext(context:Context3D):Dynamic {

@@ -75,6 +75,8 @@ class EnvironmentDependent {
 				TextFlashRules.textField(expected, actual);
 			case "text/text-field-behavior":
 				TextFlashRules.textFieldBehavior(expected, actual);
+			case "text/unmapped":
+				TextFlashRules.textUnmapped(actual);
 			case "system/capabilities":
 				capabilities(actual);
 			case "desktop/native-window":

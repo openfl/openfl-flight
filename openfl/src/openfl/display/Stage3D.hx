@@ -296,9 +296,18 @@ class Stage3D extends EventDispatcher
 	@:noCompletion private function __updateRenderTransform():Void
 	{
 		var pixelRatio = __stage.window == null ? 1.0 : __stage.window.scale;
-		__renderTransform.identity();
-		__renderTransform.appendTranslation(__x * pixelRatio, __y * pixelRatio, 0);
-		__renderTransform.append(__projectionTransform);
+		// Stock's identity, appendTranslation and append(projection), in Float: Matrix3D's arithmetic goes through
+		// Flight's Matrix4, which is Float32 in the browser (agents/flight-gaps.md, "Stage3D render transform"). The
+		// projection is a scale and a translation, so the product's other terms are the projection's own.
+		final projection = __projectionTransform.rawData;
+		final tx = __x * pixelRatio;
+		final ty = __y * pixelRatio;
+		final raw = __renderTransform.rawData;
+		for (index in 0...16) raw[index] = projection[index];
+		raw[12] = projection[0] * tx + projection[4] * ty + projection[12];
+		raw[13] = projection[1] * tx + projection[5] * ty + projection[13];
+		raw[14] = projection[2] * tx + projection[6] * ty + projection[14];
+		raw[15] = projection[3] * tx + projection[7] * ty + projection[15];
 	}
 }
 #else
