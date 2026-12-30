@@ -95,11 +95,13 @@ class NativeImageCodec
 
 	// As Lime's image codecs leave the collector free while they work (gc_enter_blocking): a decode or encode on a worker
 	// thread does not hold a collection on another thread until it ends. The buffers it reads and writes are passed as
-	// raw pointers, which hxcpp's collector does not move
+	// raw pointers, which neither hxcpp's collector nor HashLink's moves
 	private static inline function enterNative():Void
 	{
 		#if cpp
 		cpp.vm.Gc.enterGCFreeZone();
+		#elseif hl
+		hl.Gc.blocking(true);
 		#end
 	}
 
@@ -107,6 +109,8 @@ class NativeImageCodec
 	{
 		#if cpp
 		cpp.vm.Gc.exitGCFreeZone();
+		#elseif hl
+		hl.Gc.blocking(false);
 		#end
 	}
 
