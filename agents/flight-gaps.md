@@ -2354,6 +2354,16 @@ library. `lime-cairo` and `lime-harfbuzz` are defined on native lime-flight buil
 the lists build, and the headers they include, are vendored. On HashLink and hxcpp the binding links no
 system Cairo, FreeType, HarfBuzz or pixman.
 
+Cairo's configuration headers (`custom/cairo/configs/{default,linux,mac}/config.h`) now match Lime 8.4.0 final,
+which defines `HAVE_CXX11_ATOMIC_PRIMITIVES` (2026-12-29). The rc.1 copies had no atomic operations, and Cairo's
+fallback then waits for another thread's one-time setup of a static compositor with a loop over a plain read: the
+compiler kept the read out of the loop (`_cairo_image_spans_compositor_get`: `jmp` to itself), so a thread that came
+while another was setting it up spun forever. Lime's `CairoWorkerTest.testWrapperLookupsOnSeveralThreadsWhileTheCollectorFinalizes`
+hit it on hxcpp: its copy of the application has four workers make their first image surfaces at once, the spinning
+worker never reached a safe point, and the main thread's collection waited on it (1 hang in 20 runs, and run times from
+3 to 48 s). Found by sampling each thread's instruction pointer with ptrace; the evidence is in
+`evidence/cairo-worker-hang/`. All other carried native configurations match 8.4.0 final.
+
 - `CairoImageContext` uses Cairo linked into the binding and owns an image surface and
   drawing context. It provides path, clipping and paint operations and exposes
   premultiplied RGBA bytes for Flight's native bitmap representation.
