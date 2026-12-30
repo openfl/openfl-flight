@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { browserGLArgs } from '../browser-gl.mjs';
 
 const [executable, url, seconds] = process.argv.slice(2);
 const profile = await mkdtemp(join(tmpdir(), 'openfl-suite-chromium-'));
@@ -12,7 +13,7 @@ const env = Buffer.byteLength(tmpdir()) > 60 ? { ...process.env, TMPDIR: '/tmp' 
 const chromium = spawn(executable, [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-component-update',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
-  '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-debugging-port=0',
+  ...browserGLArgs, '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, url,
 ], { env, stdio: ['ignore', 'ignore', 'inherit'] });
 let launchError;

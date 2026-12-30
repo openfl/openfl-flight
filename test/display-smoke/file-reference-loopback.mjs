@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { browserGLArgs } from '../harness/browser-gl.mjs';
 
 const [mode, command, ...args] = process.argv.slice(2);
 if (!['browser', 'native'].includes(mode) || !command || (mode === 'browser' && args.length !== 1)) {
@@ -58,7 +59,7 @@ const url = 'http://127.0.0.1:' + server.address().port;
 try {
   let child;
   if (mode === 'browser') {
-    const options = ['--headless', '--no-first-run', '--disable-dev-shm-usage', '--dump-dom', '--virtual-time-budget=10000',
+    const options = ['--headless', ...browserGLArgs, '--no-first-run', '--disable-dev-shm-usage', '--dump-dom', '--virtual-time-budget=10000',
       `--user-data-dir=${path.join(directory, 'chromium')}`, url];
     if (process.env.HARNESS_CHROMIUM_NO_SANDBOX === '1') options.unshift('--no-sandbox');
     child = spawn(command, options, { stdio: ['ignore', 'pipe', 'inherit'] });

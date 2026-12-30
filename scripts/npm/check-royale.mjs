@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildFlashAliasCompiler } from './royale-alias-compiler.mjs';
+import { browserGLArgs } from '../../test/harness/browser-gl.mjs';
 
 const sdk = process.env.ROYALE_HOME;
 const packagePath = process.argv[2];
@@ -51,7 +52,7 @@ window.addEventListener("error", event => {
 <script>new Main(); document.body.dataset.result = "pass";</script>
 `);
   const dom = run(process.env.CHROMIUM ?? 'chromium', [
-    '--headless', '--user-data-dir=' + path.join(temp, 'chromium'), '--disable-background-networking',
+    '--headless', ...browserGLArgs, '--user-data-dir=' + path.join(temp, 'chromium'), '--disable-background-networking',
     '--dump-dom', pathToFileURL(html).href,
   ]);
   assert.match(dom, /data-result="pass"/);
@@ -165,7 +166,7 @@ OwnPropertyProbe.prototype.latePrototypeMethod = () => true;
 document.body.dataset.ownership = new OwnPropertyProbe().observe().join(",");
 </script>`);
     const dom = run(process.env.CHROMIUM ?? 'chromium', [
-      '--headless', '--user-data-dir=' + path.join(output, 'chromium'), '--disable-background-networking',
+      '--headless', ...browserGLArgs, '--user-data-dir=' + path.join(output, 'chromium'), '--disable-background-networking',
       '--dump-dom', pathToFileURL(html).href,
     ]);
     const expected = [true, bridged, bridged, bridged, true, true, false, false, false, false, false].join(',');

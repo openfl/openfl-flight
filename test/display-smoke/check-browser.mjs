@@ -8,6 +8,7 @@ import { exerciseStarling } from './check-starling.mjs';
 import { afterInput, artworkChange, beforeInput, captureArtwork, captureAtFrame, connectedGamepad, waitForArtworkFrame } from './haxeflixel-artwork.mjs';
 import { frameClockScript, framesFor } from './haxeflixel-clock.mjs';
 import { canvasUploadCommitScript } from './canvas-upload-commit.mjs';
+import { browserGLArgs, swiftShaderGLArgs } from '../harness/browser-gl.mjs';
 
 const url = process.argv[2];
 assert(url, 'Supply the served smoke app URL.');
@@ -26,22 +27,22 @@ const stage3DComposition = {
   message: 'HTML5 Stage3D presentation, scissor and display list order'
 };
 const stage3DZoom = {
-  marker: 'stage3dZoom', label: 'Stage3D zoom frames', swiftShader: true,
+  marker: 'stage3dZoom', label: 'Stage3D zoom frames',
   message: 'Stage3D zoom, backing dimensions, and layer placement'
 };
 const stage3D = new Map([
   ['--stage3d', stage3DComposition],
   ['--stage3d-hidpi', { ...stage3DComposition, dpr: 2 }],
-  ['--stage3d-dom', { marker: 'stage3dDom', label: 'DOM Stage3D restored frame', swiftShader: true, message: 'DOM Stage3D resize and restored frame' }],
+  ['--stage3d-dom', { marker: 'stage3dDom', label: 'DOM Stage3D restored frame', message: 'DOM Stage3D resize and restored frame' }],
   ['--stage3d-video', { marker: 'stage3dVideo', label: 'Stage3D video frames', viewport: true, message: 'HTML5 Stage3D VideoTexture frames' }],
   ['--stage3d-buffers', { marker: 'stage3dBuffers', label: 'Stage3D back buffers', viewport: true, message: 'Lime-free WebGL2 Stage3D buffers and composition' }],
   ['--stage3d-pipeline', { marker: 'stage3dPipeline', label: 'Stage3D pipeline state', viewport: true, message: 'HTML5 Stage3D render targets and pipeline state' }],
   ['--stage3d-program', { marker: 'stage3dProgram', label: 'Stage3D program reflection', viewport: true, message: 'WebGL Stage3D shader reflection and lifetime' }],
   ['--stage3d-zoom', stage3DZoom],
   ['--stage3d-zoom-hidpi', { ...stage3DZoom, dpr: 2 }],
-  ['--stage3d-triangle', { marker: 'result', label: 'Stage3D triangle', swiftShader: true, message: 'WebGL AGAL Context3D triangle and texture sampling' }],
-  ['--stage3d-npm', { marker: 'stage3d', label: 'npm Stage3D composition', swiftShader: true, message: 'minified npm Stage3D creation, textured quad, 2D composition, and profile request' }],
-  ['--stage3d-profile', { marker: 'stage3dProfile', label: 'Stage3D profile', swiftShader: true,
+  ['--stage3d-triangle', { marker: 'result', label: 'Stage3D triangle', message: 'WebGL AGAL Context3D triangle and texture sampling' }],
+  ['--stage3d-npm', { marker: 'stage3d', label: 'npm Stage3D composition', message: 'minified npm Stage3D creation, textured quad, 2D composition, and profile request' }],
+  ['--stage3d-profile', { marker: 'stage3dProfile', label: 'Stage3D profile',
     expected: 'create:standard', message: 'WebGL Stage3D profile create:standard' }],
 ]).get(process.argv[3]);
 const deviceScaleFactor = stage3D?.dpr ?? 1;
@@ -92,10 +93,9 @@ const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--remote-debugging-port=0',
   `--user-data-dir=${profile}`, flixelArtwork ? '--window-size=1280,960' : haxeflixel ? '--window-size=800,650'
     : swfSample || starlingSample || flixelSample ? '--window-size=640,550' : '--window-size=320,240',
-  `--force-device-scale-factor=${deviceScaleFactor}`, '--enable-unsafe-swiftshader',
+  `--force-device-scale-factor=${deviceScaleFactor}`, ...(scale9SwiftShader ? swiftShaderGLArgs : browserGLArgs),
   ...(flixelArtwork ? ['--disable-background-networking', '--hide-scrollbars'] : []),
   ...(stage3D ? ['--disable-background-networking', '--disable-component-update'] : []),
-  ...(as3Startup || haxeflixel || royaleFont || scale9SwiftShader || stage3D?.swiftShader ? ['--use-gl=angle', '--use-angle=swiftshader'] : []),
   ...(stage3D && url.startsWith('file:') ? ['--allow-file-access-from-files'] : []),
   ...(limeAudio || npmSharedHost ? ['--autoplay-policy=no-user-gesture-required'] : []),
   ...(canvasOnly ? ['--disable-webgl'] : []), startupUrl

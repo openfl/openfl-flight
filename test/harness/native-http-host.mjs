@@ -6,6 +6,7 @@ import { createServer as http } from 'node:http';
 import { createServer as https } from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
+import { browserGLArgs } from './browser-gl.mjs';
 
 const parameters = process.argv.slice(2);
 const browser = parameters[0] === '--browser';
@@ -114,7 +115,7 @@ await once(server, 'listening');
 try {
   const protocol = process.env.OPENFL_TEST_CERTIFICATE ? 'https' : 'http';
   const base = protocol + '://localhost:' + server.address().port;
-  const browserArgs = ['--headless', '--no-first-run', '--disable-dev-shm-usage', '--dump-dom',
+  const browserArgs = ['--headless', ...browserGLArgs, '--no-first-run', '--disable-dev-shm-usage', '--dump-dom',
     '--virtual-time-budget=8000', `--user-data-dir=${path.join(storage, 'chromium')}`, base];
   if (process.env.HARNESS_CHROMIUM_NO_SANDBOX === '1') browserArgs.unshift('--no-sandbox');
   const child = browser

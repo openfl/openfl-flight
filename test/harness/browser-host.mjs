@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
+import { browserGLArgs } from './browser-gl.mjs';
 
 export async function runBrowser(command, adapter, output, scenarios) {
   const fixtures = {};
@@ -132,7 +133,7 @@ function browserLaunch(command, args) {
 
 function dumpDom(command, url, profile) {
   return new Promise((resolve, reject) => {
-    const args = ['--headless=new', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage', '--no-first-run', '--dump-dom',
+    const args = ['--headless=new', ...browserGLArgs, '--disable-dev-shm-usage', '--no-first-run', '--dump-dom',
       '--virtual-time-budget=10000', `--user-data-dir=${profile}`];
     if (process.env.HARNESS_CHROMIUM_NO_SANDBOX === '1') args.push('--no-sandbox');
     const launch = browserLaunch(command, [...args, url]);

@@ -242,12 +242,12 @@ resolved the Lime 8.3.2 `libhl.so` and failed on `hl_setup`. The rerun
 selected the Lime 8.4 library. The first 9.6-dev XML candidate could not
 resolve the new `openfl.xml` classes. The carried 9.6 package passes every
 stock case on the first run of each route. [9.6 API plan](openfl-9.6.md#xml-and-e4x)
-In this container, Flight Chromium needs ANGLE over Mesa GL. The runner's
-SwiftShader flags failed to create a WebGL2 context, so the XML and `geom`
-Chromium reruns used a local wrapper that drops them. Stock Chromium does not
-need WebGL2. [chromium-flight.sh](../test/harness/chromium-flight.sh) is that
-wrapper; pass it as `--chromium` with `CHROMIUM_BINARY` naming the real
-browser.
+Every browser check now launches Chromium with ANGLE over Mesa GL through EGL,
+from one list in [browser-gl.mjs](../test/harness/browser-gl.mjs). ANGLE's
+SwiftShader needs a Vulkan device that some containers cannot create, and then
+pages get no WebGL2. `OPENFL_BROWSER_ANGLE` picks another backend.
+[chromium-flight.sh](../test/harness/chromium-flight.sh) applies the same
+choice for runners that take a Chromium executable.
 
 Stock OpenFL 9.5.2 over lime-flight in Chromium (`flight-lime-chromium`)
 passed 922/964 at 3e3deb12 and passes 964/964 across all 30 projects now.

@@ -38,7 +38,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential binutils libegl-dev libgl-dev libglx-dev libwayland-dev \
             libxkbcommon-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev \
-            libxtst-dev libasound2-dev libpulse-dev mesa-vulkan-drivers xvfb xauth
+            libxtst-dev libasound2-dev libpulse-dev mesa-vulkan-drivers libegl-mesa0 libgl1-mesa-dri xvfb xauth
           rustup show active-toolchain || rustup default stable
 
       - name: Install hxcpp

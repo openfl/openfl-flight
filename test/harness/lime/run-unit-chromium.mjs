@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { browserGLArgs } from '../browser-gl.mjs';
 
 const [url, timeout = '1500'] = process.argv.slice(2);
 if (!url || !Number.isFinite(Number(timeout)) || Number(timeout) <= 0) {
@@ -13,8 +14,7 @@ const profile = await mkdtemp(path.join(tmpdir(), 'lime-unit-'));
 const browser = spawn(process.env.CHROMIUM || 'chromium', [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-component-update',
   '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader',
-  '--use-gl=angle', '--use-angle=swiftshader', 'about:blank',
+  '--autoplay-policy=no-user-gesture-required', ...browserGLArgs, 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 const exited = once(browser, 'exit');
 let socket;

@@ -36,7 +36,7 @@ produce a passing empty run. `all` removes the filter. On the native targets pas
 
 The browser runner packages Flight's consumer ZIP, compiles `compare-js-esm.hxml` with Flight's ESM generator, bundles
 it and compares batches in fresh Chromium processes, retrying unfinished cases in smaller batches. It needs `TMPDIR`
-short enough for Chromium's socket path. Chromium runs headless with `--enable-unsafe-swiftshader`, under `xvfb-run -a`
+short enough for Chromium's socket path. Chromium runs headless with the WebGL backend from `browser-gl.mjs`, under `xvfb-run -a`
 when `DISPLAY` is unset (`HARNESS_BROWSER_XVFB=0` turns this off). `--out-dir` changes the `build/test/harness-esm`
 artifact directory. `HARNESS_DEFINES` adds `-D` defines; `harness_stack` prints the stack of a failing scenario and
 `harness_dump_actual` its result.

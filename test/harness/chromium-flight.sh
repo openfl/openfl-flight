@@ -29,4 +29,5 @@ if [ "${#TMPDIR}" -gt 60 ] 2>/dev/null || [ -z "${TMPDIR:-}" ]; then
 	export TMPDIR=/tmp/chromium-flight-$(id -u)
 	mkdir -p "$TMPDIR"
 fi
-exec "$browser" --use-gl=angle --use-angle=gl --ignore-gpu-blocklist "${args[@]}"
+# The backend browser-gl.mjs gives the Node launchers (OPENFL_BROWSER_ANGLE, else ANGLE over Mesa GL through EGL)
+exec "$browser" --use-gl=angle --use-angle="${OPENFL_BROWSER_ANGLE:-gl-egl}" --ignore-gpu-blocklist "${args[@]}"
