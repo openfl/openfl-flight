@@ -414,6 +414,9 @@ OPENFL_FLIGHT_NPM="$out/npm" $browser_display bash test/harness/openfl-suite/gat
 # One page loading the display, input and media runtimes: keyboard, a sound while the stage renders, and fullscreen all
 # reach the one copy of Flight's host state the page has
 $browser_display node test/npm-shared-host/run.mjs "$FLIGHT_HX_ROOT" "$out/npm" "$out/npm-shared-host"
+# The same package loaded by the browser with no bundler: it must load and render; the module request count and the time
+# to the first frame it prints are information
+$browser_display node test/npm-native-esm/run.mjs "$out/npm" 1
 node scripts/npm/build-swc.mjs "$out/npm"
 $browser_display node scripts/npm/check-royale.mjs "$out/npm"
 $browser_display node scripts/npm/check-as3-samples.mjs "$OPENFL_AS3_SAMPLES" "$OPENFL_AS3_GENERATOR" "$out/npm" "$out/required-as3" \
