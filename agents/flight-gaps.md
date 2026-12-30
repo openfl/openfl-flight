@@ -5781,6 +5781,11 @@ cases this fixes on the same machine.
   handle (`WinitHost::wake_handle`, Flight d3f6ae64; until then `winit-event-wait.patch`); the SDL wait stays on SDL's
   own calls. As Lime does where frames come at an idle rate, a thread waits on the main thread's
   event loop and ends the wait when another thread adds an event (`FramePacing.watchMainThreadEvents`).
+  The watcher, once started, stays. Where events run only with each frame (no idle or background rate), the loop
+  now clears what the watcher saw added before it waits, since those events run with the next frame anyway. Left
+  set, one event the main thread added during a frame ended every wait until the next one: at 5 frames a second
+  after any test that had set an idle rate, the loop spun at 86 to 101% of a processor, which is why
+  `app.FrameLoopTest.testTheWaitForAFrameUsesNoProcessor` passed alone and failed in full runs (2026-12-29).
 - **What has no event to end a wait** is still polled: while there are local sockets or file watchers the loop
   looks each 1 to 8 ms as before; WebSockets and web views as often as their poll delays ask, each look while a
   WebSocket is open and not at all once none is, as Lime's loop asks them; and otherwise at least 20 times a second,

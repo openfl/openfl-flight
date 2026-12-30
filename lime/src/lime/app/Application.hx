@@ -538,6 +538,11 @@ class Application extends Module
 						continue;
 					}
 					#end
+					// An event added for the main thread only cuts a wait short where events run between frames. Elsewhere
+					// they run with the next frame, so the event watcher's word that one was added (started once a frame
+					// rate is idle, and kept) is answered then; left set, it would end every wait until that frame and
+					// spin the loop
+					if (!__pacing.timedBetweenFrames(seen)) FramePacing.takeEventsAdded();
 					__pacing.wait(Math.min(due, timerDue), waitCap());
 				}
 			}
