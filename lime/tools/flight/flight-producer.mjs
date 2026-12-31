@@ -37,7 +37,8 @@ export function flightProducer(flight, { fetch = false, web = false, rebuildComm
     checkClone(flight, web, `the registered flight-hx clone (${flight})`);
     return flight;
   }
-  const producer = path.join(nativeCache(), `flight-hx-${flightHxCommit.slice(0, 12)}`);
+  // Keyed by the bindings' content hash, so a later flight version never reuses this copy
+  const producer = path.join(nativeCache(), `flight-hx-${flightBindingsHash.slice(0, 16)}`);
   const problem = cloneProblem(producer, web);
   if (problem == null) return producer;
   if (!fetch) throw new Error(`lime-flight's copy of flight-hx ${flightHxTag} at ${producer} is not ready (${problem}); run ${rebuildCommand} once.`);
@@ -88,7 +89,8 @@ function fetchProducer(producer, web) {
   try {
     if (!existsSync(path.join(producer, '.git'))) {
       process.stderr.write(`Fetching flight-hx ${flightHxTag} and Flight's source for lime-flight's Flight build into ${producer} (once).\n`);
-      run('git', ['clone', '--quiet', '--depth', '1', '--branch', flightHxTag, flightHxRepository, fetching]);
+      fetchOrExplain(['clone', '--quiet', '--depth', '1', '--branch', flightHxTag, flightHxRepository, fetching],
+        `flight-hx ${flightHxTag} (commit ${flightHxCommit}) from ${flightHxRepository}`, producer);
       if (git(fetching, ['rev-parse', 'HEAD']) !== flightHxCommit) throw new Error(`${flightHxRepository} tag ${flightHxTag} is not ${flightHxCommit}`);
       if (bindingsHash(fetching) !== flightBindingsHash) throw new Error(`${flightHxRepository} at ${flightHxTag} does not hold the bindings lime-flight pins`);
       rmSync(producer, { recursive: true, force: true });
@@ -96,7 +98,11 @@ function fetchProducer(producer, web) {
     }
     // flight-hx's own script: a shallow git fetch of Flight at the commit dependencies.lock.json pins
     if (git(path.join(producer, '.dependencies/flight'), ['rev-parse', 'HEAD']) !== flightSourceCommit) {
-      run(process.execPath, ['scripts/rehydrate.mjs'], producer);
+      const result = spawnSync(process.execPath, ['scripts/rehydrate.mjs'], { cwd: producer, stdio: ['ignore', process.stderr, process.stderr] });
+      if (result.status !== 0) {
+        throw new Error(offline(`Flight's source (commit ${flightSourceCommit}) from https://github.com/flighthq/flight, which flight-hx's ` +
+          `npm run rehydrate fetches into ${path.join(producer, '.dependencies/flight')}`, producer));
+      }
     }
     if (web && !existsSync(path.join(producer, 'node_modules/esbuild'))) {
       const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -110,6 +116,20 @@ function fetchProducer(producer, web) {
   }
 }
 
+// git, with the network failure turned into one error that says what lime-flight was fetching and how to build without it
+function fetchOrExplain(gitArgs, what, producer) {
+  const result = spawnSync('git', gitArgs, { stdio: ['ignore', process.stderr, process.stderr] });
+  if (result.error) throw new Error(`git could not start (${result.error.message}); lime-flight needs Git to fetch ${what} once.`);
+  if (result.status !== 0) throw new Error(offline(what, producer));
+}
+
+function offline(what, producer) {
+  return `lime-flight could not fetch ${what}. It fetches this once, on the first build, into ${producer}. ` +
+    `Without access to GitHub (offline, or behind a proxy Git does not use), clone flight-hx at its ${flightHxTag} tag where you can ` +
+    `(git clone --branch ${flightHxTag} ${flightHxRepository}), run npm run rehydrate in it (and npm ci, for html5), ` +
+    `then register that clone in place of the release with haxelib dev flight <clone>; lime-flight uses a clone at the tag as it is.`;
+}
+
 function sortedFiles(directory) {
   if (!existsSync(directory)) return [];
   const result = [];
@@ -119,12 +139,6 @@ function sortedFiles(directory) {
     else if (entry.isFile()) result.push(full);
   }
   return result;
-}
-
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: ['ignore', process.stderr, process.stderr] });
-  if (result.error) throw new Error(`${command} could not start: ${result.error.message}`);
-  if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed (${result.status ?? result.signal})`);
 }
 
 function git(directory, gitArgs) {
