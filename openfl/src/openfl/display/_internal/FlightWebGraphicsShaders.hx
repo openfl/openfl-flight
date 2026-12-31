@@ -37,6 +37,8 @@ import openfl.display.Shader;
 import openfl.display.ShaderInput;
 import openfl.display.TriangleCulling;
 import openfl.display3D.Context3DWrapMode;
+import openfl.display3D.Context3DMipFilter;
+import openfl.display3D.Context3DTextureFilter;
 import openfl.geom.Matrix;
 import openfl.geom.Rectangle;
 
@@ -61,7 +63,12 @@ private typedef ShaderQuadBatch =
 	final firstQuad:Int;
 	final batch:QuadBatch;
 	final slots:Array<Int>;
+	// Each quad's source rectangle and transform at full precision: x, y, width, height, a, b, c, d, tx, ty
+	final exact:Array<Float>;
 	var sources:Float32Array;
+	// Texture coordinates for the texture size in uvSize, as OpenFL computes them
+	var uv:Float32Array;
+	var uvSize:String;
 	var mesh:GlShapeMesh;
 }
 
@@ -119,8 +126,8 @@ class FlightWebGraphicsShaders
 	private static final spritePaints = new WeakMap<SpritePaint>();
 	private static final trianglePaints = new WeakMap<TrianglePaint>();
 	private static var shapeOwners:WeakMap<Graphics>;
-	private static final nearestInputs = new WeakMap<Map<Int, Texture2D>>();
-	private static final linearInputs = new WeakMap<Map<Int, Texture2D>>();
+	// Each input's textures by sampler state (filter, mip filter, wrap), as a draw may change them
+	private static final inputTextures = new WeakMap<Map<String, Texture2D>>();
 
 	public static function attach(shape:FlightShape, shader:Shader, matrix:Matrix):Void
 	{
@@ -133,8 +140,9 @@ class FlightWebGraphicsShaders
 		if (shader.__webPaintFragment == null)
 		{
 			final customVertex = shader.glVertexSource != null;
-			shader.__webPaintVertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, false) : FlightWebShaderSource.paintVertex;
-			shader.__webPaintFragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, false)
+			final precision = FlightWebShaderSource.webPrecision(shader);
+			shader.__webPaintVertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, false, precision) : FlightWebShaderSource.paintVertex;
+			shader.__webPaintFragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, false, precision)
 				: FlightWebShaderSource.paintFragment(shader.glFragmentSource);
 		}
 		paints.set(shape, {
@@ -329,7 +337,7 @@ class FlightWebGraphicsShaders
 			node.data.atlas = Textureatlas.createTextureAtlas();
 			QuadBatches.setQuadBatchTransformType(node, "matrix3x2");
 			QuadBatches.reserveQuadBatch(node, Std.int(Math.min(16384, count - first)));
-			batch = {firstQuad: first, batch: node, sources: null, slots: [], mesh: null};
+			batch = {firstQuad: first, batch: node, sources: null, slots: [], exact: [], uv: null, uvSize: null, mesh: null};
 			batches.push(batch);
 		}
 		final node = batch.batch;
@@ -338,7 +346,46 @@ class FlightWebGraphicsShaders
 		QuadBatches.resizeQuadBatch(node, slot + 1);
 		QuadBatches.setQuadBatchInstanceMatrix(node, slot, slot, a, b, c, d, tx, ty);
 		batch.slots.push(index);
+		for (value in [x, y, width, height, a, b, c, d, tx, ty]) batch.exact.push(value);
 		batch.mesh = null;
+		batch.uv = null;
+	}
+
+	// As OpenFL's Context3DGraphics: each corner's texture coordinate is the source rectangle edge divided by the
+	// texture size in double precision, rounded once on upload. Dividing in the shader instead rounds differently, and
+	// a pixel center that falls exactly on a texel edge then samples the texel on the other side.
+	private static function quadTextureCoordinates(batch:ShaderQuadBatch, width:Float, height:Float):Void
+	{
+		final size = width + "x" + height;
+		if (batch.uv != null && batch.uvSize == size) return;
+		if (batch.mesh == null) batch.mesh = quadMesh(batch);
+		final sources = batch.sources;
+		final uv = new Float32Array(sources.length);
+		final quads = sources.length >> 3;
+		if (quads * 10 == batch.exact.length)
+		{
+			for (quad in 0...quads)
+			{
+				final e = quad * 10, p = quad * 8;
+				final x = batch.exact[e], y = batch.exact[e + 1];
+				final u0 = x / width, v0 = y / height;
+				final u1 = (x + batch.exact[e + 2]) / width, v1 = (y + batch.exact[e + 3]) / height;
+				uv[p] = u0;
+				uv[p + 1] = v0;
+				uv[p + 2] = u1;
+				uv[p + 3] = v0;
+				uv[p + 4] = u0;
+				uv[p + 5] = v1;
+				uv[p + 6] = u1;
+				uv[p + 7] = v1;
+			}
+		}
+		else
+		{
+			for (index in 0...sources.length) uv[index] = sources[index] / ((index & 1) == 0 ? width : height);
+		}
+		batch.uv = uv;
+		batch.uvSize = size;
 	}
 
 	private static function quadMesh(batch:ShaderQuadBatch):GlShapeMesh
@@ -349,6 +396,8 @@ class FlightWebGraphicsShaders
 		batch.sources = new Float32Array(length);
 		final vertices = triangles.positions.subarray(0, length);
 		final indices = new Uint16Array(Std.int(triangles.indexCount));
+		// The expansion skips no quad when every slot produced four vertices, so quads and slots align.
+		final exactCorners = (Std.int(triangles.vertexCount) >> 2) * 10 == batch.exact.length;
 		for (quad in 0...(Std.int(triangles.vertexCount) >> 2))
 		{
 			final vertex = quad * 4;
@@ -364,6 +413,25 @@ class FlightWebGraphicsShaders
 				batch.sources[(vertex + 1) * 2 + lane] = triangles.uvs[(vertex + 1) * 3 + lane];
 				batch.sources[back] = triangles.uvs[(vertex + 3) * 3 + lane];
 				batch.sources[back + 2] = triangles.uvs[(vertex + 2) * 3 + lane];
+			}
+			// As OpenFL's Context3DGraphics: each corner is computed in double precision from the quad's
+			// transform and rounded once on upload. Flight stores the transform as 32-bit floats first, which
+			// moves an edge that falls on a half pixel to the other side of the pixel center.
+			if (exactCorners)
+			{
+				final e = quad * 10;
+				final w = batch.exact[e + 2], h = batch.exact[e + 3];
+				final a = batch.exact[e + 4], b = batch.exact[e + 5], c = batch.exact[e + 6], d = batch.exact[e + 7];
+				final tx = batch.exact[e + 8], ty = batch.exact[e + 9];
+				final p = vertex * 2;
+				vertices[p] = tx;
+				vertices[p + 1] = ty;
+				vertices[p + 2] = w * a + tx;
+				vertices[p + 3] = w * b + ty;
+				vertices[p + 4] = h * c + tx;
+				vertices[p + 5] = h * d + ty;
+				vertices[p + 6] = w * a + h * c + tx;
+				vertices[p + 7] = w * b + h * d + ty;
 			}
 			final offset = quad * 6;
 			indices[offset] = vertex;
@@ -605,14 +673,16 @@ class FlightWebGraphicsShaders
 				if (paint.texture != null && bitmap != null)
 				{
 					Texture.setTextureSource(paint.texture, bitmap);
-					GlContract.resolveGlTexture(state, paint.texture, hasTriangles, "srgb");
+					GlContract.resolveGlTexture(state, paint.texture, true, "srgb");
 				}
 				else GlContract.bindGlTextureRealization(state, null);
 				gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), width, height);
 				if (paint.fragment == BITMAP_FRAGMENT) gl.uniform1i(gl.getUniformLocation(program, "u_clipBitmap"), paint.clipBitmap ? 1 : 0);
 				if (hasQuads)
 				{
-					gl.uniform2f(gl.getUniformLocation(program, "u_openflQuadTextureSize"), width, height);
+					// The quad batches carry texture coordinates already divided by the texture size.
+					for (batch in paint.quads) quadTextureCoordinates(batch, width, height);
+					gl.uniform2f(gl.getUniformLocation(program, "u_openflQuadTextureSize"), 1, 1);
 				}
 				else if (!hasTriangles)
 				{
@@ -655,8 +725,9 @@ class FlightWebGraphicsShaders
 		if (shader.__webTileFragment == null)
 		{
 			final customVertex = shader.glVertexSource != null;
-			shader.__webTileVertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, true) : FlightWebShaderSource.paintVertex;
-			shader.__webTileFragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, true)
+			final precision = FlightWebShaderSource.webPrecision(shader);
+			shader.__webTileVertex = customVertex ? FlightWebShaderSource.displayVertex(shader.glVertexSource, true, precision) : FlightWebShaderSource.paintVertex;
+			shader.__webTileFragment = customVertex ? FlightWebShaderSource.displayFragment(shader.glFragmentSource, true, precision)
 				: FlightWebShaderSource.tileFragment(shader.glFragmentSource);
 		}
 		final vertex = shader.__webTileVertex;
@@ -668,7 +739,7 @@ class FlightWebGraphicsShaders
 			final inputs = getShaderTextures(shader, true);
 			final atlasInput = inputs.length == 0 ? "openfl_Texture" : inputs[0].name;
 			bindExtraTextures(state, program, inputs, 1);
-			GlContract.resolveGlTexture(state, sprite.data.texture, false, "srgb");
+			GlContract.resolveGlTexture(state, sprite.data.texture, true, "srgb");
 			gl.uniform1i(gl.getUniformLocation(program, atlasInput), 0);
 			gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), bitmap.width, bitmap.height);
 			gl.uniform3f(gl.getUniformLocation(program, "u_brushX"), 1 / bitmap.width, 0, paint.rect.x / bitmap.width);
@@ -705,23 +776,20 @@ class FlightWebGraphicsShaders
 
 	private static function getInputTexture(input:ShaderInput<BitmapData>):Texture2D
 	{
-		final linear = input.filter == LINEAR;
-		final cache = linear ? linearInputs : nearestInputs;
-		var variants = cache.get(input);
+		var variants = inputTextures.get(input);
 		if (variants == null)
 		{
-			variants = new Map<Int, Texture2D>();
-			cache.set(input, variants);
+			variants = new Map<String, Texture2D>();
+			inputTextures.set(input, variants);
 		}
+		final filter = input.filter ?? Context3DTextureFilter.NEAREST;
+		final mipFilter = input.mipFilter ?? Context3DMipFilter.MIPNONE;
 		final wrap = input.wrap ?? Context3DWrapMode.CLAMP;
-		final key:Int = cast wrap;
+		final key = FlightWebSampler.inputKey(filter, mipFilter, wrap);
 		var texture = variants.get(key);
 		if (texture == null)
 		{
-			final sampler = linear ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler();
-			sampler.wrapU = wrap == REPEAT || wrap == REPEAT_U_CLAMP_V ? cast "repeat" : cast "clamp-to-edge";
-			sampler.wrapV = wrap == REPEAT || wrap == CLAMP_U_REPEAT_V ? cast "repeat" : cast "clamp-to-edge";
-			texture = Texture.createTexture2D({sampler: sampler});
+			texture = Texture.createTexture2D({sampler: FlightWebSampler.forInput(filter, mipFilter, wrap)});
 			variants.set(key, texture);
 		}
 		return texture;
@@ -740,7 +808,7 @@ class FlightWebGraphicsShaders
 			if (bitmap != null)
 			{
 				Texture.setTextureSource(input.texture, bitmap);
-				GlContract.resolveGlTexture(state, input.texture, false, "srgb");
+				GlContract.resolveGlTexture(state, input.texture, true, "srgb");
 			}
 			else GlContract.bindGlTextureRealization(state, null);
 			gl.uniform1i(location, unit);
@@ -791,7 +859,38 @@ class FlightWebGraphicsShaders
 		return binding;
 	}
 
+	// As OpenFL's OpenGLRenderer.__getMatrix with PixelSnapping.AUTO, which Context3DGraphics and Context3DShape draw
+	// with: an unrotated, unscaled shape is drawn at its world translation rounded to whole pixels. Flight draws at the
+	// exact translation, so a quad at x.5 lands half a pixel from stock and rasterizes one column over.
 	private static function drawMeshBatch(state:GlRenderState, proxy:RenderProxy2D, meshes:Array<GlShapeMesh>, binding:DisplayShaderBinding,
+			values:Dynamic, onProgramBound:GlRenderState->Void, ?atlas:ShaderQuadBatch, ?triangle:ShaderTriangleMesh):Void
+	{
+		final t = proxy.transform2D;
+		final snap = t.b == 0 && t.c == 0 && t.a > 0.999 && t.a < 1.001 && t.d > 0.999 && t.d < 1.001;
+		if (!snap)
+		{
+			drawMeshBatchAt(state, proxy, meshes, binding, values, onProgramBound, atlas, triangle);
+			return;
+		}
+		final tx = t.tx;
+		final ty = t.ty;
+		t.tx = Math.round(tx);
+		t.ty = Math.round(ty);
+		try
+		{
+			drawMeshBatchAt(state, proxy, meshes, binding, values, onProgramBound, atlas, triangle);
+		}
+		catch (error:Dynamic)
+		{
+			t.tx = tx;
+			t.ty = ty;
+			throw error;
+		}
+		t.tx = tx;
+		t.ty = ty;
+	}
+
+	private static function drawMeshBatchAt(state:GlRenderState, proxy:RenderProxy2D, meshes:Array<GlShapeMesh>, binding:DisplayShaderBinding,
 			values:Dynamic, onProgramBound:GlRenderState->Void, ?atlas:ShaderQuadBatch, ?triangle:ShaderTriangleMesh):Void
 	{
 		if (binding.attributes.length == 0)
@@ -810,7 +909,7 @@ class FlightWebGraphicsShaders
 				for (attribute in binding.attributes)
 				{
 					if (attribute.name == "a_openflQuadSource")
-						uploadAttribute(gl, attribute, atlas.sources);
+						uploadAttribute(gl, attribute, atlas.uv != null ? atlas.uv : atlas.sources);
 					else if (attribute.name == "a_openflTriangleUVT")
 						uploadAttribute(gl, attribute, triangle.uvt);
 					else

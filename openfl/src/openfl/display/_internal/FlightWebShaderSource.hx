@@ -52,7 +52,15 @@ class FlightWebShaderSource
 		return convert(source, "in vec2 v_texCoord;\nuniform vec4 u_color;", "openfl_TextureCoordv = v_texCoord;", false, true);
 	}
 
-	public static function displayVertex(source:String, tile:Bool):String
+	// OpenFL's html5 Shader prefixes both stages with `precision mediump float;` (lowp for ShaderPrecision.FAST),
+	// not highp. Drivers that run mediump at 16 bits (Mesa) then round texture coordinates as stock does, so a custom
+	// shader's sampling follows the stock texels. Native targets keep highp, as stock picks it there.
+	public static function webPrecision(shader:openfl.display.Shader):String
+	{
+		return shader.precisionHint == openfl.display.ShaderPrecision.FAST ? "lowp" : "mediump";
+	}
+
+	public static function displayVertex(source:String, tile:Bool, precision:String = "highp"):String
 	{
 		final openflAttribute = ~/\battribute\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+openfl_(?:Alpha|ColorMultiplier|ColorOffset|Position|TextureCoord)\s*;/g;
 		final attribute = ~/\battribute\b/g;
@@ -67,7 +75,7 @@ class FlightWebShaderSource
 		translated = matrix.replace(translated, "");
 		translated = sample.replace(translated, "texture");
 		translated = main.replace(translated, "void openfl_vertexMain(");
-		return "#version 300 es\nprecision highp float;\n"
+		return "#version 300 es\nprecision " + precision + " float;\n"
 			+ "in vec2 a_position;\nuniform mat3 u_matrix;\nuniform vec3 u_brushX;\nuniform vec3 u_brushY;\nuniform vec4 u_color;\n"
 			+ "uniform vec4 openfl_ColorMultiplier;\nuniform vec4 openfl_ColorOffset;\n"
 			+ (tile ? "#define openfl_Alpha u_color.a\n" : "#define openfl_Alpha 1.0\n")
@@ -81,7 +89,7 @@ class FlightWebShaderSource
 			+ "  openfl_vertexMain();\n}\n";
 	}
 
-	public static function displayFragment(source:String, tile:Bool):String
+	public static function displayFragment(source:String, tile:Bool, precision:String = "highp"):String
 	{
 		final varying = ~/\bvarying\b/g;
 		final sample = ~/\btexture2D\b/g;
@@ -91,7 +99,7 @@ class FlightWebShaderSource
 		translated = sample.replace(translated, "texture");
 		translated = output.replace(translated, "openfl_fragmentColor");
 		translated = main.replace(translated, "void openfl_fragmentMain(");
-		return "#version 300 es\nprecision highp float;\nuniform vec4 u_color;\nout vec4 openfl_fragmentColor;\n"
+		return "#version 300 es\nprecision " + precision + " float;\nuniform vec4 u_color;\nout vec4 openfl_fragmentColor;\n"
 			+ translated + "\nvoid main() { openfl_fragmentMain();" + (tile ? "" : " openfl_fragmentColor *= u_color.a;") + " }";
 	}
 
