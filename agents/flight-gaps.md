@@ -5634,7 +5634,8 @@ lime-flight's tools copied every asset and rewrote an embedded entry to the copi
   appends `-std=c++11` after a group's own flags, so it cannot compile OpenAL Soft. hxcpp builds therefore link
   OpenAL Soft from the cached archive HashLink links (`lime._internal.flight.NativeToolkit`, which compiles with the group's
   `-std=c++20`; `NativeBindingBuild.ARCHIVED_FOR_CPP`). With an hxcpp that has `cxx_standard`, the toolkit group
-  could be built by hxcpp again.
+  could be built by hxcpp again. libhxcpp, the C++ toolchain pinned since 2026-12-31 (review-a14d081e; README, "The
+  C++ toolchain"), has `cxx_standard`; the archive route is kept, as it works on both.
 - **Capture only.** Playback stays on Flight's mixer and `lime_openal` stays undefined (12-19 ruling). The ALC calls
   that stock 8.4 adds for capture are carried: `captureOpenDevice`, `captureCloseDevice`, `captureStart`,
   `captureStop`, `captureSamples` with stock's buffer checks (#2748), `getStringList`, `isExtensionPresent`, and the
@@ -5903,7 +5904,8 @@ Result: `OpenGLTest` passes 36 of 36 cases (110 assertions, as stock) on HashLin
 does on HashLink. On hxcpp both pass 20 and then crash in `testGLObjectsStayRegisteredWhileOtherThreadsCollect`, a
 fault in hxcpp 4.3.2's collector when several threads force collections at once, reproduced without Lime or GL
 (`agents/lime-upstream.md`); with that case left out lime-flight passes the other 35 on hxcpp. Logs are in
-`evidence/opengl-b30` beside the repo.
+`evidence/opengl-b30` beside the repo. On libhxcpp 6.2.2, the pin since 2026-12-31, the case passes 10 of 10 runs
+alone on stock and on lime-flight (`agents/lime-upstream.md`).
 
 ## Lime 8.4 geolocation (2026-12-24)
 
@@ -6016,12 +6018,46 @@ on every target, including a first html5-only build, with no native build.
   bytes of the BMP and PackBits members.
 - **Custom SVG icons.** `lime/tools/flight/image-tool.mjs` builds `image-tool/ImageTool.hx` once (HashLink on x64,
   hxcpp elsewhere) against the Flight desktop package and the svg 1.2.0 library Lime builds `svg.n` from
-  (`lime/tools/vendor/svg`), cached by its sources, and runs `svg.n`'s `process` command. An html5 build uses a
-  cached package only: with none, it writes no favicon and names `lime rebuild linux`. The drawing is openfl-flight's
+  (`lime/tools/vendor/svg`), cached by its sources, and runs `svg.n`'s `process` command for desktop targets. The
+  drawing is openfl-flight's
   `Graphics`, so it matches stock as far as that does (below). Lime's default icon drawn this way against stock's
   `svg.n` (Cairo), after the command-order fix: at 192 px, 926 of 36,864 pixels differ by more than 8 levels and 92
   by more than 32, all at edges (anti-aliasing, and the tips of the outline's miter-limit-100 corners); at 32 px, 124
   and 9 of 1,024.
+- **Custom SVG favicons without a native build (review-6a54d8f3, 2026-12-31).** An html5 build
+  never builds or runs a native program for its icon: `image-tool.mjs` with `LIME_FLIGHT_IMAGE_TOOL_WEB=1` (set by
+  `FlightPlatform.writeIcons` for the favicon) runs `lime/tools/flight/svg-raster/SVGRaster.hx` in Haxe's interpreter
+  (`haxe --run`), with `svg.n`'s `process` arguments. It is the same svg library drawing into a Shape that is drawn
+  into a transparent white bitmap, over stand-ins (`svg-raster/stand`, on that classpath only): `openfl.geom` Point,
+  Rectangle and Matrix as stock's, `openfl.display` enums, Shape, Sprite, BitmapData, and a `Graphics` that records
+  the drawing in Flash's model (each fill's subpaths closed and filled even-odd, then its lines) for `RasterCanvas`, a
+  premultiplied rasteriser in Haxe with solid, linear and radial (focal point; pad, reflect, repeat) paint. Icons are
+  Lime tool output, where stock is the standard (review ruling, 2026-12-31), so it draws as stock's svg.n does through
+  Cairo, in the tools only (runtime drawing follows Flash and is unchanged):
+  - coverage from `TorCoverage`, a port of Cairo 1.18's `cairo-tor-scan-converter.c` (15 sub-rows at 1/256 px, exact
+    full rows, 24.8 fixed point, `GRID_AREA_TO_ALPHA`), even-odd for fills, non-zero for strokes;
+  - curves flattened by Cairo's `_cairo_spline_decompose` at its default tolerance (0.1 px) after
+    `CairoGraphics.quadraticCurveTo`'s cubic; stroked curves offset along the curve's own tangent at each point, as
+    `cairo-path-stroke-polygon.c` does, with a fan only past its cusp tolerance;
+  - round caps and joins from Cairo's pen (`_cairo_pen_vertices_needed` at tolerance 0.1); mitre and bevel joins; a
+    path back at its start keeps its caps, as stock's does;
+  - stock's Graphics cache clip: stock draws through a cache whose origin is the bounds' origin (`__inflateBounds`
+    with `__strokePadding`) rounded to a whole pixel, `ceil(size + 1)` wide and high (`Graphics.__update`), so an SVG
+    whose left or top edge lands at a fraction of .5 or more loses that edge's anti-aliased row or column, here too.
+  `format.gfx.GfxBytes` is replaced by its type alone, as the rasteriser never serialises. 0.34 s for a 192 px favicon,
+  2.8 s at 1024 px.
+  - Against stock 8.4.0's `svg.n`, premultiplied, at 16, 32, 192 and 256 px (44 images: Lime's and OpenFL's default
+    icons, HaxeFlixel's logos and demo icons, Flight's host-probe icon, the gate's feature SVG and a gradient test):
+    none has a pixel more than 10% off; 37 have none more than 4%, the other 7 at most 4 pixels (worst 18 levels), all
+    on straight stroke edges. Cairo strokes a path as one outline, where this unites a quad a segment with its joins;
+    the extra edges start inside pixel rows, so Cairo's converter samples a few rows exactly that this samples by
+    sub-row, or the reverse. Matching those would take a port of Cairo's polygon stroker. (The native image tool
+    above, on Lime's icon at 192 px: 926 pixels more than 8 levels, 92 more than 32.) `test/flight-app/check-svg-favicon.sh` (gate) updates an html5 project whose icon is
+    `test/flight-app/svg-icon/icon.svg` and compares its favicon with stock's (`test/fixtures/lime-8.4.0-svg-favicon.png`,
+    copied from stock's `lime update html5` by `svg-favicon.mjs capture`): no premultiplied channel more than 10
+    levels (4%) off (measured: 8). It also fails if the update starts a native build.
+  - Possible next step for review: the desktop icons could use the same rasteriser, which is closer to stock than the
+    native image tool and needs no native build; not done.
 - **FlightPlatform** writes them where stock's platforms do: the HTML5 favicon (linked from the page), Linux's
   `icon.png` beside the application, the Windows `obj/ApplicationMain.ico` and the macOS bundle's `icon.icns` named by
   `CFBundleIconFile`. Not done: embedding the `.ico` in a Windows executable (stock's resource script), see

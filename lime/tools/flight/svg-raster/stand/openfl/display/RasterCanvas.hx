@@ -74,64 +74,8 @@ class RasterCanvas
 
 	function fillPolygons(polygons:Array<Array<Float>>, evenOdd:Bool, paint:RasterPaint):Void
 	{
-		var minY = Math.POSITIVE_INFINITY, maxY = Math.NEGATIVE_INFINITY;
-		final edges:Array<Edge> = [];
-		for (polygon in polygons)
-		{
-			final count = polygon.length >> 1;
-			if (count < 2) continue;
-			for (i in 0...count)
-			{
-				final x0 = polygon[i * 2], y0 = polygon[i * 2 + 1];
-				final j = (i + 1) % count;
-				final x1 = polygon[j * 2], y1 = polygon[j * 2 + 1];
-				if (y0 == y1) continue;
-				edges.push(y0 < y1 ? {x0: x0, y0: y0, x1: x1, y1: y1, dir: 1} : {x0: x1, y0: y1, x1: x0, y1: y0, dir: -1});
-				minY = Math.min(minY, Math.min(y0, y1));
-				maxY = Math.max(maxY, Math.max(y0, y1));
-			}
-		}
-		if (edges.length == 0) return;
-		final rowStart = Std.int(Math.max(0, Math.floor(minY)));
-		final rowEnd = Std.int(Math.min(height, Math.ceil(maxY)));
-		final coverage = new haxe.ds.Vector<Float>(width + 1);
-		final crossings:Array<{x:Float, dir:Int}> = [];
-		for (row in rowStart...rowEnd)
-		{
-			for (i in 0...width + 1)
-				coverage[i] = 0;
-			var touched = false;
-			for (sub in 0...SUB)
-			{
-				final sy = row + (sub + 0.5) / SUB;
-				crossings.resize(0);
-				for (edge in edges)
-				{
-					if (sy < edge.y0 || sy >= edge.y1) continue;
-					crossings.push({x: edge.x0 + (sy - edge.y0) / (edge.y1 - edge.y0) * (edge.x1 - edge.x0), dir: edge.dir});
-				}
-				if (crossings.length < 2) continue;
-				crossings.sort((a, b) -> a.x < b.x ? -1 : a.x > b.x ? 1 : 0);
-				var winding = 0;
-				for (i in 0...crossings.length - 1)
-				{
-					winding += evenOdd ? 1 : crossings[i].dir;
-					final inside = evenOdd ? (winding & 1) == 1 : winding != 0;
-					if (!inside) continue;
-					final from = Math.max(0, crossings[i].x), to = Math.min(width, crossings[i + 1].x);
-					if (to <= from) continue;
-					touched = true;
-					addSpan(coverage, from, to, 1 / SUB);
-				}
-			}
-			if (!touched) continue;
-			for (x in 0...width)
-			{
-				final cover = Math.min(1, coverage[x]);
-				if (cover <= 0) continue;
-				blend(x, row, cover, paint);
-			}
-		}
+		// Cairo's coverage, so edges match stock's svg.n to the level
+		TorCoverage.render(polygons, evenOdd, width, height, (x, y, alpha) -> blend(x, y, alpha / 255, paint));
 	}
 
 	static function addSpan(coverage:haxe.ds.Vector<Float>, from:Float, to:Float, weight:Float):Void
@@ -224,64 +168,107 @@ class RasterCanvas
 
 	static function strokePolygons(line:RasterLine, path:Array<Float>):Array<Array<Float>>
 	{
-		final points:Array<Float> = [];
-		for (i in 0...path.length >> 1)
+		// The path holds x, y and a curve tangent (NaN off curves) a point. Points at one position form a vertex with the
+		// tangent it arrives with (its first point's) and the one it leaves with (its last point's)
+		final xs:Array<Float> = [], ys:Array<Float> = [], inX:Array<Float> = [], inY:Array<Float> = [], outX:Array<Float> = [],
+			outY:Array<Float> = [];
+		for (i in 0...path.length >> 2)
 		{
-			final x = path[i * 2], y = path[i * 2 + 1];
-			final n = points.length;
-			if (n >= 2 && Math.abs(points[n - 2] - x) < 1e-9 && Math.abs(points[n - 1] - y) < 1e-9) continue;
-			points.push(x);
-			points.push(y);
+			final x = path[i * 4], y = path[i * 4 + 1], tx = path[i * 4 + 2], ty = path[i * 4 + 3];
+			final n = xs.length;
+			if (n > 0 && Math.abs(xs[n - 1] - x) < 1e-9 && Math.abs(ys[n - 1] - y) < 1e-9)
+			{
+				if (!Math.isNaN(tx))
+				{
+					outX[n - 1] = tx;
+					outY[n - 1] = ty;
+					if (Math.isNaN(inX[n - 1]))
+					{
+						inX[n - 1] = tx;
+						inY[n - 1] = ty;
+					}
+				}
+				continue;
+			}
+			xs.push(x);
+			ys.push(y);
+			inX.push(tx);
+			inY.push(ty);
+			outX.push(tx);
+			outY.push(ty);
 		}
-		final count = points.length >> 1;
+		final count = xs.length;
 		final half = line.width / 2;
 		final polygons:Array<Array<Float>> = [];
 		if (count < 2)
 		{
-			if (count == 1 && line.caps == ROUND) polygons.push(circle(points[0], points[1], half));
+			if (count == 1 && line.caps == ROUND) polygons.push(circle(xs[0], ys[0], half));
 			return polygons;
 		}
-		// A path that returns to its first point is still two ends with caps, as OpenFL's Cairo stroke draws it: only
-		// the corners between its segments are joined
-		final closed = false;
+		// Unit directions each vertex arrives and leaves with: its curve tangent, else the chord
+		final chord = (i:Int) -> {
+			final dx = xs[i + 1] - xs[i], dy = ys[i + 1] - ys[i];
+			final l = Math.sqrt(dx * dx + dy * dy);
+			[dx / l, dy / l];
+		};
+		final unit = (x:Float, y:Float) -> {
+			final l = Math.sqrt(x * x + y * y);
+			[x / l, y / l];
+		};
+		final leaving = [for (i in 0...count) i < count - 1 ? (Math.isNaN(outX[i]) ? chord(i) : unit(outX[i], outY[i])) : null];
+		final arriving = [for (i in 0...count) i > 0 ? (Math.isNaN(inX[i]) ? chord(i - 1) : unit(inX[i], inY[i])) : null];
 		for (i in 0...count - 1)
 		{
-			var x0 = points[i * 2], y0 = points[i * 2 + 1], x1 = points[i * 2 + 2], y1 = points[i * 2 + 3];
-			final length = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
-			final ux = (x1 - x0) / length, uy = (y1 - y0) / length;
-			if (!closed && line.caps == SQUARE)
+			var x0 = xs[i], y0 = ys[i], x1 = xs[i + 1], y1 = ys[i + 1];
+			final u = chord(i);
+			// Off curves the quad is the segment's; on one, each end is offset along its own normal, as Cairo's stroker
+			// offsets the flattened points of a curve
+			var n0 = Math.isNaN(outX[i]) || Math.isNaN(inX[i + 1]) ? u : leaving[i];
+			var n1 = Math.isNaN(outX[i]) || Math.isNaN(inX[i + 1]) ? u : arriving[i + 1];
+			if (line.caps == SQUARE)
 			{
 				if (i == 0)
 				{
-					x0 -= ux * half;
-					y0 -= uy * half;
+					x0 -= n0[0] * half;
+					y0 -= n0[1] * half;
 				}
 				if (i == count - 2)
 				{
-					x1 += ux * half;
-					y1 += uy * half;
+					x1 += n1[0] * half;
+					y1 += n1[1] * half;
 				}
 			}
-			final nx = -uy * half, ny = ux * half;
-			polygons.push(oriented([x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny]));
+			polygons.push(oriented([x0 - n0[1] * half, y0 + n0[0] * half, x1 - n1[1] * half, y1 + n1[0] * half,
+				x1 + n1[1] * half, y1 - n1[0] * half, x0 + n0[1] * half, y0 - n0[0] * half]));
 		}
-		if (!closed && line.caps == ROUND)
+		// A path that returns to its first point is still two ends with caps, as OpenFL's Cairo stroke draws it: only
+		// the corners between its segments are joined
+		if (line.caps == ROUND)
 		{
-			polygons.push(circle(points[0], points[1], half));
-			polygons.push(circle(points[(count - 1) * 2], points[(count - 1) * 2 + 1], half));
+			polygons.push(circle(xs[0], ys[0], half));
+			polygons.push(circle(xs[count - 1], ys[count - 1], half));
 		}
-		final joinStart = closed ? 0 : 1;
-		for (i in joinStart...count - 1)
+		// Cairo's stroker fans a curve's turn only where it is sharper than its cusp tolerance (round, tolerance 0.1)
+		var cusp = 1 - 0.1 / half;
+		cusp = cusp * cusp * 2 - 1;
+		for (i in 1...count - 1)
 		{
-			final prev = i == 0 ? count - 2 : i - 1;
-			final x = points[i * 2], y = points[i * 2 + 1];
+			final a = arriving[i], b = leaving[i];
+			final within = !Math.isNaN(inX[i]) && inX[i] == outX[i] && inY[i] == outY[i];
+			if (within)
+			{
+				// The previous point's tangent against this one's, as spline_to compares the faces
+				final previous = Math.isNaN(outX[i - 1]) ? a : leaving[i - 1];
+				if (previous[0] * a[0] + previous[1] * a[1] < cusp) polygons.push(circle(xs[i], ys[i], half));
+				continue;
+			}
 			switch (line.joints)
 			{
 				case ROUND:
-					polygons.push(circle(x, y, half));
+					polygons.push(circle(xs[i], ys[i], half));
 				default:
-					final ax = points[prev * 2], ay = points[prev * 2 + 1], bx = points[i * 2 + 2], by = points[i * 2 + 3];
-					polygons.push(join(ax, ay, x, y, bx, by, half, line.joints == MITER ? line.miterLimit : 0));
+					polygons.push(join(xs[i] - a[0], ys[i] - a[1], xs[i], ys[i], xs[i] + b[0], ys[i] + b[1], half,
+						line.joints == MITER ? line.miterLimit : 0));
 			}
 		}
 		return polygons;
@@ -330,10 +317,30 @@ class RasterCanvas
 		return oriented(wedge);
 	}
 
+	// Cairo's pen (cairo-pen.c), which its stroker draws round caps and joins from: as many vertices as the tolerance
+	// (0.1) needs (_cairo_pen_vertices_needed), at angles 2 pi i / n from the x axis, each offset in 24.8 fixed point
 	static function circle(x:Float, y:Float, radius:Float):Array<Float>
 	{
-		final steps = Std.int(Math.max(12, Math.min(64, radius * 4)));
-		return oriented([for (i in 0...steps * 2) i % 2 == 0 ? x + Math.cos(Math.PI * 2 * (i >> 1) / steps) * radius : y + Math.sin(Math.PI * 2 * (i >> 1) / steps) * radius]);
+		var steps:Int;
+		final tolerance = 0.1;
+		if (tolerance >= 4 * radius) steps = 1;
+		else if (tolerance >= radius) steps = 4;
+		else
+		{
+			final divisor = Math.acos(1 - tolerance / radius);
+			steps = divisor == 0 ? 4 : Math.ceil(2 * Math.PI / divisor);
+			if (steps % 2 == 1) steps++;
+			if (steps < 4) steps = 4;
+		}
+		if (steps < 3) return [];
+		final points:Array<Float> = [];
+		for (i in 0...steps)
+		{
+			final theta = 2 * Math.PI * i / steps;
+			points.push(x + Math.round(radius * Math.cos(theta) * 256) / 256);
+			points.push(y + Math.round(radius * Math.sin(theta) * 256) / 256);
+		}
+		return oriented(points);
 	}
 
 	// Counter-clockwise in screen space, so non-zero filling unites the pieces
