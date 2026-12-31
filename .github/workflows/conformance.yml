@@ -41,9 +41,13 @@ jobs:
             libxtst-dev libasound2-dev libpulse-dev mesa-vulkan-drivers libegl-mesa0 libgl1-mesa-dri xvfb xauth
           rustup show active-toolchain || rustup default stable
 
-      - name: Install hxcpp
+      # As stock Lime's CI does: libhxcpp, at the version pinned in .libhxcpp-version, with hxcpp pointed at it
+      - name: Install libhxcpp
         if: matrix.target == 'cpp'
-        run: haxelib install hxcpp 4.3.2 --quiet
+        run: |
+          haxelib install libhxcpp "$(cat .libhxcpp-version)" --quiet
+          haxelib run libhxcpp setup
+          node scripts/check-libhxcpp-pin.mjs
 
       - name: Install the libraries
         run: |

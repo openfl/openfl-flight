@@ -19,7 +19,8 @@ build Flight's library. CMake, which only SDL's source build uses, is fetched at
 install it. Before compiling anything, the build checks these and lists every missing one with the command that
 installs it. HashLink builds need no HashLink installed: as stock Lime does, lime-flight builds HashLink from its
 source (in `lime/native/hashlink`) the first time and copies it beside the application (Lime's config value
-`HL_PATH` names another HashLink build). hxcpp builds need the hxcpp haxelib.
+`HL_PATH` names another HashLink build). hxcpp builds need the hxcpp haxelib; `lime setup`, below, installs
+libhxcpp and points hxcpp at it, as stock Lime 8.4.0's does (see [The C++ toolchain](#the-c-toolchain)).
 
 Clone openfl-flight, and flight-hx at the commit in [lime/tools/flight/flight-pin.mjs](lime/tools/flight/flight-pin.mjs)
 (`flightHxCommit`), and prepare flight-hx's Node packages and its locked Flight source:
@@ -80,6 +81,24 @@ Nothing else is set up by hand:
 
 openfl declares lime and flight as its dependencies, and lime declares flight, as stock OpenFL depends on Lime;
 both use Flight's bindings directly as well.
+
+### The C++ toolchain
+
+`lime setup` installs the newest libhxcpp from lib.haxe.org and runs its setup, which points the `hxcpp` haxelib at
+it for every project on the machine, as stock Lime 8.4.0's setup does (`haxelib run libhxcpp off` goes back to stock
+hxcpp). The gate and CI build C++ on libhxcpp at the version in [.libhxcpp-version](.libhxcpp-version), set up the
+same way, and `node scripts/check-libhxcpp-pin.mjs` stops a gate run on any other hxcpp:
+
+```sh
+haxelib install libhxcpp "$(cat .libhxcpp-version)"
+haxelib run libhxcpp setup
+```
+
+The pin is the newest libhxcpp on lib.haxe.org, so that the gate tests what setup gives users. When a newer one is
+released, moving the pin is a deliberate change: update `.libhxcpp-version`, re-capture the stock C++ results the
+gate compares with (the Lime unit suite's `test/harness/lime/stock/lime-8.4.0-cpp.log` and the OpenFL suite's
+`test/harness/openfl-suite/stock/9.5.3-stock-cpp.json`) and run the gate. The HaxeFlixel check builds its stock
+reference in each run with the same hxcpp.
 
 ### Without the lime tools
 
