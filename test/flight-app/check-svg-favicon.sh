@@ -1,7 +1,7 @@
 #!/bin/sh
-# An html5 project whose icon is a custom SVG, updated through lime-flight's tools: its favicon must be drawn like
-# stock Lime 8.4.0's (svg-favicon.mjs, against stock's favicon of the same SVG), without building or running a native
-# program: the update must not start the image tool's native build or the Flight desktop package's.
+# A project whose icon is a custom SVG, updated through lime-flight's tools: its html5 favicon, and on Linux its
+# icon.png for C++ and HashLink, must be drawn like stock Lime 8.4.0's (svg-favicon.mjs, against stock's files for the
+# same SVG). The html5 update must not build or run a native program: not the Flight desktop package's build.
 # Usage: check-svg-favicon.sh
 set -eu
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -36,4 +36,12 @@ if grep -q "Building lime-flight's image tool\|Building Flight's library\|Flight
 fi
 grep -q '<link rel="shortcut icon" type="image/png" href="./favicon.png">' Export/html5/bin/index.html \
 	|| { echo "FAIL the html5 page does not link its favicon"; exit 1; }
+# Desktop icons draw the same way: Linux's icon.png on C++ and HashLink, against stock's
+if [ "$(uname -s)" = Linux ]; then
+	for target in linux "linux -hl"; do
+		# shellcheck disable=SC2086
+		HAXELIB_PATH="$work/.haxelib" haxelib run lime update $target -nocolor > "$work/update.log" 2>&1 \
+			|| { cat "$work/update.log"; echo "FAIL lime update $target"; exit 1; }
+	done
+fi
 node "$repo/test/flight-app/svg-favicon.mjs" check Export

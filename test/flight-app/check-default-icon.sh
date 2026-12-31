@@ -48,3 +48,9 @@ mkdir -p Export/windows/obj Export/mac/bin/IconCapture.app/Contents/Resources
 grep -q '<link rel="shortcut icon" type="image/png" href="./favicon.png">' Export/html5/bin/index.html \
 	|| { echo "FAIL the html5 page does not link its favicon"; exit 1; }
 node "$repo/test/flight-app/default-icon.mjs" check Export
+# A HashLink update writes the same icon.png as the C++ one checked above
+if [ "$host" = linux ]; then
+	HAXELIB_PATH="$work/.haxelib" haxelib run lime update linux -hl -nocolor
+	cmp -s Export/hl/bin/icon.png Export/linux/bin/icon.png || { echo "FAIL the HashLink icon.png differs from the C++ one"; exit 1; }
+	echo "PASS HashLink icon.png matches"
+fi
