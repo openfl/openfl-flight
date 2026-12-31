@@ -299,9 +299,9 @@ class FlightPlatform extends PlatformTarget
 	}
 
 	/**
-		The Flight package the application compiles against. The browser takes the registered flight haxelib, the
-		flight-hx clone itself. A native build takes Flight's desktop package from lime-flight's tools
-		(lime/tools/flight/flight-native.mjs), which builds it once from that clone and caches it: -Dflight_native=<dir>
+		The Flight package the application compiles against. The browser takes the registered flight haxelib (the flight
+		0.8.0 release or a flight-hx clone at its tag). A native build takes Flight's desktop package from lime-flight's tools
+		(lime/tools/flight/flight-native.mjs), which builds it once from flight-hx (flight-producer.mjs) and caches it: -Dflight_native=<dir>
 		names a prebuilt package instead, as does a flight haxelib registered to a desktop package.
 	**/
 	function sdk():String
@@ -368,13 +368,13 @@ class FlightPlatform extends PlatformTarget
 	}
 
 	/**
-		lime rebuild linux (and lime rebuild hl): builds Flight's desktop package again from the registered flight-hx
-		clone, as Lime's rebuilds its native library, with the HashLink adapter where HashLink's headers are found
+		lime rebuild linux (and lime rebuild hl): builds Flight's desktop package again from flight-hx (the registered
+		clone, or lime-flight's copy for the flight release), as Lime's rebuilds its native library, with the HashLink adapter where HashLink's headers are found
 	**/
 	public static function rebuildNativeFlight(hashLink:Bool):Void
 	{
 		final library = Haxelib.getPath(new Haxelib("flight"), false);
-		if (library == null || library == "") Log.error("Register the flight-hx clone with haxelib dev flight <flight-hx clone>");
+		if (library == null || library == "") Log.error("Install Flight's bindings with haxelib install flight 0.8.0 (or register a flight-hx clone at its 0.8.0 tag with haxelib dev flight <clone>)");
 		final flight = FileSystem.exists(Path.combine(library, "haxelib.json")) ? library : Path.directory(library);
 		if (isDesktopPackage(flight))
 		{

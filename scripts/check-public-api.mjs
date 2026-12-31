@@ -600,7 +600,8 @@ function signatureShapes(signatures) {
 
 async function collectTypeScript(root) {
   if (!process.env.FLIGHT_HX_ROOT) throw new Error('Set FLIGHT_HX_ROOT for the pinned TypeScript parser.');
-  const { default: ts } = await import(pathToFileURL(path.join(process.env.FLIGHT_HX_ROOT, 'node_modules/typescript/lib/typescript.js')));
+  const flightHx = (await import('./flight-hx-tree.mjs')).flightHxTree(path.resolve(process.env.FLIGHT_HX_ROOT));
+  const { default: ts } = await import(pathToFileURL(path.join(flightHx, 'node_modules/typescript/lib/typescript.js')));
   const surface = {};
   for (const file of publicFiles(root, '.d.ts')) {
     const text = readFileSync(file, 'utf8');

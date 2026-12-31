@@ -1,7 +1,12 @@
 // The Flight build this library targets. Apps are built against a Flight package of this version
-// from flight-hx at this commit, which pins Flight at flightSourceCommit.
+// from flight-hx at this commit (its release tag), which pins Flight at flightSourceCommit.
 export const flightPackageVersion = '0.8.0';
-export const flightHxCommit = '9c79f1b1b3b92fa1e8b5325ff4e27898ade3fd66';
+export const flightHxTag = '0.8.0';
+export const flightHxCommit = 'daaf753ce3ebc3d4fc1479a1c38f569984611f34';
+export const flightHxRepository = 'https://github.com/flighthq/flight-hx';
+// flight-producer.mjs bindingsHash of flight-hx at flightHxCommit, which the flight 0.8.0 haxelib on lib.haxe.org
+// holds byte for byte: its lib/ and generated/externs.
+export const flightBindingsHash = 'd5145056f71aa1a8f3530fefa33052cb9c7dc4af837805b1b4ca79b08ae99ee7';
 export const flightSourceCommit = '5b2a561c5ce5b31dd3b176a5ab6b5e246d9cf603';
 // [Flight source file(s), patch path relative to lime/] applied when bundling Flight's ESM sources.
 export const webSourcePatches = [

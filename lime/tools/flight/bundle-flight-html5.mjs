@@ -4,19 +4,18 @@ import path from 'node:path';
 import { withHaxeRuntime } from './flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from './flight-web-bundle.mjs';
 import { flightHxCommit as expected } from './flight-pin.mjs';
+import { flightProducer } from './flight-producer.mjs';
 
 const [entry, output] = process.argv.slice(2).map(filename => path.resolve(filename));
 if (!entry || !output) throw new Error("Pass the generated Haxe source and bundled module paths");
-// The Flight-hx clone: FLIGHT_HX_ROOT, or the registered flight haxelib, which is that clone
-const flight = path.resolve(process.env.FLIGHT_HX_ROOT ?? registeredFlight());
-const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: flight, encoding: 'utf8' });
-const status = spawnSync('git', ['status', '--porcelain'], { cwd: flight, encoding: 'utf8' });
-if (head.status !== 0) throw new Error(`${flight} is not a Flight-hx clone: register one with haxelib dev flight <flight-hx clone>, or set FLIGHT_HX_ROOT`);
-if (head.stdout.trim() !== expected) {
-  throw new Error(`The Flight-hx clone ${flight} is at ${head.stdout.trim()}; openfl-flight needs ${expected}. ` +
-    `Run git -C ${flight} checkout ${expected}, then npm ci and npm run rehydrate there.`);
+// The registered flight haxelib (or FLIGHT_HX_ROOT): a flight 0.8.0 release, whose flight-hx tools and Flight source
+// lime-flight fetches into its cache once, or a flight-hx clone at the 0.8.0 tag, used as it is (flight-producer.mjs)
+const registered = path.resolve(process.env.FLIGHT_HX_ROOT ?? registeredFlight());
+const flight = flightProducer(registered, { fetch: true, web: true, rebuildCommand: 'lime build html5' });
+if (flight === registered) {
+  const status = spawnSync('git', ['status', '--porcelain'], { cwd: flight, encoding: 'utf8' });
+  if (status.status !== 0 || status.stdout.trim()) throw new Error(`The Flight-hx clone ${flight} has local changes; the build needs it clean at ${expected}`);
 }
-if (status.status !== 0 || status.stdout.trim()) throw new Error(`The Flight-hx clone ${flight} has local changes; the build needs it clean at ${expected}`);
 const bundleFlightJs = await createOpenflFlightBundler(flight);
 const temporary = mkdtempSync(path.join(path.dirname(output), '.flight-bundle-'));
 try {

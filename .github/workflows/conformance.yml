@@ -7,8 +7,8 @@ on:
 
 # The compatibility harness (test/harness/README.md) against the fixtures captured from stock OpenFL 9.5.3 with
 # Lime 8.4.0, on the three targets Flight 0.8.0 runs: HashLink and hxcpp through lime-flight's tools, and Chromium
-# (ESM). Each job installs as README.md's "Get started" does: openfl and lime from this checkout, and flight from
-# flight-hx at the commit lime/tools/flight/flight-pin.mjs names. The full gate (test/flight-app/gate.sh) also needs
+# (ESM). Each job installs as README.md's "Get started" does: openfl and lime from this checkout, and flight 0.8.0
+# from lib.haxe.org (lime/tools/flight/flight-pin.mjs). The full gate (test/flight-app/gate.sh) also needs
 # the pinned stock suites and references and runs locally.
 
 jobs:
@@ -51,13 +51,12 @@ jobs:
 
       - name: Install the libraries
         run: |
-          commit=$(node --input-type=module -e "import { flightHxCommit } from './lime/tools/flight/flight-pin.mjs'; console.log(flightHxCommit)")
-          git clone https://github.com/flighthq/flight-hx.git "$RUNNER_TEMP/flight-hx"
-          git -C "$RUNNER_TEMP/flight-hx" checkout --detach "$commit"
-          (cd "$RUNNER_TEMP/flight-hx" && npm ci && npm run rehydrate)
+          # As the README: Flight's bindings from lib.haxe.org; lime-flight fetches flight-hx's tools and Flight's source
+          # at the pinned tag into its cache on the first build (lime/tools/flight/flight-producer.mjs)
+          version=$(node --input-type=module -e "import { flightPackageVersion } from './lime/tools/flight/flight-pin.mjs'; console.log(flightPackageVersion)")
+          haxelib install flight "$version" --quiet
           haxelib dev openfl "$GITHUB_WORKSPACE/openfl"
           haxelib dev lime "$GITHUB_WORKSPACE/lime"
-          haxelib dev flight "$RUNNER_TEMP/flight-hx"
 
       - name: Check the public APIs and Flight patches
         if: matrix.target == 'hl'

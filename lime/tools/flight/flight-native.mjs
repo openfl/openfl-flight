@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { flightHxCommit, flightPackageVersion, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches } from './flight-pin.mjs';
+import { checkFlightBindings, flightProducer } from './flight-producer.mjs';
 import { ensureCMake, markCacheUsed, preflight, pruneUnusedCache } from './flight-toolchain.mjs';
 import { hashLinkInclude, hashLinkRuntime } from './hashlink-runtime.mjs';
 
@@ -42,7 +43,9 @@ try {
 
 async function ensure() {
   const flight = path.resolve(option('--flight') ?? libraryPath('flight'));
-  checkFlightHx(flight);
+  // The registered flight's bindings are flight 0.8.0's, a release or a clone; the flight-hx tree that builds Flight is
+  // resolved (and fetched, for a release) only when a build runs
+  checkFlightBindings(flight);
   // flight-hx's platform names (tools/native/host-profile.mjs): Flight's library builds for the machine the tools run on
   const platform = { linux: { x64: 'Linux64', arm64: 'LinuxArm64' }, darwin: { x64: 'Mac64', arm64: 'MacArm64' }, win32: { x64: 'Windows64' } }[process.platform]?.[process.arch];
   if (!platform) throw new Error(`lime-flight's tools build Flight's library on Linux (x64, arm64), macOS (x64, arm64) and Windows (x64); this is ${process.platform} ${process.arch}`);
@@ -54,7 +57,7 @@ async function ensure() {
   // Flight's HashLink adapter compiles against HashLink's headers from lime/native/hashlink, so they key it too
   // On Linux SDL's backends compile against the vendored system headers (build-flight-desktop.mjs), so they key it too
   const systemHeaders = process.platform === 'linux' ? ['sdl-headers', 'audio-headers'].flatMap(name => files(path.join(host, 'native/thirdparty', name))) : [];
-  for (const file of [...files(path.join(host, 'native/flight')), ...systemHeaders, path.join(hashLinkInclude, 'hl.h'), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-pin.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'tools/flight', name))].sort()) {
+  for (const file of [...files(path.join(host, 'native/flight')), ...systemHeaders, path.join(hashLinkInclude, 'hl.h'), ...['build-flight-desktop.mjs', 'flight-native.mjs', 'flight-pin.mjs', 'flight-producer.mjs', 'flight-toolchain.mjs'].map(name => path.join(host, 'tools/flight', name))].sort()) {
     hash.update(path.relative(host, file) + '\0');
     hash.update(readFileSync(file));
   }
@@ -83,12 +86,13 @@ async function ensure() {
   // Every tool is checked before anything compiles; CMake (SDL's source build only) is the pinned one, fetched once
   preflight({ hashLink: needHashLink });
   const cmake = await ensureCMake();
+  const producer = flightProducer(flight, { fetch: true, rebuildCommand });
   mkdirSync(cache, { recursive: true });
   const building = `${directory}.building-${process.pid}`;
   rmSync(building, { recursive: true, force: true });
   const started = Date.now();
   process.stderr.write(`Building Flight's library for openfl-flight (${key}): Flight's release profile, which takes several minutes the first time.\n`);
-  const result = spawnSync(process.execPath, [path.join(host, 'tools/flight/build-flight-desktop.mjs'), flight, headers ?? '-', building, '--allow-network', '--release'],
+  const result = spawnSync(process.execPath, [path.join(host, 'tools/flight/build-flight-desktop.mjs'), producer, headers ?? '-', building, '--allow-network', '--release'],
     { stdio: ['ignore', process.stderr, process.stderr], env: { ...process.env, CMAKE: cmake } });
   if (result.status !== 0) {
     rmSync(building, { recursive: true, force: true });
@@ -133,22 +137,6 @@ function protect(directory) {
   for (const file of files(directory)) {
     const mode = statSync(file).mode;
     if (mode & 0o222) chmodSync(file, mode & ~0o222);
-  }
-}
-
-// The registered flight-hx must be the pinned commit, with its Flight dependency rehydrated at the pinned source.
-function checkFlightHx(flight) {
-  const manifest = path.join(flight, 'haxelib.json');
-  if (!existsSync(manifest)) throw new Error(`No flight-hx clone at ${flight}: run haxelib dev flight <flight-hx clone>`);
-  const commit = git(flight, ['rev-parse', 'HEAD']);
-  if (commit !== flightHxCommit) {
-    throw new Error(`The registered flight-hx (${flight}) is at ${commit ?? 'an unknown commit'}; lime-flight needs ${flightHxCommit}. ` +
-      `Run git -C ${flight} checkout ${flightHxCommit}, then npm ci and npm run rehydrate there.`);
-  }
-  if (!existsSync(path.join(flight, 'node_modules/esbuild'))) throw new Error(`flight-hx's npm packages are missing: run npm ci in ${flight}, then ${rebuildCommand}`);
-  const source = git(path.join(flight, '.dependencies/flight'), ['rev-parse', 'HEAD']);
-  if (source !== flightSourceCommit) {
-    throw new Error(`flight-hx's Flight source (${flight}/.dependencies/flight) is at ${source ?? 'nothing'}; it needs ${flightSourceCommit}. Run npm run rehydrate in ${flight}.`);
   }
 }
 
@@ -224,12 +212,6 @@ function libraryPath(name) {
   const result = spawnSync('haxelib', ['libpath', name], { encoding: 'utf8' });
   if (result.status !== 0 || !result.stdout.trim()) throw new Error(`The ${name} haxelib is not registered: run haxelib dev ${name} <path>`);
   return result.stdout.trim();
-}
-
-function git(directory, gitArgs) {
-  if (!existsSync(directory)) return null;
-  const result = spawnSync('git', ['-C', directory, ...gitArgs], { encoding: 'utf8' });
-  return result.status === 0 ? result.stdout.trim() : null;
 }
 
 function run(command, commandArgs) {

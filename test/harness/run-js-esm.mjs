@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { withHaxeRuntime } from '../../lime/tools/flight/flight-esm-runtime.mjs';
 import { createOpenflFlightBundler } from '../../lime/tools/flight/flight-web-bundle.mjs';
-import { flightHxCommit as expectedFlight, flightPackageVersion } from '../../scripts/flight-source-patches.mjs';
+import { flightHxCommit as expectedFlight, flightHxTree, flightPackageVersion } from '../../scripts/flight-source-patches.mjs';
 
 const adapter = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -17,10 +17,10 @@ for (let index = 2; index < process.argv.length; index += 2) {
     throw new Error('Usage: node test/harness/run-js-esm.mjs --flight-root <checkout> [--out-dir <dir>] [--package <groups>] [--scenario <names>] [--browser <chromium executable>]');
   options.set(flag, process.argv[index + 1]);
 }
-const flight = path.resolve(options.get('--flight-root') ?? process.env.FLIGHT_HX_ROOT ?? '');
 const browser = options.get('--browser');
 const output = path.resolve(adapter, options.get('--out-dir') ?? (browser ? 'build/test/harness-browser' : 'build/test/harness-esm'));
 if (!options.has('--flight-root') && !process.env.FLIGHT_HX_ROOT) throw new Error('Provide --flight-root or FLIGHT_HX_ROOT');
+const flight = flightHxTree(path.resolve(options.get('--flight-root') ?? process.env.FLIGHT_HX_ROOT));
 
 function run(command, args, cwd, logFile) {
   const result = spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });

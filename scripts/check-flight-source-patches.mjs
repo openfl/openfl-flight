@@ -3,11 +3,11 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { flightHxCommit, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches, webSourcePatches } from './flight-source-patches.mjs';
+import { flightHxCommit, flightHxTree, flightSourceCommit, nativeManifestPatches, nativeOverlayPatches, webSourcePatches } from './flight-source-patches.mjs';
 
 const [flightHxPath] = process.argv.slice(2);
-if (!flightHxPath) throw new Error('Pass the pinned Flight-hx checkout.');
-const flightHx = path.resolve(flightHxPath);
+if (!flightHxPath) throw new Error('Pass the flight haxelib: the flight 0.8.0 release or a flight-hx clone at its tag.');
+const flightHx = flightHxTree(path.resolve(flightHxPath));
 const openfl = path.resolve(import.meta.dirname, '..');
 const git = (directory, ...args) => execFileSync('git', args, { cwd: directory, encoding: 'utf8' });
 const manifest = JSON.parse(readFileSync(path.join(flightHx, 'patches/flight/manifest.json'), 'utf8'));

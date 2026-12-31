@@ -13,7 +13,7 @@ library with; `test/`, `scripts/` and `agents/` serve the whole repository. See
 
 ## Get started
 
-You need Haxe 4.3 (with Neko, which its installers include), Node.js and Git. A Linux build also needs Rust
+You need Haxe 4.3 (with Neko, which its installers include), Node.js and Git, and npm for html5 builds. A Linux build also needs Rust
 (through rustup, from <https://rustup.rs>) and a C and C++ compiler with make the first time, when lime-flight's tools
 build Flight's library. CMake, which only SDL's source build uses, is fetched at a pinned version and cached; you need not
 install it. Before compiling anything, the build checks these and lists every missing one with the command that
@@ -22,23 +22,23 @@ source (in `lime/native/hashlink`) the first time and copies it beside the appli
 `HL_PATH` names another HashLink build). hxcpp builds need the hxcpp haxelib; `lime setup`, below, installs
 libhxcpp and points hxcpp at it, as stock Lime 8.4.0's does (see [The C++ toolchain](#the-c-toolchain)).
 
-Clone openfl-flight, and flight-hx at the commit in [lime/tools/flight/flight-pin.mjs](lime/tools/flight/flight-pin.mjs)
-(`flightHxCommit`), and prepare flight-hx's Node packages and its locked Flight source:
+Install Flight's Haxe bindings, flight 0.8.0, from lib.haxe.org, clone openfl-flight, and register its two libraries:
 
 ```sh
+haxelib install flight 0.8.0
 git clone https://github.com/flighthq/openfl-flight
-git clone https://github.com/flighthq/flight-hx
-git -C flight-hx checkout 9c79f1b1b3b92fa1e8b5325ff4e27898ade3fd66
-(cd flight-hx && npm ci && npm run rehydrate)
-```
-
-Register the three libraries:
-
-```sh
 haxelib dev openfl "$PWD/openfl-flight/openfl"
 haxelib dev lime "$PWD/openfl-flight/lime"
-haxelib dev flight "$PWD/flight-hx"
 ```
+
+lime-flight builds its own Flight library (Flight with this repository's patches), not the one the flight haxelib
+ships, so the first build also fetches flight-hx's build tools at its 0.8.0 tag, with Git, and Flight's source at the
+commit flight-hx pins, into lime-flight's cache. An html5 build then installs flight-hx's Node packages there once
+with `npm ci` (for esbuild, its bundler), so it needs npm too; desktop builds need no Node packages. lime-flight checks
+the flight haxelib's bindings by content against
+[lime/tools/flight/flight-pin.mjs](lime/tools/flight/flight-pin.mjs), and stops with the command to run when they are
+not flight 0.8.0's. A flight-hx clone at the 0.8.0 tag (`haxelib dev flight <clone>`, after `npm ci` and
+`npm run rehydrate` there) works the same way and is used as it is.
 
 Install the `lime` and `openfl` commands as stock Lime and OpenFL do (each asks before installing its command, and
 prints the commands to run by hand if you answer no). As with `haxelib dev` copies of stock Lime and OpenFL, setup
@@ -66,9 +66,10 @@ lime test linux
 
 Nothing else is set up by hand:
 
-- **The browser** compiles against the flight-hx clone's bindings and bundles its locked Flight source.
+- **The browser** compiles against the flight haxelib's bindings and bundles Flight's source at the commit flight-hx
+  pins, from lime-flight's copy of flight-hx (or the registered clone).
 - **Linux** links Flight's desktop library. The first Linux build of a pin builds it, with Flight's release profile,
-  from the registered flight-hx and openfl-flight's patches, into `lime/.native/` in the openfl-flight clone
+  from lime-flight's copy of flight-hx (or the registered clone) and openfl-flight's patches, into `lime/.native/` in the openfl-flight clone
   (ignored by Git). Later builds reuse it until the pin, the patches or the build scripts change. Pass
   `-Dflight_native=<dir>` to use a prebuilt Flight desktop package instead. `lime rebuild linux` (`lime rebuild hl` for
   the HashLink adapter) builds it again, as stock Lime's rebuilds its native library.
@@ -77,7 +78,8 @@ Nothing else is set up by hand:
 - **Settings** come from the project, `-D` defines and Lime's config (`lime config NAME value`), as stock Lime's do:
   Lime's config values `FLIGHT_NATIVE_CACHE` and `FLIGHT_NATIVE_JOBS` (`lime config FLIGHT_NATIVE_CACHE <dir>`), or
   else `-Dflight_native_cache` and `-Dflight_native_jobs`, set where and how many at once the HashLink bindings' vendored libraries compile.
-- **A wrong pin** stops the build with the commit the flight-hx clone has and the one it needs.
+- **A wrong flight** stops the build: a flight haxelib whose bindings are not flight 0.8.0's, or a flight-hx clone at
+  another commit, with the command that fixes it.
 
 openfl declares lime and flight as its dependencies, and lime declares flight, as stock OpenFL depends on Lime;
 both use Flight's bindings directly as well.
