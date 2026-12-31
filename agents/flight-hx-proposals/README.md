@@ -15,6 +15,10 @@ The files are in three sets, laid out as they would sit in flight-hx:
 - `blocked/lib/flight/host/`: 19 files that call native functions Flight does
   not export yet.
 
+`compile-time.md` proposes two flight-hx changes that would shorten every Haxe
+compile against it: not hashing the artifacts again on every compile, and
+splitting `flight.nativeapi` into smaller modules. Both are measured there.
+
 ## Taking the ready set
 
 From this directory, into a flight-hx checkout at `211d540c`:
