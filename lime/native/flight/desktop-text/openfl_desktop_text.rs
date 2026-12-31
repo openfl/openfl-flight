@@ -83,7 +83,11 @@ pub extern "C" fn openfl_desktop_text_create(host: *mut crate::FfiTextHostHandle
             }
         }
         let context = flight_sdk::text::contract::create_text_layout_context(shaper);
-        Box::into_raw(Box::new(crate::ffi_node_from_concrete_2d(flight_sdk::create_rich_text(Some(context)))))
+        let text = flight_sdk::create_rich_text(Some(context));
+        // Aligned lines start on whole pixels, as OpenFL's TextEngine and Flash place them (Flight patch
+        // lime/native/flight/text-alignment)
+        flight_sdk::set_rich_text_alignment_pixel_snap(&text, true);
+        Box::into_raw(Box::new(crate::ffi_node_from_concrete_2d(text)))
     })
     .unwrap_or(std::ptr::null_mut())
 }

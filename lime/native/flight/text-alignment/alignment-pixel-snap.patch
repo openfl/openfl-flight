@@ -1,0 +1,486 @@
+diff --git a/crates/flight-scene2d-gl/src/gl_rich_text.rs b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+index 13060087..97e3a901 100644
+--- a/crates/flight-scene2d-gl/src/gl_rich_text.rs
++++ b/crates/flight-scene2d-gl/src/gl_rich_text.rs
+@@ -458,6 +458,7 @@ fn layout_rich_text(
+             width: data.width as f32,
+             word_wrap: Some(data.word_wrap),
+             wrapped_trailing_whitespace: Some(data.wrapped_trailing_whitespace),
++            alignment_pixel_snap: Some(data.alignment_pixel_snap),
+         },
+     );
+     return result;
+diff --git a/crates/flight-scene2d-gl/src/gl_text_label.rs b/crates/flight-scene2d-gl/src/gl_text_label.rs
+index eb77dbbb..86daeb48 100644
+--- a/crates/flight-scene2d-gl/src/gl_text_label.rs
++++ b/crates/flight-scene2d-gl/src/gl_text_label.rs
+@@ -193,6 +193,7 @@ pub fn draw_gl_text_label(state: &mut GlRenderState, render_proxy: &RenderProxy2
+                 width: field_width as f32,
+                 word_wrap: None,
+                 wrapped_trailing_whitespace: Some(data.wrapped_trailing_whitespace),
++                alignment_pixel_snap: Some(data.alignment_pixel_snap),
+             },
+         );
+ 
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs b/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
+index acf330c8..16b303c7 100644
+--- a/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_rich_text.rs
+@@ -486,6 +486,7 @@ fn layout_rich_text(
+             width: (if data.word_wrap { data.width } else { 10000.0 }).min(max_logical) as f32,
+             word_wrap: Some(data.word_wrap),
+             wrapped_trailing_whitespace: Some(data.wrapped_trailing_whitespace),
++            alignment_pixel_snap: Some(data.alignment_pixel_snap),
+         },
+     );
+ }
+diff --git a/crates/flight-scene2d-wgpu/src/wgpu_text_label.rs b/crates/flight-scene2d-wgpu/src/wgpu_text_label.rs
+index 0d134d1f..feb0cf77 100644
+--- a/crates/flight-scene2d-wgpu/src/wgpu_text_label.rs
++++ b/crates/flight-scene2d-wgpu/src/wgpu_text_label.rs
+@@ -199,6 +199,7 @@ pub fn draw_wgpu_text_label(
+                 width: field_width as f32,
+                 word_wrap: None,
+                 wrapped_trailing_whitespace: Some(source.data.wrapped_trailing_whitespace),
++                alignment_pixel_snap: Some(source.data.alignment_pixel_snap),
+             },
+         );
+ 
+diff --git a/crates/flight-text/src/lib.rs b/crates/flight-text/src/lib.rs
+index f9e600b5..4a4fba68 100644
+--- a/crates/flight-text/src/lib.rs
++++ b/crates/flight-text/src/lib.rs
+@@ -115,6 +115,7 @@ pub use contract::set_rich_text_text_color;
+ pub use contract::set_rich_text_vertical_align;
+ pub use contract::set_rich_text_width;
+ pub use contract::set_rich_text_word_wrap;
++pub use contract::set_rich_text_alignment_pixel_snap;
+ pub use contract::set_rich_text_wrapped_trailing_whitespace;
+ pub use contract::set_text_label_auto_size;
+ pub use contract::set_text_label_format;
+diff --git a/crates/flight-text/src/rich_text.rs b/crates/flight-text/src/rich_text.rs
+index 5e6e1791..bfbccafc 100644
+--- a/crates/flight-text/src/rich_text.rs
++++ b/crates/flight-text/src/rich_text.rs
+@@ -133,6 +133,7 @@ pub fn initialize_rich_text_data(out: &mut RichTextData) {
+     out.width = 100.0;
+     out.word_wrap = false;
+     out.wrapped_trailing_whitespace = TextWrappedTrailingWhitespace::Hang;
++    out.alignment_pixel_snap = false;
+ }
+ 
+ pub fn initialize_text_field_signals(out: &mut TextFieldSignals) {
+@@ -223,6 +224,7 @@ pub fn build_rich_text_layout_params(
+         },
+         word_wrap: Some(source.data.word_wrap),
+         wrapped_trailing_whitespace: Some(source.data.wrapped_trailing_whitespace),
++        alignment_pixel_snap: Some(source.data.alignment_pixel_snap),
+     };
+ }
+ 
+@@ -857,6 +859,14 @@ pub fn set_rich_text_wrapped_trailing_whitespace(
+     }
+ }
+ 
++/// Sets whether centered and right-aligned lines start on a whole pixel (TS
++/// `setRichTextAlignmentPixelSnap`), as Flash and OpenFL place them.
++pub fn set_rich_text_alignment_pixel_snap(source: &Ref<RichText>, value: bool) {
++    if set_if_changed(source, |data| &mut data.alignment_pixel_snap, value) {
++        invalidate_rich_text_content_and_bounds(source);
++    }
++}
++
+ fn set_scroll(source: &Ref<RichText>, scroll_h: Option<f64>, scroll_v: Option<f64>) {
+     let (previous_scroll_h, previous_scroll_v, changed) = {
+         let mut source = source.write().unwrap();
+diff --git a/crates/flight-text/src/text_label.rs b/crates/flight-text/src/text_label.rs
+index 53cead6a..bdeeecc4 100644
+--- a/crates/flight-text/src/text_label.rs
++++ b/crates/flight-text/src/text_label.rs
+@@ -93,6 +93,7 @@ pub fn initialize_text_label_data(out: &mut TextLabelData) {
+     out.vertical_align = TextVerticalAlign::Top;
+     out.width = 100.0;
+     out.wrapped_trailing_whitespace = TextWrappedTrailingWhitespace::Hang;
++    out.alignment_pixel_snap = false;
+ }
+ 
+ pub fn append_text_label_string(source: &Ref<TextLabel>, value: &str) {
+@@ -146,6 +147,7 @@ fn build_text_label_layout_params(
+         width: data.width as f32,
+         word_wrap: None,
+         wrapped_trailing_whitespace: Some(data.wrapped_trailing_whitespace),
++        alignment_pixel_snap: Some(data.alignment_pixel_snap),
+     });
+ }
+ 
+diff --git a/crates/flight-text/src/types.rs b/crates/flight-text/src/types.rs
+index d9c1c0b4..1f62cc82 100644
+--- a/crates/flight-text/src/types.rs
++++ b/crates/flight-text/src/types.rs
+@@ -74,6 +74,8 @@ pub struct TextLabelData {
+     /// What spaces at an automatic wrap do. Passed to layout like RichText's, but a label never
+     /// wraps automatically today, so it has no visual effect on a label.
+     pub wrapped_trailing_whitespace: TextWrappedTrailingWhitespace,
++    /// Whether centered and right-aligned lines start on a whole pixel. Off by default.
++    pub alignment_pixel_snap: bool,
+ }
+ 
+ pub struct TextLabelRuntime {
+@@ -166,6 +168,8 @@ pub struct RichTextData {
+     /// What spaces at an automatic wrap do: hang past the wrap edge (the default) or stay on the
+     /// line. Passed to layout; a line ended by an explicit break is unaffected.
+     pub wrapped_trailing_whitespace: TextWrappedTrailingWhitespace,
++    /// Whether centered and right-aligned lines start on a whole pixel. Off by default.
++    pub alignment_pixel_snap: bool,
+ }
+ 
+ pub struct RichTextRuntime {
+@@ -300,6 +304,7 @@ impl Default for TextLabelData {
+             vertical_align: TextVerticalAlign::Top,
+             width: 100.0,
+             wrapped_trailing_whitespace: TextWrappedTrailingWhitespace::Hang,
++            alignment_pixel_snap: false,
+         };
+     }
+ }
+@@ -392,6 +397,7 @@ impl Default for RichTextData {
+             width: 100.0,
+             word_wrap: false,
+             wrapped_trailing_whitespace: TextWrappedTrailingWhitespace::Hang,
++            alignment_pixel_snap: false,
+         };
+     }
+ }
+diff --git a/crates/flight-textlayout/src/sugar_tests.rs b/crates/flight-textlayout/src/sugar_tests.rs
+index e3f4a278..2e7570ee 100644
+--- a/crates/flight-textlayout/src/sugar_tests.rs
++++ b/crates/flight-textlayout/src/sugar_tests.rs
+@@ -55,6 +55,7 @@ fn params() -> TextLayoutParams {
+         width: 100.0,
+         word_wrap: None,
+         wrapped_trailing_whitespace: None,
++        alignment_pixel_snap: None,
+     };
+ }
+ 
+diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
+index 6c9efd69..edef57f7 100644
+--- a/crates/flight-textlayout/src/text_layout.rs
++++ b/crates/flight-textlayout/src/text_layout.rs
+@@ -93,6 +93,7 @@ fn apply_alignment(
+     justification: TextJustification,
+     paragraph_last_lines: &HashSet<usize>,
+     text: &[u16],
++    pixel_snap: bool,
+ ) {
+     for group in groups.iter_mut() {
+         let line_width = line_widths.get(group.line_index).copied().unwrap_or(0.0);
+@@ -126,6 +127,8 @@ fn apply_alignment(
+             }
+             _ => 0.0,
+         };
++        // JavaScript's Math.round: halves round up
++        let shift = if pixel_snap { (shift + 0.5).floor() } else { shift };
+         if shift != 0.0 {
+             group.offset_x += shift;
+         }
+@@ -267,6 +270,7 @@ pub fn compute_text_layout(out: &mut TextLayoutResult, params: &TextLayoutParams
+         params.justification.unwrap_or(TextJustification::InterWord),
+         &paragraph_last_lines,
+         &text,
++        params.alignment_pixel_snap.unwrap_or(false),
+     );
+     apply_vertical_alignment(
+         &mut out.groups,
+diff --git a/crates/flight-textlayout/src/types.rs b/crates/flight-textlayout/src/types.rs
+index 74860eac..e80c81b6 100644
+--- a/crates/flight-textlayout/src/types.rs
++++ b/crates/flight-textlayout/src/types.rs
+@@ -70,6 +70,9 @@ pub struct TextLayoutGroupRun {
+ 
+ #[derive(Clone)]
+ pub struct TextLayoutParams {
++    /// Puts a centered or right-aligned line's start on a whole pixel: the alignment shift is
++    /// rounded, as Flash and OpenFL's TextEngine place aligned lines. Off by default.
++    pub alignment_pixel_snap: Option<bool>,
+     pub auto_size: Option<TextAutoSize>,
+     pub border: Option<bool>,
+     pub direction: Option<TextDirection>,
+diff --git a/crates/flight-textlayout/tests/common.rs b/crates/flight-textlayout/tests/common.rs
+index c027e064..cbfca7b4 100644
+--- a/crates/flight-textlayout/tests/common.rs
++++ b/crates/flight-textlayout/tests/common.rs
+@@ -69,6 +69,7 @@ pub fn single_range_params(text: &str, width: f32) -> TextLayoutParams {
+         width,
+         word_wrap: None,
+         wrapped_trailing_whitespace: None,
++        alignment_pixel_snap: None,
+     };
+ }
+ 
+diff --git a/crates/flight-textlayout/tests/text_layout_test.rs b/crates/flight-textlayout/tests/text_layout_test.rs
+index 39a869c9..1cf9a6b1 100644
+--- a/crates/flight-textlayout/tests/text_layout_test.rs
++++ b/crates/flight-textlayout/tests/text_layout_test.rs
+@@ -513,6 +513,22 @@ mod compute_text_layout {
+         assert_eq!(result.groups[0].offset_x, 40.0);
+     }
+ 
++    #[test]
++    fn rounds_centered_and_right_aligned_shifts_when_alignment_pixel_snap_is_on() {
++        let mut center = base_format();
++        center.align = Some(TextFormatAlign::Center);
++        let mut params = params_with_format("hi", 101.0, center);
++        assert_eq!(do_layout(params.clone()).groups[0].offset_x, 40.5);
++        params.alignment_pixel_snap = Some(true);
++        assert_eq!(do_layout(params).groups[0].offset_x, 41.0);
++        let mut right = base_format();
++        right.align = Some(TextFormatAlign::Right);
++        let mut params = params_with_format("hi", 100.5, right);
++        assert_eq!(do_layout(params.clone()).groups[0].offset_x, 78.5);
++        params.alignment_pixel_snap = Some(true);
++        assert_eq!(do_layout(params).groups[0].offset_x, 79.0);
++    }
++
+     #[test]
+     fn places_a_20px_right_aligned_text_at_offset_x_78() {
+         let mut format = base_format();
+diff --git a/packages/scene2d-canvas/src/canvasRichText.ts b/packages/scene2d-canvas/src/canvasRichText.ts
+index bf893165..7d4329a6 100644
+--- a/packages/scene2d-canvas/src/canvasRichText.ts
++++ b/packages/scene2d-canvas/src/canvasRichText.ts
+@@ -126,6 +126,7 @@ function layoutAndPaintCanvasRichText(
+     verticalAlign: data.autoSize === 'none' ? data.verticalAlign : 'top',
+     wordWrap: data.wordWrap,
+     wrappedTrailingWhitespace: data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: data.alignmentPixelSnap,
+   });
+   const fieldW = computeTextBoundsWidth(data, result);
+   const fieldH = computeTextBoundsHeight(data, result);
+diff --git a/packages/scene2d-canvas/src/canvasTextLabel.ts b/packages/scene2d-canvas/src/canvasTextLabel.ts
+index fe24a9a0..7ffbc3a4 100644
+--- a/packages/scene2d-canvas/src/canvasTextLabel.ts
++++ b/packages/scene2d-canvas/src/canvasTextLabel.ts
+@@ -76,6 +76,7 @@ export function drawCanvasTextLabel(state: CanvasRenderState, proxy: RenderProxy
+       measure,
+       verticalAlign: source.data.autoSize === 'none' ? source.data.verticalAlign : 'top',
+       wrappedTrailingWhitespace: source.data.wrappedTrailingWhitespace,
++      alignmentPixelSnap: source.data.alignmentPixelSnap,
+     });
+ 
+     if (textData !== null) textData.lastContentId = version;
+diff --git a/packages/scene2d-dom/src/domRichText.ts b/packages/scene2d-dom/src/domRichText.ts
+index d098cc47..db3621a1 100644
+--- a/packages/scene2d-dom/src/domRichText.ts
++++ b/packages/scene2d-dom/src/domRichText.ts
+@@ -110,6 +110,7 @@ function drawDomRichTextField(state: DomRenderState, renderProxy: RenderProxy2D)
+     verticalAlign: source.data.autoSize === 'none' ? source.data.verticalAlign : 'top',
+     wordWrap,
+     wrappedTrailingWhitespace: source.data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: source.data.alignmentPixelSnap,
+   });
+   const fieldW = computeTextBoundsWidth(source.data, result);
+   const fieldH = computeTextBoundsHeight(source.data, result);
+diff --git a/packages/scene2d-dom/src/domTextLabel.ts b/packages/scene2d-dom/src/domTextLabel.ts
+index acbf4116..3c86e931 100644
+--- a/packages/scene2d-dom/src/domTextLabel.ts
++++ b/packages/scene2d-dom/src/domTextLabel.ts
+@@ -76,6 +76,7 @@ export function drawDomTextLabel(state: DomRenderState, renderProxy: RenderProxy
+     measure,
+     verticalAlign: source.data.autoSize === 'none' ? source.data.verticalAlign : 'top',
+     wrappedTrailingWhitespace: source.data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: source.data.alignmentPixelSnap,
+   });
+ 
+   let divWidth = 0;
+diff --git a/packages/scene2d-gl/src/glRichText.ts b/packages/scene2d-gl/src/glRichText.ts
+index 2b7ee135..a362c959 100644
+--- a/packages/scene2d-gl/src/glRichText.ts
++++ b/packages/scene2d-gl/src/glRichText.ts
+@@ -260,6 +260,7 @@ function layoutRichText(
+     verticalAlign: data.autoSize === 'none' ? data.verticalAlign : 'top',
+     wordWrap: data.wordWrap,
+     wrappedTrailingWhitespace: data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: data.alignmentPixelSnap,
+   });
+   return result;
+ }
+diff --git a/packages/scene2d-gl/src/glTextLabel.ts b/packages/scene2d-gl/src/glTextLabel.ts
+index 43138647..b422702d 100644
+--- a/packages/scene2d-gl/src/glTextLabel.ts
++++ b/packages/scene2d-gl/src/glTextLabel.ts
+@@ -129,6 +129,7 @@ export function drawGlTextLabel(state: GlRenderState, renderProxy: RenderProxy2D
+       measure,
+       verticalAlign: source.data.autoSize === 'none' ? source.data.verticalAlign : 'top',
+       wrappedTrailingWhitespace: source.data.wrappedTrailingWhitespace,
++      alignmentPixelSnap: source.data.alignmentPixelSnap,
+     });
+ 
+     textData.lastContentId = version;
+diff --git a/packages/scene2d-wgpu/src/wgpuRichText.ts b/packages/scene2d-wgpu/src/wgpuRichText.ts
+index 77a65e0a..863b4be1 100644
+--- a/packages/scene2d-wgpu/src/wgpuRichText.ts
++++ b/packages/scene2d-wgpu/src/wgpuRichText.ts
+@@ -256,6 +256,7 @@ function layoutRichText(
+     width: Math.min(data.wordWrap ? data.width : 10000, maxLogical),
+     wordWrap: data.wordWrap,
+     wrappedTrailingWhitespace: data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: data.alignmentPixelSnap,
+   });
+   return result;
+ }
+diff --git a/packages/scene2d-wgpu/src/wgpuTextLabel.ts b/packages/scene2d-wgpu/src/wgpuTextLabel.ts
+index 552bd6aa..f4c3d654 100644
+--- a/packages/scene2d-wgpu/src/wgpuTextLabel.ts
++++ b/packages/scene2d-wgpu/src/wgpuTextLabel.ts
+@@ -133,6 +133,7 @@ export function drawWgpuTextLabel(state: WgpuRenderState, renderProxy: RenderPro
+       measure,
+       verticalAlign: source.data.autoSize === 'none' ? source.data.verticalAlign : 'top',
+       wrappedTrailingWhitespace: source.data.wrappedTrailingWhitespace,
++      alignmentPixelSnap: source.data.alignmentPixelSnap,
+     });
+ 
+     textData.lastContentId = version;
+diff --git a/packages/text/src/richText.ts b/packages/text/src/richText.ts
+index d0c9e656..3f1e3d7d 100644
+--- a/packages/text/src/richText.ts
++++ b/packages/text/src/richText.ts
+@@ -77,6 +77,7 @@ export function buildRichTextLayoutParams(source: Readonly<TextLabel>, measure:
+     width: data.wordWrap ? data.width : 10000,
+     wordWrap: data.wordWrap,
+     wrappedTrailingWhitespace: data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: data.alignmentPixelSnap,
+   };
+ }
+ 
+@@ -596,6 +597,14 @@ export function setRichTextWrappedTrailingWhitespace(source: RichText, value: Te
+   invalidateNodeLocalBounds(source);
+ }
+ 
++// Sets whether centered and right-aligned lines start on a whole pixel, as Flash and OpenFL place them.
++export function setRichTextAlignmentPixelSnap(source: RichText, value: boolean): void {
++  if (source.data.alignmentPixelSnap === value) return;
++  source.data.alignmentPixelSnap = value;
++  invalidateRichTextContent(source);
++  invalidateNodeLocalBounds(source);
++}
++
+ const defaultMethods: Partial<MethodsOf<RichTextRuntime>> = {
+   computeLocalBoundsRectangle: computeRichTextLocalBoundsRectangle,
+ };
+diff --git a/packages/text/src/textLabel.ts b/packages/text/src/textLabel.ts
+index ba90cf7c..5cf56ecb 100644
+--- a/packages/text/src/textLabel.ts
++++ b/packages/text/src/textLabel.ts
+@@ -35,6 +35,7 @@ function buildTextLabelLayoutParams(source: Readonly<TextLabel>, measure: TextMe
+     verticalAlign: data.autoSize === 'none' ? data.verticalAlign : 'top',
+     width: data.width,
+     wrappedTrailingWhitespace: data.wrappedTrailingWhitespace,
++    alignmentPixelSnap: data.alignmentPixelSnap,
+   };
+ }
+ 
+@@ -120,6 +121,7 @@ export function initializeTextLabelData(out: EntityConstruction<TextLabelData>):
+   out.verticalAlign = 'top';
+   out.width = 100;
+   out.wrappedTrailingWhitespace = 'hang';
++  out.alignmentPixelSnap = false;
+ }
+ 
+ export function setTextLabelAutoSize(source: TextLabel, value: TextAutoSize): void {
+diff --git a/packages/text/src/types.ts b/packages/text/src/types.ts
+index 4a5af81b..752d585c 100644
+--- a/packages/text/src/types.ts
++++ b/packages/text/src/types.ts
+@@ -19,6 +19,8 @@ import type {
+ // when that changes; under 'fixed' it rasterizes once at rasterScale device pixels per unit and the
+ // node transform stretches it.
+ export interface TextLabelData extends Node2DData {
++  // Whether centered and right-aligned lines start on a whole pixel (see TextLayoutParams). Off by default.
++  alignmentPixelSnap: boolean;
+   antialiasing: GlyphAntialiasing;
+   autoSize: TextAutoSize;
+   fractionalPositioning: boolean;
+diff --git a/packages/textlayout/src/textLayout.test.ts b/packages/textlayout/src/textLayout.test.ts
+index b58b1ee5..56604b9a 100644
+--- a/packages/textlayout/src/textLayout.test.ts
++++ b/packages/textlayout/src/textLayout.test.ts
+@@ -429,6 +429,16 @@ describe('computeTextLayout', () => {
+     const result = doLayout(paramsWithFormat('hi', 100.0, format));
+     expect(result.groups[0].offsetX).toEqual(40.0);
+   });
++  it('rounds centered and right aligned shifts when alignmentPixelSnap is on', () => {
++    const center = baseFormat();
++    center.align = 'center';
++    expect(doLayout(paramsWithFormat('hi', 101.0, center)).groups[0].offsetX).toEqual(40.5);
++    expect(doLayout({ ...paramsWithFormat('hi', 101.0, center), alignmentPixelSnap: true }).groups[0].offsetX).toEqual(41.0);
++    const right = baseFormat();
++    right.align = 'right';
++    expect(doLayout(paramsWithFormat('hi', 100.5, right)).groups[0].offsetX).toEqual(78.5);
++    expect(doLayout({ ...paramsWithFormat('hi', 100.5, right), alignmentPixelSnap: true }).groups[0].offsetX).toEqual(79.0);
++  });
+   it('places a 20px right aligned text at offset x 78', () => {
+     let format = baseFormat();
+     format.align = 'right';
+diff --git a/packages/textlayout/src/textLayout.ts b/packages/textlayout/src/textLayout.ts
+index 8ceb65c0..a2562bfa 100644
+--- a/packages/textlayout/src/textLayout.ts
++++ b/packages/textlayout/src/textLayout.ts
+@@ -36,6 +36,7 @@ export function computeTextLayout(out: TextLayoutResult, params: TextLayoutParam
+     formatRanges,
+     width,
+     measure,
++    alignmentPixelSnap = false,
+     wordWrap = false,
+     multiline = false,
+     autoSize = 'none',
+@@ -82,7 +83,16 @@ export function computeTextLayout(out: TextLayoutResult, params: TextLayoutParam
+   writeLineMetrics(out, out.groups);
+ 
+   // Alignment shifts require knowing per-line widths first.
+-  applyAlignment(out.groups, width, out.lineWidths, direction, justification, _paragraphLastLines, text);
++  applyAlignment(
++    out.groups,
++    width,
++    out.lineWidths,
++    direction,
++    justification,
++    _paragraphLastLines,
++    text,
++    alignmentPixelSnap,
++  );
+ 
+   // Vertical alignment shifts the whole block within the container height, so it needs the final
+   // content height (out.textHeight) computed by writeLineMetrics above.
+@@ -707,6 +717,7 @@ function applyAlignment(
+   justification: TextJustification,
+   paragraphLastLines: ReadonlySet<number>,
+   text: string,
++  pixelSnap: boolean,
+ ): void {
+   for (const g of groups) {
+     const lineW = lineWidths[g.lineIndex];
+@@ -733,6 +744,7 @@ function applyAlignment(
+       // Justify is applied per-line across groups on the same line; handled below.
+     }
+ 
++    if (pixelSnap) shift = Math.round(shift);
+     if (shift !== 0) g.offsetX += shift;
+   }
+ 
+diff --git a/packages/textlayout/src/types.ts b/packages/textlayout/src/types.ts
+index 3c92f7e8..15b8c6a7 100644
+--- a/packages/textlayout/src/types.ts
++++ b/packages/textlayout/src/types.ts
+@@ -58,6 +58,11 @@ export interface TextLayoutGroupRun {
+ }
+ 
+ export interface TextLayoutParams {
++  /**
++   * Puts a centered or right-aligned line's start on a whole pixel: the alignment shift is rounded, as
++   * Flash and OpenFL's TextEngine place aligned lines. Off by default, which keeps the exact shift.
++   */
++  alignmentPixelSnap?: boolean;
+   autoSize?: TextAutoSize;
+   border?: boolean;
+   /** Base writing direction; resolves the `start`/`end` alignment aliases. */
