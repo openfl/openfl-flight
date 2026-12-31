@@ -111,8 +111,8 @@ class ImageHelper
 		var temp = System.getTemporaryFile(".png");
 
 		#if (lime_flight || lime_flight_tools)
-		// lime-flight ships no svg.n: its image tool draws the SVG with the same svg library and drawing, built once
-		// against lime-flight's native library (lime/tools/flight/image-tool.mjs)
+		// lime-flight ships no svg.n: its image tool draws the SVG with the same svg library in Haxe's interpreter
+		// (lime/tools/flight/image-tool.mjs)
 		try
 		{
 			var tool = Path.combine(Haxelib.getPath(new Haxelib("lime")), "tools/flight/image-tool.mjs");

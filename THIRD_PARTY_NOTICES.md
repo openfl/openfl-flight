@@ -67,7 +67,7 @@ SOFTWARE.
 
 lime-flight's tools carry the `svg` haxelib 1.2.0 (https://github.com/openfl/svg, `format/svg`, `format/gfx` and
 `format/SVG.hx`, unchanged) in `lime/tools/vendor/svg`, as Lime's release builds its `svg.n` from it: the helper that
-draws SVG icons (`lime/tools/flight/image-tool`) renders them through it. MIT, Copyright (c) 2013-2026 Joshua
+draws SVG icons (`lime/tools/flight/svg-raster`) renders them through it. MIT, Copyright (c) 2013-2026 Joshua
 Granick and other SVG contributors; the license is in `lime/tools/vendor/svg/LICENSE.md`.
 
 ## CrossByte

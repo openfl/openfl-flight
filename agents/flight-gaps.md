@@ -6016,17 +6016,9 @@ on every target, including a first html5-only build, with no native build.
   compares a project's favicon, Linux `icon.png`, Windows `ApplicationMain.ico` and macOS `icon.icns` with the
   fixture captured from stock's (`test/fixtures/lime-8.4.0-default-icon.json`): decoded pixels of PNG members, raw
   bytes of the BMP and PackBits members.
-- **Custom SVG icons.** `lime/tools/flight/image-tool.mjs` builds `image-tool/ImageTool.hx` once (HashLink on x64,
-  hxcpp elsewhere) against the Flight desktop package and the svg 1.2.0 library Lime builds `svg.n` from
-  (`lime/tools/vendor/svg`), cached by its sources, and runs `svg.n`'s `process` command for desktop targets. The
-  drawing is openfl-flight's
-  `Graphics`, so it matches stock as far as that does (below). Lime's default icon drawn this way against stock's
-  `svg.n` (Cairo), after the command-order fix: at 192 px, 926 of 36,864 pixels differ by more than 8 levels and 92
-  by more than 32, all at edges (anti-aliasing, and the tips of the outline's miter-limit-100 corners); at 32 px, 124
-  and 9 of 1,024.
-- **Custom SVG favicons without a native build (review-6a54d8f3, 2026-12-31).** An html5 build
-  never builds or runs a native program for its icon: `image-tool.mjs` with `LIME_FLIGHT_IMAGE_TOOL_WEB=1` (set by
-  `FlightPlatform.writeIcons` for the favicon) runs `lime/tools/flight/svg-raster/SVGRaster.hx` in Haxe's interpreter
+- **Custom SVG icons without a native build (review-6a54d8f3 and review-32da440e, 2026-12-31).** No target builds
+  or runs a native program for an icon: `lime/tools/flight/image-tool.mjs`, called for `svg.n`'s `process` command by
+  `ImageHelper.rasterizeSVG` (desktop icons and the html5 favicon alike), runs `lime/tools/flight/svg-raster/SVGRaster.hx` in Haxe's interpreter
   (`haxe --run`), with `svg.n`'s `process` arguments. It is the same svg library drawing into a Shape that is drawn
   into a transparent white bitmap, over stand-ins (`svg-raster/stand`, on that classpath only): `openfl.geom` Point,
   Rectangle and Matrix as stock's, `openfl.display` enums, Shape, Sprite, BitmapData, and a `Graphics` that records
@@ -6051,13 +6043,15 @@ on every target, including a first html5-only build, with no native build.
     none has a pixel more than 10% off; 37 have none more than 4%, the other 7 at most 4 pixels (worst 18 levels), all
     on straight stroke edges. Cairo strokes a path as one outline, where this unites a quad a segment with its joins;
     the extra edges start inside pixel rows, so Cairo's converter samples a few rows exactly that this samples by
-    sub-row, or the reverse. Matching those would take a port of Cairo's polygon stroker. (The native image tool
-    above, on Lime's icon at 192 px: 926 pixels more than 8 levels, 92 more than 32.) `test/flight-app/check-svg-favicon.sh` (gate) updates an html5 project whose icon is
-    `test/flight-app/svg-icon/icon.svg` and compares its favicon with stock's (`test/fixtures/lime-8.4.0-svg-favicon.png`,
-    copied from stock's `lime update html5` by `svg-favicon.mjs capture`): no premultiplied channel more than 10
-    levels (4%) off (measured: 8). It also fails if the update starts a native build.
-  - Possible next step for review: the desktop icons could use the same rasteriser, which is closer to stock than the
-    native image tool and needs no native build; not done.
+    sub-row, or the reverse. Matching those would take a port of Cairo's polygon stroker,
+    which review ruled out (2026-12-31). The native image tool this replaced (openfl-flight's `Graphics` built against
+    the Flight desktop package) had, on Lime's icon at 192 px, 926 pixels more than 8 levels off and 92 more than 32.
+  - `test/flight-app/check-svg-favicon.sh` (gate) updates a project whose icon is `test/flight-app/svg-icon/icon.svg`
+    for html5 and, on Linux, for C++ and HashLink, and compares the favicon and `icon.png` with stock's
+    (`test/fixtures/lime-8.4.0-svg-favicon.png` and `lime-8.4.0-svg-icon-linux.png`, copied from stock's own updates
+    by `svg-favicon.mjs capture`): no premultiplied channel more than 25 levels (10%) off and at most 4 pixels more
+    than 10 (4%), as review ruled (measured: favicon 8 and none; `icon.png` 16 and one). It also fails if the html5
+    update starts a native build.
 - **FlightPlatform** writes them where stock's platforms do: the HTML5 favicon (linked from the page), Linux's
   `icon.png` beside the application, the Windows `obj/ApplicationMain.ico` and the macOS bundle's `icon.icns` named by
   `CFBundleIconFile`. Not done: embedding the `.ico` in a Windows executable (stock's resource script), see
