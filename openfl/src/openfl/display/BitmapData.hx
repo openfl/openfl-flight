@@ -2549,14 +2549,6 @@ class BitmapData implements IBitmapDrawable
 		// An invertible quarter-turn can have the same diagonal.
 		if (transform.a == 0 && transform.d == 0 && transform.b * transform.c != 0)
 			transform.a = transform.d = 2.220446049250313e-16;
-		if (canvasText && text != null)
-		{
-			// OpenFL's TextEngine moves a centered or right-aligned line by whole pixels; Flight's canvas text keeps
-			// the fraction, which smears each glyph across two columns.
-			final nudge = text.__alignmentNudge();
-			transform.tx += nudge * transform.a;
-			transform.ty += nudge * transform.b;
-		}
 		var node = source.__flightNode;
 		final scrollRect = source.__scrollRect;
 		FlightNode.setNodeLocalMatrix(cast node, cast new Matrix(1, 0, 0, 1, scrollRect == null ? 0 : -scrollRect.x, scrollRect == null ? 0 : -scrollRect.y));
