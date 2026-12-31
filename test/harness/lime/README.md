@@ -155,17 +155,13 @@ The gate runs this as `test/harness/lime/gate-unit.sh <hl|cpp>`, against the sto
 and are regenerated only on a re-pin, as fixtures are. The script exits non-zero when a stock-passing case fails or
 reports nothing, unless `not-applicable.json` lists it.
 
-Stock's hxcpp run cannot get past these cases on this machine, so its reference is a run prepared without them
-(`--exclude` for each case, and `--classes '^(?!graphics\.ImageFlatPrimTest$)'` for the class), and they have no
-stock result (2026-12-28):
-
-- segmentation fault: `net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread` and
-  `media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone` (both pass on stock HashLink and stay
-  gated there);
-- no further result for 86 minutes, three times, in three cases of `graphics.ImageFlatPrimTest`
-  (`testUnmultiplyAlphaGivesWhatTheObjectPrimGives`, `testThresholdGivesWhatTheObjectPrimGives` and, with those two
-  excluded, `testSetPixelsGivesWhatTheObjectPrimGives`), so the class is left out;
-- "Memory exhausted": `net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`, as in the recovery run below.
+The hxcpp reference is recorded on libhxcpp 6.2.2, the pinned C++ toolchain (README, "The C++ toolchain"), from a
+full stock run of every class with nothing excluded (2026-12-31, `evidence/libhxcpp-stock-unit` beside the repo):
+2,873 pass, 10 fail and 38 skip. On hxcpp 4.3.2 stock could not get past two segmentation faults
+(`net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread`,
+`media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone`), a "Memory exhausted"
+(`net.CURLEasyTest.testPostFieldsLastUntilTheTransfer`) and cases of `graphics.ImageFlatPrimTest` that gave no result
+for 86 minutes, so its reference left them out (2026-12-28). On libhxcpp all of them pass, and they gate.
 
 Both runs have an audio output that plays, so the audio cases are exercised on both sides (review ruling,
 2026-12-28). A machine with no working sound output gives stock no device at all: OpenAL Soft leaves out its null

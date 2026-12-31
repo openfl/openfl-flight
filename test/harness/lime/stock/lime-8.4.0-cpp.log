@@ -86,7 +86,7 @@ LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnEventAnotherThreadGivesT
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnIdleFrameRateHoldsFramesUntilOneIsAskedFor", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnIdleFrameRateLetsTheLoopSleepBetweenFrames", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnIdleFrameRateLetsTheLowEnergyLoopSleepBetweenFrames", "state": "pass"}
-LIME_UNIT {"detail": ["Swaps do not wait for the display here (11980 frames a second uncapped with vertical sync on, at 60 Hz), so idle listeners while swaps pace the frames were not tested"], "id": "app.FrameLoopTest.testAnIdleListenerIsCalledWhileSwapsPaceTheFrames", "state": "skip"}
+LIME_UNIT {"detail": ["Swaps do not wait for the display here (10760 frames a second uncapped with vertical sync on, at 60 Hz), so idle listeners while swaps pace the frames were not tested"], "id": "app.FrameLoopTest.testAnIdleListenerIsCalledWhileSwapsPaceTheFrames", "state": "skip"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnIdleListenerWithMoreToDoIsCalledAgainBeforeTheFrame", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnIdleListenerWithNothingToDoIsCalledOnceInAWait", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testAnUncappedLoopReportsNoTimeBeforeAFrame", "state": "pass"}
@@ -104,7 +104,7 @@ LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testTheUncapModesIgnoreTheFram
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testTheUncappedProfileIgnoresTheFrameRate", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testTheWaitForAFrameUsesNoProcessor", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testUpdatesComeAtTheFrameRate", "state": "pass"}
-LIME_UNIT {"detail": ["Swaps do not wait for the display here (12474 frames a second uncapped with vertical sync on, at 60 Hz), so frames held to the display were not tested"], "id": "app.FrameLoopTest.testVerticalSyncHoldsFramesToTheDisplay", "state": "skip"}
+LIME_UNIT {"detail": ["Swaps do not wait for the display here (11026 frames a second uncapped with vertical sync on, at 60 Hz), so frames held to the display were not tested"], "id": "app.FrameLoopTest.testVerticalSyncHoldsFramesToTheDisplay", "state": "skip"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testVerticalSyncThatDoesNotWaitKeepsTheFrameRateWhileDrawingIsSlow", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameLoopTest.testVerticalSyncThatDoesNotWaitKeepsTheFrameRateWhileFramesAreLong", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "app.FrameOptionsTest.testANewProfileKeepsTheOptions", "state": "pass"}
@@ -613,6 +613,19 @@ LIME_UNIT {"detail": [], "id": "graphics.ImageFillTest.testFloodFillTakesTheColo
 LIME_UNIT {"detail": [], "id": "graphics.ImageFillTest.testFloodFillWithTheColorAlreadyThereChangesNothing", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "graphics.ImageFillTest.testOperationsOnAViewIntoALargerBufferStayInTheView", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "graphics.ImageFillTest.testResizingAnImageOnAViewIntoALargerBufferScalesItsOwnPixels", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testColorTransformGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testCopyChannelGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testCopyPixelsGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testCopyPixelsWithoutDataGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testFillRectGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testFloodFillGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testGetPixelsGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testMergeGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testMultiplyAlphaGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testSetFormatGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testSetPixelsGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testThresholdGivesWhatTheObjectPrimGives", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "graphics.ImageFlatPrimTest.testUnmultiplyAlphaGivesWhatTheObjectPrimGives", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "graphics.ImageOperationCostTest.testSmallOperationsCost", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "graphics.ImageOperationOutputTest.testChangingTheFormatKeepsItsOutput", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "graphics.ImageOperationOutputTest.testCloneKeepsItsPixelsAndSettings", "state": "pass"}
@@ -1328,6 +1341,7 @@ LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletedEffectIsNoLongerAnEf
 LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletedEffectSlotIsNoLongerAnEffectSlot", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletedFilterIsNoLongerAFilter", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletedFilterNoLongerHasAType", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletedObjectsCollectedLaterLeaveTheNextObjectsAlone", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletingAgainLeavesTheNextObjectsAlone", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeletingNullDoesNothing", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.OpenALTest.testDeviceListOfAnOpenDeviceIsItsName", "state": "pass"}
@@ -1407,11 +1421,11 @@ LIME_UNIT {"detail": [], "id": "media.VideoInputTest.testVideoSourceWithoutVideo
 LIME_UNIT {"detail": [], "id": "media.VideoInputTest.testVideoWithoutSound", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoInputTest.testVideoWithoutSoundLoopsWithoutAPause", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoInputTest.testWhatIsNotAVideoIsNotOpened", "state": "pass"}
-LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:274: Cannot open http://127.0.0.1:40113/video.mp4"], "id": "media.VideoNetworkTest.testANetworkVideoOpensAndDecodes", "state": "fail"}
-LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:147: Cannot open http://127.0.0.1:34117/video.mp4"], "id": "media.VideoNetworkTest.testAStalledStreamIsBufferingUntilPaused", "state": "fail"}
-LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:506: Cannot open http://127.0.0.1:46191/video.mp4"], "id": "media.VideoNetworkTest.testClosingAStalledStreamDoesNotWait", "state": "fail"}
-LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:506: Cannot open http://127.0.0.1:46429/video.mp4"], "id": "media.VideoNetworkTest.testSeekingAStalledStreamDoesNotWait", "state": "fail"}
-LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:506: Cannot open http://127.0.0.1:38707/video.mp4"], "id": "media.VideoNetworkTest.testSeekingWhileTheServerIsDownDoesNotWait", "state": "fail"}
+LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:274: Cannot open http://127.0.0.1:43707/video.mp4"], "id": "media.VideoNetworkTest.testANetworkVideoOpensAndDecodes", "state": "fail"}
+LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:147: Cannot open http://127.0.0.1:36613/video.mp4"], "id": "media.VideoNetworkTest.testAStalledStreamIsBufferingUntilPaused", "state": "fail"}
+LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:506: Cannot open http://127.0.0.1:40351/video.mp4"], "id": "media.VideoNetworkTest.testClosingAStalledStreamDoesNotWait", "state": "fail"}
+LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:506: Cannot open http://127.0.0.1:34163/video.mp4"], "id": "media.VideoNetworkTest.testSeekingAStalledStreamDoesNotWait", "state": "fail"}
+LIME_UNIT {"detail": ["src/media/VideoNetworkTest.hx:506: Cannot open http://127.0.0.1:43267/video.mp4"], "id": "media.VideoNetworkTest.testSeekingWhileTheServerIsDownDoesNotWait", "state": "fail"}
 LIME_UNIT {"detail": [], "id": "media.VideoSourceEventTest.testAListenerAddedAfterOpeningHearsReady", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoSourceEventTest.testAVideoDisposedOrReplacedBeforeItIsReadyIsNotReported", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoSourceEventTest.testLoadingFromAFileReportsReadyAfterTheFuture", "state": "pass"}
@@ -1464,7 +1478,7 @@ LIME_UNIT {"detail": [], "id": "media.VideoSourceTest.testSuspendedAudioHoldsThe
 LIME_UNIT {"detail": [], "id": "media.VideoSourceTest.testTheSoundThreadEndsWithoutVideos", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoSourceTest.testTimerClocksHoldWhileSuspended", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoSourceTest.testVideoPlaysOnWhenTheAudioDeviceIsReplaced", "state": "pass"}
-LIME_UNIT {"detail": ["src/media/VideoTextureOpenGLTest.hx:261: Cannot open http://127.0.0.1:35385/video.mp4 for texture frames"], "id": "media.VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying", "state": "fail"}
+LIME_UNIT {"detail": ["src/media/VideoTextureOpenGLTest.hx:261: Cannot open http://127.0.0.1:36657/video.mp4 for texture frames"], "id": "media.VideoTextureOpenGLTest.testATextureVideoThatCannotSeekKeepsPlaying", "state": "fail"}
 LIME_UNIT {"detail": [], "id": "media.VideoTextureOpenGLTest.testReadingTextureFramesWithoutAContextDoesNotCrash", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoTextureOpenGLTest.testReadingUnderAnotherWindowKeepsTheDecodersTextures", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "media.VideoTextureOpenGLTest.testTextureFramesShowWhatColorFramesDo", "state": "pass"}
@@ -1499,6 +1513,7 @@ LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testPerformReportsATimeout", "s
 LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testPerformReportsBadURLs", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testPostFieldSizeLimitsWhatIsSent", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testPostFieldsArePostedAsAForm", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testPostFieldsLastUntilTheTransfer", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testRedirectsAreNotFollowedByDefault", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testResetForgetsTheOptions", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLEasyTest.testResumeFromLargeAsksForTheRest", "state": "pass"}
@@ -1522,6 +1537,7 @@ LIME_UNIT {"detail": [], "id": "net.CURLMultiTest.testInfoReadReportsHowEachTran
 LIME_UNIT {"detail": [], "id": "net.CURLMultiTest.testPerformCountsTheRunningTransfers", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLMultiTest.testTransfersRunAtOnce", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLMultiTest.testWaitingWithNothingToDoReturns", "state": "pass"}
+LIME_UNIT {"detail": [], "id": "net.CURLTest.testCollectingWhileATransferRunsOnAnotherThread", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLTest.testCollectingWhileHandlesAreMadeOnAnotherThread", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.CURLTest.testNamesAreLookedUpOnAThreadOfTheirOwn", "state": "pass"}
 LIME_UNIT {"detail": [], "id": "net.HTTPRequestMethodsTest.testAContentTypeHeaderIsUsedOverTheTypeARequestStartsWith", "state": "pass"}
