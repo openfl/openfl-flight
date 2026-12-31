@@ -61,6 +61,8 @@ class AlignedTextLinesProbe
 		stage.addEventListener(Event.ENTER_FRAME, _ -> {
 			#if js
 			if (++frames == 4) Browser.document.body.dataset.alignedText = "ready";
+			#elseif sys
+			if (++frames == 4) Sys.println("OPENFL_ALIGNED_TEXT_READY");
 			#end
 		});
 	}
