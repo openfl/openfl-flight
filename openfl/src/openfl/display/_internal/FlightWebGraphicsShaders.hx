@@ -673,7 +673,7 @@ class FlightWebGraphicsShaders
 				if (paint.texture != null && bitmap != null)
 				{
 					Texture.setTextureSource(paint.texture, bitmap);
-					GlContract.resolveGlTexture(state, paint.texture, hasTriangles || paint.fragment == BITMAP_FRAGMENT, "srgb");
+					GlContract.resolveGlTexture(state, paint.texture, true, "srgb");
 				}
 				else GlContract.bindGlTextureRealization(state, null);
 				gl.uniform2f(gl.getUniformLocation(program, "openfl_TextureSize"), width, height);

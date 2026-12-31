@@ -6307,3 +6307,21 @@ later, when the queue is drained: stale once a display listed before it is remov
 - Checked by `test/harness/lime/flight-cases/system/DisplayConnectFlightTest.hx` (two connects in one pump and one
   for an unlisted ID) with Lime 8.4.0's `system.DisplayTest`, on HashLink and hxcpp. Xvfb cannot add or remove a
   display, so the reordering itself is not exercised; the case checks the ID path.
+
+## Web bitmap uploads after a straight canvas (review-089e2286, 2026-12-31)
+
+Flight's `uploadGlImageResource` sets `UNPACK_PREMULTIPLY_ALPHA_WEBGL` for a straight canvas (every rich-text
+raster), and `uploadGlTextureData` never clears it. WebGL applies the flag to `ArrayBufferView` uploads too, so a
+`Bitmap` uploaded after text was premultiplied a second time: HaxeFlixel's FlxAtlas border drew `400000` where
+stock OpenFL draws `800000`. Whether a texture is hit depends only on upload order, which is why the synthetic stage
+probe (no text) never showed it.
+
+- `lime/native/flight/gl-data-upload/unpack-premultiply-reset.patch` (a web source patch in
+  `lime/tools/flight/flight-pin.mjs`) clears the flag in `uploadGlTextureData`. No OpenFL names; proposed upstream
+  in `agents/flight-hx-proposals/flight-source-patches.md`.
+- Custom-shader quads request premultiplied textures again, as stock's are (323211b8b's straight upload is
+  reverted): with straight textures Flixel's plain shader branch drew a half-alpha texel at `FF0000` where stock
+  draws `800000`.
+- Checked by `test/flight-app/PremultipliedUploadOrderProbe.hx` with `check-browser.mjs
+  --premultiplied-upload-order` in gate.sh, its fixture sampled from the stock OpenFL 9.5.3 html5 build of the same
+  code. Without the patch it reads `400000`.

@@ -1,0 +1,48 @@
+{
+  "reference": "OpenFL 9.5.3 and Lime 8.4.0 html5 (WebGL, ANGLE GL): the stock build of PremultipliedUploadOrderProbe.populate",
+  "browser": {
+    "maxChannelDelta": 1,
+    "samples": [
+      [
+        24,
+        24,
+        "800000"
+      ],
+      [
+        64,
+        24,
+        "800000"
+      ],
+      [
+        9,
+        50,
+        "800000"
+      ],
+      [
+        20,
+        48,
+        "800000"
+      ],
+      [
+        39,
+        55,
+        "800000"
+      ],
+      [
+        10,
+        50,
+        "000000"
+      ],
+      [
+        16,
+        52,
+        "000000"
+      ],
+      [
+        60,
+        60,
+        "000000"
+      ]
+    ]
+  }
+}

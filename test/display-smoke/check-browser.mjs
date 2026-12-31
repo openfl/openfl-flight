@@ -79,6 +79,7 @@ const shapePaint = new Map([
   ['--scale9-bitmap-strokes', { label: 'scale9 bitmap strokes', ready: 'bitmapStroke', fixture: 'scale9-bitmap-strokes.json' }],
   ['--scale9-shader-fills', { label: 'scale9 shader fills', ready: 'shaderFill', fixture: 'scale9-shader-fills.json' }],
   ['--shader-fill-triangles', { label: 'shader fill triangles', ready: 'shaderTriangles', fixture: 'shader-fill-triangles.json' }],
+  ['--premultiplied-upload-order', { label: 'premultiplied upload order', ready: 'premultipliedUpload', fixture: 'premultiplied-upload-order.json' }],
   [scale9SwiftShader ? '--scale9-shader-quads-swiftshader' : '--scale9-shader-quads',
     { label: 'scale9 shader quads', ready: 'shaderQuads', fixture: 'scale9-shader-quads.json' }],
 ]).get(process.argv[3]);

@@ -182,6 +182,17 @@ when the grid shrinks. The shrink case also checks fractional vector edge
 coverage over the solid background and the atlas. The desktop samples
 include colors at the edge of the skewed quad to check native GL precision.
 
+## Premultiplied upload order smoke
+
+Build `test/flight-app/PremultipliedUploadOrderProbe` with `lime/tools/flight/build-flight-app.mjs`
+and run `check-web.mjs` with `--premultiplied-upload-order` (gate.sh does). A TextField is drawn
+first, so the browser uploads a straight text canvas with `UNPACK_PREMULTIPLY_ALPHA_WEBGL` on; the
+half-alpha red bitmaps uploaded after it (a shader quad, a Bitmap and a stroke drawn into a
+BitmapData, as HaxeFlixel's FlxAtlas border) must show `800000` over black, as stock OpenFL 9.5.3
+does. Without Flight patch `lime/native/flight/gl-data-upload/unpack-premultiply-reset.patch` they
+are premultiplied twice and show `400000`. The fixture is sampled from the stock html5 build of the
+same `populate` code.
+
 ## Hardware shader quad atlas smoke
 
 Build `StageShaderQuadAtlasProbe` with `lime/tools/flight/build-flight-app.mjs`.

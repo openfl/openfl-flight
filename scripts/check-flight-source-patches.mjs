@@ -29,7 +29,7 @@ try {
   // Web patch paths are relative to lime/, whose tools hold the bundler that applies them.
   for (const [, patch] of webSourcePatches) {
     apply(path.join(openfl, 'lime'), patch, true);
-    git(checkout, 'apply', '--reverse', path.join(openfl, 'host', patch));
+    git(checkout, 'apply', '--reverse', path.join(openfl, 'lime', patch));
   }
   for (const patch of manifest.patches) apply(flightHx, patch, false);
   for (const patch of [...nativeManifestPatches.map(([filename]) => filename), ...nativeOverlayPatches]) {

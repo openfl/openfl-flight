@@ -1,0 +1,15 @@
+diff --git a/packages/render-gl/src/glTextureUpload.ts b/packages/render-gl/src/glTextureUpload.ts
+index dc685a12..f33fd09e 100644
+--- a/packages/render-gl/src/glTextureUpload.ts
++++ b/packages/render-gl/src/glTextureUpload.ts
+@@ -35,6 +35,10 @@ export function uploadGlTextureData(
+   data: Readonly<Uint8Array<ArrayBuffer>>,
+   internalFormat: number = gl.RGBA,
+ ): void {
++  // `data` is already in the encoding the caller wants. UNPACK_PREMULTIPLY_ALPHA_WEBGL is context state that WebGL
++  // applies to ArrayBufferView uploads too, and an element upload (uploadGlImageResource) may have left it true:
++  // clear it, or a premultiplied payload is multiplied a second time.
++  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+   gl.texImage2D(
+     target,
+     0,
