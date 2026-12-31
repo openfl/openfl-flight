@@ -350,6 +350,8 @@ class Window #if !flash extends LimeWindow #end
 		__webCursor = FlightHostWeb.allocateWebCursorBackend(canvas);
 		__frameRate = Reflect.hasField(attributes, "frameRate") ? Reflect.field(attributes, "frameRate") : 60.0;
 		canvas.tabIndex = 0;
+		// Focusable for keyboard input, but drawn as Lime's canvas is: the browser's focus outline would frame the stage.
+		canvas.style.outline = "none";
 	}
 
 	// Subscribes to the web window's input, in __openHost before lime.ui.Window does

@@ -36,6 +36,8 @@ class LimeWebWindow
 			return null;
 		}, element);
 		canvas.tabIndex = 0;
+		// Focusable for keyboard input, but drawn as Lime's canvas is: the browser's focus outline would frame the stage.
+		canvas.style.outline = "none";
 		if (existing == null) container.appendChild(canvas);
 		final cursor = flight.esm.HostWeb.allocateWebCursorBackend(element ?? canvas);
 		final window = web.window;
