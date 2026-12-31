@@ -39,7 +39,7 @@ class BitmapSpriteTexture
 		var texture:SpriteTextureHandle = null;
 		if (bitmap != null)
 		{
-			var sampler = smoothing ? TextureApi.createClampLinearSampler() : TextureApi.createPixelArtSampler();
+			var sampler = smoothing ? openfl.display._internal.FlightWebSampler.smooth() : TextureApi.createPixelArtSampler();
 			texture = TextureApi.createTexture2D({source: bitmap, sampler: sampler});
 			if (region != null) TextureApi.setTextureUvFromPixelRect(texture, region.x, region.y, region.width, region.height);
 		}

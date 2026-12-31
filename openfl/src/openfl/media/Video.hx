@@ -118,7 +118,7 @@ class Video extends DisplayObject
 		if (__appliedSmoothing != smoothing)
 		{
 			__appliedSmoothing = smoothing;
-			__flightTexture.sampler = smoothing ? FlightTexture.createClampLinearSampler() : FlightTexture.createPixelArtSampler();
+			__flightTexture.sampler = smoothing ? openfl.display._internal.FlightWebSampler.smooth() : FlightTexture.createPixelArtSampler();
 			__setRenderDirty();
 		}
 		#end

@@ -647,7 +647,7 @@ class Tile
 			{
 				__flightTexture = FlightTexture.createTexture2D({
 					source: sourceTileset.bitmapData.__flightBitmap,
-					sampler: __smoothing ? FlightTexture.createClampLinearSampler() : FlightTexture.createPixelArtSampler()
+					sampler: __smoothing ? openfl.display._internal.FlightWebSampler.smooth() : FlightTexture.createPixelArtSampler()
 				});
 				FlightTexture.setTextureUvFromPixelRect(__flightTexture, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height);
 			}

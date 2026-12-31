@@ -236,7 +236,7 @@ class Tileset
 	@:noCompletion private function __rebuildFlightAtlas():Void
 	{
 		var source = __bitmapData == null ? null : __bitmapData.__flightBitmap;
-		var texture = source == null ? null : FlightTexture.createTexture2D({source: source, sampler: FlightTexture.createClampLinearSampler()});
+		var texture = source == null ? null : FlightTexture.createTexture2D({source: source, sampler: openfl.display._internal.FlightWebSampler.smooth()});
 		var nearestTexture = source == null ? null : FlightTexture.createTexture2D({source: source, sampler: FlightTexture.createPixelArtSampler()});
 		__flightAtlas = FlightTextureAtlas.createTextureAtlas({texture: texture});
 		__flightNearestAtlas = FlightTextureAtlas.createTextureAtlas({texture: nearestTexture});

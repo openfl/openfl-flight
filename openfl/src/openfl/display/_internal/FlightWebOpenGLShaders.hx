@@ -150,7 +150,7 @@ class FlightWebOpenGLShaders
 		if (bitmap != null && bitmap.__flightBitmap != null)
 		{
 			final sampler = repeat ? Texture.createTilingSampler() :
-				(smoothing ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler());
+				(smoothing ? openfl.display._internal.FlightWebSampler.smooth() : Texture.createPixelArtSampler());
 			gl.activeTexture(gl.TEXTURE0);
 			Gl.bindGlBitmapTexture(state, bitmap.__flightBitmap, sampler, smoothing);
 			gl.uniform1i(gl.getUniformLocation(program, "openfl_Texture"), 0);

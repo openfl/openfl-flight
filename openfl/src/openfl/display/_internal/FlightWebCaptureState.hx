@@ -85,7 +85,7 @@ class FlightWebCaptureState
 			if (texture != null && (texture.sampler.magFilter == "linear") != smooth)
 			{
 				samplers.push({texture: texture, sampler: texture.sampler});
-				texture.sampler = smooth ? Texture.createClampLinearSampler() : Texture.createPixelArtSampler();
+				texture.sampler = smooth ? openfl.display._internal.FlightWebSampler.smooth() : Texture.createPixelArtSampler();
 			}
 		}
 		if (source.__children != null)
