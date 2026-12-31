@@ -322,6 +322,8 @@ first 20 and then end in a segmentation fault in `testGLObjectsStayRegisteredWhi
 hxcpp cells count those 20. The fault is hxcpp 4.3.2's own: the case has three threads force full collections at
 once, and a program with no Lime and no GL that does the same crashes in the same collector frame every time
 (`agents/lime-upstream.md`). With that case left out, lime-flight passes the other 35 on hxcpp with no failures. Logs are in `evidence/opengl-b30` beside the repo.
+On libhxcpp 6.2.2, the C++ toolchain pinned since 2026-12-31, the case passes 10 of 10 runs alone on stock and on
+lime-flight, so the gate runs it with no special handling (`agents/lime-upstream.md`).
 
 Audio input (2026-12-23) records through OpenAL Soft 1.25.2, vendored and linked statically as stock links it, for
 capture only. There is no sound device here, so OpenAL Soft finds no capture device. `AudioInputTest`,

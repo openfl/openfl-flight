@@ -190,6 +190,14 @@ rectangle.
 
 ## OpenGLTest's collection test crashes hxcpp 4.3.2 itself
 
+**Fixed in libhxcpp 6.2.x (2026-12-31, review-a14d081e).** On libhxcpp 6.2.2, the C++ toolchain pinned since
+2026-12-31 (README, "The C++ toolchain"), `graphics.OpenGLTest` run alone in release passes this case in 10 of 10
+runs on stock Lime 8.4.0 and 10 of 10 on lime-flight, and the program with no Lime below exits cleanly 10 of 10
+with three threads and 10 of 10 with two, where hxcpp 4.3.2 crashes 10 of 10 with each (`evidence/libhxcpp-gc-retest`
+beside the repo). libhxcpp 6.2.0 and 6.2.1 fix collector crashes with threads. The gate's rerun rule for this case
+is removed: on hxcpp, a crash in it fails the gate like any other. Nothing is left to file with hxcpp; the record
+below is kept as history.
+
 `graphics.OpenGLTest.testGLObjectsStayRegisteredWhileOtherThreadsCollect`
 starts three threads that loop on `cpp.vm.Gc.run(true)` while the main thread
 makes and deletes GL objects. On Linux with hxcpp 4.3.2 it ends in a
