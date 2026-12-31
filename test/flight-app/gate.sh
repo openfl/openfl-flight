@@ -11,9 +11,10 @@ fi
 : "${SUITE_PINS:?Set SUITE_PINS to the directory of OpenFL suite archives pinned in test/harness/vendored-sources.json}"
 
 cd "$(dirname "$0")/../.."
-# The gate takes the three registrations a user makes (README, Get started): openfl and lime from this clone and
-# flight, the pinned flight-hx clone. The browser builds compile against that clone; lime-flight's tools build
-# Flight's desktop package from it once, or reuses its cached build (lime/tools/flight/flight-native.mjs).
+# The gate takes the registrations a user makes (README, Get started): openfl and lime from this clone and flight, the
+# flight 0.8.0 release (or a flight-hx clone at its tag). The browser builds compile against its bindings; lime-flight's
+# tools build Flight's desktop package once from flight-hx (lime/tools/flight/flight-producer.mjs), or reuse the cached
+# build (lime/tools/flight/flight-native.mjs).
 FLIGHT_HX_ROOT=$(haxelib libpath flight)
 FLIGHT_WEB_PACKAGE=$FLIGHT_HX_ROOT
 FLIGHT_DESKTOP_PACKAGE=$(node lime/tools/flight/flight-native.mjs --hashlink)
@@ -33,6 +34,8 @@ lime_api_status=0
 node scripts/check-public-api.mjs --lime-api lime "$out/lime-public-api-diff.txt" || lime_api_status=$?
 node scripts/check-flight-source-patches.mjs "$FLIGHT_HX_ROOT"
 node scripts/check-user-build-env.mjs
+# C++ builds run on the pinned libhxcpp, set up as lime setup does it
+node scripts/check-libhxcpp-pin.mjs
 # The npm package's Haxe entry with the package build's own class paths and defines: it needs no npm reference, Royale
 # or AS3 setup, so the npm route's Haxe side runs on every machine (the full build below needs the reference)
 node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
@@ -87,6 +90,8 @@ sh test/flight-app/check-stock-openfl-tools.sh "$PWD/openfl" hl
 sh test/flight-app/check-native-cache-sequence.sh "$PWD/openfl" "$(haxelib libpath hxcpp)"
 # Lime's default icon on each target, as stock Lime 8.4.0's tools write it
 sh test/flight-app/check-default-icon.sh
+# A custom SVG icon's html5 favicon, drawn like stock's without a native build
+sh test/flight-app/check-svg-favicon.sh
 sh test/flight-app/check-asset-list.sh
 # Shared-cache pruning keeps entries another checkout may be using
 node test/flight-app/check-cache-pruning.mjs

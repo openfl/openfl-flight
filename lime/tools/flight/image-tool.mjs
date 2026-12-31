@@ -6,8 +6,8 @@
 //
 //   node lime/tools/flight/image-tool.mjs process <svg> <width> <height> <png>
 //
-// LIME_FLIGHT_IMAGE_TOOL_CACHED_ONLY=1 (an html5 build) uses the Flight desktop package only when one is already
-// cached: it never starts a native build for an icon, and exits 2 with a notice when there is none.
+// LIME_FLIGHT_IMAGE_TOOL_WEB=1 (an html5 build) never builds or runs a native program: it draws with the same svg
+// library in Haxe's interpreter, over stand-in openfl types that rasterise in Haxe (svg-raster/SVGRaster.hx).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ import { markCacheUsed, nativeCache, pruneUnusedCache } from './flight-toolchain
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // The helper runs from its own folder (HashLink reads hlboot.dat from there), so the paths are made absolute
 const args = process.argv.slice(2).map((arg, index) => index === 1 || index === 4 ? path.resolve(arg) : arg);
-const cachedOnly = process.env.LIME_FLIGHT_IMAGE_TOOL_CACHED_ONLY === '1';
+const web = process.env.LIME_FLIGHT_IMAGE_TOOL_WEB === '1';
 // HashLink where it runs (x64, with a runtime built from source on Linux and macOS), hxcpp elsewhere
 const target = process.arch === 'x64' && process.platform !== 'win32' ? 'hl' : 'cpp';
 
@@ -45,7 +45,7 @@ function flightPackage() {
   const answer = path.join(mkdtempSync(path.join(os.tmpdir(), 'lime-image-tool-')), 'package.txt');
   try {
     const result = spawnSync(process.execPath, [path.join(root, 'tools/flight/flight-native.mjs'), ...(target === 'hl' ? ['--hashlink'] : []),
-      ...(cachedOnly ? ['--cached-only'] : []), '--answer', answer], { stdio: ['ignore', 'inherit', cachedOnly ? 'pipe' : 'inherit'] });
+      '--answer', answer], { stdio: ['ignore', 'inherit', 'inherit'] });
     if (result.status !== 0 || !existsSync(answer)) return null;
     return readFileSync(answer, 'utf8').trim();
   } finally {
@@ -90,15 +90,19 @@ function helper(packageDirectory) {
   return directory;
 }
 
+/** svg.n's process command in Haxe's interpreter: the svg library, and stand-ins for the openfl types it draws with */
+function rasterizeInHaxe() {
+  const raster = path.join(root, 'tools/flight/svg-raster');
+  const result = spawnSync('haxe', ['-cp', raster, '-cp', path.join(root, 'tools/vendor/svg'), '-cp', path.join(root, 'tools/support'),
+    '-cp', path.join(raster, 'stand'), '-main', 'SVGRaster', '--run', 'SVGRaster', ...args], { stdio: 'inherit' });
+  if (result.error) throw new Error(`Could not run haxe to draw the SVG: ${result.error.message}`);
+  return result.status ?? 1;
+}
+
 try {
+  if (web) process.exit(rasterizeInHaxe());
   const packageDirectory = flightPackage();
-  if (packageDirectory == null) {
-    if (cachedOnly) {
-      process.stderr.write('No Flight desktop package is cached yet, so this html5 build makes no icon from the SVG; run lime rebuild linux once to build it.\n');
-      process.exit(2);
-    }
-    throw new Error('The Flight desktop package the image tool needs could not be built');
-  }
+  if (packageDirectory == null) throw new Error('The Flight desktop package the image tool needs could not be built');
   const directory = helper(packageDirectory);
   const command = target === 'hl' ? path.join(directory, process.platform === 'win32' ? 'hl.exe' : 'hl') : path.join(directory, 'ImageTool');
   const commandArgs = target === 'hl' ? [path.join(directory, 'app.hl'), ...args] : args;

@@ -478,8 +478,8 @@ class FlightPlatform extends PlatformTarget
 		HTML5 favicon (192), Linux's icon.png beside the application (256), the Windows icon (obj/ApplicationMain.ico,
 		which stock Lime embeds in the executable) and the macOS bundle's icon.icns. lime-flight's tools make them
 		without a native library: PNG icons and Lime's default in pure Haxe, a custom SVG with lime-flight's image tool.
-		An html5 build never starts a native build for an icon: with no Flight desktop package cached yet, a custom
-		SVG gives no favicon and a notice.
+		An html5 build never starts a native build for an icon: a custom SVG is drawn in Haxe's interpreter
+		(lime/tools/flight/svg-raster).
 	**/
 	function writeIcons():Void
 	{
@@ -487,9 +487,9 @@ class FlightPlatform extends PlatformTarget
 		if (!IconHelper.hasIcons(icons)) icons = [new Icon(System.findTemplate(project.templatePaths, "default/icon.svg"))];
 		if (runtime == "web")
 		{
-			Sys.putEnv("LIME_FLIGHT_IMAGE_TOOL_CACHED_ONLY", "1");
+			Sys.putEnv("LIME_FLIGHT_IMAGE_TOOL_WEB", "1");
 			favicon = IconHelper.createIcon(icons, 192, 192, Path.combine(bin, "favicon.png"));
-			Sys.putEnv("LIME_FLIGHT_IMAGE_TOOL_CACHED_ONLY", "0");
+			Sys.putEnv("LIME_FLIGHT_IMAGE_TOOL_WEB", "0");
 			return;
 		}
 		switch (project.target)
