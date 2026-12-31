@@ -1,0 +1,68 @@
+{
+  "browser": {
+    "reference": "OpenFL 9.5.3 and Lime 8.4.0 html5 (WebGL, ANGLE GL): the stock build of AlignedTextLinesProbe.populate",
+    "threshold": 96,
+    "boxes": [
+      {
+        "name": "center-stage",
+        "box": [
+          8,
+          8,
+          151,
+          64
+        ],
+        "starts": [
+          28,
+          67,
+          29,
+          70
+        ]
+      },
+      {
+        "name": "center-drawn",
+        "box": [
+          176,
+          8,
+          151,
+          64
+        ],
+        "starts": [
+          28,
+          67,
+          29,
+          70
+        ]
+      },
+      {
+        "name": "right-stage",
+        "box": [
+          8,
+          80,
+          151,
+          64
+        ],
+        "starts": [
+          54,
+          131,
+          56,
+          137
+        ]
+      },
+      {
+        "name": "right-drawn",
+        "box": [
+          176,
+          80,
+          151,
+          64
+        ],
+        "starts": [
+          54,
+          131,
+          56,
+          137
+        ]
+      }
+    ]
+  }
+}

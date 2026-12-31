@@ -84,6 +84,7 @@ const shapePaint = new Map([
     { label: 'scale9 shader quads', ready: 'shaderQuads', fixture: 'scale9-shader-quads.json' }],
 ]).get(process.argv[3]);
 const textFieldCommit = process.argv[3] === '--text-field-commit';
+const alignedTextLines = process.argv[3] === '--aligned-text-lines';
 const embeddedFont = process.argv[3] === '--embedded-font';
 const royaleFont = process.argv[3] === '--royale-font';
 const consumerWrap = process.argv[3] === '--consumer-wrap';
@@ -166,8 +167,8 @@ try {
 
   if (!as3Startup && !haxeflixel && (!stage3D || stage3D.viewport)) {
     await send('Emulation.setDeviceMetricsOverride', {
-      width: publicStageTouch || publicStageContact ? 240 : 160,
-      height: publicStageTouch || publicStageContact || shapePaint ? 140 : 100,
+      width: alignedTextLines ? 360 : publicStageTouch || publicStageContact ? 240 : 160,
+      height: alignedTextLines ? 180 : publicStageTouch || publicStageContact || shapePaint ? 140 : 100,
       deviceScaleFactor, mobile: false
     });
   }
@@ -495,6 +496,33 @@ try {
     }
     console.log(JSON.stringify(pixels));
     console.log(`PASS ${label}`);
+  } else if (alignedTextLines) {
+    const bounds = await until(() => evaluate(`document.body?.dataset.alignedText === 'ready'
+      ? document.querySelector('canvas')?.getBoundingClientRect().toJSON() : null`), 'Aligned text lines');
+    const { browser } = JSON.parse(await readFile(new URL('../fixtures/display/aligned-text-lines.json', import.meta.url), 'utf8'));
+    // Each line's first ink column in each field box: a pixel brighter than the threshold starts ink, and a row with
+    // none ends a line.
+    const starts = await evaluateScreenshot(send, evaluate, `${JSON.stringify(browser.boxes)}.map(({ box: [x0, y0, width, height] }) => {
+      const data = context.getImageData(x0 + ${bounds.x}, y0 + ${bounds.y}, width, height).data;
+      const lines = [];
+      let inLine = false;
+      for (let y = 0; y < height; y++) {
+        let first = -1;
+        for (let x = 0; x < width; x++) {
+          const at = (y * width + x) * 4;
+          if ((data[at] + data[at + 1] + data[at + 2]) / 3 > ${browser.threshold}) { first = x; break; }
+        }
+        if (first < 0) inLine = false;
+        else if (!inLine) { lines.push(first); inLine = true; }
+        else lines[lines.length - 1] = Math.min(lines[lines.length - 1], first);
+      }
+      return lines;
+    })`);
+    for (const [index, { name, starts: expected }] of browser.boxes.entries()) {
+      console.log(`${name}: ${starts[index].join(' ')}`);
+      assert.deepEqual(starts[index], expected, `${name} line starts`);
+    }
+    console.log('PASS aligned text lines');
   } else if (textFieldCommit) {
     const trace = await until(() => evaluate('document.body?.dataset.textCommit'), 'Public TextField committed input order');
     for (const event of JSON.parse(trace)) console.log(`text-commit ${event}`);

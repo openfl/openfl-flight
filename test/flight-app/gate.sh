@@ -179,6 +179,8 @@ node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/fligh
 $browser_display node test/flight-app/check-web.mjs "$out/StageScale9ShaderQuadProbe" --scale9-shader-quads-swiftshader --query=canvas
 node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app PremultipliedUploadOrderProbe "$out/PremultipliedUploadOrderProbe"
 $browser_display node test/flight-app/check-web.mjs "$out/PremultipliedUploadOrderProbe" --premultiplied-upload-order
+node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/flight-app AlignedTextLinesProbe "$out/AlignedTextLinesProbe"
+$browser_display node test/flight-app/check-web.mjs "$out/AlignedTextLinesProbe" --aligned-text-lines
 # SwiftShader WebGL checks. These need a Chromium whose SwiftShader WebGL works; builder's container has none.
 node lime/tools/flight/build-flight-app.mjs web "$FLIGHT_WEB_PACKAGE" test/harness/probes Stage3DProfileParityProbe "$out/Stage3DProfileParityProbe"
 for request in standard auto software matching reuse; do

@@ -193,6 +193,15 @@ does. Without Flight patch `lime/native/flight/gl-data-upload/unpack-premultiply
 are premultiplied twice and show `400000`. The fixture is sampled from the stock html5 build of the
 same `populate` code.
 
+## Aligned text lines smoke
+
+`test/flight-app/AlignedTextLinesProbe.hx` shows centered and right-aligned multi-line TextFields whose lines have
+different widths, on the stage and drawn into a BitmapData. `check-browser.mjs --aligned-text-lines` finds each
+line's first ink column in each field and compares it with `test/fixtures/display/aligned-text-lines.json`, read
+from stock OpenFL 9.5.3's html5 build of the same `populate` code. OpenFL's TextEngine, like Flash, rounds each
+line's alignment shift to a whole pixel; Flight keeps the fraction unless the RichText sets `alignmentPixelSnap`
+(the Flight patch `lime/native/flight/text-alignment`). Without it, lines start a pixel away from stock's.
+
 ## Hardware shader quad atlas smoke
 
 Build `StageShaderQuadAtlasProbe` with `lime/tools/flight/build-flight-app.mjs`.
