@@ -46,10 +46,23 @@ class TargetDifferences {
 		if (observation == null) return false;
 		// A record with a toolchain holds only for builds on it: libhxcpp prints a NaN as "NaN" where hxcpp 4.3.2 gave "nan"
 		final toolchain:String = observation.toolchain;
-		if (toolchain != null && toolchain != #if libhxcpp "libhxcpp" #elseif cpp "hxcpp" #else null #end) return false;
+		if (toolchain != null && toolchain != cppToolchain()) return false;
 		return same(observation.interp, expected) && same(observation.reference, actual);
 		#else
 		return false;
 		#end
+	}
+
+	/** The C++ toolchain this build compiled with, read from the hxcpp haxelib's own haxelib.json as
+		scripts/check-libhxcpp-pin.mjs reads it: "libhxcpp" or "hxcpp", or null off C++. App builds do not pass
+		-lib hxcpp (stock Lime's do not either), so libhxcpp's own defines never reach them. **/
+	private static macro function cppToolchain():haxe.macro.Expr {
+		if (!haxe.macro.Context.defined("cpp")) return macro null;
+		final process = new sys.io.Process("haxelib", ["libpath", "hxcpp"]);
+		final path = StringTools.trim(process.stdout.readAll().toString());
+		final code = process.exitCode();
+		if (code != 0 || path == "") haxe.macro.Context.fatalError("haxelib libpath hxcpp failed", haxe.macro.Context.currentPos());
+		final name:String = haxe.Json.parse(sys.io.File.getContent(haxe.io.Path.join([path, "haxelib.json"]))).name;
+		return macro $v{name == "libhxcpp" ? "libhxcpp" : "hxcpp"};
 	}
 }

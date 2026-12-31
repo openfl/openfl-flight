@@ -342,5 +342,9 @@
   {
     "case": "graphics.ImageOperationCostTest",
     "reason": "times Lime's own NDLL image prims through NativeCFFI (lime_image_data_util_fill_rect, copy_pixels and the rest), which lime-flight does not have"
+  },
+  {
+    "case": "graphics.ImageFlatPrimTest",
+    "reason": "compares Lime's own NDLL image prims (NativeCFFI.lime_image_data_util_* through NativeImageDataUtil) with its object prims, hxcpp only; lime-flight has no NDLL. Stock's hxcpp reference gained these cases when it was recorded on libhxcpp 6.2.2 (2026-12-31), where they no longer stall"
   }
 ]
