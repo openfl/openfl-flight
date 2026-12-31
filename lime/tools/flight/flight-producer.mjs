@@ -2,7 +2,8 @@
 // flightHxCommit (a dev checkout, used as it is) or the flight release installed from lib.haxe.org, which carries the
 // Haxe bindings and Flight's standard binaries but not flight-hx's build tools or Flight's source. For a release, lime
 // fetches flight-hx at flightHxTag into its cache once, with git, and rehydrates Flight's source there with flight-hx's
-// own script; the html5 bundler also needs flight-hx's npm packages (esbuild) there, installed with npm ci.
+// own script; its tools need its npm packages there too, installed with npm ci: TypeScript (the extern generator, for
+// every native build) and esbuild (the html5 bundler).
 //
 // Either way the bindings Haxe compiles (lib/ and generated/externs) are checked by content against
 // flightBindingsHash, never by the version string alone, and so is the fetched copy.
@@ -29,7 +30,7 @@ export function bindingsHash(flight) {
 /**
  * The flight-hx tree to build from, for the registered flight haxelib at `flight`.
  * fetch: may clone and rehydrate the cached copy (a build), or only use one already there (lime display).
- * web: the html5 bundler, which needs flight-hx's npm packages too.
+ * web: the html5 bundler, which needs esbuild besides TypeScript.
  */
 export function flightProducer(flight, { fetch = false, web = false, rebuildCommand }) {
   checkFlightBindings(flight);
@@ -66,7 +67,15 @@ function cloneProblem(directory, web) {
   if (git(directory, ['rev-parse', 'HEAD']) !== flightHxCommit) return `not at ${flightHxCommit}`;
   const source = git(path.join(directory, '.dependencies/flight'), ['rev-parse', 'HEAD']);
   if (source !== flightSourceCommit) return `Flight's source is at ${source ?? 'nothing'}, not ${flightSourceCommit}`;
-  if (web && !existsSync(path.join(directory, 'node_modules/esbuild'))) return 'no npm packages (esbuild)';
+  const missing = missingPackage(directory, web);
+  if (missing) return `no npm packages (${missing})`;
+  return null;
+}
+
+// TypeScript generates the externs for every native build; esbuild bundles an html5 build
+function missingPackage(directory, web) {
+  if (!existsSync(path.join(directory, 'node_modules/typescript'))) return 'typescript';
+  if (web && !existsSync(path.join(directory, 'node_modules/esbuild'))) return 'esbuild';
   return null;
 }
 
@@ -80,7 +89,8 @@ function checkClone(directory, web, what) {
   if (source !== flightSourceCommit) {
     throw new Error(`${what}: Flight's source (.dependencies/flight) is at ${source ?? 'nothing'}; it needs ${flightSourceCommit}. Run npm run rehydrate in ${directory}.`);
   }
-  if (web && !existsSync(path.join(directory, 'node_modules/esbuild'))) throw new Error(`${what} has no npm packages: run npm ci in ${directory}.`);
+  const missing = missingPackage(directory, web);
+  if (missing) throw new Error(`${what} has no npm packages (${missing}): run npm ci in ${directory}.`);
 }
 
 function fetchProducer(producer, web) {
@@ -104,11 +114,11 @@ function fetchProducer(producer, web) {
           `npm run rehydrate fetches into ${path.join(producer, '.dependencies/flight')}`, producer));
       }
     }
-    if (web && !existsSync(path.join(producer, 'node_modules/esbuild'))) {
+    if (missingPackage(producer, true)) {
       const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-      process.stderr.write(`Installing flight-hx's npm packages (esbuild) in ${producer} (once).\n`);
+      process.stderr.write(`Installing flight-hx's npm packages (TypeScript, esbuild) in ${producer} (once).\n`);
       const result = spawnSync(npm, ['ci', '--no-audit', '--no-fund'], { cwd: producer, stdio: ['ignore', process.stderr, process.stderr], shell: process.platform === 'win32' });
-      if (result.error?.code === 'ENOENT') throw new Error(`html5 builds need npm (with Node) to install flight-hx's esbuild once; install npm, then build again.`);
+      if (result.error?.code === 'ENOENT') throw new Error(`lime-flight needs npm (with Node) to install flight-hx's TypeScript and esbuild once; install npm, then build again.`);
       if (result.status !== 0) throw new Error(`npm ci in ${producer} failed (${result.status ?? result.signal}); the output above says why.`);
     }
   } finally {
@@ -126,7 +136,7 @@ function fetchOrExplain(gitArgs, what, producer) {
 function offline(what, producer) {
   return `lime-flight could not fetch ${what}. It fetches this once, on the first build, into ${producer}. ` +
     `Without access to GitHub (offline, or behind a proxy Git does not use), clone flight-hx at its ${flightHxTag} tag where you can ` +
-    `(git clone --branch ${flightHxTag} ${flightHxRepository}), run npm run rehydrate in it (and npm ci, for html5), ` +
+    `(git clone --branch ${flightHxTag} ${flightHxRepository}), run npm ci and npm run rehydrate in it, ` +
     `then register that clone in place of the release with haxelib dev flight <clone>; lime-flight uses a clone at the tag as it is.`;
 }
 

@@ -13,7 +13,7 @@ library with; `test/`, `scripts/` and `agents/` serve the whole repository. See
 
 ## Get started
 
-You need Haxe 4.3 (with Neko, which its installers include), Node.js and Git, and npm for html5 builds. A Linux build also needs Rust
+You need Haxe 4.3 (with Neko, which its installers include), Node.js with npm, and Git. A Linux build also needs Rust
 (through rustup, from <https://rustup.rs>) and a C and C++ compiler with make the first time, when lime-flight's tools
 build Flight's library. CMake, which only SDL's source build uses, is fetched at a pinned version and cached; you need not
 install it. Before compiling anything, the build checks these and lists every missing one with the command that
@@ -33,8 +33,8 @@ haxelib dev lime "$PWD/openfl-flight/lime"
 
 lime-flight builds its own Flight library (Flight with this repository's patches), not the one the flight haxelib
 ships, so the first build also fetches flight-hx's build tools at its 0.8.0 tag, with Git, and Flight's source at the
-commit flight-hx pins, into lime-flight's cache. An html5 build then installs flight-hx's Node packages there once
-with `npm ci` (for esbuild, its bundler), so it needs npm too; desktop builds need no Node packages. lime-flight checks
+commit flight-hx pins, into lime-flight's cache, and installs flight-hx's Node packages there once with `npm ci`
+(TypeScript, which generates Flight's bindings for every native build, and esbuild, the html5 bundler). lime-flight checks
 the flight haxelib's bindings by content against
 [lime/tools/flight/flight-pin.mjs](lime/tools/flight/flight-pin.mjs), and stops with the command to run when they are
 not flight 0.8.0's. A flight-hx clone at the 0.8.0 tag (`haxelib dev flight <clone>`, after `npm ci` and
