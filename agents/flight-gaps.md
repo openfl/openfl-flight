@@ -6345,9 +6345,8 @@ whole field, so it could not fix lines with different fractions, and nothing on 
 - Checked by `test/flight-app/AlignedTextLinesProbe.hx` with `check-browser.mjs --aligned-text-lines` in gate.sh:
   each line's first ink column, on the stage and in a BitmapData, equals stock OpenFL 9.5.3's html5 build of the
   same code. Without the patch the lines start a pixel away.
-- Natively (HashLink, SDL), each centered and right-aligned line starts the same distance from the field's
-  left-aligned start as in stock's build. The whole field, left-aligned lines included, draws one pixel left of
-  stock's; that offset does not come from alignment and is not changed here.
+- Natively (HashLink and hxcpp, SDL), every line of the probe, left-aligned ones included, starts on the same column
+  as in stock's build of the same code (after the glyph origin fix below).
 
 ## Device font names in web canvas text (2026-12-31)
 
@@ -6357,3 +6356,23 @@ CSS generic families, as OpenFL's HTML5 TextEngine (`TextEngine.getFont`) does, 
 them back, so `getTextFormat` still reports the device names. Each device name is written as a two-entry list of
 its family (`sans-serif, sans-serif`), which CSS reads as the family, so a format whose font is set to `serif`
 itself still reads back as `serif`, as stock's does.
+
+This is a known shortcut (review-6a54d8f3): the CSS string doubles as the marker that maps the name back. The
+cleaner form is for openfl to keep the format's own font name and give Flight a separate render family, but Flight's
+RichText has none: `computeTextFormatFontString` and the text shaper cache take the family only from
+`TextFormat.font`, so that needs a Flight change (a render-family field on the format, or a device-font map on the
+web text host). Replace the list when Flight offers one.
+
+## Native glyph origins on whole pixels, as Cairo draws them (review-6a54d8f3, 2026-12-31)
+
+OpenFL's native TextField (`CairoTextField`) gives Cairo each glyph at its layout position plus half a pixel, in x
+and y, and Cairo's image backend draws a glyph from a whole device pixel (`floor(x + 0.5)`). The desktop text
+canvas (`lime/native/flight/desktop-text-canvas`) filled anti-aliased glyph outlines at the exact layout position, so
+every native TextField drew one pixel left of, and about one pixel above, stock's. `TextCanvas.fill_text` now places
+an anti-aliased glyph's origin as Cairo does whenever the canvas transform is an axis-aligned scale (others keep the
+exact position); the monochrome path already snapped. The web is unchanged.
+
+Checked with `AlignedTextLinesProbe` plus a left-aligned row, built with stock OpenFL 9.5.3 and Lime 8.4.0 and with
+openfl-flight, for HashLink and hxcpp, and read from the window: each line's first ink column and its last ink row
+equal stock's. Stock's FreeType hinting still makes some glyph tops a row brighter, which is glyph shape, not
+position.

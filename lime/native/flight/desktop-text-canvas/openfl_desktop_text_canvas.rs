@@ -394,6 +394,9 @@ impl Canvas2DContext for TextCanvas {
                     // Match Cairo's whole-pixel glyph placement at the device pixel center.
                     x = ((x * ratio + 0.5).floor() + 0.5) / ratio;
                     y = ((y * ratio + 0.5).floor() + 0.5) / ratio;
+                } else if let Some((snapped_x, snapped_y)) = snap_glyph_origin(&style.transform, x, y) {
+                    x = snapped_x;
+                    y = snapped_y;
                 }
                 let transform = style.transform.pre_translate(x, y).pre_scale(scale, scale);
                 pixmap.fill_path(path, &paint, FillRule::Winding, transform, style.clip.as_ref());
@@ -575,6 +578,18 @@ pub unsafe extern "C" fn openfl_desktop_text_canvas_rasterize_monochrome(
     length: i32, width: i32, height: i32, pixel_ratio: f64,
 ) -> bool {
     unsafe { rasterize_text(node, host, pixels, length, width, height, pixel_ratio, true) }
+}
+
+// OpenFL's native TextField (CairoTextField) gives Cairo each glyph at its layout position plus half a pixel, and
+// Cairo's image backend draws a glyph from a whole device pixel, its origin rounded (floor(x + 0.5)). Under an
+// axis-aligned scale an anti-aliased glyph is drawn from the same pixel; otherwise it keeps its exact position.
+fn snap_glyph_origin(transform: &Transform, x: f32, y: f32) -> Option<(f32, f32)> {
+    if transform.kx != 0.0 || transform.ky != 0.0 || transform.sx <= 0.0 || transform.sy <= 0.0 {
+        return None;
+    }
+    let column = (transform.sx * (x + 0.5) + transform.tx + 0.5).floor();
+    let row = (transform.sy * (y + 0.5) + transform.ty + 0.5).floor();
+    Some(((column - transform.tx) / transform.sx, (row - transform.ty) / transform.sy))
 }
 
 unsafe fn rasterize_text(
