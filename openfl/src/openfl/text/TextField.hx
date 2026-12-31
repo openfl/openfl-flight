@@ -1373,6 +1373,36 @@ class TextField extends InteractiveObject
 		return layout;
 	}
 
+	// The x offset that puts this field's centered or right-aligned lines where OpenFL's TextEngine draws them: it
+	// moves a line by Math.round((width - 4 - lineWidth) / 2) or Math.round(width - 4 - lineWidth), whole pixels,
+	// where Flight keeps the fraction. One offset moves the whole field, so it is 0 unless every aligned line
+	// has the same fraction (always so for one line).
+	@:noCompletion private function __alignmentNudge():Float
+	{
+		if (__text == null || __text.length == 0) return 0;
+		final layout = __createTextLayout();
+		final gutter = 2.0;
+		final lineStarts = new Map<Int, Float>();
+		final aligned = new Map<Int, Bool>();
+		for (group in layout.groups)
+		{
+			final line = Std.int(group.lineIndex);
+			final start = lineStarts.get(line);
+			if (start == null || group.offsetX < start) lineStarts.set(line, group.offsetX);
+			final align:String = group.format == null ? null : cast group.format.align;
+			if (align == "center" || align == "right" || align == "end") aligned.set(line, true);
+		}
+		var nudge:Null<Float> = null;
+		for (line in aligned.keys())
+		{
+			final shift = lineStarts.get(line) - gutter;
+			final delta = shift > 0 ? Math.round(shift) - shift : 0.0;
+			if (nudge == null) nudge = delta;
+			else if (Math.abs(nudge - delta) > 1e-6) return 0;
+		}
+		return nudge == null ? 0 : nudge;
+	}
+
 	@:noCompletion private static function __getFlightTextMeasure():TextMeasureFunction
 	{
 		#if (js && flight_esm)
