@@ -6325,3 +6325,35 @@ probe (no text) never showed it.
 - Checked by `test/flight-app/PremultipliedUploadOrderProbe.hx` with `check-browser.mjs
   --premultiplied-upload-order` in gate.sh, its fixture sampled from the stock OpenFL 9.5.3 html5 build of the same
   code. Without the patch it reads `400000`.
+
+## Whole-pixel alignment shift for TextField lines (review-bf22a8ba, 2026-12-31)
+
+OpenFL's TextEngine (and Flash) moves a centered line by `Math.round((width - 4 - lineWidth) / 2)` and a
+right-aligned one by `Math.round(width - 4 - lineWidth)`; Flight's text layout keeps the fraction, so a line could
+start half a pixel from stock's and every glyph was resampled across a pixel edge (HaxeFlixel FlxPexParser's caption,
+for one). The earlier openfl-side fix, `TextField.__alignmentNudge`, moved a BitmapData draw by one offset for the
+whole field, so it could not fix lines with different fractions, and nothing on the stage.
+
+- The Flight patch `lime/native/flight/text-alignment/alignment-pixel-snap.patch` adds an opt-in
+  `TextLayoutParams.alignmentPixelSnap` (`alignment_pixel_snap`), the RichText/TextLabel data field and
+  `setRichTextAlignmentPixelSnap`, through every renderer, in the TypeScript packages and their Rust ports. It is
+  off by default and carries no OpenFL names. It is listed in both `webSourcePatches` and `nativeOverlayPatches`,
+  and proposed upstream in `agents/flight-hx-proposals/flight-source-patches.md`.
+- openfl turns it on for every TextField RichText: on the web through the RichText data (which
+  `__createTextLayout`'s `buildRichTextLayoutParams` also reads), and on the desktop in the `openfl_desktop_text_create`
+  overlay. `__alignmentNudge` is gone.
+- Checked by `test/flight-app/AlignedTextLinesProbe.hx` with `check-browser.mjs --aligned-text-lines` in gate.sh:
+  each line's first ink column, on the stage and in a BitmapData, equals stock OpenFL 9.5.3's html5 build of the
+  same code. Without the patch the lines start a pixel away.
+- Natively (HashLink, SDL), each centered and right-aligned line starts the same distance from the field's
+  left-aligned start as in stock's build. The whole field, left-aligned lines included, draws one pixel left of
+  stock's; that offset does not come from alignment and is not changed here.
+
+## Device font names in web canvas text (2026-12-31)
+
+Flight writes a format's `font` into the canvas font string as it is, and a browser does not know `_sans`, `_serif`
+or `_typewriter`, so it drew them all in its default (serif) face. `TextField.__toFlightTextFormat` gives Flight the
+CSS generic families, as OpenFL's HTML5 TextEngine (`TextEngine.getFont`) does, and `__fromFlightTextFormat` maps
+them back, so `getTextFormat` still reports the device names. Each device name is written as a two-entry list of
+its family (`sans-serif, sans-serif`), which CSS reads as the family, so a format whose font is set to `serif`
+itself still reads back as `serif`, as stock's does.

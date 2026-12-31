@@ -1393,26 +1393,28 @@ class TextField extends InteractiveObject
 
 	#if js
 	// Flight writes a format's font into the canvas font string as it is; the browser knows the device font names by
-	// their CSS generic families, as OpenFL's HTML5 TextEngine maps them
+	// their CSS generic families, as OpenFL's HTML5 TextEngine maps them. Each is written as a two-entry family list
+	// (the same family twice, which CSS reads as that family), so __fromCssDeviceFamily can tell it from a font set
+	// to "serif" itself.
 	@:noCompletion private static function __toCssDeviceFamily(font:String):String
 	{
 		return switch (font)
 		{
-			case "_sans": "sans-serif";
-			case "_serif": "serif";
-			case "_typewriter": "monospace";
+			case "_sans": "sans-serif, sans-serif";
+			case "_serif": "serif, serif";
+			case "_typewriter": "monospace, monospace";
 			default: font;
 		};
 	}
 
-	// The device font name a Flight format's CSS generic family came from (__toCssDeviceFamily), for getTextFormat
+	// The device font name a Flight format's CSS family list came from (__toCssDeviceFamily), for getTextFormat
 	@:noCompletion private static function __fromCssDeviceFamily(font:String):String
 	{
 		return switch (font)
 		{
-			case "sans-serif": "_sans";
-			case "serif": "_serif";
-			case "monospace": "_typewriter";
+			case "sans-serif, sans-serif": "_sans";
+			case "serif, serif": "_serif";
+			case "monospace, monospace": "_typewriter";
 			default: font;
 		};
 	}
