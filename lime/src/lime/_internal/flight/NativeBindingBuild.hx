@@ -1,11 +1,13 @@
 package lime._internal.flight;
 
 #if macro
+import haxe.crypto.Sha256;
 import haxe.io.Path;
 import haxe.macro.Compiler;
 import haxe.macro.Context;
 import haxe.macro.Expr;
 import sys.FileSystem;
+import sys.io.File;
 
 class NativeBindingBuild
 {
@@ -171,8 +173,32 @@ class NativeBindingBuild
 		// C++ sources need the C++ library, after everything that uses it
 		if (Lambda.exists(sources, source -> Path.extension(source) == "cpp") && Sys.systemName() != "Windows")
 			arguments.push(mac ? "-lc++" : "-lstdc++");
-		if (Sys.command(Sys.getEnv("CC") ?? "cc", arguments) != 0)
-			Context.fatalError('The HashLink library $module could not be compiled.', position);
+		// The library is cached by the compiler, its arguments, and the sources and headers it reads, so an unchanged
+		// binding is not compiled again on every build
+		final parts = ["flighthost-hdll-1", NativeToolkit.compilerIdentity()].concat(arguments.map(argument -> argument == output ? "<output>" : argument));
+		final inputs = [Path.join([include, "hl.h"])].concat(sources);
+		for (folder in [directory].concat(includes ?? []))
+			if (FileSystem.exists(folder) && FileSystem.isDirectory(folder))
+				for (name in FileSystem.readDirectory(folder))
+					if (["c", "h"].contains(Path.extension(name))) inputs.push(Path.join([folder, name]));
+		for (input in inputs) parts.push(input + ":" + FileDigest.sha256(input));
+		final cached = Path.join([NativeToolkit.cacheDirectory(), "hdll-" + Sha256.encode(parts.join("\n")).substr(0, 24), module + ".hdll"]);
+		if (!FileSystem.exists(cached))
+		{
+			if (!FileSystem.exists(Path.directory(cached))) FileSystem.createDirectory(Path.directory(cached));
+			final staged = cached + ".partial-" + Std.random(0x7FFFFFFF);
+			arguments[arguments.indexOf(output)] = staged;
+			if (Sys.command(Sys.getEnv("CC") ?? "cc", arguments) != 0)
+			{
+				try FileSystem.deleteFile(staged) catch (e:Dynamic) {}
+				Context.fatalError('The HashLink library $module could not be compiled.', position);
+			}
+			// Another build may have made it meanwhile; either copy is the same
+			if (Sys.systemName() == "Windows" && FileSystem.exists(cached)) FileSystem.deleteFile(staged) else FileSystem.rename(staged, cached);
+		}
+		final outputFolder = Path.directory(output);
+		if (outputFolder != "" && !FileSystem.exists(outputFolder)) FileSystem.createDirectory(outputFolder);
+		File.copy(cached, output);
 	}
 }
 #end

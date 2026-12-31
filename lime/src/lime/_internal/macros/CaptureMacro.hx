@@ -19,6 +19,8 @@ class CaptureMacro
 		"captureOpenDevice", "captureCloseDevice", "captureStart", "captureStop", "captureSamples", "getStringList"
 	];
 
+	private static final IGNORED_PACKAGES = ["flight", "flight_hx", "haxe", "sys", "hl", "cpp", "eval", "js", "neko"];
+
 	private static var added = false;
 
 	public static function register():Void
@@ -35,6 +37,8 @@ class CaptureMacro
 			{
 				case TClassDecl(reference):
 					final c = reference.get();
+					// Flight's bindings and Haxe's standard library cannot call ALC, and are most of what is typed
+					if (c.isExtern || IGNORED_PACKAGES.contains(c.pack[0])) continue;
 					if (c.module == "lime.media.AudioInput" || c.module == BACKEND)
 					{
 						if (c.module == "lime.media.AudioInput") include();

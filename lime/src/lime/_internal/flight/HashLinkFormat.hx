@@ -88,8 +88,7 @@ class HashLinkFormat
 	private static function cacheKey(directory:String, sources:Array<String>):String
 	{
 		final hl = Path.join([Path.directory(directory), "hashlink", "src", "hl.h"]);
-		final parts = ["flighthost-fmt-2", Sys.getEnv("CC") ?? "cc", Sha256.make(File.getBytes(hl)).toHex(),
-			Sha256.make(File.getBytes(Path.join([directory, "fmt.c"]))).toHex()];
+		final parts = ["flighthost-fmt-2", Sys.getEnv("CC") ?? "cc", FileDigest.sha256(hl), FileDigest.sha256(Path.join([directory, "fmt.c"]))];
 		for (file in sources) parts.push(Path.withoutDirectory(Path.directory(file)) + "/" + Path.withoutDirectory(file) + ":"
 			+ FileSystem.stat(file).size);
 		return Sha256.encode(parts.join("\n")).substr(0, 24);

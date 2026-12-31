@@ -185,7 +185,7 @@ class NativeToolkit
 		collect(Path.join([toolkit, "custom"]), configuration);
 		collect(Path.join([toolkit, "lime"]), configuration);
 		configuration.sort(Reflect.compare);
-		for (file in configuration) parts.push(file.substr(toolkit.length) + ":" + Sha256.make(File.getBytes(file)).toHex());
+		for (file in configuration) parts.push(file.substr(toolkit.length) + ":" + FileDigest.sha256(file));
 		return Sha256.encode(parts.join("\n")).substr(0, 24);
 	}
 
@@ -318,19 +318,30 @@ class NativeToolkit
 		return count == null || count < 1 ? 4 : count;
 	}
 
+	/** The C compiler and its version, for the keys of what it builds **/
+	public static function compilerIdentity():String
+	{
+		final compiler = Sys.getEnv("CC") ?? "cc";
+		return compiler + " " + commandOutput(compiler, ["--version"]).split("\n")[0];
+	}
+
+	// The compiler's version and target, asked once per Haxe process rather than for each library's key
+	private static final commandOutputs = new Map<String, String>();
+
 	private static function commandOutput(program:String, arguments:Array<String>):String
 	{
-		try
+		final command = [program].concat(arguments).join("\n");
+		if (commandOutputs.exists(command)) return commandOutputs.get(command);
+		final output = try
 		{
 			final process = new Process(program, arguments);
 			final output = process.stdout.readAll().toString().trim();
 			process.close();
-			return output;
+			output;
 		}
-		catch (_:Dynamic)
-		{
-			return "";
-		}
+		catch (_:Dynamic) "";
+		commandOutputs.set(command, output);
+		return output;
 	}
 
 	private static function collect(directory:String, files:Array<String>):Void
