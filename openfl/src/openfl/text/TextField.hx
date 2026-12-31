@@ -1391,6 +1391,33 @@ class TextField extends InteractiveObject
 		return __multiline || __text.indexOf("\n") >= 0 || __text.indexOf("\r") >= 0;
 	}
 
+	#if js
+	// Flight writes a format's font into the canvas font string as it is; the browser knows the device font names by
+	// their CSS generic families, as OpenFL's HTML5 TextEngine maps them
+	@:noCompletion private static function __toCssDeviceFamily(font:String):String
+	{
+		return switch (font)
+		{
+			case "_sans": "sans-serif";
+			case "_serif": "serif";
+			case "_typewriter": "monospace";
+			default: font;
+		};
+	}
+
+	// The device font name a Flight format's CSS generic family came from (__toCssDeviceFamily), for getTextFormat
+	@:noCompletion private static function __fromCssDeviceFamily(font:String):String
+	{
+		return switch (font)
+		{
+			case "sans-serif": "_sans";
+			case "serif": "_serif";
+			case "monospace": "_typewriter";
+			default: font;
+		};
+	}
+	#end
+
 	@:noCompletion private function __toFlightTextFormat(format:TextFormat):FlightTextFormat
 	{
 		var result:FlightTextFormat = {};
@@ -1410,7 +1437,7 @@ class TextField extends InteractiveObject
 		if (format.bold != null) result.bold = format.bold;
 		if (format.bullet != null) result.bullet = format.bullet;
 		if (format.color != null) result.color = __toFlightColor(format.color);
-		if (format.font != null) result.font = format.font;
+		if (format.font != null) result.font = #if js __toCssDeviceFamily(format.font) #else format.font #end;
 		if (format.indent != null) result.indent = format.indent;
 		if (format.italic != null) result.italic = format.italic;
 		if (format.kerning != null) result.kerning = format.kerning;
@@ -1464,7 +1491,7 @@ class TextField extends InteractiveObject
 		if (Reflect.field(value, "bold") != null) result.bold = Reflect.field(value, "bold");
 		if (Reflect.field(value, "bullet") != null) result.bullet = Reflect.field(value, "bullet");
 		if (Reflect.field(value, "color") != null) result.color = Std.int(Reflect.field(value, "color") / 256) & 0xFFFFFF;
-		if (Reflect.field(value, "font") != null) result.font = Reflect.field(value, "font");
+		if (Reflect.field(value, "font") != null) result.font = #if js __fromCssDeviceFamily(Reflect.field(value, "font")) #else Reflect.field(value, "font") #end;
 		if (Reflect.field(value, "indent") != null) result.indent = Std.int(Reflect.field(value, "indent"));
 		if (Reflect.field(value, "italic") != null) result.italic = Reflect.field(value, "italic");
 		if (Reflect.field(value, "kerning") != null) result.kerning = Reflect.field(value, "kerning");
