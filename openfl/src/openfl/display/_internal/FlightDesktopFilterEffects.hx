@@ -297,8 +297,9 @@ private class EffectAbi
 	public static inline function setShaderKey(effect:Ptr, key:String):Void EffectNative.setShaderKey(native(effect), text(key));
 
 	public static inline function setUniformNumbers(effect:Ptr, name:String, values:Ptr, count:Int):Void
-		flight.nativeapi.NativeSet.setCustomShaderEffectUniformNumbers(flight.nativeapi.Handles.HandleRefOfCustomShaderEffect.fromRaw(native(effect)), name,
-			flight.nativeapi.Handles.HandleFloatConst.fromRaw(#if hl native(values) #else untyped __cpp__("(const float *){0}", native(values)) #end), count);
+		openfl._internal.flight.FlightNative.setCustomShaderEffectUniformNumbers(native(effect),
+			#if hl name == null ? null : @:privateAccess name.toUtf8() #else (cast name : cpp.ConstCharStar) #end,
+			#if hl native(values) #else untyped __cpp__("(const float *){0}", native(values)) #end, count);
 
 	public static inline function upcast(effect:Ptr):Ptr return boxed(EffectNative.upcast(native(effect)));
 

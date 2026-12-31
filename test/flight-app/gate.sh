@@ -43,6 +43,8 @@ node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
 # the three targets Flight runs (test/harness/README.md): HashLink and hxcpp through lime-flight's tools, and Chromium.
 # Chromium's socket path must fit in a short TMPDIR.
 HARNESS_OUT="$out/harness-hl" bash test/harness/compare-native.sh hl
+# openfl's own Flight C externs against the package that run just built, and no flight.nativeapi in lime or openfl
+node scripts/check-flight-native-externs.mjs
 HARNESS_OUT="$out/harness-cpp" bash test/harness/compare-native.sh cpp
 # A geom call that throws gives back the pooled Flight values it took (FlightGeometryScope), on both native targets
 GEOM_SCOPE_OUT="$out/geom-scope-hl" bash test/geom-scope/run.sh hl

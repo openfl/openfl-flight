@@ -2,11 +2,6 @@ package openfl._internal.flight;
 
 #if (flight >= "0.6.0" && (hl || cpp))
 import flight.HostPreferencesCapability;
-import flight.nativeapi.Handles;
-import flight.nativeapi.NativeCreate;
-import flight.nativeapi.NativeFree;
-import flight.nativeapi.NativeGet;
-import flight.nativeapi.NativeSet;
 import flight.Preferences.freeStorageRemoveItemResult;
 import haxe.Json;
 #if hl
@@ -27,18 +22,16 @@ class DesktopPreferences
 		// The native out slot receives one pointer. Zero the upper word for 32-bit builds.
 		final slot = new hl.Bytes(8);
 		slot.fill(0, 8, 0);
-		if (NativeGet.getStorageJson(capability(host), key, HandleVoidPtr.fromRaw(slot), null) != 1) return null;
+		if (FlightNative.getStorageJson(capability(host), utf8(key), slot, null) != 1) return null;
 		final value = hl.Bytes.fromAddress(haxe.Int64.make(slot.getI32(4), slot.getI32(0)));
 		#else
 		var value:cpp.Star<cpp.Void> = null;
-		if (NativeGet.getStorageJson(capability(host), key, HandleVoidPtr.fromRaw(untyped __cpp__("(void **)&{0}", value)), null) != 1) return null;
+		if (FlightNative.getStorageJson(capability(host), utf8(key), untyped __cpp__("(void **)&{0}", value), null) != 1) return null;
 		#end
 		if (value == null) return null;
-		final json = Handleserde_json_Value.fromRaw(value);
-		final text = NativeGet.getJsonValueText(json);
-		NativeFree.freeJsonValue(json);
-		if (text == null) return null;
-		final raw = text.raw;
+		final raw = FlightNative.getJsonValueText(value);
+		FlightNative.freeJsonValue(value);
+		if (raw == null) return null;
 		#if hl
 		final text = @:privateAccess String.fromUTF8(raw);
 		#else
@@ -53,15 +46,19 @@ class DesktopPreferences
 	public static function setStorageItem(host:HostPreferencesCapability, key:String, value:String):Bool
 	{
 		final text = Json.stringify(value);
-		final json = NativeCreate.createJsonValue(text);
+		final json = FlightNative.createJsonValue(utf8(text));
 		if (json == null) return false;
-		final status = NativeSet.setStorageJson(capability(host), key, json, null, null);
-		NativeFree.freeJsonValue(json);
+		final status = FlightNative.setStorageJson(capability(host), utf8(key), json, null, null);
+		FlightNative.freeJsonValue(json);
 		return status == 1;
 	}
 
-	static inline function capability(host:HostPreferencesCapability):HandleHostPreferencesCapability
-		return HandleHostPreferencesCapability.fromRaw(cast host);
+	static inline function capability(host:HostPreferencesCapability):#if hl hl.Bytes #else cpp.Star<cpp.Void> #end
+		return cast host;
+
+	// A string as flight-hx's bindings pass it: UTF-8, and null as null
+	static inline function utf8(value:String):#if hl hl.Bytes #else cpp.ConstCharStar #end
+		return #if hl value == null ? null : @:privateAccess value.toUtf8() #else (cast value : cpp.ConstCharStar) #end;
 
 	public static function removeStorageItem(host:HostPreferencesCapability, key:String):Void
 	{
