@@ -43,7 +43,11 @@ class TargetDifferences {
 		if (flash != null) return same(flash.interp, expected) && same(flash.expected, actual);
 		if (observations == null) observations = forTarget("observations");
 		final observation = Reflect.field(Reflect.field(observations, scenario), path);
-		return observation != null && same(observation.interp, expected) && same(observation.reference, actual);
+		if (observation == null) return false;
+		// A record with a toolchain holds only for builds on it: libhxcpp prints a NaN as "NaN" where hxcpp 4.3.2 gave "nan"
+		final toolchain:String = observation.toolchain;
+		if (toolchain != null && toolchain != #if libhxcpp "libhxcpp" #elseif cpp "hxcpp" #else null #end) return false;
+		return same(observation.interp, expected) && same(observation.reference, actual);
 		#else
 		return false;
 		#end

@@ -82,7 +82,9 @@ differences recorded under `test/fixtures/target-differences/`:
 
 - `flash-divergences.json`: where openfl-flight follows Flash over stock, each with the Flash reference in
   `agents/flight-gaps.md` (`interp` is the fixture's value, `expected` the target's);
-- `observations.json`: stock's own value on that target where it differs from the interpreter's (`reference`);
+- `observations.json`: stock's own value on that target where it differs from the interpreter's (`reference`); a record
+  with `toolchain` holds only for C++ builds on that toolchain (`libhxcpp`, or `hxcpp` for hxcpp 4.3.2), as stock's
+  string for a NaN is `NaN` on libhxcpp and `nan` on hxcpp 4.3.2;
 - `environment-dependent.json`: paths whose values depend on the machine or build, checked by structural rules in
   `harness.EnvironmentDependent` instead (text measured with the installed fallback font in the browser; the
   platform names stock puts in `Capabilities.manufacturer` and `os` only when the build defines them);
