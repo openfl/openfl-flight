@@ -87,6 +87,12 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "FPSTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "ClipboardTransferModeTest.test_test",
      "status": "pass"
     },
@@ -119,12 +125,6 @@
      "details": [],
      "id": "LibTest.test_decodeURIComponent",
      "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "FPSTest.test_new_",
-     "status": "pass"
     }
    ],
    "reported": true,
@@ -146,56 +146,6 @@
   "bitmapdata": {
    "buildExit": 0,
    "cases": [
-    {
-     "assertions": 3,
-     "details": [],
-     "id": "JPEGEncoderOptionsTest.test_quality",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "BitmapDataChannelTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "BitmapDataFileIOTest.test_BitmapData_fromImage",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "BitmapDataFileIOTest.test_BitmapData_fromFile",
-     "status": "pass"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "BitmapDataFileIOTest.test_BitmapData_fromCanvas",
-     "status": "skip"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "BitmapDataFileIOTest.test_BitmapData_fromBytes",
-     "status": "pass"
-    },
-    {
-     "assertions": 3,
-     "details": [],
-     "id": "BitmapDataFileIOTest.test_BitmapData_fromBase64",
-     "status": "pass"
-    },
-    {
-     "assertions": 3,
-     "details": [],
-     "id": "PNGEncoderOptionsTest.test_fastCompression",
-     "status": "pass"
-    },
     {
      "assertions": 2,
      "details": [],
@@ -514,6 +464,56 @@
      "assertions": 3,
      "details": [],
      "id": "BitmapDataTest.testDrawInvisibleContainer",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "BitmapDataChannelTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 3,
+     "details": [],
+     "id": "JPEGEncoderOptionsTest.test_quality",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "BitmapDataFileIOTest.test_BitmapData_fromImage",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "BitmapDataFileIOTest.test_BitmapData_fromFile",
+     "status": "pass"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "BitmapDataFileIOTest.test_BitmapData_fromCanvas",
+     "status": "skip"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "BitmapDataFileIOTest.test_BitmapData_fromBytes",
+     "status": "pass"
+    },
+    {
+     "assertions": 3,
+     "details": [],
+     "id": "BitmapDataFileIOTest.test_BitmapData_fromBase64",
+     "status": "pass"
+    },
+    {
+     "assertions": 3,
+     "details": [],
+     "id": "PNGEncoderOptionsTest.test_fastCompression",
      "status": "pass"
     }
    ],
@@ -1156,6 +1156,12 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "PixelSnappingTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "FocusEventTest.test_shiftKey",
      "status": "pass"
     },
@@ -1175,12 +1181,6 @@
      "assertions": 1,
      "details": [],
      "id": "FocusEventTest.test_keyCode",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "PixelSnappingTest.test_test",
      "status": "pass"
     },
     {
@@ -1259,6 +1259,24 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "IOErrorTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ErrorEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ErrorEventTest.test_errorID",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "IllegalOperationErrorTest.test_new_",
      "status": "pass"
     },
@@ -1266,12 +1284,6 @@
      "assertions": 1,
      "details": [],
      "id": "SecurityErrorTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "IOErrorEventTest.test_new_",
      "status": "pass"
     },
     {
@@ -1307,19 +1319,7 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "ErrorEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ErrorEventTest.test_errorID",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "IOErrorTest.test_new_",
+     "id": "IOErrorEventTest.test_new_",
      "status": "pass"
     },
     {
@@ -1347,6 +1347,60 @@
   "eventdispatcher": {
    "buildExit": 0,
    "cases": [
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DataEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DataEventTest.test_data",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "EventPhaseTest.test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "EventDispatcherTest.test_removeEventListener",
+     "status": "pass"
+    },
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "EventDispatcherTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 14,
+     "details": [],
+     "id": "EventDispatcherTest.test_dispatchEvent",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "EventDispatcherTest.test_addEventListener",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "EventDispatcherTest.testSimpleNestedDispatch",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "EventDispatcherTest.testDispatchingRemainsTrue",
+     "status": "pass"
+    },
     {
      "assertions": 1,
      "details": [],
@@ -1416,18 +1470,6 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "DataEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "DataEventTest.test_data",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "TextEventTest.test_text",
      "status": "pass"
     },
@@ -1453,48 +1495,6 @@
      "assertions": 1,
      "details": [],
      "id": "ProgressEventTest.test_bytesLoaded",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "EventDispatcherTest.test_removeEventListener",
-     "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "EventDispatcherTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 14,
-     "details": [],
-     "id": "EventDispatcherTest.test_dispatchEvent",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "EventDispatcherTest.test_addEventListener",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "EventDispatcherTest.testSimpleNestedDispatch",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "EventDispatcherTest.testDispatchingRemainsTrue",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "EventPhaseTest.test",
      "status": "pass"
     }
    ],
@@ -1535,6 +1535,12 @@
   "filesystem": {
    "buildExit": 0,
    "cases": [
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "FileModeTest.test_test",
+     "status": "pass"
+    },
     {
      "assertions": 6,
      "details": [],
@@ -1647,12 +1653,6 @@
      "assertions": 6,
      "details": [],
      "id": "FileTest.test_canonicalize",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "FileModeTest.test_test",
      "status": "pass"
     }
    ],
@@ -1771,6 +1771,18 @@
      "status": "pass"
     },
     {
+     "assertions": 1,
+     "details": [],
+     "id": "BitmapFilterQualityTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "BitmapFilterTypeTest.test_test",
+     "status": "pass"
+    },
+    {
      "assertions": 25,
      "details": [],
      "id": "ColorMatrixFilterTest.test_new_",
@@ -1786,12 +1798,6 @@
      "assertions": 4,
      "details": [],
      "id": "ColorMatrixFilterTest.test_clone",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "BitmapFilterQualityTest.test_test",
      "status": "pass"
     },
     {
@@ -1858,12 +1864,6 @@
      "assertions": 1,
      "details": [],
      "id": "GlowFilterTest.test_alpha",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "BitmapFilterTypeTest.test_test",
      "status": "pass"
     }
    ],
@@ -2126,73 +2126,7 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "ColorTransformTest.test_redOffset",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_redMultiplier",
-     "status": "pass"
-    },
-    {
-     "assertions": 16,
-     "details": [],
-     "id": "ColorTransformTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_greenOffset",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_greenMultiplier",
-     "status": "pass"
-    },
-    {
-     "assertions": 8,
-     "details": [],
-     "id": "ColorTransformTest.test_concatDefaults",
-     "status": "pass"
-    },
-    {
-     "assertions": 8,
-     "details": [],
-     "id": "ColorTransformTest.test_concat",
-     "status": "pass"
-    },
-    {
-     "assertions": 9,
-     "details": [],
-     "id": "ColorTransformTest.test_color",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_blueOffset",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_blueMultiplier",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_alphaOffset",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ColorTransformTest.test_alphaMultiplier",
+     "id": "Orientation3DTest.test_test",
      "status": "pass"
     },
     {
@@ -2337,12 +2271,6 @@
      "assertions": 1,
      "details": [],
      "id": "MatrixTest.test_a",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Orientation3DTest.test_test",
      "status": "pass"
     },
     {
@@ -2552,38 +2480,6 @@
      "status": "pass"
     },
     {
-     "assertions": 4,
-     "details": [],
-     "id": "PerspectiveProjectionTest.test_toMatrix3D",
-     "status": "pass"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "PerspectiveProjectionTest.test_projectionCenter",
-     "status": "skip"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "PerspectiveProjectionTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "PerspectiveProjectionTest.test_focalLength",
-     "status": "pass"
-    },
-    {
-     "assertions": 3,
-     "details": [],
-     "id": "PerspectiveProjectionTest.test_fieldOfView",
-     "status": "pass"
-    },
-    {
      "assertions": 1,
      "details": [],
      "id": "Vector3DTest.test_z",
@@ -2730,6 +2626,110 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "ColorTransformTest.test_redOffset",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_redMultiplier",
+     "status": "pass"
+    },
+    {
+     "assertions": 16,
+     "details": [],
+     "id": "ColorTransformTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_greenOffset",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_greenMultiplier",
+     "status": "pass"
+    },
+    {
+     "assertions": 8,
+     "details": [],
+     "id": "ColorTransformTest.test_concatDefaults",
+     "status": "pass"
+    },
+    {
+     "assertions": 8,
+     "details": [],
+     "id": "ColorTransformTest.test_concat",
+     "status": "pass"
+    },
+    {
+     "assertions": 9,
+     "details": [],
+     "id": "ColorTransformTest.test_color",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_blueOffset",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_blueMultiplier",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_alphaOffset",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "ColorTransformTest.test_alphaMultiplier",
+     "status": "pass"
+    },
+    {
+     "assertions": 4,
+     "details": [],
+     "id": "PerspectiveProjectionTest.test_toMatrix3D",
+     "status": "pass"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "PerspectiveProjectionTest.test_projectionCenter",
+     "status": "skip"
+    },
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "PerspectiveProjectionTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "PerspectiveProjectionTest.test_focalLength",
+     "status": "pass"
+    },
+    {
+     "assertions": 3,
+     "details": [],
+     "id": "PerspectiveProjectionTest.test_fieldOfView",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "TransformTest.test_pixelBounds",
      "status": "pass"
     },
@@ -2774,18 +2774,6 @@
      "assertions": 1,
      "details": [],
      "id": "DateTimeStyleTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LastOperationStatusTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "DateTimeNameStyleTest.test_test",
      "status": "pass"
     },
     {
@@ -2883,6 +2871,18 @@
      "details": [],
      "id": "DateTimeNameContextTest.test_test",
      "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LastOperationStatusTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DateTimeNameStyleTest.test_test",
+     "status": "pass"
     }
    ],
    "reported": true,
@@ -2948,18 +2948,6 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "JointStyleTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TriangleCullingTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "GraphicsPathTest.test_winding",
      "status": "pass"
     },
@@ -3015,6 +3003,102 @@
      "assertions": 1,
      "details": [],
      "id": "CapsStyleTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_thickness",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_scaleMode",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_pixelHinting",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_miterLimit",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_joints",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_fill",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsStrokeTest.test_caps",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsSolidFillTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsSolidFillTest.test_color",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsSolidFillTest.test_alpha",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GraphicsEndFillTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "SpreadMethodTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "InterpolationMethodTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "JointStyleTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TriangleCullingTest.test_test",
      "status": "pass"
     },
     {
@@ -3174,91 +3258,7 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "GraphicsStrokeTest.test_thickness",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_scaleMode",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_pixelHinting",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_miterLimit",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_joints",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_fill",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsStrokeTest.test_caps",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsSolidFillTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsSolidFillTest.test_color",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsSolidFillTest.test_alpha",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GraphicsEndFillTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "GraphicsPathCommandTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "SpreadMethodTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "InterpolationMethodTest.test_test",
      "status": "pass"
     },
     {
@@ -3301,6 +3301,138 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "GameInputEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "GameInputEventTest.test_device",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "KeyboardEventTest.test_shiftKey",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "KeyboardEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "KeyboardEventTest.test_keyCode",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "KeyboardEventTest.test_ctrlKey",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "KeyboardEventTest.test_charCode",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "KeyboardEventTest.test_altKey",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseTest.test_show",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseTest.test_hide",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_updateAfterEvent",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_stageY",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_stageX",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_shiftKey",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_relatedObject",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_localY",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_localX",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_delta",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_ctrlKey",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_buttonDown",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "MouseEventTest.test_altKey",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "MultitouchTest.test_supportsTouchEvents",
      "status": "pass"
     },
@@ -3333,25 +3465,13 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "MultitouchInputModeTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "KeyboardTest.test_test",
      "status": "pass"
     },
     {
      "assertions": 1,
      "details": [],
-     "id": "GameInputEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "GameInputEventTest.test_device",
+     "id": "MultitouchInputModeTest.test_test",
      "status": "pass"
     },
     {
@@ -3455,126 +3575,6 @@
      "details": [],
      "id": "ActivityEventTest.test_activating",
      "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "KeyboardEventTest.test_shiftKey",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "KeyboardEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "KeyboardEventTest.test_keyCode",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "KeyboardEventTest.test_ctrlKey",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "KeyboardEventTest.test_charCode",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "KeyboardEventTest.test_altKey",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_updateAfterEvent",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_stageY",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_stageX",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_shiftKey",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_relatedObject",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_localY",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_localX",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_delta",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_ctrlKey",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_buttonDown",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseEventTest.test_altKey",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseTest.test_show",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "MouseTest.test_hide",
-     "status": "pass"
     }
    ],
    "reported": true,
@@ -3593,102 +3593,6 @@
      "assertions": 1,
      "details": [],
      "id": "UncaughtErrorEventTest.test_info",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_unloadAndStop",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_unload",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_uncaughtErrorEvents",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_loadBytes",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_load",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_contentLoaderInfo",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_content",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderTest.test_close",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderContextTest.test_securityDomain",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderContextTest.test_new",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderContextTest.test_checkPolicyFile",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderContextTest.test_applicationDomain",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderContextTest.test_allowLoadBytesCodeExecution",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "LoaderContextTest.testAllowCodeImport",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "UncaughtErrorEventsTest.test_new_",
      "status": "pass"
     },
     {
@@ -3804,6 +3708,102 @@
      ],
      "id": "LoaderInfoTest.test_applicationDomain",
      "status": "skip"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_unloadAndStop",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_unload",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_uncaughtErrorEvents",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_loadBytes",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_load",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_contentLoaderInfo",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_content",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderTest.test_close",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderContextTest.test_securityDomain",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderContextTest.test_new",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderContextTest.test_checkPolicyFile",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderContextTest.test_applicationDomain",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderContextTest.test_allowLoadBytesCodeExecution",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "LoaderContextTest.testAllowCodeImport",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "UncaughtErrorEventsTest.test_new_",
+     "status": "pass"
     }
    ],
    "reported": true,
@@ -3812,6 +3812,24 @@
   "movieclip": {
    "buildExit": 0,
    "cases": [
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "FrameLabelTest.test_name",
+     "status": "pass"
+    },
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "FrameLabelTest.test_frameLabel",
+     "status": "pass"
+    },
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "FrameLabelTest.test_frame",
+     "status": "pass"
+    },
     {
      "assertions": 2,
      "details": [],
@@ -3955,24 +3973,6 @@
      "details": [],
      "id": "MovieClipTest.test_currentFrame",
      "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "FrameLabelTest.test_name",
-     "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "FrameLabelTest.test_frameLabel",
-     "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "FrameLabelTest.test_frame",
-     "status": "pass"
     }
    ],
    "reported": true,
@@ -4034,12 +4034,6 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "SecurityDomainTest.test_currentDomain",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "ApplicationDomainTest.test_parentDomain",
      "status": "pass"
     },
@@ -4065,6 +4059,12 @@
      "assertions": 1,
      "details": [],
      "id": "ApplicationDomainTest.test_currentDomain",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "SecurityDomainTest.test_currentDomain",
      "status": "pass"
     }
    ],
@@ -4198,6 +4198,12 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "ShaderPrecisionTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "ShaderParameterTest.test_value",
      "status": "pass"
     },
@@ -4246,12 +4252,6 @@
      ],
      "id": "ShaderTest.test_byteCode",
      "status": "skip"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "ShaderPrecisionTest.test_test",
-     "status": "pass"
     },
     {
      "assertions": 1,
@@ -4778,13 +4778,13 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "StageDisplayStateTest.test_test",
+     "id": "StageQualityTest.test_test",
      "status": "pass"
     },
     {
      "assertions": 1,
      "details": [],
-     "id": "StageQualityTest.test_test",
+     "id": "StageDisplayStateTest.test_test",
      "status": "pass"
     }
    ],
@@ -4794,12 +4794,6 @@
   "stage3d": {
    "buildExit": 0,
    "cases": [
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Context3DProgramTypeTest.test_test",
-     "status": "pass"
-    },
     {
      "assertions": 0,
      "details": [
@@ -4855,6 +4849,126 @@
      ],
      "id": "Stage3DTest.test_context3D",
      "status": "skip"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DTextureFormatTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DStencilActionTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DTextureFilterTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "VertexBuffer3DTest.test_uploadFromVector",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "VertexBuffer3DTest.test_uploadFromTypedArray",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "VertexBuffer3DTest.test_uploadFromByteArray",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "VertexBuffer3DTest.test_dispose",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "Program3DTest.test_upload",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "Program3DTest.test_dispose",
+     "status": "skip"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DClearMaskTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DRenderModeTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "TextureTest.test_uploadFromByteArray",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "TextureTest.test_uploadFromBitmapData",
+     "status": "skip"
+    },
+    {
+     "assertions": 0,
+     "details": [
+      ""
+     ],
+     "id": "TextureTest.test_uploadCompressedTextureFromByteArray",
+     "status": "skip"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DVertexBufferFormatTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DProgramTypeTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "Context3DBlendFactorTest.test_test",
+     "status": "pass"
     },
     {
      "assertions": 0,
@@ -5091,25 +5205,7 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "Context3DBlendFactorTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "Context3DBufferUsageTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Context3DTextureFormatTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Context3DStencilActionTest.test_test",
      "status": "pass"
     },
     {
@@ -5142,60 +5238,6 @@
       ""
      ],
      "id": "IndexBuffer3DTest.test_dispose",
-     "status": "skip"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Context3DTextureFilterTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "VertexBuffer3DTest.test_uploadFromVector",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "VertexBuffer3DTest.test_uploadFromTypedArray",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "VertexBuffer3DTest.test_uploadFromByteArray",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "VertexBuffer3DTest.test_dispose",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "Program3DTest.test_upload",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "Program3DTest.test_dispose",
      "status": "skip"
     },
     {
@@ -5237,49 +5279,7 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "Context3DClearMaskTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "Context3DProfileTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Context3DRenderModeTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "TextureTest.test_uploadFromByteArray",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "TextureTest.test_uploadFromBitmapData",
-     "status": "skip"
-    },
-    {
-     "assertions": 0,
-     "details": [
-      ""
-     ],
-     "id": "TextureTest.test_uploadCompressedTextureFromByteArray",
-     "status": "skip"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "Context3DVertexBufferFormatTest.test_test",
      "status": "pass"
     },
     {
@@ -5377,12 +5377,6 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "TextFieldTypeTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "FontTest.test_registerFont",
      "status": "pass"
     },
@@ -5419,91 +5413,7 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "AntiAliasTypeTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "TextFormatAlignTest.test_test",
-     "status": "pass"
-    },
-    {
-     "assertions": 5,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictRangeExcludeOnly",
-     "status": "pass"
-    },
-    {
-     "assertions": 5,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictRange",
-     "status": "pass"
-    },
-    {
-     "assertions": 10,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictMultipleRangesIncludeExcludeAndInclude",
-     "status": "pass"
-    },
-    {
-     "assertions": 8,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictMultipleRangesIncludeAndExclude",
-     "status": "pass"
-    },
-    {
-     "assertions": 5,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictMultipleRangesExcludeOnly",
-     "status": "pass"
-    },
-    {
-     "assertions": 5,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictMultipleRanges",
-     "status": "pass"
-    },
-    {
-     "assertions": 11,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictMultipleCharactersExcludeOnly",
-     "status": "pass"
-    },
-    {
-     "assertions": 11,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictMultipleCharacters",
-     "status": "pass"
-    },
-    {
-     "assertions": 6,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictCharacterExcludeOnly",
-     "status": "pass"
-    },
-    {
-     "assertions": 9,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictCharacterAndRangeExcludeOnly",
-     "status": "pass"
-    },
-    {
-     "assertions": 9,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictCharacterAndRange",
-     "status": "pass"
-    },
-    {
-     "assertions": 6,
-     "details": [],
-     "id": "TextFieldRestrictTest.test_restrictCharacter",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "FontTypeTest.test_test",
      "status": "pass"
     },
     {
@@ -5678,6 +5588,96 @@
      "assertions": 1,
      "details": [],
      "id": "GridFitTypeTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TextFieldTypeTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "AntiAliasTypeTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "FontTypeTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 5,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictRangeExcludeOnly",
+     "status": "pass"
+    },
+    {
+     "assertions": 5,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictRange",
+     "status": "pass"
+    },
+    {
+     "assertions": 10,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictMultipleRangesIncludeExcludeAndInclude",
+     "status": "pass"
+    },
+    {
+     "assertions": 8,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictMultipleRangesIncludeAndExclude",
+     "status": "pass"
+    },
+    {
+     "assertions": 5,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictMultipleRangesExcludeOnly",
+     "status": "pass"
+    },
+    {
+     "assertions": 5,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictMultipleRanges",
+     "status": "pass"
+    },
+    {
+     "assertions": 11,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictMultipleCharactersExcludeOnly",
+     "status": "pass"
+    },
+    {
+     "assertions": 11,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictMultipleCharacters",
+     "status": "pass"
+    },
+    {
+     "assertions": 6,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictCharacterExcludeOnly",
+     "status": "pass"
+    },
+    {
+     "assertions": 9,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictCharacterAndRangeExcludeOnly",
+     "status": "pass"
+    },
+    {
+     "assertions": 9,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictCharacterAndRange",
+     "status": "pass"
+    },
+    {
+     "assertions": 6,
+     "details": [],
+     "id": "TextFieldRestrictTest.test_restrictCharacter",
      "status": "pass"
     },
     {
@@ -6088,30 +6088,6 @@
     {
      "assertions": 1,
      "details": [],
-     "id": "TilesetTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TilesetTest.test_getRect",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TilesetTest.test_bitmapData",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TilesetTest.test_addRect",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
      "id": "TilemapTest.test_tileset",
      "status": "pass"
     },
@@ -6186,6 +6162,30 @@
      "details": [],
      "id": "TilemapTest.test_addTile",
      "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TilesetTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TilesetTest.test_getRect",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TilesetTest.test_bitmapData",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TilesetTest.test_addRect",
+     "status": "pass"
     }
    ],
    "reported": true,
@@ -6249,18 +6249,6 @@
   "urlrequest": {
    "buildExit": 0,
    "cases": [
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "NetStatusEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "NetStatusEventTest.test_info",
-     "status": "pass"
-    },
     {
      "assertions": 1,
      "details": [],
@@ -6346,6 +6334,24 @@
     {
      "assertions": 1,
      "details": [],
+     "id": "URLRequestMethodTest.test_test",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "NetStatusEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "NetStatusEventTest.test_info",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
      "id": "URLRequestHeaderTest.test_value",
      "status": "pass"
     },
@@ -6360,12 +6366,6 @@
      "details": [],
      "id": "URLRequestHeaderTest.test_name",
      "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "URLRequestMethodTest.test_test",
-     "status": "pass"
     }
    ],
    "reported": true,
@@ -6374,42 +6374,6 @@
   "utils": {
    "buildExit": 0,
    "cases": [
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "DictionaryTest.testRemoveAll",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "DictionaryTest.testRemove",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "DictionaryTest.testOverwrite",
-     "status": "pass"
-    },
-    {
-     "assertions": 15,
-     "details": [],
-     "id": "DictionaryTest.testIteration",
-     "status": "pass"
-    },
-    {
-     "assertions": 10,
-     "details": [],
-     "id": "DictionaryTest.testExists",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "DictionaryTest.testCountKeysAndValues",
-     "status": "pass"
-    },
     {
      "assertions": 6,
      "details": [],
@@ -6540,12 +6504,6 @@
      "assertions": 1,
      "details": [],
      "id": "ByteArrayTest.test_compress",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "CompressionAlgorithmTest.test_test",
      "status": "pass"
     },
     {
@@ -6703,6 +6661,108 @@
      "status": "pass"
     },
     {
+     "assertions": 2,
+     "details": [],
+     "id": "TimerTest.test_stop",
+     "status": "pass"
+    },
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "TimerTest.test_start",
+     "status": "pass"
+    },
+    {
+     "assertions": 2,
+     "details": [],
+     "id": "TimerTest.test_running",
+     "status": "pass"
+    },
+    {
+     "assertions": 3,
+     "details": [],
+     "id": "TimerTest.test_reset",
+     "status": "pass"
+    },
+    {
+     "assertions": 3,
+     "details": [],
+     "id": "TimerTest.test_repeatCount",
+     "status": "pass"
+    },
+    {
+     "assertions": 8,
+     "details": [],
+     "id": "TimerTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TimerTest.test_newError",
+     "status": "pass"
+    },
+    {
+     "assertions": 4,
+     "details": [],
+     "id": "TimerTest.test_delay",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TimerEventTest.test_updateAfterEvent",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "TimerEventTest.test_new_",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DictionaryTest.testRemoveAll",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DictionaryTest.testRemove",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DictionaryTest.testOverwrite",
+     "status": "pass"
+    },
+    {
+     "assertions": 15,
+     "details": [],
+     "id": "DictionaryTest.testIteration",
+     "status": "pass"
+    },
+    {
+     "assertions": 10,
+     "details": [],
+     "id": "DictionaryTest.testExists",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "DictionaryTest.testCountKeysAndValues",
+     "status": "pass"
+    },
+    {
+     "assertions": 1,
+     "details": [],
+     "id": "CompressionAlgorithmTest.test_test",
+     "status": "pass"
+    },
+    {
      "assertions": 1,
      "details": [],
      "id": "EndianTest.test_test",
@@ -6826,66 +6886,6 @@
      "assertions": 2,
      "details": [],
      "id": "QNameTest.test_constructorDefaults",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TimerEventTest.test_updateAfterEvent",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TimerEventTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "TimerTest.test_stop",
-     "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "TimerTest.test_start",
-     "status": "pass"
-    },
-    {
-     "assertions": 2,
-     "details": [],
-     "id": "TimerTest.test_running",
-     "status": "pass"
-    },
-    {
-     "assertions": 3,
-     "details": [],
-     "id": "TimerTest.test_reset",
-     "status": "pass"
-    },
-    {
-     "assertions": 3,
-     "details": [],
-     "id": "TimerTest.test_repeatCount",
-     "status": "pass"
-    },
-    {
-     "assertions": 8,
-     "details": [],
-     "id": "TimerTest.test_new_",
-     "status": "pass"
-    },
-    {
-     "assertions": 1,
-     "details": [],
-     "id": "TimerTest.test_newError",
-     "status": "pass"
-    },
-    {
-     "assertions": 4,
-     "details": [],
-     "id": "TimerTest.test_delay",
      "status": "pass"
     }
    ],

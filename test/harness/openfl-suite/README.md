@@ -40,7 +40,10 @@ python3 "$suite" 9.5.3 flight-sdl-hl build/openfl-suite/geom-flight geom \
 The gate runs every 9.5.3 project with `gate-suite.sh <route> <output>` on `flight-sdl-hl`, `flight-sdl-cpp`,
 `flight-chromium`, `flight-lime-chromium` and `flight-npm-esm`, each against the stock results committed in
 `stock/9.5.3-stock-<runtime>.json` (the browser routes pair with `stock-chromium`). Those are this runner's
-`results.json` from a stock route over every project, regenerated only on a re-pin. `SUITE_PINS` names the directory
+`results.json` from a stock route over every project, regenerated only on a re-pin. `stock-cpp` is recorded on
+libhxcpp 6.2.2, the pinned C++ toolchain (README, "The C++ toolchain"; 2026-12-31): every case's outcome is the one
+hxcpp 4.3.2 gave. A library given as `hxcpp=<libhxcpp>` is registered as `libhxcpp setup` leaves it, as libhxcpp
+with hxcpp pointed at it. `SUITE_PINS` names the directory
 of pinned archives; Flight routes take the flight-hx clone registered as `flight` (`--flight-hx`, default
 `FLIGHT_HX_ROOT`), from which lime-flight's tools build their own Flight binary, as for any application, and a Flight
 HashLink export runs on the runtime lime-flight ships beside it. A project stock gives no usable report on is listed but does

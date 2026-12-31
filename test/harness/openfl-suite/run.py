@@ -70,7 +70,10 @@ def extract_zip(archive, destination):
 def register(registry, name, library):
     library = library.resolve()
     manifest = json.loads((library / "haxelib.json").read_text())
-    if manifest["name"] != name:
+    if name == "hxcpp" and manifest["name"] == "libhxcpp":
+        # As `haxelib run libhxcpp setup` leaves it: libhxcpp itself, and hxcpp pointed at it
+        register(registry, "libhxcpp", library)
+    elif manifest["name"] != name:
         raise ValueError(f"Expected {name} at {library}, got {manifest['name']}")
     directory = registry / name
     directory.mkdir()
