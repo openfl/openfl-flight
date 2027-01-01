@@ -661,13 +661,13 @@ private typedef GraphicsBitmapPaint =
 				tx = transforms[transformIndex];
 				ty = transforms[transformIndex + 1];
 			}
-			#if openfl_flight_web
-			if (texturedQuads && !transformXY)
+			if (!transformXY)
 			{
+				// Without x and y transforms a quad sits at its rectangle's own x and y, as OpenFL draws it (and, since
+				// 9.6.0, bounds it)
 				tx = rects[rectIndex];
 				ty = rects[rectIndex + 1];
 			}
-			#end
 
 			var points = [tx, ty, a * width + tx, b * width + ty, a * width + c * height + tx, b * width + d * height + ty,
 				c * height + tx, d * height + ty];
@@ -1664,7 +1664,25 @@ private typedef GraphicsBitmapPaint =
 	#end
 	#end
 
-	public function readGraphicsData(recurse:Bool = true):Vector<IGraphicsData>
+	@:noCompletion private static function __cloneMatrix(value:Dynamic):Matrix
+	{
+		final matrix:Matrix = cast value;
+		return matrix != null ? matrix.clone() : null;
+	}
+
+	@:noCompletion private static function __copyInts(value:Dynamic):Array<Int>
+	{
+		final array:Array<Int> = cast value;
+		return array != null ? array.copy() : null;
+	}
+
+	@:noCompletion private static function __copyFloats(value:Dynamic):Array<Float>
+	{
+		final array:Array<Float> = cast value;
+		return array != null ? array.copy() : null;
+	}
+
+		public function readGraphicsData(recurse:Bool = true):Vector<IGraphicsData>
 	{
 		var result = new Vector<IGraphicsData>();
 		var path:GraphicsPath = null;
@@ -1700,11 +1718,13 @@ private typedef GraphicsBitmapPaint =
 			{
 				case "beginFill":
 					result.push(new GraphicsSolidFill(values[0], values[1]));
+				// As OpenFL 9.6.0, each read-back fill has its own matrix and arrays, so changing one changes neither the
+				// recorded command nor a copy of it
 				case "beginGradientFill":
-					result.push(new GraphicsGradientFill(cast values[0], cast values[1], cast values[2], cast values[3], cast values[4], cast values[5], cast values[6],
-						values[7]));
+					result.push(new GraphicsGradientFill(cast values[0], __copyInts(values[1]), __copyFloats(values[2]), __copyInts(values[3]),
+						__cloneMatrix(values[4]), cast values[5], cast values[6], values[7]));
 				case "beginBitmapFill":
-					result.push(new GraphicsBitmapFill(cast values[0], cast values[1], values[2], values[3]));
+					result.push(new GraphicsBitmapFill(cast values[0], __cloneMatrix(values[1]), values[2], values[3]));
 				case "lineStyle":
 					var stroke = new GraphicsStroke(values[0], values[3], cast values[4], cast values[5], cast values[6], values[7]);
 					stroke.fill = new GraphicsSolidFill(values[1], values[2]);
@@ -1856,18 +1876,125 @@ private typedef GraphicsBitmapPaint =
 			return false;
 		}
 		#elseif openfl_flight_native_host
-		// As OpenFL 9.5.2 Graphics.__hitTest: test the point in local space, excluding the left and top edges.
+		// As OpenFL 9.6.0 Graphics.__hitTest: test the point in local space, excluding the left and top edges, then
+		// the shape itself: rectangles in solid fills by OpenFL's rule, anything else by its coverage, where OpenFL
+		// asks Cairo (agents/flight-gaps.md, Graphics shape hit tests on native)
 		final bounds = new Rectangle();
 		__getBounds(bounds, new Matrix());
 		final transform = __owner.__getRenderTransform();
 		final px = transform.__transformInverseX(x, y);
 		final py = transform.__transformInverseY(x, y);
-		return px > bounds.x && py > bounds.y && bounds.contains(px, py);
+		if (!(px > bounds.x && py > bounds.y && bounds.contains(px, py))) return false;
+		if (!shapeFlag) return true;
+		final hit = __hitTestFilledRects(px, py);
+		if (hit >= 0) return hit == 1;
+		final pixel = haxe.io.Bytes.alloc(4);
+		pixel.fill(0, 4, 0);
+		if (!FlightShape.rasterize(__flightShape, pixel, 1, 1, new Matrix(1, 0, 0, 1, 0.5 - px, 0.5 - py))) return true;
+		return pixel.get(3) != 0;
 		#end
 		#if !openfl_flight_native_host
 		return FlightInteraction.hitTestNodeRegion(__flightShape, x, y, #if ((js && html5) || lime_cffi) shapeFlag #else false #end);
 		#end
 	}
+
+	#if openfl_flight_native_host
+	// Carried from OpenFL 9.6.0 Graphics: 1 for a hit, 0 for a miss, -1 for graphics not made only of rectangles in
+	// fills. The rectangles are kept until the commands change.
+	@:noCompletion private var __hitTestRects:Array<Float>;
+	@:noCompletion private var __hitTestRectsLength:Int = -1;
+
+	@:noCompletion private function __hitTestFilledRects(x:Float, y:Float):Int
+	{
+		if (__owner.__scale9Grid != null) return -1;
+		if (__hitTestRectsLength != __commands.length)
+		{
+			__hitTestRects = __getFilledRects();
+			__hitTestRectsLength = __commands.length;
+		}
+		final rects = __hitTestRects;
+		if (rects == null) return -1;
+		x = __toHitTestGrid(x);
+		y = __toHitTestGrid(y);
+		var inside = false;
+		var i = 0;
+		while (i < rects.length)
+		{
+			final left = rects[i];
+			if (left != left)
+			{
+				// the end of a fill
+				if (inside) return 1;
+			}
+			else
+			{
+				final top = rects[i + 1], right = rects[i + 2], bottom = rects[i + 3];
+				if (x >= left && x <= right && y >= top && y <= bottom)
+				{
+					// A point on an edge is in the fill, even that of an empty rectangle, and elsewhere a rectangle
+					// over another makes a hole
+					if (x == left || x == right || y == top || y == bottom) return 1;
+					inside = !inside;
+				}
+			}
+			i += 4;
+		}
+		return inside ? 1 : 0;
+	}
+
+	// The rectangles of each fill, four values each, with NaN after a fill, or null if the graphics have anything else
+	@:noCompletion private function __getFilledRects():Array<Float>
+	{
+		final rects:Array<Float> = [];
+		var filling = false;
+		var simple = true;
+		final data = new openfl.display._internal.DrawCommandReader(__commands);
+		for (type in __commands.types)
+		{
+			switch (type)
+			{
+				case BEGIN_FILL, END_FILL:
+					data.skip(type);
+					if (rects.length > 0 && rects[rects.length - 4] == rects[rects.length - 4])
+					{
+						rects.push(Math.NaN);
+						rects.push(0);
+						rects.push(0);
+						rects.push(0);
+					}
+					filling = (type == BEGIN_FILL);
+				case DRAW_RECT:
+					final c = data.readDrawRect();
+					final left = __toHitTestGrid(c.x), top = __toHitTestGrid(c.y);
+					final right = __toHitTestGrid(c.x + c.width), bottom = __toHitTestGrid(c.y + c.height);
+					if (left != left || top != top || right != right || bottom != bottom) simple = false;
+					else if (filling)
+					{
+						rects.push(left < right ? left : right);
+						rects.push(top < bottom ? top : bottom);
+						rects.push(left < right ? right : left);
+						rects.push(top < bottom ? bottom : top);
+					}
+				case MOVE_TO, WINDING_EVEN_ODD:
+					data.skip(type);
+				default:
+					data.skip(type);
+					simple = false;
+			}
+			if (!simple) break;
+		}
+		data.destroy();
+		return simple ? rects : null;
+	}
+
+	// The grid of 1/256 that Cairo places its paths on, a value halfway between two steps going to the even one
+	@:noCompletion private static inline function __toHitTestGrid(value:Float):Float
+	{
+		value *= 256;
+		final rounded = Math.ffloor(value + 0.5);
+		return (rounded - value == 0.5 && rounded % 2 != 0) ? rounded - 1 : rounded;
+	}
+	#end
 
 	@:noCompletion private function __invalidate():Void
 	{
