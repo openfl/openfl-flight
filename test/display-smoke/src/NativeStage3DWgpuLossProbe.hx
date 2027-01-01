@@ -74,7 +74,7 @@ class NativeStage3DWgpuLossProbe
 		(cast window.onRenderContextLost : lime.app.Event<Void->Void>).add(() -> {
 			if (order.join(",") != "create" || window.context != null || layer.context3D != null)
 				throw "The Winit loss event was duplicated or dispatched before disposal.";
-			if (!StringTools.endsWith(context.driverInfo, " (Disposed)") || @:privateAccess context.__wgpu != null
+			if (context.driverInfo != "Disposed" || @:privateAccess context.__wgpu != null
 				|| @:privateAccess vertices.__wgpuBuffer != null || @:privateAccess indices.__wgpuBuffer != null
 				|| @:privateAccess texture.__wgpuTexture != null || @:privateAccess cube.__wgpuTexture != null
 				|| @:privateAccess program.__wgpuProgram != null)

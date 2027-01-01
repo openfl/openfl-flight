@@ -525,7 +525,8 @@ import openfl.display3D._internal.Stage3DWgpuTexture;
 		__wgpu = null;
 		#end
 		gl = null;
-		driverInfo += " (Disposed)";
+		// As OpenFL 9.6.0
+		driverInfo = "Disposed";
 		if (__stage3D != null)
 		{
 			__stage3D.__indexBuffer = null;

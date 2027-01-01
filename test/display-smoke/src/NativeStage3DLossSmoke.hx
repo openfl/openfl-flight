@@ -62,7 +62,7 @@ class NativeStage3DLossSmoke
 			if (window.context != null || layer.context3D != null) throw "The lost notification preceded disposal.";
 			if (gl)
 			{
-				if (initial.gl != null || !StringTools.endsWith(oldContext.driverInfo, " (Disposed)"))
+				if (initial.gl != null || oldContext.driverInfo != "Disposed")
 					throw "The old SDL context is usable after loss.";
 				if (@:privateAccess oldBuffer.__context.gl != null || @:privateAccess oldTexture.__context.gl != null
 					|| @:privateAccess oldProgram.__context.gl != null) throw "A Stage3D resource survived loss.";

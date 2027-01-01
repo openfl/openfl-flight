@@ -49,7 +49,7 @@ class NativeStage3DCommandsSmoke
 			checkCubeTargets(context, gl);
 			context.dispose(false);
 			context.dispose(false);
-			if (context.driverInfo != driver + " (Disposed) (Disposed)") throw "Native Context3D did not append the disposal suffix for each call.";
+			if (context.driverInfo != "Disposed") throw "Native Context3D did not report Disposed after dispose, as OpenFL 9.6.0 does.";
 			if (!host.drawGlScene(root, () -> drawTriangle(gl))) throw "Could not render the Flight SDL frame.";
 			if (!host.drawGlScene(root, () -> drawMipmappedTriangle(gl))) throw "Could not render the Flight SDL texture frame.";
 			checkCompressedATF(gl);
