@@ -6461,3 +6461,17 @@ Checked with `AlignedTextLinesProbe` plus a left-aligned row, built with stock O
 openfl-flight, for HashLink and hxcpp, and read from the window: each line's first ink column and its last ink row
 equal stock's. Stock's FreeType hinting still makes some glyph tops a row brighter, which is glyph shape, not
 position.
+
+## Web bitmap fills with painted strokes, and radial gradients without a size (OpenFL 9.6.0, 2027-01-01)
+
+- A web shape with a bitmap fill is drawn by the carried GL bitmap shader
+  (`FlightWebGraphicsShaders`), whose stroke meshes are solid colors. A stroke painted with a bitmap or a
+  gradient in that shape was not drawn at all. Such strokes are now drawn by Flight's shape renderer from the
+  shape's commands without its fills, after the fill, so the line keeps its own matrix and lies over the fill,
+  as in Flash. Covered by OpenFL 9.6.0 `GraphicsTest.test_lineBitmapStyleKeepsItsMatrix` in Chromium.
+- A radial gradient whose matrix has no area (as `new Matrix(0, 0, 0, 0, x, y)`) is its end color
+  everywhere in AIR; the browser canvas and Flight draw nothing for it. The web Graphics gives Flight a
+  gradient of that end color instead; `readGraphicsData` keeps the original. Native targets draw it through
+  the desktop rasterizer already. Covered by OpenFL 9.6.0 `GraphicsTest.test_beginGradientFillRadialMatrix`
+  ("without a size"). A linear gradient without a size still draws nothing on the web; no test covers
+  what AIR draws for it.
