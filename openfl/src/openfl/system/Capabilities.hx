@@ -99,6 +99,7 @@ import sys.io.Process;
 #end
 @:final class Capabilities
 {
+	@:noCompletion private static var __os:String;
 	#if !(flight >= "0.6.0" && (hl || cpp))
 	@:noCompletion private static var __flightLocaleHost:FlightAppLocaleHost;
 	#end
@@ -679,17 +680,21 @@ import sys.io.Process;
 		#elseif mac
 		return "Mac OS " + System.platformVersion;
 		#elseif linux
-		var kernelVersion = "";
-		try
+		// As OpenFL 9.6.0: asked once, and uname is waited for, or it remains as a zombie process
+		if (__os == null)
 		{
-			var process = new Process("uname", ["-r"]);
-			kernelVersion = StringTools.trim(process.stdout.readLine().toString());
-			process.close();
+			var kernelVersion = "";
+			try
+			{
+				var process = new Process("uname", ["-r"]);
+				kernelVersion = StringTools.trim(process.stdout.readAll().toString());
+				process.exitCode();
+				process.close();
+			}
+			catch (e:Dynamic) {}
+			__os = (kernelVersion != "") ? "Linux " + kernelVersion : "Linux";
 		}
-		catch (e:Dynamic) {}
-		if (kernelVersion != "") return "Linux " + kernelVersion;
-		else
-			return "Linux";
+		return __os;
 		#else
 		var label = System.platformLabel;
 		return label != null ? label : "";
