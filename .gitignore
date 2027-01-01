@@ -7,3 +7,4 @@ test/openfl-samples/
 lime/.cache
 # lime-flight's cached Flight library builds (lime/tools/flight/flight-native.mjs)
 lime/.native
+__pycache__/
