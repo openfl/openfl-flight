@@ -1,6 +1,6 @@
 [
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "filters",
     "file": "src/DropShadowFilterTest.hx",
     "case": "DropShadowFilterTest.test_alphaAppliedOnTheLastBlurPass",
@@ -8,7 +8,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "filters",
     "file": "src/GlowFilterTest.hx",
     "case": "GlowFilterTest.test_alphaAppliedOnTheLastBlurPass",
@@ -16,7 +16,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_adjacentRectangles",
@@ -24,7 +24,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_otherGraphicsAreReplayed",
@@ -32,7 +32,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_rectangleWithoutFill",
@@ -40,7 +40,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsTest.hx",
     "case": "GraphicsTest.testRenderStateIsLazy",
@@ -48,7 +48,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsTest.hx",
     "case": "GraphicsTest.testUpdateInitializesRenderState",
@@ -56,7 +56,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage3d",
     "file": "src/IndexBuffer3DTest.hx",
     "case": "IndexBuffer3DTest.test_uploadFillsANewBuffer",
@@ -64,7 +64,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage3d",
     "file": "src/Program3DTest.hx",
     "case": "Program3DTest.test_alphaSamplerUnits",
@@ -72,7 +72,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage3d",
     "file": "src/VertexBuffer3DTest.hx",
     "case": "VertexBuffer3DTest.test_uploadFillsANewBuffer",
@@ -80,7 +80,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_rectangleOverAnotherInOneFill",
@@ -88,7 +88,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_rectangleOverAnotherInTwoFills",
@@ -96,7 +96,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_changedGraphics",
@@ -104,7 +104,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.test_sameAnswersAsReplayingTheCommands",
@@ -112,7 +112,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/GraphicsHitTestTest.hx",
     "case": "GraphicsHitTestTest.hitTest",
@@ -121,7 +121,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "textfield",
     "file": "src/TextFieldTest.hx",
     "case": "TextFieldTest.test_missingFontNameIsNotLoadedAgain",
@@ -130,7 +130,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "graphics",
     "file": "src/SoftwareBitmapSurfaceTest.hx",
     "case": "SoftwareBitmapSurfaceTest",
@@ -139,7 +139,7 @@
     "reason": "requires Lime (lime_cairo)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "file": "src/BitmapDataTest.hx",
     "case": "BitmapDataTest.test_drawFilteredTextFieldWithTextOffset",
@@ -148,7 +148,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "file": "src/BitmapDataTest.hx",
     "case": "BitmapDataTest.test_drawInOwnSpace",
@@ -157,7 +157,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "eventdispatcher",
     "file": "src/EventTest.hx",
     "case": "EventTest.test_clone",
@@ -166,7 +166,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "eventdispatcher",
     "file": "src/EventTest.hx",
     "case": "EventTest.test_stopImmediatePropagation",
@@ -175,7 +175,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "eventdispatcher",
     "file": "src/EventTest.hx",
     "case": "EventTest.test_stopPropagation",
@@ -184,7 +184,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "eventdispatcher",
     "file": "src/EventDispatcherTest.hx",
     "case": "EventDispatcherTest.test_redispatchEventFromListener",
@@ -193,7 +193,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage",
     "file": "src/StageTest.hx",
     "case": "StageTest.test_application",
@@ -202,7 +202,7 @@
     "reason": "requires Lime (Stage.application)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage",
     "file": "src/StageTest.hx",
     "case": "StageTest.test_window",
@@ -211,7 +211,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage",
     "file": "src/StageTest.hx",
     "case": "StageTest.test_mouseDownEventStageTargetPhases",
@@ -220,7 +220,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "stage3d",
     "file": "src/AGALConverterTest.hx",
     "case": "AGALConverterTest",
@@ -230,7 +230,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "displayobject",
     "file": "src/DrawCommandTest.hx",
     "case": "DrawCommandTest",
@@ -240,7 +240,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "displayobject",
     "file": "src/DisplayObjectTest.hx",
     "case": "DisplayObjectTest.test_mouseX",
@@ -249,7 +249,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "displayobject",
     "file": "src/DisplayObjectTest.hx",
     "case": "DisplayObjectTest.test_mouseY",
@@ -258,7 +258,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "displayobject",
     "file": "src/DisplayObjectContainerTest.hx",
     "case": "DisplayObjectContainerTest.test_redispatchEventFromListener",
@@ -267,7 +267,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "displayobject",
     "file": "src/InteractiveObjectTest.hx",
     "case": "InteractiveObjectTest",
@@ -277,7 +277,7 @@
     "reason": "requires Lime (Stage.window and lime.ui.Touch input)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "textfield",
     "file": "src/TextFieldRestrictTest.hx",
     "case": "TextFieldRestrictTest",
@@ -287,7 +287,7 @@
     "reason": "tests OpenFL internals"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "textfield",
     "file": "src/TextFieldTest.hx",
     "case": "TextFieldTest.test_mouseDownAndMouseUpEventAtSamePosition",
@@ -296,7 +296,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "textfield",
     "file": "src/TextFieldTest.hx",
     "case": "TextFieldTest.test_mouseDownMouseMoveAndMouseUpEvent",
@@ -305,7 +305,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "textfield",
     "file": "src/TextFieldTest.hx",
     "case": "TextFieldTest.test_setSelectionBetweenMouseDownAndMouseUp",
@@ -314,7 +314,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "xml",
     "case": "*",
     "kind": "project",
@@ -360,7 +360,7 @@
     "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "file": "src/BitmapDataTest.hx",
     "case": "BitmapDataTest.test_image",
@@ -369,7 +369,7 @@
     "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "file": "src/BitmapDataTest.hx",
     "case": "BitmapDataTest.test_fromImage",
@@ -378,7 +378,7 @@
     "reason": "requires Lime (BitmapData.image is a Lime Image; the npm bundle is Lime-free)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "filesystem",
     "file": "src/FileTest.hx",
     "case": "FileTest",
@@ -388,7 +388,7 @@
     "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "socket",
     "file": "src/DatagramSocketTest.hx",
     "case": "DatagramSocketTest",
@@ -398,7 +398,7 @@
     "reason": "not OpenFL 9.5.2 JavaScript API (sys targets only)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "file": "src/BitmapDataTest.hx",
     "case": "BitmapDataTest.test_colorTransform",
@@ -454,7 +454,7 @@
     "reason": "requires Lime (Stage.window)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "input",
     "file": "src/KeyboardTest.hx",
     "case": "KeyboardTest.convert",
@@ -464,7 +464,7 @@
     "reason": "tests OpenFL internals (Keyboard.__convertKeyCode, which openfl-flight keeps only for real Lime)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "input",
     "file": "src/KeyboardTest.hx",
     "case": "KeyboardTest.test_convertKeyCode",
@@ -473,7 +473,7 @@
     "reason": "tests OpenFL internals (Keyboard.__convertKeyCode, which openfl-flight keeps only for real Lime)"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "multiwindow",
     "file": "src/MultiWindowTest.hx",
     "case": "MultiWindowTest",
@@ -566,5 +566,96 @@
     "member": "window",
     "routes": ["flight-npm-esm"],
     "reason": "requires Lime (Stage.window)"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "graphics",
+    "file": "src/GraphicsTest.hx",
+    "case": "GraphicsTest.test_drawnOnTheGPU",
+    "member": "isCompatible",
+    "import": "openfl.display._internal.Context3DGraphics",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "stage3d",
+    "file": "src/Context3DTest.hx",
+    "case": "Context3DTest.test_setRenderToTexture_enablesDepthAndStencilOnSameTexture",
+    "member": "__glFramebuffer",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "stage3d",
+    "file": "src/Context3DTest.hx",
+    "case": "Context3DTest.test_setRenderToTexture_keepsTargetWhenTextureIsCreated",
+    "member": "__bindGLFramebuffer",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_textBoundsIncludeIndents",
+    "member": "__textEngine",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_lineBetweenTwoRectangles",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_outlineOfFilledCurve",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "graphics",
+    "file": "src/GraphicsHitTestTest.hx",
+    "case": "GraphicsHitTestTest.test_lineStylesInOneOutline",
+    "via": "hitTest",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "input",
+    "file": "src/KeyboardTest.hx",
+    "case": "KeyboardTest.test_convertKeyCodeKeepsKeysWithoutFlashValue",
+    "via": "convert",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "textfield",
+    "file": "src/TextFieldTest.hx",
+    "case": "TextFieldTest.test_fontFileThatIsMadeLater",
+    "member": "findFont",
+    "reason": "tests OpenFL internals"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "loader",
+    "file": "src/LoaderInfoTest.hx",
+    "case": "LoaderInfoTest.test_completeOfTheMainLoaderInfo",
+    "member": "__start",
+    "reason": "tests OpenFL internals (the startup dispatch is covered by the harness scenario display/main-loader-info)"
+  },
+  {
+    "edition": "9.6.0",
+    "project": "stage3d",
+    "file": "src/OpenGLRendererTest.hx",
+    "case": "OpenGLRendererTest",
+    "kind": "class",
+    "member": "openfl.display3D._internal.Context3DState",
+    "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium", "flight-npm-esm"],
+    "reason": "tests OpenFL internals (Context3D.__state, the scissor state of stock's GL renderer)"
   }
 ]

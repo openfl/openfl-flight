@@ -40,7 +40,7 @@
     "details": ["TypeError: Cannot set properties of null (setting 'premultiplied')"]
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "case": "BitmapDataTest.test_image",
     "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium"],
@@ -50,7 +50,7 @@
     "proposal": "agents/openfl-upstream.md#bitmapdata-image-depends-on-the-pixel-storage-provider"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "case": "BitmapDataTest.test_colorTransform",
     "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
@@ -60,7 +60,7 @@
     "details": ["Null access"]
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "case": "BitmapDataTest.test_colorTransform",
     "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
@@ -70,7 +70,7 @@
     "details": ["Null Object Reference"]
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "case": "BitmapDataTest.test_colorTransform",
     "reference": "https://github.com/openfl/openfl/blob/b9df4e8d38be928135bb3273ea198b2572e76e5c/src/openfl/display/BitmapData.hx#L151-L157",
@@ -100,7 +100,7 @@
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "application",
     "case": "LibTest.test_getQualifiedSuperclassName",
     "routes": ["flight-npm-esm"],
@@ -110,7 +110,7 @@
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "application",
     "case": "LibTest.test_getQualifiedClassName",
     "routes": ["flight-npm-esm"],
@@ -140,7 +140,7 @@
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "utils",
     "case": "ByteArrayTest.test_testEndianness",
     "routes": ["flight-npm-esm"],
@@ -150,7 +150,7 @@
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "utils",
     "case": "ByteArrayTest.test_lengthGrowthFillsWithZeros",
     "routes": ["flight-npm-esm"],
@@ -160,7 +160,7 @@
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "utils",
     "case": "VectorTest.test_unshift",
     "routes": ["flight-npm-esm"],
@@ -170,7 +170,7 @@
     "proposal": "agents/openfl-upstream.md#the-npm-route-follows-flash-where-the-952-tests-assert-haxe-behavior"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "security",
     "case": "ApplicationDomainTest.test_hasDefinition",
     "routes": ["flight-sdl-hl", "flight-winit-hl", "flight-sdl-cpp", "flight-winit-cpp", "flight-chromium", "flight-npm-esm"],
@@ -180,7 +180,7 @@
     "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "security",
     "case": "ApplicationDomainTest.test_getDefinition",
     "routes": ["flight-chromium"],
@@ -190,7 +190,7 @@
     "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "security",
     "case": "ApplicationDomainTest.test_getDefinition",
     "routes": ["flight-npm-esm"],
@@ -200,7 +200,7 @@
     "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "security",
     "case": "ApplicationDomainTest.test_getDefinition",
     "routes": ["flight-sdl-cpp", "flight-winit-cpp"],
@@ -210,7 +210,7 @@
     "proposal": "agents/openfl-upstream.md#applicationdomaintest-expects-a-child-domain-to-see-no-definitions"
   },
   {
-    "edition": "9.6.0-dev",
+    "edition": "9.6.0",
     "project": "security",
     "case": "ApplicationDomainTest.test_getDefinition",
     "routes": ["flight-sdl-hl", "flight-winit-hl"],

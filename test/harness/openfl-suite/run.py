@@ -22,7 +22,7 @@ from zipfile import ZipFile
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 PINS = json.loads((HERE.parent / "vendored-sources.json").read_text())
-EDITIONS = {"9.5.3": "openfl-9.5.3", "9.6.0-dev": "openfl-9.6.0-dev-ca023f9"}
+EDITIONS = {"9.5.3": "openfl-9.5.3", "9.6.0": "openfl-9.6.0"}
 ROUTES = ("stock-hl", "stock-cpp", "stock-chromium", "flight-sdl-hl", "flight-sdl-cpp",
           "flight-winit-hl", "flight-winit-cpp", "flight-chromium", "flight-npm-esm", "flight-lime-chromium")
 MARKER = "OPENFL_SUITE_RESULT "
@@ -92,7 +92,7 @@ def prepare(options, work):
     if stock or options.route == "flight-lime-chromium":
         archive_check(options.openfl_archive, PINS[EDITIONS[options.edition]]["sha256"])
         with tarfile.open(options.openfl_archive) as source:
-            # GitHub's source archives hold one top folder (openfl-9.5.3/); the library is what is inside it
+            # GitHub's source archives hold one top folder (openfl-<version>/); the library is what is inside it
             top = {entry.name.split("/")[0] for entry in source}
             prefix = top.pop() + "/" if len(top) == 1 else ""
             members = []
@@ -110,7 +110,7 @@ def prepare(options, work):
     else:
         library = REPO / "openfl"
         manifest = json.loads((library / "haxelib.json").read_text())
-        manifest.update(name="openfl", version="9.5.3")
+        manifest.update(name="openfl")
         (root / "haxelib.json").write_text(json.dumps(manifest))
         for source in library.iterdir():
             if source.name != "haxelib.json":

@@ -209,15 +209,22 @@
     "sha256": "453bc640d84a56b67deacf3d9996b3bb34b731a3999d554541e46286cb76a50d",
     "sourceSha256": "a34585c30819b4a233e043eafc22b7fa5b44ede44dfa7288fa544ac13a4d8273"
   },
-  "openfl-9.6.0-dev-ca023f9": {
+  "openfl-9.6.0": {
     "repository": "https://github.com/openfl/openfl",
-    "branch": "9.6.0-dev",
-    "commit": "ca023f9ed94f6d69f93ebb4fb5d18502e255b554",
-    "archive": "openfl-9.6.0-dev-ca023f9.tar.gz",
-    "sha256": "d12d6f0e1d62f42103e8ddd9fd570cd00787b973cef34d7abb99337b9b204fca",
-    "sourceSha256": "66adb9819ba96c6ea818e8c0b1b73d76d95717cfa724597c5a53c1efc50e91b6",
-    "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.6.0-dev-ca023f9/tests",
+    "tag": "9.6.0",
+    "commit": "c7d2ab50fff75491070ecbc131b761ba25e82c46",
+    "archive": "openfl-9.6.0-source.tar.gz",
+    "sha256": "e6888d2abecd97c7a76f2452962b2811432c9c9d6a2c8f037dbc95e8aa17ea49",
+    "sourceSha256": "eafe21db56054cfbeb1e4c7dc40350b8ac3ee03c069c2f2c02a11c9337b75b89",
+    "vendoredTests": "test/harness/openfl-suite/vendor/openfl-9.6.0/tests",
     "carried": ["src/openfl/display3D/_internal/AGALConverter.hx -> openfl/src/openfl/display3D/_internal/AGALConverter.hx (profile set by callers instead of Lime GL)"]
+  },
+  "openfl-9.6.0-haxelib": {
+    "version": "9.6.0",
+    "url": "https://lib.haxe.org/files/3.0/openfl-9,6,0.zip",
+    "archive": "openfl-9.6.0.zip",
+    "sha256": "c55765c3242bbd7ca977a7ff6d80da72467874c2a490248095bc0c9f35466102",
+    "sourceSha256": "eafe21db56054cfbeb1e4c7dc40350b8ac3ee03c069c2f2c02a11c9337b75b89"
   },
   "OpenFL suite utest": {
     "version": "1.13.2",
