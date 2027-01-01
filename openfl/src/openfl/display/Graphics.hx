@@ -240,6 +240,19 @@ private typedef GraphicsBitmapPaint =
 			alphas = alphas.slice(0, end);
 			ratios = ratios.slice(0, end);
 		}
+		#if js
+		// A radial gradient whose matrix has no area is its end color everywhere, as AIR draws it. The browser and
+		// Flight draw nothing for it
+		if (type == GradientType.RADIAL && matrix != null && matrix.a * matrix.d - matrix.b * matrix.c == 0)
+		{
+			final last = colors.length - 1;
+			colors = [colors[last], colors[last]];
+			alphas = [alphas[last], alphas[last]];
+			ratios = [0, 255];
+			matrix = new Matrix();
+			focalPointRatio = 0;
+		}
+		#end
 		#if (openfl_flight_web || openfl_flight_native_host)
 		__finishShaderFill();
 		#end
