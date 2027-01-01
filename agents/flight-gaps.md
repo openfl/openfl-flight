@@ -185,50 +185,47 @@ validation. The existing values satisfy those paths.
 
 `Error.toString()` returns the error's name, then `": "` and the message when there is one
 (`Error: boom`, `ArgumentError: argument`, `Error` for an empty message), as Flash's avmplus
-`Error.prototype.toString` does and OpenFL 9.6.0-dev now asserts. OpenFL 9.5.2 returned the message
+`Error.prototype.toString` does and OpenFL 9.6.0 does too. OpenFL 9.5.2 returned the message
 alone. `getStackTrace()` starts with that line, as in the
 [ActionScript Error.getStackTrace reference](https://airsdk.dev/reference/actionscript/3.0/Error.html#getStackTrace())
 example (`TypeError: Error #1009: ...` followed by the frames).
 Strings built with `Std.string(error)` from a caught OpenFL error carry the prefix too.
 
-Recorded fixture divergences (every harness target): `errors/error` and `errors/subclasses`
-(`stringValue`, `stringMatchesMessage` for each error), and `display3d/core` at
-`fixture.context.resources.textures.videoCreationError`. Covered by the 9.6.0-dev
-`ErrorTest.test_toString` and `test_getStackTraceStartsWithError`.
+No longer a divergence from the stock reference: the fixtures captured from OpenFL 9.6.0 agree, and their records
+were retired with that capture. Covered by the 9.6.0 suite's `ErrorTest.test_toString` and
+`test_getStackTraceStartsWithError`.
 
 ## Flash event dispatch, display list and Graphics bounds (OpenFL 9.6)
 
-Each item follows Flash where OpenFL 9.5.2 differed; OpenFL 9.6.0-dev asserts the same and its suite
-cases cover them. The harness records the 9.5.2 fixture values as Flash divergences on every target.
+Each item follows Flash where OpenFL 9.5.2 differed. OpenFL 9.6.0 behaves the same except where an item says
+otherwise, and its suite cases cover them, so with the 9.6.0 capture these are no longer divergences from the stock
+reference and their fixture records were retired. The Haxe interpreter fixtures kept from the earlier capture still
+record the capture-phase stop (`events/propagation`, `events/dispatcher-capture`).
 
 - **Event propagation.** Stopping propagation ends the dispatch after the current node in any phase,
   including the capturing phase (9.5.2 still dispatched at the target and bubbled), and `dispatchEvent`
   returns false whenever a listener prevented the default of a cancelable event (9.5.2 returned true
   once propagation stopped, and ignored a prevention while bubbling). A broadcast such as
   `removedFromStage` still reaches every object in the subtree: each gets its own dispatch in Flash,
-  so the shared event's stop flags are cleared per object. Divergences: `events/propagation`
-  (`stopPropagationCapture`), `events/dispatcher-capture` (`stopPropagationDuringCapture`,
-  `bubblePreventDefault.dispatchResult`).
+  so the shared event's stop flags are cleared per object.
 - **Redispatch.** A listener that redispatches the event it is handling dispatches a clone, as
   [EventDispatcher.dispatchEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#dispatchEvent())
-  documents, so the remaining listeners see the original unchanged. Divergence: `events/redispatch`.
+  documents, so the remaining listeners see the original unchanged.
   The clone is dispatched even when `clone()` returns another class, so a subclass without `clone()` arrives as a
   plain `Event`; OpenFL 9.6.0 redispatches the original instead. Recorded against the 9.6.0 suite as
   `EventDispatcherTest.test_redispatchEventWithoutClone` (agents/openfl-upstream.md, Redispatching an event without
   clone).
-  `Event` also starts its propagation state false on every target (JavaScript and the HashLink
-  capture left an unassigned `Bool` null): `events/propagation` `preventDefault.nonCancelable`.
+  `Event` also starts its propagation state false on every target (JavaScript and the 9.5.2 HashLink
+  capture left an unassigned `Bool` null).
 - **`root`.** The main timeline for objects under it, the Stage for the Stage itself and for objects
   added to it directly
   ([DisplayObject.root](https://airsdk.dev/reference/actionscript/3.0/flash/display/DisplayObject.html#root)).
-  Divergence: `display/advanced` `displayObject.rootIsLibCurrent`.
 - **Display list methods do not call each other**, so an override of one (for example `addChildAt`)
   does not see calls made through another (`addChild`). `Loader.removeChildren` therefore removes
   the content as `removeChildren` does, as in OpenFL 9.6.
 - **Stroke bounds.** `getBounds` pads a stroke by its thickness rounded to a whole pixel, half to even,
   halved, whatever the joints (9.5.2: `ceil(thickness / 2)`, `ceil(thickness)` for miter joints, and
   twice the padding at a line's end on x). A stroke that rounds to 0 bounds by its geometry.
-  Divergences: `display/graphics` and `display/graphics-draw` line widths.
 - **Gradients** end at their first record with ratio 255; later records never paint, not even in the
   padded area. `readGraphicsData` keeps every record.
 - **readGraphicsData has no implicit origin path.** The HTML5 build records a `moveTo(0, 0)` when Graphics is
@@ -237,8 +234,7 @@ cases cover them. The harness records the 9.5.2 fixture values as Flash divergen
   ([Graphics.readGraphicsData](https://airsdk.dev/reference/actionscript/3.0/flash/display/Graphics.html#readGraphicsData())).
   No 9.5.2 fixture or suite test expected the origin path. Found by the Royale alias probe.
 - **Event propagation flags start false in the browser too** (`isDefaultPrevented()` before any call, and after
-  `preventDefault()` on a non-cancelable event). Divergences: browser `events/event-basics` and
-  `events/construction` `preventDefault` paths, where the 9.5.2 HTML5 capture read an unassigned null.
+  `preventDefault()` on a non-cancelable event), where the 9.5.2 HTML5 capture read an unassigned null.
 - **Fill and stroke matrices** are copied when a command is recorded, so reusing a matrix does not
   change earlier commands.
 - **`ByteArray.length` growth** gives back the bytes an earlier shorter length left out, as the Flash and
@@ -621,8 +617,9 @@ from `EventDispatcher`. That method removes a registered listener and
 does nothing when no matching registration exists. The harness checks
 that the last listener is gone and an absent listener can be removed.
 Guarded OpenFL 9.5.2 throws while checking the discarded listener map.
-The fixture retains the guarded `afterUncaughtRemove` value for OpenFL's
-private dispatch flag.
+OpenFL 9.6.0 turns the private dispatch flag off once the last uncaught
+error listener goes, and openfl-flight does the same. Removing a listener
+from a dispatcher that never had one keeps the flag, where 9.6.0 throws.
 [AIR UncaughtErrorEvents](https://airsdk.dev/reference/actionscript/3.0/flash/events/UncaughtErrorEvents.html)
 [AIR EventDispatcher.removeEventListener](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#removeEventListener())
 
@@ -6384,6 +6381,19 @@ whole field, so it could not fix lines with different fractions, and nothing on 
   same code. Without the patch the lines start a pixel away.
 - Natively (HashLink and hxcpp, SDL), every line of the probe, left-aligned ones included, starts on the same column
   as in stock's build of the same code (after the glyph origin fix below).
+
+## Graphics shape hit tests on native (OpenFL 9.6.0, 2027-01-01)
+
+- **Stock:** OpenFL 9.6.0 tests `hitTestPoint(x, y, true)` and mouse targets against the shape. Graphics made only of
+  rectangles in solid fills go through `__hitTestFilledRects` on every target (a point on an edge is in, a rectangle
+  over another makes a hole); anything else is replayed into Cairo and tested with `inFill` in Lime tools builds.
+  9.5.x gave the bounds on HashLink and hxcpp, which openfl-flight's native host copied.
+- **Here:** the native host carries `__hitTestFilledRects` unchanged (on the same 1/256 grid), and tests other graphics
+  by rasterizing the Flight shape into one pixel at the point, in local space: any coverage is a hit. This stands in
+  for Cairo's `inFill`, which openfl-flight has no command replay for. It differs from Cairo for a fill with alpha 0,
+  which covers nothing and so is not hit (Cairo tests the geometry), and by anti-aliasing within half a pixel of an
+  edge. The browser keeps Flight's region test. Covered by `integration/display-geom` `shapeHitTest.corner`.
+- Migration candidate: a Flight point-in-shape query in local space for native, which would also cover alpha 0.
 
 ## TextField selection colors (OpenFL 9.6.0, open)
 
