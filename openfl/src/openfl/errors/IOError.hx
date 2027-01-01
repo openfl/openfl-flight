@@ -18,9 +18,9 @@ class IOError extends Error
 
 		@param message A string associated with the error object.
 	**/
-	public function new(message:String = "")
+	public function new(message:String = "", id:Int = 0)
 	{
-		super(message);
+		super(message, id);
 
 		name = "IOError";
 	}

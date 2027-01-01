@@ -34,6 +34,26 @@
     ],
     "reason": "Stock OpenFL 9.5.2 extends lime.ui.Window and lime.app.Application (and so overrides close and createWindow) whenever lime is defined, which includes a Lime build for Flash. openfl-flight extends them on every target but Flash, where lime-flight is untested; deferred until a Flash-target acceptance case exists (review ruling, 2026-12-26; agents/flight-gaps.md)."
   },
+  "openfl.display.Application.current": {
+    "kinds": [
+      "ADDED"
+    ],
+    "profiles": [
+      "air",
+      "flash"
+    ],
+    "reason": "Stock OpenFL 9.6.0 inherits current and window from lime.app.Application whenever lime is defined, which includes a Lime build for Flash, so its snapshot lists them on no Flash class of its own. openfl-flight does not extend lime.app.Application on Flash (see openfl.display.Application) and declares both itself, as stock does without lime. Review ruling 2026-12-26; agents/flight-gaps.md."
+  },
+  "openfl.display.Application.window": {
+    "kinds": [
+      "ADDED"
+    ],
+    "profiles": [
+      "air",
+      "flash"
+    ],
+    "reason": "Stock OpenFL 9.6.0 inherits current and window from lime.app.Application whenever lime is defined, which includes a Lime build for Flash, so its snapshot lists them on no Flash class of its own. openfl-flight does not extend lime.app.Application on Flash (see openfl.display.Application) and declares both itself, as stock does without lime. Review ruling 2026-12-26; agents/flight-gaps.md."
+  },
   "openfl.display.Window": {
     "kinds": [
       "CHANGED"

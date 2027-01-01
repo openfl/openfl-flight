@@ -32,9 +32,9 @@ class IllegalOperationError extends Error
 
 		@param message A string associated with the error object.
 	**/
-	public function new(message:String = "")
+	public function new(message:String = "", id:Int = 0)
 	{
-		super(message, 0);
+		super(message, id);
 
 		name = "IllegalOperationError";
 	}
