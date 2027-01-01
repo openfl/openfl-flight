@@ -76,7 +76,7 @@ class Stage3DContextLifetimeProbe
 					texture.dispose();
 					shader.dispose();
 				case 2:
-					check(context != first && context != null && first.driverInfo.indexOf("(Disposed)") >= 0,
+					check(context != first && context != null && first.driverInfo == "Disposed",
 						"A new context must be published after disposing the original one.");
 					context.dispose(false);
 					haxe.Timer.delay(() -> {

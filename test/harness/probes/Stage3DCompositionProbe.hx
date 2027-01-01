@@ -393,7 +393,7 @@ class Stage3DCompositionProbe extends Sprite
 	{
 		final window = stage.window;
 		final oldContext = layer.context3D;
-		final driver = oldContext.driverInfo;
+		if (!StringTools.startsWith(oldContext.driverInfo, "OpenGL Vendor=")) throw "The Context3D did not report its GL driver before the loss.";
 		final oldTexture = oldContext.createRectangleTexture(4, 4, BGRA, false);
 		final oldVertices = oldContext.createVertexBuffer(3, 4);
 		oldVertices.uploadFromVector(Vector.ofArray([-1.0, -1.0, 0.0, 1.0, 1.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0]), 0, 3);
@@ -409,7 +409,7 @@ class Stage3DCompositionProbe extends Sprite
 		var lost = false;
 		layer.removeEventListener(Event.CONTEXT3D_CREATE, draw);
 		window.onRenderContextLost.add(() -> {
-			if (window.context != null || layer.context3D != null || oldContext.driverInfo != driver + " (Disposed)")
+			if (window.context != null || layer.context3D != null || oldContext.driverInfo != "Disposed")
 				throw "The Stage3D context survived the loss notification.";
 			lost = true;
 			layer.requestContext3D();
@@ -462,7 +462,7 @@ class Stage3DCompositionProbe extends Sprite
 					|| cached[0] != 255 || cached[1] != 255 || cached[2] != 0)
 					throw 'After context restoration Stage3D produced $presented, the display list $display, and the bitmap $cached.';
 				window.close();
-				if (layer.context3D != null || context.driverInfo != driver + " (Disposed)")
+				if (layer.context3D != null || context.driverInfo != "Disposed")
 					throw "Closing the window left the recreated context active.";
 				reportPass();
 			};

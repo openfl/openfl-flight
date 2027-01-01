@@ -134,8 +134,11 @@ try {
   socket.addEventListener('message', message => {
     const reply = JSON.parse(message.data);
     if ((flixelArtwork || stage3D) && reply.method === 'Runtime.exceptionThrown') {
-      const { exception, text } = reply.params.exceptionDetails;
-      demoException ??= new Error(exception?.description ?? text);
+      const { exception, text, stackTrace } = reply.params.exceptionDetails;
+      // A bare Error's description is just "Error", so name where it was thrown
+      const frames = (stackTrace?.callFrames ?? []).slice(0, 8)
+        .map(frame => `\n    at ${frame.functionName || '<anonymous>'} (${frame.url.split('/').pop()}:${frame.lineNumber + 1}:${frame.columnNumber + 1})`).join('');
+      demoException ??= new Error((exception?.description ?? text) + frames);
       console.error('Demo exception', demoException.message);
     }
     const callback = pending.get(reply.id);

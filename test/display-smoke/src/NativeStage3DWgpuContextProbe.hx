@@ -121,7 +121,7 @@ class NativeStage3DWgpuContextProbe
 					check(pixels, 5, 9, "000000");
 					final previous = first.context3D;
 					previous.dispose();
-					if (first.context3D != null || !StringTools.endsWith(previous.driverInfo, " (Disposed)"))
+					if (first.context3D != null || previous.driverInfo != "Disposed")
 						throw "Stage3D did not release its Winit context.";
 					#if openfl_flight_native_host
 					if (@:privateAccess shader.__wgpuProgram != null) throw "A Winit Stage3D program survived its context.";
