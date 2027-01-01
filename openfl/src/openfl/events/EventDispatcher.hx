@@ -250,6 +250,10 @@ class EventDispatcher implements IEventDispatcher
 		// Redispatching from a listener sends a clone with its own state, so the remaining original
 		// listeners still see the event as it was (Flash; OpenFL 9.6).
 		if (event.__dispatching) event = event.clone();
+		// A stop from an earlier dispatch says nothing about this one: Flash dispatches a clone with fresh
+		// flags, and OpenFL 9.6.0 lets the event reach the next target
+		event.__isCanceled = false;
+		event.__isCanceledNow = false;
 		event.__dispatching = true;
 		if (__targetDispatcher != null)
 		{
