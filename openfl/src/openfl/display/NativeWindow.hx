@@ -150,6 +150,10 @@ class NativeWindow extends EventDispatcher
 	#end
 	@:noCompletion private var __type:NativeWindowType = NORMAL;
 	@:noCompletion private var __closed:Bool = false;
+	@:noCompletion private var __mouseButtonDown:Bool = false;
+	@:noCompletion private var __moveInProgress:Bool = false;
+	@:noCompletion private var __dragOffsetX:Float = 0;
+	@:noCompletion private var __dragOffsetY:Float = 0;
 	@:noCompletion private var __previousX:Int;
 	@:noCompletion private var __previousY:Int;
 	@:noCompletion private var __previousWidth:Int;
@@ -250,6 +254,8 @@ class NativeWindow extends EventDispatcher
 		nativeApplication.__openedWindows.push(this);
 
 		#if openfl_flight_native_host
+		__window.onMouseDown.add(window_onMouseDown);
+		__window.onMouseUp.add(window_onMouseUp);
 		if (__initOptions.__window == null) (cast __window.application : Application).__addWindow(__window);
 		#else
 		FlightSignals.connectSignal(__flightWindow.onFocusIn, window_onFocusIn);
@@ -1158,6 +1164,31 @@ class NativeWindow extends EventDispatcher
 	}
 
 	/**
+		Starts a system-controlled move of this window.
+
+		When called from a `mouseDown` event, this method begins a mouse-driven
+		move sequence that continues until a `mouseUp` event occurs. Returns
+		`false` when the left mouse button is not down or a move is already in
+		progress.
+	**/
+	public function startMove():Bool
+	{
+		if (__closed)
+		{
+			throw new Error(ERROR_CLOSED, 3200);
+		}
+		// As OpenFL 9.6.0: the window follows the mouse until the left button is released
+		if (__moveInProgress || !__mouseButtonDown) return false;
+		#if openfl_flight_native_host
+		__moveInProgress = true;
+		__window.onMouseMove.add(__onStartMoveMouseMove);
+		return true;
+		#else
+		return false;
+		#end
+	}
+
+	/**
 		Returns a list of the NativeWindow objects that are owned by this
 		window.
 
@@ -1254,6 +1285,8 @@ class NativeWindow extends EventDispatcher
 		}
 
 		__active = false;
+		__mouseButtonDown = false;
+		__stopStartMove();
 		if (NativeApplication.nativeApplication.__activeWindow == this)
 		{
 			NativeApplication.nativeApplication.__activeWindow = null;
@@ -1314,8 +1347,53 @@ class NativeWindow extends EventDispatcher
 			afterDisplayState));
 	}
 
+	@:noCompletion private function window_onMouseDown(x:Float, y:Float, button:lime.ui.MouseButton):Void
+	{
+		if (button != lime.ui.MouseButton.LEFT) return;
+		__mouseButtonDown = true;
+		// the grab point inside the window
+		__dragOffsetX = x;
+		__dragOffsetY = y;
+	}
+
+	@:noCompletion private function window_onMouseUp(x:Float, y:Float, button:Int):Void
+	{
+		if (button != 0) return;
+		__mouseButtonDown = false;
+		__stopStartMove();
+	}
+
+	@:noCompletion private function __onStartMoveMouseMove(x:Float, y:Float):Void
+	{
+		if (!__moveInProgress || __closed || !__mouseButtonDown)
+		{
+			__stopStartMove();
+			return;
+		}
+		var targetX = Std.int(__window.x + x - __dragOffsetX);
+		var targetY = Std.int(__window.y + y - __dragOffsetY);
+		if (targetX == __window.x && targetY == __window.y) return;
+		var beforeBounds = new Rectangle(__window.x, __window.y, __window.width, __window.height);
+		var afterBounds = new Rectangle(targetX, targetY, __window.width, __window.height);
+		if (!dispatchEvent(new NativeWindowBoundsEvent(NativeWindowBoundsEvent.MOVING, false, true, beforeBounds, afterBounds)))
+		{
+			__stopStartMove();
+			return;
+		}
+		__window.move(targetX, targetY);
+	}
+
+	@:noCompletion private function __stopStartMove():Void
+	{
+		if (!__moveInProgress) return;
+		__moveInProgress = false;
+		__window.onMouseMove.remove(__onStartMoveMouseMove);
+	}
+
 	@:noCompletion private function window_onClose():Void
 	{
+		__mouseButtonDown = false;
+		__stopStartMove();
 		// all child windows are closed when their owner is closed
 		// the child windows do not dispatch Event.CLOSING
 		while (__ownedWindows.length > 0)
