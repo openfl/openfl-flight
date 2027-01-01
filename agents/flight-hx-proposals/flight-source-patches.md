@@ -42,6 +42,29 @@ Suggested commit message:
 fix(render-gl): clear UNPACK_PREMULTIPLY_ALPHA_WEBGL before data uploads
 ```
 
+## Align a line left of its right margin
+
+Patch: `lime/native/flight/text-alignment/alignment-right-margin.patch`
+(applies after the whole-pixel alignment patch below; TypeScript and Rust).
+
+**Why.** Layout wraps a line short of the format's `rightMargin`, but
+`applyAlignment` / `apply_alignment` centered or right-aligned it across the
+whole container width, so a right-aligned line ran into its margin. Flash and
+OpenFL 9.6.0 align the line in the width left of the margin.
+
+**Change.** The center and right shifts subtract the group format's
+`rightMargin` / `right_margin` (0 when unset). Nothing else moves.
+
+**Tests.** `places a 20px right aligned text left of a 20px right margin at
+offset x 58`, in `textLayout.test.ts` and `text_layout_test.rs`. The Rust test
+passes with the crate's other 160 tests; the TypeScript test was not run here.
+
+Suggested commit message:
+
+```
+fix(textlayout): align lines within the right margin
+```
+
 ## Opt-in whole-pixel alignment shift
 
 Patch: `lime/native/flight/text-alignment/alignment-pixel-snap.patch`

@@ -234,9 +234,9 @@ cases cover them. The harness records the 9.5.2 fixture values as Flash divergen
   `events/construction` `preventDefault` paths, where the 9.5.2 HTML5 capture read an unassigned null.
 - **Fill and stroke matrices** are copied when a command is recorded, so reusing a matrix does not
   change earlier commands.
-- **`ByteArray.length` growth** zero-fills the new bytes, as the Flash documentation states and OpenFL
-  9.6 asserts. The 9.6 test notes that the Flash and AIR runtimes instead return the bytes an earlier
-  shrink left behind; openfl-flight follows the documented behaviour.
+- **`ByteArray.length` growth** gives back the bytes an earlier shorter length left out, as the Flash and
+  AIR runtimes do and OpenFL 9.6.0 asserts (`test_lengthGrowthGivesBackBytes`); `clear()` drops them, so
+  growing after it gives zeros. A negative length is ignored.
 
 ## BitmapData.draw in the source's own space (OpenFL 9.6)
 
@@ -6377,6 +6377,18 @@ whole field, so it could not fix lines with different fractions, and nothing on 
   same code. Without the patch the lines start a pixel away.
 - Natively (HashLink and hxcpp, SDL), every line of the probe, left-aligned ones included, starts on the same column
   as in stock's build of the same code (after the glyph origin fix below).
+
+## Right margin in TextField line alignment (OpenFL 9.6.0, 2027-01-01)
+
+OpenFL 9.6.0 aligns a centered or right-aligned line in the width left of its right margin
+(`TextFieldTest.test_rightMarginWithAutoSize`); Flight's text layout wrapped lines short of the margin but aligned
+them across the whole width.
+
+- The Flight patch `lime/native/flight/text-alignment/alignment-right-margin.patch`, applied after
+  `alignment-pixel-snap.patch`, subtracts the group format's right margin in `applyAlignment` / `apply_alignment`,
+  with a test in each language (the TypeScript test was not run here). It carries no OpenFL names and is listed in
+  both `webSourcePatches` and `nativeOverlayPatches`. `flight-web-bundle.mjs` now applies a later web patch on top of
+  an earlier one that touched the same file.
 
 ## Device font names in web canvas text (2026-12-31)
 

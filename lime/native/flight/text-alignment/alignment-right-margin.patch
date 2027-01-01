@@ -1,0 +1,90 @@
+diff --git a/crates/flight-textlayout/src/text_layout.rs b/crates/flight-textlayout/src/text_layout.rs
+index edef57f7..854da4ba 100644
+--- a/crates/flight-textlayout/src/text_layout.rs
++++ b/crates/flight-textlayout/src/text_layout.rs
+@@ -103,6 +103,8 @@ fn apply_alignment(
+             .unwrap()
+             .align
+             .unwrap_or(TextFormatAlign::Left);
++        // The right margin is no part of the line: it is aligned in the width left of the margin.
++        let right_margin = group.format.read().unwrap().right_margin.unwrap_or(0.0);
+         let resolved = match align {
+             TextFormatAlign::Start => {
+                 if direction == TextDirection::RightToLeft {
+@@ -121,9 +123,11 @@ fn apply_alignment(
+             _ => align,
+         };
+         let shift = match resolved {
+-            TextFormatAlign::Right => container_width - line_width - TEXT_LAYOUT_GUTTER * 2.0,
++            TextFormatAlign::Right => {
++                container_width - right_margin - line_width - TEXT_LAYOUT_GUTTER * 2.0
++            }
+             TextFormatAlign::Center => {
+-                (container_width - line_width - TEXT_LAYOUT_GUTTER * 2.0) / 2.0
++                (container_width - right_margin - line_width - TEXT_LAYOUT_GUTTER * 2.0) / 2.0
+             }
+             _ => 0.0,
+         };
+diff --git a/crates/flight-textlayout/tests/text_layout_test.rs b/crates/flight-textlayout/tests/text_layout_test.rs
+index 1cf9a6b1..7ed3e70e 100644
+--- a/crates/flight-textlayout/tests/text_layout_test.rs
++++ b/crates/flight-textlayout/tests/text_layout_test.rs
+@@ -537,6 +537,15 @@ mod compute_text_layout {
+         assert_eq!(result.groups[0].offset_x, 78.0);
+     }
+ 
++    #[test]
++    fn places_a_20px_right_aligned_text_left_of_a_20px_right_margin_at_offset_x_58() {
++        let mut format = base_format();
++        format.align = Some(TextFormatAlign::Right);
++        format.right_margin = Some(20.0);
++        let result = do_layout(params_with_format("hi", 100.0, format));
++        assert_eq!(result.groups[0].offset_x, 58.0);
++    }
++
+     #[test]
+     fn places_the_ink_of_a_right_aligned_line_that_wraps_after_several_spaces_at_the_edge() {
+         let text = "aa bb  cc";
+diff --git a/packages/textlayout/src/textLayout.test.ts b/packages/textlayout/src/textLayout.test.ts
+index 56604b9a..06ea084b 100644
+--- a/packages/textlayout/src/textLayout.test.ts
++++ b/packages/textlayout/src/textLayout.test.ts
+@@ -445,6 +445,13 @@ describe('computeTextLayout', () => {
+     const result = doLayout(paramsWithFormat('hi', 100.0, format));
+     expect(result.groups[0].offsetX).toEqual(78.0);
+   });
++  it('places a 20px right aligned text left of a 20px right margin at offset x 58', () => {
++    let format = baseFormat();
++    format.align = 'right';
++    format.rightMargin = 20;
++    const result = doLayout(paramsWithFormat('hi', 100.0, format));
++    expect(result.groups[0].offsetX).toEqual(58.0);
++  });
+   it('places the ink of a right aligned line that wraps after several spaces at the edge', () => {
+     const text = 'aa bb  cc';
+     const format = baseFormat();
+diff --git a/packages/textlayout/src/textLayout.ts b/packages/textlayout/src/textLayout.ts
+index a2562bfa..44f07148 100644
+--- a/packages/textlayout/src/textLayout.ts
++++ b/packages/textlayout/src/textLayout.ts
+@@ -722,6 +722,8 @@ function applyAlignment(
+   for (const g of groups) {
+     const lineW = lineWidths[g.lineIndex];
+     const align = g.format.align ?? 'left';
++    // The right margin is no part of the line: it is aligned in the width left of the margin.
++    const rightMargin = g.format.rightMargin ?? 0;
+     let shift = 0;
+ 
+     // Resolve direction-relative aliases.
+@@ -737,9 +739,9 @@ function applyAlignment(
+           : align;
+ 
+     if (resolved === 'right') {
+-      shift = containerWidth - lineW - TEXT_LAYOUT_GUTTER * 2;
++      shift = containerWidth - rightMargin - lineW - TEXT_LAYOUT_GUTTER * 2;
+     } else if (resolved === 'center') {
+-      shift = (containerWidth - lineW - TEXT_LAYOUT_GUTTER * 2) / 2;
++      shift = (containerWidth - rightMargin - lineW - TEXT_LAYOUT_GUTTER * 2) / 2;
+     } else if (resolved === 'justify' && justification !== 'none') {
+       // Justify is applied per-line across groups on the same line; handled below.
+     }

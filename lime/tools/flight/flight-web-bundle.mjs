@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -22,7 +22,10 @@ function readPatchedSources(source) {
       for (const file of files) {
         const target = path.join(directory, file);
         mkdirSync(path.dirname(target), { recursive: true });
-        copyFileSync(path.join(source, file), target);
+        // A later patch applies on top of an earlier one that touched the same file
+        const earlier = patchedSources.get(path.join(source, file));
+        if (earlier != null) writeFileSync(target, earlier);
+        else copyFileSync(path.join(source, file), target);
       }
       git(['apply', fileURLToPath(new URL('../../' + patch, import.meta.url))], directory);
       for (const file of files) {

@@ -40,6 +40,13 @@ export const webSourcePatches = [
     'packages/textlayout/src/textLayout.test.ts',
     'packages/textlayout/src/textLayout.ts',
     'packages/textlayout/src/types.ts',  ], 'native/flight/text-alignment/alignment-pixel-snap.patch'],
+  // Applied after alignment-pixel-snap.patch: align a line in the width left of its right margin
+  [[
+    'crates/flight-textlayout/src/text_layout.rs',
+    'crates/flight-textlayout/tests/text_layout_test.rs',
+    'packages/textlayout/src/textLayout.test.ts',
+    'packages/textlayout/src/textLayout.ts',
+  ], 'native/flight/text-alignment/alignment-right-margin.patch'],
 ];
 // Flight patches the desktop build applies, relative to lime/: [patch, path in Flight-hx's patch manifest], then the
 // patches appended to the generated overlay patch.
@@ -49,4 +56,5 @@ export const nativeManifestPatches = [
 export const nativeOverlayPatches = [
   'native/flight/desktop-window/sdl-gl-context-sharing.patch',
   'native/flight/text-alignment/alignment-pixel-snap.patch',
+  'native/flight/text-alignment/alignment-right-margin.patch',
 ];
