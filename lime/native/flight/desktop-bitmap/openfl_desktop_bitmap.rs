@@ -426,6 +426,49 @@ fn sample_alpha_scaled_bitmap<const COMPOSITE: bool>(
     Some(())
 }
 
+// BitmapData.draw of a bitmap through an affine inverse with nearest sampling and no color transform, in one pass:
+// the same pixels as unpremultiplying the source, Flight's transform_bitmap (Nearest, Transparent edges), Flight's
+// normal composite on straight pixels and the write back, which the general draw path runs as separate bitmaps.
+// `offset` is the destination region's position in the transformed raster the matrix maps from.
+fn draw_affine_bitmap(
+    dest: &BitmapRegion, source: &BitmapRegion, matrix: &[f64; 6], offset: (i64, i64), opaque_dest: bool,
+) -> Option<()> {
+    let columns = usize::try_from(dest.width).ok()?;
+    let rows = usize::try_from(dest.height).ok()?;
+    let source_columns = usize::try_from(source.width).ok()?;
+    let source_rows = usize::try_from(source.height).ok()?;
+    if columns == 0 || rows == 0 { return Some(()); }
+    if source_columns == 0 || source_rows == 0 { return None; }
+    let source = snapshot_packed_region(source, source_columns, source_rows)?;
+    let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
+    let straight = straight_channels();
+    let source = source.as_chunks::<4>().0;
+    let [a, b, c, d, e, f] = *matrix;
+    let (width, height) = (source_columns as i32, source_rows as i32);
+    for row in 0..rows {
+        let y = (row as i64 + offset.1) as f64 + 0.5;
+        let line = start + row * stride;
+        let output = &mut bitmap.data[line..line + length];
+        for (column, pixel) in output.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let x = (column as i64 + offset.0) as f64 + 0.5;
+            // transform_bitmap's nearest sample: the containing cell of the mapped pixel centre
+            let ix = (a * x + c * y + e - 0.0).floor() as i32;
+            let iy = (b * x + d * y + f - 0.0).floor() as i32;
+            let sampled = if ix >= 0 && ix < width && iy >= 0 && iy < height {
+                let [red, green, blue, alpha] = source[iy as usize * source_columns + ix as usize];
+                if alpha == 0 { [0; 4] } else {
+                    let values = &straight[usize::from(alpha)];
+                    [values[usize::from(red)], values[usize::from(green)], values[usize::from(blue)], alpha]
+                }
+            } else { [0; 4] };
+            *pixel = blend_sampled_pixel(*pixel, sampled, opaque_dest, straight);
+        }
+    }
+    invalidate_bitmap(&mut bitmap);
+    Some(())
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
     source: *const Ref<Bitmap>, dest: *const Ref<Bitmap>, map: *const Ref<Bitmap>,
@@ -488,6 +531,11 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
         Some("drawAlpha") => {
             if sample_alpha_scaled_bitmap::<true>(&dest, &source, real(0), real(1), real(2) as f32,
                 args[3].as_bool().unwrap_or(false)).is_none() { return -1; }
+        }
+        Some("drawAffine") => {
+            let matrix: [f64; 6] = std::array::from_fn(real);
+            let offset = (args[6].as_i64().unwrap_or(0), args[7].as_i64().unwrap_or(0));
+            if draw_affine_bitmap(&dest, &source, &matrix, offset, args[8].as_bool().unwrap_or(false)).is_none() { return -1; }
         }
         Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
         Some("transform") => {

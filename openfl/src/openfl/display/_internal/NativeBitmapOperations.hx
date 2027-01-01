@@ -83,6 +83,13 @@ class NativeBitmapOperations
 			opaqueDestination:Bool):Bool
 		return run("drawAlpha", source, dest, [x, y, alpha, opaqueDestination], null, null, true) >= 0;
 
+	/** Nearest-sampled affine draw with Flight's normal composite on straight pixels, as transformBitmap and
+		compositeBitmapRegion give through straight copies. `offsetX`/`offsetY` place `dest` in the matrix's raster. **/
+	public static function tryDrawAffineBitmap(dest:BitmapRegion, source:BitmapRegion, matrix:Array<Float>, offsetX:Int, offsetY:Int,
+			opaqueDestination:Bool):Bool
+		return run("drawAffine", source, dest, [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5], offsetX, offsetY,
+			opaqueDestination], null, null, true) >= 0;
+
 	public static function copyBitmapChannel(dest:BitmapRegion, destChannel:Int, source:BitmapRegion, sourceChannel:Int):Void
 		run("channel", source, dest, [destChannel, sourceChannel]);
 

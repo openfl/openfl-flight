@@ -1146,6 +1146,15 @@ class BitmapData implements IBitmapDrawable
 				packedSource, inverse.tx, inverse.ty, colorTransform.alphaMultiplier, !transparent))
 			return;
 		#end
+		#if (flight >= "0.6.0" && openfl_flight_native_host && (hl || cpp))
+		// Nearest, untinted, normal: sample, composite and write back in one native pass, with the same pixels as the
+		// straight transform and composite below.
+		if (!ownsSourceBitmap && !smoothing && colorTransform == null && (blendMode == null || blendMode == OpenFLBlendMode.NORMAL)
+			&& FlightBitmap.tryDrawAffineBitmap(FlightBitmap.createBitmapRegion(__bitmap, clipped.x, clipped.y, clipped.width, clipped.height),
+				FlightBitmap.createBitmapRegion(sourceBitmapData.__bitmap), [inverse.a, inverse.b, inverse.c, inverse.d, inverse.tx, inverse.ty],
+				Std.int(clipped.x - raster.x), Std.int(clipped.y - raster.y), !transparent))
+			return;
+		#end
 		var transformed = BitmapStorage.create(rasterWidth, rasterHeight, 0);
 		#if (flight >= "0.6.0" && openfl_flight_native_host && (hl || cpp))
 		final sampled = alphaOnlySample && FlightBitmap.trySampleAlphaScaledBitmap(FlightBitmap.createBitmapRegion(transformed), packedSource,
