@@ -5,9 +5,12 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { flightHxTree } from '../../scripts/flight-hx-tree.mjs';
 
-const [flightHx, packageRoot, output] = process.argv.slice(2);
+const [flightArg, packageRoot, output] = process.argv.slice(2);
 if (!output) throw new Error('Usage: run.mjs <flight-hx> <built npm package> <output directory>');
+// The registered flight haxelib (a release has no node_modules) resolves to the Flight tree the npm build bundled with
+const flightHx = flightHxTree(path.resolve(flightArg));
 const modules = path.join(packageRoot, 'lib-esm/openfl');
 if (!existsSync(modules)) throw new Error('The OpenFL package has no ESM modules');
 const { build } = await import(pathToFileURL(path.join(flightHx, 'node_modules/esbuild/lib/main.js')));

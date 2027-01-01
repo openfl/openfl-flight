@@ -1,8 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { flightHxTree } from '../../../scripts/flight-hx-tree.mjs';
 
-const [flightHx, packageRoot, entry] = process.argv.slice(2);
+const [flightArg, packageRoot, entry] = process.argv.slice(2);
+// The registered flight haxelib (a release has no node_modules) resolves to the Flight tree the npm build bundled with
+const flightHx = flightHxTree(path.resolve(flightArg));
 const metadata = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
 if (metadata.name !== 'openfl' || metadata.version !== '9.5.2') {
   throw new Error('Use the built OpenFL 9.5.2 npm package');
