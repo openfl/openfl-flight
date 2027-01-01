@@ -9,31 +9,22 @@ import { pathToFileURL } from 'node:url';
 const repo = path.resolve(import.meta.dirname, '..');
 const publicRoot = path.join(repo, 'openfl/src/openfl');
 const openflLibrary = path.join(repo, 'openfl');
-// The Haxe-route reference is OpenFL 9.5.3; the npm route stays on the published 9.5.2 package until openfl-js
-// publishes 9.5.3 (review ruling, 2026-12-26).
-const openflVersion = '9.5.3';
+// The Haxe-route reference is OpenFL 9.6.0 (c7d2ab50; user decision, 2026-12-31); the npm route stays on the
+// published 9.5.2 package until openfl-js publishes 9.6.0.
+const openflVersion = '9.6.0';
 const npmVersion = '9.5.2';
 const snapshot = path.join(repo, `test/fixtures/openfl-${openflVersion}-public-api.json`);
 const sourcePin = path.join(repo, `test/harness/openfl-${openflVersion}-source.sha256`);
 const expectedDigest = existsSync(sourcePin) ? readFileSync(sourcePin, 'utf8').trim() : null;
 const allowList = JSON.parse(readFileSync(path.join(repo, 'test/fixtures/openfl-public-api-allowlist.json'), 'utf8'));
-// OpenFL 9.6 API is additive: a declaration absent from 9.5.2 passes only when it matches the pinned 9.6.0-dev snapshot.
-const openfl96Snapshot = path.join(repo, 'test/fixtures/openfl-9.6.0-dev-public-api.json');
-const openfl96 = existsSync(openfl96Snapshot) ? JSON.parse(readFileSync(openfl96Snapshot, 'utf8')) : null;
 const limeRoute = ['--lime-reference', '--lime-api'].includes(process.argv[2]) ? process.argv[2] : null;
-const openfl96Reference = process.argv[2] === '--openfl-96-reference';
-const args = process.argv.slice(limeRoute || openfl96Reference ? 3 : 2);
+const args = process.argv.slice(limeRoute ? 3 : 2);
 const versionOption = limeRoute ? args.indexOf('--lime-version') : -1;
 const limeVersion = versionOption < 0 ? '8.4.0' : args.splice(versionOption, 2)[1];
 const [sourceDirectory, reportPath, mode, npmArtifact] = args;
 const differences = [];
 const advisory = [];
-if (openfl96Reference) {
-  if (!sourceDirectory || !reportPath || mode !== '--write-snapshot' || npmArtifact) {
-    throw new Error('Usage: node scripts/check-public-api.mjs --openfl-96-reference <pinned OpenFL source> <report file> --write-snapshot');
-  }
-  writeOpenfl96Snapshot();
-} else if (limeRoute) {
+if (limeRoute) {
   if (!sourceDirectory || !reportPath || args.length > 3 || limeVersion !== '8.4.0' ||
       (mode && (mode !== '--write-snapshot' || limeRoute !== '--lime-reference'))) {
     throw new Error('Usage: node scripts/check-public-api.mjs --lime-reference <pinned Lime root> <report file> [--write-snapshot], or --lime-api <candidate root> <report file>. Both accept --lime-version <version>.');
@@ -162,24 +153,6 @@ function openflProfiles({ lime = true } = {}) {
     mobile: { reference: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'], adapter: ['-cpp', '/dev/null', '-D', 'mobile', '-D', 'lime'] },
     eval: { reference: ['--interp', ...l], adapter: ['--interp', ...l] },
   };
-}
-
-function writeOpenfl96Snapshot() {
-  const sources = JSON.parse(readFileSync(path.join(repo, 'test/harness/vendored-sources.json'), 'utf8'));
-  const pin = sources['openfl-9.6.0-dev-ca023f9'];
-  const root = realpathSync(sourceDirectory);
-  const metadata = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'utf8'));
-  const source = path.join(root, metadata.classPath || 'src', 'openfl');
-  const sourceSha256 = sourceDigest(source);
-  if (metadata.name !== 'openfl' || sourceSha256 !== pin.sourceSha256) {
-    throw new Error(`OpenFL 9.6.0-dev source does not match ${pin.commit}`);
-  }
-  const profiles = collectProfiles(openflProfiles({ lime: false }), source, 'reference');
-  const reference = { version: '9.6.0-dev', commit: pin.commit, sourceSha256, profiles };
-  const destination = path.join(repo, 'test/fixtures/openfl-9.6.0-dev-public-api.json');
-  writeFileSync(destination, JSON.stringify(reference, null, 2) + '\n');
-  writeReport('PASS pinned OpenFL 9.6.0-dev public Haxe declarations',
-    Object.entries(profiles).map(([name, profile]) => `${name}: ${Object.keys(profile.declarations).length} declarations`));
 }
 
 function checkHaxe(npmRoot) {
@@ -543,8 +516,6 @@ function compare(profile, expected, actual, incomplete = false) {
     if (internal.has(name) || internal.has(owner)) advisory.push(entry + ' [internal]');
     else if (isAllowed(profile, name, kind, reference[name], flight[name])) {
       advisory.push(entry + ` [${allowList[name].reason}]`);
-    } else if (kind === 'ADDED' && isOpenfl96Addition(profile, name, flight[name])) {
-      advisory.push(entry + ` [OpenFL ${openfl96.version} ${openfl96.commit.slice(0, 7)} additive API]`);
     } else differences.push(entry);
   }
 
@@ -564,11 +535,6 @@ function compare(profile, expected, actual, incomplete = false) {
       report('ADDED', name, `: ${signatures.join(' | ')}`);
     }
   }
-}
-
-function isOpenfl96Addition(profile, name, actual) {
-  const declared = openfl96?.profiles?.[profile]?.declarations?.[name];
-  return Boolean(declared) && JSON.stringify(comparable(declared)) === JSON.stringify(comparable(actual));
 }
 
 function isAllowed(profile, name, kind, expected, actual) {
