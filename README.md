@@ -99,7 +99,7 @@ haxelib run libhxcpp setup
 The pin is the newest libhxcpp on lib.haxe.org, so that the gate tests what setup gives users. When a newer one is
 released, moving the pin is a deliberate change: update `.libhxcpp-version`, re-capture the stock C++ results the
 gate compares with (the Lime unit suite's `test/harness/lime/stock/lime-8.4.0-cpp.log` and the OpenFL suite's
-`test/harness/openfl-suite/stock/9.5.3-stock-cpp.json`) and run the gate. The HaxeFlixel check builds its stock
+`test/harness/openfl-suite/stock/9.6.0-stock-cpp.json`) and run the gate. The HaxeFlixel check builds its stock
 reference in each run with the same hxcpp.
 
 ### Without the lime tools
