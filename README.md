@@ -34,7 +34,9 @@ haxelib dev lime "$PWD/openfl-flight/lime"
 lime-flight builds its own Flight library (Flight with this repository's patches), not the one the flight haxelib
 ships, so the first build also fetches flight-hx's build tools at its 0.8.0 tag, with Git, and Flight's source at the
 commit flight-hx pins, into lime-flight's cache, and installs flight-hx's Node packages there once with `npm ci`
-(TypeScript, which generates Flight's bindings for every native build, and esbuild, the html5 bundler). lime-flight checks
+(TypeScript, which generates Flight's bindings for every native build, and esbuild, the html5 bundler). That copy is put
+in place only once it is complete, so an interrupted first build leaves nothing half-done; the next build fetches it
+again, with no cache to clear by hand. lime-flight checks
 the flight haxelib's bindings by content against
 [lime/tools/flight/flight-pin.mjs](lime/tools/flight/flight-pin.mjs), and stops with the command to run when they are
 not flight 0.8.0's. A flight-hx clone at the 0.8.0 tag (`haxelib dev flight <clone>`, after `npm ci` and

@@ -5,11 +5,15 @@
 // own script; its tools need its npm packages there too, installed with npm ci: TypeScript (the extern generator, for
 // every native build) and esbuild (the html5 bundler).
 //
+// The cached copy is built whole in a fetching directory (clone, rehydrate, npm ci), gets a .complete marker last,
+// and is renamed into place only then, so an interrupted fetch never leaves a cache entry that looks usable. An entry
+// without a matching marker (interrupted, or from an older lime-flight) is removed and fetched again, never repaired.
+//
 // Either way the bindings Haxe compiles (lib/ and generated/externs) are checked by content against
 // flightBindingsHash, never by the version string alone, and so is the fetched copy.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { flightBindingsHash, flightHxCommit, flightHxRepository, flightHxTag, flightPackageVersion, flightSourceCommit } from './flight-pin.mjs';
 import { nativeCache } from './flight-toolchain.mjs';
@@ -40,7 +44,7 @@ export function flightProducer(flight, { fetch = false, web = false, rebuildComm
   }
   // Keyed by the bindings' content hash, so a later flight version never reuses this copy
   const producer = path.join(nativeCache(), `flight-hx-${flightBindingsHash.slice(0, 16)}`);
-  const problem = cloneProblem(producer, web);
+  const problem = entryProblem(producer, web);
   if (problem == null) return producer;
   if (!fetch) throw new Error(`lime-flight's copy of flight-hx ${flightHxTag} at ${producer} is not ready (${problem}); run ${rebuildCommand} once.`);
   fetchProducer(producer, web);
@@ -60,6 +64,25 @@ export function checkFlightBindings(flight) {
       `(flight-hx ${flightHxCommit}). Run haxelib install flight ${flightPackageVersion} and haxelib set flight ${flightPackageVersion}, ` +
       `or check out ${flightHxTag} in your flight-hx clone.`);
   }
+}
+
+// The marker names what the entry was built from; an entry with any other marker, or none, is not used
+function completeMarker() {
+  return JSON.stringify({ flightHx: flightHxCommit, flight: flightSourceCommit, bindings: flightBindingsHash }) + '\n';
+}
+
+function isComplete(directory) {
+  try {
+    return readFileSync(path.join(directory, '.complete'), 'utf8') === completeMarker();
+  } catch {
+    return false;
+  }
+}
+
+function entryProblem(directory, web) {
+  if (!existsSync(directory)) return 'not fetched';
+  if (!isComplete(directory)) return 'an incomplete or older copy, with no matching .complete marker';
+  return cloneProblem(directory, web);
 }
 
 function cloneProblem(directory, web) {
@@ -94,35 +117,66 @@ function checkClone(directory, web, what) {
 }
 
 function fetchProducer(producer, web) {
+  removeAbandoned(producer);
   const fetching = `${producer}.fetching-${process.pid}`;
+  const stale = `${producer}.stale-${process.pid}`;
   rmSync(fetching, { recursive: true, force: true });
   try {
-    if (!existsSync(path.join(producer, '.git'))) {
-      process.stderr.write(`Fetching flight-hx ${flightHxTag} and Flight's source for lime-flight's Flight build into ${producer} (once).\n`);
-      fetchOrExplain(['clone', '--quiet', '--depth', '1', '--branch', flightHxTag, flightHxRepository, fetching],
-        `flight-hx ${flightHxTag} (commit ${flightHxCommit}) from ${flightHxRepository}`, producer);
-      if (git(fetching, ['rev-parse', 'HEAD']) !== flightHxCommit) throw new Error(`${flightHxRepository} tag ${flightHxTag} is not ${flightHxCommit}`);
-      if (bindingsHash(fetching) !== flightBindingsHash) throw new Error(`${flightHxRepository} at ${flightHxTag} does not hold the bindings lime-flight pins`);
-      rmSync(producer, { recursive: true, force: true });
-      renameSync(fetching, producer);
-    }
+    process.stderr.write(`Fetching flight-hx ${flightHxTag} and Flight's source for lime-flight's Flight build into ${producer} (once).\n`);
+    fetchOrExplain(['clone', '--quiet', '--depth', '1', '--branch', flightHxTag, flightHxRepository, fetching],
+      `flight-hx ${flightHxTag} (commit ${flightHxCommit}) from ${flightHxRepository}`, producer);
+    if (git(fetching, ['rev-parse', 'HEAD']) !== flightHxCommit) throw new Error(`${flightHxRepository} tag ${flightHxTag} is not ${flightHxCommit}`);
+    if (bindingsHash(fetching) !== flightBindingsHash) throw new Error(`${flightHxRepository} at ${flightHxTag} does not hold the bindings lime-flight pins`);
     // flight-hx's own script: a shallow git fetch of Flight at the commit dependencies.lock.json pins
-    if (git(path.join(producer, '.dependencies/flight'), ['rev-parse', 'HEAD']) !== flightSourceCommit) {
-      const result = spawnSync(process.execPath, ['scripts/rehydrate.mjs'], { cwd: producer, stdio: ['ignore', process.stderr, process.stderr] });
-      if (result.status !== 0) {
-        throw new Error(offline(`Flight's source (commit ${flightSourceCommit}) from https://github.com/flighthq/flight, which flight-hx's ` +
-          `npm run rehydrate fetches into ${path.join(producer, '.dependencies/flight')}`, producer));
-      }
+    const rehydrate = spawnSync(process.execPath, ['scripts/rehydrate.mjs'], { cwd: fetching, stdio: ['ignore', process.stderr, process.stderr] });
+    if (rehydrate.status !== 0 || git(path.join(fetching, '.dependencies/flight'), ['rev-parse', 'HEAD']) !== flightSourceCommit) {
+      throw new Error(offline(`Flight's source (commit ${flightSourceCommit}) from https://github.com/flighthq/flight, which flight-hx's ` +
+        `npm run rehydrate fetches into ${path.join(producer, '.dependencies/flight')}`, producer));
     }
-    if (missingPackage(producer, true)) {
-      const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-      process.stderr.write(`Installing flight-hx's npm packages (TypeScript, esbuild) in ${producer} (once).\n`);
-      const result = spawnSync(npm, ['ci', '--no-audit', '--no-fund'], { cwd: producer, stdio: ['ignore', process.stderr, process.stderr], shell: process.platform === 'win32' });
-      if (result.error?.code === 'ENOENT') throw new Error(`lime-flight needs npm (with Node) to install flight-hx's TypeScript and esbuild once; install npm, then build again.`);
-      if (result.status !== 0) throw new Error(`npm ci in ${producer} failed (${result.status ?? result.signal}); the output above says why.`);
+    const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    process.stderr.write(`Installing flight-hx's npm packages (TypeScript, esbuild) for ${producer} (once).\n`);
+    const install = spawnSync(npm, ['ci', '--no-audit', '--no-fund'], { cwd: fetching, stdio: ['ignore', process.stderr, process.stderr], shell: process.platform === 'win32' });
+    if (install.error?.code === 'ENOENT') throw new Error(`lime-flight needs npm (with Node) to install flight-hx's TypeScript and esbuild once; install npm, then build again.`);
+    if (install.status !== 0) throw new Error(`npm ci for ${producer} failed (${install.status ?? install.signal}); the output above says why.`);
+    const missing = missingPackage(fetching, true);
+    if (missing) throw new Error(`npm ci for ${producer} did not install ${missing}.`);
+    writeFileSync(path.join(fetching, '.complete'), completeMarker());
+    // Another build may have finished the same entry meanwhile: keep the one in place
+    if (isComplete(producer)) return;
+    // An incomplete entry is moved aside whole, never repaired; another build may move it first
+    try {
+      renameSync(producer, stale);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    try {
+      renameSync(fetching, producer);
+    } catch (error) {
+      if (!isComplete(producer)) throw error;
     }
   } finally {
     rmSync(fetching, { recursive: true, force: true });
+    rmSync(stale, { recursive: true, force: true });
+  }
+}
+
+// Fetching and stale directories left by a build that was killed: their process is gone
+function removeAbandoned(producer) {
+  const parent = path.dirname(producer);
+  if (!existsSync(parent)) return;
+  const prefix = path.basename(producer) + '.';
+  for (const name of readdirSync(parent)) {
+    const match = name.startsWith(prefix) ? /^(?:fetching|stale)-(\d+)$/.exec(name.slice(prefix.length)) : null;
+    if (match && !processAlive(Number(match[1]))) rmSync(path.join(parent, name), { recursive: true, force: true });
+  }
+}
+
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM';
   }
 }
 
