@@ -1724,13 +1724,17 @@ class BitmapData implements IBitmapDrawable
 	{
 		if (!readable || __bitmap == null || firstPoint == null || secondObject == null) return false;
 		if (Std.isOfType(secondObject, Bitmap)) secondObject = (cast secondObject : Bitmap).bitmapData;
+		// As Flash and OpenFL 9.6.0: a pixel is opaque when its alpha reaches the threshold, and a threshold
+		// below 1 is 1, so a fully transparent pixel never hits
+		if (firstAlphaThreshold < 1) firstAlphaThreshold = 1;
+		if (secondAlphaThreshold < 1) secondAlphaThreshold = 1;
 
 		if (Std.isOfType(secondObject, Point))
 		{
 			var point:Point = cast secondObject;
 			var x = Std.int(point.x - firstPoint.x);
 			var y = Std.int(point.y - firstPoint.y);
-			return x >= 0 && y >= 0 && x < width && y < height && __alphaAt(x, y) > firstAlphaThreshold;
+			return x >= 0 && y >= 0 && x < width && y < height && __alphaAt(x, y) >= firstAlphaThreshold;
 		}
 
 		if (Std.isOfType(secondObject, Rectangle))
@@ -1742,7 +1746,7 @@ class BitmapData implements IBitmapDrawable
 			var bottom = Std.int(Math.min(height, second.y - firstPoint.y + second.height));
 			for (y in top...bottom)
 				for (x in left...right)
-					if (__alphaAt(x, y) > firstAlphaThreshold) return true;
+					if (__alphaAt(x, y) >= firstAlphaThreshold) return true;
 			return false;
 		}
 
@@ -1759,8 +1763,8 @@ class BitmapData implements IBitmapDrawable
 			for (y in top...bottom)
 				for (x in left...right)
 				{
-					if (__alphaAt(x, y) > firstAlphaThreshold
-						&& second.__alphaAt(x - offsetX, y - offsetY) > secondAlphaThreshold) return true;
+					if (__alphaAt(x, y) >= firstAlphaThreshold
+						&& second.__alphaAt(x - offsetX, y - offsetY) >= secondAlphaThreshold) return true;
 				}
 		}
 		return false;
