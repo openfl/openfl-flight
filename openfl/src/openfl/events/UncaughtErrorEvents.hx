@@ -70,9 +70,12 @@ class UncaughtErrorEvents extends EventDispatcher
 
 	public override function removeEventListener<T>(type:EventType<T>, listener:T->Void, useCapture:Bool = false):Void
 	{
+		// As OpenFL 9.6.0: no uncaught error listener left turns the dispatch off. A dispatcher that never had a
+		// listener keeps its state (9.6.0 reads its null listener map there and throws)
+		final hadListeners = __eventMap != null;
 		super.removeEventListener(type, listener, useCapture);
 
-		if (__eventMap != null && !super.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR))
+		if (hadListeners && !super.hasEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR))
 		{
 			__enabled = false;
 		}
