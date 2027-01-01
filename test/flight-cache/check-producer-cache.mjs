@@ -1,7 +1,7 @@
 // lime-flight's flight-hx cache entry (lime/tools/flight/flight-producer.mjs) recovers on its own from every bad state:
 //   killed: a fetch killed partway through rehydrate, then a build
 //   untracked: an entry whose .dependencies/flight holds untracked files at another commit (the wedge integration found)
-//   older: an entry complete in every way but the .complete marker (a cache from the previous lime-flight)
+//   older: an entry complete in every way but the completion marker (a cache from the previous lime-flight)
 //   concurrent: two cold builds at once both succeed and leave one complete entry
 //   display: a no-fetch use (lime display) refuses an incomplete entry and uses a complete one
 //   offline: with GitHub unreachable, the error is the one the previous lime-flight gave
@@ -53,10 +53,13 @@ function leftovers(c) {
 }
 
 function assertComplete(c, label) {
-  const marker = path.join(c.entry, '.complete');
-  if (!existsSync(marker)) throw new Error(`${label}: no .complete marker in ${c.entry}`);
+  const marker = path.join(c.entry, '.git', 'lime-flight-complete');
+  if (!existsSync(marker)) throw new Error(`${label}: no completion marker in ${c.entry}`);
   const head = spawnSync('git', ['-C', path.join(c.entry, '.dependencies/flight'), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
   if (head !== flightSourceCommit) throw new Error(`${label}: Flight's source is at ${head}`);
+  // The patch check needs a clean clone, so nothing lime-flight writes may land in its work tree
+  const dirty = spawnSync('git', ['-C', c.entry, 'status', '--porcelain'], { encoding: 'utf8' }).stdout.trim();
+  if (dirty) throw new Error(`${label}: the flight-hx clone is not clean: ${dirty}`);
   const rest = leftovers(c);
   if (rest.length) throw new Error(`${label}: left ${rest.join(', ')} in the cache`);
   return JSON.parse(readFileSync(marker, 'utf8'));
@@ -99,7 +102,7 @@ const cases = {
       mkdirSync(path.dirname(path.join(flightDir, file)), { recursive: true });
       writeFileSync(path.join(flightDir, file), 'untracked\n');
     }
-    rmSync(path.join(c.entry, '.complete'));
+    rmSync(path.join(c.entry, '.git', 'lime-flight-complete'));
     const result = use(c);
     expectOk(result, c, 'untracked');
     assertComplete(c, 'untracked');
@@ -113,9 +116,9 @@ const cases = {
   async older() {
     const c = setup('older');
     expectOk(use(c), c, 'older: first fetch');
-    rmSync(path.join(c.entry, '.complete'));
+    rmSync(path.join(c.entry, '.git', 'lime-flight-complete'));
     const display = use(c, { fetch: false });
-    if (display.status === 0 || !display.out.includes('no matching .complete marker')) throw new Error(`older: display used an unmarked entry: ${display.out}`);
+    if (display.status === 0 || !display.out.includes('no matching completion marker')) throw new Error(`older: display used an unmarked entry: ${display.out}`);
     expectOk(use(c), c, 'older');
     assertComplete(c, 'older');
     return `an entry without a marker is refused by a no-fetch use ("${display.out.slice(6, 120)}...") and fetched once more by a build`;

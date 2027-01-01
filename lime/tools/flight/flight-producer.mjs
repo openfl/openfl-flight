@@ -5,7 +5,8 @@
 // own script; its tools need its npm packages there too, installed with npm ci: TypeScript (the extern generator, for
 // every native build) and esbuild (the html5 bundler).
 //
-// The cached copy is built whole in a fetching directory (clone, rehydrate, npm ci), gets a .complete marker last,
+// The cached copy is built whole in a fetching directory (clone, rehydrate, npm ci), gets a completion marker last
+// (.git/lime-flight-complete, outside the work tree so the clone stays clean for the patch check),
 // and is renamed into place only then, so an interrupted fetch never leaves a cache entry that looks usable. An entry
 // without a matching marker (interrupted, or from an older lime-flight) is removed and fetched again, never repaired.
 //
@@ -71,9 +72,13 @@ function completeMarker() {
   return JSON.stringify({ flightHx: flightHxCommit, flight: flightSourceCommit, bindings: flightBindingsHash }) + '\n';
 }
 
+function markerPath(directory) {
+  return path.join(directory, '.git', 'lime-flight-complete');
+}
+
 function isComplete(directory) {
   try {
-    return readFileSync(path.join(directory, '.complete'), 'utf8') === completeMarker();
+    return readFileSync(markerPath(directory), 'utf8') === completeMarker();
   } catch {
     return false;
   }
@@ -81,7 +86,7 @@ function isComplete(directory) {
 
 function entryProblem(directory, web) {
   if (!existsSync(directory)) return 'not fetched';
-  if (!isComplete(directory)) return 'an incomplete or older copy, with no matching .complete marker';
+  if (!isComplete(directory)) return 'an incomplete or older copy, with no matching completion marker';
   return cloneProblem(directory, web);
 }
 
@@ -140,7 +145,7 @@ function fetchProducer(producer, web) {
     if (install.status !== 0) throw new Error(`npm ci for ${producer} failed (${install.status ?? install.signal}); the output above says why.`);
     const missing = missingPackage(fetching, true);
     if (missing) throw new Error(`npm ci for ${producer} did not install ${missing}.`);
-    writeFileSync(path.join(fetching, '.complete'), completeMarker());
+    writeFileSync(markerPath(fetching), completeMarker());
     // Another build may have finished the same entry meanwhile: keep the one in place
     if (isComplete(producer)) return;
     // An incomplete entry is moved aside whole, never repaired; another build may move it first
