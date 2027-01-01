@@ -104,7 +104,7 @@ are deliberate.
 
 - **Library names emulate the libraries they replace (user decision, 2026-12-25).**
   openfl-flight's haxelib (`openfl/haxelib.json`) is named `openfl` with version
-  `9.5.3`, the release it tracks, so `haxelib dev openfl <clone>/openfl` stands in
+  `9.6.0`, the release it tracks, so `haxelib dev openfl <clone>/openfl` stands in
   for OpenFL and `-D openfl` version checks pass. lime-flight's is `lime` with
   version `8.4.0`, the Lime API it provides. Scripts register these directories
   under those names, never under a renamed copy.
@@ -115,14 +115,14 @@ are deliberate.
 8.3.2 to Lime 8.4. Upstream expects 8.4 final by Christmas 2026, with the API
 shape settled. Lime 8.4 ships a full unit test suite, which becomes the
 lime-flight behavior gate.
-- **Pinned: Lime 8.4.0 (tag 2cc15bca) with OpenFL 9.5.3 (03bee7fd)** (review
-  ruling, 2026-12-26). lime-flight targets Lime 8.4 only: the 8.3.2 mode, its
-  snapshot, fixtures and guards are gone. The stock reference pair for every
-  comparison, HaxeFlixel included, is OpenFL 9.5.3 with Lime 8.4.0.
-- OpenFL 9.5.3 changes no public API from 9.5.2 (only Stage, Stage3D and
-  Context3D scale handling); the OpenFL Haxe-route snapshot is captured from
-  9.5.3. The npm route stays on the published `openfl` 9.5.2 package until
-  openfl-js publishes 9.5.3.
+- **Pinned: Lime 8.4.0 (tag 2cc15bca) with OpenFL 9.6.0 (c7d2ab50)** (user
+  decision, 2026-12-31; it replaced OpenFL 9.5.3, pinned 2026-12-26).
+  lime-flight targets Lime 8.4 only. The stock reference pair for every
+  comparison, HaxeFlixel included, is OpenFL 9.6.0 with Lime 8.4.0: the
+  harness fixtures, the OpenFL Haxe-route API snapshot and OpenFL's own suite
+  results are captured from it.
+- The npm route stays on the published `openfl` 9.5.2 package, and its suite
+  run on the OpenFL 9.5.3 tests, until openfl-js publishes 9.6.0.
 - Coverage extensions and corrections to the Lime suite are prepared in
   `agents/lime-upstream.md` for the user to share upstream.
 
@@ -155,13 +155,12 @@ lime-flight behavior gate.
   can go upstream.
 
 **Direction: OpenFL 9.6 + Lime 8.4 (user, 2026-12-14).**
-- The goal after 9.5.2 is OpenFL 9.6. It is pre-release, so the target moves:
-  track the pinned `9.6.0-dev` branch commit until a 9.6 tag or RC exists.
-- OpenFL 9.5.2 public API and fixtures remain the baseline gate until 9.6 is
-  tagged.
-- New 9.6 public API is implemented as additive work. Most of it is Flash API
-  (`openfl.xml` E4X, `SoftKeyboardEvent`, `SoftKeyboardTrigger`,
-  `VsyncStateChangeAvailabilityEvent`, `SecurityPanel`).
+- OpenFL 9.6.0 is tagged (c7d2ab50), and with Lime 8.4.0 it is the Haxe-route
+  target and the stock reference pair (user decision, 2026-12-31). The
+  `9.6.0-dev` tracking that came before it is retired.
+- The OpenFL 9.6.0 public API and fixtures are the baseline gate. Most of
+  what 9.6 added is Flash API (`openfl.xml` E4X, `SoftKeyboardEvent`,
+  `SoftKeyboardTrigger`, `VsyncStateChangeAvailabilityEvent`, `SecurityPanel`).
 - OpenFL's own utest suite (`tests/`) is run like Lime's:
   - tests that pass on stock are a gate for openfl-flight;
   - stock failures and Flash conflicts are recorded, with Flash staying the
@@ -209,7 +208,7 @@ into its own repo once it is mature.
   - `openfl.display.Window` extends `lime.ui.Window`, as in stock OpenFL.
 - **Acceptance.** Pinned HaxeFlixel and other Haxe frameworks that use OpenFL
   build and run with the `lime` tools from lime-flight, comparing against
-  real Lime 8.4.0 + OpenFL 9.5.3 the same way the AS3 gate does.
+  real Lime 8.4.0 + OpenFL 9.6.0 the same way the AS3 gate does.
 
 ## Ground rules
 
