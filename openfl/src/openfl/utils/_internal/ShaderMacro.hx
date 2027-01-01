@@ -200,9 +200,17 @@ class ShaderMacro
 		return fields;
 	}
 
+	private static function stripComments(source:String):String
+	{
+		// As OpenFL 9.6.0 and the GLSL preprocessor: each comment becomes a space, so that words like
+		// "uniform" or "attribute" inside a comment are not parsed as declarations
+		return ~/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g.replace(source, " ");
+	}
+
 	private static function processFields(source:String, storageType:String, fields:Array<Field>, pos:Position):Void
 	{
 		if (source == null) return;
+		source = stripComments(source);
 
 		var lastMatch = 0, position, regex, field:Field, name, type;
 

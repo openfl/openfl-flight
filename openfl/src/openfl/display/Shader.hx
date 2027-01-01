@@ -268,9 +268,17 @@ class Shader
 		#end
 	}
 
+	@:noCompletion private static function __stripGLComments(source:String):String
+	{
+		// As OpenFL 9.6.0 and the GLSL preprocessor: each comment becomes a space, so that words like
+		// "uniform" or "attribute" inside a comment are not parsed as declarations
+		return source == null ? null : ~/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g.replace(source, " ");
+	}
+
 	@:noCompletion private function __processGLData(source:String, storageType:String):Void
 	{
 		if (source == null) return;
+		source = __stripGLComments(source);
 
 		var lastMatch = 0;
 		var regex = storageType == "uniform"
