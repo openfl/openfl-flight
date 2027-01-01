@@ -530,9 +530,27 @@ private class OutboundPipe implements IDataOutput
 	public var send:Bytes->Void;
 	public var endian(get, set):Endian;
 	public var objectEncoding:ObjectEncoding = ObjectEncoding.DEFAULT;
+	// Where the written bytes go when set, in place of the process, as OpenFL 9.6.0's pipe has it (its tests write
+	// through it); the byte order starts as the output's
+	public var output(default, set):haxe.io.Output;
 	private var byteOrder:Endian;
 
 	public function new() {}
+
+	private function set_output(value:haxe.io.Output):haxe.io.Output
+	{
+		output = value;
+		if (value == null)
+		{
+			send = null;
+		}
+		else
+		{
+			send = bytes -> value.writeFullBytes(bytes, 0, bytes.length);
+			byteOrder = value.bigEndian ? Endian.BIG_ENDIAN : Endian.LITTLE_ENDIAN;
+		}
+		return value;
+	}
 
 	public function reset(send:Bytes->Void):Void
 	{
