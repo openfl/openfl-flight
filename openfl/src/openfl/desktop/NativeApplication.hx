@@ -337,26 +337,6 @@ class NativeApplication extends EventDispatcher
 	}
 
 	/**
-		The patch level of the runtime hosting this application.
-	**/
-	private var runtimePatchLevel(get, never):UInt;
-
-	@:noCompletion private function get_runtimePatchLevel():UInt
-	{
-		return 0;
-	}
-
-	/**
-		The version number of the runtime hosting this application.
-	**/
-	private var runtimeVersion(get, never):String;
-
-	@:noCompletion private function get_runtimeVersion():String
-	{
-		return null;
-	}
-
-	/**
 		Specifies whether this application is automatically launched whenever
 		the current user logs in.
 

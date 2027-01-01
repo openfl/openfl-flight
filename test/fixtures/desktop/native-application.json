@@ -1,6 +1,6 @@
 {
   "defaults": {
-    "runtimeVersion": null,
+    "runtimeVersion": "9.6.0.0",
     "iconIsNull": true,
     "runtimePatchLevel": 0,
     "systemIdleMode": "normal",

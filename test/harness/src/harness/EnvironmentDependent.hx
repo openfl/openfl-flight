@@ -66,6 +66,19 @@ class EnvironmentDependent {
 		#end
 	}
 
+	/**
+		OpenFL 9.6.0 reports NativeApplication.runtimeVersion as the number in Capabilities.version, with dots, so it
+		follows the Flash Player version openfl-flight reports there.
+	**/
+	private static function nativeApplication(actual:Dynamic):Void {
+		#if (hl || cpp)
+		final runtimeVersion:String = Reflect.field(Reflect.field(actual, "defaults"), "runtimeVersion");
+		final version = openfl.system.Capabilities.version;
+		final expected = StringTools.replace(version.substr(version.indexOf(" ") + 1), ",", ".");
+		if (runtimeVersion != expected) throw 'runtimeVersion "$runtimeVersion" is not Capabilities.version "$version" as a dotted number';
+		#end
+	}
+
 	/** Throws when a structural rule for a scenario with environment-dependent keys does not hold. **/
 	public static function verify(scenario:String, expected:Dynamic, actual:Dynamic):Void {
 		#if (harness_browser_esm || ((hl || cpp) && !harness_capture))
@@ -81,6 +94,8 @@ class EnvironmentDependent {
 				capabilities(actual);
 			case "desktop/native-window":
 				nativeWindow(actual);
+			case "desktop/native-application":
+				nativeApplication(actual);
 			default:
 				throw 'environment-dependent keys for $scenario have no structural rules';
 		}

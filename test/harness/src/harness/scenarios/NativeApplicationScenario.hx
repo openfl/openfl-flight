@@ -198,7 +198,8 @@ class NativeApplicationScenario {
 				openedWindowCount: 0,
 				openedWindowsIsCopy: true,
 				runtimePatchLevel: 0,
-				runtimeVersion: null,
+				// OpenFL 9.6.0: Capabilities.version's number with dots, OFL 9,6,0,0 where the build names no platform
+				runtimeVersion: "9.6.0.0",
 				startAtLogin: false,
 				systemIdleMode: "normal"
 			},
