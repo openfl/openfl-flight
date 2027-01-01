@@ -39,10 +39,10 @@ const cases = (expanded ? JSON.parse(readFileSync(expandedCases, 'utf8'))
   .filter(({ demo }) => !requestedDemos || requestedDemos.includes(demo) || requestedDemos.includes(path.basename(demo)));
 assert.ok(cases.length, `No HaxeFlixel demo matched ${requestedDemos}`);
 
-verifyReference(openflReference, 'openfl', '9.5.3');
+verifyReference(openflReference, 'openfl', '9.6.0');
 mkdirSync(output, { recursive: true });
 const work = mkdtempSync(path.join(output, 'run-'));
-// The stock reference pair is OpenFL 9.5.3 with Lime 8.4.0 (review ruling, 2026-12-26): the pinned Lime release
+// The stock reference pair is OpenFL 9.6.0 with Lime 8.4.0 (user decision, 2026-12-31): the pinned Lime release
 // zip, with its pinned Haxelib dependencies read from the zip's directory. lime-flight's tools need nothing from
 // either: they compile against lime-flight's own sources and carry the hxp and format modules they use.
 assert.ok(limeReference.endsWith('.zip'), 'The Lime reference is the pinned Lime 8.4.0 release zip');
@@ -61,16 +61,16 @@ const referenceDependencies = {};
     referenceDependencies[library] = location;
   }
 }
-console.log(`Reference: real Lime ${referenceLimeVersion} with OpenFL 9.5.3`);
+console.log(`Reference: real Lime ${referenceLimeVersion} with OpenFL 9.6.0`);
 const flixel = extract(flixelArchive, 'haxeflixel');
 const demos = extract(demosArchive, 'haxeflixel-demos');
-// openfl-flight's library is the openfl haxelib 9.5.3 (user, 2026-12-25), so it is registered as it is.
+// openfl-flight's library is the openfl haxelib 9.6.0, the release it tracks (user, 2026-12-25), so it is registered as it is.
 const openfl = path.join(repo, 'openfl');
 const candidateManifest = JSON.parse(readFileSync(path.join(openfl, 'haxelib.json'), 'utf8'));
 assert.equal(candidateManifest.name, 'openfl', 'openfl-flight haxelib name');
-assert.equal(candidateManifest.version, '9.5.3', 'openfl-flight haxelib version');
+assert.equal(candidateManifest.version, '9.6.0', 'openfl-flight haxelib version');
 
-// HAXEFLIXEL_CANDIDATE=stock-openfl puts the unchanged OpenFL 9.5.3 library beside lime-flight: stock OpenFL
+// HAXEFLIXEL_CANDIDATE=stock-openfl puts the unchanged OpenFL 9.6.0 library beside lime-flight: stock OpenFL
 // over lime-flight, in the browser and natively, the parity gate that must match real Lime. Native stock OpenFL
 // runs under SDL only: Winit draws through WGPU alone, and stock OpenFL has no WGPU renderer (user, 2026-12-23).
 // The default candidate is openfl-flight everywhere, which follows Flash.
@@ -78,7 +78,7 @@ const candidateMode = process.env.HAXEFLIXEL_CANDIDATE ?? 'openfl-flight';
 if (!['openfl-flight', 'stock-openfl'].includes(candidateMode)) throw new Error(`Unknown HAXEFLIXEL_CANDIDATE ${candidateMode}`);
 assert.ok(candidateMode !== 'stock-openfl' || linuxHost !== 'winit', 'Stock OpenFL has no renderer under Winit; use sdl');
 const runsStockOpenFL = target => candidateMode === 'stock-openfl';
-const candidateDescription = target => runsStockOpenFL(target) ? 'stock OpenFL 9.5.3 over lime-flight' : 'openfl-flight';
+const candidateDescription = target => runsStockOpenFL(target) ? 'stock OpenFL 9.6.0 over lime-flight' : 'openfl-flight';
 const profiles = {
   reference: { lime: referenceLime, openfl: openflReference, flixel, ...referenceDependencies },
   candidate: { lime: path.join(repo, 'lime'), openfl: candidateMode === 'stock-openfl' ? openflReference : openfl, flixel, flight },

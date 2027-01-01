@@ -25,39 +25,37 @@ browser outputs when the system temporary directory is small.
 
 ```sh
 suite=test/harness/openfl-suite/run.py
-python3 "$suite" 9.5.3 stock-hl build/openfl-suite/geom-stock geom \
-  --lime84 "$SUITE_LIME84" --openfl-archive "$SUITE_OPENFL95" \
+python3 "$suite" 9.6.0 stock-hl build/openfl-suite/geom-stock geom \
+  --lime84 "$SUITE_LIME84" --openfl-archive "$SUITE_OPENFL960" \
   --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
   --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP"
 
-python3 "$suite" 9.5.3 flight-sdl-hl build/openfl-suite/geom-flight geom \
+python3 "$suite" 9.6.0 flight-sdl-hl build/openfl-suite/geom-flight geom \
   --lime84 "$SUITE_LIME84" --flight-hx "$FLIGHT_HX_ROOT" \
   --utest-archive "$SUITE_UTEST" --library "hxp=$SUITE_HXP" \
   --library "format=$SUITE_FORMAT" --library "hxcpp=$SUITE_HXCPP" \
   --stock-results build/openfl-suite/geom-stock/results.json
 ```
 
-The gate runs every 9.5.3 project with `gate-suite.sh <route> <output>` on `flight-sdl-hl`, `flight-sdl-cpp`,
-`flight-chromium`, `flight-lime-chromium` and `flight-npm-esm`, each against the stock results committed in
-`stock/9.5.3-stock-<runtime>.json` (the browser routes pair with `stock-chromium`). Those are this runner's
-`results.json` from a stock route over every project, regenerated only on a re-pin. `stock-cpp` is recorded on
-libhxcpp 6.2.2, the pinned C++ toolchain (README, "The C++ toolchain"; 2026-12-31): every case's outcome is the one
-hxcpp 4.3.2 gave. A library given as `hxcpp=<libhxcpp>` is registered as `libhxcpp setup` leaves it, as libhxcpp
+The gate runs every 9.6.0 project with `gate-suite.sh <route> <output>` on `flight-sdl-hl`, `flight-sdl-cpp`,
+`flight-chromium` and `flight-lime-chromium`, each against the stock results committed in
+`stock/9.6.0-stock-<runtime>.json` (the browser routes pair with `stock-chromium`), and every 9.5.3 project on
+`flight-npm-esm` against `stock/9.5.3-stock-chromium.json`, since the npm route stays on the published 9.5.2 package. Those are this runner's
+`results.json` from a stock route over every project, regenerated only on a re-pin (9.6.0: 2026-12-31 to
+2027-01-01). `stock-cpp` is recorded on libhxcpp 6.2.2, the pinned C++ toolchain (README, "The C++ toolchain"). A library given as `hxcpp=<libhxcpp>` is registered as `libhxcpp setup` leaves it, as libhxcpp
 with hxcpp pointed at it. `SUITE_PINS` names the directory
 of pinned archives; Flight routes take the flight-hx clone registered as `flight` (`--flight-hx`, default
 `FLIGHT_HX_ROOT`), from which lime-flight's tools build their own Flight binary, as for any application, and a Flight
 HashLink export runs on the runtime lime-flight ships beside it. A project stock gives no usable report on is listed but does
-not gate, since stock passes nothing there: `functional` does not build on any 9.5.3 route, and `nativewindow` exits
-before reporting in Chromium.
+not gate, since stock passes nothing there: `functional` does not build on any stock route, and `multiwindow` and
+`nativewindow` report no cases in Chromium.
 
 The native route names cover `stock-hl`, `stock-cpp`, `flight-sdl-hl`,
 `flight-sdl-cpp`, `flight-winit-hl` and `flight-winit-cpp`. Browser route names
-are `stock-chromium` and `flight-chromium`. The `9.6.0-dev` edition selects
-`ca023f9` with its own stock pair. The 9.5.3 API gate and behavior fixtures
-stay in their established locations. Separate output directories preserve
-first attempts and retries.
+are `stock-chromium` and `flight-chromium`. The editions are `9.6.0` (the Haxe-route reference) and `9.5.3` (the
+npm route). Separate output directories preserve first attempts and retries.
 
-`flight-lime-chromium` builds the unchanged OpenFL 9.5.3 source archive over
+`flight-lime-chromium` builds the unchanged OpenFL 9.6.0 source archive over
 lime-flight and the Flight web package, the stock-OpenFL-over-lime-flight
 parity gate. [lime-browser.sh](lime-browser.sh) runs it and the paired
 HaxeFlixel demos with repository-relative inputs.

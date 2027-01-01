@@ -1,16 +1,14 @@
 # OpenFL 9.6 compatibility plan
 
-Track OpenFL `9.6.0-dev` at `ca023f9ed94f6d69f93ebb4fb5d18502e255b554`
-with stock Lime `8.4.0-rc.1`. The OpenFL archive still declares `9.5.2` in
-`haxelib.json`. The archive hash and source digest identify the development
-tree. The [9.5.2 API](../test/fixtures/openfl-9.5.3-public-api.json) and its
-behavior fixtures remain the release gate. The 9.6 snapshot is a separate
-Haxe declaration inventory for JavaScript, HashLink, hxcpp, Flash, AIR,
-mobile and eval. [Source pins](../test/harness/vendored-sources.json)
+OpenFL 9.6.0 (`c7d2ab50`) with Lime 8.4.0 is the Haxe-route target and the stock reference pair (user decision,
+2026-12-31). It replaced the `9.6.0-dev` tracking at `ca023f9` and the 9.5.3 reference. The
+[9.6.0 API](../test/fixtures/openfl-9.6.0-public-api.json), the behavior fixtures captured from stock 9.6.0 and the
+9.6.0 suite's stock results are the release gate. The npm route stays on the published 9.5.2 package and runs the
+9.5.3 suite until openfl-js publishes 9.6.0. [Source pins](../test/harness/vendored-sources.json)
 
 ```sh
-node scripts/check-public-api.mjs --openfl-96-reference \
-  "$OPENFL_96_SOURCE" build/openfl-96-api-reference.log --write-snapshot
+OPENFL_HAXELIB_REFERENCE="$OPENFL_960_HAXELIB" \
+  node scripts/check-public-api.mjs "$OPENFL_NPM_REFERENCE" build/public-api-diff.txt --write-snapshot
 ```
 
 ## XML and E4X
@@ -43,12 +41,9 @@ runtime representation. [Royale mapping](starling-royale-mapping.md#xml)
 
 ## Soft keyboard, security and vertical sync
 
-- Port `SoftKeyboardEvent` and `SoftKeyboardTrigger` with their constructors,
-  cloning, `toString`, compatible string constants and dispatch payloads.
-  Check AIR activation and cancelation, then map requests and focus changes
-  through the existing host input layer. Record Flash-referenced differences
-  in `flight-gaps.md`. The pinned development source has two event type
-  mismatches and one misspelling. [OpenFL proposal](openfl-upstream.md#soft-keyboard-event-types-and-deactivation-name)
+- `SoftKeyboardEvent` and `SoftKeyboardTrigger` are carried from stock 9.6.0, which corrected the event types and
+  the deactivation name the development source had. Still to do: map AIR activation, cancelation and focus changes
+  through the host input layer, recording Flash-referenced differences in `flight-gaps.md`.
 - Port `SecurityPanel` and its relation to `Security.showSettings` using the
   documented Flash panel names. Exercise the conversion and selected panel
   before connecting it to supported platform settings. [Pinned SecurityPanel](https://github.com/openfl/openfl/blob/ca023f9ed94f6d69f93ebb4fb5d18502e255b554/src/openfl/system/SecurityPanel.hx)

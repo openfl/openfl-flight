@@ -39,7 +39,7 @@ node scripts/check-libhxcpp-pin.mjs
 # The npm package's Haxe entry with the package build's own class paths and defines: it needs no npm reference, Royale
 # or AS3 setup, so the npm route's Haxe side runs on every machine (the full build below needs the reference)
 node scripts/npm/check-haxe.mjs "$FLIGHT_HX_ROOT"
-# The compatibility harness, every scenario against the fixtures captured from stock OpenFL 9.5.3 with Lime 8.4.0, on
+# The compatibility harness, every scenario against the fixtures captured from stock OpenFL 9.6.0 with Lime 8.4.0, on
 # the three targets Flight runs (test/harness/README.md): HashLink and hxcpp through lime-flight's tools, and Chromium.
 # Chromium's socket path must fit in a short TMPDIR.
 HARNESS_OUT="$out/harness-hl" bash test/harness/compare-native.sh hl
@@ -67,14 +67,14 @@ LIME_UNIT_OUT="$out/lime-unit-cpp" bash test/harness/lime/gate-unit.sh cpp
 # Lime 8.4.0's tools tests on lime-flight's tools, every test stock's own tools pass in the committed stock result,
 # with stock's templates, utest, hxp and format from the pinned archives
 LIME_TOOLS_OUT="$out/lime-tools" bash test/harness/lime/gate-tools.sh
-# OpenFL 9.5.3's own utest suite, every project, against the committed stock results of the matching runtime:
+# OpenFL 9.6.0's own utest suite, every project, against the committed stock results of the matching runtime:
 # openfl-flight on SDL HashLink, SDL hxcpp and Chromium, and stock OpenFL over lime-flight in Chromium (the npm route
 # runs below, once the package is built)
 bash test/harness/openfl-suite/gate-suite.sh flight-sdl-hl "$out/openfl-suite-hl"
 bash test/harness/openfl-suite/gate-suite.sh flight-sdl-cpp "$out/openfl-suite-cpp"
 $browser_display bash test/harness/openfl-suite/gate-suite.sh flight-chromium "$out/openfl-suite-chromium"
 $browser_display bash test/harness/openfl-suite/gate-suite.sh flight-lime-chromium "$out/openfl-suite-lime-chromium"
-# Stock OpenFL 9.5.3 over lime-flight through the lime tools: the generated entry code must compile against stock
+# Stock OpenFL 9.6.0 over lime-flight through the lime tools: the generated entry code must compile against stock
 # OpenFL, lime test html5 must serve with no other haxelib, and the document must reach the stage, in the browser and
 # on HashLink and hxcpp
 if [ -n "${OPENFL_REFERENCE:-}" ]; then
@@ -82,7 +82,7 @@ if [ -n "${OPENFL_REFERENCE:-}" ]; then
   sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" hl
   sh test/flight-app/check-stock-openfl-tools.sh "$OPENFL_REFERENCE" cpp "$(haxelib libpath hxcpp)"
 else
-  echo "SKIP stock OpenFL through lime-flight's tools: set OPENFL_REFERENCE to the stock OpenFL 9.5.3 haxelib directory"
+  echo "SKIP stock OpenFL through lime-flight's tools: set OPENFL_REFERENCE to the stock OpenFL 9.6.0 haxelib directory"
 fi
 # openfl-flight through the lime tools as an application project builds it, reading openfl's include.xml (the
 # builds above this use hxml and never read it): a stale haxelib in include.xml broke every HaxeFlixel build

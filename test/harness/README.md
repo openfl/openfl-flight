@@ -1,6 +1,6 @@
 # Compatibility harness
 
-The harness compiles the same scenario sources against stock OpenFL 9.5.3 with Lime 8.4.0, which captures the
+The harness compiles the same scenario sources against stock OpenFL 9.6.0 with Lime 8.4.0, which captures the
 fixtures, or against openfl-flight, which compares with them. Run every command from the repository root.
 
 ## Comparing
@@ -19,7 +19,7 @@ node test/harness/run-js-esm.mjs --flight-root "$(haxelib libpath flight)" --pac
 `compare-native.sh <hl|cpp> [define ...]` writes `harness.hxml` in `build/test/harness-<target>` (`HARNESS_OUT`
 names another directory) from `compare-hl.hxml` or `compare-cpp.hxml` and the given defines, builds it and runs it,
 HashLink on lime-flight's runtime under `xvfb-run -a` (`HARNESS_DISPLAY` replaces that). A run reports 128 entries and
-exits nonzero on any `FAIL` or `BLOCKED`. The Chromium catalog blocks only the 9 scenarios built on a type stock OpenFL 9.5.3's HTML5 build does not have (`ScenarioRegistration.browserBlocker`); `browser-blocked.json` lists each with the stock guard that leaves it out. The catalog exits nonzero on any `FAIL`, when the blocked set differs from that list in either direction, or when a blocked scenario's reason differs from the list's. Scenarios that mix such types with HTML5 ones run, with the `sys`-only parts under `#if sys` and null in their browser overlay. A scenario that waits on real time (utils/timer, display3d/core) also registers `runAsync`: in a browser the harness hands it done and fail callbacks and polls the page's timers instead of blocking, and every other target runs it as before. A failing scenario reports every differing path, not only the first: its
+exits nonzero on any `FAIL` or `BLOCKED`. The Chromium catalog blocks only the 9 scenarios built on a type stock OpenFL's HTML5 build does not have (`ScenarioRegistration.browserBlocker`); `browser-blocked.json` lists each with the stock guard that leaves it out. The catalog exits nonzero on any `FAIL`, when the blocked set differs from that list in either direction, or when a blocked scenario's reason differs from the list's. Scenarios that mix such types with HTML5 ones run, with the `sys`-only parts under `#if sys` and null in their browser overlay. A scenario that waits on real time (utils/timer, display3d/core) also registers `runAsync`: in a browser the harness hands it done and fail callbacks and polls the page's timers instead of blocking, and every other target runs it as before. A failing scenario reports every differing path, not only the first: its
 `FAIL` line gives the count, and each path follows on an indented line. The executable accepts `--scenario name` to
 isolate a failing case.
 
@@ -43,7 +43,7 @@ artifact directory. `HARNESS_DEFINES` adds `-D` defines; `harness_stack` prints 
 
 ## Capturing
 
-Fixtures are captured from stock OpenFL 9.5.3 with Lime 8.4.0, registered in a haxelib repository of their own (the
+Fixtures are captured from stock OpenFL 9.6.0 with Lime 8.4.0, registered in a haxelib repository of their own (the
 capture guard rejects lime-flight and openfl-flight, and checks the stock sources' digests):
 
 ```sh
@@ -57,14 +57,15 @@ The interpreter runs stock's Haxe code paths. Where stock HashLink takes Lime's 
 interpreter cannot produce a value, the fixture is captured on stock HashLink with Lime's prebuilt `lime.hdll`:
 
 ```sh
-haxe -cp test/harness/src -main harness.Main -lib lime:8.4.0 -lib openfl:9.5.3 \
+haxe -cp test/harness/src -main harness.Main -lib lime:8.4.0 -lib openfl:9.6.0 \
   -D lime_cffi -D harness_capture -D harness_scenario=utils/byte-array-lzma -hl build/test/reference.hl
 LD_LIBRARY_PATH=<lime 8.4.0>/ndll/Linux64:<hashlink> xvfb-run -a hl build/test/reference.hl
 ```
 
-The 9.5.3/8.4.0 capture (2026-12-28) kept three fixtures as they were captured on 9.5.2/8.3.2, because the
-interpreter's values for them are not stock's: `filesystem/file`, `desktop/native-window` and `utils/byte-array`.
-Stock Lime 8.4.0 on HashLink confirms the kept values (`evidence/recapture-84/hl-stock`). `utils/byte-array-amf` is
+The 9.5.3/8.4.0 capture (2026-12-28) and the 9.6.0/8.4.0 one (2026-12-31) kept three fixtures as they were captured on
+9.5.2/8.3.2, because the interpreter's values for them are not stock's: `filesystem/file`, `desktop/native-window` and
+`utils/byte-array`. Stock Lime 8.4.0 with OpenFL 9.5.3 on HashLink confirmed the kept values
+(`evidence/recapture-84/hl-stock`); they have not been re-confirmed on 9.6.0. `utils/byte-array-amf` is
 captured on HashLink, as the interpreter cannot copy the encoded bytes.
 
 The browser overlays (`<scenario>.browser.json`) are captured from stock's HTML5 build in Chromium:
