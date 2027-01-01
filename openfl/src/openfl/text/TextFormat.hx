@@ -157,7 +157,8 @@ class TextFormat
 		`null`, which means that 0 pixels of letter spacing is used.
 		You can use decimal values such as `1.75`.
 	**/
-	public var letterSpacing:Null<Float>;
+	// The npm route keeps the published 9.5.2 field
+	public var letterSpacing #if !openfljs (default, set) #end:Null<Float>;
 
 	/**
 		The right margin of the paragraph, in pixels. The default value is
@@ -320,7 +321,8 @@ class TextFormat
 
 	@:noCompletion private function __merge(format:TextFormat):Void
 	{
-		if (format.font != null) font = format.font;
+		// As OpenFL 9.6.0: an empty font name does not replace the font
+		if (format.font != null && format.font.length > 0) font = format.font;
 		if (format.size != null) size = format.size;
 		if (format.color != null) color = format.color;
 		if (format.bold != null) bold = format.bold;
@@ -349,8 +351,20 @@ class TextFormat
 
 	@:noCompletion private function __toCacheKey():String
 	{
-		return __cacheKey = '$font$size$bold$italic';
+		return __cacheKey = '$font$size$bold$italic$letterSpacing';
 	}
+
+	#if !openfljs
+	@:noCompletion private function set_letterSpacing(value:Null<Float>):Null<Float>
+	{
+		if (letterSpacing != value)
+		{
+			letterSpacing = value;
+			__toCacheKey();
+		}
+		return letterSpacing;
+	}
+	#end
 
 	#if openfljs
 	@:noCompletion private function get_font():String return __font;
