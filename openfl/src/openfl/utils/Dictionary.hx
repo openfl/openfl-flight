@@ -166,11 +166,18 @@ abstract Dictionary<K, V>(IMap<K, V>)
 		return cast new UtilsObjectMap<Object, V>();
 	}
 	#else
-	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):IMap<K, V>
+	// As OpenFL 9.6.0: not in the documentation, which joins the targets and needs the same conversions on all of them
+	#if (cpp && !doc_gen)
+	@:to private static function toObjectOrWeakMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):IMap<K, V>
 	{
-		#if cpp
-		if (weakKeys) return new WeakMap<K, V>();
-		#end
+		if (weakKeys) return cast new UtilsObjectMap<Object, V>(true);
+		return new ObjectMap<K, V>();
+	}
+	#end
+
+	// On C++, the one above makes the map, and this lets a Dictionary without weak keys go where an ObjectMap is asked for
+	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):ObjectMap<K, V>
+	{
 		return new ObjectMap<K, V>();
 	}
 	#end
@@ -533,7 +540,8 @@ abstract Dictionary<K, V>(IMap<K, V>)
 	// nothing else holds: held weakly, it would go at the next collection
 	@:noCompletion private static inline function __isHeldWeakly(key:Dynamic):Bool
 	{
-		return Reflect.isObject(key) && !Std.isOfType(key, String);
+		// nor a class, which the garbage collector doesn't mark, as it is never collected (OpenFL 9.6.0)
+		return Reflect.isObject(key) && !Std.isOfType(key, String) && !Std.isOfType(key, Class);
 	}
 	#end
 
