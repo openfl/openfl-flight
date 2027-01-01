@@ -2090,6 +2090,9 @@ and overrides and records the hook sequence with a test backend.
   With `ON_LOAD`, `Loader` uses the Flight bitmap decoder and exposes the
   decoded image before `INIT` and `COMPLETE`. The npm smoke injects a
   deterministic decoded pixel and checks both completion and cancellation.
+  In the browser, `system/capabilities` checks that default (`loaderContext.disabledMembersAbsent`) where the
+  fixture, captured in the interpreter as a sys target, records stock 9.6.0's own sys-only field; stock's HTML5
+  build has neither the field nor the shim's type.
   [Flash LoaderContext imageDecodingPolicy](https://airsdk.dev/reference/actionscript/3.0/flash/system/LoaderContext.html#imageDecodingPolicy)
 - A focused Chromium replay calls the original Starling 2.8
   `BitmapTextureFactory` from the compiled demo. Its `ON_LOAD` request

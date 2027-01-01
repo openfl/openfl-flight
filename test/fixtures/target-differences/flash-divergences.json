@@ -50,7 +50,8 @@
       "fixture.malformed.position": {"interp": 0, "expected": 4}
     },
     "system/capabilities": {
-      "fixture.capabilities.version": {"interp": "OFL 9,6,0,0", "expected": "WEB 32,0,0,0"}
+      "fixture.capabilities.version": {"interp": "OFL 9,6,0,0", "expected": "WEB 32,0,0,0"},
+      "fixture.loaderContext.disabledMembersAbsent": {"interp": false, "expected": true}
     }
   },
   "eval": {
