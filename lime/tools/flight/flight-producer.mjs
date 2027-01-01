@@ -160,7 +160,8 @@ function fetchProducer(producer, web) {
   }
 }
 
-// Fetching and stale directories left by a build that was killed: their process is gone
+// Fetching and stale directories left by a build that was killed: their process is gone. Judged by pid, so a cache
+// shared across PID namespaces (containers) could lose a live fetch from another namespace; that fetch then fails once.
 function removeAbandoned(producer) {
   const parent = path.dirname(producer);
   if (!existsSync(parent)) return;
