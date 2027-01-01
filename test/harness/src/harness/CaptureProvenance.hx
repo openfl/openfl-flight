@@ -17,7 +17,7 @@ class CaptureProvenance {
 		final position = Context.currentPos();
 		final repo = repositoryRoot();
 		requireLime(repo, limeVersion, position);
-		final resolved = requireLibrary(repo, "openfl", "9.5.3", "openfl/Lib.hx", position);
+		final resolved = requireLibrary(repo, "openfl", "9.6.0", "openfl/Lib.hx", position);
 		return macro $v{resolved};
 	}
 

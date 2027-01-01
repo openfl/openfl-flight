@@ -377,6 +377,8 @@ class Display3DScenario {
 		Reflect.setField(context, "maxBackBufferHeight", 0);
 		Reflect.setField(context, "maxBackBufferWidth", 0);
 		Reflect.setField(context, "profile", Context3DProfile.STANDARD);
+		// OpenFL 9.6.0 counts the context's resources from zero (Context3D.__memoryUsage)
+		Reflect.setField(context, "__memoryUsage", 0.0);
 		return context;
 		#else
 		return Type.createInstance(Context3D, [stage, null, null]);

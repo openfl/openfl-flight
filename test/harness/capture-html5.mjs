@@ -31,7 +31,7 @@ const output = mkdtempSync(path.join(os.tmpdir(), 'openfl-html5-capture-'));
 try {
   let changed = 0;
   for (const scenario of scenarios) {
-    const compile = spawnSync('haxe', ['-cp', 'test/harness/src', '-main', 'harness.Main', '-lib', 'lime:8.4.0', '-lib', 'openfl:9.5.3',
+    const compile = spawnSync('haxe', ['-cp', 'test/harness/src', '-main', 'harness.Main', '-lib', 'lime:8.4.0', '-lib', 'openfl:9.6.0',
       '-D', 'html5', '-D', 'harness_capture', '-D', 'harness_browser_esm', '-D', `harness_scenario=${scenario}`,
       '-js', path.join(output, 'bundle.mjs')], { encoding: 'utf8' });
     if (compile.status !== 0) throw new Error(`Compiling the ${scenario} capture failed:\n${compile.stdout}${compile.stderr}`);

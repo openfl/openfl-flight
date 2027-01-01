@@ -1,13 +1,13 @@
 package harness;
 
-#if !(harness_browser_esm || (js && harness_node_esm))
+#if (macro || !(harness_browser_esm || (js && harness_node_esm)))
 import sys.FileSystem;
 import sys.io.File;
 #end
 
 /** Harness fixture I/O and reporting, separate from OpenFL's Flight host services. */
 class Host {
-	#if harness_browser_esm
+	#if (harness_browser_esm && !macro)
 	private static final browserFiles:Map<String, String> = loadBrowserFiles();
 
 	private static function loadBrowserFiles():Map<String, String> {
@@ -20,7 +20,7 @@ class Host {
 	#end
 
 	public static function requestedScenarios():Null<String> {
-		#if harness_browser_esm
+		#if (harness_browser_esm && !macro)
 		return new js.html.URLSearchParams(js.Browser.location.search).get("scenario");
 		#elseif sys
 		final args = Sys.args();
@@ -31,7 +31,7 @@ class Host {
 	}
 
 	public static function println(value:String):Void {
-		#if harness_browser_esm
+		#if (harness_browser_esm && !macro)
 		js.Browser.document.getElementById("harness-log").textContent += value + "\n";
 		#elseif (js && harness_node_esm)
 		NodeProcess.stdout.write(value + "\n");
@@ -41,7 +41,7 @@ class Host {
 	}
 
 	public static function exit(code:Int):Void {
-		#if harness_browser_esm
+		#if (harness_browser_esm && !macro)
 		js.Browser.document.getElementById("harness-log").setAttribute("data-exit", Std.string(code));
 		#elseif (js && harness_node_esm)
 		NodeProcess.exit(code);
@@ -51,7 +51,7 @@ class Host {
 	}
 
 	public static function exists(path:String):Bool {
-		#if harness_browser_esm
+		#if (harness_browser_esm && !macro)
 		return browserFiles.exists(path);
 		#elseif (js && harness_node_esm)
 		return NodeFs.existsSync(path);
@@ -61,7 +61,7 @@ class Host {
 	}
 
 	public static function readText(path:String):String {
-		#if harness_browser_esm
+		#if (harness_browser_esm && !macro)
 		return browserFiles.get(path);
 		#elseif (js && harness_node_esm)
 		return NodeFs.readFileSync(path, "utf8");
@@ -71,10 +71,10 @@ class Host {
 	}
 
 	public static function writeText(path:String, content:String):Void {
-		#if (harness_browser_esm && harness_capture)
+		#if (harness_browser_esm && harness_capture && !macro)
 		// A capture in the browser hands each fixture to its runner (test/harness/capture-html5.mjs) through the log
 		println('FIXTURE $path ' + haxe.Json.stringify(content));
-		#elseif harness_browser_esm
+		#elseif (harness_browser_esm && !macro)
 		throw "Browser fixture runner only supports comparison";
 		#elseif (js && harness_node_esm)
 		NodeFs.writeFileSync(path, content);
@@ -84,9 +84,9 @@ class Host {
 	}
 
 	public static function createDirectory(path:String):Void {
-		#if (harness_browser_esm && harness_capture)
+		#if (harness_browser_esm && harness_capture && !macro)
 		// The runner writes the files
-		#elseif harness_browser_esm
+		#elseif (harness_browser_esm && !macro)
 		throw "Browser fixture runner only supports comparison";
 		#elseif (js && harness_node_esm)
 		NodeFs.mkdirSync(path);
