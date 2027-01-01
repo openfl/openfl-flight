@@ -3,6 +3,7 @@ package openfl.display;
 #if !flash
 import openfl.errors.TypeError;
 import openfl.geom.Rectangle;
+import openfl.media.SoundTransform;
 import openfl.ui.MouseCursor;
 import openfl.utils.AssetLibrary;
 
@@ -94,8 +95,21 @@ class Sprite extends DisplayObjectContainer
 	**/
 	public var useHandCursor:Bool;
 
+	#if !openfljs
+	/**
+		Controls sound within this sprite.
+
+		**Note:** This property does not affect HTML content in an HTMLControl
+		object (in Adobe AIR).
+	**/
+	public var soundTransform(get, set):SoundTransform;
+	#end
+
 	@:noCompletion private static var __constructor:Sprite->Void;
 	@:noCompletion private var __buttonMode:Bool;
+	#if !openfljs
+	@:noCompletion private var __soundTransform:SoundTransform;
+	#end
 
 	/**
 		Creates a new Sprite instance. After you create the Sprite instance, call
@@ -197,6 +211,21 @@ class Sprite extends DisplayObjectContainer
 		}
 		return value;
 	}
+
+	#if !openfljs
+	// Stored and copied as OpenFL 9.6.0 does; the npm route keeps the published 9.5.2 API
+	@:noCompletion private function get_soundTransform():SoundTransform
+	{
+		if (__soundTransform == null) __soundTransform = new SoundTransform();
+		return new SoundTransform(__soundTransform.volume, __soundTransform.pan);
+	}
+
+	@:noCompletion private function set_soundTransform(value:SoundTransform):SoundTransform
+	{
+		__soundTransform = new SoundTransform(value.volume, value.pan);
+		return value;
+	}
+	#end
 }
 #else
 typedef Sprite = flash.display.Sprite;

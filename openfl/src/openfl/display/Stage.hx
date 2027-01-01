@@ -658,6 +658,20 @@ class Stage extends DisplayObjectContainer implements IModule
 		@see `Stage.orientation`
 	**/
 	public var supportedOrientations(get, never):Vector<StageOrientation>;
+
+	#if !openfljs
+	/**
+		This represents current state of vsync of underlying graphics solution.
+		We can enable/disable vsync, so we would immediately render without
+		waiting for next VSYNC'ed state. Reading the property is valid at
+		anytime. However, setting the property is valid only after the
+		`VsyncStateChangeAvailabilityEvent` has fired.
+
+		_OpenFL target support:_ Not currently supported, except when targeting
+		Flash or AIR. Setting the property has no effect.
+	**/
+	public var vsyncEnabled(get, set):Bool;
+	#end
 	/**
 		The associated Lime Window instance for this Stage.
 	**/
@@ -1973,6 +1987,12 @@ class Stage extends DisplayObjectContainer implements IModule
 	@:noCompletion private override function set_tabEnabled(value:Bool):Bool return __throwStageProperty("tabEnabled");
 	@:noCompletion private override function get_tabIndex():Int return -1;
 	@:noCompletion private override function set_tabIndex(value:Int):Int return __throwStageProperty("tabIndex");
+
+	#if !openfljs
+	// As OpenFL 9.6.0: no VsyncStateChangeAvailabilityEvent is dispatched, so vsync cannot be changed
+	@:noCompletion private function get_vsyncEnabled():Bool return false;
+	@:noCompletion private function set_vsyncEnabled(value:Bool):Bool return false;
+	#end
 	@:noCompletion private override function set_transform(value:Transform):Transform return transform;
 	@:noCompletion private override function set_width(value:Float):Float return width;
 	@:noCompletion private override function set_x(value:Float):Float return 0;
