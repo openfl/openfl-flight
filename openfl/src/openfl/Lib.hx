@@ -31,7 +31,6 @@ class Lib
 	@:noCompletion private static var __current:MovieClip;
 	@:noCompletion private static var __lastTimerID:UInt = 0;
 	@:noCompletion private static final __timerStart = Timer.stamp();
-	@:noCompletion private static var __sentWarnings:Map<String, Bool> = new Map();
 	@:noCompletion private static var __timers:Map<UInt, Timer> = new Map();
 	#if 0
 	private static var __unusedImports:Array<Class<Dynamic>> = [SWFLibrary, SWFLiteLibrary];
@@ -560,14 +559,7 @@ class Lib
 
 	public static function notImplemented(?posInfo:PosInfos):Void
 	{
-		var api = posInfo.className + "." + posInfo.methodName;
-
-		if (!__sentWarnings.exists(api))
-		{
-			__sentWarnings.set(api, true);
-
-			trace("[openfl-flight] " + posInfo.methodName + " is not implemented");
-		}
+		openfl.utils._internal.NotImplemented.warn(posInfo);
 	}
 
 	public static function preventDefaultTouchMove():Void

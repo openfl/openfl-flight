@@ -92,7 +92,8 @@ abstract Object(ObjectType) from ObjectType from Dynamic to Dynamic
 	**/
 	public inline function setPropertyIsEnumerable(name:String, isEnum:Bool = true):Void
 	{
-		openfl.Lib.notImplemented();
+		// stock calls openfl.Lib.notImplemented(); its warning lives in NotImplemented so Object does not pull in openfl.display
+		openfl.utils._internal.NotImplemented.warn();
 	}
 
 	public inline function toLocaleString():String
