@@ -1012,9 +1012,12 @@ private typedef GraphicsBitmapPaint =
 	public function lineTo(x:Float, y:Float):Void
 	{
 		if (!Math.isFinite(x) || !Math.isFinite(y)) return;
+		// Flash draws no line to the pen's own position, not even a cap, as OpenFL's renderers skip it; it still
+		// counts in the bounds and the commands
+		final moves = x != __positionX || y != __positionY;
 		__trackLineTo(x, y);
 		__commands.lineTo(x, y);
-		FlightShape.appendShapeLineTo(__flightShape, x, y);
+		if (moves) FlightShape.appendShapeLineTo(__flightShape, x, y);
 		__invalidate();
 	}
 
