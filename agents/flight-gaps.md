@@ -324,6 +324,20 @@ object nothing else holds. The other targets keep strong keys (the Haxe standard
 there), as the 9.6 documentation states. The 9.6 code is merged with this repo's JavaScript null-key
 handling. Covered by OpenFL 9.6 `DictionaryTest.testWeakKeysAreCollected`.
 
+On the web, a Dictionary with object keys is an `ObjectMap` subclass that also holds a null key
+(`NullKeyObjectMap`), so it converts to and from `ObjectMap` sharing one storage, as OpenFL 9.6.0's does
+(`DictionaryTest.test_asObjectMap`), and keeps the null key the 9.5.2 fixture records. `ObjectMap`'s `get`,
+`exists` and `clear` are inline on JavaScript, so the subclass sets them on its prototype: code holding the map
+as an `ObjectMap` reads the storage directly, as with stock, while the Dictionary's calls go through the map's
+interface and reach the null-key versions. A Dictionary made from a plain `ObjectMap` is that map, as on stock.
+
+## Character sets in web ByteArray.readMultiByte (carried from OpenFL 9.6.0)
+
+On the web, `readMultiByte` decodes with the browser's `TextDecoder` when the bytes are not UTF-8 in the
+named character set, as OpenFL 9.6.0 does; `writeMultiByte` still writes UTF-8, so UTF-8 text reads as such.
+Native targets read UTF-8, as stock's do. Covered by OpenFL 9.6.0 `ByteArrayTest.test_readMultiByteOfCharacterSet`
+(html5 and Flash only).
+
 ## Class names: npm follows Flash, Haxe targets do not yet (review-2fa150e6)
 
 On npm (openfljs), `Lib.getQualifiedClassName` and `getQualifiedSuperclassName` follow Flash:
