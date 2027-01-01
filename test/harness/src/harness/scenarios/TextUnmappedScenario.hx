@@ -2,7 +2,7 @@ package harness.scenarios;
 
 import openfl.text.AntiAliasType;
 #if sys
-// StageText's values are sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): stageValues is null in a browser build,
+// StageText's values are sys-only in stock OpenFL 9.6.0 (`#if (!flash && sys && ...)`): stageValues is null in a browser build,
 // as the browser overlay holds from stock HTML5
 import openfl.text.AutoCapitalize;
 import openfl.text.ReturnKeyLabel;

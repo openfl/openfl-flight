@@ -3,7 +3,7 @@ package harness.scenarios;
 import openfl.events.AccelerometerEvent;
 import openfl.sensors.Accelerometer;
 #if sys
-// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): the browser overlay holds stock HTML5's values without it
+// sys-only in stock OpenFL 9.6.0 (`#if (!flash && sys && ...)`): the browser overlay holds stock HTML5's values without it
 import openfl.sensors.DeviceRotation;
 import openfl.sensors.Geolocation;
 #end

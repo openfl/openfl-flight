@@ -2,7 +2,7 @@ package harness.scenarios;
 
 import openfl.events.Event;
 #if sys
-// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): the browser overlay holds stock HTML5's values without it
+// sys-only in stock OpenFL 9.6.0 (`#if (!flash && sys && ...)`): the browser overlay holds stock HTML5's values without it
 import openfl.media.AudioPlaybackMode;
 import openfl.media.CameraPosition;
 #end

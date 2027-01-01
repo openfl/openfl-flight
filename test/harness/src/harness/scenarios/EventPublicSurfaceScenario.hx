@@ -1,7 +1,7 @@
 package harness.scenarios;
 
 #if sys
-// sys-only in stock OpenFL 9.5.3 (`#if (!flash && sys)`): in a browser build their entries report null, as the
+// sys-only in stock OpenFL 9.6.0 (`#if (!flash && sys && ...)`): in a browser build their entries report null, as the
 // browser overlay holds from stock HTML5
 import openfl.events.DNSResolverEvent;
 import openfl.events.DeviceRotationEvent;
