@@ -850,6 +850,9 @@ class DisplayObject extends EventDispatcher implements IBitmapDrawable #if (open
 	{
 		if (event == null) throw "Parameter event must be non-null.";
 		if (event.__dispatching) event = event.clone();
+		// As EventDispatcher.dispatchEvent: a stop from an earlier dispatch says nothing about this one
+		event.__isCanceled = false;
+		event.__isCanceledNow = false;
 		event.__dispatching = true;
 		if ((event is MouseEvent))
 		{
