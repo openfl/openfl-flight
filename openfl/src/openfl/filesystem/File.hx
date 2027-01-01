@@ -2529,12 +2529,19 @@ class File extends FileReference
 				throw new ArgumentError("One of the parameters is invalid.");
 			}
 
-			__updateFileStats(path);
-
 			if (path.indexOf(#if windows "/" #else "\\" #end) > 0)
 			{
 				path = __formatPath(path);
 			}
+
+			// As in AIR and OpenFL 9.6.0, a directory's path does not end with a separator, unless it is a root
+			var trimmed = Path.removeTrailingSlashes(path);
+			if (trimmed.length > 0 && trimmed.charAt(trimmed.length - 1) != ":")
+			{
+				path = trimmed;
+			}
+
+			__updateFileStats(path);
 		}
 
 		return __path = path;
