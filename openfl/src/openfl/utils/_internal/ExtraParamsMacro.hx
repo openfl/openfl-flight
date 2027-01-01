@@ -20,7 +20,7 @@ class ExtraParamsMacro
 		#if (html5 && flight_esm)
 		if (Context.defined("openfl_flight_web"))
 		{
-			Compiler.define("openfl", "9.5.3");
+			Compiler.define("openfl", "9.6.0");
 			// openfl._internal.Html5EsmConsumer configures the generator (lime._internal.flight.FlightEsmGenerator).
 		}
 		#end
@@ -87,7 +87,7 @@ class ExtraParamsMacro
 	**/
 	public static function configureFlightDesktop():Void
 	{
-		Compiler.define("openfl", "9.5.3");
+		Compiler.define("openfl", "9.6.0");
 		FlixelBitmapTextMacro.configure();
 		lime._internal.flight.DesktopDefines.configure();
 	}

@@ -55,7 +55,7 @@
 
 	<!-- Not for create or setup: create reads only the samples, and setup would update the flight-hx clone from haxelib -->
 	<haxelib name="flight" unless="create || setup" />
-	<define name="openfl" value="9.5.3" />
+	<define name="openfl" value="9.6.0" />
 
 	<!-- <dependency path="dist/openfl.min.js" if="html5 openfl-html5-extern" unless="debug" embed="true" />
 	<dependency path="dist/openfl.js" if="html5 openfl-html5-extern debug" embed="true" /> -->

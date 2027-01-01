@@ -47,7 +47,7 @@ const limeVersion = JSON.parse(readFileSync(path.join(root, 'haxelib.json'), 'ut
 const projectHasLime = projectHxml != null && projectHxml !== '' && /(^|\n)\s*-D\s+lime=/u.test(readFileSync(path.resolve(projectHxml), 'utf8'));
 const args = [
   ...(projectHxml ? [path.resolve(projectHxml)] : []),
-  ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.5.3'] : []),
+  ...(frontend === 'openfl' ? ['-cp', openflSource(), '-D', 'openfl=9.6.0'] : []),
   '-cp', path.join(root, 'src'), ...(projectHasLime ? [] : ['-D', `lime=${limeVersion}`, '-D', `tools=${limeVersion}`, path.join(root, 'extraParams.hxml')]),
   '-cp', path.resolve(sourcePath), '-cp', path.join(flight, 'lib'),
   '--macro', 'flight_hx.Package.configure()', '-D', `flight=${flightPackageVersion}`,
