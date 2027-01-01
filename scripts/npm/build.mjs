@@ -1118,7 +1118,9 @@ function relativeDeclaration(filename, specifier) {
   return null;
 }
 
-// The published Haxe externs, completed against the OpenFL 9.5.2 public API and the built bundle.
+// The published Haxe externs, completed against the OpenFL 9.5.2 public API and the built bundle. The npm route stays on
+// OpenFL 9.5.x until openfl-js publishes 9.6.0, so its snapshot is the one captured from stock 9.5.3, not the Haxe
+// route's 9.6.0 snapshot.
 function writeHaxeExterns() {
   const published = new Map(haxeExterns(path.join(reference, 'lib/openfl')).map(filename => [filename, readDeclaration(filename, haxeOverrides)]));
   const snapshot = JSON.parse(readFileSync(path.join(root, 'test/fixtures/openfl-9.5.3-public-api.json'), 'utf8')).profiles.javascript;
