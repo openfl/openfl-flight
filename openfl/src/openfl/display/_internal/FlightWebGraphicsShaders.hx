@@ -56,6 +56,8 @@ private typedef ShaderPaint =
 	var revision:Float;
 	var fills:Array<GlShapeMesh>;
 	var strokes:Array<GlShapeMesh>;
+	// The strokes, for Flight's shape renderer, when one is painted with a bitmap or a gradient
+	@:optional var strokeShape:FlightShape;
 }
 
 private typedef ShaderQuadBatch =
@@ -652,7 +654,10 @@ class FlightWebGraphicsShaders
 				if (fills != null)
 					for (fill in fills) appendMesh(paint.fills, Path.tessellatePath(fill.path), fill.color);
 			}
-			final strokes = Shape.getShapeStrokeRegions(commands);
+			// The stroke meshes are solid colors: a stroke painted with a bitmap or a gradient is drawn by Flight's shape
+			// renderer, from the shape's commands without its fills
+			paint.strokeShape = paintedStrokeShape(shape.data.commands);
+			final strokes = paint.strokeShape == null ? Shape.getShapeStrokeRegions(commands) : null;
 			if (strokes != null)
 				for (stroke in strokes) appendMesh(paint.strokes, Path.tessellateStrokePath(stroke.path, stroke.style), stroke.color);
 		}
@@ -711,7 +716,34 @@ class FlightWebGraphicsShaders
 				drawMeshBatch(state, proxy, paint.fills, binding, paint.uniforms, bindPaint);
 			}
 		}
-		SceneContract.drawGlShapeMeshes(state, proxy, paint.strokes);
+		if (paint.strokeShape != null)
+		{
+			final strokeProxy:RenderProxy2D = js.Syntax.code("({...{0}, source: {1}})", proxy, paint.strokeShape);
+			if (!SceneContract.drawGlMeshShape(state, strokeProxy)) SceneContract.drawGlRasterShape(state, strokeProxy);
+		}
+		else SceneContract.drawGlShapeMeshes(state, proxy, paint.strokes);
+	}
+
+	// The shape's commands without its fills, when a stroke in them is painted with a bitmap or a gradient
+	private static function paintedStrokeShape(commands:Array<Dynamic>):FlightShape
+	{
+		if (commands.indexOf("lineTextureStyle") < 0 && commands.indexOf("lineGradientStyle") < 0) return null;
+		final strokeShape = Shape.createShape();
+		final result:Array<Dynamic> = strokeShape.data.commands;
+		var index = 0;
+		while (index < commands.length)
+		{
+			final end = index + 2 + Std.int(commands[index + 1]);
+			switch (commands[index])
+			{
+				case "beginFill", "beginTextureFill", "beginGradientFill", "endFill":
+				default:
+					for (token in index...end) result.push(commands[token]);
+			}
+			index = end;
+		}
+		Node.invalidateContent(strokeShape);
+		return strokeShape;
 	}
 
 	private static function drawSprite(state:GlRenderState, proxy:RenderProxy2D, sprite:FlightSprite, paint:SpritePaint,
