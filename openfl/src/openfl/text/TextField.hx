@@ -144,6 +144,7 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private var __antiAliasType:AntiAliasType;
 	@:noCompletion private var __autoSize:TextFieldAutoSize;
+	@:noCompletion private var __followAppendPending:Bool = false;
 	@:noCompletion private var __autoSizeDirty:Bool;
 	@:noCompletion private var __background:Bool;
 	@:noCompletion private var __backgroundColor:Int;
@@ -339,8 +340,6 @@ class TextField extends InteractiveObject
 	public function appendText(text:String):Void
 	{
 		if (text == null || text == "") return;
-		var wasAtBottom = bottomScrollV == numLines;
-		var previousScrollV = __scrollV;
 		var value = __text + text;
 		var added = value.length - __text.length;
 		for (_ in 0...added) __formatByCharacter.push(__textFormat.clone());
@@ -349,18 +348,20 @@ class TextField extends InteractiveObject
 		__isHTML = false;
 		__selectionIndex = __caretIndex = __text.length;
 		__syncFlightContent();
-		if (wasAtBottom)
-		{
-			#if (openfl_flight_native_host || (js && flight_esm))
-			setRichTextScrollV(__flightText, maxScrollV, null);
-			#else
-			__updateFlightLayout(layout -> setRichTextScrollV(__flightText, maxScrollV, layout));
-			#end
-			// OpenFL reports the assigned scrollV until it next changes, even though
-			// appending while pinned advances the rendered bottom line.
-			__scrollV = previousScrollV;
-		}
 		__invalidateAutoSize();
+		__followAppendPending = true;
+	}
+
+	// As OpenFL 9.6.0: a field that text is appended to, such as a log, shows the end of it from its next
+	// layout on (a query of its lines or metrics, or the next frame), and scrollV then reports the line it
+	// scrolled to. Flash only scrolls when the program does.
+	@:noCompletion private function __followAppendedText():Void
+	{
+		#if (openfl_flight_native_host || (js && flight_esm))
+		__updateFlightLayout(layout -> __setMeasuredScrollV(layout, maxScrollV));
+		#else
+		__updateFlightLayout(layout -> setRichTextScrollV(__flightText, maxScrollV, layout));
+		#end
 	}
 
 	public function getCharBoundaries(charIndex:Int):Rectangle
@@ -1521,6 +1522,16 @@ class TextField extends InteractiveObject
 
 	@:noCompletion private function __resolveAutoSize():Void
 	{
+		__resolveAutoSizeNow();
+		if (__followAppendPending)
+		{
+			__followAppendPending = false;
+			__followAppendedText();
+		}
+	}
+
+	@:noCompletion private function __resolveAutoSizeNow():Void
+	{
 		if (__textFormat != null && __fontRegistryRevision != Font.__registryRevision)
 		{
 			__syncFlightFormats();
@@ -1661,6 +1672,7 @@ class TextField extends InteractiveObject
 	{
 		if (value == null) throw new TypeError("Error #2007: Parameter text must be non-null.");
 		if (condenseWhite) value = ~/\s+/g.replace(value, " ");
+		var previousText = __text;
 		__htmlText = value;
 		__isHTML = true;
 		var ranges = Vector.ofValues(new TextFormatRange(__textFormat, 0, 0));
@@ -1674,6 +1686,10 @@ class TextField extends InteractiveObject
 		setRichTextCondenseWhite(__flightText, condenseWhite);
 		__syncFlightContent();
 		__invalidateAutoSize();
+		// A log that grows by htmlText += follows what is appended, as with appendText() (OpenFL 9.6.0);
+		// another text keeps the scroll
+		__followAppendPending = previousText.length > 0 && __text.length > previousText.length
+			&& StringTools.startsWith(__text, previousText);
 		return __text;
 	}
 	@:noCompletion private function get_length():Int return __text.length;
@@ -1776,6 +1792,7 @@ class TextField extends InteractiveObject
 		__text = value;
 		__htmlText = __text;
 		__isHTML = false;
+		__followAppendPending = false;
 		__formatByCharacter = [for (_ in 0...__text.length) __textFormat.clone()];
 		__selectionIndex = __caretIndex = 0;
 		__syncFlightContent();
