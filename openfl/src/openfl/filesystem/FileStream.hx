@@ -822,7 +822,8 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	public function writeByte(value:Int):Void
 	{
 		__checkIfWritable();
-		__output.writeByte(value);
+		// The low 8 bits, as Flash and OpenFL 9.6.0
+		__output.writeByte(value & 0xFF);
 		__file.__fileStatsDirty = true;
 		__positionDirty = true;
 	}
@@ -974,7 +975,8 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	public function writeShort(value:Int):Void
 	{
 		__checkIfWritable();
-		__output.writeInt16(value);
+		// The low 16 bits, as Flash and OpenFL 9.6.0 (writeInt16 refuses values that need more than 15 bits)
+		__output.writeUInt16(value & 0xFFFF);
 		__file.__fileStatsDirty = true;
 		__positionDirty = true;
 	}
@@ -1014,9 +1016,12 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	public function writeUTF(value:String):Void
 	{
 		__checkIfWritable();
-		__output.writeInt16(value.length);
-		__output.writeString(value);
-		__file.__fileStatsDirty = true;
+		// As OpenFL 9.6.0: the prefix is the UTF-8 byte length, and a string longer than 65535 bytes throws
+		// RangeError before anything is written
+		final bytes = new ByteArray();
+		bytes.endian = __encodingEndian();
+		bytes.writeUTF(value);
+		writeBytes(bytes);
 		__positionDirty = true;
 	}
 
@@ -1425,6 +1430,15 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	}
 	#end
 
+	@:noCompletion private function __encodingEndian():Endian
+	{
+		#if (flight >= "0.6.0" && (hl || cpp))
+		return __nativeStream.asynchronous ? __nativeStream.buffer.endian : endian;
+		#else
+		return __openedAsync ? __bufferObjectEndian : endian;
+		#end
+	}
+
 	@:noCompletion private function __writeObject(object:Dynamic):Void
 	{
 		#if (flight >= "0.6.0" && (hl || cpp))
@@ -1595,6 +1609,11 @@ class FileStream extends EventDispatcher implements IDataInput implements IDataO
 	public function writeFloat(value:Float):Void
 	{
 		buffer.writeFloat(value);
+		changed();
+	}
+	public function writeUInt16(value:Int):Void
+	{
+		buffer.writeShort(value);
 		changed();
 	}
 	public function writeInt16(value:Int):Void
