@@ -1,0 +1,17 @@
+{
+  "afterStart": [
+    "main init",
+    "main complete"
+  ],
+  "bytesTotal": 0,
+  "afterLoad": [
+    "preloader complete"
+  ],
+  "preloaderKept": true,
+  "laterComplete": [
+    "main complete",
+    "preloader complete"
+  ],
+  "completeAgain": [],
+  "bytesLoaded": 0
+}

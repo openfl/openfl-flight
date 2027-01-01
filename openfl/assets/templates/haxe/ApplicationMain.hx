@@ -155,6 +155,8 @@ class ApplicationMain
 			{
 				ApplicationMain.getEntryPoint();
 
+				@:privateAccess stage.loaderInfo.__start();
+
 				stage.dispatchEvent(new openfl.events.Event(openfl.events.Event.RESIZE, false, false));
 
 				if (stage.window.fullscreen)
@@ -172,6 +174,8 @@ class ApplicationMain
 		else
 		{
 			ApplicationMain.getEntryPoint();
+
+			@:privateAccess stage.loaderInfo.__start();
 
 			stage.dispatchEvent(new openfl.events.Event(openfl.events.Event.RESIZE, false, false));
 

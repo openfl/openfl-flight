@@ -169,6 +169,10 @@ class Scenarios {
 				run: harness.scenarios.LoaderInfoScenario.run
 			},
 			{
+				name: "display/main-loader-info",
+				run: harness.scenarios.MainLoaderInfoScenario.run
+			},
+			{
 				name: "display/stage",
 				run: harness.scenarios.StageScenario.run
 			},
