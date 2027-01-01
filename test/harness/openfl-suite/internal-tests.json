@@ -140,6 +140,14 @@
   },
   {
     "edition": "9.6.0",
+    "project": "graphics",
+    "file": "src/SoftwareBitmapSurfaceTest.hx",
+    "case": "SoftwareBitmapSurfaceTest.testHitTestDoesNotAskForTheSurface",
+    "member": "__hitTest",
+    "reason": "tests OpenFL internals (DisplayObject.__hitTest with stock's six arguments)"
+  },
+  {
+    "edition": "9.6.0",
     "project": "bitmapdata",
     "file": "src/BitmapDataTest.hx",
     "case": "BitmapDataTest.test_drawFilteredTextFieldWithTextOffset",
@@ -639,14 +647,6 @@
     "case": "TextFieldTest.test_fontFileThatIsMadeLater",
     "member": "findFont",
     "reason": "tests OpenFL internals"
-  },
-  {
-    "edition": "9.6.0",
-    "project": "loader",
-    "file": "src/LoaderInfoTest.hx",
-    "case": "LoaderInfoTest.test_completeOfTheMainLoaderInfo",
-    "member": "__start",
-    "reason": "tests OpenFL internals (the startup dispatch is covered by the harness scenario display/main-loader-info)"
   },
   {
     "edition": "9.6.0",
