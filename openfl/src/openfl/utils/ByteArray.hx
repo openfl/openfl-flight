@@ -1141,23 +1141,19 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 		#elseif flash
 		this.length = value;
 		#else
+		// As the Flash and AIR runtimes and OpenFL 9.6.0: growing gives back the bytes a shorter length left
+		// out, and a negative length is ignored
 		if (value >= 0)
 		{
-			// Growing the length zero-fills the new bytes, as Flash documents and OpenFL 9.6 asserts, even
-			// where an earlier shrink left old bytes in the buffer.
-			var previous:Int = this.length;
 			this.__resize(value);
-			#if !openfljs
-			if (value > previous) this.fill(previous, value - previous, 0);
-			#end
 			if (value < this.position) this.position = value;
-		}
 
-		#if openfljs
-		this.__length = value;
-		#else
-		this.length = value;
-		#end
+			#if openfljs
+			this.__length = value;
+			#else
+			this.length = value;
+			#end
+		}
 		#end
 
 		return value;
@@ -1307,6 +1303,8 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	public function clear():Void
 	{
+		// The bytes do not come back when it grows again, unlike those that a shorter length leaves out
+		__setData(Bytes.alloc(0));
 		__length = 0;
 		position = 0;
 	}
