@@ -132,12 +132,20 @@ class TextField extends InteractiveObject
 	public var selectable(get, set):Bool;
 	public var selectionBeginIndex(get, never):Int;
 	public var selectionEndIndex(get, never):Int;
+	#if !openfljs
+	// OpenFL 9.6.0; the npm route keeps the published 9.5.2 API
+	public var selectionHighlightColor(get, set):Int;
+	public var selectionTextColor(get, set):Int;
+	#end
 	public var sharpness(get, set):Float;
 	public var styleSheet(get, set):StyleSheet;
 	public var text(get, set):UTF8String;
 	public var textColor(get, set):Int;
 	public var textHeight(get, never):Float;
 	public var textWidth(get, never):Float;
+	#if !openfljs
+	public var thickness(get, set):Float;
+	#end
 	public var type(get, set):TextFieldType;
 	public var wordWrap(get, set):Bool;
 	public var passwordChar(get, set):String;
@@ -1898,6 +1906,32 @@ class TextField extends InteractiveObject
 			if (inset(format)) return true;
 		return false;
 	}
+	#if !openfljs
+	// Stored as OpenFL 9.6.0 stores them. Drawing the selection in these colors is open work
+	// (agents/flight-gaps.md, TextField selection colors); thickness has no effect, as in OpenFL.
+	@:noCompletion private var __selectionHighlightColor:Int = 0x000000;
+	@:noCompletion private var __selectionTextColor:Int = 0xffffff;
+	@:noCompletion private var __thickness:Float = 0.0;
+
+	@:noCompletion private function get_selectionHighlightColor():Int return __selectionHighlightColor;
+	@:noCompletion private function set_selectionHighlightColor(value:Int):Int
+	{
+		if (value != __selectionHighlightColor) __setRenderDirty();
+		return __selectionHighlightColor = value;
+	}
+	@:noCompletion private function get_selectionTextColor():Int return __selectionTextColor;
+	@:noCompletion private function set_selectionTextColor(value:Int):Int
+	{
+		if (value != __selectionTextColor) __setRenderDirty();
+		return __selectionTextColor = value;
+	}
+	@:noCompletion private function get_thickness():Float return __thickness;
+	@:noCompletion private function set_thickness(value:Float):Float
+	{
+		return __thickness = value < -200 ? -200 : (value > 200 ? 200 : value);
+	}
+	#end
+
 	@:noCompletion private function get_type():TextFieldType return __type;
 	@:noCompletion private function set_type(value:TextFieldType):TextFieldType
 	{

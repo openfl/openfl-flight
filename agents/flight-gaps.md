@@ -6378,6 +6378,15 @@ whole field, so it could not fix lines with different fractions, and nothing on 
 - Natively (HashLink and hxcpp, SDL), every line of the probe, left-aligned ones included, starts on the same column
   as in stock's build of the same code (after the glyph origin fix below).
 
+## TextField selection colors (OpenFL 9.6.0, open)
+
+OpenFL 9.6.0 adds `TextField.selectionHighlightColor` (default black) and `selectionTextColor` (default white) and
+draws a selection in them. openfl-flight stores both as stock does, but still draws a selection as Flight's text input
+does: `selectionColor` 0x0078d7 at alpha 0.35, with the glyphs in their own color. Flight has no color for selected
+glyphs, and a black highlight without it would hide the selected text, so the highlight stays until a Flight patch
+draws selected glyphs in `selectionTextColor` (TypeScript renderers, the Rust ports and the desktop text overlay).
+`thickness` is stored and clamped to -200..200 and has no effect, as in OpenFL.
+
 ## Right margin in TextField line alignment (OpenFL 9.6.0, 2027-01-01)
 
 OpenFL 9.6.0 aligns a centered or right-aligned line in the width left of its right margin
