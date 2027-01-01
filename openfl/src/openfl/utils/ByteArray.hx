@@ -1501,8 +1501,58 @@ abstract ByteArray(ByteArrayData) from ByteArrayData to ByteArrayData
 
 	public function readMultiByte(length:Int, charSet:String):String
 	{
+		#if js
+		// As OpenFL 9.6.0: the browser decodes a character set whose bytes are not UTF-8
+		var start = position;
+		var text = readUTFBytes(length);
+
+		// writeMultiByte() writes UTF-8 for every character set, so text that is
+		// UTF-8 is read as such. The character set is for what can't be UTF-8.
+		try
+		{
+			var decoder = new js.html.TextDecoder(charSet, {fatal: true});
+			if (decoder.encoding != "utf-8")
+			{
+				// decode reads the full ArrayBuffer, which may be longer than the text
+				var buffer:js.lib.ArrayBuffer = getData().slice(start, start + length);
+				if (!__isUTF8(buffer, decoder.encoding)) text = decoder.decode(buffer);
+			}
+		}
+		catch (e:Dynamic)
+		{
+			// the browser doesn't know the character set, or the bytes are not text of it
+		}
+
+		return text;
+		#else
 		return readUTFBytes(length);
+		#end
 	}
+
+	#if js
+	@:noCompletion private static function __isUTF8(buffer:js.lib.ArrayBuffer, encoding:String):Bool
+	{
+		// The zeros in most text of UTF-16 are valid in UTF-8, but not something that text has
+		if (StringTools.startsWith(encoding, "utf-16"))
+		{
+			var bytes = new js.lib.Uint8Array(buffer);
+			for (i in 0...bytes.length)
+			{
+				if (bytes[i] == 0) return false;
+			}
+		}
+
+		try
+		{
+			new js.html.TextDecoder("utf-8", {fatal: true}).decode(buffer);
+			return true;
+		}
+		catch (e:Dynamic)
+		{
+			return false;
+		}
+	}
+	#end
 
 	public function readObject():Dynamic
 	{
