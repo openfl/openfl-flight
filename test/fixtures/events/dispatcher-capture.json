@@ -1,7 +1,7 @@
 {
   "bubblePreventDefault": {
     "defaultPrevented": true,
-    "dispatchResult": true
+    "dispatchResult": false
   },
   "nullDispatch": {
     "genericError": "String",
@@ -97,8 +97,8 @@
     "callCount": 1
   },
   "stopPropagationDuringCapture": {
-    "count": 4,
-    "log": "root-first,root-second,parent-capture,target"
+    "count": 3,
+    "log": "root-first,root-second,parent-capture"
   },
   "reparentDuringCapture": {
     "parentIsSecondRoot": true,

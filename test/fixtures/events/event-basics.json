@@ -32,8 +32,8 @@
   "preventDefault": {
     "cancelableAfter": true,
     "nonCancelableUnchanged": true,
-    "nonCancelableAfter": null,
-    "cancelableBefore": null,
-    "nonCancelableBefore": null
+    "nonCancelableAfter": false,
+    "cancelableBefore": false,
+    "nonCancelableBefore": false
   }
 }

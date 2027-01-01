@@ -41,12 +41,12 @@
   "clonePreservesCancelable": true,
   "preventDefault": {
     "cancelable": {
-      "beforePrevent": null,
+      "beforePrevent": false,
       "afterPrevent": true
     },
     "notCancelable": {
-      "beforePrevent": null,
-      "afterPrevent": null
+      "beforePrevent": false,
+      "afterPrevent": false
     }
   },
   "clonePreservesBubbles": true,

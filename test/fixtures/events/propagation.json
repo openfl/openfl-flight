@@ -6,8 +6,7 @@
     "root-first",
     "root-second",
     "parent-capture",
-    "child-capture",
-    "target"
+    "child-capture"
   ],
   "stopImmediatePropagation": [
     "target",
@@ -28,7 +27,7 @@
     },
     "nonCancelable": {
       "dispatchResult": true,
-      "isDefaultPrevented": null
+      "isDefaultPrevented": false
     }
   },
   "route": [

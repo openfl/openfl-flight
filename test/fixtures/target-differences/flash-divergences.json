@@ -1,21 +1,8 @@
 {
   "browser": {
-    "events/public-surface": {
-      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
-    },
     "filters/strength": {
       "fixture.glow.blurred": {"interp": false, "expected": true},
       "fixture.dropShadow.blurred": {"interp": false, "expected": true}
-    },
-    "events/event-basics": {
-      "fixture.preventDefault.cancelableBefore": {"interp": null, "expected": false},
-      "fixture.preventDefault.nonCancelableAfter": {"interp": null, "expected": false},
-      "fixture.preventDefault.nonCancelableBefore": {"interp": null, "expected": false}
-    },
-    "events/construction": {
-      "fixture.preventDefault.cancelable.beforePrevent": {"interp": null, "expected": false},
-      "fixture.preventDefault.notCancelable.afterPrevent": {"interp": null, "expected": false},
-      "fixture.preventDefault.notCancelable.beforePrevent": {"interp": null, "expected": false}
     },
     "text/text-field": {
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
@@ -48,137 +35,34 @@
       "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null},
       "fixture.nullArguments.sourceBitmapData": {"interp": false, "expected": true}
     },
-    "errors/error": {
-      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
-      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
-      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
-    },
-    "errors/subclasses": {
-      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
-      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
-      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
-      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
-    },
-    "events/redispatch": {
-      "fixture.nested.sameInstance": {"interp": true, "expected": false},
-      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
-    },
     "events/propagation": {
-      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
-      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
-    },
-    "display/graphics-draw": {
-      "fixture.thickLine.width": {"interp": 75, "expected": 70},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/graphics": {
-      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/advanced": {
-      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture"], "expected": ["root-first", "root-second"]}
     },
     "events/dispatcher-capture": {
-      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
-      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
-      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
+      "fixture.stopPropagationDuringCapture.count": {"interp": 3, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture", "expected": "root-first,root-second"}
     },
     "net/surface": {
-      "fixture.netConnection.callAbsent": {"interp": true, "expected": false},
-      "fixture.netConnection.closeAbsent": {"interp": true, "expected": false}
+      "fixture.netConnection.callAbsent": {"interp": true, "expected": false}
     },
     "utils/byte-array-compression": {
       "fixture.malformed.error": {"interp": null, "expected": "openfl.errors.IOError"},
       "fixture.malformed.position": {"interp": 0, "expected": 4}
     },
     "system/capabilities": {
-      "fixture.capabilities.version": {"interp": "OFL 9,5,3,0", "expected": "WEB 32,0,0,0"}
+      "fixture.capabilities.version": {"interp": "OFL 9,6,0,0", "expected": "WEB 32,0,0,0"}
     }
   },
   "eval": {
-    "events/public-surface": {
-      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
-    },
     "text/stage-text": {
       "fixture.boundaries.focusesWhenNotEditable": {"interp": true, "expected": false}
     },
-    "errors/error": {
-      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
-      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
-      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
-    },
-    "errors/subclasses": {
-      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
-      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
-      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
-      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
-    },
-    "display3d/core": {
-      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
-    },
-    "events/redispatch": {
-      "fixture.nested.sameInstance": {"interp": true, "expected": false},
-      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
-    },
     "events/propagation": {
-      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
-      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
-    },
-    "display/graphics-draw": {
-      "fixture.thickLine.width": {"interp": 75, "expected": 70},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/graphics": {
-      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/advanced": {
-      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture"], "expected": ["root-first", "root-second"]}
     },
     "events/dispatcher-capture": {
-      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
-      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
-      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
+      "fixture.stopPropagationDuringCapture.count": {"interp": 3, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture", "expected": "root-first,root-second"}
     }
   },
   "hl": {
@@ -194,13 +78,9 @@
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
     },
-    "events/public-surface": {
-      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
-    },
     "net/surface": {
       "fixture.netStream.publishAbsent": {"interp": true, "expected": false},
-      "fixture.netConnection.callAbsent": {"interp": true, "expected": false},
-      "fixture.netConnection.closeAbsent": {"interp": true, "expected": false}
+      "fixture.netConnection.callAbsent": {"interp": true, "expected": false}
     },
     "text/text-field-behavior": {
       "fixture.formatMetrics.after.width": {"interp": 0, "expected": 190}
@@ -249,63 +129,12 @@
       "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null},
       "fixture.nullArguments.sourceBitmapData": {"interp": false, "expected": true}
     },
-    "errors/error": {
-      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
-      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
-      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
-    },
-    "errors/subclasses": {
-      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
-      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
-      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
-      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
-    },
-    "display3d/core": {
-      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
-    },
-    "events/redispatch": {
-      "fixture.nested.sameInstance": {"interp": true, "expected": false},
-      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
-    },
     "events/propagation": {
-      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
-      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
-    },
-    "display/graphics-draw": {
-      "fixture.thickLine.width": {"interp": 75, "expected": 70},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/graphics": {
-      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/advanced": {
-      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture"], "expected": ["root-first", "root-second"]}
     },
     "events/dispatcher-capture": {
-      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
-      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
-      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
+      "fixture.stopPropagationDuringCapture.count": {"interp": 3, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture", "expected": "root-first,root-second"}
     },
     "utils/byte-array-compression": {
       "fixture.malformed.error": {"interp": null, "expected": "openfl.errors.IOError"},
@@ -325,13 +154,9 @@
       "fixture.autoSizeMutations.center.empty.x": {"interp": 50, "expected": 108},
       "fixture.autoSizeMutations.right.empty.x": {"interp": 50, "expected": 166}
     },
-    "events/public-surface": {
-      "fixture.uncaughtErrorEvents.lastRemoveThrows": {"interp": true, "expected": false}
-    },
     "net/surface": {
       "fixture.netStream.publishAbsent": {"interp": true, "expected": false},
-      "fixture.netConnection.callAbsent": {"interp": true, "expected": false},
-      "fixture.netConnection.closeAbsent": {"interp": true, "expected": false}
+      "fixture.netConnection.callAbsent": {"interp": true, "expected": false}
     },
     "text/text-field-behavior": {
       "fixture.formatMetrics.after.width": {"interp": 0, "expected": 190}
@@ -380,63 +205,12 @@
       "fixture.edges.convolutionSetterError": {"interp": "Only a 3x3 matrix is supported", "expected": null},
       "fixture.nullArguments.sourceBitmapData": {"interp": false, "expected": true}
     },
-    "errors/error": {
-      "fixture.subclasses.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.subclasses.security.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.subclasses.illegalOperation.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.subclasses.argument.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.subclasses.type.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.subclasses.range.stringValue": {"interp": "range", "expected": "RangeError: range"},
-      "fixture.subclasses.range.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.nullMessage.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.nullMessage.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.empty.stringValue": {"interp": "", "expected": "Error"},
-      "fixture.empty.stringMatchesMessage": {"interp": true, "expected": false},
-      "fixture.populated.stringValue": {"interp": "message", "expected": "Error: message"},
-      "fixture.populated.stringMatchesMessage": {"interp": true, "expected": false}
-    },
-    "errors/subclasses": {
-      "fixture.permission.stringValue": {"interp": "permission", "expected": "PermissionError: permission"},
-      "fixture.security.stringValue": {"interp": "security", "expected": "SecurityError: security"},
-      "fixture.illegalOperation.stringValue": {"interp": "illegal", "expected": "IllegalOperationError: illegal"},
-      "fixture.argument.stringValue": {"interp": "argument", "expected": "ArgumentError: argument"},
-      "fixture.type.stringValue": {"interp": "type", "expected": "TypeError: type"},
-      "fixture.io.stringValue": {"interp": "io", "expected": "IOError: io"},
-      "fixture.eof.stringValue": {"interp": "End of file was encountered", "expected": "EOFError: End of file was encountered"},
-      "fixture.range.stringValue": {"interp": "range", "expected": "RangeError: range"}
-    },
-    "display3d/core": {
-      "fixture.context.resources.textures.videoCreationError": {"interp": "Video textures are not supported on this platform", "expected": "Error: Video textures are not supported on this platform"}
-    },
-    "events/redispatch": {
-      "fixture.nested.sameInstance": {"interp": true, "expected": false},
-      "fixture.originalAfterDispatch.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.currentTarget": {"interp": "redispatcher", "expected": "source"},
-      "fixture.after.target": {"interp": "redispatcher", "expected": "source"},
-      "fixture.bubbled.target": {"interp": "redispatcher", "expected": "source"}
-    },
     "events/propagation": {
-      "fixture.preventDefault.nonCancelable.isDefaultPrevented": {"interp": null, "expected": false},
-      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture", "target"], "expected": ["root-first", "root-second"]}
-    },
-    "display/graphics-draw": {
-      "fixture.thickLine.width": {"interp": 75, "expected": 70},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/graphics": {
-      "fixture.bitmapStroke.bounds.width": {"interp": 49, "expected": 46},
-      "fixture.line.width": {"interp": 46, "expected": 44}
-    },
-    "display/advanced": {
-      "fixture.displayObject.rootIsLibCurrent": {"interp": true, "expected": false}
+      "fixture.stopPropagationCapture": {"interp": ["root-first", "root-second", "parent-capture", "child-capture"], "expected": ["root-first", "root-second"]}
     },
     "events/dispatcher-capture": {
-      "fixture.stopPropagationDuringCapture.count": {"interp": 4, "expected": 2},
-      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture,target", "expected": "root-first,root-second"},
-      "fixture.bubblePreventDefault.dispatchResult": {"interp": true, "expected": false}
+      "fixture.stopPropagationDuringCapture.count": {"interp": 3, "expected": 2},
+      "fixture.stopPropagationDuringCapture.log": {"interp": "root-first,root-second,parent-capture", "expected": "root-first,root-second"}
     },
     "utils/byte-array-compression": {
       "fixture.malformed.error": {"interp": null, "expected": "openfl.errors.IOError"},

@@ -290,11 +290,11 @@
   },
   "uncaughtErrorEvents": {
     "afterOtherAdd": true,
-    "lastRemoveThrows": true,
+    "lastRemoveThrows": false,
     "afterOtherRemove": true,
     "afterUncaughtAdd": true,
     "initial": true,
-    "afterUncaughtRemove": true
+    "afterUncaughtRemove": false
   },
   "constructors": {
     "stageOrientation": {

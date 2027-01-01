@@ -36,7 +36,7 @@
     },
     "corner": {
       "bounds": true,
-      "shape": true
+      "shape": false
     }
   },
   "concatenatedMatrix": {

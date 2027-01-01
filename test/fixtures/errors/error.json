@@ -6,8 +6,8 @@
       "message": "security",
       "className": "openfl.errors.SecurityError",
       "isError": true,
-      "stringMatchesMessage": true,
-      "stringValue": "security"
+      "stringMatchesMessage": false,
+      "stringValue": "SecurityError: security"
     },
     "illegalOperation": {
       "name": "IllegalOperationError",
@@ -15,8 +15,8 @@
       "message": "illegal",
       "className": "openfl.errors.IllegalOperationError",
       "isError": true,
-      "stringMatchesMessage": true,
-      "stringValue": "illegal"
+      "stringMatchesMessage": false,
+      "stringValue": "IllegalOperationError: illegal"
     },
     "argument": {
       "name": "ArgumentError",
@@ -24,8 +24,8 @@
       "message": "argument",
       "className": "openfl.errors.ArgumentError",
       "isError": true,
-      "stringMatchesMessage": true,
-      "stringValue": "argument"
+      "stringMatchesMessage": false,
+      "stringValue": "ArgumentError: argument"
     },
     "type": {
       "name": "TypeError",
@@ -33,8 +33,8 @@
       "message": "type",
       "className": "openfl.errors.TypeError",
       "isError": true,
-      "stringMatchesMessage": true,
-      "stringValue": "type"
+      "stringMatchesMessage": false,
+      "stringValue": "TypeError: type"
     },
     "range": {
       "name": "RangeError",
@@ -42,8 +42,8 @@
       "message": "range",
       "className": "openfl.errors.RangeError",
       "isError": true,
-      "stringMatchesMessage": true,
-      "stringValue": "range"
+      "stringMatchesMessage": false,
+      "stringValue": "RangeError: range"
     }
   },
   "nullMessage": {
@@ -52,8 +52,8 @@
     "message": "",
     "className": "openfl.errors.Error",
     "isError": true,
-    "stringMatchesMessage": true,
-    "stringValue": ""
+    "stringMatchesMessage": false,
+    "stringValue": "Error"
   },
   "empty": {
     "name": "Error",
@@ -61,8 +61,8 @@
     "message": "",
     "className": "openfl.errors.Error",
     "isError": true,
-    "stringMatchesMessage": true,
-    "stringValue": ""
+    "stringMatchesMessage": false,
+    "stringValue": "Error"
   },
   "stackTrace": {
     "isStringOrNull": true,
@@ -75,7 +75,7 @@
     "message": "message",
     "className": "openfl.errors.Error",
     "isError": true,
-    "stringMatchesMessage": true,
-    "stringValue": "message"
+    "stringMatchesMessage": false,
+    "stringValue": "Error: message"
   }
 }

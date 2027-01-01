@@ -14,7 +14,7 @@
     "hasConnect": true
   },
   "netConnection": {
-    "closeAbsent": true,
+    "closeAbsent": false,
     "codes": [
       "NetConnection.Connect.Success"
     ],
@@ -88,7 +88,7 @@
     "authenticateAbsent": true,
     "digestAbsent": true,
     "useRedirectedURLAbsent": true,
-    "cacheResponseAbsent": true
+    "cacheResponseAbsent": false
   },
   "encoding": {
     "defaultValue": 10,

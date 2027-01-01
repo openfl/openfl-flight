@@ -184,9 +184,9 @@
   },
   "graphics": {
     "copyOwnership": {
-      "mutationVisible": 77,
+      "mutationVisible": 5,
       "inputMatrixCloned": 4,
-      "initiallyShared": true
+      "initiallyShared": false
     },
     "omittedReadbackTypes": [
       "GraphicsSolidFill"
@@ -251,7 +251,7 @@
       "isMask": false
     },
     "nullFilterError": true,
-    "rootIsLibCurrent": true,
+    "rootIsLibCurrent": false,
     "alphaNaN": 0,
     "transferredMask": {
       "secondSet": true,

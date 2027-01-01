@@ -1,15 +1,15 @@
 {
   "after": {
-    "currentTarget": "redispatcher",
+    "currentTarget": "source",
     "sameInstance": true,
     "phase": 2,
-    "target": "redispatcher"
+    "target": "source"
   },
   "bubbled": {
     "currentTarget": "parent",
     "sameInstance": true,
     "phase": 3,
-    "target": "redispatcher"
+    "target": "source"
   },
   "dispatchReturns": {
     "withoutListener": true,
@@ -20,7 +20,7 @@
     "currentTarget": "parent",
     "sameInstance": true,
     "phase": 3,
-    "target": "redispatcher"
+    "target": "source"
   },
   "cloneRedispatch": {
     "originalObserved": {
@@ -43,7 +43,7 @@
   },
   "nested": {
     "currentTarget": "redispatcher",
-    "sameInstance": true,
+    "sameInstance": false,
     "phase": 2,
     "target": "redispatcher"
   },

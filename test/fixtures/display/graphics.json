@@ -23,7 +23,7 @@
     "x": 8,
     "y": 13,
     "height": 24,
-    "width": 46
+    "width": 44
   },
   "quads": {
     "plainSecondHit": false,
@@ -34,10 +34,10 @@
       "width": 16
     },
     "plainBounds": {
-      "x": 0,
-      "y": 0,
-      "height": 40,
-      "width": 30
+      "x": -5,
+      "y": 6,
+      "height": 54,
+      "width": 45
     },
     "transformedFirstHit": false,
     "transformedBounds": {
@@ -65,7 +65,7 @@
       "x": -1,
       "y": 7,
       "height": 6,
-      "width": 49
+      "width": 46
     },
     "outsideHit": false,
     "insideHit": false,

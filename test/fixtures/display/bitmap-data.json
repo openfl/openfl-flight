@@ -172,7 +172,7 @@
     "transparent": false,
     "outside": false,
     "aboveThreshold": true,
-    "atThreshold": false
+    "atThreshold": true
   },
   "colorTransformPixels": [
     1350965770,

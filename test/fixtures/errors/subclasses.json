@@ -5,7 +5,7 @@
     "message": "permission",
     "className": "openfl.errors.PermissionError",
     "isError": true,
-    "stringValue": "permission"
+    "stringValue": "PermissionError: permission"
   },
   "security": {
     "name": "SecurityError",
@@ -13,7 +13,7 @@
     "message": "security",
     "className": "openfl.errors.SecurityError",
     "isError": true,
-    "stringValue": "security"
+    "stringValue": "SecurityError: security"
   },
   "illegalOperation": {
     "name": "IllegalOperationError",
@@ -21,7 +21,7 @@
     "message": "illegal",
     "className": "openfl.errors.IllegalOperationError",
     "isError": true,
-    "stringValue": "illegal"
+    "stringValue": "IllegalOperationError: illegal"
   },
   "eofIsIOError": true,
   "argument": {
@@ -30,7 +30,7 @@
     "message": "argument",
     "className": "openfl.errors.ArgumentError",
     "isError": true,
-    "stringValue": "argument"
+    "stringValue": "ArgumentError: argument"
   },
   "type": {
     "name": "TypeError",
@@ -38,7 +38,7 @@
     "message": "type",
     "className": "openfl.errors.TypeError",
     "isError": true,
-    "stringValue": "type"
+    "stringValue": "TypeError: type"
   },
   "io": {
     "name": "IOError",
@@ -46,7 +46,7 @@
     "message": "io",
     "className": "openfl.errors.IOError",
     "isError": true,
-    "stringValue": "io"
+    "stringValue": "IOError: io"
   },
   "eof": {
     "name": "EOFError",
@@ -54,7 +54,7 @@
     "message": "End of file was encountered",
     "className": "openfl.errors.EOFError",
     "isError": true,
-    "stringValue": "End of file was encountered"
+    "stringValue": "EOFError: End of file was encountered"
   },
   "range": {
     "name": "RangeError",
@@ -62,6 +62,6 @@
     "message": "range",
     "className": "openfl.errors.RangeError",
     "isError": true,
-    "stringValue": "range"
+    "stringValue": "RangeError: range"
   }
 }

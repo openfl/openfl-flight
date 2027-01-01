@@ -44,8 +44,8 @@
     "screenResolutionXPositive": false
   },
   "security": {
-    "exactSettings": null,
-    "sandboxTypeIsNull": true,
+    "exactSettings": true,
+    "sandboxTypeIsNull": false,
     "stubCallsDoNotThrow": true,
     "currentDomainStable": true
   },
@@ -81,7 +81,7 @@
     "hasIME": false,
     "hasPrinting": false,
     "hasStreamingVideo": false,
-    "version": "OFL 9,5,3,0",
+    "version": "OFL 9,6,0,0",
     "manufacturer": "OpenFL",
     "hasMP3": false,
     "screenColor": "color",
@@ -102,7 +102,7 @@
       "allowLoadBytesCodeExecution": true,
       "securityDomainIsNull": true
     },
-    "disabledMembersAbsent": true,
+    "disabledMembersAbsent": false,
     "custom": {
       "allowCodeImport": true,
       "applicationDomainMatches": true,

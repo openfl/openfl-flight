@@ -12,14 +12,8 @@
         "reference": true
       },
       "fixture.context.resources.textures.videoCreationError": {
-        "interp": "Video textures are not supported on this platform",
+        "interp": "Error: Video textures are not supported on this platform",
         "reference": null
-      }
-    },
-    "integration/display-geom": {
-      "fixture.shapeHitTest.corner.shape": {
-        "interp": true,
-        "reference": false
       }
     },
     "display/graphics": {

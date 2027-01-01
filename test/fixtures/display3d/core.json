@@ -168,7 +168,7 @@
       "textures": {
         "videoIsVideoTexture": true,
         "textureIsTexture": true,
-        "videoCreationError": "Video textures are not supported on this platform",
+        "videoCreationError": "Error: Video textures are not supported on this platform",
         "videoHeight": 0,
         "nullUploadsSucceed": true,
         "videoWidth": 0,
@@ -198,7 +198,7 @@
       "backBufferHeight": 0
     },
     "configured": {
-      "driverInfoIsOpenGL": true,
+      "driverInfoIsOpenGL": false,
       "backBufferWidth": 96,
       "totalGPUMemory": 0,
       "profile": "standard",
@@ -210,7 +210,7 @@
     "disposed": {
       "stageReleased": true,
       "stage3DReleased": true,
-      "driverInfoDisposed": true
+      "driverInfoDisposed": false
     }
   },
   "acquisition": {
