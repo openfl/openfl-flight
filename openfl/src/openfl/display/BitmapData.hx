@@ -878,8 +878,9 @@ class BitmapData implements IBitmapDrawable
 		final clipY = Math.min(0, destPoint.y);
 		final left = Math.max(0, sourceRect.x);
 		final top = Math.max(0, sourceRect.y);
-		final sourceRight = Math.min(sourceRect.right, sourceBitmapData.width);
-		final sourceBottom = Math.min(sourceRect.bottom, sourceBitmapData.height);
+		// Rectangle.right and bottom, without a native call per edge
+		final sourceRight = Math.min(sourceRect.x + sourceRect.width, sourceBitmapData.width);
+		final sourceBottom = Math.min(sourceRect.y + sourceRect.height, sourceBitmapData.height);
 		final copyWidth = Math.min(sourceRight - left, width - destPoint.x) + clipX;
 		final copyHeight = Math.min(sourceBottom - top, height - destPoint.y) + clipY;
 		if (!(copyWidth >= 1 && copyHeight >= 1)) return;
