@@ -160,12 +160,6 @@ abstract Dictionary<K, V>(IMap<K, V>)
 		return new EnumValueMap<K, V>();
 	}
 
-	#if js
-	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):IMap<K, V>
-	{
-		return cast new UtilsObjectMap<Object, V>();
-	}
-	#else
 	// As OpenFL 9.6.0: not in the documentation, which joins the targets and needs the same conversions on all of them
 	#if (cpp && !doc_gen)
 	@:to private static function toObjectOrWeakMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):IMap<K, V>
@@ -173,14 +167,20 @@ abstract Dictionary<K, V>(IMap<K, V>)
 		if (weakKeys) return cast new UtilsObjectMap<Object, V>(true);
 		return new ObjectMap<K, V>();
 	}
+	#elseif (js && !doc_gen)
+	// On the web, an ObjectMap that also holds a null key, which the web ObjectMap cannot
+	@:to private static function toObjectOrNullKeyMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):IMap<K, V>
+	{
+		return new NullKeyObjectMap<K, V>();
+	}
 	#end
 
-	// On C++, the one above makes the map, and this lets a Dictionary without weak keys go where an ObjectMap is asked for
+	// On C++ and the web, the one above makes the map, and this lets a Dictionary without weak keys go where an
+	// ObjectMap is asked for
 	@:to private static function toObjectMap<K:{}, V>(t:IMap<K, V>, weakKeys:Bool):ObjectMap<K, V>
 	{
 		return new ObjectMap<K, V>();
 	}
-	#end
 
 	@:to private static function toUtilsObjectMap<K:Object, V>(t:IMap<K, V>, weakKeys:Bool):UtilsObjectMap<K, V>
 	{
@@ -209,13 +209,7 @@ abstract Dictionary<K, V>(IMap<K, V>)
 
 	@:from private static inline function fromObjectMap<K:{}, V>(map:ObjectMap<K, V>):Dictionary<K, V>
 	{
-		#if js
-		var wrapper = new UtilsObjectMap<Object, V>();
-		@:privateAccess wrapper.map = cast map;
-		return cast wrapper;
-		#else
 		return cast map;
-		#end
 	}
 
 	@:from private static inline function fromUtilsObjectMap<K:Object, V>(map:UtilsObjectMap<K, V>):Dictionary<K, V>
@@ -697,6 +691,102 @@ abstract Dictionary<K, V>(IMap<K, V>)
 	}
 	#end
 }
+
+#if js
+// The web map of a Dictionary with object keys: an ObjectMap, so that the Dictionary converts to and from ObjectMap
+// sharing one storage (as in OpenFL 9.6.0), that also holds a null key, which the web ObjectMap reads an identity
+// from. A separate entry also tells an absent null key from a null key with a null value.
+@SuppressWarnings("checkstyle:FieldDocComment")
+@:dox(hide) private class NullKeyObjectMap<K:{}, V> extends ObjectMap<K, V>
+{
+	@:noCompletion private static var __patched:Bool = false;
+
+	@:noCompletion private var nullEntry:Null<{value:V}>;
+
+	public function new():Void
+	{
+		super();
+		if (!__patched)
+		{
+			// ObjectMap's get, exists and clear are inline, so they cannot be overridden: code that holds the map as an
+			// ObjectMap reads its storage directly, as with stock, and calls through the map's interface, which a
+			// Dictionary makes, reach these
+			__patched = true;
+			js.Syntax.code("{0}.prototype.get = {0}.prototype.__nullKeyGet", NullKeyObjectMap);
+			js.Syntax.code("{0}.prototype.exists = {0}.prototype.__nullKeyExists", NullKeyObjectMap);
+			js.Syntax.code("{0}.prototype.clear = {0}.prototype.__nullKeyClear", NullKeyObjectMap);
+		}
+	}
+
+	@:keep @:noCompletion private function __nullKeyGet(key:K):Null<V>
+	{
+		if (key == null) return nullEntry == null ? null : nullEntry.value;
+		return super.get(key);
+	}
+
+	@:keep @:noCompletion private function __nullKeyExists(key:K):Bool
+	{
+		if (key == null) return nullEntry != null;
+		return super.exists(key);
+	}
+
+	@:keep @:noCompletion private function __nullKeyClear():Void
+	{
+		nullEntry = null;
+		super.clear();
+	}
+
+	override public function set(key:K, value:V):Void
+	{
+		if (key == null)
+		{
+			nullEntry = {value: value};
+			return;
+		}
+		super.set(key, value);
+	}
+
+	override public function remove(key:K):Bool
+	{
+		if (key == null)
+		{
+			if (nullEntry == null) return false;
+			nullEntry = null;
+			return true;
+		}
+		return super.remove(key);
+	}
+
+	override public function keys():Iterator<K>
+	{
+		var keys = super.keys();
+		if (nullEntry != null) return @:privateAccess UtilsObjectMap.prepend(null, keys);
+		return keys;
+	}
+
+	override public function iterator():Iterator<V>
+	{
+		var values = super.iterator();
+		if (nullEntry != null) return @:privateAccess UtilsObjectMap.prepend(nullEntry.value, values);
+		return values;
+	}
+
+	override public function copy():ObjectMap<K, V>
+	{
+		var copied = new NullKeyObjectMap<K, V>();
+		for (key in keys())
+			copied.set(key, __nullKeyGet(key));
+		return copied;
+	}
+
+	override public function toString():String
+	{
+		if (nullEntry == null) return super.toString();
+		var entries = [for (key in keys()) Std.string(key) + " => " + Std.string(__nullKeyGet(key))];
+		return "[" + entries.join(", ") + "]";
+	}
+}
+#end
 
 #if cpp
 // The keys or the values of the two maps of a dictionary with weak keys, one after the other (as in OpenFL 9.6)
