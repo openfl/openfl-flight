@@ -314,8 +314,6 @@ class TextFormat
 		newFormat.__ascent = __ascent;
 		newFormat.__descent = __descent;
 
-		newFormat.__cacheKey = __toCacheKey();
-
 		return newFormat;
 	}
 
@@ -345,8 +343,6 @@ class TextFormat
 
 		if (format.__ascent != null) __ascent = format.__ascent;
 		if (format.__descent != null) __descent = format.__descent;
-
-		__toCacheKey();
 	}
 
 	@:noCompletion private function __toCacheKey():String
@@ -360,7 +356,7 @@ class TextFormat
 		if (letterSpacing != value)
 		{
 			letterSpacing = value;
-			__toCacheKey();
+			__cacheKey = null;
 		}
 		return letterSpacing;
 	}
@@ -379,7 +375,7 @@ class TextFormat
 			#else
 			font = value;
 			#end
-			__toCacheKey();
+			__cacheKey = null;
 		}
 		return font;
 	}
@@ -397,7 +393,7 @@ class TextFormat
 			#else
 			size = value;
 			#end
-			__toCacheKey();
+			__cacheKey = null;
 		}
 		return size;
 	}
@@ -415,7 +411,7 @@ class TextFormat
 			#else
 			bold = value;
 			#end
-			__toCacheKey();
+			__cacheKey = null;
 		}
 		return bold;
 	}
@@ -433,7 +429,7 @@ class TextFormat
 			#else
 			italic = value;
 			#end
-			__toCacheKey();
+			__cacheKey = null;
 		}
 		return italic;
 	}
