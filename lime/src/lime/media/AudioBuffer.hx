@@ -38,6 +38,9 @@ class AudioBuffer
 	// Lime's open Vorbis stream, which it holds without lime-vorbis as Dynamic; lime-flight decodes through Flight, so
 	// it stays null, as stock OpenFL's Sound reads it
 	@:noCompletion private var __srcVorbisFile:Dynamic;
+	// Lime 8.4's length in milliseconds of a sound it streams (data is null), which stock OpenFL 9.6.0's Sound.length
+	// reads; lime-flight knows the length of every sound Flight decodes, so a streamed buffer reports it here
+	@:noCompletion private var __srcSDLSoundDuration(get, never):Int;
 	/**
 		A streamed buffer (`fromBytesStream`, `fromFileStream` and the like) leaves `data` null, as Lime 8.4's does.
 		Flight decodes a sound whole, so its 16-bit samples are kept here for `readSamples` instead of being decoded
@@ -695,6 +698,11 @@ class AudioBuffer
 			buffer.data = null;
 		}
 		return buffer;
+	}
+
+	@:noCompletion private function get___srcSDLSoundDuration():Int
+	{
+		return data == null ? Std.int(get_duration()) : 0;
 	}
 
 	private function get_duration():Float

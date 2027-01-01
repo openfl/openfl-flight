@@ -1,9 +1,9 @@
 #!/bin/sh
-# Stock OpenFL 9.5.3 built by lime-flight's tools, as a stock OpenFL user over lime-flight builds it: the generated
+# Stock OpenFL 9.6.0 built by lime-flight's tools, as a stock OpenFL user over lime-flight builds it: the generated
 # entry code must compile against stock OpenFL (no openfl-flight internals) on HTML5 and native, and the document must
 # reach the stage, and lime test html5 serves the page with no other haxelib installed. Given openfl-flight's own
 # openfl directory instead, it builds openfl-flight the same way, through its include.xml.
-# Usage: check-stock-openfl-tools.sh <openfl 9.5.3 haxelib directory: stock, or this repo's openfl> <html5|hl|cpp> [hxcpp]
+# Usage: check-stock-openfl-tools.sh <openfl 9.6.0 haxelib directory: stock, or this repo's openfl> <html5|hl|cpp> [hxcpp]
 set -eu
 openfl=$1 target=$2 hxcpp=${3:-}
 repo=$(cd "$(dirname "$0")/../.." && pwd)
@@ -15,7 +15,7 @@ for entry in "openfl=$openfl" "lime=$repo/lime" "flight=$flight" ${hxcpp:+"hxcpp
 	mkdir "$work/.haxelib/${entry%%=*}"
 	echo "${entry#*=}" > "$work/.haxelib/${entry%%=*}/.dev"
 done
-grep -q '"version": *"9.5.3"' "$openfl/haxelib.json" || { echo "FAIL $openfl is not OpenFL 9.5.3"; exit 1; }
+grep -q '"version": *"9.6.0"' "$openfl/haxelib.json" || { echo "FAIL $openfl is not OpenFL 9.6.0"; exit 1; }
 grep -q '"name": *"openfl"' "$openfl/haxelib.json" || { echo "FAIL $openfl is not the openfl haxelib"; exit 1; }
 cp -R "$repo/test/flight-app/stock-openfl-tools" "$work/project"
 cd "$work/project"

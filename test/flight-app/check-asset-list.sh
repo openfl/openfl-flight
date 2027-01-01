@@ -1,9 +1,9 @@
 #!/bin/sh
 # A minimal OpenFL project with assets, built natively through lime-flight's tools: what openfl.utils.Assets.list() and
-# lime.utils.Assets.list() give, as stock OpenFL registers its libraries with Lime's Assets, and what its manifest/default.json lists must be what stock OpenFL 9.5.3 with Lime 8.4.0 gives (test/fixtures/lime-8.4.0-asset-list.json).
+# lime.utils.Assets.list() give, as stock OpenFL registers its libraries with Lime's Assets, and what its manifest/default.json lists must be what stock OpenFL 9.6.0 with Lime 8.4.0 gives (test/fixtures/lime-8.4.0-asset-list.json).
 # Flight's own runtime files, which flight-hx declares as assets, must not appear in either.
 # Usage: check-asset-list.sh                       compare lime-flight with the fixture
-#        check-asset-list.sh capture <registry>    record the fixture from a haxelib registry holding stock OpenFL 9.5.3
+#        check-asset-list.sh capture <registry>    record the fixture from a haxelib registry holding stock OpenFL 9.6.0
 #                                                  and Lime 8.4.0
 set -eu
 repo=$(cd "$(dirname "$0")/../.." && pwd)

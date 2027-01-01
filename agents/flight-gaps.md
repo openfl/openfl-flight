@@ -6475,3 +6475,11 @@ position.
   the desktop rasterizer already. Covered by OpenFL 9.6.0 `GraphicsTest.test_beginGradientFillRadialMatrix`
   ("without a size"). A linear gradient without a size still draws nothing on the web; no test covers
   what AIR draws for it.
+
+## Streamed sound length for stock OpenFL 9.6.0 (2027-01-01)
+
+Stock OpenFL 9.6.0's `Sound.length` reads `AudioBuffer.__srcSDLSoundDuration` when the buffer has no decoded `data`
+(Lime 8.4.0 sets it for sounds SDL_sound streams). lime-flight's `AudioBuffer` provides it as a read-only private
+property: for a buffer with no `data`, it is the buffer's `duration` in whole milliseconds, which Flight knows for every
+sound it decodes; otherwise 0, so stock Sound keeps using `data`. Without it stock OpenFL 9.6.0 does not compile
+against lime-flight on native targets. Checked by `test/flight-app/check-stock-openfl-tools.sh` on HashLink and hxcpp.
