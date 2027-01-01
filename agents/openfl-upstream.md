@@ -138,21 +138,18 @@ A Haxe consumer of the npm package passes `Int` as an anonymous object with no n
 Proposal: guard these assertions with `#if !openfljs` (or `#if (flash || openfljs)` for the Flash
 values), as several tests already do with `#if !flash`.
 
-## ApplicationDomainTest expects a child domain to see no definitions
+## Redispatching an event without clone
 
-9.6.0-dev's `ApplicationDomainTest` asserts that `new ApplicationDomain(ApplicationDomain.currentDomain)`
-returns null from `getDefinition("openfl.display::Sprite")` and `getDefinition("openfl.display.Sprite")`, and false
-from `hasDefinition`. 9.6.0-dev's `ApplicationDomain` implements that with `if (parentDomain != null) return null`.
+OpenFL 9.6.0's `Event.__cloneToRedispatch` redispatches the original event object when `clone()` returns an object of
+another class, which is what an `Event` subclass without its own `clone()` returns. `EventDispatcherTest.test_redispatchEventWithoutClone`
+asserts that on every target but Flash ("true 3 true"), and expects "false -1 true" on Flash.
 
-Flash documents the opposite: a child domain can see its parent's classes, and class lookup goes to the parent
-first. [ApplicationDomain](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/system/ApplicationDomain.html)
-OpenFL 9.5.2 agrees: its `getDefinition` resolves the class whatever the domain, which the openfl-flight fixture
-`system/capabilities` records as `childApplicationDomain.hasDefinition("openfl.system.System") == true`. The test's
-own comment ("why doesn't flash throw a reference error here?") shows the expected value was not confirmed on Flash.
+Flash always dispatches the clone when an event that is being dispatched is dispatched again, as
+[EventDispatcher.dispatchEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#dispatchEvent())
+documents, so a subclass without `clone()` reaches the listeners as a plain `Event`. openfl-flight follows Flash and
+records the assertion as an expected divergence.
 
-openfl-flight keeps the 9.5.2 and documented Flash behavior, and records the two 9.6 assertions as expected
-failures.
+Proposal: make the non-Flash expectation match the Flash branch, and let `__cloneToRedispatch` return the clone
+whatever its class. Programs that cast a redispatched event to its own class then need a `clone()` override, as they
+do in Flash.
 
-Proposal: confirm the child-domain result on the Flash Player and AIR runtimes. If a child domain resolves its
-parent's classes there, as documented, revert the `parentDomain != null` early returns and the test's null/false
-expectations.

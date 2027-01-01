@@ -27,10 +27,13 @@ id), in their order, so Lime 8.4.0's `ZestTargetTest` reads the same messages
 
 ## Font.fontType of loaded and embedded fonts (Flash, 2026-12-27)
 
-- **Stock:** OpenFL 9.5.3 leaves `fontType` `null` on fonts from `Font.fromFile`, `fromBytes`, `loadFromFile` and
-  `Assets.getFont`.
+- **Stock:** OpenFL 9.5.3 left `fontType` `null` on fonts from `Font.fromFile`, `fromBytes`, `loadFromFile` and
+  `Assets.getFont`. OpenFL 9.6.0 sets `FontType.DEVICE` on them (`Font.__initializeFontStyleAndType`, with Lime
+  8.4.0); a `new Font()` still reports `null`, which the 9.6.0 suite's `FontTest.test_fontType` asserts and
+  openfl-flight matches.
 - **Here:** `FontType.EMBEDDED`, as Flash reports for fonts it embeds or registers ("Indicates that this is an
-  embedded font", `flash.text.FontType.EMBEDDED`). Text fields with `embedFonts` pick faces by it.
+  embedded font", `flash.text.FontType.EMBEDDED`). Text fields with `embedFonts` pick faces by it. Kept over 9.6.0's
+  `DEVICE` (review ruling, 2026-12-31): a font the program loaded is not a device font in Flash.
 - Everything else `openfl.text.Font` exposes now matches stock: it extends `lime.text.Font`, and name, ascender,
   descender, height, unitsPerEM and numGlyphs are Lime's (`evidence/sweep/FontProbe.hx`, HashLink and hxcpp).
 
@@ -209,6 +212,10 @@ cases cover them. The harness records the 9.5.2 fixture values as Flash divergen
 - **Redispatch.** A listener that redispatches the event it is handling dispatches a clone, as
   [EventDispatcher.dispatchEvent](https://airsdk.dev/reference/actionscript/3.0/flash/events/EventDispatcher.html#dispatchEvent())
   documents, so the remaining listeners see the original unchanged. Divergence: `events/redispatch`.
+  The clone is dispatched even when `clone()` returns another class, so a subclass without `clone()` arrives as a
+  plain `Event`; OpenFL 9.6.0 redispatches the original instead. Recorded against the 9.6.0 suite as
+  `EventDispatcherTest.test_redispatchEventWithoutClone` (agents/openfl-upstream.md, Redispatching an event without
+  clone).
   `Event` also starts its propagation state false on every target (JavaScript and the HashLink
   capture left an unassigned `Bool` null): `events/propagation` `preventDefault.nonCancelable`.
 - **`root`.** The main timeline for objects under it, the Stage for the Stage itself and for objects
