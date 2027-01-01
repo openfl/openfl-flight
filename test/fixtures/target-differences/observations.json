@@ -1332,6 +1332,10 @@
       }
     },
     "system/capabilities": {
+      "fixture.loaderContext.disabledMembersAbsent": {
+        "interp": false,
+        "reference": true
+      },
       "fixture.system.totalMemoryNumberIsFloat": {
         "interp": false,
         "reference": true
