@@ -247,7 +247,8 @@ class LoaderContext
 	**/
 	public var checkPolicyFile:Bool;
 
-	#if openfl_flight_web
+	// OpenFL 9.6.0 has it on sys targets; the web route keeps the compatibility shim
+	#if (openfl_flight_web || (sys && (!flash_doc_gen || air_doc_gen)))
 	/**
 		Specifies whether to decode image data when it is used or when it is
 		loaded.
@@ -424,7 +425,7 @@ class LoaderContext
 		this.checkPolicyFile = checkPolicyFile;
 		this.securityDomain = securityDomain;
 		this.applicationDomain = applicationDomain;
-		#if openfl_flight_web
+		#if (openfl_flight_web || (sys && (!flash_doc_gen || air_doc_gen)))
 		imageDecodingPolicy = ImageDecodingPolicy.ON_DEMAND;
 		#end
 
