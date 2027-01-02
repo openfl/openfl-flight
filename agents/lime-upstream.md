@@ -162,6 +162,24 @@ public function testAWakeupEndsTheNextPoll():Void
 #end
 ```
 
+## displaceMap reads outside the map and the source
+
+**Open (2027-01-01).** `ImageDataUtil.displaceMap` in Lime 8.4.0 reads the map at `(x - mapPoint.x, y - mapPoint.y)`
+and the source at the displaced `(x + dx, y + dy)` with no bounds check, so a map smaller than the source, a
+`mapPoint` other than 0, or a displacement past an edge reads bytes outside `UInt8Array`s. On hxcpp 4.3.2 those reads
+returned whatever memory was there. libhxcpp 6.2.2, the C++ toolchain this repo pins, checks every byte-buffer access
+(`__hxcpp_memory_at`, with its own `BytesBufferBounds` regression test) and throws `Index Out of Bounds`. HaxeFlixel's
+FlxSpriteFilters demo on stock OpenFL 9.6.0 with Lime 8.4.0 then exits 255 within 4 s on C++, every run, from
+`ImageDataUtil.displaceMap` (line 119, the unsmoothed map read) under `DisplacementMapFilter.__applyFilter`,
+`BitmapData.applyFilter` and `FlxFilterFrames.applyFilter` (a release build with `-DHXCPP_STACK_TRACE
+-DHXCPP_STACK_LINE`; a debug build did not reach it in 40 s). HashLink and html5 keep running. openfl-flight's
+`DisplacementMapFilter` runs on Flight and does not call it; lime-flight carries the function unchanged, so stock
+OpenFL over lime-flight on C++ would throw the same way.
+Proposed fix, following Flash's `DisplacementMapFilter`: a target pixel whose map sample falls outside the map is not
+displaced (it reads as 0x80 in both components), and a displaced source read outside the source follows the filter's
+`mode` (`WRAP`, `CLAMP`, `IGNORE` or `COLOR`), which the function currently does not take. A test would apply a map
+smaller than the source, with a nonzero `mapPoint` and a displacement past each edge, on C++ with libhxcpp 6.2.2.
+
 ## StackBlur blurs the unclipped rectangle after copyPixels
 
 **Fixed in Lime 8.4.0** (c67774fe, "Blur only the part of the source rect inside both
