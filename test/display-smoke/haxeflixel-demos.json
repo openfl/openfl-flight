@@ -100,7 +100,16 @@
   {
     "demo": "Effects/FlxSpriteFilters",
     "size": [640, 480],
-    "coverage": "Sprite bitmap filter frames, displacement maps, and tween setup"
+    "coverage": "Sprite bitmap filter frames, displacement maps, and tween setup",
+    "stockRuntimeFailure": {
+      "target": "linux",
+      "runtime": "cpp",
+      "message": "Index Out of Bounds",
+      "frame": "lime._internal.graphics.ImageDataUtil.displaceMap",
+      "substituteRuntime": "hl",
+      "reason": "Lime 8.4.0's displaceMap reads past the map and the source, which libhxcpp 6.2.2 throws on; lime-flight reads inside both as Flash does.",
+      "record": "agents/lime-upstream.md, displaceMap reads outside the map and the source (review-ad669cce, 2027-01-01)"
+    }
   },
   {
     "demo": "Features/Pathfinding",

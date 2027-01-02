@@ -146,11 +146,20 @@ for (const target of targets) {
           references.set(referenceHost, missing.length ? { result: 'setup failure', detail: `Missing ${missing.join(', ')}` }
             : await check('reference', paired, target, runtime, referenceHost));
         }
-        const reference = references.get(referenceHost);
+        let reference = references.get(referenceHost);
+        const stockFailure = stockFailureRecord(testcase, target, runtime);
+        if (stockFailure) {
+          const key = `${referenceHost}:${stockFailure.substituteRuntime}`;
+          if (!references.has(key)) {
+            references.set(key, await acceptStockFailure(stockFailure, reference,
+              () => check('reference', paired, target, stockFailure.substituteRuntime, referenceHost)));
+          }
+          reference = references.get(key);
+        }
         const candidate = missing.length ? { result: 'setup failure', detail: reference.detail }
           : await check('candidate', paired, target, runtime, host);
         let comparison;
-        if (expanded && reference.result === 'PASS' && candidate.result === 'PASS') {
+        if (expanded && ['PASS', 'KNOWN STOCK FAILURE'].includes(reference.result) && candidate.result === 'PASS') {
           try {
             const nativeGamepad = target === 'linux' && testcase.gamepad;
             const referenceFrame = testcase.compareBefore ? reference.before : reference.frame;
@@ -203,7 +212,7 @@ for (const target of targets) {
     }
   }
 }
-if (results.some(row => row.candidate.result !== 'PASS' || row.reference.result !== 'PASS'
+if (results.some(row => row.candidate.result !== 'PASS' || !['PASS', 'KNOWN STOCK FAILURE'].includes(row.reference.result)
   || (expanded && !['PASS', 'KNOWN DIVERGENCE'].includes(row.comparison?.result)))) process.exitCode = 1;
 if (cppCache && !sharedCppCache && !process.exitCode) rmSync(cppCache, { recursive: true, force: true });
 
@@ -219,6 +228,33 @@ function extract(filename, name) {
   mkdirSync(directory);
   runSetup('tar', ['-xzf', filename, '--strip-components=1', '-C', directory], work);
   return directory;
+}
+
+// A recorded crash of stock itself on one runtime, such as a bug in the pinned real Lime that the pinned hxcpp catches
+// (haxeflixel-demos.json, stockRuntimeFailure). It is accepted only when stock's runtime log shows the recorded thrown
+// value with the recorded function as the innermost frame of its stack; any other stock failure still fails the row.
+// The candidate must still run, and its artwork is compared with stock on substituteRuntime. A stock that runs again
+// fails the row, so the record is removed.
+function stockFailureRecord(testcase, target, runtime) {
+  const record = testcase.stockRuntimeFailure;
+  return record && record.target === target && record.runtime === runtime ? record : null;
+}
+
+async function acceptStockFailure(record, reference, substitute) {
+  if (reference.result === 'PASS') {
+    return { ...reference, result: 'stock runtime failure no longer reproduces', detail: `Remove the record: ${record.record}` };
+  }
+  if (reference.result !== 'runtime failure') return reference;
+  const log = readFileSync(path.join(output, reference.logDirectory, 'gate-runtime.log'), 'utf8').replace(/\x1b\[[0-9;]*m/g, '');
+  const lines = log.split('\n').map(line => line.trim());
+  const innermost = lines.find(line => line.startsWith('Called from '));
+  const thrown = lines.some(line => line === record.message || line === `Error : ${record.message}`);
+  if (!thrown || !innermost || !innermost.startsWith(`Called from ${record.frame} `)) return reference;
+  const stock = await substitute();
+  if (stock.result !== 'PASS') return { ...stock, detail: `Stock on ${record.substituteRuntime}: ${stock.detail}` };
+  return { ...stock, result: 'KNOWN STOCK FAILURE', stockRuntimeFailure: record, crashed: reference,
+    detail: `Stock exits with "${record.message}" from ${record.frame} on ${record.runtime}; the candidate's artwork is ` +
+      `compared with stock on ${record.substituteRuntime}. ${record.reason} See ${record.record}.` };
 }
 
 // A recorded divergence of a lane from the reference, such as a known bug in the pinned real Lime. A mismatch
@@ -300,6 +336,8 @@ async function check(profile, testcase, target, runtime, host) {
   const buildArgs = ['run', 'lime', 'build', target];
   if (target === 'linux' && runtime === 'hl') buildArgs.push('-hl');
   if (host === 'winit') buildArgs.push('-Dopenfl_flight_winit');
+  // Where a stock crash is recorded, stock's build prints the thrown value's Haxe stack, which the record matches
+  if (profile === 'reference' && stockFailureRecord(testcase, target, runtime)) buildArgs.push('-DHXCPP_STACK_TRACE', '-DHXCPP_STACK_LINE');
   const command = ['haxelib', ...buildArgs];
   const storage = path.join(project, 'gate-data');
   mkdirSync(storage, { recursive: true });
