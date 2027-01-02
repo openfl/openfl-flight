@@ -453,8 +453,8 @@ fn draw_affine_bitmap(
         for (column, pixel) in output.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             let x = (column as i64 + offset.0) as f64 + 0.5;
             // transform_bitmap's nearest sample: the containing cell of the mapped pixel centre
-            let ix = (a * x + c * y + e - 0.0).floor() as i32;
-            let iy = (b * x + d * y + f - 0.0).floor() as i32;
+            let ix = (a * x + c * y + e).floor() as i32;
+            let iy = (b * x + d * y + f).floor() as i32;
             let sampled = if ix >= 0 && ix < width && iy >= 0 && iy < height {
                 let [red, green, blue, alpha] = source[iy as usize * source_columns + ix as usize];
                 if alpha == 0 { [0; 4] } else {
