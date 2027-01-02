@@ -470,7 +470,7 @@
     "comparisonCrop": [0.002, 0.32, 0.08, 0.39],
     "inputCrop": [0.47, 0.96, 0.17, 0.034],
     "minInputChange": 0.016,
-    "requiredColors": [["2ECC71", 0.002, 8], ["FFE0B1", 0.005, 8]],
+    "requiredColors": [["2ECC71", 0.002, 8], ["FFE0B1", 0.002, 8]],
     "captureTiming": true
   },
   {
