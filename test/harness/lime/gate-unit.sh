@@ -15,6 +15,9 @@ stock="$here/stock/lime-8.4.0-$target.log"
 out=${LIME_UNIT_OUT:-$PWD/build/test/lime-unit-$target}
 rm -rf "$out"
 mkdir -p "$(dirname "$out")"
+# The stock results were recorded with GStreamer, WebKitGTK, x11-utils and xdg-utils installed; name any that are missing
+# before building, as their cases would otherwise skip and be reported as mismatches
+python3 "$here/check-runtime-packages.py"
 python3 "$here/check-unit.py" prepare "$out" --stock-log "$stock" --classes "$classes"
 log="$out.log"
 status=0
