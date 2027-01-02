@@ -793,8 +793,15 @@ uses the single-threaded scheduler.
 
 Found by the HaxeFlixel 43-demo Chromium gate in stock-OpenFL mode (B-12). Each item matches real Lime 8.3.2.
 
-- **`ImageDataUtil.displaceMap`** is carried verbatim from Lime 8.3.2 (with its bilinear helpers). Stock OpenFL's
-  `DisplacementMapFilter` calls it on every target; without it the FlxSpriteFilters demo did not compile.
+- **`ImageDataUtil.displaceMap`** is carried from Lime 8.4.0 (with its bilinear helpers). Stock OpenFL's
+  `DisplacementMapFilter` calls it on every target; without it the FlxSpriteFilters demo did not compile. Its
+  displacement is Lime's, but its reads stay inside the map and the source, as Flash's `DisplacementMapFilter`
+  (review-ad669cce, 2027-01-02): a target pixel whose map sample is outside the map is not displaced (0x80 in both
+  components), and a displaced read outside the source follows `mode`, which the function takes as optional
+  arguments (`mode`, `color`, `alpha`; "wrap", Flash's default, when stock OpenFL's call passes none). Lime 8.4.0
+  reads past both buffers, which libhxcpp 6.2.2 throws on (`agents/lime-upstream.md`, displaceMap reads outside the
+  map and the source). Covered by lime-flight's own `graphics.DisplaceMapFlightTest` (seven cases, HashLink and C++
+  with libhxcpp 6.2.2) and by FlxSpriteFilters on C++ in the HaxeFlixel check's stock-OpenFL mode.
 - **`Window.__backend`.** Frameworks reach Lime's private platform backend with `@:privateAccess`: flixel-ui 2.6.3
   `FlxInputText` calls `window.__backend.setTextInputEnabled` in the browser. lime-flight has no platform
   backend object, so `__backend` is a small `LimeWindowBackend` holding only the measured calls, each going through

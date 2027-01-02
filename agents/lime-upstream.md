@@ -179,6 +179,10 @@ Proposed fix, following Flash's `DisplacementMapFilter`: a target pixel whose ma
 displaced (it reads as 0x80 in both components), and a displaced source read outside the source follows the filter's
 `mode` (`WRAP`, `CLAMP`, `IGNORE` or `COLOR`), which the function currently does not take. A test would apply a map
 smaller than the source, with a nonzero `mapPoint` and a displacement past each edge, on C++ with libhxcpp 6.2.2.
+lime-flight carries this fix and that test (`test/harness/lime/flight-cases/graphics/DisplaceMapFlightTest.hx`,
+2027-01-02; `agents/flight-gaps.md`), with `mode`, `color` and `alpha` as optional trailing arguments so stock
+OpenFL's existing call still compiles; stock OpenFL's `DisplacementMapFilter` would pass `__mode`, `__color` and
+`__alpha`, which it stores but does not use ("TODO: not used").
 
 ## StackBlur blurs the unclipped rectangle after copyPixels
 

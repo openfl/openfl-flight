@@ -90,6 +90,7 @@ def prepare(args):
     main = (UPSTREAM / "src/TestMain.hx").read_text(encoding="utf-8")
     cases = dict(source_cases(main))
     selected = {case for case in cases if re.search(args.classes, case)}
+    flight_cases = [] if args.reference else [case for case in FLIGHT_CASE_CLASSES if re.search(args.classes, case)]
     allowed = defaultdict(list)
     excluded = EXTERNAL.union(args.exclude)
     if args.stock_log:
@@ -97,7 +98,8 @@ def prepare(args):
             case = name.rpartition(".")[0]
             if row["state"] == "pass" and case in selected and name not in excluded:
                 allowed[case].append(name)
-        if not allowed:
+        # lime-flight's own classes have no stock rows, so selecting only them is not an empty selection
+        if not allowed and not flight_cases:
             raise SystemExit("The baseline has no passing rows for the selected classes.")
         selected = set(allowed)
     else:
@@ -107,7 +109,6 @@ def prepare(args):
 
 """)
 
-    flight_cases = [] if args.reference else [case for case in FLIGHT_CASE_CLASSES if re.search(args.classes, case)]
     if not selected and not flight_cases:
         raise SystemExit("No classes match the requested pattern.")
 

@@ -25,8 +25,13 @@ import lime.utils.UInt8Array;
 @:access(lime.graphics.Image)
 class ImageDataUtil
 {
-	// Carried from Lime 8.3.2 (used by OpenFL 9.5.2 DisplacementMapFilter on every target).
-	public static function displaceMap(target:Image, source:Image, map:Image, mapPoint:Vector2, componentX:Vector4, componentY:Vector4, smooth:Bool):Void
+	// Carried from Lime 8.4.0 (used by OpenFL's DisplacementMapFilter on every target), with its reads kept inside the
+	// map and the source, as Flash's DisplacementMapFilter: a pixel whose map sample is outside the map is not displaced,
+	// and a displaced read outside the source follows `mode` ("wrap", Flash's default, "clamp", "ignore" or "color",
+	// with `color` and `alpha`). Lime 8.4.0 read past both buffers, which libhxcpp 6.2.2 throws on
+	// (agents/lime-upstream.md, displaceMap reads outside the map and the source). The displacement is Lime's.
+	public static function displaceMap(target:Image, source:Image, map:Image, mapPoint:Vector2, componentX:Vector4, componentY:Vector4, smooth:Bool,
+			mode:String = "wrap", color:Int = 0, alpha:Float = 0):Void
 	{
 		var targetData:UInt8Array = target.buffer.data;
 		var sourceData:UInt8Array = source.buffer.data;
@@ -43,13 +48,55 @@ class ImageDataUtil
 		var sourceView:ImageDataView = new ImageDataView(source);
 		var mapView:ImageDataView = new ImageDataView(map);
 
+		final sourceWidth = sourceView.width;
+		final sourceHeight = sourceView.height;
+		final mapWidth = mapView.width;
+		final mapHeight = mapView.height;
+
+		// A map sample outside the map: 0x80 in both components, fully opaque, so no displacement
+		final neutral:RGBA = RGBA.create(0x80, 0x80, 0x80, 0xFF);
+		final fill:RGBA = RGBA.create((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF,
+			Std.int(Math.max(0, Math.min(255, Math.round(alpha * 255)))));
+
+		inline function readMap(px:Int, py:Int):RGBA
+		{
+			if (px < 0 || py < 0 || px >= mapWidth || py >= mapHeight) return neutral;
+			var sample:RGBA = 0;
+			sample.readUInt8(mapData, mapView.row(py) + px * 4, mapFormat, mapPremultiplied);
+			return sample;
+		}
+
+		// (x, y) is the target pixel, which "ignore" reads in place of a displaced read outside the source
+		function readSource(px:Int, py:Int, x:Int, y:Int):RGBA
+		{
+			if (px < 0 || py < 0 || px >= sourceWidth || py >= sourceHeight)
+			{
+				switch (mode)
+				{
+					case "clamp":
+						px = px < 0 ? 0 : (px >= sourceWidth ? sourceWidth - 1 : px);
+						py = py < 0 ? 0 : (py >= sourceHeight ? sourceHeight - 1 : py);
+					case "ignore":
+						px = x;
+						py = y;
+					case "color":
+						return fill;
+					default:
+						px = ((px % sourceWidth) + sourceWidth) % sourceWidth;
+						py = ((py % sourceHeight) + sourceHeight) % sourceHeight;
+				}
+			}
+			var sample:RGBA = 0;
+			sample.readUInt8(sourceData, sourceView.row(py) + px * 4, sourceFormat, sourcePremultiplied);
+			return sample;
+		}
+
 		var row:Int;
 
 		var sourceOffset:Int;
 
 		var sourcePixel:RGBA = 0;
 		var mapPixel:RGBA = 0;
-		var targetPixel:RGBA = 0;
 
 		var mapPixelX:Float;
 		var mapPixelY:Float;
@@ -70,11 +117,13 @@ class ImageDataUtil
 		var disX:Float;
 		var disY:Float;
 
-		for (y in 0...sourceView.height)
+		if (sourceWidth <= 0 || sourceHeight <= 0) return;
+
+		for (y in 0...sourceHeight)
 		{
 			row = sourceView.row(y);
 
-			for (x in 0...sourceView.width)
+			for (x in 0...sourceWidth)
 			{
 				sourceOffset = row + (x * 4);
 
@@ -83,16 +132,16 @@ class ImageDataUtil
 
 				if (smooth)
 				{
-					s1.readUInt8(mapData, sourceView.row(y - mPointYFloor + 1) + (x - mPointXFloor) * 4, mapFormat, mapPremultiplied);
-					s2.readUInt8(mapData, sourceView.row(y - mPointYFloor) + (x - mPointXFloor + 1) * 4, mapFormat, mapPremultiplied);
-					s3.readUInt8(mapData, sourceView.row(y - mPointYFloor + 1) + (x - mPointXFloor + 1) * 4, mapFormat, mapPremultiplied);
-					s4.readUInt8(mapData, sourceView.row(y - mPointYFloor) + (x - mPointXFloor) * 4, mapFormat, mapPremultiplied);
+					s1 = readMap(x - mPointXFloor, y - mPointYFloor + 1);
+					s2 = readMap(x - mPointXFloor + 1, y - mPointYFloor);
+					s3 = readMap(x - mPointXFloor + 1, y - mPointYFloor + 1);
+					s4 = readMap(x - mPointXFloor, y - mPointYFloor);
 
 					mapPixel = bilinear(s1, s2, s3, s4, mapPoint.x - mPointXFloor, mapPoint.y - mPointYFloor);
 				}
 				else
 				{
-					mapPixel.readUInt8(mapData, mapView.row(y - mPointYFloor) + (x - mPointXFloor) * 4, mapFormat, mapPremultiplied);
+					mapPixel = readMap(x - mPointXFloor, y - mPointYFloor);
 				}
 
 				mapPixelA = mapPixel.a / 255.0;
@@ -102,21 +151,21 @@ class ImageDataUtil
 				disX = mapPixelX * componentX.x + mapPixelY * componentY.x;
 				disY = mapPixelX * componentX.y + mapPixelY * componentY.y;
 
-				disOffsetXFloor = Math.floor(disX * sourceView.width);
-				disOffsetYFloor = Math.floor(disY * sourceView.height);
+				disOffsetXFloor = Math.floor(disX * sourceWidth);
+				disOffsetYFloor = Math.floor(disY * sourceHeight);
 
 				if (smooth)
 				{
-					s1.readUInt8(sourceData, sourceView.row(y + disOffsetYFloor + 1) + (x + disOffsetXFloor) * 4, sourceFormat, sourcePremultiplied);
-					s2.readUInt8(sourceData, sourceView.row(y + disOffsetYFloor) + (x + disOffsetXFloor + 1) * 4, sourceFormat, sourcePremultiplied);
-					s3.readUInt8(sourceData, sourceView.row(y + disOffsetYFloor + 1) + (x + disOffsetXFloor + 1) * 4, sourceFormat, sourcePremultiplied);
-					s4.readUInt8(sourceData, sourceView.row(y + disOffsetYFloor) + (x + disOffsetXFloor) * 4, sourceFormat, sourcePremultiplied);
+					s1 = readSource(x + disOffsetXFloor, y + disOffsetYFloor + 1, x, y);
+					s2 = readSource(x + disOffsetXFloor + 1, y + disOffsetYFloor, x, y);
+					s3 = readSource(x + disOffsetXFloor + 1, y + disOffsetYFloor + 1, x, y);
+					s4 = readSource(x + disOffsetXFloor, y + disOffsetYFloor, x, y);
 
-					sourcePixel = bilinear(s1, s2, s3, s4, disX * sourceView.width - disOffsetXFloor, disY * sourceView.height - disOffsetYFloor);
+					sourcePixel = bilinear(s1, s2, s3, s4, disX * sourceWidth - disOffsetXFloor, disY * sourceHeight - disOffsetYFloor);
 				}
 				else
 				{
-					sourcePixel.readUInt8(sourceData, sourceView.row(y + disOffsetYFloor) + (x + disOffsetXFloor) * 4, sourceFormat, sourcePremultiplied);
+					sourcePixel = readSource(x + disOffsetXFloor, y + disOffsetYFloor, x, y);
 				}
 
 				sourcePixel.writeUInt8(targetData, sourceOffset, targetFormat, targetPremultiplied);
