@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [hl, cpp, esm]
+        target: [hl, cpp]
     env:
       HXCPP_COMPILE_THREADS: 4
     steps:
@@ -66,22 +66,65 @@ jobs:
           node scripts/check-flight-source-patches.mjs "$(haxelib libpath flight)"
 
       - name: Run the harness (${{ matrix.target }})
-        if: matrix.target != 'esm'
         run: |
           export XDG_RUNTIME_DIR="$(mktemp -d)"
           bash test/harness/compare-native.sh ${{ matrix.target }}
-
-      - name: Run the harness (Chromium ESM)
-        if: matrix.target == 'esm'
-        run: |
-          tmp=$(mktemp -d /tmp/hx.XXXXXX)
-          TMPDIR="$tmp" xvfb-run -a node test/harness/run-js-esm.mjs --flight-root "$(haxelib libpath flight)" \
-            --package all --browser "$(command -v google-chrome)" --out-dir build/test/harness-esm
 
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: harness-${{ matrix.target }}
+          path: build/test
+          if-no-files-found: ignore
+
+  # The browser harness runs in the distribution's Chromium, the browser its overlays were captured in
+  # (test/harness/README.md): Debian 13's chromium package with the fonts the captures used. Chrome for Testing and
+  # Google Chrome resolve a missing family and the default serif differently, and stock OpenFL itself then differs.
+  harness-esm:
+    name: Harness (esm)
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 90
+    env:
+      # Chromium refuses to start as root, which the container runs as, without --no-sandbox
+      HARNESS_CHROMIUM_NO_SANDBOX: 1
+    steps:
+      - name: Install Chromium, its fonts and the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git curl xz-utils libgc1 chromium \
+            fonts-liberation fonts-dejavu-core fonts-dejavu-mono xvfb xauth
+          chromium --version
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install the libraries
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          version=$(node --input-type=module -e "import { flightPackageVersion } from './lime/tools/flight/flight-pin.mjs'; console.log(flightPackageVersion)")
+          haxelib install flight "$version" --quiet
+          haxelib dev openfl "$GITHUB_WORKSPACE/openfl"
+          haxelib dev lime "$GITHUB_WORKSPACE/lime"
+
+      - name: Run the harness (Chromium ESM)
+        run: |
+          tmp=$(mktemp -d /tmp/hx.XXXXXX)
+          TMPDIR="$tmp" xvfb-run -a node test/harness/run-js-esm.mjs --flight-root "$(haxelib libpath flight)" \
+            --package all --browser /usr/bin/chromium --out-dir build/test/harness-esm
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-esm
           path: build/test
           if-no-files-found: ignore
