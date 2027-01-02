@@ -75,6 +75,15 @@ HAXELIB_PATH=/path/to/stock-registry node test/harness/capture-html5.mjs --brows
 ```
 
 It captures every scenario that has an overlay, or those named, and writes only the fields each overlay already holds.
+`--dump <dir>` with named scenarios writes each one's whole stock capture to `<dir>/<scenario>.json` instead, overlay
+or not, and writes no fixture, so two browser builds can be compared with `diff -r`.
+
+The browser harness runs in the distribution's `chromium` package (Debian and Ubuntu: `sudo apt-get install chromium`),
+the browser the overlays were captured in. Chrome for Testing (Playwright's browser) resolves a missing font family and
+the default serif differently, and stock OpenFL 9.6.0's own results change with it: in Chrome for Testing 159.0.8154.6
+a missing family no longer measures as `_serif` (`text/font-fallback`) and the wrapped field in `text/unmapped` breaks
+into three lines, against two in Chromium 159.0.8154.58, on stock and openfl-flight alike (2027-01-01). `run-js-esm.mjs`
+prints the browser's version and stops before building when it is Chrome for Testing.
 
 ## Target differences
 

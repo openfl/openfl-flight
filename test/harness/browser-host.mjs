@@ -5,6 +5,24 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { browserGLArgs } from './browser-gl.mjs';
 
+// The browser overlays (test/fixtures/**/*.browser.json) and the browser rows' expectations were captured in the
+// distribution's Chromium package (Debian's chromium 159). Chrome for Testing resolves a missing font family and the
+// default serif differently, and stock OpenFL 9.6.0's own results change with it (text/font-fallback: the missing
+// family no longer measures as _serif; text/unmapped: the wrapped field breaks into three lines), so the harness runs
+// only in the distribution's Chromium. Returns the reason a browser cannot run the harness, or null.
+export function harnessBrowserProblem(command) {
+  const result = spawnSync(command, ['--version'], { encoding: 'utf8', timeout: 60000 });
+  const version = `${result.stdout ?? ''}`.trim().split('\n').pop() ?? '';
+  if (version) console.log(`Harness browser: ${version}`);
+  if (/Chrome for Testing/i.test(version)) {
+    return `${command} is ${version}. The browser harness runs in the distribution's chromium package (the one its ` +
+      'browser overlays were captured in): Chrome for Testing resolves missing and default font families differently, ' +
+      'and stock OpenFL 9.6.0 itself then differs on text/font-fallback and text/unmapped. Install chromium ' +
+      '(sudo apt-get install chromium) and pass it, or set CHROMIUM to it.';
+  }
+  return null;
+}
+
 export async function runBrowser(command, adapter, output, scenarios) {
   const fixtures = {};
   const root = path.join(adapter, 'test/fixtures');

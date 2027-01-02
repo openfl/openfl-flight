@@ -19,6 +19,14 @@ for (let index = 2; index < process.argv.length; index += 2) {
 }
 const browser = options.get('--browser');
 const output = path.resolve(adapter, options.get('--out-dir') ?? (browser ? 'build/test/harness-browser' : 'build/test/harness-esm'));
+if (browser) {
+  const { harnessBrowserProblem } = await import('./browser-host.mjs');
+  const problem = harnessBrowserProblem(browser);
+  if (problem) {
+    console.error(problem);
+    process.exit(2);
+  }
+}
 if (!options.has('--flight-root') && !process.env.FLIGHT_HX_ROOT) throw new Error('Provide --flight-root or FLIGHT_HX_ROOT');
 const flight = flightHxTree(path.resolve(options.get('--flight-root') ?? process.env.FLIGHT_HX_ROOT));
 

@@ -25,7 +25,8 @@ for argument in "$@"; do
 	esac
 done
 # Chromium's singleton socket lives under TMPDIR and is limited to a 108-byte Unix socket path.
-if [ "${#TMPDIR}" -gt 60 ] 2>/dev/null || [ -z "${TMPDIR:-}" ]; then
+tmpdir=${TMPDIR:-}
+if [ -z "$tmpdir" ] || [ "${#tmpdir}" -gt 60 ]; then
 	export TMPDIR=/tmp/chromium-flight-$(id -u)
 	mkdir -p "$TMPDIR"
 fi
