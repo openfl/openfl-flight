@@ -41,6 +41,10 @@ class NativeBitmapOperations
 	#if openfl_flight_native_host
 	public static inline function getVersion(bitmap:BitmapHandle):Int
 		return BitmapAbi.getVersion(bitmap);
+
+	/** Marks a bitmap filled with premultiplied bytes premultiplied, without converting its pixels. **/
+	public static inline function markPremultiplied(bitmap:BitmapHandle):Bool
+		return BitmapAbi.markPremultiplied(bitmap);
 	#end
 
 	public static function createBitmapRegion(bitmap:BitmapHandle, x:Float = 0, y:Float = 0, ?width:Float, ?height:Float):BitmapRegion
@@ -262,6 +266,9 @@ private extern class BitmapAbi
 	#if openfl_flight_native_host
 	#if hl @:hlNative("flight", "openfl_desktop_bitmap_version") #else @:native("openfl_desktop_bitmap_version") #end
 	static function getVersion(bitmap:BitmapHandle):Int;
+
+	#if hl @:hlNative("flight", "openfl_desktop_bitmap_mark_premultiplied") #else @:native("openfl_desktop_bitmap_mark_premultiplied") #end
+	static function markPremultiplied(bitmap:BitmapHandle):Bool;
 	#end
 
 	#if openfl_flight_native_host

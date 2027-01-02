@@ -5,6 +5,11 @@ HL_PRIM int HL_NAME(openfl_desktop_bitmap_version)(const vbyte *bitmap) {
 }
 DEFINE_PRIM(_I32, openfl_desktop_bitmap_version, _BYTES);
 
+HL_PRIM bool HL_NAME(openfl_desktop_bitmap_mark_premultiplied)(const vbyte *bitmap) {
+    return openfl_desktop_bitmap_mark_premultiplied(bitmap);
+}
+DEFINE_PRIM(_BOOL, openfl_desktop_bitmap_mark_premultiplied, _BYTES);
+
 HL_PRIM void HL_NAME(openfl_desktop_bitmap_texture_smoothing)(const vbyte *texture, bool smoothing) {
     openfl_desktop_bitmap_texture_smoothing(texture, smoothing);
 }

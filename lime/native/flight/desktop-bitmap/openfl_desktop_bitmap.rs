@@ -13,6 +13,20 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_version(bitmap: *const Ref<Bitmap
     bitmap.read().unwrap_or_else(std::sync::PoisonError::into_inner).version
 }
 
+/// Marks a straight bitmap premultiplied without converting its pixels, for one its caller has filled with
+/// premultiplied bytes already (BitmapData's fill colour). Flight's convert_bitmap_alpha_type would multiply every
+/// pixel; this sets the type and invalidates as that conversion does at its end. False for no bitmap.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn openfl_desktop_bitmap_mark_premultiplied(bitmap: *const Ref<Bitmap>) -> bool {
+    let Some(bitmap) = (unsafe { bitmap.as_ref() }) else { return false; };
+    let mut bitmap = bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if bitmap.alpha_type != flight_sdk::texture::AlphaType::Premultiplied {
+        bitmap.alpha_type = flight_sdk::texture::AlphaType::Premultiplied;
+        invalidate_bitmap(&mut bitmap);
+    }
+    true
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_bitmap_texture_smoothing(texture: *const c_void, smoothing: bool) {
     let Some(texture) = (unsafe { texture.cast::<Ref<Texture>>().as_ref() }) else { return };

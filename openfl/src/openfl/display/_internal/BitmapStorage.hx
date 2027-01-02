@@ -40,7 +40,12 @@ class BitmapStorage
 
 	public static function createPremultiplied(width:Int, height:Int, rgba:Int):BitmapHandle
 	{
-		#if (flight >= "0.6.0" && (hl || cpp))
+		#if (openfl_flight_native_host && flight >= "0.6.0" && (hl || cpp))
+		// Filled with the premultiplied bytes themselves and marked premultiplied, with no conversion pass
+		var bitmap = create(width, height, rgba);
+		if (!NativeBitmapOperations.markPremultiplied(bitmap))
+			flight.Bitmap.convertBitmapAlphaType(bitmap, flight.AlphaType.Premultiplied);
+		#elseif (flight >= "0.6.0" && (hl || cpp))
 		// The native binding sets alpha metadata by converting pixels. Pick a
 		// straight color that converts back to the exact premultiplied bytes.
 		var alpha = rgba & 0xFF;
