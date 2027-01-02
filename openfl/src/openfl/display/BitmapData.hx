@@ -751,6 +751,13 @@ class BitmapData implements IBitmapDrawable
 	@:noCompletion private function __colorTransformPremultiplied(clipped:Rectangle, regionWidth:Int, regionHeight:Int,
 			colorTransform:ColorTransform):Void
 	{
+		#if (openfl_flight_native_host && flight >= "0.6.0")
+		if (FlightBitmap.tryColorTransform(FlightBitmap.createBitmapRegion(__bitmap, clipped.x, clipped.y, regionWidth, regionHeight), [
+			colorTransform.redMultiplier, colorTransform.greenMultiplier, colorTransform.blueMultiplier, colorTransform.alphaMultiplier,
+			colorTransform.redOffset, colorTransform.greenOffset, colorTransform.blueOffset, colorTransform.alphaOffset
+		]))
+			return;
+		#end
 		inline function table(multiplier:Float, offset:Float):haxe.io.Bytes
 		{
 			final values = haxe.io.Bytes.alloc(256);

@@ -469,6 +469,44 @@ fn draw_affine_bitmap(
     Some(())
 }
 
+// BitmapData.colorTransform on premultiplied pixels, as its Haxe loop does it: unpremultiply (alpha 0 reads as 0), one
+// rounded and clamped table per straight channel, then premultiply by the new alpha. `scale` and `bias` are the
+// ColorTransform's multipliers and offsets in red, green, blue, alpha order.
+fn color_transform_premultiplied(dest: &BitmapRegion, scale: &[f64; 4], bias: &[f64; 4]) -> Option<()> {
+    let columns = usize::try_from(dest.width).ok()?;
+    let rows = usize::try_from(dest.height).ok()?;
+    if columns == 0 || rows == 0 { return Some(()); }
+    // Haxe's Math.round is floor(x + 0.5); the table clamps to 0..255 after it
+    let tables: [[u8; 256]; 4] = std::array::from_fn(|channel| std::array::from_fn(|value| {
+        ((value as f64 * scale[channel] + bias[channel]) + 0.5).floor().clamp(0.0, 255.0) as u8
+    }));
+    let mut bitmap = dest.bitmap.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let (start, stride, length) = pixel_rows(&bitmap, dest, columns, rows)?;
+    let straight = straight_channels();
+    for row in 0..rows {
+        let line = start + row * stride;
+        for pixel in bitmap.data[line..line + length].as_chunks_mut::<4>().0.iter_mut() {
+            let [red, green, blue, alpha] = *pixel;
+            let next_alpha = tables[3][usize::from(alpha)];
+            if next_alpha == 0 {
+                *pixel = [0; 4];
+                continue;
+            }
+            let unmultiplied = if alpha == 0 { [0, 0, 0] } else {
+                let values = &straight[usize::from(alpha)];
+                [values[usize::from(red)], values[usize::from(green)], values[usize::from(blue)]]
+            };
+            let mut next: [u8; 3] = std::array::from_fn(|channel| tables[channel][usize::from(unmultiplied[channel])]);
+            if next_alpha != 255 {
+                for value in &mut next { *value = premultiply_channel(*value, next_alpha); }
+            }
+            *pixel = [next[0], next[1], next[2], next_alpha];
+        }
+    }
+    invalidate_bitmap(&mut bitmap);
+    Some(())
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
     source: *const Ref<Bitmap>, dest: *const Ref<Bitmap>, map: *const Ref<Bitmap>,
@@ -536,6 +574,13 @@ pub unsafe extern "C" fn openfl_desktop_bitmap_operation(
             let matrix: [f64; 6] = std::array::from_fn(real);
             let offset = (args[6].as_i64().unwrap_or(0), args[7].as_i64().unwrap_or(0));
             if draw_affine_bitmap(&dest, &source, &matrix, offset, args[8].as_bool().unwrap_or(false)).is_none() { return -1; }
+        }
+        Some("colorTransform") => {
+            // Each value as the two 32-bit halves of its IEEE bits, so the tables round exactly as the Haxe loop's do
+            let value = |index: usize| f64::from_bits((u64::from(integer(index * 2)) << 32) | u64::from(integer(index * 2 + 1)));
+            let scale: [f64; 4] = std::array::from_fn(value);
+            let bias: [f64; 4] = std::array::from_fn(|index| value(index + 4));
+            if color_transform_premultiplied(&dest, &scale, &bias).is_none() { return -1; }
         }
         Some("channel") => copy_bitmap_channel(&mut dest, channel(&args[0]), &source, channel(&args[1])),
         Some("transform") => {

@@ -90,6 +90,20 @@ class NativeBitmapOperations
 		return run("drawAffine", source, dest, [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5], offsetX, offsetY,
 			opaqueDestination], null, null, true) >= 0;
 
+	/** BitmapData.colorTransform's premultiplied rule in one pass, in place on `dest`: multipliers then offsets, red,
+		green, blue, alpha. Each value goes as its exact IEEE bits (high, low), so the tables round as the Haxe loop's do. **/
+	public static function tryColorTransform(dest:BitmapRegion, values:Array<Float>):Bool
+	{
+		final args:Array<Dynamic> = [];
+		for (value in values)
+		{
+			final bits = haxe.io.FPHelper.doubleToI64(value);
+			args.push(bits.high);
+			args.push(bits.low);
+		}
+		return run("colorTransform", dest, dest, args, null, null, true) >= 0;
+	}
+
 	public static function copyBitmapChannel(dest:BitmapRegion, destChannel:Int, source:BitmapRegion, sourceChannel:Int):Void
 		run("channel", source, dest, [destChannel, sourceChannel]);
 
